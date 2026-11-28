@@ -3985,7 +3985,28 @@ ns.Data._loaders["systems"] = function()
         profession = "blacksmithing",
         specKey = "weaponsmith",
         variants = {
-          N = { prereqQuestGroups = _E, questID = 5284, turnInItems = _E },
+          A = {
+            npcID = 11146,
+            prereqQuestGroups = _E,
+            questID = 5284,
+            turnInItems = {
+              { count = 4, itemID = 3853 },
+              { count = 4, itemID = 3855 },
+              { count = 2, itemID = 7941 },
+              { count = 2, itemID = 7945 },
+            },
+          },
+          H = {
+            npcID = 11178,
+            prereqQuestGroups = _E,
+            questID = 5302,
+            turnInItems = {
+              { count = 4, itemID = 3853 },
+              { count = 4, itemID = 3855 },
+              { count = 2, itemID = 7941 },
+              { count = 2, itemID = 7945 },
+            },
+          },
         },
       },
       [9788] = {
@@ -3996,12 +4017,24 @@ ns.Data._loaders["systems"] = function()
         profession = "blacksmithing",
         specKey = "armorsmith",
         variants = {
-          N = {
-            npcID = 11145,
+          A = {
+            npcID = 5164,
             prereqQuestGroups = _E,
-            questID = 2758,
+            questID = 5283,
             turnInItems = {
-              { count = 1, itemID = 9367 },
+              { count = 4, itemID = 7937 },
+              { count = 2, itemID = 7936 },
+              { count = 1, itemID = 7935 },
+            },
+          },
+          H = {
+            npcID = 11177,
+            prereqQuestGroups = _E,
+            questID = 5301,
+            turnInItems = {
+              { count = 4, itemID = 7937 },
+              { count = 2, itemID = 7936 },
+              { count = 1, itemID = 7935 },
             },
           },
         },
@@ -4090,11 +4123,12 @@ ns.Data._loaders["systems"] = function()
         variants = {
           N = {
             npcID = 11192,
-            prereqQuestGroups = _E,
-            questID = 5306,
-            turnInItems = {
-              { count = 1, itemID = 12821 },
+            prereqQuestGroups = {
+              { 5284 },
+              { 5302 },
             },
+            questID = 5306,
+            turnInItems = _E,
           },
         },
       },
