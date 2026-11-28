@@ -11,64 +11,64 @@ ns.Data._loaders["sources"] = function()
         { areaID = 17, dropRatePct = 14.286, itemID = 118, maxLevel = 20, minLevel = 20, npcID = 15813, sampleCount = 14 },
       },
       [159] = {
-        { areaID = 16593, dropRatePct = 31.921, itemID = 159, maxLevel = 4, minLevel = 4, npcID = 251145, sampleCount = 15908 },
-        { areaID = 16593, dropRatePct = 31.147, itemID = 159, maxLevel = 4, minLevel = 4, npcID = 251448, sampleCount = 11086 },
-        { areaID = 16593, dropRatePct = 30.798, itemID = 159, maxLevel = 5, minLevel = 5, npcID = 251451, sampleCount = 2945 },
+        { areaID = 16593, dropRatePct = 31.903, itemID = 159, maxLevel = 4, minLevel = 4, npcID = 251145, sampleCount = 17622 },
+        { areaID = 16593, dropRatePct = 31.341, itemID = 159, maxLevel = 4, minLevel = 4, npcID = 251448, sampleCount = 12281 },
+        { areaID = 16593, dropRatePct = 31.009, itemID = 159, maxLevel = 5, minLevel = 5, npcID = 251451, sampleCount = 3270 },
       },
       [723] = {
-        { areaID = 40, dropRatePct = 35.497, itemID = 723, maxLevel = 17, minLevel = 16, npcID = 547, sampleCount = 34583 },
-        { areaID = 40, dropRatePct = 32.391, itemID = 723, maxLevel = 15, minLevel = 14, npcID = 157, sampleCount = 25652 },
-        { areaID = 40, dropRatePct = 31.161, itemID = 723, maxLevel = 13, minLevel = 12, npcID = 454, sampleCount = 48250 },
+        { areaID = 40, dropRatePct = 35.459, itemID = 723, maxLevel = 17, minLevel = 16, npcID = 547, sampleCount = 39099 },
+        { areaID = 40, dropRatePct = 32.395, itemID = 723, maxLevel = 15, minLevel = 14, npcID = 157, sampleCount = 28304 },
+        { areaID = 40, dropRatePct = 31.182, itemID = 723, maxLevel = 13, minLevel = 12, npcID = 454, sampleCount = 53060 },
       },
       [729] = {
-        { areaID = 400, dropRatePct = 44.22, itemID = 729, maxLevel = 34, minLevel = 32, npcID = 4158, sampleCount = 3071 },
-        { areaID = 400, dropRatePct = 42.689, itemID = 729, maxLevel = 32, minLevel = 30, npcID = 4154, sampleCount = 16777 },
-        { areaID = 10, dropRatePct = 35.436, itemID = 729, maxLevel = 17, minLevel = 16, npcID = 154, sampleCount = 3646 },
+        { areaID = 400, dropRatePct = 44.697, itemID = 729, maxLevel = 34, minLevel = 32, npcID = 4158, sampleCount = 3743 },
+        { areaID = 400, dropRatePct = 42.886, itemID = 729, maxLevel = 32, minLevel = 30, npcID = 4154, sampleCount = 19862 },
+        { areaID = 10, dropRatePct = 35.42, itemID = 729, maxLevel = 17, minLevel = 16, npcID = 154, sampleCount = 4122 },
       },
       [730] = {
-        { areaID = 11, dropRatePct = 44.413, itemID = 730, maxLevel = 29, minLevel = 28, npcID = 1418, sampleCount = 20746 },
-        { areaID = 11, dropRatePct = 41.174, itemID = 730, maxLevel = 25, minLevel = 24, npcID = 1027, sampleCount = 2317 },
-        { areaID = 11, dropRatePct = 41.071, itemID = 730, maxLevel = 26, minLevel = 25, npcID = 1029, sampleCount = 168 },
+        { areaID = 11, dropRatePct = 44.281, itemID = 730, maxLevel = 29, minLevel = 28, npcID = 1418, sampleCount = 24758 },
+        { areaID = 11, dropRatePct = 41.343, itemID = 730, maxLevel = 25, minLevel = 24, npcID = 1027, sampleCount = 2905 },
+        { areaID = 11, dropRatePct = 41.204, itemID = 730, maxLevel = 26, minLevel = 25, npcID = 1029, sampleCount = 216 },
       },
       [731] = {
-        { areaID = 40, dropRatePct = 37.525, itemID = 731, maxLevel = 15, minLevel = 14, npcID = 157, sampleCount = 25652 },
-        { areaID = 40, dropRatePct = 36.653, itemID = 731, maxLevel = 13, minLevel = 12, npcID = 454, sampleCount = 48250 },
+        { areaID = 40, dropRatePct = 37.433, itemID = 731, maxLevel = 15, minLevel = 14, npcID = 157, sampleCount = 28304 },
+        { areaID = 40, dropRatePct = 36.621, itemID = 731, maxLevel = 13, minLevel = 12, npcID = 454, sampleCount = 53060 },
         { areaID = 40, dropRatePct = 0.027, itemID = 731, maxLevel = 14, minLevel = 13, npcID = 830, sampleCount = 14878 },
       },
       [765] = {
         { areaID = 15, dropRatePct = 6.061, itemID = 765, maxLevel = 39, minLevel = 38, npcID = 4385, sampleCount = 165 },
         { areaID = 331, dropRatePct = 4.95, itemID = 765, maxLevel = 35, minLevel = 35, npcID = 12836, sampleCount = 101 },
-        { areaID = 141, dropRatePct = 4.069, itemID = 765, maxLevel = 10, minLevel = 9, npcID = 275708, sampleCount = 1499 },
+        { areaID = 141, dropRatePct = 4.406, itemID = 765, maxLevel = 10, minLevel = 9, npcID = 275708, sampleCount = 1634 },
       },
       [769] = {
-        { areaID = 14, dropRatePct = 98.306, itemID = 769, maxLevel = 7, minLevel = 6, npcID = 3099, sampleCount = 15936 },
-        { areaID = 14, dropRatePct = 81.101, itemID = 769, maxLevel = 9, minLevel = 8, npcID = 3100, sampleCount = 16070 },
-        { areaID = 14, dropRatePct = 80.247, itemID = 769, maxLevel = 11, minLevel = 10, npcID = 3225, sampleCount = 405 },
+        { areaID = 14, dropRatePct = 98.343, itemID = 769, maxLevel = 7, minLevel = 6, npcID = 3099, sampleCount = 18040 },
+        { areaID = 14, dropRatePct = 81.056, itemID = 769, maxLevel = 9, minLevel = 8, npcID = 3100, sampleCount = 18185 },
+        { areaID = 14, dropRatePct = 79.654, itemID = 769, maxLevel = 11, minLevel = 10, npcID = 3225, sampleCount = 462 },
       },
       [774] = {
-        { areaID = 14, dropRatePct = 6.842, itemID = 774, maxLevel = 9, minLevel = 9, npcID = 5826, sampleCount = 190 },
-        { areaID = 12, dropRatePct = 5.882, itemID = 774, maxLevel = 9, minLevel = 8, npcID = 1949, sampleCount = 17 },
-        { areaID = 215, dropRatePct = 5.216, itemID = 774, maxLevel = 9, minLevel = 8, npcID = 2990, sampleCount = 4045 },
+        { areaID = 14, dropRatePct = 6.818, itemID = 774, maxLevel = 9, minLevel = 9, npcID = 5826, sampleCount = 220 },
+        { areaID = 215, dropRatePct = 5.026, itemID = 774, maxLevel = 9, minLevel = 8, npcID = 2990, sampleCount = 4596 },
+        { areaID = 12, dropRatePct = 4.762, itemID = 774, maxLevel = 9, minLevel = 8, npcID = 1949, sampleCount = 21 },
       },
       [783] = {
         { areaID = 209, dropRatePct = 11.864, itemID = 783, maxLevel = 21, minLevel = 20, npcID = 5058, sampleCount = 118 },
-        { areaID = 209, dropRatePct = 3.04, itemID = 783, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 2.496, itemID = 783, maxLevel = 25, minLevel = 18, npcID = 3862, sampleCount = 7691 },
+        { areaID = 209, dropRatePct = 2.904, itemID = 783, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 209, dropRatePct = 2.38, itemID = 783, maxLevel = 25, minLevel = 18, npcID = 3861, sampleCount = 13657 },
       },
       [785] = {
         { areaID = 361, dropRatePct = 10, itemID = 785, maxLevel = 53, minLevel = 52, npcID = 9601, sampleCount = 20 },
         { areaID = 331, dropRatePct = 3.96, itemID = 785, maxLevel = 35, minLevel = 35, npcID = 12836, sampleCount = 101 },
-        { areaID = 141, dropRatePct = 3.922, itemID = 785, maxLevel = 7, minLevel = 6, npcID = 275703, sampleCount = 8032 },
+        { areaID = 141, dropRatePct = 3.954, itemID = 785, maxLevel = 7, minLevel = 6, npcID = 275703, sampleCount = 8876 },
       },
       [814] = {
-        { areaID = 10, dropRatePct = 37.102, itemID = 814, maxLevel = 18, minLevel = 17, npcID = 115, sampleCount = 2671 },
-        { areaID = 11, dropRatePct = 34.286, itemID = 814, maxLevel = 30, minLevel = 30, npcID = 14433, sampleCount = 35 },
-        { areaID = 40, dropRatePct = 33.616, itemID = 814, maxLevel = 10, minLevel = 9, npcID = 480, sampleCount = 31003 },
+        { areaID = 10, dropRatePct = 37.214, itemID = 814, maxLevel = 18, minLevel = 17, npcID = 115, sampleCount = 3015 },
+        { areaID = 40, dropRatePct = 33.708, itemID = 814, maxLevel = 10, minLevel = 9, npcID = 480, sampleCount = 34309 },
+        { areaID = 40, dropRatePct = 33.269, itemID = 814, maxLevel = 12, minLevel = 11, npcID = 36, sampleCount = 40452 },
       },
       [818] = {
-        { areaID = 16611, dropRatePct = 9.804, itemID = 818, npcID = 250652, sampleCount = 102 },
-        { areaID = 2437, dropRatePct = 6.752, itemID = 818, maxLevel = 15, minLevel = 13, npcID = 11321, sampleCount = 8738 },
-        { areaID = 2437, dropRatePct = 5.833, itemID = 818, maxLevel = 14, minLevel = 13, npcID = 11320, sampleCount = 9446 },
+        { areaID = 16611, dropRatePct = 9.735, itemID = 818, npcID = 250652, sampleCount = 113 },
+        { areaID = 2437, dropRatePct = 6.585, itemID = 818, maxLevel = 15, minLevel = 13, npcID = 11321, sampleCount = 9719 },
+        { areaID = 2437, dropRatePct = 5.798, itemID = 818, maxLevel = 14, minLevel = 13, npcID = 11320, sampleCount = 10608 },
       },
       [858] = {
         { areaID = 17, avgStack = 2.51, dropRatePct = 52.593, itemID = 858, maxLevel = 20, minLevel = 18, npcID = 15812, sampleCount = 135 },
@@ -81,22 +81,22 @@ ns.Data._loaders["sources"] = function()
         { areaID = 17, avgStack = 2.77, dropRatePct = 49.057, itemID = 929, maxLevel = 28, minLevel = 28, npcID = 15814, sampleCount = 53 },
       },
       [1015] = {
-        { areaID = 331, dropRatePct = 64.062, itemID = 1015, maxLevel = 28, minLevel = 27, npcID = 3825, sampleCount = 960 },
-        { areaID = 331, dropRatePct = 59.735, itemID = 1015, maxLevel = 20, minLevel = 19, npcID = 3823, sampleCount = 3092 },
-        { areaID = 331, dropRatePct = 56.605, itemID = 1015, maxLevel = 24, minLevel = 23, npcID = 3824, sampleCount = 1832 },
+        { areaID = 331, dropRatePct = 64.76, itemID = 1015, maxLevel = 28, minLevel = 27, npcID = 3825, sampleCount = 1206 },
+        { areaID = 331, dropRatePct = 59.892, itemID = 1015, maxLevel = 20, minLevel = 19, npcID = 3823, sampleCount = 3690 },
+        { areaID = 331, dropRatePct = 57.216, itemID = 1015, maxLevel = 24, minLevel = 23, npcID = 3824, sampleCount = 2162 },
       },
       [1080] = {
-        { areaID = 44, dropRatePct = 34.805, itemID = 1080, maxLevel = 19, minLevel = 18, npcID = 428, sampleCount = 30174 },
+        { areaID = 44, dropRatePct = 34.722, itemID = 1080, maxLevel = 19, minLevel = 18, npcID = 428, sampleCount = 34546 },
       },
       [1081] = {
-        { areaID = 406, dropRatePct = 50.16, itemID = 1081, maxLevel = 22, minLevel = 22, npcID = 4264, sampleCount = 624 },
-        { areaID = 267, dropRatePct = 48.595, itemID = 1081, maxLevel = 27, minLevel = 26, npcID = 2348, sampleCount = 3095 },
-        { areaID = 36, dropRatePct = 47.195, itemID = 1081, maxLevel = 25, minLevel = 24, npcID = 2349, sampleCount = 10179 },
+        { areaID = 406, dropRatePct = 50.348, itemID = 1081, maxLevel = 22, minLevel = 22, npcID = 4264, sampleCount = 719 },
+        { areaID = 267, dropRatePct = 49.095, itemID = 1081, maxLevel = 27, minLevel = 26, npcID = 2348, sampleCount = 3591 },
+        { areaID = 45, dropRatePct = 47.139, itemID = 1081, maxLevel = 36, minLevel = 35, npcID = 2565, sampleCount = 10032 },
       },
       [1179] = {
-        { dropRatePct = 8.333, itemID = 1179, maxLevel = 20, minLevel = 20, npcID = 3672, sampleCount = 12 },
         { areaID = 148, dropRatePct = 8.333, itemID = 1179, maxLevel = 22, minLevel = 22, npcID = 7016, sampleCount = 12 },
-        { areaID = 1581, dropRatePct = 8.155, itemID = 1179, maxLevel = 18, minLevel = 16, npcID = 1725, sampleCount = 3029 },
+        { areaID = 1581, dropRatePct = 8.249, itemID = 1179, maxLevel = 18, minLevel = 16, npcID = 1725, sampleCount = 3479 },
+        { dropRatePct = 7.143, itemID = 1179, maxLevel = 20, minLevel = 20, npcID = 3672, sampleCount = 14 },
       },
       [1205] = {
         { areaID = 491, dropRatePct = 100, itemID = 1205, maxLevel = 26, minLevel = 22, npcID = 4535, sampleCount = 2 },
@@ -104,49 +104,49 @@ ns.Data._loaders["sources"] = function()
         { areaID = 406, dropRatePct = 20, itemID = 1205, maxLevel = 27, minLevel = 27, npcID = 5916, sampleCount = 5 },
       },
       [1206] = {
-        { areaID = 36, dropRatePct = 3.503, itemID = 1206, npcID = 255071, sampleCount = 571 },
-        { areaID = 40, dropRatePct = 3.226, itemID = 1206, maxLevel = 23, minLevel = 23, npcID = 7053, sampleCount = 31 },
-        { areaID = 38, dropRatePct = 3.125, itemID = 1206, maxLevel = 21, minLevel = 19, npcID = 2477, sampleCount = 32 },
+        { areaID = 16544, dropRatePct = 3.367, itemID = 1206, npcID = 255071, sampleCount = 683 },
+        { areaID = 400, dropRatePct = 3.175, itemID = 1206, maxLevel = 24, minLevel = 24, npcID = 4250, sampleCount = 63 },
+        { areaID = 40, dropRatePct = 3.125, itemID = 1206, maxLevel = 23, minLevel = 23, npcID = 7053, sampleCount = 32 },
       },
       [1210] = {
-        { areaID = 209, dropRatePct = 6.294, itemID = 1210, maxLevel = 18, minLevel = 18, npcID = 3849, sampleCount = 143 },
-        { areaID = 16611, dropRatePct = 5.801, itemID = 1210, npcID = 250629, sampleCount = 1655 },
-        { areaID = 16611, dropRatePct = 3.987, itemID = 1210, npcID = 250650, sampleCount = 953 },
+        { areaID = 209, dropRatePct = 14.286, itemID = 1210, maxLevel = 22, minLevel = 21, npcID = 211764, sampleCount = 7 },
+        { areaID = 16611, dropRatePct = 5.876, itemID = 1210, npcID = 250629, sampleCount = 1838 },
+        { areaID = 209, dropRatePct = 5.291, itemID = 1210, maxLevel = 18, minLevel = 18, npcID = 3849, sampleCount = 189 },
       },
       [1288] = {
-        { areaID = 400, dropRatePct = 14.267, itemID = 1288, maxLevel = 32, minLevel = 31, npcID = 4140, sampleCount = 14852 },
-        { areaID = 405, dropRatePct = 13.435, itemID = 1288, maxLevel = 31, minLevel = 30, npcID = 4696, sampleCount = 4347 },
-        { areaID = 400, dropRatePct = 12.665, itemID = 1288, maxLevel = 34, minLevel = 33, npcID = 4139, sampleCount = 4761 },
+        { areaID = 400, dropRatePct = 14.41, itemID = 1288, maxLevel = 32, minLevel = 31, npcID = 4140, sampleCount = 17682 },
+        { areaID = 405, dropRatePct = 13.297, itemID = 1288, maxLevel = 31, minLevel = 30, npcID = 4696, sampleCount = 5753 },
+        { areaID = 400, dropRatePct = 12.785, itemID = 1288, maxLevel = 34, minLevel = 33, npcID = 4139, sampleCount = 5710 },
       },
       [1468] = {
-        { areaID = 11, dropRatePct = 38.547, itemID = 1468, maxLevel = 29, minLevel = 28, npcID = 1418, sampleCount = 20746 },
-        { areaID = 11, dropRatePct = 37.827, itemID = 1468, maxLevel = 23, minLevel = 22, npcID = 1026, sampleCount = 957 },
-        { areaID = 11, dropRatePct = 36.729, itemID = 1468, maxLevel = 25, minLevel = 24, npcID = 1027, sampleCount = 2317 },
+        { areaID = 11, dropRatePct = 38.755, itemID = 1468, maxLevel = 29, minLevel = 28, npcID = 1418, sampleCount = 24758 },
+        { areaID = 11, dropRatePct = 37.253, itemID = 1468, maxLevel = 23, minLevel = 22, npcID = 1026, sampleCount = 1165 },
+        { areaID = 11, dropRatePct = 36.489, itemID = 1468, maxLevel = 25, minLevel = 24, npcID = 1027, sampleCount = 2905 },
       },
       [1475] = {
-        { areaID = 14, dropRatePct = 14.286, itemID = 1475, maxLevel = 11, minLevel = 11, npcID = 5823, sampleCount = 42 },
-        { areaID = 406, dropRatePct = 13.622, itemID = 1475, maxLevel = 22, minLevel = 22, npcID = 4264, sampleCount = 624 },
-        { areaID = 44, dropRatePct = 12.929, itemID = 1475, maxLevel = 19, minLevel = 18, npcID = 271898, sampleCount = 1369 },
+        { areaID = 44, dropRatePct = 13.426, itemID = 1475, maxLevel = 19, minLevel = 18, npcID = 271898, sampleCount = 1579 },
+        { areaID = 406, dropRatePct = 13.213, itemID = 1475, maxLevel = 22, minLevel = 22, npcID = 4264, sampleCount = 719 },
+        { areaID = 14, dropRatePct = 13.043, itemID = 1475, maxLevel = 11, minLevel = 11, npcID = 5823, sampleCount = 46 },
       },
       [1529] = {
         { areaID = 406, dropRatePct = 3.333, itemID = 1529, maxLevel = 29, minLevel = 29, npcID = 5915, sampleCount = 60 },
-        { areaID = 36, dropRatePct = 2.191, itemID = 1529, npcID = 255065, sampleCount = 639 },
-        { areaID = 400, dropRatePct = 2.174, itemID = 1529, maxLevel = 34, minLevel = 33, npcID = 9377, sampleCount = 138 },
+        { areaID = 405, dropRatePct = 2.353, itemID = 1529, maxLevel = 34, minLevel = 32, npcID = 11578, sampleCount = 85 },
+        { areaID = 16544, dropRatePct = 2.273, itemID = 1529, npcID = 246683, sampleCount = 1144 },
       },
       [1645] = {
-        { areaID = 16651, dropRatePct = 33.333, itemID = 1645, maxLevel = 45, minLevel = 45, npcID = 253275, sampleCount = 6 },
         { areaID = 440, dropRatePct = 33.333, itemID = 1645, maxLevel = 50, minLevel = 49, npcID = 5467, sampleCount = 3 },
-        { areaID = 16651, dropRatePct = 21.733, itemID = 1645, maxLevel = 43, minLevel = 42, npcID = 254284, sampleCount = 750 },
+        { areaID = 16651, dropRatePct = 27.273, itemID = 1645, maxLevel = 45, minLevel = 45, npcID = 253275, sampleCount = 11 },
+        { areaID = 16651, dropRatePct = 21.971, itemID = 1645, maxLevel = 43, minLevel = 42, npcID = 254284, sampleCount = 1106 },
       },
       [1705] = {
         { areaID = 406, dropRatePct = 20, itemID = 1705, maxLevel = 27, minLevel = 27, npcID = 5916, sampleCount = 5 },
-        { areaID = 36, dropRatePct = 5.417, itemID = 1705, npcID = 246602, sampleCount = 2972 },
-        { dropRatePct = 5.263, itemID = 1705, maxLevel = 26, minLevel = 26, npcID = 6209, sampleCount = 19 },
+        { areaID = 16544, dropRatePct = 5.662, itemID = 1705, npcID = 246602, sampleCount = 3550 },
+        { areaID = 16544, dropRatePct = 5.332, itemID = 1705, npcID = 246683, sampleCount = 1144 },
       },
       [1708] = {
         { areaID = 331, dropRatePct = 100, itemID = 1708, maxLevel = 35, minLevel = 35, npcID = 12836, sampleCount = 1 },
-        { areaID = 2597, dropRatePct = 18.721, itemID = 1708, maxLevel = 58, minLevel = 58, npcID = 11657, sampleCount = 219 },
-        { areaID = 45, dropRatePct = 11.111, itemID = 1708, maxLevel = 39, minLevel = 39, npcID = 2598, sampleCount = 9 },
+        { areaID = 2597, dropRatePct = 50, itemID = 1708, maxLevel = 58, minLevel = 58, npcID = 11657, sampleCount = 2 },
+        { areaID = 45, dropRatePct = 18.182, itemID = 1708, maxLevel = 41, minLevel = 41, npcID = 2779, sampleCount = 11 },
       },
       [1710] = {
         { areaID = 400, avgStack = 2.09, dropRatePct = 40, itemID = 1710, maxLevel = 35, minLevel = 33, npcID = 15748, sampleCount = 55 },
@@ -154,17 +154,17 @@ ns.Data._loaders["sources"] = function()
         { areaID = 400, avgStack = 3, dropRatePct = 20.161, itemID = 1710, maxLevel = 45, minLevel = 43, npcID = 15751, sampleCount = 124 },
       },
       [2251] = {
-        { areaID = 45, dropRatePct = 42.829, itemID = 2251, maxLevel = 36, minLevel = 35, npcID = 2565, sampleCount = 8053 },
-        { areaID = 267, dropRatePct = 42.068, itemID = 2251, maxLevel = 27, minLevel = 26, npcID = 2348, sampleCount = 3095 },
-        { areaID = 36, dropRatePct = 41.34, itemID = 2251, maxLevel = 25, minLevel = 24, npcID = 2349, sampleCount = 10179 },
+        { areaID = 267, dropRatePct = 42.718, itemID = 2251, maxLevel = 27, minLevel = 26, npcID = 2348, sampleCount = 3591 },
+        { areaID = 45, dropRatePct = 42.614, itemID = 2251, maxLevel = 36, minLevel = 35, npcID = 2565, sampleCount = 10032 },
+        { areaID = 36, dropRatePct = 41.376, itemID = 2251, maxLevel = 25, minLevel = 24, npcID = 2349, sampleCount = 11828 },
       },
       [2289] = {
         { areaID = 2597, dropRatePct = 2.283, itemID = 2289, maxLevel = 58, minLevel = 58, npcID = 11657, sampleCount = 219 },
-        { areaID = 45, dropRatePct = 2.151, itemID = 2289, maxLevel = 38, minLevel = 38, npcID = 2612, sampleCount = 93 },
-        { areaID = 33, dropRatePct = 1.639, itemID = 2289, maxLevel = 37, minLevel = 36, npcID = 4459, sampleCount = 61 },
+        { areaID = 45, dropRatePct = 2.055, itemID = 2289, maxLevel = 38, minLevel = 38, npcID = 2612, sampleCount = 146 },
+        { areaID = 15, dropRatePct = 1.24, itemID = 2289, maxLevel = 36, minLevel = 35, npcID = 4382, sampleCount = 484 },
       },
       [2313] = {
-        { areaID = 1337, avgStack = 1.56, dropRatePct = 6.182, itemID = 2313, maxLevel = 40, minLevel = 40, npcID = 6908, sampleCount = 550 },
+        { areaID = 1337, avgStack = 1.55, dropRatePct = 5.82, itemID = 2313, maxLevel = 40, minLevel = 40, npcID = 6908, sampleCount = 756 },
       },
       [2318] = {
         { areaID = 616, dropRatePct = 100, itemID = 2318, maxLevel = 1, minLevel = 1, npcID = 249476, sampleCount = 1 },
@@ -173,8 +173,8 @@ ns.Data._loaders["sources"] = function()
       },
       [2319] = {
         { areaID = 267, dropRatePct = 28.571, itemID = 2319, maxLevel = 24, minLevel = 24, npcID = 2274, sampleCount = 7 },
-        { areaID = 721, avgStack = 1.18, dropRatePct = 28.022, itemID = 2319, maxLevel = 30, minLevel = 30, npcID = 6215, sampleCount = 546 },
-        { areaID = 11, dropRatePct = 27.609, itemID = 2319, maxLevel = 26, minLevel = 26, npcID = 260809, sampleCount = 594 },
+        { areaID = 11, dropRatePct = 27.786, itemID = 2319, maxLevel = 26, minLevel = 26, npcID = 260809, sampleCount = 691 },
+        { areaID = 721, avgStack = 1.16, dropRatePct = 27.011, itemID = 2319, maxLevel = 30, minLevel = 30, npcID = 6215, sampleCount = 659 },
       },
       [2406] = {
         { areaID = 130, dropRatePct = 0.457, itemID = 2406, maxLevel = 15, minLevel = 14, npcID = 3528, sampleCount = 219 },
@@ -197,14 +197,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 38, dropRatePct = 0.354, itemID = 2409, maxLevel = 19, minLevel = 19, npcID = 14267, sampleCount = 565 },
       },
       [2447] = {
-        { areaID = 141, dropRatePct = 4.47, itemID = 2447, maxLevel = 10, minLevel = 9, npcID = 275708, sampleCount = 1499 },
-        { areaID = 616, dropRatePct = 4, itemID = 2447, maxLevel = 57, minLevel = 56, npcID = 260822, sampleCount = 25 },
-        { areaID = 141, dropRatePct = 3.872, itemID = 2447, maxLevel = 7, minLevel = 6, npcID = 275703, sampleCount = 8032 },
+        { areaID = 16667, dropRatePct = 6.667, itemID = 2447, npcID = 261770, sampleCount = 15 },
+        { areaID = 141, dropRatePct = 4.566, itemID = 2447, maxLevel = 8, minLevel = 8, npcID = 276099, sampleCount = 219 },
+        { areaID = 141, dropRatePct = 4.284, itemID = 2447, maxLevel = 10, minLevel = 9, npcID = 275708, sampleCount = 1634 },
       },
       [2449] = {
-        { areaID = 331, dropRatePct = 50, itemID = 2449, maxLevel = 25, minLevel = 25, npcID = 10641, sampleCount = 2 },
-        { areaID = 15, dropRatePct = 5.405, itemID = 2449, maxLevel = 37, minLevel = 37, npcID = 14231, sampleCount = 37 },
-        { areaID = 141, dropRatePct = 3.81, itemID = 2449, maxLevel = 7, minLevel = 6, npcID = 275703, sampleCount = 8032 },
+        { areaID = 331, dropRatePct = 33.333, itemID = 2449, maxLevel = 25, minLevel = 25, npcID = 10641, sampleCount = 3 },
+        { areaID = 16667, dropRatePct = 13.333, itemID = 2449, npcID = 261770, sampleCount = 15 },
+        { areaID = 15, dropRatePct = 4.545, itemID = 2449, maxLevel = 37, minLevel = 37, npcID = 14231, sampleCount = 44 },
       },
       [2450] = {
         { areaID = 491, dropRatePct = 100, itemID = 2450, maxLevel = 26, minLevel = 22, npcID = 4535, sampleCount = 2 },
@@ -212,14 +212,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 331, dropRatePct = 3.96, itemID = 2450, maxLevel = 35, minLevel = 35, npcID = 12836, sampleCount = 101 },
       },
       [2452] = {
-        { dropRatePct = 14.286, itemID = 2452, npcID = 262190, sampleCount = 7 },
-        { dropRatePct = 7.692, itemID = 2452, npcID = 262197, sampleCount = 13 },
+        { areaID = 16667, dropRatePct = 11.111, itemID = 2452, npcID = 262190, sampleCount = 9 },
+        { areaID = 16667, dropRatePct = 4.545, itemID = 2452, npcID = 262197, sampleCount = 22 },
         { areaID = 331, dropRatePct = 2.97, itemID = 2452, maxLevel = 35, minLevel = 35, npcID = 12836, sampleCount = 101 },
       },
       [2453] = {
         { areaID = 15, dropRatePct = 4.242, itemID = 2453, maxLevel = 39, minLevel = 38, npcID = 4385, sampleCount = 165 },
         { areaID = 331, dropRatePct = 3.306, itemID = 2453, maxLevel = 25, minLevel = 25, npcID = 10641, sampleCount = 121 },
-        { areaID = 331, dropRatePct = 2.97, itemID = 2453, maxLevel = 35, minLevel = 35, npcID = 12836, sampleCount = 101 },
+        { areaID = 361, dropRatePct = 3.226, itemID = 2453, maxLevel = 56, minLevel = 56, npcID = 7104, sampleCount = 31 },
       },
       [2455] = {
         { areaID = 17, avgStack = 2.77, dropRatePct = 50, itemID = 2455, maxLevel = 18, minLevel = 16, npcID = 15810, sampleCount = 508 },
@@ -227,7 +227,7 @@ ns.Data._loaders["sources"] = function()
         { areaID = 17, avgStack = 3, dropRatePct = 42.857, itemID = 2455, maxLevel = 20, minLevel = 20, npcID = 15813, sampleCount = 14 },
       },
       [2459] = {
-        { areaID = 1337, dropRatePct = 16.505, itemID = 2459, maxLevel = 40, minLevel = 40, npcID = 6907, sampleCount = 721 },
+        { areaID = 1337, dropRatePct = 18.301, itemID = 2459, maxLevel = 40, minLevel = 40, npcID = 6907, sampleCount = 989 },
       },
       [2553] = {
         { areaID = 17, dropRatePct = 0.296, itemID = 2553, maxLevel = 17, minLevel = 17, npcID = 5841, sampleCount = 676 },
@@ -245,15 +245,15 @@ ns.Data._loaders["sources"] = function()
         { areaID = 12, dropRatePct = 75, itemID = 2589, maxLevel = 8, minLevel = 7, npcID = 1975, sampleCount = 4 },
       },
       [2592] = {
-        { areaID = 12, dropRatePct = 62.5, itemID = 2592, maxLevel = 3, minLevel = 3, npcID = 1933, sampleCount = 16 },
+        { areaID = 12, dropRatePct = 60, itemID = 2592, maxLevel = 3, minLevel = 3, npcID = 1933, sampleCount = 20 },
         { areaID = 267, dropRatePct = 60, itemID = 2592, maxLevel = 32, minLevel = 32, npcID = 2392, sampleCount = 5 },
         { areaID = 406, avgStack = 1.52, dropRatePct = 46.753, itemID = 2592, maxLevel = 23, minLevel = 22, npcID = 4002, sampleCount = 1617 },
       },
       [2594] = {
-        { areaID = 2557, avgStack = 3, dropRatePct = 5.263, itemID = 2594, maxLevel = 59, minLevel = 59, npcID = 14322, sampleCount = 38 },
+        { areaID = 2557, avgStack = 3.33, dropRatePct = 4.167, itemID = 2594, maxLevel = 59, minLevel = 59, npcID = 14322, sampleCount = 72 },
       },
       [2596] = {
-        { areaID = 2557, avgStack = 2.67, dropRatePct = 7.895, itemID = 2596, maxLevel = 59, minLevel = 59, npcID = 14322, sampleCount = 38 },
+        { areaID = 2557, avgStack = 2.71, dropRatePct = 9.722, itemID = 2596, maxLevel = 59, minLevel = 59, npcID = 14322, sampleCount = 72 },
       },
       [2598] = {
         { areaID = 130, dropRatePct = 0.401, itemID = 2598, maxLevel = 12, minLevel = 12, npcID = 2060, sampleCount = 499 },
@@ -266,29 +266,29 @@ ns.Data._loaders["sources"] = function()
         { areaID = 17, dropRatePct = 0.197, itemID = 2601, maxLevel = 19, minLevel = 19, npcID = 3295, sampleCount = 508 },
       },
       [2672] = {
-        { areaID = 130, avgStack = 1.48, dropRatePct = 89.32, itemID = 2672, maxLevel = 17, minLevel = 16, npcID = 1923, sampleCount = 2528 },
-        { areaID = 85, dropRatePct = 87.766, itemID = 2672, maxLevel = 11, minLevel = 10, npcID = 1765, sampleCount = 3294 },
-        { areaID = 85, dropRatePct = 87.38, itemID = 2672, maxLevel = 10, minLevel = 9, npcID = 1549, sampleCount = 3114 },
+        { areaID = 130, avgStack = 1.49, dropRatePct = 89.362, itemID = 2672, maxLevel = 17, minLevel = 16, npcID = 1923, sampleCount = 2867 },
+        { areaID = 85, dropRatePct = 87.684, itemID = 2672, maxLevel = 11, minLevel = 10, npcID = 1765, sampleCount = 3670 },
+        { areaID = 85, dropRatePct = 87.644, itemID = 2672, maxLevel = 10, minLevel = 9, npcID = 1549, sampleCount = 3472 },
       },
       [2673] = {
-        { areaID = 40, dropRatePct = 54.749, itemID = 2673, maxLevel = 11, minLevel = 10, npcID = 834, sampleCount = 9180 },
-        { areaID = 10, dropRatePct = 50.091, itemID = 2673, maxLevel = 12, minLevel = 11, npcID = 833, sampleCount = 3294 },
+        { areaID = 40, dropRatePct = 54.963, itemID = 2673, maxLevel = 11, minLevel = 10, npcID = 834, sampleCount = 10458 },
+        { areaID = 10, dropRatePct = 50.026, itemID = 2673, maxLevel = 12, minLevel = 11, npcID = 833, sampleCount = 3780 },
         { areaID = 40, dropRatePct = 0.013, itemID = 2673, maxLevel = 14, minLevel = 13, npcID = 830, sampleCount = 14878 },
       },
       [2674] = {
-        { areaID = 40, dropRatePct = 42.808, itemID = 2674, maxLevel = 14, minLevel = 13, npcID = 830, sampleCount = 2336 },
-        { areaID = 331, dropRatePct = 40.375, itemID = 2674, maxLevel = 21, minLevel = 20, npcID = 3814, sampleCount = 1226 },
-        { areaID = 40, dropRatePct = 38.777, itemID = 2674, maxLevel = 18, minLevel = 17, npcID = 1216, sampleCount = 1635 },
+        { areaID = 40, dropRatePct = 42.939, itemID = 2674, maxLevel = 14, minLevel = 13, npcID = 830, sampleCount = 2436 },
+        { areaID = 331, dropRatePct = 40.241, itemID = 2674, maxLevel = 21, minLevel = 20, npcID = 3814, sampleCount = 1409 },
+        { areaID = 331, dropRatePct = 38.751, itemID = 2674, maxLevel = 20, minLevel = 19, npcID = 3812, sampleCount = 1409 },
       },
       [2675] = {
-        { areaID = 40, dropRatePct = 51.156, itemID = 2675, maxLevel = 14, minLevel = 13, npcID = 830, sampleCount = 2336 },
-        { areaID = 40, dropRatePct = 43.914, itemID = 2675, maxLevel = 18, minLevel = 17, npcID = 1216, sampleCount = 1635 },
-        { areaID = 331, dropRatePct = 40.538, itemID = 2675, maxLevel = 21, minLevel = 20, npcID = 3814, sampleCount = 1226 },
+        { areaID = 40, dropRatePct = 50.493, itemID = 2675, maxLevel = 14, minLevel = 13, npcID = 830, sampleCount = 2436 },
+        { areaID = 40, dropRatePct = 42.676, itemID = 2675, maxLevel = 18, minLevel = 17, npcID = 1216, sampleCount = 1891 },
+        { areaID = 331, dropRatePct = 40.454, itemID = 2675, maxLevel = 21, minLevel = 20, npcID = 3814, sampleCount = 1409 },
       },
       [2677] = {
-        { areaID = 38, dropRatePct = 32.565, itemID = 2677, maxLevel = 15, minLevel = 14, npcID = 1191, sampleCount = 4124 },
-        { areaID = 38, dropRatePct = 32.07, itemID = 2677, maxLevel = 17, minLevel = 16, npcID = 1192, sampleCount = 4671 },
-        { areaID = 40, dropRatePct = 30.891, itemID = 2677, maxLevel = 17, minLevel = 16, npcID = 547, sampleCount = 34583 },
+        { areaID = 38, dropRatePct = 32.126, itemID = 2677, maxLevel = 17, minLevel = 16, npcID = 1192, sampleCount = 5329 },
+        { areaID = 38, dropRatePct = 31.734, itemID = 2677, maxLevel = 15, minLevel = 14, npcID = 1191, sampleCount = 4670 },
+        { areaID = 40, dropRatePct = 30.95, itemID = 2677, maxLevel = 17, minLevel = 16, npcID = 547, sampleCount = 39099 },
       },
       [2698] = {
         { areaID = 148, dropRatePct = 0.474, itemID = 2698, maxLevel = 10, minLevel = 9, npcID = 6789, sampleCount = 1899 },
@@ -301,22 +301,22 @@ ns.Data._loaders["sources"] = function()
         { areaID = 44, dropRatePct = 0.317, itemID = 2700, maxLevel = 19, minLevel = 18, npcID = 271898, sampleCount = 1579 },
       },
       [2723] = {
-        { areaID = 2557, avgStack = 3, dropRatePct = 10.526, itemID = 2723, maxLevel = 59, minLevel = 59, npcID = 14322, sampleCount = 38 },
+        { areaID = 2557, avgStack = 3.25, dropRatePct = 11.111, itemID = 2723, maxLevel = 59, minLevel = 59, npcID = 14322, sampleCount = 72 },
       },
       [2770] = {
-        { areaID = 12, avgStack = 1.52, dropRatePct = 32.051, itemID = 2770, maxLevel = 7, minLevel = 7, npcID = 248474, sampleCount = 1482 },
-        { areaID = 12, avgStack = 1.5, dropRatePct = 29.516, itemID = 2770, maxLevel = 6, minLevel = 6, npcID = 248464, sampleCount = 1860 },
-        { areaID = 40, avgStack = 1.34, dropRatePct = 9.805, itemID = 2770, maxLevel = 18, minLevel = 17, npcID = 624, sampleCount = 7751 },
+        { areaID = 12, avgStack = 1.51, dropRatePct = 32.736, itemID = 2770, maxLevel = 7, minLevel = 7, npcID = 248474, sampleCount = 1674 },
+        { areaID = 12, avgStack = 1.49, dropRatePct = 29.77, itemID = 2770, maxLevel = 6, minLevel = 6, npcID = 248464, sampleCount = 2086 },
+        { areaID = 40, avgStack = 1.35, dropRatePct = 9.837, itemID = 2770, maxLevel = 18, minLevel = 17, npcID = 624, sampleCount = 8722 },
       },
       [2771] = {
-        { areaID = 40, avgStack = 1.33, dropRatePct = 10.515, itemID = 2771, maxLevel = 18, minLevel = 17, npcID = 624, sampleCount = 7751 },
-        { areaID = 1337, avgStack = 1.72, dropRatePct = 3.364, itemID = 2771, maxLevel = 44, minLevel = 43, npcID = 4849, sampleCount = 535 },
-        { areaID = 3, avgStack = 1.58, dropRatePct = 3.195, itemID = 2771, maxLevel = 36, minLevel = 35, npcID = 4846, sampleCount = 6041 },
+        { areaID = 40, avgStack = 1.34, dropRatePct = 10.548, itemID = 2771, maxLevel = 18, minLevel = 17, npcID = 624, sampleCount = 8722 },
+        { areaID = 1337, avgStack = 1.74, dropRatePct = 3.576, itemID = 2771, maxLevel = 44, minLevel = 43, npcID = 4849, sampleCount = 755 },
+        { areaID = 3, avgStack = 1.58, dropRatePct = 3.209, itemID = 2771, maxLevel = 36, minLevel = 35, npcID = 4846, sampleCount = 8383 },
       },
       [2772] = {
         { areaID = 28, dropRatePct = 14.286, itemID = 2772, maxLevel = 9999, minLevel = 9999, npcID = 1842, sampleCount = 7 },
-        { areaID = 1337, avgStack = 1.33, dropRatePct = 2.243, itemID = 2772, maxLevel = 44, minLevel = 43, npcID = 4849, sampleCount = 535 },
-        { areaID = 3, avgStack = 1.32, dropRatePct = 1.963, itemID = 2772, maxLevel = 36, minLevel = 35, npcID = 4844, sampleCount = 5144 },
+        { areaID = 1337, avgStack = 1.29, dropRatePct = 2.252, itemID = 2772, maxLevel = 44, minLevel = 43, npcID = 4849, sampleCount = 755 },
+        { areaID = 3, avgStack = 1.29, dropRatePct = 1.982, itemID = 2772, maxLevel = 36, minLevel = 35, npcID = 4844, sampleCount = 7265 },
       },
       [2775] = {
         { areaID = 44, itemID = 2775, maxLevel = 25, minLevel = 25, npcID = 349 },
@@ -327,22 +327,22 @@ ns.Data._loaders["sources"] = function()
         { areaID = 36, itemID = 2776, maxLevel = 58, minLevel = 58, npcID = 13219 },
       },
       [2835] = {
-        { areaID = 12, avgStack = 2.02, dropRatePct = 35.155, itemID = 2835, maxLevel = 7, minLevel = 7, npcID = 248474, sampleCount = 1482 },
-        { areaID = 12, avgStack = 1.98, dropRatePct = 29.194, itemID = 2835, maxLevel = 6, minLevel = 6, npcID = 248464, sampleCount = 1860 },
-        { areaID = 215, avgStack = 2.03, dropRatePct = 2.61, itemID = 2835, maxLevel = 9, minLevel = 8, npcID = 2978, sampleCount = 21804 },
+        { areaID = 12, avgStack = 2.02, dropRatePct = 35.544, itemID = 2835, maxLevel = 7, minLevel = 7, npcID = 248474, sampleCount = 1674 },
+        { areaID = 12, avgStack = 2, dropRatePct = 29.243, itemID = 2835, maxLevel = 6, minLevel = 6, npcID = 248464, sampleCount = 2086 },
+        { areaID = 215, avgStack = 2.03, dropRatePct = 2.584, itemID = 2835, maxLevel = 9, minLevel = 8, npcID = 2978, sampleCount = 24493 },
       },
       [2836] = {
-        { areaID = 406, avgStack = 1.5, dropRatePct = 43.902, itemID = 2836, maxLevel = 25, minLevel = 24, npcID = 4034, sampleCount = 492 },
-        { areaID = 406, avgStack = 1.47, dropRatePct = 43.03, itemID = 2836, maxLevel = 27, minLevel = 26, npcID = 4035, sampleCount = 495 },
-        { areaID = 148, avgStack = 1.47, dropRatePct = 25.637, itemID = 2836, maxLevel = 20, minLevel = 19, npcID = 2157, sampleCount = 2512 },
+        { areaID = 406, avgStack = 1.5, dropRatePct = 44.968, itemID = 2836, maxLevel = 25, minLevel = 24, npcID = 4034, sampleCount = 616 },
+        { areaID = 406, avgStack = 1.45, dropRatePct = 42.998, itemID = 2836, maxLevel = 27, minLevel = 26, npcID = 4035, sampleCount = 607 },
+        { areaID = 148, avgStack = 1.48, dropRatePct = 25.891, itemID = 2836, maxLevel = 20, minLevel = 19, npcID = 2157, sampleCount = 2974 },
       },
       [2838] = {
-        { areaID = 36, avgStack = 1.5, dropRatePct = 29.367, itemID = 2838, maxLevel = 34, minLevel = 32, npcID = 2359, sampleCount = 16120 },
-        { areaID = 331, avgStack = 1.53, dropRatePct = 29.114, itemID = 2838, maxLevel = 30, minLevel = 29, npcID = 6073, sampleCount = 790 },
-        { areaID = 357, avgStack = 1.52, dropRatePct = 28.843, itemID = 2838, maxLevel = 29, minLevel = 28, npcID = 4120, sampleCount = 1262 },
+        { areaID = 357, avgStack = 1.52, dropRatePct = 30.174, itemID = 2838, maxLevel = 29, minLevel = 28, npcID = 4120, sampleCount = 1435 },
+        { areaID = 36, avgStack = 1.5, dropRatePct = 29.469, itemID = 2838, maxLevel = 34, minLevel = 32, npcID = 2359, sampleCount = 19410 },
+        { areaID = 331, avgStack = 1.52, dropRatePct = 27.986, itemID = 2838, maxLevel = 30, minLevel = 29, npcID = 6073, sampleCount = 1122 },
       },
       [2841] = {
-        { areaID = 1537, dropRatePct = 100, itemID = 2841, npcID = 2673, sampleCount = 1 },
+        { areaID = 1519, dropRatePct = 100, itemID = 2841, npcID = 2673, sampleCount = 1 },
       },
       [2842] = {
         { areaID = 14, dropRatePct = 0.021, itemID = 2842, maxLevel = 10, minLevel = 9, npcID = 3130, sampleCount = 28328 },
@@ -365,14 +365,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 17, dropRatePct = 0.248, itemID = 2883, maxLevel = 20, minLevel = 20, npcID = 9456, sampleCount = 805 },
       },
       [2886] = {
-        { areaID = 1, dropRatePct = 52.187, itemID = 2886, maxLevel = 7, minLevel = 6, npcID = 1126, sampleCount = 11066 },
-        { areaID = 1, dropRatePct = 51.258, itemID = 2886, maxLevel = 6, minLevel = 5, npcID = 1125, sampleCount = 21189 },
-        { areaID = 1, dropRatePct = 43.798, itemID = 2886, maxLevel = 8, minLevel = 7, npcID = 1127, sampleCount = 21380 },
+        { areaID = 1, dropRatePct = 52.247, itemID = 2886, maxLevel = 7, minLevel = 6, npcID = 1126, sampleCount = 12330 },
+        { areaID = 1, dropRatePct = 51.387, itemID = 2886, maxLevel = 6, minLevel = 5, npcID = 1125, sampleCount = 23428 },
+        { areaID = 1, dropRatePct = 43.84, itemID = 2886, maxLevel = 10, minLevel = 9, npcID = 1689, sampleCount = 6688 },
       },
       [2924] = {
-        { areaID = 38, dropRatePct = 40.844, itemID = 2924, maxLevel = 15, minLevel = 14, npcID = 1693, sampleCount = 16039 },
-        { areaID = 38, dropRatePct = 28.969, itemID = 2924, maxLevel = 15, minLevel = 15, npcID = 270693, sampleCount = 1367 },
-        { areaID = 718, dropRatePct = 22.122, itemID = 2924, maxLevel = 19, minLevel = 18, npcID = 5053, sampleCount = 33229 },
+        { areaID = 38, dropRatePct = 40.756, itemID = 2924, maxLevel = 15, minLevel = 14, npcID = 1693, sampleCount = 18336 },
+        { areaID = 38, dropRatePct = 28.145, itemID = 2924, maxLevel = 15, minLevel = 15, npcID = 270693, sampleCount = 1542 },
+        { areaID = 718, dropRatePct = 22.251, itemID = 2924, maxLevel = 19, minLevel = 18, npcID = 5053, sampleCount = 36686 },
       },
       [2928] = {
         { areaID = 33, itemID = 2928, maxLevel = 60, minLevel = 60, npcID = 469 },
@@ -399,42 +399,42 @@ ns.Data._loaders["sources"] = function()
         { areaID = 267, itemID = 2997, maxLevel = 55, minLevel = 55, npcID = 2432 },
       },
       [3013] = {
-        { areaID = 16593, dropRatePct = 5.702, itemID = 3013, maxLevel = 13, minLevel = 13, npcID = 259385, sampleCount = 228 },
-        { areaID = 16593, dropRatePct = 5.395, itemID = 3013, maxLevel = 6, minLevel = 5, npcID = 257532, sampleCount = 10807 },
-        { areaID = 16593, dropRatePct = 5.069, itemID = 3013, maxLevel = 10, minLevel = 10, npcID = 257196, sampleCount = 217 },
+        { areaID = 16593, dropRatePct = 5.618, itemID = 3013, maxLevel = 13, minLevel = 13, npcID = 259385, sampleCount = 267 },
+        { areaID = 16593, dropRatePct = 5.262, itemID = 3013, maxLevel = 6, minLevel = 5, npcID = 257532, sampleCount = 11801 },
+        { areaID = 16593, dropRatePct = 5.023, itemID = 3013, maxLevel = 10, minLevel = 10, npcID = 252765, sampleCount = 16325 },
       },
       [3172] = {
-        { areaID = 1, dropRatePct = 41.581, itemID = 3172, maxLevel = 8, minLevel = 7, npcID = 1127, sampleCount = 21380 },
-        { areaID = 38, dropRatePct = 37.633, itemID = 3172, maxLevel = 15, minLevel = 14, npcID = 1191, sampleCount = 4124 },
-        { areaID = 38, dropRatePct = 36.116, itemID = 3172, maxLevel = 17, minLevel = 16, npcID = 1192, sampleCount = 4671 },
+        { areaID = 1, dropRatePct = 41.664, itemID = 3172, maxLevel = 8, minLevel = 7, npcID = 1127, sampleCount = 23951 },
+        { areaID = 38, dropRatePct = 37.259, itemID = 3172, maxLevel = 15, minLevel = 14, npcID = 1191, sampleCount = 4670 },
+        { areaID = 38, dropRatePct = 36.011, itemID = 3172, maxLevel = 17, minLevel = 16, npcID = 1192, sampleCount = 5329 },
       },
       [3173] = {
-        { areaID = 148, dropRatePct = 45.48, itemID = 3173, maxLevel = 12, minLevel = 11, npcID = 2163, sampleCount = 8949 },
-        { areaID = 38, dropRatePct = 44.839, itemID = 3173, maxLevel = 14, minLevel = 13, npcID = 1188, sampleCount = 4476 },
-        { areaID = 38, dropRatePct = 44.623, itemID = 3173, maxLevel = 17, minLevel = 16, npcID = 1189, sampleCount = 3106 },
+        { areaID = 148, dropRatePct = 45.7, itemID = 3173, maxLevel = 12, minLevel = 11, npcID = 2163, sampleCount = 9989 },
+        { areaID = 38, dropRatePct = 44.718, itemID = 3173, maxLevel = 14, minLevel = 13, npcID = 1188, sampleCount = 5206 },
+        { areaID = 38, dropRatePct = 44.539, itemID = 3173, maxLevel = 17, minLevel = 16, npcID = 1189, sampleCount = 3635 },
       },
       [3174] = {
-        { areaID = 406, dropRatePct = 51.865, itemID = 3174, maxLevel = 17, minLevel = 16, npcID = 4005, sampleCount = 8711 },
-        { areaID = 16, dropRatePct = 50.758, itemID = 3174, maxLevel = 29, minLevel = 28, npcID = 3821, sampleCount = 857 },
-        { areaID = 44, dropRatePct = 49.963, itemID = 3174, maxLevel = 19, minLevel = 18, npcID = 271898, sampleCount = 1369 },
+        { areaID = 406, dropRatePct = 51.747, itemID = 3174, maxLevel = 17, minLevel = 16, npcID = 4005, sampleCount = 10016 },
+        { areaID = 44, dropRatePct = 49.968, itemID = 3174, maxLevel = 19, minLevel = 18, npcID = 271898, sampleCount = 1579 },
+        { areaID = 16, dropRatePct = 49.621, itemID = 3174, maxLevel = 29, minLevel = 28, npcID = 3821, sampleCount = 1056 },
       },
       [3182] = {
-        { areaID = 11, dropRatePct = 17.999, itemID = 3182, maxLevel = 28, minLevel = 27, npcID = 260803, sampleCount = 6317 },
-        { areaID = 11, dropRatePct = 17.234, itemID = 3182, maxLevel = 29, minLevel = 28, npcID = 260804, sampleCount = 2733 },
-        { areaID = 10, dropRatePct = 11.494, itemID = 3182, maxLevel = 27, minLevel = 27, npcID = 574, sampleCount = 87 },
+        { areaID = 11, dropRatePct = 18.045, itemID = 3182, maxLevel = 28, minLevel = 27, npcID = 260803, sampleCount = 7354 },
+        { areaID = 11, dropRatePct = 17.338, itemID = 3182, maxLevel = 29, minLevel = 28, npcID = 260804, sampleCount = 3201 },
+        { areaID = 10, dropRatePct = 10.345, itemID = 3182, maxLevel = 27, minLevel = 27, npcID = 574, sampleCount = 116 },
       },
       [3355] = {
         { areaID = 44, itemID = 3355, maxLevel = 25, minLevel = 25, npcID = 349 },
       },
       [3356] = {
         { areaID = 331, dropRatePct = 1.98, itemID = 3356, maxLevel = 35, minLevel = 35, npcID = 12836, sampleCount = 101 },
-        { areaID = 33, avgStack = 1.49, dropRatePct = 1.947, itemID = 3356, maxLevel = 33, minLevel = 32, npcID = 940, sampleCount = 15199 },
-        { areaID = 331, dropRatePct = 1.719, itemID = 3356, maxLevel = 23, minLevel = 21, npcID = 3780, sampleCount = 1047 },
+        { areaID = 33, avgStack = 1.49, dropRatePct = 1.952, itemID = 3356, maxLevel = 33, minLevel = 32, npcID = 940, sampleCount = 19162 },
+        { areaID = 331, dropRatePct = 1.702, itemID = 3356, maxLevel = 23, minLevel = 21, npcID = 3780, sampleCount = 1234 },
       },
       [3357] = {
         { areaID = 2677, dropRatePct = 100, itemID = 3357, maxLevel = 60, minLevel = 60, npcID = 14401, sampleCount = 1 },
-        { areaID = 33, dropRatePct = 8.086, itemID = 3357, maxLevel = 33, minLevel = 32, npcID = 940, sampleCount = 15199 },
-        { areaID = 361, dropRatePct = 4.167, itemID = 3357, maxLevel = 56, minLevel = 56, npcID = 7104, sampleCount = 24 },
+        { areaID = 33, dropRatePct = 8.141, itemID = 3357, maxLevel = 33, minLevel = 32, npcID = 940, sampleCount = 19162 },
+        { areaID = 361, dropRatePct = 3.226, itemID = 3357, maxLevel = 56, minLevel = 56, npcID = 7104, sampleCount = 31 },
       },
       [3358] = {
         { areaID = 15, dropRatePct = 3.636, itemID = 3358, maxLevel = 39, minLevel = 38, npcID = 4385, sampleCount = 165 },
@@ -467,9 +467,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 85, dropRatePct = 0.148, itemID = 3396, maxLevel = 30, minLevel = 29, npcID = 4281, sampleCount = 1353 },
       },
       [3404] = {
-        { areaID = 440, dropRatePct = 42.056, itemID = 3404, maxLevel = 49, minLevel = 47, npcID = 5430, sampleCount = 428 },
-        { areaID = 440, dropRatePct = 40.486, itemID = 3404, maxLevel = 45, minLevel = 43, npcID = 5429, sampleCount = 3458 },
-        { areaID = 440, dropRatePct = 38.889, itemID = 3404, maxLevel = 46, minLevel = 46, npcID = 8207, sampleCount = 54 },
+        { areaID = 440, dropRatePct = 41.886, itemID = 3404, maxLevel = 49, minLevel = 47, npcID = 5430, sampleCount = 721 },
+        { areaID = 10, avgStack = 1.49, dropRatePct = 41.598, itemID = 3404, maxLevel = 56, minLevel = 55, npcID = 7376, sampleCount = 1089 },
+        { areaID = 440, dropRatePct = 40.649, itemID = 3404, maxLevel = 45, minLevel = 43, npcID = 5429, sampleCount = 4716 },
       },
       [3577] = {
         { areaID = 44, itemID = 3577, maxLevel = 25, minLevel = 25, npcID = 349 },
@@ -500,47 +500,47 @@ ns.Data._loaders["sources"] = function()
         { areaID = 209, dropRatePct = 0.168, itemID = 3612, maxLevel = 18, minLevel = 18, npcID = 3850, sampleCount = 594 },
       },
       [3667] = {
-        { areaID = 15, dropRatePct = 64.356, itemID = 3667, maxLevel = 37, minLevel = 36, npcID = 4342, sampleCount = 1529 },
-        { areaID = 15, dropRatePct = 63.784, itemID = 3667, maxLevel = 39, minLevel = 38, npcID = 4344, sampleCount = 370 },
-        { areaID = 15, dropRatePct = 63.673, itemID = 3667, maxLevel = 38, minLevel = 37, npcID = 4343, sampleCount = 991 },
+        { areaID = 15, dropRatePct = 64.545, itemID = 3667, maxLevel = 37, minLevel = 36, npcID = 4342, sampleCount = 1870 },
+        { areaID = 15, dropRatePct = 63.74, itemID = 3667, maxLevel = 38, minLevel = 37, npcID = 4343, sampleCount = 1230 },
+        { areaID = 15, dropRatePct = 62.5, itemID = 3667, maxLevel = 39, minLevel = 38, npcID = 4344, sampleCount = 464 },
       },
       [3685] = {
-        { areaID = 11, dropRatePct = 68.374, itemID = 3685, maxLevel = 27, minLevel = 26, npcID = 1023, sampleCount = 7342 },
-        { areaID = 11, dropRatePct = 62.832, itemID = 3685, maxLevel = 25, minLevel = 24, npcID = 1016, sampleCount = 565 },
-        { areaID = 11, dropRatePct = 60.253, itemID = 3685, maxLevel = 26, minLevel = 25, npcID = 1022, sampleCount = 8602 },
+        { areaID = 11, dropRatePct = 68.652, itemID = 3685, maxLevel = 27, minLevel = 26, npcID = 1023, sampleCount = 8814 },
+        { areaID = 11, dropRatePct = 61.714, itemID = 3685, maxLevel = 25, minLevel = 24, npcID = 1016, sampleCount = 700 },
+        { areaID = 11, dropRatePct = 60.585, itemID = 3685, maxLevel = 26, minLevel = 25, npcID = 1022, sampleCount = 10227 },
       },
       [3712] = {
-        { areaID = 16, dropRatePct = 50, itemID = 3712, maxLevel = 55, minLevel = 55, npcID = 244188, sampleCount = 8 },
-        { areaID = 15, dropRatePct = 43.038, itemID = 3712, maxLevel = 43, minLevel = 42, npcID = 4399, sampleCount = 158 },
-        { areaID = 16, dropRatePct = 42.788, itemID = 3712, maxLevel = 52, minLevel = 50, npcID = 6369, sampleCount = 624 },
+        { areaID = 16, dropRatePct = 46.667, itemID = 3712, maxLevel = 55, minLevel = 55, npcID = 244188, sampleCount = 15 },
+        { areaID = 15, dropRatePct = 43.307, itemID = 3712, maxLevel = 43, minLevel = 42, npcID = 4399, sampleCount = 254 },
+        { areaID = 16, dropRatePct = 42.857, itemID = 3712, maxLevel = 52, minLevel = 50, npcID = 6369, sampleCount = 7 },
       },
       [3730] = {
-        { areaID = 618, dropRatePct = 89.157, itemID = 3730, maxLevel = 56, minLevel = 56, npcID = 10806, sampleCount = 83 },
-        { areaID = 11, dropRatePct = 48.595, itemID = 3730, maxLevel = 26, minLevel = 25, npcID = 271334, sampleCount = 3274 },
-        { areaID = 331, dropRatePct = 44.348, itemID = 3730, maxLevel = 30, minLevel = 29, npcID = 3811, sampleCount = 345 },
+        { areaID = 618, dropRatePct = 91.912, itemID = 3730, maxLevel = 56, minLevel = 56, npcID = 10806, sampleCount = 136 },
+        { areaID = 11, dropRatePct = 48.776, itemID = 3730, maxLevel = 26, minLevel = 25, npcID = 271334, sampleCount = 3922 },
+        { areaID = 331, dropRatePct = 44.521, itemID = 3730, maxLevel = 30, minLevel = 29, npcID = 3811, sampleCount = 438 },
       },
       [3731] = {
-        { areaID = 36, dropRatePct = 63.337, itemID = 3731, maxLevel = 34, minLevel = 33, npcID = 2407, sampleCount = 5796 },
-        { areaID = 36, dropRatePct = 62.957, itemID = 3731, maxLevel = 33, minLevel = 32, npcID = 2406, sampleCount = 8636 },
-        { areaID = 267, dropRatePct = 47.877, itemID = 3731, maxLevel = 28, minLevel = 27, npcID = 2385, sampleCount = 5276 },
+        { areaID = 36, dropRatePct = 63.529, itemID = 3731, maxLevel = 34, minLevel = 33, npcID = 2407, sampleCount = 7214 },
+        { areaID = 36, dropRatePct = 63.416, itemID = 3731, maxLevel = 33, minLevel = 32, npcID = 2406, sampleCount = 10417 },
+        { areaID = 267, dropRatePct = 47.936, itemID = 3731, maxLevel = 28, minLevel = 27, npcID = 2385, sampleCount = 6104 },
       },
       [3818] = {
-        { areaID = 33, dropRatePct = 7.908, itemID = 3818, maxLevel = 33, minLevel = 32, npcID = 940, sampleCount = 15199 },
+        { areaID = 33, dropRatePct = 7.932, itemID = 3818, maxLevel = 33, minLevel = 32, npcID = 940, sampleCount = 19162 },
         { areaID = 331, dropRatePct = 3.96, itemID = 3818, maxLevel = 35, minLevel = 35, npcID = 12836, sampleCount = 101 },
         { areaID = 15, dropRatePct = 3.636, itemID = 3818, maxLevel = 39, minLevel = 38, npcID = 4385, sampleCount = 165 },
       },
       [3819] = {
         { areaID = 15, dropRatePct = 4.242, itemID = 3819, maxLevel = 39, minLevel = 38, npcID = 4385, sampleCount = 165 },
+        { areaID = 28, dropRatePct = 3.03, itemID = 3819, maxLevel = 56, minLevel = 55, npcID = 1812, sampleCount = 99 },
         { areaID = 15, dropRatePct = 1.849, itemID = 3819, maxLevel = 38, minLevel = 37, npcID = 4387, sampleCount = 595 },
-        { areaID = 2100, dropRatePct = 1.633, itemID = 3819, maxLevel = 44, minLevel = 43, npcID = 13141, sampleCount = 1102 },
       },
       [3820] = {
-        { areaID = 361, dropRatePct = 5.263, itemID = 3820, maxLevel = 56, minLevel = 55, npcID = 7149, sampleCount = 38 },
+        { areaID = 16667, dropRatePct = 4.545, itemID = 3820, npcID = 262197, sampleCount = 22 },
         { areaID = 357, dropRatePct = 4.167, itemID = 3820, maxLevel = 44, minLevel = 44, npcID = 5354, sampleCount = 72 },
-        { areaID = 357, dropRatePct = 2.334, itemID = 3820, maxLevel = 45, minLevel = 45, npcID = 5881, sampleCount = 1457 },
+        { areaID = 361, dropRatePct = 3.571, itemID = 3820, maxLevel = 56, minLevel = 55, npcID = 7149, sampleCount = 56 },
       },
       [3821] = {
-        { dropRatePct = 12.5, itemID = 3821, npcID = 261781, sampleCount = 8 },
+        { areaID = 16667, dropRatePct = 6.25, itemID = 3821, npcID = 261781, sampleCount = 16 },
         { areaID = 8, dropRatePct = 1.441, itemID = 3821, maxLevel = 42, minLevel = 42, npcID = 1081, sampleCount = 1596 },
         { areaID = 28, dropRatePct = 1.349, itemID = 3821, maxLevel = 56, minLevel = 55, npcID = 1812, sampleCount = 14013 },
       },
@@ -568,9 +568,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 16550, dropRatePct = 0.163, itemID = 3832, npcID = 250187, sampleCount = 2453 },
       },
       [3857] = {
-        { areaID = 36, dropRatePct = 43.662, itemID = 3857, maxLevel = 35, minLevel = 34, npcID = 217305, sampleCount = 71 },
-        { areaID = 361, dropRatePct = 26.521, itemID = 3857, maxLevel = 52, minLevel = 51, npcID = 9878, sampleCount = 411 },
-        { areaID = 51, dropRatePct = 25.692, itemID = 3857, maxLevel = 47, minLevel = 45, npcID = 5850, sampleCount = 506 },
+        { areaID = 36, dropRatePct = 38.71, itemID = 3857, maxLevel = 35, minLevel = 34, npcID = 217305, sampleCount = 93 },
+        { areaID = 361, dropRatePct = 26.513, itemID = 3857, maxLevel = 52, minLevel = 51, npcID = 9878, sampleCount = 694 },
+        { areaID = 361, dropRatePct = 24.952, itemID = 3857, maxLevel = 54, minLevel = 53, npcID = 9879, sampleCount = 517 },
       },
       [3858] = {
         { areaID = 46, dropRatePct = 2.464, itemID = 3858, maxLevel = 60, minLevel = 60, npcID = 14529, sampleCount = 487 },
@@ -578,9 +578,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 139, dropRatePct = 1.351, itemID = 3858, maxLevel = 62, minLevel = 62, npcID = 11878, sampleCount = 74 },
       },
       [3864] = {
-        { areaID = 36, dropRatePct = 4.348, itemID = 3864, maxLevel = 44, minLevel = 44, npcID = 2447, sampleCount = 23 },
-        { areaID = 405, dropRatePct = 3.81, itemID = 3864, maxLevel = 41, minLevel = 40, npcID = 11781, sampleCount = 315 },
-        { areaID = 16591, dropRatePct = 2.857, itemID = 3864, maxLevel = 38, minLevel = 38, npcID = 256410, sampleCount = 105 },
+        { areaID = 36, dropRatePct = 3.03, itemID = 3864, maxLevel = 44, minLevel = 44, npcID = 2447, sampleCount = 33 },
+        { areaID = 405, dropRatePct = 3.017, itemID = 3864, maxLevel = 41, minLevel = 40, npcID = 11781, sampleCount = 464 },
+        { areaID = 16591, dropRatePct = 2.759, itemID = 3864, maxLevel = 38, minLevel = 38, npcID = 256410, sampleCount = 145 },
       },
       [3866] = {
         { areaID = 16544, dropRatePct = 0.612, itemID = 3866, npcID = 246683, sampleCount = 1144 },
@@ -633,24 +633,24 @@ ns.Data._loaders["sources"] = function()
         { areaID = 400, dropRatePct = 0.037, itemID = 3875, maxLevel = 27, minLevel = 26, npcID = 4248, sampleCount = 2731 },
       },
       [3928] = {
-        { areaID = 1477, dropRatePct = 100, itemID = 3928, maxLevel = 51, minLevel = 50, npcID = 8317, sampleCount = 1 },
+        { areaID = 1477, dropRatePct = 50, itemID = 3928, maxLevel = 51, minLevel = 50, npcID = 8317, sampleCount = 2 },
         { areaID = 400, avgStack = 2.71, dropRatePct = 28.333, itemID = 3928, maxLevel = 48, minLevel = 45, npcID = 15750, sampleCount = 60 },
         { areaID = 400, dropRatePct = 16.667, itemID = 3928, maxLevel = 50, minLevel = 50, npcID = 15816, sampleCount = 12 },
       },
       [4096] = {
-        { areaID = 33, dropRatePct = 46.419, itemID = 4096, maxLevel = 41, minLevel = 40, npcID = 1557, sampleCount = 12174 },
-        { areaID = 33, dropRatePct = 42.378, itemID = 4096, maxLevel = 43, minLevel = 42, npcID = 1558, sampleCount = 328 },
-        { areaID = 33, dropRatePct = 42.117, itemID = 4096, maxLevel = 38, minLevel = 37, npcID = 1114, sampleCount = 1313 },
+        { areaID = 33, dropRatePct = 46.606, itemID = 4096, maxLevel = 41, minLevel = 40, npcID = 1557, sampleCount = 17369 },
+        { areaID = 33, dropRatePct = 42.715, itemID = 4096, maxLevel = 43, minLevel = 42, npcID = 1558, sampleCount = 501 },
+        { areaID = 33, dropRatePct = 42.081, itemID = 4096, maxLevel = 38, minLevel = 37, npcID = 1114, sampleCount = 1711 },
       },
       [4232] = {
-        { areaID = 16732, dropRatePct = 2.196, itemID = 4232, npcID = 260810, sampleCount = 1594 },
-        { areaID = 11, dropRatePct = 2.189, itemID = 4232, maxLevel = 26, minLevel = 26, npcID = 260809, sampleCount = 594 },
-        { areaID = 796, dropRatePct = 2.016, itemID = 4232, maxLevel = 34, minLevel = 33, npcID = 4304, sampleCount = 5160 },
+        { areaID = 796, dropRatePct = 2.204, itemID = 4232, maxLevel = 34, minLevel = 33, npcID = 4304, sampleCount = 6353 },
+        { areaID = 11, dropRatePct = 2.171, itemID = 4232, maxLevel = 26, minLevel = 26, npcID = 260809, sampleCount = 691 },
+        { areaID = 16732, dropRatePct = 1.974, itemID = 4232, npcID = 260810, sampleCount = 1874 },
       },
       [4234] = {
         { areaID = 1337, dropRatePct = 100, itemID = 4234, npcID = 2674, sampleCount = 1 },
         { areaID = 33, dropRatePct = 40, itemID = 4234, maxLevel = 43, minLevel = 43, npcID = 1516, sampleCount = 100 },
-        { areaID = 1176, dropRatePct = 23.583, itemID = 4234, maxLevel = 46, minLevel = 45, npcID = 7268, sampleCount = 1306 },
+        { areaID = 1176, dropRatePct = 23.47, itemID = 4234, maxLevel = 46, minLevel = 45, npcID = 7268, sampleCount = 1879 },
       },
       [4235] = {
         { areaID = 1477, dropRatePct = 50, itemID = 4235, maxLevel = 46, minLevel = 45, npcID = 8437, sampleCount = 2 },
@@ -658,7 +658,7 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1176, dropRatePct = 2.221, itemID = 4235, maxLevel = 46, minLevel = 45, npcID = 7268, sampleCount = 1306 },
       },
       [4265] = {
-        { areaID = 1337, avgStack = 1.65, dropRatePct = 4.182, itemID = 4265, maxLevel = 40, minLevel = 40, npcID = 6908, sampleCount = 550 },
+        { areaID = 1337, avgStack = 1.67, dropRatePct = 3.571, itemID = 4265, maxLevel = 40, minLevel = 40, npcID = 6908, sampleCount = 756 },
       },
       [4292] = {
         { areaID = 14, dropRatePct = 0.602, itemID = 4292, maxLevel = 11, minLevel = 11, npcID = 5824, sampleCount = 166 },
@@ -706,19 +706,19 @@ ns.Data._loaders["sources"] = function()
         { areaID = 440, dropRatePct = 0.025, itemID = 4301, maxLevel = 41, minLevel = 40, npcID = 5422, sampleCount = 4007 },
       },
       [4304] = {
-        { areaID = 2597, dropRatePct = 100, itemID = 4304, maxLevel = 51, minLevel = 50, npcID = 10981, sampleCount = 1 },
-        { areaID = 1477, dropRatePct = 38.261, itemID = 4304, maxLevel = 50, minLevel = 49, npcID = 5291, sampleCount = 345 },
-        { areaID = 16620, dropRatePct = 37.392, itemID = 4304, npcID = 255267, sampleCount = 1741 },
+        { areaID = 1477, dropRatePct = 37.522, itemID = 4304, maxLevel = 50, minLevel = 49, npcID = 5291, sampleCount = 573 },
+        { areaID = 16554, avgStack = 1.52, dropRatePct = 36.905, itemID = 4304, npcID = 268865, sampleCount = 336 },
+        { areaID = 16620, dropRatePct = 35.662, itemID = 4304, npcID = 255267, sampleCount = 2448 },
       },
       [4306] = {
-        { areaID = 15, dropRatePct = 100, itemID = 4306, maxLevel = 33, minLevel = 32, npcID = 5085, sampleCount = 2 },
         { areaID = 331, dropRatePct = 100, itemID = 4306, maxLevel = 26, minLevel = 26, npcID = 3773, sampleCount = 1 },
         { areaID = 33, avgStack = 1.75, dropRatePct = 84.211, itemID = 4306, maxLevel = 32, minLevel = 31, npcID = 754, sampleCount = 19 },
+        { areaID = 267, dropRatePct = 75, itemID = 4306, maxLevel = 32, minLevel = 32, npcID = 2396, sampleCount = 4 },
       },
       [4337] = {
-        { areaID = 139, dropRatePct = 23.529, itemID = 4337, maxLevel = 59, minLevel = 58, npcID = 8558, sampleCount = 17 },
-        { areaID = 139, dropRatePct = 22.727, itemID = 4337, maxLevel = 58, minLevel = 57, npcID = 8557, sampleCount = 22 },
-        { areaID = 139, dropRatePct = 18.681, itemID = 4337, maxLevel = 54, minLevel = 53, npcID = 8555, sampleCount = 91 },
+        { areaID = 139, dropRatePct = 17.647, itemID = 4337, maxLevel = 58, minLevel = 57, npcID = 8557, sampleCount = 51 },
+        { areaID = 139, dropRatePct = 15.942, itemID = 4337, maxLevel = 59, minLevel = 58, npcID = 8558, sampleCount = 69 },
+        { areaID = 139, dropRatePct = 15.263, itemID = 4337, maxLevel = 54, minLevel = 53, npcID = 8555, sampleCount = 190 },
       },
       [4338] = {
         { areaID = 4, dropRatePct = 100, itemID = 4338, maxLevel = 48, minLevel = 47, npcID = 5996, sampleCount = 1 },
@@ -784,44 +784,44 @@ ns.Data._loaders["sources"] = function()
         { areaID = 405, dropRatePct = 0.018, itemID = 4356, maxLevel = 33, minLevel = 33, npcID = 13019, sampleCount = 5527 },
       },
       [4359] = {
-        { areaID = 1537, dropRatePct = 100, itemID = 4359, npcID = 2673, sampleCount = 1 },
-        { areaID = 40, dropRatePct = 3.976, itemID = 4359, maxLevel = 15, minLevel = 14, npcID = 114, sampleCount = 99122 },
-        { areaID = 10, dropRatePct = 3.819, itemID = 4359, maxLevel = 18, minLevel = 17, npcID = 115, sampleCount = 2671 },
+        { areaID = 1519, dropRatePct = 100, itemID = 4359, npcID = 2673, sampleCount = 1 },
+        { areaID = 40, dropRatePct = 3.997, itemID = 4359, maxLevel = 15, minLevel = 14, npcID = 114, sampleCount = 111036 },
+        { areaID = 10, dropRatePct = 3.781, itemID = 4359, maxLevel = 18, minLevel = 17, npcID = 115, sampleCount = 3015 },
       },
       [4361] = {
-        { areaID = 40, dropRatePct = 3.919, itemID = 4361, maxLevel = 15, minLevel = 14, npcID = 114, sampleCount = 99122 },
-        { areaID = 10, dropRatePct = 3.669, itemID = 4361, maxLevel = 18, minLevel = 17, npcID = 115, sampleCount = 2671 },
-        { areaID = 40, dropRatePct = 2.011, itemID = 4361, maxLevel = 20, minLevel = 20, npcID = 573, sampleCount = 348 },
+        { areaID = 40, dropRatePct = 3.941, itemID = 4361, maxLevel = 15, minLevel = 14, npcID = 114, sampleCount = 111036 },
+        { areaID = 10, dropRatePct = 3.748, itemID = 4361, maxLevel = 18, minLevel = 17, npcID = 115, sampleCount = 3015 },
+        { areaID = 40, dropRatePct = 2, itemID = 4361, maxLevel = 20, minLevel = 20, npcID = 573, sampleCount = 400 },
       },
       [4363] = {
-        { areaID = 1537, dropRatePct = 29.412, itemID = 4363, npcID = 2673, sampleCount = 17 },
-        { areaID = 721, dropRatePct = 3.783, itemID = 4363, maxLevel = 41, minLevel = 32, npcID = 6232, sampleCount = 2141 },
-        { areaID = 721, dropRatePct = 3.099, itemID = 4363, maxLevel = 41, minLevel = 30, npcID = 6230, sampleCount = 1775 },
+        { areaID = 1519, dropRatePct = 29.412, itemID = 4363, npcID = 2673, sampleCount = 17 },
+        { areaID = 721, dropRatePct = 3.576, itemID = 4363, maxLevel = 41, minLevel = 32, npcID = 6232, sampleCount = 2489 },
+        { areaID = 721, dropRatePct = 3.025, itemID = 4363, maxLevel = 41, minLevel = 30, npcID = 6230, sampleCount = 2149 },
       },
       [4364] = {
-        { areaID = 406, avgStack = 1.49, dropRatePct = 6.124, itemID = 4364, maxLevel = 21, minLevel = 20, npcID = 3992, sampleCount = 1486 },
-        { areaID = 1581, avgStack = 1.08, dropRatePct = 5.746, itemID = 4364, maxLevel = 20, minLevel = 20, npcID = 642, sampleCount = 6735 },
-        { areaID = 17, avgStack = 1.6, dropRatePct = 5.282, itemID = 4364, maxLevel = 19, minLevel = 19, npcID = 5836, sampleCount = 284 },
+        { areaID = 406, avgStack = 1.53, dropRatePct = 6.215, itemID = 4364, maxLevel = 21, minLevel = 20, npcID = 3992, sampleCount = 1770 },
+        { areaID = 1581, avgStack = 1.09, dropRatePct = 5.826, itemID = 4364, maxLevel = 20, minLevel = 20, npcID = 642, sampleCount = 7690 },
+        { areaID = 17, avgStack = 1.53, dropRatePct = 5.28, itemID = 4364, maxLevel = 19, minLevel = 19, npcID = 5836, sampleCount = 322 },
       },
       [4371] = {
-        { areaID = 406, avgStack = 1.65, dropRatePct = 1.965, itemID = 4371, maxLevel = 23, minLevel = 23, npcID = 4074, sampleCount = 1018 },
-        { areaID = 721, avgStack = 1.48, dropRatePct = 1.448, itemID = 4371, maxLevel = 41, minLevel = 32, npcID = 6232, sampleCount = 2141 },
-        { areaID = 406, avgStack = 1.4, dropRatePct = 1.013, itemID = 4371, maxLevel = 22, minLevel = 21, npcID = 3993, sampleCount = 987 },
+        { areaID = 331, dropRatePct = 10, itemID = 4371, maxLevel = 28, minLevel = 27, npcID = 11684, sampleCount = 10 },
+        { areaID = 406, avgStack = 1.59, dropRatePct = 1.814, itemID = 4371, maxLevel = 23, minLevel = 23, npcID = 4074, sampleCount = 1213 },
+        { areaID = 721, avgStack = 1.51, dropRatePct = 1.487, itemID = 4371, maxLevel = 41, minLevel = 32, npcID = 6232, sampleCount = 2489 },
       },
       [4377] = {
-        { areaID = 33, dropRatePct = 7.009, itemID = 4377, maxLevel = 41, minLevel = 40, npcID = 677, sampleCount = 799 },
-        { areaID = 33, dropRatePct = 6.802, itemID = 4377, maxLevel = 35, minLevel = 34, npcID = 1097, sampleCount = 2705 },
-        { areaID = 33, dropRatePct = 6.176, itemID = 4377, maxLevel = 37, minLevel = 37, npcID = 4260, sampleCount = 1020 },
+        { areaID = 33, dropRatePct = 7.381, itemID = 4377, maxLevel = 41, minLevel = 40, npcID = 677, sampleCount = 1111 },
+        { areaID = 33, dropRatePct = 6.823, itemID = 4377, maxLevel = 35, minLevel = 34, npcID = 1097, sampleCount = 3547 },
+        { areaID = 33, dropRatePct = 6.129, itemID = 4377, maxLevel = 37, minLevel = 37, npcID = 4260, sampleCount = 1289 },
       },
       [4382] = {
         { areaID = 1337, dropRatePct = 100, itemID = 4382, npcID = 2674, sampleCount = 1 },
-        { areaID = 721, dropRatePct = 2.989, itemID = 4382, maxLevel = 41, minLevel = 32, npcID = 6232, sampleCount = 2141 },
-        { areaID = 721, dropRatePct = 0.74, itemID = 4382, maxLevel = 40, minLevel = 28, npcID = 6233, sampleCount = 11480 },
+        { areaID = 721, dropRatePct = 3.053, itemID = 4382, maxLevel = 41, minLevel = 32, npcID = 6232, sampleCount = 2489 },
+        { areaID = 721, dropRatePct = 1.151, itemID = 4382, maxLevel = 30, minLevel = 29, npcID = 6225, sampleCount = 2172 },
       },
       [4387] = {
         { areaID = 1337, dropRatePct = 100, itemID = 4387, npcID = 2674, sampleCount = 1 },
-        { areaID = 33, dropRatePct = 3.431, itemID = 4387, maxLevel = 37, minLevel = 37, npcID = 4260, sampleCount = 1020 },
-        { areaID = 33, dropRatePct = 2.292, itemID = 4387, maxLevel = 35, minLevel = 34, npcID = 1097, sampleCount = 2705 },
+        { areaID = 33, dropRatePct = 3.646, itemID = 4387, maxLevel = 37, minLevel = 37, npcID = 4260, sampleCount = 1289 },
+        { areaID = 33, dropRatePct = 2.34, itemID = 4387, maxLevel = 35, minLevel = 34, npcID = 1097, sampleCount = 3547 },
       },
       [4389] = {
         { areaID = 1337, dropRatePct = 100, itemID = 4389, npcID = 2674, sampleCount = 1 },
@@ -832,9 +832,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 139, itemID = 4394, maxLevel = 60, minLevel = 60, npcID = 16378 },
       },
       [4402] = {
-        { areaID = 357, dropRatePct = 16.471, itemID = 4402, maxLevel = 43, minLevel = 42, npcID = 7997, sampleCount = 85 },
+        { areaID = 3, dropRatePct = 17.461, itemID = 4402, maxLevel = 43, minLevel = 41, npcID = 2725, sampleCount = 5017 },
+        { areaID = 357, dropRatePct = 16, itemID = 4402, maxLevel = 50, minLevel = 47, npcID = 5276, sampleCount = 50 },
         { areaID = 15, dropRatePct = 15.854, itemID = 4402, maxLevel = 45, minLevel = 45, npcID = 4339, sampleCount = 82 },
-        { areaID = 3, dropRatePct = 14.668, itemID = 4402, maxLevel = 43, minLevel = 41, npcID = 2725, sampleCount = 2918 },
       },
       [4405] = {
         { areaID = 721, itemID = 4405, maxLevel = 27, minLevel = 27, npcID = 7998 },
@@ -886,34 +886,34 @@ ns.Data._loaders["sources"] = function()
         { areaID = 400, dropRatePct = 0.602, itemID = 4417, maxLevel = 34, minLevel = 33, npcID = 9377, sampleCount = 166 },
       },
       [4461] = {
-        { areaID = 15, dropRatePct = 52.393, itemID = 4461, maxLevel = 37, minLevel = 36, npcID = 4352, sampleCount = 1922 },
-        { areaID = 15, dropRatePct = 51.167, itemID = 4461, maxLevel = 38, minLevel = 37, npcID = 4355, sampleCount = 514 },
-        { areaID = 15, dropRatePct = 49.168, itemID = 4461, maxLevel = 36, minLevel = 35, npcID = 4351, sampleCount = 962 },
+        { areaID = 15, dropRatePct = 51.144, itemID = 4461, maxLevel = 37, minLevel = 36, npcID = 4352, sampleCount = 2360 },
+        { areaID = 15, dropRatePct = 50.575, itemID = 4461, maxLevel = 36, minLevel = 35, npcID = 4351, sampleCount = 1131 },
+        { areaID = 15, dropRatePct = 49.442, itemID = 4461, maxLevel = 38, minLevel = 37, npcID = 4355, sampleCount = 627 },
       },
       [4536] = {
-        { areaID = 85, dropRatePct = 47.699, itemID = 4536, maxLevel = 8, minLevel = 8, npcID = 1936, sampleCount = 239 },
-        { areaID = 85, avgStack = 1.48, dropRatePct = 30.294, itemID = 4536, maxLevel = 7, minLevel = 6, npcID = 1934, sampleCount = 4618 },
-        { areaID = 12, dropRatePct = 13.1, itemID = 4536, maxLevel = 2, minLevel = 1, npcID = 6, sampleCount = 50793 },
+        { areaID = 85, dropRatePct = 47.735, itemID = 4536, maxLevel = 8, minLevel = 8, npcID = 1936, sampleCount = 287 },
+        { areaID = 85, avgStack = 1.49, dropRatePct = 30.565, itemID = 4536, maxLevel = 7, minLevel = 6, npcID = 1934, sampleCount = 5117 },
+        { areaID = 12, dropRatePct = 13.025, itemID = 4536, maxLevel = 4, minLevel = 3, npcID = 80, sampleCount = 43884 },
       },
       [4589] = {
-        { areaID = 47, dropRatePct = 39.355, itemID = 4589, maxLevel = 45, minLevel = 43, npcID = 2658, sampleCount = 310 },
-        { areaID = 616, dropRatePct = 38.235, itemID = 4589, maxLevel = 58, minLevel = 57, npcID = 249974, sampleCount = 34 },
-        { areaID = 16, dropRatePct = 35.754, itemID = 4589, maxLevel = 48, minLevel = 46, npcID = 6375, sampleCount = 358 },
+        { areaID = 47, dropRatePct = 39.13, itemID = 4589, maxLevel = 45, minLevel = 43, npcID = 2658, sampleCount = 529 },
+        { areaID = 16, dropRatePct = 36.744, itemID = 4589, maxLevel = 48, minLevel = 46, npcID = 6375, sampleCount = 694 },
+        { areaID = 267, dropRatePct = 36.232, itemID = 4589, maxLevel = 40, minLevel = 40, npcID = 2473, sampleCount = 69 },
       },
       [4603] = {
-        { areaID = 15, dropRatePct = 50, itemID = 4603, maxLevel = 47, minLevel = 46, npcID = 5434, sampleCount = 2 },
+        { areaID = 15, dropRatePct = 33.333, itemID = 4603, maxLevel = 47, minLevel = 46, npcID = 5434, sampleCount = 3 },
+        { areaID = 47, avgStack = 1.5, dropRatePct = 25, itemID = 4603, maxLevel = 51, minLevel = 51, npcID = 8213, sampleCount = 8 },
         { areaID = 47, avgStack = 1.5, dropRatePct = 18.182, itemID = 4603, maxLevel = 52, minLevel = 51, npcID = 12124, sampleCount = 22 },
-        { areaID = 357, dropRatePct = 14.286, itemID = 4603, maxLevel = 45, minLevel = 44, npcID = 5327, sampleCount = 7 },
       },
       [4605] = {
         { areaID = 17, dropRatePct = 50, itemID = 4605, maxLevel = 17, minLevel = 16, npcID = 5780, sampleCount = 2 },
-        { areaID = 718, dropRatePct = 30.603, itemID = 4605, maxLevel = 20, minLevel = 19, npcID = 5055, sampleCount = 19544 },
-        { areaID = 14, dropRatePct = 8.978, itemID = 4605, maxLevel = 11, minLevel = 11, npcID = 275666, sampleCount = 1203 },
+        { areaID = 718, dropRatePct = 30.703, itemID = 4605, maxLevel = 20, minLevel = 19, npcID = 5055, sampleCount = 22089 },
+        { areaID = 14, dropRatePct = 8.806, itemID = 4605, maxLevel = 11, minLevel = 11, npcID = 275666, sampleCount = 1374 },
       },
       [4611] = {
-        { areaID = 33, dropRatePct = 2.437, itemID = 4611, maxLevel = 36, minLevel = 35, npcID = 877, sampleCount = 1231 },
-        { areaID = 33, dropRatePct = 1.282, itemID = 4611, maxLevel = 36, minLevel = 35, npcID = 871, sampleCount = 1950 },
-        { areaID = 33, dropRatePct = 1.253, itemID = 4611, maxLevel = 36, minLevel = 35, npcID = 879, sampleCount = 1835 },
+        { areaID = 33, dropRatePct = 2.479, itemID = 4611, maxLevel = 36, minLevel = 35, npcID = 877, sampleCount = 1573 },
+        { areaID = 33, dropRatePct = 1.272, itemID = 4611, maxLevel = 36, minLevel = 35, npcID = 879, sampleCount = 2358 },
+        { areaID = 33, dropRatePct = 1.271, itemID = 4611, maxLevel = 36, minLevel = 35, npcID = 871, sampleCount = 2439 },
       },
       [4623] = {
         { areaID = 1657, itemID = 4623, maxLevel = 9999, minLevel = 9999, npcID = 3516 },
@@ -921,22 +921,22 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1637, itemID = 4623, maxLevel = 58, minLevel = 58, npcID = 15508 },
       },
       [4625] = {
-        { dropRatePct = 33.333, itemID = 4625, npcID = 262191, sampleCount = 3 },
-        { dropRatePct = 12.5, itemID = 4625, npcID = 261781, sampleCount = 8 },
+        { areaID = 16667, dropRatePct = 20, itemID = 4625, npcID = 262191, sampleCount = 5 },
+        { areaID = 16667, dropRatePct = 6.25, itemID = 4625, npcID = 261781, sampleCount = 16 },
         { areaID = 357, dropRatePct = 4.167, itemID = 4625, maxLevel = 44, minLevel = 44, npcID = 5354, sampleCount = 72 },
       },
       [5051] = {
-        { areaID = 17, dropRatePct = 96.708, itemID = 5051, maxLevel = 1, minLevel = 1, npcID = 3444, sampleCount = 1458 },
+        { areaID = 17, dropRatePct = 96.845, itemID = 5051, maxLevel = 1, minLevel = 1, npcID = 3444, sampleCount = 1680 },
       },
       [5082] = {
-        { areaID = 215, dropRatePct = 49.356, itemID = 5082, maxLevel = 11, minLevel = 10, npcID = 2973, sampleCount = 233 },
-        { areaID = 215, dropRatePct = 46.067, itemID = 5082, maxLevel = 12, minLevel = 11, npcID = 2974, sampleCount = 356 },
-        { areaID = 215, dropRatePct = 45.618, itemID = 5082, maxLevel = 8, minLevel = 7, npcID = 2972, sampleCount = 445 },
+        { areaID = 215, dropRatePct = 48.106, itemID = 5082, maxLevel = 11, minLevel = 10, npcID = 2973, sampleCount = 264 },
+        { areaID = 215, dropRatePct = 45.946, itemID = 5082, maxLevel = 12, minLevel = 11, npcID = 2974, sampleCount = 407 },
+        { areaID = 215, dropRatePct = 44.848, itemID = 5082, maxLevel = 8, minLevel = 7, npcID = 2972, sampleCount = 495 },
       },
       [5116] = {
-        { areaID = 405, dropRatePct = 37.471, itemID = 5116, maxLevel = 39, minLevel = 37, npcID = 4725, sampleCount = 427 },
-        { areaID = 16591, dropRatePct = 32.792, itemID = 5116, maxLevel = 38, minLevel = 37, npcID = 263348, sampleCount = 9667 },
-        { areaID = 405, dropRatePct = 29.508, itemID = 5116, maxLevel = 40, minLevel = 39, npcID = 4694, sampleCount = 366 },
+        { areaID = 405, dropRatePct = 37.548, itemID = 5116, maxLevel = 39, minLevel = 37, npcID = 4725, sampleCount = 522 },
+        { areaID = 16591, dropRatePct = 32.775, itemID = 5116, maxLevel = 38, minLevel = 37, npcID = 263348, sampleCount = 12949 },
+        { areaID = 405, dropRatePct = 28.795, itemID = 5116, maxLevel = 40, minLevel = 39, npcID = 4694, sampleCount = 448 },
       },
       [5173] = {
         { areaID = 2597, dropRatePct = 1.141, itemID = 5173, maxLevel = 58, minLevel = 58, npcID = 13216, sampleCount = 263 },
@@ -944,14 +944,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1519, itemID = 5173, maxLevel = 9999, minLevel = 9999, npcID = 1284 },
       },
       [5373] = {
-        { areaID = 44, dropRatePct = 0.161, itemID = 5373, maxLevel = 24, minLevel = 24, npcID = 486, sampleCount = 623 },
-        { areaID = 16732, dropRatePct = 0.129, itemID = 5373, npcID = 275046, sampleCount = 2320 },
-        { areaID = 11, dropRatePct = 0.11, itemID = 5373, maxLevel = 30, minLevel = 29, npcID = 271348, sampleCount = 2719 },
+        { areaID = 44, dropRatePct = 0.136, itemID = 5373, maxLevel = 24, minLevel = 24, npcID = 486, sampleCount = 733 },
+        { areaID = 16732, dropRatePct = 0.11, itemID = 5373, npcID = 275046, sampleCount = 2731 },
+        { areaID = 11, dropRatePct = 0.089, itemID = 5373, maxLevel = 30, minLevel = 29, npcID = 271348, sampleCount = 3366 },
       },
       [5465] = {
-        { areaID = 38, avgStack = 1.5, dropRatePct = 68.248, itemID = 5465, maxLevel = 14, minLevel = 13, npcID = 1184, sampleCount = 3732 },
-        { areaID = 130, avgStack = 1.51, dropRatePct = 67.516, itemID = 5465, maxLevel = 13, minLevel = 12, npcID = 1780, sampleCount = 21620 },
-        { areaID = 38, avgStack = 1.51, dropRatePct = 67.106, itemID = 5465, maxLevel = 18, minLevel = 17, npcID = 1185, sampleCount = 2730 },
+        { areaID = 38, avgStack = 1.5, dropRatePct = 68.336, itemID = 5465, maxLevel = 14, minLevel = 13, npcID = 1184, sampleCount = 4292 },
+        { areaID = 130, avgStack = 1.51, dropRatePct = 67.47, itemID = 5465, maxLevel = 13, minLevel = 12, npcID = 1780, sampleCount = 24156 },
+        { areaID = 38, avgStack = 1.5, dropRatePct = 67.344, itemID = 5465, maxLevel = 18, minLevel = 17, npcID = 1185, sampleCount = 3298 },
       },
       [5466] = {
         { areaID = 14, dropRatePct = 71.53, itemID = 5466, maxLevel = 6, minLevel = 5, npcID = 3125, sampleCount = 8753 },
@@ -959,29 +959,29 @@ ns.Data._loaders["sources"] = function()
         { areaID = 14, dropRatePct = 56, itemID = 5466, maxLevel = 11, minLevel = 10, npcID = 3226, sampleCount = 300 },
       },
       [5467] = {
-        { areaID = 17, dropRatePct = 53.623, itemID = 5467, maxLevel = 26, minLevel = 25, npcID = 3237, sampleCount = 345 },
-        { areaID = 215, dropRatePct = 48.09, itemID = 5467, maxLevel = 8, minLevel = 7, npcID = 2972, sampleCount = 445 },
-        { areaID = 215, dropRatePct = 45.064, itemID = 5467, maxLevel = 11, minLevel = 10, npcID = 2973, sampleCount = 233 },
+        { areaID = 17, dropRatePct = 52.77, itemID = 5467, maxLevel = 26, minLevel = 25, npcID = 3237, sampleCount = 379 },
+        { areaID = 215, dropRatePct = 48.485, itemID = 5467, maxLevel = 8, minLevel = 7, npcID = 2972, sampleCount = 495 },
+        { areaID = 215, dropRatePct = 45.209, itemID = 5467, maxLevel = 12, minLevel = 11, npcID = 2974, sampleCount = 407 },
       },
       [5468] = {
-        { areaID = 36, dropRatePct = 56.897, itemID = 5468, maxLevel = 16, minLevel = 15, npcID = 6033, sampleCount = 174 },
-        { areaID = 148, dropRatePct = 50, itemID = 5468, maxLevel = 16, minLevel = 14, npcID = 2174, sampleCount = 238 },
-        { areaID = 17, dropRatePct = 49.02, itemID = 5468, maxLevel = 15, minLevel = 14, npcID = 8236, sampleCount = 51 },
+        { areaID = 36, dropRatePct = 57.212, itemID = 5468, maxLevel = 16, minLevel = 15, npcID = 6033, sampleCount = 208 },
+        { areaID = 148, dropRatePct = 51.282, itemID = 5468, maxLevel = 16, minLevel = 14, npcID = 2174, sampleCount = 273 },
+        { areaID = 17, dropRatePct = 50, itemID = 5468, maxLevel = 15, minLevel = 14, npcID = 8236, sampleCount = 68 },
       },
       [5469] = {
-        { areaID = 493, dropRatePct = 100, itemID = 5469, maxLevel = 60, minLevel = 60, npcID = 272392, sampleCount = 1 },
-        { areaID = 16593, dropRatePct = 56.234, itemID = 5469, maxLevel = 6, minLevel = 5, npcID = 251661, sampleCount = 41443 },
-        { areaID = 148, dropRatePct = 51.9, itemID = 5469, maxLevel = 19, minLevel = 17, npcID = 2323, sampleCount = 5817 },
+        { areaID = 493, dropRatePct = 77.778, itemID = 5469, maxLevel = 57, minLevel = 56, npcID = 272391, sampleCount = 9 },
+        { areaID = 16593, dropRatePct = 56.258, itemID = 5469, maxLevel = 6, minLevel = 5, npcID = 251661, sampleCount = 45803 },
+        { areaID = 148, dropRatePct = 50.62, itemID = 5469, maxLevel = 19, minLevel = 17, npcID = 2323, sampleCount = 6371 },
       },
       [5470] = {
-        { areaID = 406, dropRatePct = 60.465, itemID = 5470, maxLevel = 17, minLevel = 15, npcID = 4008, sampleCount = 387 },
-        { areaID = 406, dropRatePct = 56.098, itemID = 5470, maxLevel = 19, minLevel = 18, npcID = 4009, sampleCount = 984 },
-        { areaID = 17, dropRatePct = 51.587, itemID = 5470, maxLevel = 21, minLevel = 20, npcID = 3239, sampleCount = 7781 },
+        { areaID = 406, dropRatePct = 58.901, itemID = 5470, maxLevel = 17, minLevel = 15, npcID = 4008, sampleCount = 455 },
+        { areaID = 406, dropRatePct = 56.601, itemID = 5470, maxLevel = 19, minLevel = 18, npcID = 4009, sampleCount = 1212 },
+        { areaID = 17, dropRatePct = 51.435, itemID = 5470, maxLevel = 21, minLevel = 20, npcID = 3239, sampleCount = 8743 },
       },
       [5471] = {
-        { areaID = 616, dropRatePct = 68.182, itemID = 5471, maxLevel = 57, minLevel = 55, npcID = 248042, sampleCount = 44 },
-        { areaID = 616, dropRatePct = 54.945, itemID = 5471, maxLevel = 58, minLevel = 57, npcID = 256809, sampleCount = 728 },
-        { areaID = 331, dropRatePct = 50.749, itemID = 5471, maxLevel = 19, minLevel = 18, npcID = 3816, sampleCount = 1535 },
+        { areaID = 616, dropRatePct = 58.904, itemID = 5471, maxLevel = 57, minLevel = 55, npcID = 248042, sampleCount = 73 },
+        { areaID = 616, dropRatePct = 58.387, itemID = 5471, maxLevel = 58, minLevel = 57, npcID = 256809, sampleCount = 1389 },
+        { areaID = 331, dropRatePct = 50.879, itemID = 5471, maxLevel = 19, minLevel = 18, npcID = 3816, sampleCount = 1763 },
       },
       [5498] = {
         { areaID = 17, dropRatePct = 3.989, itemID = 5498, maxLevel = 19, minLevel = 19, npcID = 3454, sampleCount = 1078 },
@@ -996,12 +996,12 @@ ns.Data._loaders["sources"] = function()
       [5503] = {
         { areaID = 148, dropRatePct = 8.333, itemID = 5503, maxLevel = 22, minLevel = 22, npcID = 7016, sampleCount = 12 },
         { areaID = 331, dropRatePct = 1.446, itemID = 5503, maxLevel = 22, minLevel = 22, npcID = 10559, sampleCount = 484 },
-        { areaID = 40, dropRatePct = 1.02, itemID = 5503, maxLevel = 15, minLevel = 15, npcID = 519, sampleCount = 98 },
+        { areaID = 40, dropRatePct = 1.361, itemID = 5503, maxLevel = 19, minLevel = 19, npcID = 520, sampleCount = 147 },
       },
       [5504] = {
         { areaID = 11, dropRatePct = 2.174, itemID = 5504, maxLevel = 30, minLevel = 30, npcID = 14433, sampleCount = 92 },
-        { areaID = 719, dropRatePct = 1.398, itemID = 5504, maxLevel = 26, minLevel = 24, npcID = 4827, sampleCount = 2647 },
-        { areaID = 719, dropRatePct = 1.295, itemID = 5504, maxLevel = 26, minLevel = 25, npcID = 4819, sampleCount = 4712 },
+        { areaID = 267, dropRatePct = 1.508, itemID = 5504, maxLevel = 33, minLevel = 33, npcID = 14277, sampleCount = 199 },
+        { areaID = 719, dropRatePct = 1.388, itemID = 5504, maxLevel = 26, minLevel = 24, npcID = 4827, sampleCount = 3026 },
       },
       [5530] = {
         { areaID = 33, itemID = 5530, maxLevel = 60, minLevel = 60, npcID = 469 },
@@ -1019,9 +1019,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 130, dropRatePct = 0.274, itemID = 5578, maxLevel = 15, minLevel = 14, npcID = 3530, sampleCount = 365 },
       },
       [5635] = {
-        { areaID = 331, dropRatePct = 11.57, itemID = 5635, maxLevel = 30, minLevel = 29, npcID = 6071, sampleCount = 121 },
-        { areaID = 331, dropRatePct = 10.417, itemID = 5635, maxLevel = 28, minLevel = 27, npcID = 3825, sampleCount = 960 },
-        { areaID = 10, dropRatePct = 9.929, itemID = 5635, maxLevel = 23, minLevel = 22, npcID = 277645, sampleCount = 141 },
+        { areaID = 10, dropRatePct = 11.321, itemID = 5635, maxLevel = 23, minLevel = 22, npcID = 277645, sampleCount = 159 },
+        { areaID = 331, dropRatePct = 10.135, itemID = 5635, maxLevel = 23, minLevel = 22, npcID = 3774, sampleCount = 592 },
+        { areaID = 331, dropRatePct = 10, itemID = 5635, maxLevel = 30, minLevel = 29, npcID = 6071, sampleCount = 160 },
       },
       [5637] = {
         { areaID = 33, dropRatePct = 25, itemID = 5637, maxLevel = 42, minLevel = 42, npcID = 14491, sampleCount = 8 },
@@ -1053,13 +1053,13 @@ ns.Data._loaders["sources"] = function()
       },
       [5784] = {
         { areaID = 331, dropRatePct = 45.455, itemID = 5784, maxLevel = 23, minLevel = 23, npcID = 10643, sampleCount = 11 },
-        { areaID = 11, dropRatePct = 23.214, itemID = 5784, maxLevel = 26, minLevel = 25, npcID = 1029, sampleCount = 168 },
-        { areaID = 11, dropRatePct = 22.961, itemID = 5784, maxLevel = 25, minLevel = 24, npcID = 1027, sampleCount = 2317 },
+        { areaID = 11, dropRatePct = 23.064, itemID = 5784, maxLevel = 25, minLevel = 24, npcID = 1027, sampleCount = 2905 },
+        { areaID = 11, dropRatePct = 21.974, itemID = 5784, maxLevel = 23, minLevel = 22, npcID = 1026, sampleCount = 1165 },
       },
       [5785] = {
-        { areaID = 33, dropRatePct = 16.667, itemID = 5785, maxLevel = 37, minLevel = 37, npcID = 14487, sampleCount = 6 },
-        { areaID = 33, dropRatePct = 15, itemID = 5785, maxLevel = 37, minLevel = 37, npcID = 4460, sampleCount = 60 },
-        { areaID = 33, dropRatePct = 11.968, itemID = 5785, maxLevel = 37, minLevel = 37, npcID = 875, sampleCount = 493 },
+        { areaID = 33, dropRatePct = 23.077, itemID = 5785, maxLevel = 37, minLevel = 37, npcID = 14487, sampleCount = 13 },
+        { areaID = 33, dropRatePct = 15.957, itemID = 5785, maxLevel = 37, minLevel = 37, npcID = 4460, sampleCount = 94 },
+        { areaID = 33, dropRatePct = 11.802, itemID = 5785, maxLevel = 37, minLevel = 37, npcID = 875, sampleCount = 627 },
       },
       [5786] = {
         { areaID = 17, dropRatePct = 1.094, itemID = 5786, maxLevel = 16, minLevel = 15, npcID = 3385, sampleCount = 40757 },
@@ -1104,8 +1104,8 @@ ns.Data._loaders["sources"] = function()
       },
       [6149] = {
         { areaID = 400, avgStack = 2.69, dropRatePct = 21.667, itemID = 6149, maxLevel = 48, minLevel = 45, npcID = 15750, sampleCount = 60 },
+        { areaID = 16651, dropRatePct = 18.182, itemID = 6149, maxLevel = 45, minLevel = 45, npcID = 253275, sampleCount = 11 },
         { areaID = 400, avgStack = 2.79, dropRatePct = 15.323, itemID = 6149, maxLevel = 45, minLevel = 43, npcID = 15751, sampleCount = 124 },
-        { areaID = 16, dropRatePct = 14.286, itemID = 6149, maxLevel = 50, minLevel = 49, npcID = 237733, sampleCount = 14 },
       },
       [6206] = {
         { areaID = 40, dropRatePct = 18.548, itemID = 6206, maxLevel = 15, minLevel = 15, npcID = 1424, sampleCount = 248 },
@@ -1122,21 +1122,21 @@ ns.Data._loaders["sources"] = function()
       },
       [6289] = {
         { areaID = 148, avgStack = 2, dropRatePct = 16.667, itemID = 6289, maxLevel = 22, minLevel = 22, npcID = 7016, sampleCount = 12 },
-        { areaID = 44, avgStack = 1.26, dropRatePct = 9.643, itemID = 6289, maxLevel = 19, minLevel = 19, npcID = 14270, sampleCount = 280 },
-        { areaID = 718, avgStack = 1.21, dropRatePct = 6.51, itemID = 6289, maxLevel = 22, minLevel = 22, npcID = 3654, sampleCount = 6958 },
+        { areaID = 40, avgStack = 1.46, dropRatePct = 11.818, itemID = 6289, maxLevel = 15, minLevel = 15, npcID = 519, sampleCount = 110 },
+        { areaID = 148, avgStack = 1.33, dropRatePct = 10.909, itemID = 6289, maxLevel = 16, minLevel = 16, npcID = 7015, sampleCount = 55 },
       },
       [6303] = {
-        { areaID = 85, avgStack = 2, dropRatePct = 39.578, itemID = 6303, maxLevel = 10, minLevel = 10, npcID = 271080, sampleCount = 379 },
-        { areaID = 12, avgStack = 2.06, dropRatePct = 8.205, itemID = 6303, maxLevel = 11, minLevel = 11, npcID = 276180, sampleCount = 195 },
-        { areaID = 85, avgStack = 2.01, dropRatePct = 8.07, itemID = 6303, maxLevel = 10, minLevel = 9, npcID = 250282, sampleCount = 6047 },
+        { areaID = 85, avgStack = 1.98, dropRatePct = 39.806, itemID = 6303, maxLevel = 10, minLevel = 10, npcID = 271080, sampleCount = 412 },
+        { areaID = 85, avgStack = 2.02, dropRatePct = 8.057, itemID = 6303, maxLevel = 10, minLevel = 9, npcID = 250282, sampleCount = 6640 },
+        { areaID = 12, avgStack = 2.06, dropRatePct = 8.036, itemID = 6303, maxLevel = 11, minLevel = 11, npcID = 276180, sampleCount = 224 },
       },
       [6308] = {
-        { areaID = 33, avgStack = 1.5, dropRatePct = 40, itemID = 6308, maxLevel = 44, minLevel = 44, npcID = 14490, sampleCount = 10 },
-        { areaID = 719, avgStack = 1.09, dropRatePct = 29.852, itemID = 6308, maxLevel = 25, minLevel = 22, npcID = 4818, sampleCount = 4988 },
-        { areaID = 33, avgStack = 2.15, dropRatePct = 15.142, itemID = 6308, maxLevel = 32, minLevel = 31, npcID = 905, sampleCount = 317 },
+        { areaID = 33, avgStack = 1.5, dropRatePct = 33.333, itemID = 6308, maxLevel = 44, minLevel = 44, npcID = 14490, sampleCount = 12 },
+        { areaID = 719, avgStack = 1.1, dropRatePct = 29.927, itemID = 6308, maxLevel = 25, minLevel = 22, npcID = 4818, sampleCount = 5764 },
+        { areaID = 400, avgStack = 1.52, dropRatePct = 14.048, itemID = 6308, maxLevel = 31, minLevel = 30, npcID = 4142, sampleCount = 16258 },
       },
       [6317] = {
-        { areaID = 38, dropRatePct = 48.558, itemID = 6317, maxLevel = 13, minLevel = 12, npcID = 1193, sampleCount = 208 },
+        { areaID = 38, dropRatePct = 50.794, itemID = 6317, maxLevel = 13, minLevel = 12, npcID = 1193, sampleCount = 252 },
       },
       [6342] = {
         { areaID = 17, dropRatePct = 0.759, itemID = 6342, maxLevel = 19, minLevel = 19, npcID = 5863, sampleCount = 659 },
@@ -1162,14 +1162,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 38, dropRatePct = 0.354, itemID = 6348, maxLevel = 19, minLevel = 19, npcID = 14267, sampleCount = 565 },
       },
       [6361] = {
-        { areaID = 40, dropRatePct = 50, itemID = 6361, maxLevel = 22, minLevel = 21, npcID = 12123, sampleCount = 2 },
-        { areaID = 14, dropRatePct = 25, itemID = 6361, maxLevel = 13, minLevel = 12, npcID = 5435, sampleCount = 4 },
-        { areaID = 130, avgStack = 1.74, dropRatePct = 16.522, itemID = 6361, maxLevel = 15, minLevel = 14, npcID = 2173, sampleCount = 115 },
+        { areaID = 40, dropRatePct = 33.333, itemID = 6361, maxLevel = 22, minLevel = 21, npcID = 12123, sampleCount = 3 },
+        { areaID = 14, avgStack = 1.5, dropRatePct = 28.571, itemID = 6361, maxLevel = 13, minLevel = 12, npcID = 5435, sampleCount = 7 },
+        { areaID = 130, avgStack = 1.71, dropRatePct = 17.647, itemID = 6361, maxLevel = 15, minLevel = 14, npcID = 2173, sampleCount = 136 },
       },
       [6362] = {
-        { areaID = 15, avgStack = 1.5, dropRatePct = 21.053, itemID = 6362, maxLevel = 43, minLevel = 41, npcID = 4389, sampleCount = 57 },
-        { areaID = 15, avgStack = 1.5, dropRatePct = 19.355, itemID = 6362, maxLevel = 45, minLevel = 43, npcID = 4390, sampleCount = 62 },
-        { areaID = 15, avgStack = 1.45, dropRatePct = 15.493, itemID = 6362, maxLevel = 41, minLevel = 39, npcID = 4388, sampleCount = 71 },
+        { areaID = 16550, avgStack = 2, dropRatePct = 22.222, itemID = 6362, npcID = 263742, sampleCount = 9 },
+        { areaID = 15, avgStack = 1.36, dropRatePct = 20.161, itemID = 6362, maxLevel = 43, minLevel = 41, npcID = 4389, sampleCount = 124 },
+        { areaID = 15, avgStack = 1.44, dropRatePct = 18.248, itemID = 6362, maxLevel = 41, minLevel = 39, npcID = 4388, sampleCount = 137 },
       },
       [6375] = {
         { areaID = 209, dropRatePct = 0.529, itemID = 6375, maxLevel = 18, minLevel = 18, npcID = 3849, sampleCount = 189 },
@@ -1192,19 +1192,19 @@ ns.Data._loaders["sources"] = function()
         { areaID = 719, dropRatePct = 0.259, itemID = 6454, maxLevel = 25, minLevel = 22, npcID = 4821, sampleCount = 1158 },
       },
       [6470] = {
-        { areaID = 17, dropRatePct = 7.54, itemID = 6470, maxLevel = 16, minLevel = 15, npcID = 3632, sampleCount = 10173 },
-        { areaID = 17, dropRatePct = 7.37, itemID = 6470, maxLevel = 16, minLevel = 15, npcID = 3630, sampleCount = 3704 },
-        { areaID = 17, dropRatePct = 7.273, itemID = 6470, maxLevel = 17, minLevel = 16, npcID = 3631, sampleCount = 6627 },
+        { areaID = 17, dropRatePct = 7.641, itemID = 6470, maxLevel = 16, minLevel = 15, npcID = 3632, sampleCount = 11517 },
+        { areaID = 17, dropRatePct = 7.406, itemID = 6470, maxLevel = 16, minLevel = 15, npcID = 3630, sampleCount = 4213 },
+        { areaID = 17, dropRatePct = 7.209, itemID = 6470, maxLevel = 17, minLevel = 16, npcID = 3631, sampleCount = 7407 },
       },
       [6471] = {
-        { areaID = 17, dropRatePct = 2.025, itemID = 6471, maxLevel = 17, minLevel = 15, npcID = 3634, sampleCount = 3754 },
-        { areaID = 17, dropRatePct = 2.005, itemID = 6471, maxLevel = 16, minLevel = 15, npcID = 3632, sampleCount = 10173 },
-        { areaID = 17, dropRatePct = 1.947, itemID = 6471, maxLevel = 17, minLevel = 16, npcID = 3631, sampleCount = 6627 },
+        { areaID = 17, dropRatePct = 2.067, itemID = 6471, maxLevel = 17, minLevel = 15, npcID = 3634, sampleCount = 4258 },
+        { areaID = 17, dropRatePct = 2.032, itemID = 6471, maxLevel = 16, minLevel = 15, npcID = 3632, sampleCount = 11517 },
+        { areaID = 17, dropRatePct = 1.931, itemID = 6471, maxLevel = 17, minLevel = 16, npcID = 3631, sampleCount = 7407 },
       },
       [6530] = {
-        { areaID = 215, dropRatePct = 31.037, itemID = 6530, maxLevel = 29, minLevel = 28, npcID = 264096, sampleCount = 1350 },
-        { areaID = 139, dropRatePct = 29.818, itemID = 6530, maxLevel = 58, minLevel = 58, npcID = 12262, sampleCount = 825 },
-        { areaID = 28, dropRatePct = 27.273, itemID = 6530, maxLevel = 56, minLevel = 54, npcID = 10580, sampleCount = 33 },
+        { areaID = 215, dropRatePct = 31.363, itemID = 6530, maxLevel = 29, minLevel = 28, npcID = 264096, sampleCount = 1607 },
+        { areaID = 139, dropRatePct = 25, itemID = 6530, maxLevel = 58, minLevel = 58, npcID = 12262, sampleCount = 8 },
+        { areaID = 28, dropRatePct = 25, itemID = 6530, maxLevel = 52, minLevel = 52, npcID = 1847, sampleCount = 4 },
       },
       [6661] = {
         { areaID = 14, dropRatePct = 0.719, itemID = 6661, maxLevel = 16, minLevel = 15, npcID = 3248, sampleCount = 417 },
@@ -1231,33 +1231,33 @@ ns.Data._loaders["sources"] = function()
       },
       [7067] = {
         { areaID = 16, avgStack = 3.94, dropRatePct = 66, itemID = 7067, maxLevel = 58, minLevel = 58, npcID = 14464, sampleCount = 100 },
-        { areaID = 1377, dropRatePct = 22.222, itemID = 7067, maxLevel = 59, minLevel = 58, npcID = 11747, sampleCount = 9 },
-        { areaID = 361, dropRatePct = 12.195, itemID = 7067, maxLevel = 53, minLevel = 52, npcID = 7136, sampleCount = 41 },
+        { areaID = 361, dropRatePct = 12.088, itemID = 7067, maxLevel = 53, minLevel = 52, npcID = 7136, sampleCount = 91 },
+        { areaID = 45, dropRatePct = 10.952, itemID = 7067, maxLevel = 39, minLevel = 38, npcID = 2592, sampleCount = 3004 },
       },
       [7068] = {
         { areaID = 490, avgStack = 4.03, dropRatePct = 72.727, itemID = 7068, maxLevel = 58, minLevel = 58, npcID = 14461, sampleCount = 88 },
-        { areaID = 361, dropRatePct = 20.195, itemID = 7068, maxLevel = 52, minLevel = 51, npcID = 9878, sampleCount = 411 },
-        { areaID = 45, dropRatePct = 14.99, itemID = 7068, maxLevel = 39, minLevel = 38, npcID = 2760, sampleCount = 2048 },
+        { areaID = 361, dropRatePct = 18.588, itemID = 7068, maxLevel = 52, minLevel = 51, npcID = 9878, sampleCount = 694 },
+        { areaID = 45, dropRatePct = 14.494, itemID = 7068, maxLevel = 39, minLevel = 38, npcID = 2760, sampleCount = 2677 },
       },
       [7069] = {
-        { areaID = 405, dropRatePct = 66.406, itemID = 7069, maxLevel = 34, minLevel = 32, npcID = 11576, sampleCount = 128 },
-        { areaID = 405, dropRatePct = 66.102, itemID = 7069, maxLevel = 34, minLevel = 32, npcID = 11578, sampleCount = 59 },
-        { areaID = 405, dropRatePct = 65.333, itemID = 7069, maxLevel = 37, minLevel = 35, npcID = 11577, sampleCount = 75 },
+        { areaID = 405, dropRatePct = 67.059, itemID = 7069, maxLevel = 34, minLevel = 32, npcID = 11576, sampleCount = 170 },
+        { areaID = 405, dropRatePct = 67.059, itemID = 7069, maxLevel = 34, minLevel = 32, npcID = 11578, sampleCount = 85 },
+        { areaID = 1377, dropRatePct = 66.667, itemID = 7069, maxLevel = 59, minLevel = 57, npcID = 11745, sampleCount = 6 },
       },
       [7070] = {
         { areaID = 618, avgStack = 4.12, dropRatePct = 65.644, itemID = 7070, maxLevel = 60, minLevel = 60, npcID = 14457, sampleCount = 163 },
-        { areaID = 139, dropRatePct = 50, itemID = 7070, maxLevel = 56, minLevel = 55, npcID = 8520, sampleCount = 6 },
-        { areaID = 44, dropRatePct = 34.637, itemID = 7070, maxLevel = 21, minLevel = 21, npcID = 14269, sampleCount = 179 },
+        { areaID = 618, dropRatePct = 45.455, itemID = 7070, maxLevel = 58, minLevel = 56, npcID = 14458, sampleCount = 11 },
+        { areaID = 44, dropRatePct = 34.234, itemID = 7070, maxLevel = 21, minLevel = 21, npcID = 14269, sampleCount = 222 },
       },
       [7072] = {
-        { areaID = 45, dropRatePct = 82.322, itemID = 7072, maxLevel = 39, minLevel = 38, npcID = 2595, sampleCount = 5340 },
-        { areaID = 405, dropRatePct = 12.5, itemID = 7072, maxLevel = 35, minLevel = 35, npcID = 14229, sampleCount = 32 },
+        { areaID = 45, dropRatePct = 82.592, itemID = 7072, maxLevel = 39, minLevel = 38, npcID = 2595, sampleCount = 7106 },
+        { areaID = 405, dropRatePct = 14.634, itemID = 7072, maxLevel = 35, minLevel = 35, npcID = 14229, sampleCount = 41 },
         { areaID = 45, dropRatePct = 10.345, itemID = 7072, maxLevel = 41, minLevel = 41, npcID = 2779, sampleCount = 145 },
       },
       [7075] = {
         { areaID = 16, avgStack = 3, dropRatePct = 65, itemID = 7075, maxLevel = 58, minLevel = 58, npcID = 14464, sampleCount = 100 },
-        { areaID = 1377, dropRatePct = 44.444, itemID = 7075, maxLevel = 59, minLevel = 58, npcID = 11747, sampleCount = 9 },
-        { areaID = 46, dropRatePct = 10.87, itemID = 7075, maxLevel = 53, minLevel = 51, npcID = 7031, sampleCount = 46 },
+        { areaID = 1377, dropRatePct = 28.571, itemID = 7075, maxLevel = 59, minLevel = 58, npcID = 11747, sampleCount = 21 },
+        { areaID = 46, dropRatePct = 10.377, itemID = 7075, maxLevel = 53, minLevel = 51, npcID = 7031, sampleCount = 106 },
       },
       [7076] = {
         { areaID = 1377, avgStack = 1.47, dropRatePct = 85.7, itemID = 7076, maxLevel = 9999, minLevel = 9999, npcID = 15205, sampleCount = 972 },
@@ -1266,8 +1266,8 @@ ns.Data._loaders["sources"] = function()
       },
       [7077] = {
         { areaID = 490, avgStack = 3.15, dropRatePct = 73.864, itemID = 7077, maxLevel = 58, minLevel = 58, npcID = 14461, sampleCount = 88 },
-        { areaID = 490, dropRatePct = 23.529, itemID = 7077, maxLevel = 56, minLevel = 54, npcID = 14460, sampleCount = 17 },
-        { areaID = 361, dropRatePct = 19.182, itemID = 7077, maxLevel = 54, minLevel = 53, npcID = 9879, sampleCount = 318 },
+        { areaID = 490, dropRatePct = 22.222, itemID = 7077, maxLevel = 56, minLevel = 54, npcID = 14460, sampleCount = 18 },
+        { areaID = 361, dropRatePct = 19.597, itemID = 7077, maxLevel = 52, minLevel = 51, npcID = 9878, sampleCount = 694 },
       },
       [7078] = {
         { areaID = 1377, avgStack = 1.51, dropRatePct = 84, itemID = 7078, maxLevel = 9999, minLevel = 9999, npcID = 15203, sampleCount = 1050 },
@@ -1276,23 +1276,23 @@ ns.Data._loaders["sources"] = function()
       },
       [7079] = {
         { areaID = 618, avgStack = 3.09, dropRatePct = 66.871, itemID = 7079, maxLevel = 60, minLevel = 60, npcID = 14457, sampleCount = 163 },
-        { areaID = 618, dropRatePct = 33.333, itemID = 7079, maxLevel = 58, minLevel = 56, npcID = 14458, sampleCount = 6 },
-        { areaID = 616, dropRatePct = 33.333, itemID = 7079, maxLevel = 59, minLevel = 59, npcID = 265026, sampleCount = 3 },
+        { areaID = 139, dropRatePct = 22.034, itemID = 7079, maxLevel = 55, minLevel = 54, npcID = 8519, sampleCount = 59 },
+        { areaID = 51, dropRatePct = 21.875, itemID = 7079, maxLevel = 49, minLevel = 47, npcID = 8837, sampleCount = 64 },
       },
       [7080] = {
         { areaID = 1377, avgStack = 1.5, dropRatePct = 80.594, itemID = 7080, maxLevel = 9999, minLevel = 9999, npcID = 15305, sampleCount = 1010 },
         { areaID = 618, avgStack = 1.51, dropRatePct = 79.141, itemID = 7080, maxLevel = 60, minLevel = 60, npcID = 14457, sampleCount = 163 },
-        { areaID = 618, dropRatePct = 16.667, itemID = 7080, maxLevel = 58, minLevel = 56, npcID = 14458, sampleCount = 6 },
+        { areaID = 618, dropRatePct = 18.182, itemID = 7080, maxLevel = 58, minLevel = 56, npcID = 14458, sampleCount = 11 },
       },
       [7081] = {
-        { areaID = 440, dropRatePct = 100, itemID = 7081, maxLevel = 49, minLevel = 47, npcID = 9397, sampleCount = 3 },
-        { areaID = 440, dropRatePct = 77.358, itemID = 7081, maxLevel = 45, minLevel = 43, npcID = 8667, sampleCount = 53 },
+        { areaID = 440, dropRatePct = 100, itemID = 7081, maxLevel = 49, minLevel = 47, npcID = 9397, sampleCount = 4 },
+        { areaID = 440, dropRatePct = 82.759, itemID = 7081, maxLevel = 45, minLevel = 43, npcID = 8667, sampleCount = 87 },
         { areaID = 1377, avgStack = 3.17, dropRatePct = 61.983, itemID = 7081, maxLevel = 60, minLevel = 60, npcID = 14454, sampleCount = 121 },
       },
       [7082] = {
+        { areaID = 1377, avgStack = 1.61, dropRatePct = 100, itemID = 7082, maxLevel = 60, minLevel = 60, npcID = 14454, sampleCount = 1 },
         { areaID = 1377, avgStack = 1.53, dropRatePct = 82.527, itemID = 7082, maxLevel = 9999, minLevel = 9999, npcID = 15204, sampleCount = 1013 },
-        { areaID = 1377, avgStack = 1.61, dropRatePct = 80.165, itemID = 7082, maxLevel = 60, minLevel = 60, npcID = 14454, sampleCount = 121 },
-        { areaID = 1377, dropRatePct = 50, itemID = 7082, maxLevel = 58, minLevel = 57, npcID = 14455, sampleCount = 6 },
+        { areaID = 1377, dropRatePct = 47.059, itemID = 7082, maxLevel = 58, minLevel = 57, npcID = 14455, sampleCount = 17 },
       },
       [7084] = {
         { areaID = 3, dropRatePct = 1.562, itemID = 7084, maxLevel = 38, minLevel = 38, npcID = 2753, sampleCount = 64 },
@@ -1327,7 +1327,7 @@ ns.Data._loaders["sources"] = function()
       [7191] = {
         { areaID = 1337, dropRatePct = 100, itemID = 7191, npcID = 2674, sampleCount = 1 },
         { dropRatePct = 100, itemID = 7191, npcID = 12426, sampleCount = 1 },
-        { areaID = 3, avgStack = 3.33, dropRatePct = 60, itemID = 7191, maxLevel = 41, minLevel = 41, npcID = 14224, sampleCount = 5 },
+        { areaID = 3, avgStack = 3.5, dropRatePct = 57.143, itemID = 7191, maxLevel = 41, minLevel = 41, npcID = 14224, sampleCount = 7 },
       },
       [7192] = {
         { areaID = 721, dropRatePct = 0.416, itemID = 7192, maxLevel = 34, minLevel = 34, npcID = 7800, sampleCount = 4088 },
@@ -1365,8 +1365,8 @@ ns.Data._loaders["sources"] = function()
         { areaID = 8, dropRatePct = 0.042, itemID = 7392, maxLevel = 35, minLevel = 34, npcID = 740, sampleCount = 26201 },
       },
       [7428] = {
-        { areaID = 8, dropRatePct = 0.415, itemID = 7428, maxLevel = 40, minLevel = 39, npcID = 768, sampleCount = 482 },
-        { areaID = 33, dropRatePct = 0.273, itemID = 7428, maxLevel = 38, minLevel = 37, npcID = 684, sampleCount = 8776 },
+        { areaID = 8, dropRatePct = 0.299, itemID = 7428, maxLevel = 40, minLevel = 39, npcID = 768, sampleCount = 670 },
+        { areaID = 33, dropRatePct = 0.253, itemID = 7428, maxLevel = 38, minLevel = 37, npcID = 684, sampleCount = 11473 },
       },
       [7449] = {
         { areaID = 16544, dropRatePct = 0.663, itemID = 7449, npcID = 255065, sampleCount = 754 },
@@ -1392,22 +1392,22 @@ ns.Data._loaders["sources"] = function()
         { areaID = 267, dropRatePct = 1.069, itemID = 7561, maxLevel = 32, minLevel = 31, npcID = 2371, sampleCount = 14309 },
       },
       [7909] = {
-        { areaID = 1584, dropRatePct = 11.538, itemID = 7909, maxLevel = 55, minLevel = 55, npcID = 9438, sampleCount = 26 },
-        { areaID = 618, dropRatePct = 11.111, itemID = 7909, maxLevel = 60, minLevel = 60, npcID = 10664, sampleCount = 9 },
-        { areaID = 2597, dropRatePct = 11.111, itemID = 7909, maxLevel = 57, minLevel = 57, npcID = 12127, sampleCount = 9 },
+        { areaID = 1377, dropRatePct = 16.667, itemID = 7909, maxLevel = 59, minLevel = 58, npcID = 11727, sampleCount = 6 },
+        { areaID = 1377, dropRatePct = 11.111, itemID = 7909, maxLevel = 60, minLevel = 59, npcID = 11729, sampleCount = 9 },
+        { areaID = 1584, dropRatePct = 7.895, itemID = 7909, maxLevel = 55, minLevel = 55, npcID = 9438, sampleCount = 38 },
       },
       [7910] = {
-        { areaID = 490, dropRatePct = 100, itemID = 7910, maxLevel = 50, minLevel = 50, npcID = 6581, sampleCount = 1 },
-        { dropRatePct = 50, itemID = 7910, npcID = 261968, sampleCount = 2 },
-        { areaID = 1377, dropRatePct = 16.667, itemID = 7910, maxLevel = 58, minLevel = 57, npcID = 11724, sampleCount = 12 },
+        { areaID = 490, dropRatePct = 33.333, itemID = 7910, maxLevel = 50, minLevel = 50, npcID = 6581, sampleCount = 3 },
+        { areaID = 16667, dropRatePct = 20, itemID = 7910, npcID = 261968, sampleCount = 5 },
+        { areaID = 1377, dropRatePct = 15.789, itemID = 7910, maxLevel = 58, minLevel = 57, npcID = 11724, sampleCount = 19 },
       },
       [7911] = {
         { areaID = 51, itemID = 7911, maxLevel = 55, minLevel = 55, npcID = 8479 },
       },
       [7912] = {
-        { areaID = 361, dropRatePct = 50, itemID = 7912, maxLevel = 56, minLevel = 56, npcID = 7137, sampleCount = 2 },
-        { areaID = 361, avgStack = 1.56, dropRatePct = 39.13, itemID = 7912, maxLevel = 54, minLevel = 53, npcID = 7135, sampleCount = 23 },
-        { areaID = 33, avgStack = 1.62, dropRatePct = 36.111, itemID = 7912, maxLevel = 43, minLevel = 43, npcID = 2551, sampleCount = 36 },
+        { areaID = 51, avgStack = 1.5, dropRatePct = 50, itemID = 7912, maxLevel = 46, minLevel = 46, npcID = 8279, sampleCount = 4 },
+        { areaID = 33, avgStack = 1.52, dropRatePct = 42.593, itemID = 7912, maxLevel = 43, minLevel = 43, npcID = 2551, sampleCount = 54 },
+        { areaID = 46, avgStack = 1.41, dropRatePct = 36.792, itemID = 7912, maxLevel = 53, minLevel = 51, npcID = 7031, sampleCount = 106 },
       },
       [7971] = {
         { areaID = 16, itemID = 7971, maxLevel = 60, minLevel = 60, npcID = 6134 },
@@ -1416,8 +1416,8 @@ ns.Data._loaders["sources"] = function()
       },
       [7972] = {
         { areaID = 41, dropRatePct = 25, itemID = 7972, maxLevel = 60, minLevel = 59, npcID = 12379, sampleCount = 4 },
-        { areaID = 139, dropRatePct = 20, itemID = 7972, maxLevel = 59, minLevel = 58, npcID = 8544, sampleCount = 5 },
         { areaID = 41, dropRatePct = 16.667, itemID = 7972, maxLevel = 60, minLevel = 58, npcID = 12377, sampleCount = 6 },
+        { areaID = 41, dropRatePct = 13.294, itemID = 7972, maxLevel = 60, minLevel = 59, npcID = 12378, sampleCount = 1527 },
       },
       [7975] = {
         { areaID = 45, dropRatePct = 6.25, itemID = 7975, maxLevel = 41, minLevel = 41, npcID = 2781, sampleCount = 16 },
@@ -1465,75 +1465,75 @@ ns.Data._loaders["sources"] = function()
         { areaID = 16591, dropRatePct = 0.426, itemID = 8029, maxLevel = 46, minLevel = 46, npcID = 258032, sampleCount = 235 },
       },
       [8146] = {
-        { dropRatePct = 19.048, itemID = 8146, npcID = 261749, sampleCount = 21 },
+        { areaID = 618, dropRatePct = 33.333, itemID = 8146, maxLevel = 60, minLevel = 59, npcID = 7462, sampleCount = 3 },
         { areaID = 46, dropRatePct = 18.125, itemID = 8146, maxLevel = 55, minLevel = 53, npcID = 7045, sampleCount = 160 },
         { areaID = 357, dropRatePct = 17.143, itemID = 8146, maxLevel = 62, minLevel = 62, npcID = 5312, sampleCount = 70 },
       },
       [8150] = {
-        { areaID = 440, dropRatePct = 33.333, itemID = 8150, maxLevel = 50, minLevel = 49, npcID = 5470, sampleCount = 9 },
-        { areaID = 51, dropRatePct = 33.333, itemID = 8150, maxLevel = 46, minLevel = 46, npcID = 8279, sampleCount = 3 },
-        { areaID = 46, dropRatePct = 30.435, itemID = 8150, maxLevel = 53, minLevel = 51, npcID = 7031, sampleCount = 46 },
+        { areaID = 51, dropRatePct = 50, itemID = 8150, maxLevel = 46, minLevel = 46, npcID = 8279, sampleCount = 4 },
+        { areaID = 1377, dropRatePct = 33.333, itemID = 8150, maxLevel = 59, minLevel = 58, npcID = 11747, sampleCount = 21 },
+        { areaID = 1337, dropRatePct = 28.571, itemID = 8150, maxLevel = 45, minLevel = 45, npcID = 10120, sampleCount = 21 },
       },
       [8151] = {
-        { areaID = 47, dropRatePct = 25, itemID = 8151, maxLevel = 45, minLevel = 45, npcID = 8218, sampleCount = 4 },
-        { areaID = 440, dropRatePct = 20, itemID = 8151, maxLevel = 46, minLevel = 46, npcID = 8200, sampleCount = 5 },
-        { areaID = 45, dropRatePct = 18.367, itemID = 8151, maxLevel = 37, minLevel = 37, npcID = 2606, sampleCount = 49 },
+        { areaID = 440, dropRatePct = 14.658, itemID = 8151, maxLevel = 44, minLevel = 42, npcID = 5646, sampleCount = 307 },
+        { areaID = 440, dropRatePct = 14.286, itemID = 8151, maxLevel = 46, minLevel = 46, npcID = 8200, sampleCount = 7 },
+        { areaID = 45, dropRatePct = 14, itemID = 8151, maxLevel = 40, minLevel = 40, npcID = 2605, sampleCount = 50 },
       },
       [8152] = {
-        { areaID = 33, dropRatePct = 10.247, itemID = 8152, maxLevel = 46, minLevel = 46, npcID = 2534, sampleCount = 283 },
-        { areaID = 33, dropRatePct = 10.239, itemID = 8152, maxLevel = 44, minLevel = 44, npcID = 1490, sampleCount = 3936 },
-        { areaID = 47, dropRatePct = 9.39, itemID = 8152, maxLevel = 49, minLevel = 48, npcID = 2645, sampleCount = 2428 },
+        { areaID = 1477, dropRatePct = 50, itemID = 8152, maxLevel = 51, minLevel = 50, npcID = 8317, sampleCount = 2 },
+        { areaID = 33, dropRatePct = 10.318, itemID = 8152, maxLevel = 44, minLevel = 44, npcID = 1490, sampleCount = 5621 },
+        { areaID = 33, dropRatePct = 10.149, itemID = 8152, maxLevel = 46, minLevel = 46, npcID = 2534, sampleCount = 404 },
       },
       [8153] = {
-        { areaID = 47, avgStack = 2.11, dropRatePct = 58.065, itemID = 8153, maxLevel = 43, minLevel = 43, npcID = 8219, sampleCount = 31 },
-        { areaID = 47, avgStack = 1.85, dropRatePct = 38.235, itemID = 8153, maxLevel = 48, minLevel = 48, npcID = 8216, sampleCount = 34 },
-        { areaID = 47, dropRatePct = 25, itemID = 8153, maxLevel = 45, minLevel = 45, npcID = 8218, sampleCount = 4 },
+        { areaID = 47, avgStack = 2.14, dropRatePct = 55, itemID = 8153, maxLevel = 43, minLevel = 43, npcID = 8219, sampleCount = 40 },
+        { areaID = 47, avgStack = 1.8, dropRatePct = 40, itemID = 8153, maxLevel = 48, minLevel = 48, npcID = 8216, sampleCount = 50 },
+        { areaID = 47, dropRatePct = 12.5, itemID = 8153, maxLevel = 45, minLevel = 45, npcID = 8218, sampleCount = 8 },
       },
       [8154] = {
-        { areaID = 1584, avgStack = 1.57, dropRatePct = 14.189, itemID = 8154, maxLevel = 52, minLevel = 50, npcID = 8926, sampleCount = 148 },
-        { areaID = 1337, dropRatePct = 13.626, itemID = 8154, maxLevel = 43, minLevel = 42, npcID = 7405, sampleCount = 2187 },
+        { areaID = 1584, avgStack = 1.58, dropRatePct = 13.636, itemID = 8154, maxLevel = 52, minLevel = 50, npcID = 8926, sampleCount = 242 },
+        { areaID = 1337, dropRatePct = 13.045, itemID = 8154, maxLevel = 43, minLevel = 42, npcID = 7405, sampleCount = 3120 },
         { areaID = 4, dropRatePct = 1.791, itemID = 8154, maxLevel = 53, minLevel = 53, npcID = 8301, sampleCount = 335 },
       },
       [8165] = {
         { areaID = 15, dropRatePct = 37.5, itemID = 8165, maxLevel = 61, minLevel = 61, npcID = 10321, sampleCount = 8 },
-        { areaID = 1519, dropRatePct = 33.333, itemID = 8165, maxLevel = 60, minLevel = 60, npcID = 1756, sampleCount = 6 },
-        { areaID = 1477, avgStack = 1.48, dropRatePct = 15.991, itemID = 8165, maxLevel = 51, minLevel = 51, npcID = 5720, sampleCount = 444 },
+        { areaID = 1519, dropRatePct = 25, itemID = 8165, maxLevel = 60, minLevel = 60, npcID = 1756, sampleCount = 8 },
+        { areaID = 1477, avgStack = 1.47, dropRatePct = 15.789, itemID = 8165, maxLevel = 51, minLevel = 51, npcID = 5720, sampleCount = 722 },
       },
       [8167] = {
-        { areaID = 2100, avgStack = 1.64, dropRatePct = 14.973, itemID = 8167, maxLevel = 47, minLevel = 46, npcID = 13599, sampleCount = 187 },
-        { areaID = 16, dropRatePct = 7.692, itemID = 8167, maxLevel = 54, minLevel = 53, npcID = 6352, sampleCount = 13 },
+        { areaID = 2100, avgStack = 1.61, dropRatePct = 12.917, itemID = 8167, maxLevel = 47, minLevel = 46, npcID = 13599, sampleCount = 240 },
         { areaID = 16, dropRatePct = 4.044, itemID = 8167, maxLevel = 52, minLevel = 52, npcID = 13896, sampleCount = 544 },
+        { areaID = 47, dropRatePct = 2.93, itemID = 8167, maxLevel = 51, minLevel = 51, npcID = 8213, sampleCount = 273 },
       },
       [8168] = {
         { areaID = 4, avgStack = 1.08, dropRatePct = 79.737, itemID = 8168, maxLevel = 52, minLevel = 52, npcID = 8299, sampleCount = 380 },
         { areaID = 4, dropRatePct = 69.168, itemID = 8168, maxLevel = 48, minLevel = 46, npcID = 5982, sampleCount = 2958 },
       },
       [8169] = {
+        { areaID = 1584, dropRatePct = 33.333, itemID = 8169, maxLevel = 60, minLevel = 60, npcID = 16095, sampleCount = 3 },
         { areaID = 28, dropRatePct = 14.286, itemID = 8169, maxLevel = 9999, minLevel = 9999, npcID = 1842, sampleCount = 7 },
-        { areaID = 1477, dropRatePct = 4.054, itemID = 8169, maxLevel = 51, minLevel = 51, npcID = 5720, sampleCount = 444 },
-        { dropRatePct = 3.846, itemID = 8169, npcID = 262687, sampleCount = 26 },
+        { areaID = 16554, dropRatePct = 4.167, itemID = 8169, npcID = 268865, sampleCount = 336 },
       },
       [8170] = {
         { areaID = 1977, dropRatePct = 72.222, itemID = 8170, maxLevel = 60, minLevel = 60, npcID = 11373, sampleCount = 72 },
-        { areaID = 1519, dropRatePct = 50, itemID = 8170, maxLevel = 60, minLevel = 60, npcID = 1756, sampleCount = 6 },
-        { dropRatePct = 50, itemID = 8170, npcID = 262115, sampleCount = 4 },
+        { areaID = 1519, avgStack = 1.8, dropRatePct = 62.5, itemID = 8170, maxLevel = 60, minLevel = 60, npcID = 1756, sampleCount = 8 },
+        { areaID = 2597, avgStack = 1.8, dropRatePct = 50, itemID = 8170, maxLevel = 60, minLevel = 60, npcID = 12121, sampleCount = 2 },
       },
       [8171] = {
+        { areaID = 16667, dropRatePct = 9.091, itemID = 8171, npcID = 262114, sampleCount = 11 },
         { areaID = 357, dropRatePct = 6.316, itemID = 8171, maxLevel = 62, minLevel = 62, npcID = 12497, sampleCount = 95 },
         { areaID = 1977, dropRatePct = 5.556, itemID = 8171, maxLevel = 60, minLevel = 60, npcID = 11373, sampleCount = 72 },
-        { areaID = 2557, dropRatePct = 4, itemID = 8171, maxLevel = 60, minLevel = 60, npcID = 14308, sampleCount = 50 },
       },
       [8173] = {
-        { areaID = 1337, avgStack = 1.33, dropRatePct = 3.273, itemID = 8173, maxLevel = 40, minLevel = 40, npcID = 6908, sampleCount = 550 },
+        { areaID = 1337, avgStack = 1.27, dropRatePct = 3.439, itemID = 8173, maxLevel = 40, minLevel = 40, npcID = 6908, sampleCount = 756 },
       },
       [8365] = {
         { areaID = 16732, dropRatePct = 7.089, itemID = 8365, npcID = 260810, sampleCount = 1594 },
         { areaID = 11, dropRatePct = 5.724, itemID = 8365, maxLevel = 26, minLevel = 26, npcID = 260809, sampleCount = 594 },
       },
       [8368] = {
-        { areaID = 2557, dropRatePct = 2.607, itemID = 8368, maxLevel = 59, minLevel = 57, npcID = 13036, sampleCount = 844 },
-        { areaID = 1583, dropRatePct = 2.192, itemID = 8368, maxLevel = 57, minLevel = 56, npcID = 9696, sampleCount = 1460 },
-        { areaID = 1583, dropRatePct = 2.073, itemID = 8368, maxLevel = 54, minLevel = 53, npcID = 9416, sampleCount = 1351 },
+        { areaID = 2597, dropRatePct = 2.778, itemID = 8368, maxLevel = 51, minLevel = 50, npcID = 10981, sampleCount = 36 },
+        { areaID = 2557, dropRatePct = 2.771, itemID = 8368, maxLevel = 59, minLevel = 57, npcID = 13036, sampleCount = 1624 },
+        { areaID = 1583, dropRatePct = 1.934, itemID = 8368, maxLevel = 57, minLevel = 56, npcID = 9696, sampleCount = 2741 },
       },
       [8384] = {
         { areaID = 45, dropRatePct = 0.134, itemID = 8384, maxLevel = 31, minLevel = 30, npcID = 2552, sampleCount = 747 },
@@ -1596,14 +1596,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 2557, dropRatePct = 30.357, itemID = 8766, maxLevel = 60, minLevel = 60, npcID = 14324, sampleCount = 112 },
       },
       [8831] = {
+        { areaID = 357, dropRatePct = 1.657, itemID = 8831, maxLevel = 45, minLevel = 45, npcID = 5881, sampleCount = 181 },
         { areaID = 8, dropRatePct = 1.644, itemID = 8831, maxLevel = 42, minLevel = 42, npcID = 14448, sampleCount = 365 },
         { areaID = 28, dropRatePct = 1.285, itemID = 8831, maxLevel = 56, minLevel = 55, npcID = 1812, sampleCount = 14013 },
-        { areaID = 28, dropRatePct = 1.19, itemID = 8831, maxLevel = 57, minLevel = 56, npcID = 1813, sampleCount = 4539 },
       },
       [8836] = {
-        { areaID = 361, dropRatePct = 4.167, itemID = 8836, maxLevel = 56, minLevel = 56, npcID = 7104, sampleCount = 24 },
         { areaID = 28, dropRatePct = 4.04, itemID = 8836, maxLevel = 62, minLevel = 62, npcID = 1851, sampleCount = 99 },
-        { areaID = 361, dropRatePct = 2.632, itemID = 8836, maxLevel = 56, minLevel = 55, npcID = 7149, sampleCount = 38 },
+        { areaID = 361, dropRatePct = 3.226, itemID = 8836, maxLevel = 56, minLevel = 56, npcID = 7104, sampleCount = 31 },
+        { areaID = 357, dropRatePct = 1.784, itemID = 8836, maxLevel = 45, minLevel = 45, npcID = 5881, sampleCount = 1457 },
       },
       [8838] = {
         { areaID = 4, dropRatePct = 6.061, itemID = 8838, maxLevel = 9999, minLevel = 9999, npcID = 7846, sampleCount = 264 },
@@ -1616,14 +1616,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 2557, dropRatePct = 1.092, itemID = 8839, maxLevel = 58, minLevel = 57, npcID = 11465, sampleCount = 4122 },
       },
       [8845] = {
+        { areaID = 16667, dropRatePct = 6.667, itemID = 8845, npcID = 261770, sampleCount = 15 },
         { areaID = 28, dropRatePct = 2.02, itemID = 8845, maxLevel = 62, minLevel = 62, npcID = 1851, sampleCount = 99 },
-        { areaID = 2100, dropRatePct = 1.743, itemID = 8845, maxLevel = 46, minLevel = 46, npcID = 12242, sampleCount = 631 },
-        { areaID = 28, dropRatePct = 1.406, itemID = 8845, maxLevel = 56, minLevel = 55, npcID = 1812, sampleCount = 14013 },
+        { areaID = 2100, dropRatePct = 1.809, itemID = 8845, maxLevel = 46, minLevel = 46, npcID = 12242, sampleCount = 940 },
       },
       [8846] = {
-        { areaID = 361, dropRatePct = 2.632, itemID = 8846, maxLevel = 56, minLevel = 55, npcID = 7149, sampleCount = 38 },
         { areaID = 28, dropRatePct = 1.476, itemID = 8846, maxLevel = 57, minLevel = 56, npcID = 1813, sampleCount = 4539 },
         { areaID = 28, dropRatePct = 1.413, itemID = 8846, maxLevel = 56, minLevel = 55, npcID = 1812, sampleCount = 14013 },
+        { areaID = 2557, dropRatePct = 1.324, itemID = 8846, maxLevel = 59, minLevel = 57, npcID = 14303, sampleCount = 982 },
       },
       [8923] = {
         { areaID = 1519, itemID = 8923, maxLevel = 55, minLevel = 55, npcID = 352 },
@@ -1635,22 +1635,22 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1377, itemID = 8956, maxLevel = 60, minLevel = 60, npcID = 15184 },
       },
       [8959] = {
-        { areaID = 15, dropRatePct = 50, itemID = 8959, maxLevel = 60, minLevel = 59, npcID = 4371, sampleCount = 2 },
-        { areaID = 16, avgStack = 1.5, dropRatePct = 25, itemID = 8959, maxLevel = 55, minLevel = 55, npcID = 244188, sampleCount = 8 },
-        { areaID = 16, dropRatePct = 15.385, itemID = 8959, maxLevel = 54, minLevel = 53, npcID = 6352, sampleCount = 13 },
+        { areaID = 16, avgStack = 1.55, dropRatePct = 28.571, itemID = 8959, maxLevel = 52, minLevel = 50, npcID = 6369, sampleCount = 7 },
+        { areaID = 16, avgStack = 1.5, dropRatePct = 13.333, itemID = 8959, maxLevel = 55, minLevel = 55, npcID = 244188, sampleCount = 15 },
+        { areaID = 16, avgStack = 1.53, dropRatePct = 11.656, itemID = 8959, maxLevel = 52, minLevel = 51, npcID = 6347, sampleCount = 163 },
       },
       [9036] = {
         { areaID = 1377, itemID = 9036, maxLevel = 60, minLevel = 60, npcID = 15440 },
         { areaID = 1637, itemID = 9036, maxLevel = 58, minLevel = 58, npcID = 15508 },
       },
       [9060] = {
-        { areaID = 51, dropRatePct = 3.704, itemID = 9060, maxLevel = 48, minLevel = 48, npcID = 8447, sampleCount = 27 },
+        { areaID = 51, dropRatePct = 2.703, itemID = 9060, maxLevel = 48, minLevel = 48, npcID = 8447, sampleCount = 37 },
         { areaID = 2100, dropRatePct = 0.222, itemID = 9060, maxLevel = 50, minLevel = 50, npcID = 13601, sampleCount = 902 },
         { areaID = 16, itemID = 9060, maxLevel = 60, minLevel = 60, npcID = 13278 },
       },
       [9061] = {
         { areaID = 3, dropRatePct = 2.02, itemID = 9061, maxLevel = 41, minLevel = 41, npcID = 14224, sampleCount = 99 },
-        { areaID = 2100, dropRatePct = 0.333, itemID = 9061, maxLevel = 50, minLevel = 50, npcID = 13601, sampleCount = 902 },
+        { areaID = 2100, dropRatePct = 0.212, itemID = 9061, maxLevel = 50, minLevel = 50, npcID = 13601, sampleCount = 1418 },
         { areaID = 16, itemID = 9061, maxLevel = 60, minLevel = 60, npcID = 13278 },
       },
       [9154] = {
@@ -1683,8 +1683,8 @@ ns.Data._loaders["sources"] = function()
       },
       [9260] = {
         { areaID = 440, dropRatePct = 11.724, itemID = 9260, maxLevel = 45, minLevel = 45, npcID = 15685, sampleCount = 3463 },
-        { areaID = 440, dropRatePct = 9.756, itemID = 9260, maxLevel = 45, minLevel = 44, npcID = 7899, sampleCount = 82 },
-        { areaID = 33, dropRatePct = 8.163, itemID = 9260, maxLevel = 48, minLevel = 48, npcID = 2546, sampleCount = 245 },
+        { areaID = 33, dropRatePct = 9.281, itemID = 9260, maxLevel = 48, minLevel = 48, npcID = 2546, sampleCount = 334 },
+        { areaID = 33, dropRatePct = 7.569, itemID = 9260, maxLevel = 44, minLevel = 43, npcID = 4506, sampleCount = 3422 },
       },
       [9264] = {
         { areaID = 1637, itemID = 9264, maxLevel = 58, minLevel = 58, npcID = 15508 },
@@ -1719,14 +1719,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 47, dropRatePct = 0.581, itemID = 9298, maxLevel = 47, minLevel = 46, npcID = 4469, sampleCount = 172 },
       },
       [10285] = {
-        { areaID = 139, dropRatePct = 41.176, itemID = 10285, maxLevel = 59, minLevel = 58, npcID = 8558, sampleCount = 17 },
-        { areaID = 139, dropRatePct = 23.077, itemID = 10285, maxLevel = 54, minLevel = 53, npcID = 8555, sampleCount = 91 },
-        { areaID = 139, dropRatePct = 21.053, itemID = 10285, maxLevel = 56, minLevel = 55, npcID = 8556, sampleCount = 95 },
+        { areaID = 139, dropRatePct = 27.536, itemID = 10285, maxLevel = 59, minLevel = 58, npcID = 8558, sampleCount = 69 },
+        { areaID = 139, dropRatePct = 21.053, itemID = 10285, maxLevel = 54, minLevel = 53, npcID = 8555, sampleCount = 190 },
+        { areaID = 139, dropRatePct = 21.028, itemID = 10285, maxLevel = 56, minLevel = 55, npcID = 8556, sampleCount = 214 },
       },
       [10286] = {
-        { areaID = 28, dropRatePct = 50, itemID = 10286, maxLevel = 62, minLevel = 62, npcID = 1851, sampleCount = 2 },
+        { areaID = 28, dropRatePct = 50, itemID = 10286, maxLevel = 62, minLevel = 62, npcID = 1851, sampleCount = 4 },
         { areaID = 361, dropRatePct = 40, itemID = 10286, maxLevel = 53, minLevel = 52, npcID = 9601, sampleCount = 20 },
-        { areaID = 361, dropRatePct = 28.947, itemID = 10286, maxLevel = 56, minLevel = 55, npcID = 7149, sampleCount = 38 },
+        { areaID = 28, dropRatePct = 34.343, itemID = 10286, maxLevel = 56, minLevel = 55, npcID = 1812, sampleCount = 99 },
       },
       [10300] = {
         { areaID = 16591, dropRatePct = 2.273, itemID = 10300, maxLevel = 38, minLevel = 38, npcID = 260225, sampleCount = 44 },
@@ -1745,8 +1745,8 @@ ns.Data._loaders["sources"] = function()
       },
       [10308] = {
         { areaID = 440, dropRatePct = 16.23, itemID = 10308, maxLevel = 9999, minLevel = 9999, npcID = 15818, sampleCount = 191 },
+        { areaID = 28, dropRatePct = 12.5, itemID = 10308, maxLevel = 58, minLevel = 58, npcID = 1844, sampleCount = 8 },
         { areaID = 1377, dropRatePct = 7.11, itemID = 10308, maxLevel = 62, minLevel = 61, npcID = 15743, sampleCount = 858 },
-        { areaID = 357, dropRatePct = 3.378, itemID = 10308, maxLevel = 59, minLevel = 58, npcID = 15754, sampleCount = 740 },
       },
       [10312] = {
         { areaID = 405, dropRatePct = 0.518, itemID = 10312, maxLevel = 39, minLevel = 38, npcID = 6070, sampleCount = 193 },
@@ -1778,8 +1778,8 @@ ns.Data._loaders["sources"] = function()
       },
       [10505] = {
         { areaID = 3, dropRatePct = 12.121, itemID = 10505, maxLevel = 41, minLevel = 41, npcID = 14224, sampleCount = 99 },
-        { areaID = 51, dropRatePct = 7.407, itemID = 10505, maxLevel = 48, minLevel = 48, npcID = 8447, sampleCount = 27 },
-        { areaID = 2100, dropRatePct = 3.437, itemID = 10505, maxLevel = 50, minLevel = 50, npcID = 13601, sampleCount = 902 },
+        { areaID = 51, dropRatePct = 5.405, itemID = 10505, maxLevel = 48, minLevel = 48, npcID = 8447, sampleCount = 37 },
+        { areaID = 2100, dropRatePct = 1.834, itemID = 10505, maxLevel = 50, minLevel = 50, npcID = 13601, sampleCount = 1418 },
       },
       [10561] = {
         { dropRatePct = 100, itemID = 10561, npcID = 12426, sampleCount = 1 },
@@ -1944,17 +1944,17 @@ ns.Data._loaders["sources"] = function()
       },
       [11185] = {
         { areaID = 490, dropRatePct = 12.5, itemID = 11185, maxLevel = 60, minLevel = 60, npcID = 14527, sampleCount = 472 },
-        { areaID = 490, dropRatePct = 7.692, itemID = 11185, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 13 },
+        { areaID = 490, dropRatePct = 4.762, itemID = 11185, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 21 },
         { areaID = 490, dropRatePct = 1.498, itemID = 11185, maxLevel = 61, minLevel = 60, npcID = 6560, sampleCount = 10481 },
       },
       [11186] = {
         { areaID = 490, dropRatePct = 25, itemID = 11186, maxLevel = 60, minLevel = 60, npcID = 14527, sampleCount = 472 },
-        { areaID = 490, dropRatePct = 7.692, itemID = 11186, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 13 },
+        { areaID = 490, dropRatePct = 4.762, itemID = 11186, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 21 },
         { areaID = 490, dropRatePct = 1.498, itemID = 11186, maxLevel = 61, minLevel = 60, npcID = 6560, sampleCount = 10481 },
       },
       [11188] = {
-        { areaID = 490, dropRatePct = 7.692, itemID = 11188, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 13 },
         { areaID = 490, dropRatePct = 6.992, itemID = 11188, maxLevel = 60, minLevel = 60, npcID = 14527, sampleCount = 472 },
+        { areaID = 490, dropRatePct = 4.762, itemID = 11188, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 21 },
         { areaID = 490, dropRatePct = 2.439, itemID = 11188, maxLevel = 57, minLevel = 57, npcID = 6583, sampleCount = 164 },
       },
       [11202] = {
@@ -2004,9 +2004,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 10, dropRatePct = 3.67, itemID = 11226, maxLevel = 9999, minLevel = 9999, npcID = 14888, sampleCount = 545 },
       },
       [11370] = {
-        { areaID = 1584, dropRatePct = 13.865, itemID = 11370, maxLevel = 56, minLevel = 55, npcID = 8907, sampleCount = 577 },
-        { areaID = 1584, dropRatePct = 11.765, itemID = 11370, maxLevel = 56, minLevel = 55, npcID = 8908, sampleCount = 544 },
-        { areaID = 1584, dropRatePct = 10.724, itemID = 11370, maxLevel = 54, minLevel = 53, npcID = 8905, sampleCount = 1147 },
+        { areaID = 1584, dropRatePct = 14.341, itemID = 11370, maxLevel = 56, minLevel = 55, npcID = 8907, sampleCount = 1025 },
+        { areaID = 1584, dropRatePct = 11.93, itemID = 11370, maxLevel = 55, minLevel = 54, npcID = 8906, sampleCount = 1031 },
+        { areaID = 1584, dropRatePct = 11.538, itemID = 11370, maxLevel = 56, minLevel = 55, npcID = 8908, sampleCount = 962 },
       },
       [11382] = {
         { areaID = 2717, dropRatePct = 12.721, itemID = 11382, maxLevel = 63, minLevel = 63, npcID = 11659, sampleCount = 85325 },
@@ -2022,62 +2022,62 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1584, dropRatePct = 22.526, itemID = 11612, maxLevel = 53, minLevel = 53, npcID = 9543, sampleCount = 1354 },
       },
       [11754] = {
-        { areaID = 1584, dropRatePct = 25, itemID = 11754, maxLevel = 55, minLevel = 55, npcID = 9437, sampleCount = 4 },
-        { areaID = 1584, dropRatePct = 20, itemID = 11754, maxLevel = 54, minLevel = 52, npcID = 8916, sampleCount = 50 },
-        { areaID = 1584, dropRatePct = 16.667, itemID = 11754, maxLevel = 54, minLevel = 54, npcID = 9680, sampleCount = 54 },
+        { areaID = 1584, dropRatePct = 20.652, itemID = 11754, maxLevel = 54, minLevel = 52, npcID = 8916, sampleCount = 92 },
+        { areaID = 1584, dropRatePct = 15.031, itemID = 11754, maxLevel = 52, minLevel = 50, npcID = 8932, sampleCount = 326 },
+        { areaID = 1584, dropRatePct = 14.815, itemID = 11754, maxLevel = 54, minLevel = 54, npcID = 9680, sampleCount = 81 },
       },
       [11813] = {
         { areaID = 1584, dropRatePct = 17.497, itemID = 11813, maxLevel = 51, minLevel = 51, npcID = 9025, sampleCount = 1486 },
       },
       [12037] = {
-        { areaID = 46, dropRatePct = 53.704, itemID = 12037, maxLevel = 53, minLevel = 52, npcID = 9691, sampleCount = 162 },
-        { areaID = 440, dropRatePct = 52.77, itemID = 12037, maxLevel = 47, minLevel = 46, npcID = 7803, sampleCount = 686 },
-        { areaID = 405, dropRatePct = 52.756, itemID = 12037, maxLevel = 39, minLevel = 38, npcID = 4699, sampleCount = 762 },
+        { areaID = 46, dropRatePct = 54.61, itemID = 12037, maxLevel = 53, minLevel = 52, npcID = 9691, sampleCount = 282 },
+        { areaID = 405, dropRatePct = 52.61, itemID = 12037, maxLevel = 39, minLevel = 38, npcID = 4699, sampleCount = 977 },
+        { areaID = 46, dropRatePct = 52.273, itemID = 12037, maxLevel = 55, minLevel = 54, npcID = 9695, sampleCount = 176 },
       },
       [12184] = {
-        { dropRatePct = 66.667, itemID = 12184, npcID = 262114, sampleCount = 3 },
-        { areaID = 15, dropRatePct = 51.977, itemID = 12184, maxLevel = 37, minLevel = 36, npcID = 4352, sampleCount = 1922 },
-        { areaID = 15, dropRatePct = 51.351, itemID = 12184, maxLevel = 36, minLevel = 35, npcID = 4351, sampleCount = 962 },
+        { areaID = 15, dropRatePct = 51.994, itemID = 12184, maxLevel = 38, minLevel = 37, npcID = 4355, sampleCount = 627 },
+        { areaID = 15, dropRatePct = 51.813, itemID = 12184, maxLevel = 36, minLevel = 35, npcID = 4351, sampleCount = 1131 },
+        { areaID = 15, dropRatePct = 51.186, itemID = 12184, maxLevel = 37, minLevel = 36, npcID = 4352, sampleCount = 2360 },
       },
       [12202] = {
-        { areaID = 618, dropRatePct = 100, itemID = 12202, maxLevel = 60, minLevel = 60, npcID = 10737, sampleCount = 3 },
-        { areaID = 3, dropRatePct = 64.617, itemID = 12202, maxLevel = 37, minLevel = 36, npcID = 2731, sampleCount = 797 },
-        { areaID = 3, dropRatePct = 59.44, itemID = 12202, maxLevel = 39, minLevel = 38, npcID = 2732, sampleCount = 1356 },
+        { areaID = 3, dropRatePct = 64.379, itemID = 12202, maxLevel = 37, minLevel = 36, npcID = 2731, sampleCount = 991 },
+        { areaID = 618, dropRatePct = 62.5, itemID = 12202, maxLevel = 60, minLevel = 60, npcID = 10737, sampleCount = 8 },
+        { areaID = 618, dropRatePct = 60, itemID = 12202, maxLevel = 57, minLevel = 57, npcID = 10200, sampleCount = 5 },
       },
       [12203] = {
-        { areaID = 4, dropRatePct = 100, itemID = 12203, maxLevel = 51, minLevel = 51, npcID = 8300, sampleCount = 2 },
-        { areaID = 46, dropRatePct = 53.846, itemID = 12203, maxLevel = 56, minLevel = 55, npcID = 9697, sampleCount = 13 },
-        { areaID = 16591, dropRatePct = 52.959, itemID = 12203, maxLevel = 37, minLevel = 36, npcID = 259267, sampleCount = 8042 },
+        { areaID = 2597, dropRatePct = 100, itemID = 12203, maxLevel = 54, minLevel = 53, npcID = 14282, sampleCount = 1 },
+        { areaID = 4, dropRatePct = 66.667, itemID = 12203, maxLevel = 51, minLevel = 51, npcID = 8300, sampleCount = 3 },
+        { areaID = 47, dropRatePct = 53.066, itemID = 12203, maxLevel = 42, minLevel = 41, npcID = 2923, sampleCount = 1892 },
       },
       [12204] = {
-        { areaID = 405, dropRatePct = 59.854, itemID = 12204, maxLevel = 37, minLevel = 36, npcID = 4702, sampleCount = 137 },
-        { areaID = 405, dropRatePct = 53.555, itemID = 12204, maxLevel = 36, minLevel = 35, npcID = 4701, sampleCount = 211 },
-        { areaID = 405, dropRatePct = 35.683, itemID = 12204, maxLevel = 35, minLevel = 34, npcID = 4700, sampleCount = 1135 },
+        { areaID = 405, dropRatePct = 55.618, itemID = 12204, maxLevel = 37, minLevel = 36, npcID = 4702, sampleCount = 178 },
+        { areaID = 405, dropRatePct = 53.061, itemID = 12204, maxLevel = 36, minLevel = 35, npcID = 4701, sampleCount = 294 },
+        { areaID = 405, dropRatePct = 34.513, itemID = 12204, maxLevel = 35, minLevel = 34, npcID = 4700, sampleCount = 1498 },
       },
       [12205] = {
         { areaID = 1377, dropRatePct = 100, itemID = 12205, maxLevel = 57, minLevel = 57, npcID = 14472, sampleCount = 1 },
-        { areaID = 16, dropRatePct = 59.259, itemID = 12205, maxLevel = 48, minLevel = 47, npcID = 8762, sampleCount = 81 },
-        { areaID = 51, dropRatePct = 53.444, itemID = 12205, maxLevel = 49, minLevel = 47, npcID = 5858, sampleCount = 4021 },
+        { areaID = 16, dropRatePct = 59.639, itemID = 12205, maxLevel = 48, minLevel = 47, npcID = 8762, sampleCount = 166 },
+        { areaID = 51, dropRatePct = 53.493, itemID = 12205, maxLevel = 49, minLevel = 47, npcID = 5858, sampleCount = 6571 },
       },
       [12206] = {
-        { areaID = 16, dropRatePct = 40, itemID = 12206, maxLevel = 54, minLevel = 53, npcID = 272374, sampleCount = 5 },
-        { areaID = 8, dropRatePct = 37.586, itemID = 12206, maxLevel = 44, minLevel = 43, npcID = 1088, sampleCount = 1458 },
-        { areaID = 33, dropRatePct = 34.468, itemID = 12206, maxLevel = 41, minLevel = 40, npcID = 2544, sampleCount = 235 },
+        { areaID = 16, dropRatePct = 41.667, itemID = 12206, maxLevel = 54, minLevel = 53, npcID = 272374, sampleCount = 12 },
+        { areaID = 8, dropRatePct = 38.148, itemID = 12206, maxLevel = 44, minLevel = 43, npcID = 1088, sampleCount = 2354 },
+        { areaID = 33, dropRatePct = 35.39, itemID = 12206, maxLevel = 41, minLevel = 40, npcID = 2544, sampleCount = 308 },
       },
       [12207] = {
-        { areaID = 361, dropRatePct = 52.586, itemID = 12207, maxLevel = 53, minLevel = 52, npcID = 7098, sampleCount = 116 },
-        { areaID = 361, dropRatePct = 50, itemID = 12207, maxLevel = 49, minLevel = 48, npcID = 7097, sampleCount = 104 },
-        { areaID = 616, dropRatePct = 46.094, itemID = 12207, maxLevel = 55, minLevel = 55, npcID = 261914, sampleCount = 256 },
+        { areaID = 361, dropRatePct = 51.773, itemID = 12207, maxLevel = 53, minLevel = 52, npcID = 7098, sampleCount = 141 },
+        { areaID = 616, dropRatePct = 48.718, itemID = 12207, maxLevel = 55, minLevel = 55, npcID = 261914, sampleCount = 429 },
+        { areaID = 361, dropRatePct = 47.753, itemID = 12207, maxLevel = 49, minLevel = 48, npcID = 7097, sampleCount = 178 },
       },
       [12208] = {
-        { areaID = 440, dropRatePct = 54.545, itemID = 12208, maxLevel = 43, minLevel = 43, npcID = 8208, sampleCount = 11 },
-        { areaID = 139, dropRatePct = 52.848, itemID = 12208, maxLevel = 58, minLevel = 57, npcID = 8598, sampleCount = 632 },
-        { areaID = 4, dropRatePct = 50, itemID = 12208, maxLevel = 51, minLevel = 51, npcID = 8300, sampleCount = 2 },
+        { areaID = 46, dropRatePct = 60.714, itemID = 12208, maxLevel = 56, minLevel = 55, npcID = 9697, sampleCount = 28 },
+        { areaID = 139, dropRatePct = 51.288, itemID = 12208, maxLevel = 58, minLevel = 57, npcID = 8598, sampleCount = 1281 },
+        { areaID = 46, dropRatePct = 50.388, itemID = 12208, maxLevel = 52, minLevel = 51, npcID = 9690, sampleCount = 258 },
       },
       [12223] = {
-        { areaID = 139, dropRatePct = 94.444, itemID = 12223, maxLevel = 60, minLevel = 60, npcID = 272342, sampleCount = 18 },
-        { areaID = 139, dropRatePct = 41.004, itemID = 12223, maxLevel = 56, minLevel = 54, npcID = 8601, sampleCount = 717 },
-        { areaID = 139, dropRatePct = 38.852, itemID = 12223, maxLevel = 55, minLevel = 53, npcID = 8600, sampleCount = 2386 },
+        { areaID = 139, dropRatePct = 95, itemID = 12223, maxLevel = 60, minLevel = 60, npcID = 272342, sampleCount = 40 },
+        { areaID = 139, dropRatePct = 42.754, itemID = 12223, maxLevel = 56, minLevel = 54, npcID = 8601, sampleCount = 1387 },
+        { areaID = 139, dropRatePct = 39.316, itemID = 12223, maxLevel = 55, minLevel = 53, npcID = 8600, sampleCount = 4446 },
       },
       [12239] = {
         { areaID = 15, dropRatePct = 1.175, itemID = 12239, maxLevel = 42, minLevel = 41, npcID = 4323, sampleCount = 9193 },
@@ -2098,8 +2098,8 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1583, dropRatePct = 12.57, itemID = 12607, maxLevel = 58, minLevel = 57, npcID = 10442, sampleCount = 1424 },
       },
       [12662] = {
-        { areaID = 2557, avgStack = 1.5, dropRatePct = 100, itemID = 12662, maxLevel = 62, minLevel = 62, npcID = 14502, sampleCount = 4 },
-        { areaID = 616, dropRatePct = 97.561, itemID = 12662, maxLevel = 60, minLevel = 60, npcID = 249238, sampleCount = 41 },
+        { areaID = 2557, avgStack = 1.78, dropRatePct = 100, itemID = 12662, maxLevel = 62, minLevel = 62, npcID = 14502, sampleCount = 9 },
+        { areaID = 616, dropRatePct = 96.825, itemID = 12662, maxLevel = 60, minLevel = 60, npcID = 249238, sampleCount = 63 },
         { areaID = 4, avgStack = 6.48, dropRatePct = 91.081, itemID = 12662, maxLevel = 9999, minLevel = 9999, npcID = 12397, sampleCount = 1693 },
       },
       [12682] = {
@@ -2179,7 +2179,7 @@ ns.Data._loaders["sources"] = function()
         { areaID = 28, dropRatePct = 2.194, itemID = 12707, maxLevel = 58, minLevel = 57, npcID = 1836, sampleCount = 957 },
       },
       [12709] = {
-        { areaID = 1583, dropRatePct = 19.562, itemID = 12709, maxLevel = 9999, minLevel = 9999, npcID = 10430, sampleCount = 685 },
+        { areaID = 1583, dropRatePct = 20, itemID = 12709, maxLevel = 9999, minLevel = 9999, npcID = 10430, sampleCount = 1605 },
       },
       [12711] = {
         { areaID = 10, dropRatePct = 6.744, itemID = 12711, maxLevel = 9999, minLevel = 9999, npcID = 14887, sampleCount = 430 },
@@ -2222,14 +2222,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 10, dropRatePct = 1.628, itemID = 12728, maxLevel = 9999, minLevel = 9999, npcID = 14887, sampleCount = 430 },
       },
       [12753] = {
-        { areaID = 2057, dropRatePct = 38.548, itemID = 12753, maxLevel = 59, minLevel = 58, npcID = 10491, sampleCount = 620 },
-        { areaID = 2057, dropRatePct = 35.127, itemID = 12753, maxLevel = 61, minLevel = 58, npcID = 10488, sampleCount = 985 },
-        { areaID = 2057, dropRatePct = 17.978, itemID = 12753, maxLevel = 60, minLevel = 60, npcID = 10505, sampleCount = 890 },
+        { areaID = 2057, dropRatePct = 37.349, itemID = 12753, maxLevel = 59, minLevel = 58, npcID = 10491, sampleCount = 1403 },
+        { areaID = 2057, dropRatePct = 35.117, itemID = 12753, maxLevel = 61, minLevel = 58, npcID = 10488, sampleCount = 2093 },
+        { areaID = 2057, dropRatePct = 16.62, itemID = 12753, maxLevel = 60, minLevel = 60, npcID = 10901, sampleCount = 1781 },
       },
       [12803] = {
-        { areaID = 28, dropRatePct = 100, itemID = 12803, maxLevel = 62, minLevel = 62, npcID = 1851, sampleCount = 2 },
-        { dropRatePct = 80, itemID = 12803, npcID = 261780, sampleCount = 10 },
-        { dropRatePct = 66.667, itemID = 12803, npcID = 262191, sampleCount = 3 },
+        { areaID = 28, dropRatePct = 100, itemID = 12803, maxLevel = 62, minLevel = 62, npcID = 1851, sampleCount = 4 },
+        { areaID = 16667, dropRatePct = 60, itemID = 12803, npcID = 262191, sampleCount = 5 },
+        { areaID = 16667, dropRatePct = 55.556, itemID = 12803, npcID = 261780, sampleCount = 18 },
       },
       [12804] = {
         { areaID = 1977, avgStack = 6.04, dropRatePct = 7.297, itemID = 12804, maxLevel = 9999, minLevel = 9999, npcID = 14834, sampleCount = 23353 },
@@ -2237,18 +2237,18 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1977, avgStack = 2.44, dropRatePct = 7.129, itemID = 12804, maxLevel = 9999, minLevel = 9999, npcID = 14515, sampleCount = 20719 },
       },
       [12808] = {
-        { areaID = 2557, dropRatePct = 19.444, itemID = 12808, maxLevel = 59, minLevel = 58, npcID = 11469, sampleCount = 36 },
-        { areaID = 2057, dropRatePct = 17.063, itemID = 12808, maxLevel = 61, minLevel = 59, npcID = 10486, sampleCount = 252 },
+        { areaID = 139, dropRatePct = 50, itemID = 12808, maxLevel = 60, minLevel = 60, npcID = 10946, sampleCount = 2 },
         { areaID = 3456, dropRatePct = 16.708, itemID = 12808, maxLevel = 61, minLevel = 61, npcID = 16165, sampleCount = 2837 },
+        { areaID = 2057, dropRatePct = 16.3, itemID = 12808, maxLevel = 61, minLevel = 59, npcID = 10486, sampleCount = 546 },
       },
       [12809] = {
         { dropRatePct = 67.978, itemID = 12809, npcID = 272317, sampleCount = 178 },
         { areaID = 490, dropRatePct = 36.508, itemID = 12809, maxLevel = 61, minLevel = 60, npcID = 6560, sampleCount = 63 },
       },
       [12811] = {
-        { areaID = 2017, dropRatePct = 84.49, itemID = 12811, maxLevel = 60, minLevel = 60, npcID = 10811, sampleCount = 735 },
-        { areaID = 139, dropRatePct = 33.333, itemID = 12811, maxLevel = 60, minLevel = 60, npcID = 12337, sampleCount = 3 },
-        { areaID = 139, dropRatePct = 13.245, itemID = 12811, maxLevel = 61, minLevel = 61, npcID = 12339, sampleCount = 151 },
+        { areaID = 139, dropRatePct = 100, itemID = 12811, maxLevel = 61, minLevel = 61, npcID = 12339, sampleCount = 1 },
+        { areaID = 2017, dropRatePct = 83.751, itemID = 12811, maxLevel = 60, minLevel = 60, npcID = 10811, sampleCount = 1477 },
+        { areaID = 139, dropRatePct = 12.5, itemID = 12811, maxLevel = 60, minLevel = 60, npcID = 12337, sampleCount = 8 },
       },
       [12828] = {
         { areaID = 44, dropRatePct = 36.364, itemID = 12828, maxLevel = 60, minLevel = 60, npcID = 10119, sampleCount = 55 },
@@ -2291,17 +2291,17 @@ ns.Data._loaders["sources"] = function()
       [13443] = {
         { areaID = 33, dropRatePct = 100, itemID = 13443, maxLevel = 57, minLevel = 57, npcID = 11383, sampleCount = 1 },
         { areaID = 139, dropRatePct = 20, itemID = 13443, maxLevel = 55, minLevel = 55, npcID = 10817, sampleCount = 5 },
-        { areaID = 46, dropRatePct = 4.003, itemID = 13443, maxLevel = 53, minLevel = 51, npcID = 9777, sampleCount = 1299 },
+        { areaID = 4, dropRatePct = 5.263, itemID = 13443, maxLevel = 57, minLevel = 57, npcID = 8304, sampleCount = 19 },
       },
       [13444] = {
         { areaID = 267, dropRatePct = 25.641, itemID = 13444, maxLevel = 58, minLevel = 57, npcID = 7068, sampleCount = 78 },
+        { areaID = 2597, dropRatePct = 22.222, itemID = 13444, npcID = 13428, sampleCount = 9 },
         { areaID = 1377, avgStack = 2.53, dropRatePct = 18.889, itemID = 13444, maxLevel = 62, minLevel = 62, npcID = 15744, sampleCount = 90 },
-        { areaID = 1377, avgStack = 2.34, dropRatePct = 18.881, itemID = 13444, maxLevel = 62, minLevel = 61, npcID = 15743, sampleCount = 858 },
       },
       [13446] = {
+        { areaID = 139, dropRatePct = 100, itemID = 13446, maxLevel = 61, minLevel = 61, npcID = 15162, sampleCount = 1 },
         { areaID = 38, dropRatePct = 100, itemID = 13446, maxLevel = 32, minLevel = 32, npcID = 258043, sampleCount = 1 },
-        { areaID = 15, dropRatePct = 40, itemID = 13446, maxLevel = 61, minLevel = 59, npcID = 4366, sampleCount = 5 },
-        { areaID = 1377, avgStack = 2.49, dropRatePct = 17.599, itemID = 13446, maxLevel = 62, minLevel = 61, npcID = 15743, sampleCount = 858 },
+        { areaID = 16667, dropRatePct = 25, itemID = 13446, npcID = 262166, sampleCount = 4 },
       },
       [13447] = {
         { areaID = 139, itemID = 13447, maxLevel = 60, minLevel = 60, npcID = 16115 },
@@ -2311,8 +2311,8 @@ ns.Data._loaders["sources"] = function()
       },
       [13463] = {
         { areaID = 28, dropRatePct = 14.286, itemID = 13463, maxLevel = 9999, minLevel = 9999, npcID = 1842, sampleCount = 7 },
-        { areaID = 2557, dropRatePct = 10, itemID = 13463, maxLevel = 59, minLevel = 57, npcID = 14303, sampleCount = 10 },
-        { areaID = 490, dropRatePct = 7.692, itemID = 13463, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 13 },
+        { areaID = 2557, dropRatePct = 6.667, itemID = 13463, maxLevel = 59, minLevel = 57, npcID = 14303, sampleCount = 15 },
+        { areaID = 490, dropRatePct = 4.762, itemID = 13463, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 21 },
       },
       [13464] = {
         { areaID = 1377, dropRatePct = 2.783, itemID = 13464, maxLevel = 60, minLevel = 60, npcID = 14536, sampleCount = 503 },
@@ -2322,7 +2322,7 @@ ns.Data._loaders["sources"] = function()
       [13465] = {
         { areaID = 490, dropRatePct = 5.297, itemID = 13465, maxLevel = 60, minLevel = 60, npcID = 14527, sampleCount = 472 },
         { areaID = 357, dropRatePct = 4.225, itemID = 13465, maxLevel = 60, minLevel = 60, npcID = 11447, sampleCount = 71 },
-        { areaID = 2557, dropRatePct = 0.794, itemID = 13465, maxLevel = 58, minLevel = 57, npcID = 13285, sampleCount = 126 },
+        { areaID = 2557, dropRatePct = 0.893, itemID = 13465, maxLevel = 58, minLevel = 57, npcID = 13285, sampleCount = 224 },
       },
       [13466] = {
         { areaID = 28, dropRatePct = 1.52, itemID = 13466, maxLevel = 57, minLevel = 56, npcID = 1813, sampleCount = 4539 },
@@ -2331,7 +2331,7 @@ ns.Data._loaders["sources"] = function()
       },
       [13467] = {
         { areaID = 357, dropRatePct = 14.286, itemID = 13467, maxLevel = 60, minLevel = 60, npcID = 11447, sampleCount = 7 },
-        { dropRatePct = 8.333, itemID = 13467, npcID = 262164, sampleCount = 12 },
+        { areaID = 16667, dropRatePct = 4.348, itemID = 13467, npcID = 262164, sampleCount = 23 },
         { areaID = 28, dropRatePct = 1.256, itemID = 13467, maxLevel = 57, minLevel = 56, npcID = 1813, sampleCount = 4539 },
       },
       [13468] = {
@@ -2425,9 +2425,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1583, dropRatePct = 4.52, itemID = 13522, maxLevel = 62, minLevel = 62, npcID = 10339, sampleCount = 2102 },
       },
       [14047] = {
-        { areaID = 267, avgStack = 2.5, dropRatePct = 100, itemID = 14047, maxLevel = 58, minLevel = 57, npcID = 7068, sampleCount = 2 },
-        { areaID = 267, dropRatePct = 100, itemID = 14047, maxLevel = 58, minLevel = 57, npcID = 7071, sampleCount = 2 },
-        { areaID = 139, dropRatePct = 100, itemID = 14047, maxLevel = 54, minLevel = 53, npcID = 8547, sampleCount = 1 },
+        { areaID = 267, avgStack = 2.93, dropRatePct = 100, itemID = 14047, maxLevel = 59, minLevel = 58, npcID = 7069, sampleCount = 1 },
+        { areaID = 267, avgStack = 3.01, dropRatePct = 100, itemID = 14047, maxLevel = 60, minLevel = 59, npcID = 7072, sampleCount = 1 },
+        { areaID = 33, dropRatePct = 100, itemID = 14047, maxLevel = 57, minLevel = 57, npcID = 11383, sampleCount = 1 },
       },
       [14048] = {
         { areaID = 357, itemID = 14048, maxLevel = 55, minLevel = 55, npcID = 8019 },
@@ -2438,9 +2438,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 3456, avgStack = 1.5, dropRatePct = 17.9, itemID = 14227, maxLevel = 61, minLevel = 61, npcID = 15978, sampleCount = 2162 },
       },
       [14256] = {
-        { areaID = 2557, dropRatePct = 25, itemID = 14256, maxLevel = 62, minLevel = 62, npcID = 14502, sampleCount = 4 },
-        { areaID = 618, dropRatePct = 20, itemID = 14256, maxLevel = 60, minLevel = 59, npcID = 7463, sampleCount = 10 },
-        { areaID = 46, dropRatePct = 12.5, itemID = 14256, maxLevel = 55, minLevel = 55, npcID = 10078, sampleCount = 8 },
+        { areaID = 2557, dropRatePct = 44.444, itemID = 14256, maxLevel = 62, minLevel = 62, npcID = 14502, sampleCount = 9 },
+        { areaID = 4, dropRatePct = 10.884, itemID = 14256, maxLevel = 60, minLevel = 60, npcID = 7735, sampleCount = 147 },
+        { areaID = 618, dropRatePct = 10, itemID = 14256, maxLevel = 60, minLevel = 59, npcID = 7463, sampleCount = 20 },
       },
       [14343] = {
         { areaID = 1519, itemID = 14343, maxLevel = 9999, minLevel = 9999, npcID = 1748 },
@@ -2620,9 +2620,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 11, dropRatePct = 0.972, itemID = 14639, maxLevel = 24, minLevel = 23, npcID = 1032, sampleCount = 14810 },
       },
       [15408] = {
-        { areaID = 1583, avgStack = 1.51, dropRatePct = 16.369, itemID = 15408, maxLevel = 58, minLevel = 58, npcID = 9701, sampleCount = 1289 },
+        { areaID = 1583, avgStack = 1.51, dropRatePct = 15.612, itemID = 15408, maxLevel = 58, minLevel = 58, npcID = 9701, sampleCount = 2498 },
         { areaID = 1377, dropRatePct = 10.758, itemID = 15408, maxLevel = 59, minLevel = 59, npcID = 15196, sampleCount = 1952 },
-        { areaID = 46, avgStack = 1.67, dropRatePct = 9.091, itemID = 15408, maxLevel = 57, minLevel = 56, npcID = 9698, sampleCount = 33 },
+        { areaID = 46, avgStack = 1.67, dropRatePct = 4.615, itemID = 15408, maxLevel = 57, minLevel = 56, npcID = 9698, sampleCount = 65 },
       },
       [15410] = {
         { dropRatePct = 3.704, itemID = 15410, maxLevel = 9999, minLevel = 9999, npcID = 10184, sampleCount = 37824 },
@@ -2633,34 +2633,34 @@ ns.Data._loaders["sources"] = function()
         { areaID = 10, dropRatePct = 22.42, itemID = 15412, maxLevel = 9999, minLevel = 9999, npcID = 14890, sampleCount = 562 },
       },
       [15414] = {
-        { areaID = 1583, dropRatePct = 5.198, itemID = 15414, maxLevel = 62, minLevel = 62, npcID = 10339, sampleCount = 885 },
-        { areaID = 1583, dropRatePct = 3.955, itemID = 15414, maxLevel = 60, minLevel = 59, npcID = 10814, sampleCount = 177 },
-        { areaID = 2677, dropRatePct = 1.697, itemID = 15414, maxLevel = 9999, minLevel = 9999, npcID = 14020, sampleCount = 27993 },
+        { areaID = 1583, dropRatePct = 5.281, itemID = 15414, maxLevel = 62, minLevel = 62, npcID = 10339, sampleCount = 2102 },
+        { areaID = 1583, dropRatePct = 2.364, itemID = 15414, maxLevel = 60, minLevel = 59, npcID = 10814, sampleCount = 423 },
+        { areaID = 1583, dropRatePct = 1.733, itemID = 15414, maxLevel = 60, minLevel = 59, npcID = 10447, sampleCount = 2597 },
       },
       [15415] = {
         { areaID = 16, dropRatePct = 76.331, itemID = 15415, maxLevel = 9999, minLevel = 9999, npcID = 6109, sampleCount = 1352 },
+        { areaID = 618, dropRatePct = 5.723, itemID = 15415, maxLevel = 57, minLevel = 56, npcID = 7436, sampleCount = 332 },
         { areaID = 16, dropRatePct = 5.424, itemID = 15415, maxLevel = 51, minLevel = 50, npcID = 193, sampleCount = 1014 },
-        { areaID = 1583, dropRatePct = 5.311, itemID = 15415, maxLevel = 62, minLevel = 62, npcID = 10339, sampleCount = 885 },
       },
       [15416] = {
-        { areaID = 1519, dropRatePct = 16.667, itemID = 15416, maxLevel = 60, minLevel = 60, npcID = 1756, sampleCount = 6 },
-        { areaID = 46, dropRatePct = 14.286, itemID = 15416, maxLevel = 55, minLevel = 53, npcID = 7045, sampleCount = 14 },
         { areaID = 2677, avgStack = 1.01, dropRatePct = 12.554, itemID = 15416, maxLevel = 9999, minLevel = 9999, npcID = 14601, sampleCount = 25338 },
+        { areaID = 1519, dropRatePct = 12.5, itemID = 15416, maxLevel = 60, minLevel = 60, npcID = 1756, sampleCount = 8 },
+        { areaID = 15, dropRatePct = 12.5, itemID = 15416, maxLevel = 61, minLevel = 61, npcID = 10321, sampleCount = 8 },
       },
       [15417] = {
-        { areaID = 490, dropRatePct = 7.692, itemID = 15417, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 13 },
-        { dropRatePct = 4, itemID = 15417, npcID = 261752, sampleCount = 25 },
+        { areaID = 490, dropRatePct = 4.762, itemID = 15417, maxLevel = 60, minLevel = 60, npcID = 6584, sampleCount = 21 },
+        { areaID = 16667, dropRatePct = 2.703, itemID = 15417, npcID = 261752, sampleCount = 37 },
         { areaID = 490, avgStack = 2.25, dropRatePct = 2.649, itemID = 15417, maxLevel = 56, minLevel = 54, npcID = 6499, sampleCount = 151 },
       },
       [15419] = {
-        { areaID = 2557, dropRatePct = 12, itemID = 15419, maxLevel = 60, minLevel = 60, npcID = 14308, sampleCount = 50 },
+        { areaID = 2557, dropRatePct = 8.434, itemID = 15419, maxLevel = 60, minLevel = 60, npcID = 14308, sampleCount = 83 },
         { areaID = 618, dropRatePct = 1.642, itemID = 15419, maxLevel = 56, minLevel = 56, npcID = 10806, sampleCount = 1462 },
-        { areaID = 28, dropRatePct = 0.825, itemID = 15419, maxLevel = 56, minLevel = 55, npcID = 1816, sampleCount = 606 },
+        { areaID = 28, dropRatePct = 0.548, itemID = 15419, maxLevel = 56, minLevel = 55, npcID = 1816, sampleCount = 1095 },
       },
       [15420] = {
-        { areaID = 616, avgStack = 1.84, dropRatePct = 65.234, itemID = 15420, maxLevel = 55, minLevel = 55, npcID = 261914, sampleCount = 256 },
-        { areaID = 616, avgStack = 2, dropRatePct = 58.102, itemID = 15420, maxLevel = 57, minLevel = 56, npcID = 249053, sampleCount = 3024 },
-        { areaID = 16, avgStack = 1.91, dropRatePct = 52.381, itemID = 15420, maxLevel = 61, minLevel = 52, npcID = 6379, sampleCount = 105 },
+        { areaID = 2597, avgStack = 1.99, dropRatePct = 100, itemID = 15420, maxLevel = 54, minLevel = 53, npcID = 14283, sampleCount = 1 },
+        { areaID = 616, avgStack = 1.86, dropRatePct = 65.734, itemID = 15420, maxLevel = 55, minLevel = 55, npcID = 261914, sampleCount = 429 },
+        { areaID = 616, avgStack = 2.01, dropRatePct = 58.536, itemID = 15420, maxLevel = 57, minLevel = 56, npcID = 249053, sampleCount = 4973 },
       },
       [15422] = {
         { areaID = 618, dropRatePct = 0.928, itemID = 15422, maxLevel = 59, minLevel = 58, npcID = 7433, sampleCount = 431 },
@@ -2958,9 +2958,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 2717, dropRatePct = 0.637, itemID = 17012, maxLevel = 62, minLevel = 62, npcID = 11673, sampleCount = 70481 },
       },
       [17056] = {
-        { areaID = 493, dropRatePct = 100, itemID = 17056, maxLevel = 60, minLevel = 60, npcID = 272392, sampleCount = 1 },
-        { areaID = 400, dropRatePct = 58.868, itemID = 17056, maxLevel = 26, minLevel = 25, npcID = 4117, sampleCount = 795 },
-        { areaID = 400, dropRatePct = 55.107, itemID = 17056, maxLevel = 28, minLevel = 26, npcID = 4118, sampleCount = 1263 },
+        { areaID = 400, dropRatePct = 57.856, itemID = 17056, maxLevel = 26, minLevel = 25, npcID = 4117, sampleCount = 942 },
+        { areaID = 400, dropRatePct = 54.822, itemID = 17056, maxLevel = 28, minLevel = 26, npcID = 4118, sampleCount = 1514 },
+        { areaID = 400, dropRatePct = 50.493, itemID = 17056, maxLevel = 29, minLevel = 27, npcID = 4119, sampleCount = 2537 },
       },
       [17203] = {
         { areaID = 2717, dropRatePct = 33.094, itemID = 17203, maxLevel = 9999, minLevel = 9999, npcID = 11988, sampleCount = 56053 },
@@ -2974,7 +2974,7 @@ ns.Data._loaders["sources"] = function()
         { areaID = 2717, dropRatePct = 1.177, itemID = 18252, maxLevel = 9999, minLevel = 9999, npcID = 11988, sampleCount = 56053 },
       },
       [18255] = {
-        { areaID = 2557, avgStack = 3.08, dropRatePct = 2.97, itemID = 18255, maxLevel = 57, minLevel = 57, npcID = 14354, sampleCount = 404 },
+        { areaID = 2557, avgStack = 3.12, dropRatePct = 2.485, itemID = 18255, maxLevel = 57, minLevel = 57, npcID = 14354, sampleCount = 684 },
       },
       [18257] = {
         { areaID = 2717, dropRatePct = 1.321, itemID = 18257, maxLevel = 9999, minLevel = 9999, npcID = 11982, sampleCount = 33384 },
@@ -3023,9 +3023,9 @@ ns.Data._loaders["sources"] = function()
         { areaID = 2557, dropRatePct = 1.053, itemID = 18487, maxLevel = 57, minLevel = 56, npcID = 11457, sampleCount = 190 },
       },
       [18512] = {
-        { areaID = 139, dropRatePct = 10.756, itemID = 18512, maxLevel = 57, minLevel = 56, npcID = 8605, sampleCount = 344 },
+        { areaID = 139, dropRatePct = 10.312, itemID = 18512, maxLevel = 57, minLevel = 56, npcID = 8605, sampleCount = 640 },
         { areaID = 3429, avgStack = 1.02, dropRatePct = 8.827, itemID = 18512, maxLevel = 55, minLevel = 55, npcID = 15333, sampleCount = 20890 },
-        { areaID = 139, dropRatePct = 8.154, itemID = 18512, maxLevel = 55, minLevel = 54, npcID = 8603, sampleCount = 2931 },
+        { areaID = 139, dropRatePct = 8.218, itemID = 18512, maxLevel = 55, minLevel = 54, npcID = 8603, sampleCount = 5476 },
       },
       [18562] = {
         { areaID = 2677, dropRatePct = 33.395, itemID = 18562, maxLevel = 60, minLevel = 60, npcID = 13996, sampleCount = 155661 },
@@ -3093,8 +3093,8 @@ ns.Data._loaders["sources"] = function()
       },
       [20498] = {
         { areaID = 1377, dropRatePct = 50, itemID = 20498, maxLevel = 62, minLevel = 62, npcID = 15290, sampleCount = 10 },
-        { areaID = 1377, dropRatePct = 9.091, itemID = 20498, maxLevel = 60, minLevel = 59, npcID = 11732, sampleCount = 11 },
         { areaID = 1377, dropRatePct = 5.229, itemID = 20498, maxLevel = 57, minLevel = 57, npcID = 14475, sampleCount = 153 },
+        { areaID = 3429, dropRatePct = 2.379, itemID = 20498, maxLevel = 61, minLevel = 61, npcID = 15336, sampleCount = 1429 },
       },
       [20500] = {
         { areaID = 1377, dropRatePct = 0.528, itemID = 20500, maxLevel = 58, minLevel = 57, npcID = 13136, sampleCount = 379 },
@@ -3102,14 +3102,14 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1377, dropRatePct = 0.035, itemID = 20500, maxLevel = 59, minLevel = 58, npcID = 11727, sampleCount = 135963 },
       },
       [20501] = {
-        { areaID = 1377, dropRatePct = 25, itemID = 20501, maxLevel = 59, minLevel = 58, npcID = 11723, sampleCount = 4 },
+        { areaID = 1377, dropRatePct = 11.111, itemID = 20501, maxLevel = 59, minLevel = 58, npcID = 11723, sampleCount = 9 },
         { areaID = 3429, dropRatePct = 1.293, itemID = 20501, maxLevel = 61, minLevel = 61, npcID = 15323, sampleCount = 7658 },
         { areaID = 1377, dropRatePct = 0.067, itemID = 20501, maxLevel = 60, minLevel = 59, npcID = 11730, sampleCount = 66848 },
       },
       [20520] = {
-        { areaID = 2057, dropRatePct = 54.038, itemID = 20520, maxLevel = 60, minLevel = 60, npcID = 10502, sampleCount = 842 },
-        { areaID = 2057, dropRatePct = 48.984, itemID = 20520, maxLevel = 60, minLevel = 60, npcID = 10507, sampleCount = 935 },
-        { areaID = 2057, dropRatePct = 48.202, itemID = 20520, maxLevel = 60, minLevel = 60, npcID = 10505, sampleCount = 890 },
+        { areaID = 2057, dropRatePct = 53.76, itemID = 20520, maxLevel = 60, minLevel = 60, npcID = 10502, sampleCount = 1875 },
+        { areaID = 2057, dropRatePct = 49.443, itemID = 20520, maxLevel = 60, minLevel = 60, npcID = 10507, sampleCount = 2065 },
+        { areaID = 2057, dropRatePct = 49.054, itemID = 20520, maxLevel = 60, minLevel = 60, npcID = 10505, sampleCount = 1955 },
       },
       [20555] = {
         { areaID = 1377, itemID = 20555, maxLevel = 60, minLevel = 60, npcID = 15184 },
@@ -3209,40 +3209,92 @@ ns.Data._loaders["sources"] = function()
         { areaID = 10, dropRatePct = 0.541, itemID = 22390, maxLevel = 9999, minLevel = 9999, npcID = 14889, sampleCount = 370 },
         { areaID = 10, dropRatePct = 0.534, itemID = 22390, maxLevel = 9999, minLevel = 9999, npcID = 14890, sampleCount = 562 },
       },
+      [22600] = {
+        { areaID = 139, itemID = 22600, maxLevel = 60, minLevel = 60, npcID = 16132 },
+      },
+      [22603] = {
+        { areaID = 139, itemID = 22603, maxLevel = 60, minLevel = 60, npcID = 16116 },
+      },
+      [22604] = {
+        { areaID = 139, itemID = 22604, maxLevel = 60, minLevel = 60, npcID = 16132 },
+      },
+      [22605] = {
+        { areaID = 139, itemID = 22605, maxLevel = 60, minLevel = 60, npcID = 16112 },
+        { areaID = 139, itemID = 22605, maxLevel = 60, minLevel = 60, npcID = 16131 },
+      },
+      [22610] = {
+        { areaID = 139, itemID = 22610, maxLevel = 60, minLevel = 60, npcID = 16131 },
+      },
+      [22611] = {
+        { areaID = 139, itemID = 22611, maxLevel = 60, minLevel = 60, npcID = 16131 },
+      },
+      [22612] = {
+        { areaID = 139, itemID = 22612, maxLevel = 60, minLevel = 60, npcID = 16116 },
+      },
+      [22614] = {
+        { areaID = 139, itemID = 22614, maxLevel = 60, minLevel = 60, npcID = 16112 },
+      },
+      [22615] = {
+        { areaID = 139, itemID = 22615, maxLevel = 60, minLevel = 60, npcID = 16112 },
+        { areaID = 139, itemID = 22615, maxLevel = 60, minLevel = 60, npcID = 16131 },
+      },
+      [22617] = {
+        { areaID = 139, itemID = 22617, maxLevel = 60, minLevel = 60, npcID = 16131 },
+      },
+      [22618] = {
+        { areaID = 139, itemID = 22618, maxLevel = 60, minLevel = 60, npcID = 16131 },
+      },
+      [22620] = {
+        { areaID = 139, itemID = 22620, maxLevel = 60, minLevel = 60, npcID = 16378 },
+      },
+      [22621] = {
+        { areaID = 139, itemID = 22621, maxLevel = 60, minLevel = 60, npcID = 16112 },
+      },
+      [22622] = {
+        { areaID = 139, itemID = 22622, maxLevel = 60, minLevel = 60, npcID = 16116 },
+        { areaID = 139, itemID = 22622, maxLevel = 60, minLevel = 60, npcID = 16131 },
+      },
+      [22623] = {
+        { areaID = 139, itemID = 22623, maxLevel = 60, minLevel = 60, npcID = 16112 },
+        { areaID = 139, itemID = 22623, maxLevel = 60, minLevel = 60, npcID = 16116 },
+      },
+      [22624] = {
+        { areaID = 139, itemID = 22624, maxLevel = 60, minLevel = 60, npcID = 16135 },
+      },
       [22682] = {
         { areaID = 3456, dropRatePct = 38.268, itemID = 22682, maxLevel = 9999, minLevel = 9999, npcID = 16060, sampleCount = 2263 },
         { areaID = 3456, dropRatePct = 11.192, itemID = 22682, maxLevel = 9999, minLevel = 9999, npcID = 15936, sampleCount = 3154 },
         { areaID = 3456, dropRatePct = 5.146, itemID = 22682, maxLevel = 9999, minLevel = 9999, npcID = 15952, sampleCount = 1710 },
       },
       [211780] = {
-        { areaID = 141, dropRatePct = 3.763, itemID = 211780, maxLevel = 8, minLevel = 8, npcID = 14431, sampleCount = 186 },
-        { areaID = 14, dropRatePct = 1.333, itemID = 211780, maxLevel = 9, minLevel = 9, npcID = 5808, sampleCount = 75 },
-        { areaID = 215, dropRatePct = 1.288, itemID = 211780, maxLevel = 11, minLevel = 10, npcID = 2973, sampleCount = 233 },
+        { areaID = 141, dropRatePct = 3.398, itemID = 211780, maxLevel = 8, minLevel = 8, npcID = 14431, sampleCount = 206 },
+        { areaID = 130, dropRatePct = 1.205, itemID = 211780, maxLevel = 15, minLevel = 14, npcID = 3529, sampleCount = 83 },
+        { areaID = 14, dropRatePct = 1.19, itemID = 211780, maxLevel = 9, minLevel = 9, npcID = 5808, sampleCount = 84 },
       },
       [211784] = {
-        { areaID = 400, dropRatePct = 2.273, itemID = 211784, maxLevel = 24, minLevel = 24, npcID = 4250, sampleCount = 44 },
-        { areaID = 148, dropRatePct = 2.083, itemID = 211784, maxLevel = 16, minLevel = 16, npcID = 7015, sampleCount = 48 },
-        { areaID = 44, dropRatePct = 1.923, itemID = 211784, maxLevel = 26, minLevel = 26, npcID = 947, sampleCount = 104 },
+        { areaID = 148, dropRatePct = 1.818, itemID = 211784, maxLevel = 16, minLevel = 16, npcID = 7015, sampleCount = 55 },
+        { areaID = 44, dropRatePct = 1.667, itemID = 211784, maxLevel = 26, minLevel = 26, npcID = 947, sampleCount = 120 },
+        { areaID = 400, dropRatePct = 1.587, itemID = 211784, maxLevel = 24, minLevel = 24, npcID = 4250, sampleCount = 63 },
       },
       [211785] = {
-        { areaID = 14, dropRatePct = 2.273, itemID = 211785, maxLevel = 12, minLevel = 12, npcID = 13157, sampleCount = 44 },
-        { areaID = 17, dropRatePct = 1.961, itemID = 211785, maxLevel = 15, minLevel = 14, npcID = 8236, sampleCount = 51 },
-        { areaID = 130, dropRatePct = 1.282, itemID = 211785, maxLevel = 15, minLevel = 14, npcID = 3529, sampleCount = 78 },
+        { areaID = 14, dropRatePct = 2.222, itemID = 211785, maxLevel = 12, minLevel = 12, npcID = 13157, sampleCount = 45 },
+        { areaID = 17, dropRatePct = 1.471, itemID = 211785, maxLevel = 15, minLevel = 14, npcID = 8236, sampleCount = 68 },
+        { areaID = 130, dropRatePct = 1.205, itemID = 211785, maxLevel = 15, minLevel = 14, npcID = 3529, sampleCount = 83 },
       },
       [211786] = {
-        { areaID = 14, dropRatePct = 1.471, itemID = 211786, maxLevel = 9, minLevel = 9, npcID = 5809, sampleCount = 68 },
-        { areaID = 14, dropRatePct = 1.333, itemID = 211786, maxLevel = 9, minLevel = 9, npcID = 5808, sampleCount = 75 },
-        { areaID = 14, dropRatePct = 1.053, itemID = 211786, maxLevel = 9, minLevel = 9, npcID = 5826, sampleCount = 190 },
+        { areaID = 16593, dropRatePct = 1.351, itemID = 211786, maxLevel = 8, minLevel = 8, npcID = 271707, sampleCount = 74 },
+        { areaID = 14, dropRatePct = 1.282, itemID = 211786, maxLevel = 9, minLevel = 9, npcID = 5809, sampleCount = 78 },
+        { areaID = 14, dropRatePct = 1.19, itemID = 211786, maxLevel = 9, minLevel = 9, npcID = 5808, sampleCount = 84 },
       },
       [211787] = {
-        { areaID = 14, dropRatePct = 1.316, itemID = 211787, maxLevel = 11, minLevel = 11, npcID = 5824, sampleCount = 152 },
-        { areaID = 12, dropRatePct = 1.245, itemID = 211787, maxLevel = 12, minLevel = 12, npcID = 472, sampleCount = 241 },
-        { areaID = 14, dropRatePct = 1.149, itemID = 211787, maxLevel = 10, minLevel = 9, npcID = 3108, sampleCount = 174 },
+        { areaID = 12, dropRatePct = 1.408, itemID = 211787, maxLevel = 11, minLevel = 11, npcID = 61, sampleCount = 213 },
+        { areaID = 14, dropRatePct = 1.205, itemID = 211787, maxLevel = 11, minLevel = 11, npcID = 5824, sampleCount = 166 },
+        { areaID = 12, dropRatePct = 1.149, itemID = 211787, maxLevel = 12, minLevel = 12, npcID = 472, sampleCount = 261 },
       },
       [211853] = {
         { areaID = 148, dropRatePct = 8.333, itemID = 211853, maxLevel = 22, minLevel = 22, npcID = 7016, sampleCount = 12 },
-        { areaID = 11, dropRatePct = 2.857, itemID = 211853, maxLevel = 30, minLevel = 30, npcID = 14433, sampleCount = 35 },
-        { areaID = 40, dropRatePct = 1.351, itemID = 211853, maxLevel = 18, minLevel = 18, npcID = 596, sampleCount = 148 },
+        { areaID = 11, dropRatePct = 2.381, itemID = 211853, maxLevel = 30, minLevel = 30, npcID = 14433, sampleCount = 42 },
+        { areaID = 44, dropRatePct = 2.027, itemID = 211853, maxLevel = 23, minLevel = 23, npcID = 616, sampleCount = 148 },
       },
       [211854] = {
         { areaID = 148, dropRatePct = 3.846, itemID = 211854, maxLevel = 16, minLevel = 15, npcID = 7017, sampleCount = 26 },
@@ -3250,24 +3302,24 @@ ns.Data._loaders["sources"] = function()
         { areaID = 38, dropRatePct = 2.778, itemID = 211854, maxLevel = 16, minLevel = 15, npcID = 210107, sampleCount = 36 },
       },
       [211855] = {
-        { areaID = 38, dropRatePct = 2.778, itemID = 211855, maxLevel = 21, minLevel = 19, npcID = 2478, sampleCount = 36 },
-        { areaID = 10, dropRatePct = 2.128, itemID = 211855, maxLevel = 23, minLevel = 22, npcID = 277645, sampleCount = 141 },
-        { areaID = 16732, dropRatePct = 1.923, itemID = 211855, npcID = 271750, sampleCount = 52 },
+        { areaID = 38, dropRatePct = 2.174, itemID = 211855, maxLevel = 21, minLevel = 19, npcID = 2478, sampleCount = 46 },
+        { areaID = 10, dropRatePct = 1.887, itemID = 211855, maxLevel = 23, minLevel = 22, npcID = 277645, sampleCount = 159 },
+        { areaID = 16732, dropRatePct = 1.587, itemID = 211855, npcID = 271750, sampleCount = 63 },
       },
       [213543] = {
-        { areaID = 16591, dropRatePct = 16.667, itemID = 213543, maxLevel = 45, minLevel = 45, npcID = 257079, sampleCount = 6 },
-        { areaID = 36, dropRatePct = 5.882, itemID = 213543, maxLevel = 36, minLevel = 36, npcID = 2452, sampleCount = 17 },
-        { areaID = 16591, dropRatePct = 3.704, itemID = 213543, maxLevel = 40, minLevel = 39, npcID = 272313, sampleCount = 54 },
+        { areaID = 16591, dropRatePct = 14.286, itemID = 213543, maxLevel = 45, minLevel = 45, npcID = 257079, sampleCount = 7 },
+        { areaID = 16591, dropRatePct = 5.882, itemID = 213543, maxLevel = 40, minLevel = 39, npcID = 272313, sampleCount = 85 },
+        { areaID = 36, dropRatePct = 5, itemID = 213543, maxLevel = 36, minLevel = 36, npcID = 2452, sampleCount = 20 },
       },
       [213544] = {
-        { areaID = 357, dropRatePct = 14.286, itemID = 213544, maxLevel = 45, minLevel = 44, npcID = 5327, sampleCount = 7 },
-        { areaID = 8, dropRatePct = 10, itemID = 213544, maxLevel = 43, minLevel = 43, npcID = 14447, sampleCount = 10 },
-        { areaID = 16591, dropRatePct = 3.704, itemID = 213544, maxLevel = 40, minLevel = 39, npcID = 272313, sampleCount = 54 },
+        { areaID = 8, dropRatePct = 14.286, itemID = 213544, maxLevel = 43, minLevel = 43, npcID = 14447, sampleCount = 14 },
+        { areaID = 440, dropRatePct = 10, itemID = 213544, maxLevel = 50, minLevel = 50, npcID = 8201, sampleCount = 10 },
+        { areaID = 357, dropRatePct = 5.263, itemID = 213544, maxLevel = 45, minLevel = 44, npcID = 5327, sampleCount = 19 },
       },
       [213545] = {
-        { areaID = 405, dropRatePct = 5.333, itemID = 213545, maxLevel = 37, minLevel = 35, npcID = 11577, sampleCount = 75 },
-        { areaID = 357, dropRatePct = 5, itemID = 213545, maxLevel = 46, minLevel = 46, npcID = 5343, sampleCount = 20 },
-        { areaID = 405, dropRatePct = 5, itemID = 213545, maxLevel = 42, minLevel = 37, npcID = 5602, sampleCount = 20 },
+        { areaID = 16, dropRatePct = 5.263, itemID = 213545, maxLevel = 48, minLevel = 48, npcID = 6118, sampleCount = 19 },
+        { areaID = 405, dropRatePct = 4.396, itemID = 213545, maxLevel = 37, minLevel = 35, npcID = 11577, sampleCount = 91 },
+        { areaID = 405, dropRatePct = 4.167, itemID = 213545, maxLevel = 42, minLevel = 37, npcID = 5602, sampleCount = 24 },
       },
       [213546] = {
         { areaID = 16591, dropRatePct = 8.333, itemID = 213546, maxLevel = 38, minLevel = 38, npcID = 260225, sampleCount = 36 },
@@ -3275,34 +3327,34 @@ ns.Data._loaders["sources"] = function()
         { areaID = 8, dropRatePct = 4.167, itemID = 213546, maxLevel = 37, minLevel = 37, npcID = 1106, sampleCount = 24 },
       },
       [213547] = {
-        { areaID = 440, dropRatePct = 7.692, itemID = 213547, maxLevel = 49, minLevel = 48, npcID = 5469, sampleCount = 13 },
-        { areaID = 1337, dropRatePct = 7.692, itemID = 213547, maxLevel = 45, minLevel = 45, npcID = 10120, sampleCount = 13 },
-        { areaID = 331, dropRatePct = 6.25, itemID = 213547, maxLevel = 32, minLevel = 32, npcID = 10647, sampleCount = 16 },
+        { areaID = 1337, dropRatePct = 9.524, itemID = 213547, maxLevel = 45, minLevel = 45, npcID = 10120, sampleCount = 21 },
+        { areaID = 331, dropRatePct = 4.545, itemID = 213547, maxLevel = 32, minLevel = 32, npcID = 10647, sampleCount = 22 },
+        { areaID = 440, dropRatePct = 3.704, itemID = 213547, maxLevel = 49, minLevel = 48, npcID = 5469, sampleCount = 27 },
       },
       [248682] = {
-        { areaID = 130, dropRatePct = 1.282, itemID = 248682, maxLevel = 15, minLevel = 14, npcID = 3529, sampleCount = 78 },
-        { areaID = 406, dropRatePct = 1.19, itemID = 248682, maxLevel = 17, minLevel = 17, npcID = 11914, sampleCount = 84 },
-        { areaID = 40, dropRatePct = 0.971, itemID = 248682, maxLevel = 15, minLevel = 14, npcID = 846, sampleCount = 103 },
+        { areaID = 17, dropRatePct = 1.24, itemID = 248682, maxLevel = 19, minLevel = 18, npcID = 3463, sampleCount = 242 },
+        { areaID = 130, dropRatePct = 1.205, itemID = 248682, maxLevel = 15, minLevel = 14, npcID = 3529, sampleCount = 83 },
+        { areaID = 406, dropRatePct = 1.031, itemID = 248682, maxLevel = 17, minLevel = 17, npcID = 11914, sampleCount = 97 },
       },
       [248683] = {
-        { areaID = 38, dropRatePct = 1.471, itemID = 248683, maxLevel = 21, minLevel = 21, npcID = 1399, sampleCount = 68 },
-        { areaID = 130, dropRatePct = 1.22, itemID = 248683, maxLevel = 21, minLevel = 21, npcID = 1920, sampleCount = 82 },
-        { areaID = 148, dropRatePct = 1.099, itemID = 248683, maxLevel = 24, minLevel = 24, npcID = 3900, sampleCount = 182 },
+        { areaID = 38, dropRatePct = 1.299, itemID = 248683, maxLevel = 21, minLevel = 21, npcID = 1399, sampleCount = 77 },
+        { areaID = 148, dropRatePct = 1.282, itemID = 248683, maxLevel = 20, minLevel = 19, npcID = 3619, sampleCount = 78 },
+        { areaID = 130, dropRatePct = 1.042, itemID = 248683, maxLevel = 21, minLevel = 21, npcID = 1920, sampleCount = 96 },
       },
       [248684] = {
-        { areaID = 406, dropRatePct = 2.381, itemID = 248684, maxLevel = 17, minLevel = 17, npcID = 11914, sampleCount = 84 },
-        { areaID = 38, dropRatePct = 1.587, itemID = 248684, maxLevel = 21, minLevel = 19, npcID = 7170, sampleCount = 63 },
-        { areaID = 148, dropRatePct = 1.471, itemID = 248684, maxLevel = 20, minLevel = 19, npcID = 3619, sampleCount = 68 },
+        { areaID = 406, dropRatePct = 2.062, itemID = 248684, maxLevel = 17, minLevel = 17, npcID = 11914, sampleCount = 97 },
+        { areaID = 38, dropRatePct = 1.351, itemID = 248684, maxLevel = 21, minLevel = 19, npcID = 7170, sampleCount = 74 },
+        { areaID = 148, dropRatePct = 1.282, itemID = 248684, maxLevel = 20, minLevel = 19, npcID = 3619, sampleCount = 78 },
       },
       [248685] = {
-        { areaID = 331, dropRatePct = 3.125, itemID = 248685, maxLevel = 22, minLevel = 22, npcID = 10559, sampleCount = 32 },
-        { areaID = 40, dropRatePct = 2.041, itemID = 248685, maxLevel = 15, minLevel = 15, npcID = 519, sampleCount = 98 },
-        { areaID = 17, dropRatePct = 1.042, itemID = 248685, maxLevel = 17, minLevel = 17, npcID = 5829, sampleCount = 384 },
+        { areaID = 331, dropRatePct = 2.778, itemID = 248685, maxLevel = 22, minLevel = 22, npcID = 10559, sampleCount = 36 },
+        { areaID = 40, dropRatePct = 1.818, itemID = 248685, maxLevel = 15, minLevel = 15, npcID = 519, sampleCount = 110 },
+        { areaID = 17, dropRatePct = 0.885, itemID = 248685, maxLevel = 17, minLevel = 17, npcID = 5829, sampleCount = 452 },
       },
       [248686] = {
-        { areaID = 44, dropRatePct = 2.174, itemID = 248686, maxLevel = 25, minLevel = 25, npcID = 14357, sampleCount = 46 },
-        { areaID = 11, dropRatePct = 1.515, itemID = 248686, maxLevel = 31, minLevel = 31, npcID = 1140, sampleCount = 66 },
-        { areaID = 33, dropRatePct = 1.262, itemID = 248686, maxLevel = 32, minLevel = 31, npcID = 905, sampleCount = 317 },
+        { areaID = 44, dropRatePct = 1.887, itemID = 248686, maxLevel = 25, minLevel = 25, npcID = 14357, sampleCount = 53 },
+        { areaID = 33, dropRatePct = 1.312, itemID = 248686, maxLevel = 32, minLevel = 31, npcID = 905, sampleCount = 381 },
+        { areaID = 405, dropRatePct = 1.176, itemID = 248686, maxLevel = 33, minLevel = 33, npcID = 14225, sampleCount = 85 },
       },
       [248687] = {
         { areaID = 209, dropRatePct = 4.762, itemID = 248687, maxLevel = 22, minLevel = 22, npcID = 3886, sampleCount = 21 },
@@ -3316,43 +3368,43 @@ ns.Data._loaders["sources"] = function()
       },
       [248689] = {
         { areaID = 209, dropRatePct = 16.667, itemID = 248689, maxLevel = 25, minLevel = 25, npcID = 4274, sampleCount = 6 },
-        { areaID = 400, dropRatePct = 2.273, itemID = 248689, maxLevel = 24, minLevel = 24, npcID = 4250, sampleCount = 44 },
-        { areaID = 36, dropRatePct = 1.408, itemID = 248689, maxLevel = 35, minLevel = 34, npcID = 217305, sampleCount = 71 },
+        { areaID = 400, dropRatePct = 1.587, itemID = 248689, maxLevel = 24, minLevel = 24, npcID = 4250, sampleCount = 63 },
+        { areaID = 36, dropRatePct = 1.075, itemID = 248689, maxLevel = 35, minLevel = 34, npcID = 217305, sampleCount = 93 },
       },
       [248690] = {
-        { areaID = 16591, dropRatePct = 11.111, itemID = 248690, maxLevel = 38, minLevel = 38, npcID = 260225, sampleCount = 36 },
-        { areaID = 3, dropRatePct = 3.448, itemID = 248690, maxLevel = 45, minLevel = 45, npcID = 2752, sampleCount = 29 },
+        { areaID = 16591, dropRatePct = 9.091, itemID = 248690, maxLevel = 38, minLevel = 38, npcID = 260225, sampleCount = 44 },
+        { areaID = 33, dropRatePct = 3.571, itemID = 248690, maxLevel = 35, minLevel = 35, npcID = 815, sampleCount = 28 },
         { areaID = 722, dropRatePct = 3.226, itemID = 248690, maxLevel = 42, minLevel = 42, npcID = 255669, sampleCount = 31 },
       },
       [248691] = {
-        { areaID = 45, dropRatePct = 2.222, itemID = 248691, maxLevel = 36, minLevel = 36, npcID = 2603, sampleCount = 45 },
-        { areaID = 16591, dropRatePct = 1.852, itemID = 248691, maxLevel = 40, minLevel = 39, npcID = 272313, sampleCount = 54 },
-        { areaID = 405, dropRatePct = 1.818, itemID = 248691, maxLevel = 33, minLevel = 33, npcID = 14225, sampleCount = 55 },
+        { areaID = 16591, dropRatePct = 4.706, itemID = 248691, maxLevel = 40, minLevel = 39, npcID = 272313, sampleCount = 85 },
+        { areaID = 47, dropRatePct = 2.5, itemID = 248691, maxLevel = 43, minLevel = 43, npcID = 8219, sampleCount = 40 },
+        { areaID = 16651, dropRatePct = 2.381, itemID = 248691, maxLevel = 45, minLevel = 45, npcID = 253274, sampleCount = 42 },
       },
       [248692] = {
-        { areaID = 16591, dropRatePct = 4.167, itemID = 248692, maxLevel = 43, minLevel = 42, npcID = 272315, sampleCount = 48 },
-        { areaID = 440, dropRatePct = 3.774, itemID = 248692, maxLevel = 45, minLevel = 43, npcID = 8667, sampleCount = 53 },
-        { areaID = 400, dropRatePct = 2.899, itemID = 248692, maxLevel = 34, minLevel = 33, npcID = 9377, sampleCount = 138 },
+        { areaID = 47, dropRatePct = 10, itemID = 248692, maxLevel = 42, minLevel = 42, npcID = 8211, sampleCount = 10 },
+        { areaID = 3, dropRatePct = 6.667, itemID = 248692, maxLevel = 38, minLevel = 38, npcID = 7057, sampleCount = 15 },
+        { areaID = 1337, dropRatePct = 4.762, itemID = 248692, maxLevel = 45, minLevel = 45, npcID = 10120, sampleCount = 21 },
       },
       [248693] = {
-        { areaID = 8, dropRatePct = 10, itemID = 248693, maxLevel = 39, minLevel = 39, npcID = 763, sampleCount = 10 },
-        { areaID = 45, dropRatePct = 5.263, itemID = 248693, maxLevel = 44, minLevel = 44, npcID = 2755, sampleCount = 19 },
-        { areaID = 16591, dropRatePct = 4.167, itemID = 248693, maxLevel = 43, minLevel = 42, npcID = 272315, sampleCount = 48 },
+        { areaID = 8, dropRatePct = 8.333, itemID = 248693, maxLevel = 39, minLevel = 39, npcID = 763, sampleCount = 12 },
+        { areaID = 45, dropRatePct = 5.882, itemID = 248693, maxLevel = 41, minLevel = 41, npcID = 2782, sampleCount = 17 },
+        { areaID = 16591, dropRatePct = 3.529, itemID = 248693, maxLevel = 40, minLevel = 39, npcID = 272313, sampleCount = 85 },
       },
       [248694] = {
-        { areaID = 15, dropRatePct = 3.509, itemID = 248694, maxLevel = 43, minLevel = 41, npcID = 4389, sampleCount = 57 },
-        { areaID = 16591, dropRatePct = 2.778, itemID = 248694, maxLevel = 38, minLevel = 38, npcID = 260225, sampleCount = 36 },
-        { areaID = 400, dropRatePct = 2.326, itemID = 248694, maxLevel = 31, minLevel = 31, npcID = 5933, sampleCount = 43 },
+        { areaID = 16591, dropRatePct = 2.273, itemID = 248694, maxLevel = 38, minLevel = 38, npcID = 260225, sampleCount = 44 },
+        { areaID = 400, dropRatePct = 1.887, itemID = 248694, maxLevel = 31, minLevel = 31, npcID = 5933, sampleCount = 53 },
+        { areaID = 10, dropRatePct = 1.667, itemID = 248694, maxLevel = 34, minLevel = 34, npcID = 534, sampleCount = 60 },
       },
       [248695] = {
-        { areaID = 4, dropRatePct = 9.091, itemID = 248695, maxLevel = 49, minLevel = 49, npcID = 8302, sampleCount = 11 },
-        { areaID = 616, dropRatePct = 3.03, itemID = 248695, maxLevel = 57, minLevel = 56, npcID = 249225, sampleCount = 33 },
-        { areaID = 16, dropRatePct = 2.857, itemID = 248695, maxLevel = 52, minLevel = 51, npcID = 239966, sampleCount = 70 },
+        { areaID = 4, dropRatePct = 5.263, itemID = 248695, maxLevel = 49, minLevel = 49, npcID = 8302, sampleCount = 19 },
+        { areaID = 16667, dropRatePct = 4.545, itemID = 248695, npcID = 261750, sampleCount = 22 },
+        { areaID = 16667, dropRatePct = 4.545, itemID = 248695, npcID = 262197, sampleCount = 22 },
       },
       [248696] = {
-        { areaID = 1377, dropRatePct = 10, itemID = 248696, maxLevel = 60, minLevel = 59, npcID = 11730, sampleCount = 20 },
-        { dropRatePct = 4.762, itemID = 248696, npcID = 261749, sampleCount = 21 },
-        { areaID = 51, dropRatePct = 4, itemID = 248696, maxLevel = 48, minLevel = 48, npcID = 8277, sampleCount = 25 },
+        { areaID = 1377, dropRatePct = 4.444, itemID = 248696, maxLevel = 60, minLevel = 59, npcID = 11730, sampleCount = 45 },
+        { areaID = 1584, dropRatePct = 4.348, itemID = 248696, maxLevel = 55, minLevel = 55, npcID = 9441, sampleCount = 23 },
+        { areaID = 139, dropRatePct = 3.39, itemID = 248696, maxLevel = 55, minLevel = 54, npcID = 8519, sampleCount = 59 },
       },
       [248697] = {
         { areaID = 618, dropRatePct = 10, itemID = 248697, maxLevel = 60, minLevel = 60, npcID = 10741, sampleCount = 10 },
@@ -3360,24 +3412,24 @@ ns.Data._loaders["sources"] = function()
         { areaID = 139, dropRatePct = 5.556, itemID = 248697, maxLevel = 60, minLevel = 60, npcID = 12322, sampleCount = 36 },
       },
       [248698] = {
-        { areaID = 1377, dropRatePct = 6.667, itemID = 248698, maxLevel = 60, minLevel = 59, npcID = 11733, sampleCount = 15 },
-        { areaID = 357, dropRatePct = 3.922, itemID = 248698, maxLevel = 53, minLevel = 52, npcID = 11443, sampleCount = 51 },
-        { areaID = 16, dropRatePct = 3.571, itemID = 248698, maxLevel = 55, minLevel = 54, npcID = 6144, sampleCount = 28 },
+        { areaID = 1377, dropRatePct = 11.111, itemID = 248698, maxLevel = 60, minLevel = 59, npcID = 11729, sampleCount = 9 },
+        { areaID = 493, dropRatePct = 11.111, itemID = 248698, maxLevel = 57, minLevel = 56, npcID = 272391, sampleCount = 9 },
+        { areaID = 16, dropRatePct = 5.128, itemID = 248698, maxLevel = 55, minLevel = 54, npcID = 6144, sampleCount = 39 },
       },
       [248699] = {
-        { areaID = 28, dropRatePct = 11.111, itemID = 248699, maxLevel = 59, minLevel = 59, npcID = 1845, sampleCount = 9 },
-        { areaID = 139, dropRatePct = 5.556, itemID = 248699, maxLevel = 60, minLevel = 60, npcID = 272342, sampleCount = 18 },
-        { areaID = 139, dropRatePct = 4.545, itemID = 248699, maxLevel = 55, minLevel = 54, npcID = 8553, sampleCount = 22 },
+        { areaID = 1377, dropRatePct = 4.444, itemID = 248699, maxLevel = 60, minLevel = 60, npcID = 11883, sampleCount = 45 },
+        { areaID = 15, dropRatePct = 3.846, itemID = 248699, maxLevel = 60, minLevel = 59, npcID = 4364, sampleCount = 26 },
+        { areaID = 28, dropRatePct = 3.704, itemID = 248699, maxLevel = 59, minLevel = 59, npcID = 1845, sampleCount = 27 },
       },
       [248702] = {
-        { areaID = 14, dropRatePct = 0.831, itemID = 248702, maxLevel = 16, minLevel = 15, npcID = 3248, sampleCount = 361 },
-        { areaID = 209, dropRatePct = 0.699, itemID = 248702, maxLevel = 18, minLevel = 18, npcID = 3849, sampleCount = 143 },
-        { areaID = 44, dropRatePct = 0.559, itemID = 248702, maxLevel = 21, minLevel = 21, npcID = 14269, sampleCount = 179 },
+        { areaID = 14, dropRatePct = 0.719, itemID = 248702, maxLevel = 16, minLevel = 15, npcID = 3248, sampleCount = 417 },
+        { areaID = 40, dropRatePct = 0.552, itemID = 248702, maxLevel = 19, minLevel = 18, npcID = 832, sampleCount = 724 },
+        { areaID = 209, dropRatePct = 0.529, itemID = 248702, maxLevel = 18, minLevel = 18, npcID = 3849, sampleCount = 189 },
       },
       [248703] = {
-        { areaID = 38, dropRatePct = 3.125, itemID = 248703, maxLevel = 21, minLevel = 19, npcID = 2477, sampleCount = 32 },
-        { areaID = 17, dropRatePct = 1.961, itemID = 248703, maxLevel = 15, minLevel = 14, npcID = 8236, sampleCount = 51 },
-        { areaID = 130, dropRatePct = 0.769, itemID = 248703, maxLevel = 15, minLevel = 14, npcID = 3533, sampleCount = 130 },
+        { areaID = 38, dropRatePct = 2.439, itemID = 248703, maxLevel = 21, minLevel = 19, npcID = 2477, sampleCount = 41 },
+        { areaID = 17, dropRatePct = 1.471, itemID = 248703, maxLevel = 15, minLevel = 14, npcID = 8236, sampleCount = 68 },
+        { areaID = 148, dropRatePct = 1.282, itemID = 248703, maxLevel = 20, minLevel = 19, npcID = 3619, sampleCount = 78 },
       },
       [248704] = {
         { areaID = 130, dropRatePct = 0.87, itemID = 248704, maxLevel = 15, minLevel = 14, npcID = 2173, sampleCount = 115 },
@@ -3385,19 +3437,19 @@ ns.Data._loaders["sources"] = function()
         { areaID = 148, dropRatePct = 0.73, itemID = 248704, maxLevel = 20, minLevel = 20, npcID = 2172, sampleCount = 137 },
       },
       [248705] = {
-        { areaID = 33, dropRatePct = 2.29, itemID = 248705, maxLevel = 33, minLevel = 32, npcID = 976, sampleCount = 131 },
-        { areaID = 36, dropRatePct = 0.999, itemID = 248705, npcID = 255070, sampleCount = 2103 },
-        { areaID = 721, dropRatePct = 0.963, itemID = 248705, maxLevel = 40, minLevel = 28, npcID = 6220, sampleCount = 935 },
+        { areaID = 33, dropRatePct = 1.807, itemID = 248705, maxLevel = 33, minLevel = 32, npcID = 976, sampleCount = 166 },
+        { areaID = 331, dropRatePct = 1.399, itemID = 248705, maxLevel = 28, minLevel = 27, npcID = 11681, sampleCount = 286 },
+        { areaID = 16544, dropRatePct = 0.877, itemID = 248705, npcID = 255070, sampleCount = 2508 },
       },
       [248706] = {
-        { areaID = 16732, dropRatePct = 3.604, itemID = 248706, npcID = 271749, sampleCount = 111 },
-        { areaID = 721, dropRatePct = 1.07, itemID = 248706, maxLevel = 40, minLevel = 28, npcID = 6220, sampleCount = 935 },
-        { areaID = 38, dropRatePct = 0.893, itemID = 248706, maxLevel = 22, minLevel = 22, npcID = 2476, sampleCount = 112 },
+        { areaID = 16732, dropRatePct = 2.985, itemID = 248706, npcID = 271749, sampleCount = 134 },
+        { areaID = 721, dropRatePct = 1.059, itemID = 248706, maxLevel = 40, minLevel = 28, npcID = 6220, sampleCount = 1133 },
+        { areaID = 38, dropRatePct = 0.8, itemID = 248706, maxLevel = 22, minLevel = 22, npcID = 2476, sampleCount = 125 },
       },
       [248707] = {
-        { areaID = 16732, dropRatePct = 1.923, itemID = 248707, npcID = 271750, sampleCount = 52 },
-        { areaID = 36, dropRatePct = 1.08, itemID = 248707, npcID = 246990, sampleCount = 1389 },
-        { areaID = 721, dropRatePct = 0.916, itemID = 248707, maxLevel = 30, minLevel = 30, npcID = 6215, sampleCount = 546 },
+        { areaID = 16732, dropRatePct = 1.587, itemID = 248707, npcID = 271750, sampleCount = 63 },
+        { areaID = 16544, dropRatePct = 1.092, itemID = 248707, npcID = 246990, sampleCount = 1648 },
+        { areaID = 721, dropRatePct = 0.91, itemID = 248707, maxLevel = 30, minLevel = 30, npcID = 6215, sampleCount = 659 },
       },
       [248708] = {
         { areaID = 15, dropRatePct = 12.5, itemID = 248708, maxLevel = 37, minLevel = 37, npcID = 5057, sampleCount = 8 },
@@ -3410,48 +3462,49 @@ ns.Data._loaders["sources"] = function()
         { areaID = 16591, dropRatePct = 1.852, itemID = 248709, maxLevel = 40, minLevel = 39, npcID = 272313, sampleCount = 54 },
       },
       [248710] = {
-        { areaID = 16591, dropRatePct = 10, itemID = 248710, maxLevel = 35, minLevel = 35, npcID = 260931, sampleCount = 20 },
-        { areaID = 16591, dropRatePct = 4.167, itemID = 248710, maxLevel = 43, minLevel = 42, npcID = 272315, sampleCount = 48 },
-        { areaID = 16651, dropRatePct = 2.532, itemID = 248710, maxLevel = 43, minLevel = 43, npcID = 276401, sampleCount = 79 },
+        { areaID = 16591, dropRatePct = 7.692, itemID = 248710, maxLevel = 35, minLevel = 35, npcID = 260931, sampleCount = 26 },
+        { areaID = 16591, dropRatePct = 2.941, itemID = 248710, maxLevel = 43, minLevel = 42, npcID = 272315, sampleCount = 68 },
+        { areaID = 16651, dropRatePct = 1.905, itemID = 248710, maxLevel = 43, minLevel = 43, npcID = 276401, sampleCount = 105 },
       },
       [248711] = {
-        { areaID = 16550, dropRatePct = 20, itemID = 248711, npcID = 263742, sampleCount = 5 },
-        { areaID = 2557, dropRatePct = 10, itemID = 248711, maxLevel = 59, minLevel = 57, npcID = 14303, sampleCount = 10 },
-        { dropRatePct = 7.692, itemID = 248711, npcID = 261773, sampleCount = 13 },
+        { areaID = 2557, dropRatePct = 13.333, itemID = 248711, maxLevel = 59, minLevel = 57, npcID = 14303, sampleCount = 15 },
+        { areaID = 16550, dropRatePct = 11.111, itemID = 248711, npcID = 263742, sampleCount = 9 },
+        { areaID = 16667, dropRatePct = 5, itemID = 248711, npcID = 261773, sampleCount = 20 },
       },
       [248712] = {
-        { dropRatePct = 33.333, itemID = 248712, npcID = 261770, sampleCount = 3 },
-        { areaID = 490, dropRatePct = 5, itemID = 248712, maxLevel = 56, minLevel = 56, npcID = 9376, sampleCount = 20 },
-        { areaID = 2557, dropRatePct = 3.846, itemID = 248712, maxLevel = 60, minLevel = 59, npcID = 11484, sampleCount = 26 },
+        { areaID = 2597, dropRatePct = 50, itemID = 248712, maxLevel = 60, minLevel = 60, npcID = 13257, sampleCount = 2 },
+        { areaID = 618, dropRatePct = 12.5, itemID = 248712, maxLevel = 60, minLevel = 60, npcID = 10737, sampleCount = 8 },
+        { areaID = 16667, dropRatePct = 6.667, itemID = 248712, npcID = 261770, sampleCount = 15 },
       },
       [248713] = {
-        { areaID = 2597, dropRatePct = 50, itemID = 248713, maxLevel = 59, minLevel = 59, npcID = 13298, sampleCount = 2 },
-        { dropRatePct = 33.333, itemID = 248713, npcID = 262191, sampleCount = 3 },
-        { areaID = 2557, dropRatePct = 5.882, itemID = 248713, maxLevel = 57, minLevel = 56, npcID = 11453, sampleCount = 34 },
+        { areaID = 15, dropRatePct = 100, itemID = 248713, maxLevel = 61, minLevel = 60, npcID = 15591, sampleCount = 1 },
+        { areaID = 16667, dropRatePct = 40, itemID = 248713, npcID = 262191, sampleCount = 5 },
+        { areaID = 2597, dropRatePct = 25, itemID = 248713, maxLevel = 59, minLevel = 59, npcID = 13298, sampleCount = 4 },
       },
       [248824] = {
-        { areaID = 616, dropRatePct = 0.455, itemID = 248824, maxLevel = 58, minLevel = 57, npcID = 249224, sampleCount = 880 },
-        { areaID = 616, dropRatePct = 0.264, itemID = 248824, maxLevel = 59, minLevel = 58, npcID = 249490, sampleCount = 757 },
+        { areaID = 616, dropRatePct = 0.685, itemID = 248824, maxLevel = 60, minLevel = 60, npcID = 251199, sampleCount = 146 },
+        { areaID = 616, dropRatePct = 0.261, itemID = 248824, maxLevel = 58, minLevel = 57, npcID = 249224, sampleCount = 1532 },
+        { areaID = 616, dropRatePct = 0.153, itemID = 248824, maxLevel = 59, minLevel = 58, npcID = 249490, sampleCount = 1309 },
       },
       [248825] = {
-        { areaID = 616, dropRatePct = 10.114, itemID = 248825, maxLevel = 58, minLevel = 57, npcID = 249224, sampleCount = 880 },
-        { areaID = 616, dropRatePct = 3.03, itemID = 248825, maxLevel = 57, minLevel = 56, npcID = 249225, sampleCount = 33 },
-        { areaID = 616, dropRatePct = 1.471, itemID = 248825, maxLevel = 57, minLevel = 56, npcID = 244530, sampleCount = 68 },
+        { areaID = 616, dropRatePct = 6.07, itemID = 248825, maxLevel = 58, minLevel = 57, npcID = 249224, sampleCount = 1532 },
+        { areaID = 616, dropRatePct = 3.704, itemID = 248825, maxLevel = 57, minLevel = 56, npcID = 244530, sampleCount = 135 },
+        { areaID = 616, dropRatePct = 1.695, itemID = 248825, maxLevel = 57, minLevel = 56, npcID = 249225, sampleCount = 59 },
       },
       [249427] = {
-        { areaID = 209, avgStack = 2.4, dropRatePct = 0.399, itemID = 249427, maxLevel = 25, minLevel = 18, npcID = 3861, sampleCount = 11277 },
-        { areaID = 718, avgStack = 2.55, dropRatePct = 0.398, itemID = 249427, maxLevel = 19, minLevel = 18, npcID = 8886, sampleCount = 17850 },
-        { areaID = 209, avgStack = 2.45, dropRatePct = 0.377, itemID = 249427, maxLevel = 25, minLevel = 18, npcID = 3862, sampleCount = 7691 },
+        { areaID = 718, avgStack = 2.58, dropRatePct = 0.421, itemID = 249427, maxLevel = 19, minLevel = 18, npcID = 8886, sampleCount = 19960 },
+        { areaID = 209, avgStack = 2.51, dropRatePct = 0.41, itemID = 249427, maxLevel = 25, minLevel = 18, npcID = 3862, sampleCount = 9033 },
+        { areaID = 209, avgStack = 2.39, dropRatePct = 0.373, itemID = 249427, maxLevel = 25, minLevel = 18, npcID = 3861, sampleCount = 13657 },
       },
       [249428] = {
-        { avgStack = 2.25, dropRatePct = 3.053, itemID = 249428, npcID = 262689, sampleCount = 131 },
-        { areaID = 16554, avgStack = 2.33, dropRatePct = 1.835, itemID = 249428, npcID = 268865, sampleCount = 327 },
-        { areaID = 2557, avgStack = 2.53, dropRatePct = 1.777, itemID = 249428, maxLevel = 59, minLevel = 57, npcID = 13036, sampleCount = 844 },
+        { areaID = 16667, dropRatePct = 7.692, itemID = 249428, npcID = 262115, sampleCount = 13 },
+        { areaID = 16667, avgStack = 2.5, dropRatePct = 3.279, itemID = 249428, npcID = 262685, sampleCount = 61 },
+        { areaID = 16667, avgStack = 2.33, dropRatePct = 2.703, itemID = 249428, npcID = 262689, sampleCount = 222 },
       },
       [249429] = {
-        { areaID = 2100, avgStack = 2.5, dropRatePct = 1.07, itemID = 249429, maxLevel = 47, minLevel = 46, npcID = 13599, sampleCount = 187 },
-        { areaID = 1583, avgStack = 2.75, dropRatePct = 0.924, itemID = 249429, maxLevel = 59, minLevel = 58, npcID = 10083, sampleCount = 433 },
-        { areaID = 1477, avgStack = 2.33, dropRatePct = 0.709, itemID = 249429, maxLevel = 51, minLevel = 50, npcID = 5280, sampleCount = 1692 },
+        { areaID = 1583, avgStack = 2.33, dropRatePct = 0.845, itemID = 249429, maxLevel = 59, minLevel = 58, npcID = 10683, sampleCount = 355 },
+        { areaID = 2100, avgStack = 2.5, dropRatePct = 0.833, itemID = 249429, maxLevel = 47, minLevel = 46, npcID = 13599, sampleCount = 240 },
+        { areaID = 1583, avgStack = 2.62, dropRatePct = 0.823, itemID = 249429, maxLevel = 58, minLevel = 57, npcID = 10442, sampleCount = 3523 },
       },
       [249474] = {
         { areaID = 148, dropRatePct = 1.832, itemID = 249474, maxLevel = 16, minLevel = 14, npcID = 2174, sampleCount = 273 },
@@ -3783,591 +3836,591 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1477, dropRatePct = 0.651, itemID = 251407, maxLevel = 52, minLevel = 52, npcID = 5719, sampleCount = 1229 },
       },
       [251438] = {
-        { areaID = 16, dropRatePct = 2.191, itemID = 251438, maxLevel = 47, minLevel = 46, npcID = 6117, sampleCount = 1734 },
+        { areaID = 16, dropRatePct = 1.784, itemID = 251438, maxLevel = 47, minLevel = 46, npcID = 6117, sampleCount = 2803 },
       },
       [251439] = {
-        { areaID = 51, dropRatePct = 1.609, itemID = 251439, maxLevel = 48, minLevel = 47, npcID = 8566, sampleCount = 3045 },
+        { areaID = 51, dropRatePct = 1.773, itemID = 251439, maxLevel = 48, minLevel = 47, npcID = 8566, sampleCount = 4850 },
       },
       [251440] = {
-        { areaID = 361, dropRatePct = 2.322, itemID = 251440, maxLevel = 50, minLevel = 49, npcID = 7155, sampleCount = 1938 },
+        { areaID = 361, dropRatePct = 2.171, itemID = 251440, maxLevel = 50, minLevel = 49, npcID = 7155, sampleCount = 3086 },
       },
       [251441] = {
-        { areaID = 16, dropRatePct = 1.485, itemID = 251441, maxLevel = 53, minLevel = 52, npcID = 6199, sampleCount = 2425 },
+        { areaID = 16, dropRatePct = 1.439, itemID = 251441, maxLevel = 53, minLevel = 52, npcID = 6199, sampleCount = 3960 },
       },
       [251442] = {
-        { areaID = 361, dropRatePct = 1.45, itemID = 251442, maxLevel = 53, minLevel = 52, npcID = 7108, sampleCount = 1448 },
+        { areaID = 361, dropRatePct = 1.661, itemID = 251442, maxLevel = 53, minLevel = 52, npcID = 7108, sampleCount = 2288 },
       },
       [251443] = {
-        { areaID = 618, dropRatePct = 0.93, itemID = 251443, maxLevel = 56, minLevel = 54, npcID = 7451, sampleCount = 1720 },
+        { areaID = 618, dropRatePct = 0.917, itemID = 251443, maxLevel = 56, minLevel = 54, npcID = 7451, sampleCount = 2834 },
       },
       [251444] = {
-        { areaID = 139, dropRatePct = 2.263, itemID = 251444, maxLevel = 55, minLevel = 53, npcID = 8600, sampleCount = 2386 },
+        { areaID = 139, dropRatePct = 2.317, itemID = 251444, maxLevel = 55, minLevel = 53, npcID = 8600, sampleCount = 4446 },
       },
       [251445] = {
-        { areaID = 28, dropRatePct = 1.613, itemID = 251445, maxLevel = 56, minLevel = 55, npcID = 1834, sampleCount = 62 },
+        { areaID = 28, dropRatePct = 2.143, itemID = 251445, maxLevel = 56, minLevel = 55, npcID = 1834, sampleCount = 140 },
       },
       [251446] = {
-        { areaID = 616, dropRatePct = 2.107, itemID = 251446, maxLevel = 58, minLevel = 57, npcID = 249222, sampleCount = 522 },
-        { areaID = 616, dropRatePct = 1.482, itemID = 251446, maxLevel = 58, minLevel = 57, npcID = 249220, sampleCount = 1282 },
-        { areaID = 616, dropRatePct = 1.447, itemID = 251446, maxLevel = 59, minLevel = 57, npcID = 249221, sampleCount = 1451 },
+        { areaID = 616, dropRatePct = 2.123, itemID = 251446, maxLevel = 58, minLevel = 57, npcID = 249222, sampleCount = 895 },
+        { areaID = 616, dropRatePct = 1.692, itemID = 251446, maxLevel = 59, minLevel = 59, npcID = 260826, sampleCount = 532 },
+        { areaID = 616, dropRatePct = 1.574, itemID = 251446, maxLevel = 58, minLevel = 57, npcID = 249220, sampleCount = 2223 },
       },
       [251451] = {
-        { areaID = 1583, dropRatePct = 4.84, itemID = 251451, maxLevel = 59, minLevel = 58, npcID = 9583, sampleCount = 1405 },
+        { areaID = 1583, dropRatePct = 5.613, itemID = 251451, maxLevel = 59, minLevel = 58, npcID = 9583, sampleCount = 2708 },
       },
       [251452] = {
-        { areaID = 2557, dropRatePct = 6.148, itemID = 251452, maxLevel = 58, minLevel = 57, npcID = 11441, sampleCount = 488 },
+        { areaID = 2557, dropRatePct = 4.868, itemID = 251452, maxLevel = 58, minLevel = 57, npcID = 11441, sampleCount = 945 },
       },
       [251453] = {
-        { areaID = 16554, dropRatePct = 4.688, itemID = 251453, npcID = 247248, sampleCount = 320 },
+        { areaID = 16554, dropRatePct = 4.568, itemID = 251453, npcID = 247248, sampleCount = 613 },
       },
       [251454] = {
-        { areaID = 215, dropRatePct = 1.324, itemID = 251454, maxLevel = 17, minLevel = 16, npcID = 11915, sampleCount = 5061 },
+        { areaID = 215, dropRatePct = 1.248, itemID = 251454, maxLevel = 17, minLevel = 16, npcID = 11915, sampleCount = 6012 },
       },
       [251455] = {
-        { areaID = 148, dropRatePct = 1.811, itemID = 251455, maxLevel = 21, minLevel = 20, npcID = 3727, sampleCount = 2871 },
+        { areaID = 148, dropRatePct = 1.867, itemID = 251455, maxLevel = 21, minLevel = 20, npcID = 3727, sampleCount = 3320 },
       },
       [251456] = {
-        { areaID = 331, dropRatePct = 1.316, itemID = 251456, maxLevel = 27, minLevel = 26, npcID = 3771, sampleCount = 3800 },
+        { areaID = 331, dropRatePct = 1.334, itemID = 251456, maxLevel = 27, minLevel = 26, npcID = 3771, sampleCount = 4574 },
       },
       [251457] = {
-        { areaID = 400, dropRatePct = 2.039, itemID = 251457, maxLevel = 33, minLevel = 32, npcID = 4151, sampleCount = 10741 },
+        { areaID = 400, dropRatePct = 1.978, itemID = 251457, maxLevel = 33, minLevel = 32, npcID = 4151, sampleCount = 13045 },
       },
       [251459] = {
-        { areaID = 15, dropRatePct = 1.069, itemID = 251459, maxLevel = 37, minLevel = 36, npcID = 4362, sampleCount = 6452 },
+        { areaID = 15, dropRatePct = 1.05, itemID = 251459, maxLevel = 37, minLevel = 36, npcID = 4362, sampleCount = 8093 },
       },
       [251461] = {
-        { areaID = 3, dropRatePct = 1.454, itemID = 251461, maxLevel = 40, minLevel = 39, npcID = 2893, sampleCount = 10040 },
+        { areaID = 3, dropRatePct = 1.532, itemID = 251461, maxLevel = 40, minLevel = 39, npcID = 2893, sampleCount = 13706 },
       },
       [251462] = {
-        { areaID = 357, dropRatePct = 1.38, itemID = 251462, maxLevel = 41, minLevel = 40, npcID = 5249, sampleCount = 2537 },
+        { areaID = 357, dropRatePct = 1.312, itemID = 251462, maxLevel = 41, minLevel = 40, npcID = 5249, sampleCount = 3734 },
       },
       [251463] = {
-        { areaID = 8, dropRatePct = 1.172, itemID = 251463, maxLevel = 37, minLevel = 36, npcID = 759, sampleCount = 2731 },
+        { areaID = 8, dropRatePct = 1.348, itemID = 251463, maxLevel = 37, minLevel = 36, npcID = 759, sampleCount = 3708 },
       },
       [251464] = {
-        { areaID = 357, dropRatePct = 1.375, itemID = 251464, maxLevel = 43, minLevel = 42, npcID = 5232, sampleCount = 3928 },
+        { areaID = 357, dropRatePct = 1.406, itemID = 251464, maxLevel = 43, minLevel = 42, npcID = 5232, sampleCount = 5903 },
       },
       [251467] = {
-        { areaID = 1584, dropRatePct = 5.304, itemID = 251467, maxLevel = 53, minLevel = 52, npcID = 8893, sampleCount = 1565 },
+        { areaID = 1584, dropRatePct = 5.019, itemID = 251467, maxLevel = 53, minLevel = 52, npcID = 8893, sampleCount = 2909 },
       },
       [251526] = {
-        { areaID = 44, dropRatePct = 0.161, itemID = 251526, maxLevel = 24, minLevel = 24, npcID = 486, sampleCount = 623 },
-        { areaID = 44, dropRatePct = 0.146, itemID = 251526, maxLevel = 19, minLevel = 18, npcID = 271898, sampleCount = 1369 },
-        { areaID = 44, dropRatePct = 0.107, itemID = 251526, maxLevel = 22, minLevel = 21, npcID = 4065, sampleCount = 9324 },
+        { areaID = 44, dropRatePct = 0.136, itemID = 251526, maxLevel = 24, minLevel = 24, npcID = 486, sampleCount = 733 },
+        { areaID = 44, dropRatePct = 0.127, itemID = 251526, maxLevel = 19, minLevel = 18, npcID = 271898, sampleCount = 1579 },
+        { areaID = 44, dropRatePct = 0.109, itemID = 251526, maxLevel = 22, minLevel = 21, npcID = 4065, sampleCount = 11023 },
       },
       [252771] = {
-        { areaID = 209, dropRatePct = 0.893, itemID = 252771, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 2437, dropRatePct = 0.698, itemID = 252771, maxLevel = 16, minLevel = 16, npcID = 11519, sampleCount = 5155 },
-        { areaID = 209, dropRatePct = 0.691, itemID = 252771, maxLevel = 20, minLevel = 20, npcID = 3914, sampleCount = 5357 },
+        { areaID = 209, dropRatePct = 0.884, itemID = 252771, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 16611, dropRatePct = 0.714, itemID = 252771, npcID = 255699, sampleCount = 140 },
+        { areaID = 2437, dropRatePct = 0.667, itemID = 252771, maxLevel = 16, minLevel = 16, npcID = 11519, sampleCount = 5701 },
       },
       [252772] = {
-        { areaID = 209, dropRatePct = 1.088, itemID = 252772, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 718, dropRatePct = 0.805, itemID = 252772, maxLevel = 20, minLevel = 20, npcID = 5912, sampleCount = 621 },
-        { areaID = 209, dropRatePct = 0.765, itemID = 252772, maxLevel = 20, minLevel = 20, npcID = 3914, sampleCount = 5357 },
+        { areaID = 209, dropRatePct = 1.056, itemID = 252772, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 209, dropRatePct = 0.811, itemID = 252772, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 718, dropRatePct = 0.728, itemID = 252772, maxLevel = 20, minLevel = 20, npcID = 5912, sampleCount = 687 },
       },
       [252773] = {
-        { areaID = 209, dropRatePct = 1.562, itemID = 252773, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 2437, dropRatePct = 0.791, itemID = 252773, maxLevel = 16, minLevel = 16, npcID = 11518, sampleCount = 4427 },
-        { areaID = 209, dropRatePct = 0.665, itemID = 252773, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
+        { areaID = 209, dropRatePct = 1.449, itemID = 252773, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 2437, dropRatePct = 0.732, itemID = 252773, maxLevel = 16, minLevel = 16, npcID = 11518, sampleCount = 4921 },
+        { areaID = 209, dropRatePct = 0.683, itemID = 252773, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
       },
       [252774] = {
-        { areaID = 209, dropRatePct = 0.837, itemID = 252774, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 1581, dropRatePct = 0.69, itemID = 252774, maxLevel = 19, minLevel = 19, npcID = 644, sampleCount = 5214 },
-        { areaID = 2437, dropRatePct = 0.685, itemID = 252774, maxLevel = 16, minLevel = 16, npcID = 11520, sampleCount = 5838 },
+        { areaID = 209, dropRatePct = 0.786, itemID = 252774, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 2437, dropRatePct = 0.65, itemID = 252774, maxLevel = 16, minLevel = 16, npcID = 11520, sampleCount = 6464 },
+        { areaID = 1581, dropRatePct = 0.641, itemID = 252774, maxLevel = 19, minLevel = 19, npcID = 644, sampleCount = 5927 },
       },
       [252775] = {
-        { areaID = 209, dropRatePct = 1.004, itemID = 252775, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 209, dropRatePct = 0.95, itemID = 252775, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 1581, dropRatePct = 0.606, itemID = 252775, maxLevel = 20, minLevel = 20, npcID = 646, sampleCount = 6271 },
+        { areaID = 209, dropRatePct = 1.081, itemID = 252775, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 209, dropRatePct = 0.897, itemID = 252775, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 718, dropRatePct = 0.873, itemID = 252775, maxLevel = 20, minLevel = 20, npcID = 5912, sampleCount = 687 },
       },
       [252776] = {
-        { areaID = 209, dropRatePct = 1.032, itemID = 252776, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 1581, dropRatePct = 0.864, itemID = 252776, maxLevel = 20, minLevel = 20, npcID = 643, sampleCount = 4052 },
-        { areaID = 209, dropRatePct = 0.855, itemID = 252776, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
+        { areaID = 209, dropRatePct = 1.056, itemID = 252776, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 1581, dropRatePct = 0.832, itemID = 252776, maxLevel = 20, minLevel = 20, npcID = 643, sampleCount = 4688 },
+        { areaID = 209, dropRatePct = 0.811, itemID = 252776, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
       },
       [252792] = {
-        { areaID = 209, dropRatePct = 0.808, itemID = 252792, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.767, itemID = 252792, maxLevel = 24, minLevel = 24, npcID = 3887, sampleCount = 5476 },
-        { areaID = 209, dropRatePct = 0.608, itemID = 252792, maxLevel = 26, minLevel = 26, npcID = 4275, sampleCount = 5592 },
+        { areaID = 209, dropRatePct = 0.748, itemID = 252792, maxLevel = 24, minLevel = 24, npcID = 3887, sampleCount = 6283 },
+        { areaID = 209, dropRatePct = 0.726, itemID = 252792, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 209, dropRatePct = 0.618, itemID = 252792, maxLevel = 24, minLevel = 24, npcID = 4278, sampleCount = 6151 },
       },
       [252793] = {
-        { areaID = 209, dropRatePct = 0.796, itemID = 252793, maxLevel = 25, minLevel = 25, npcID = 3872, sampleCount = 1005 },
-        { areaID = 209, dropRatePct = 0.713, itemID = 252793, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.691, itemID = 252793, maxLevel = 25, minLevel = 25, npcID = 4274, sampleCount = 5213 },
+        { areaID = 209, dropRatePct = 0.782, itemID = 252793, maxLevel = 25, minLevel = 25, npcID = 3872, sampleCount = 1151 },
+        { areaID = 209, dropRatePct = 0.668, itemID = 252793, maxLevel = 24, minLevel = 24, npcID = 3887, sampleCount = 6283 },
+        { areaID = 209, dropRatePct = 0.64, itemID = 252793, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
       },
       [252794] = {
-        { areaID = 718, dropRatePct = 0.651, itemID = 252794, maxLevel = 21, minLevel = 21, npcID = 3674, sampleCount = 5534 },
-        { areaID = 209, dropRatePct = 0.639, itemID = 252794, maxLevel = 24, minLevel = 24, npcID = 3887, sampleCount = 5476 },
-        { areaID = 209, dropRatePct = 0.618, itemID = 252794, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
+        { areaID = 209, dropRatePct = 0.64, itemID = 252794, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 209, dropRatePct = 0.637, itemID = 252794, maxLevel = 24, minLevel = 24, npcID = 3887, sampleCount = 6283 },
+        { areaID = 718, dropRatePct = 0.614, itemID = 252794, maxLevel = 21, minLevel = 21, npcID = 3674, sampleCount = 6188 },
       },
       [252795] = {
-        { areaID = 209, dropRatePct = 0.76, itemID = 252795, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 718, dropRatePct = 0.641, itemID = 252795, maxLevel = 21, minLevel = 21, npcID = 5775, sampleCount = 6401 },
-        { areaID = 209, dropRatePct = 0.619, itemID = 252795, maxLevel = 24, minLevel = 24, npcID = 4279, sampleCount = 5171 },
+        { areaID = 209, dropRatePct = 0.769, itemID = 252795, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 718, dropRatePct = 0.691, itemID = 252795, maxLevel = 21, minLevel = 21, npcID = 5775, sampleCount = 7240 },
+        { areaID = 209, dropRatePct = 0.644, itemID = 252795, maxLevel = 24, minLevel = 24, npcID = 4279, sampleCount = 5901 },
       },
       [252796] = {
-        { areaID = 209, dropRatePct = 0.855, itemID = 252796, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.635, itemID = 252796, maxLevel = 24, minLevel = 24, npcID = 4278, sampleCount = 5352 },
-        { areaID = 209, dropRatePct = 0.633, itemID = 252796, maxLevel = 25, minLevel = 25, npcID = 4274, sampleCount = 5213 },
+        { areaID = 209, dropRatePct = 0.811, itemID = 252796, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 209, dropRatePct = 0.667, itemID = 252796, maxLevel = 24, minLevel = 24, npcID = 4278, sampleCount = 6151 },
+        { areaID = 718, dropRatePct = 0.593, itemID = 252796, maxLevel = 21, minLevel = 21, npcID = 3670, sampleCount = 6235 },
       },
       [252797] = {
-        { areaID = 209, dropRatePct = 0.95, itemID = 252797, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.774, itemID = 252797, maxLevel = 24, minLevel = 24, npcID = 4279, sampleCount = 5171 },
-        { areaID = 209, dropRatePct = 0.712, itemID = 252797, maxLevel = 22, minLevel = 22, npcID = 3886, sampleCount = 5756 },
+        { areaID = 209, dropRatePct = 0.897, itemID = 252797, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 209, dropRatePct = 0.729, itemID = 252797, maxLevel = 24, minLevel = 24, npcID = 4279, sampleCount = 5901 },
+        { areaID = 719, dropRatePct = 0.725, itemID = 252797, maxLevel = 25, minLevel = 25, npcID = 4831, sampleCount = 5102 },
       },
       [252804] = {
-        { areaID = 331, dropRatePct = 1.831, itemID = 252804, maxLevel = 23, minLevel = 22, npcID = 3817, sampleCount = 3441 },
+        { areaID = 331, dropRatePct = 1.743, itemID = 252804, maxLevel = 23, minLevel = 22, npcID = 3817, sampleCount = 4188 },
       },
       [252814] = {
-        { areaID = 721, dropRatePct = 0.955, itemID = 252814, maxLevel = 41, minLevel = 33, npcID = 6228, sampleCount = 314 },
-        { areaID = 719, dropRatePct = 0.831, itemID = 252814, maxLevel = 26, minLevel = 26, npcID = 4830, sampleCount = 4332 },
-        { areaID = 717, dropRatePct = 0.699, itemID = 252814, maxLevel = 26, minLevel = 26, npcID = 1720, sampleCount = 286 },
+        { areaID = 721, dropRatePct = 0.813, itemID = 252814, maxLevel = 41, minLevel = 33, npcID = 6228, sampleCount = 369 },
+        { areaID = 719, dropRatePct = 0.793, itemID = 252814, maxLevel = 26, minLevel = 26, npcID = 4830, sampleCount = 4915 },
+        { areaID = 717, dropRatePct = 0.688, itemID = 252814, maxLevel = 28, minLevel = 28, npcID = 1717, sampleCount = 2908 },
       },
       [252815] = {
-        { areaID = 796, dropRatePct = 1.52, itemID = 252815, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 329 },
-        { areaID = 796, dropRatePct = 0.98, itemID = 252815, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 306 },
-        { areaID = 719, dropRatePct = 0.945, itemID = 252815, maxLevel = 28, minLevel = 28, npcID = 12876, sampleCount = 1587 },
+        { areaID = 796, dropRatePct = 1.276, itemID = 252815, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 392 },
+        { areaID = 719, dropRatePct = 1.068, itemID = 252815, maxLevel = 28, minLevel = 28, npcID = 12876, sampleCount = 1779 },
+        { areaID = 796, dropRatePct = 0.811, itemID = 252815, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 370 },
       },
       [252816] = {
-        { areaID = 491, dropRatePct = 1.513, itemID = 252816, maxLevel = 32, minLevel = 32, npcID = 4425, sampleCount = 595 },
-        { areaID = 721, dropRatePct = 1.274, itemID = 252816, maxLevel = 41, minLevel = 33, npcID = 6228, sampleCount = 314 },
-        { areaID = 719, dropRatePct = 1.27, itemID = 252816, maxLevel = 26, minLevel = 26, npcID = 4830, sampleCount = 4332 },
+        { areaID = 491, dropRatePct = 1.418, itemID = 252816, maxLevel = 32, minLevel = 32, npcID = 4425, sampleCount = 705 },
+        { areaID = 721, dropRatePct = 1.355, itemID = 252816, maxLevel = 41, minLevel = 33, npcID = 6228, sampleCount = 369 },
+        { areaID = 719, dropRatePct = 1.2, itemID = 252816, maxLevel = 26, minLevel = 26, npcID = 4830, sampleCount = 4915 },
       },
       [252817] = {
-        { areaID = 717, dropRatePct = 1.399, itemID = 252817, maxLevel = 26, minLevel = 26, npcID = 1720, sampleCount = 286 },
-        { areaID = 796, dropRatePct = 0.98, itemID = 252817, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 306 },
-        { areaID = 719, dropRatePct = 0.882, itemID = 252817, maxLevel = 28, minLevel = 28, npcID = 12876, sampleCount = 1587 },
+        { areaID = 717, dropRatePct = 1.246, itemID = 252817, maxLevel = 26, minLevel = 26, npcID = 1720, sampleCount = 321 },
+        { areaID = 719, dropRatePct = 1.012, itemID = 252817, maxLevel = 28, minLevel = 28, npcID = 12876, sampleCount = 1779 },
+        { areaID = 796, dropRatePct = 0.811, itemID = 252817, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 370 },
       },
       [252818] = {
-        { areaID = 796, dropRatePct = 1.02, itemID = 252818, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 294 },
-        { areaID = 796, dropRatePct = 0.912, itemID = 252818, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 329 },
-        { areaID = 491, dropRatePct = 0.751, itemID = 252818, maxLevel = 28, minLevel = 28, npcID = 6168, sampleCount = 2397 },
+        { areaID = 796, dropRatePct = 1.276, itemID = 252818, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 392 },
+        { areaID = 796, dropRatePct = 0.855, itemID = 252818, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 351 },
+        { areaID = 491, dropRatePct = 0.694, itemID = 252818, maxLevel = 28, minLevel = 28, npcID = 6168, sampleCount = 2882 },
       },
       [252819] = {
-        { areaID = 796, dropRatePct = 1.361, itemID = 252819, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 294 },
-        { areaID = 796, dropRatePct = 1.307, itemID = 252819, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 306 },
-        { areaID = 721, dropRatePct = 0.955, itemID = 252819, maxLevel = 41, minLevel = 33, npcID = 6228, sampleCount = 314 },
+        { areaID = 721, dropRatePct = 1.355, itemID = 252819, maxLevel = 41, minLevel = 33, npcID = 6228, sampleCount = 369 },
+        { areaID = 796, dropRatePct = 1.14, itemID = 252819, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 351 },
+        { areaID = 796, dropRatePct = 1.081, itemID = 252819, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 370 },
       },
       [252843] = {
-        { areaID = 1337, dropRatePct = 0.832, itemID = 252843, maxLevel = 40, minLevel = 40, npcID = 6907, sampleCount = 721 },
-        { areaID = 722, dropRatePct = 0.711, itemID = 252843, maxLevel = 40, minLevel = 40, npcID = 7355, sampleCount = 2391 },
-        { areaID = 1337, dropRatePct = 0.668, itemID = 252843, maxLevel = 40, minLevel = 40, npcID = 6910, sampleCount = 1347 },
+        { areaID = 1176, dropRatePct = 0.781, itemID = 252843, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 256 },
+        { areaID = 722, dropRatePct = 0.658, itemID = 252843, maxLevel = 40, minLevel = 40, npcID = 7355, sampleCount = 3039 },
+        { areaID = 1337, dropRatePct = 0.607, itemID = 252843, maxLevel = 40, minLevel = 40, npcID = 6907, sampleCount = 989 },
       },
       [252844] = {
-        { areaID = 1176, dropRatePct = 2.128, itemID = 252844, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 188 },
-        { areaID = 1337, dropRatePct = 0.695, itemID = 252844, maxLevel = 40, minLevel = 40, npcID = 7228, sampleCount = 1727 },
-        { areaID = 1176, dropRatePct = 0.694, itemID = 252844, maxLevel = 45, minLevel = 45, npcID = 10082, sampleCount = 576 },
+        { areaID = 1176, dropRatePct = 1.562, itemID = 252844, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 256 },
+        { areaID = 1176, dropRatePct = 0.732, itemID = 252844, maxLevel = 45, minLevel = 45, npcID = 10082, sampleCount = 820 },
+        { areaID = 722, dropRatePct = 0.654, itemID = 252844, maxLevel = 40, minLevel = 40, npcID = 8567, sampleCount = 2446 },
       },
       [252845] = {
-        { areaID = 1176, dropRatePct = 1.042, itemID = 252845, maxLevel = 45, minLevel = 45, npcID = 10082, sampleCount = 576 },
-        { areaID = 1337, dropRatePct = 0.836, itemID = 252845, maxLevel = 44, minLevel = 44, npcID = 7206, sampleCount = 1435 },
-        { areaID = 1176, dropRatePct = 0.772, itemID = 252845, maxLevel = 45, minLevel = 45, npcID = 7604, sampleCount = 2591 },
+        { areaID = 1176, dropRatePct = 0.732, itemID = 252845, maxLevel = 45, minLevel = 45, npcID = 10082, sampleCount = 820 },
+        { areaID = 1337, dropRatePct = 0.694, itemID = 252845, maxLevel = 44, minLevel = 44, npcID = 7206, sampleCount = 2016 },
+        { areaID = 1176, dropRatePct = 0.693, itemID = 252845, maxLevel = 45, minLevel = 45, npcID = 7604, sampleCount = 3754 },
       },
       [252846] = {
-        { areaID = 1337, dropRatePct = 0.594, itemID = 252846, maxLevel = 40, minLevel = 40, npcID = 6910, sampleCount = 1347 },
-        { areaID = 796, dropRatePct = 0.55, itemID = 252846, maxLevel = 42, minLevel = 42, npcID = 3976, sampleCount = 3816 },
-        { areaID = 722, dropRatePct = 0.541, itemID = 252846, maxLevel = 40, minLevel = 40, npcID = 7356, sampleCount = 2034 },
+        { areaID = 1337, dropRatePct = 0.581, itemID = 252846, maxLevel = 40, minLevel = 40, npcID = 6910, sampleCount = 1893 },
+        { areaID = 722, dropRatePct = 0.578, itemID = 252846, maxLevel = 40, minLevel = 40, npcID = 7356, sampleCount = 2596 },
+        { areaID = 796, dropRatePct = 0.535, itemID = 252846, maxLevel = 42, minLevel = 42, npcID = 3977, sampleCount = 4303 },
       },
       [252847] = {
-        { areaID = 1176, dropRatePct = 1.596, itemID = 252847, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 188 },
-        { areaID = 722, dropRatePct = 0.912, itemID = 252847, maxLevel = 40, minLevel = 40, npcID = 7354, sampleCount = 329 },
-        { areaID = 1337, dropRatePct = 0.832, itemID = 252847, maxLevel = 40, minLevel = 40, npcID = 6907, sampleCount = 721 },
+        { areaID = 1176, dropRatePct = 1.172, itemID = 252847, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 256 },
+        { areaID = 722, dropRatePct = 0.887, itemID = 252847, maxLevel = 40, minLevel = 40, npcID = 7354, sampleCount = 451 },
+        { areaID = 722, dropRatePct = 0.746, itemID = 252847, maxLevel = 39, minLevel = 39, npcID = 7357, sampleCount = 2546 },
       },
       [252858] = {
-        { areaID = 16, dropRatePct = 1.474, itemID = 252858, maxLevel = 46, minLevel = 45, npcID = 6116, sampleCount = 1628 },
+        { areaID = 16, dropRatePct = 1.462, itemID = 252858, maxLevel = 46, minLevel = 45, npcID = 6116, sampleCount = 2667 },
       },
       [252859] = {
-        { areaID = 51, dropRatePct = 1.812, itemID = 252859, maxLevel = 48, minLevel = 47, npcID = 5846, sampleCount = 4801 },
+        { areaID = 51, dropRatePct = 1.665, itemID = 252859, maxLevel = 48, minLevel = 47, npcID = 5846, sampleCount = 7928 },
       },
       [252865] = {
-        { areaID = 361, dropRatePct = 2.276, itemID = 252865, maxLevel = 54, minLevel = 53, npcID = 7158, sampleCount = 2900 },
+        { areaID = 361, dropRatePct = 2.083, itemID = 252865, maxLevel = 54, minLevel = 53, npcID = 7158, sampleCount = 4849 },
       },
       [252866] = {
-        { areaID = 361, dropRatePct = 2.071, itemID = 252866, maxLevel = 49, minLevel = 48, npcID = 7153, sampleCount = 4443 },
+        { areaID = 361, dropRatePct = 2.009, itemID = 252866, maxLevel = 49, minLevel = 48, npcID = 7153, sampleCount = 7219 },
       },
       [252867] = {
-        { areaID = 1477, dropRatePct = 1.316, itemID = 252867, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 304 },
-        { areaID = 2100, dropRatePct = 0.924, itemID = 252867, maxLevel = 50, minLevel = 50, npcID = 13596, sampleCount = 1191 },
-        { areaID = 1477, dropRatePct = 0.844, itemID = 252867, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 711 },
+        { areaID = 2100, dropRatePct = 0.84, itemID = 252867, maxLevel = 50, minLevel = 50, npcID = 13596, sampleCount = 1786 },
+        { areaID = 1477, dropRatePct = 0.81, itemID = 252867, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 494 },
+        { areaID = 1477, dropRatePct = 0.794, itemID = 252867, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 1134 },
       },
       [252868] = {
-        { areaID = 1477, dropRatePct = 1.974, itemID = 252868, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 304 },
-        { areaID = 1477, dropRatePct = 0.844, itemID = 252868, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 711 },
-        { areaID = 2100, dropRatePct = 0.756, itemID = 252868, maxLevel = 50, minLevel = 50, npcID = 13596, sampleCount = 1191 },
+        { areaID = 1477, dropRatePct = 1.417, itemID = 252868, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 494 },
+        { areaID = 1584, dropRatePct = 0.67, itemID = 252868, maxLevel = 55, minLevel = 55, npcID = 9537, sampleCount = 1643 },
+        { areaID = 1477, dropRatePct = 0.617, itemID = 252868, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 1134 },
       },
       [252869] = {
-        { areaID = 1477, dropRatePct = 1.645, itemID = 252869, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 304 },
-        { areaID = 1584, dropRatePct = 0.857, itemID = 252869, maxLevel = 52, minLevel = 52, npcID = 9024, sampleCount = 817 },
-        { areaID = 1176, dropRatePct = 0.669, itemID = 252869, maxLevel = 48, minLevel = 48, npcID = 7267, sampleCount = 1943 },
+        { areaID = 1477, dropRatePct = 1.012, itemID = 252869, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 494 },
+        { areaID = 1477, dropRatePct = 0.814, itemID = 252869, maxLevel = 52, minLevel = 52, npcID = 5719, sampleCount = 1229 },
+        { areaID = 1477, dropRatePct = 0.794, itemID = 252869, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 1134 },
       },
       [252870] = {
-        { areaID = 1584, dropRatePct = 1.054, itemID = 252870, maxLevel = 53, minLevel = 53, npcID = 9543, sampleCount = 759 },
-        { areaID = 1584, dropRatePct = 0.985, itemID = 252870, maxLevel = 55, minLevel = 55, npcID = 9499, sampleCount = 406 },
-        { areaID = 1477, dropRatePct = 0.978, itemID = 252870, maxLevel = 54, minLevel = 54, npcID = 5710, sampleCount = 1022 },
+        { areaID = 1477, dropRatePct = 0.98, itemID = 252870, maxLevel = 54, minLevel = 54, npcID = 5710, sampleCount = 1632 },
+        { areaID = 1584, dropRatePct = 0.899, itemID = 252870, maxLevel = 55, minLevel = 55, npcID = 9499, sampleCount = 779 },
+        { areaID = 1477, dropRatePct = 0.814, itemID = 252870, maxLevel = 52, minLevel = 52, npcID = 5719, sampleCount = 1229 },
       },
       [252871] = {
-        { areaID = 2100, dropRatePct = 2.11, itemID = 252871, maxLevel = 48, minLevel = 48, npcID = 12237, sampleCount = 237 },
-        { areaID = 1477, dropRatePct = 0.987, itemID = 252871, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 304 },
-        { areaID = 2100, dropRatePct = 0.975, itemID = 252871, maxLevel = 49, minLevel = 49, npcID = 12225, sampleCount = 1026 },
+        { areaID = 2100, dropRatePct = 2.388, itemID = 252871, maxLevel = 48, minLevel = 48, npcID = 12237, sampleCount = 335 },
+        { areaID = 2100, dropRatePct = 0.864, itemID = 252871, maxLevel = 49, minLevel = 49, npcID = 12225, sampleCount = 1505 },
+        { areaID = 1477, dropRatePct = 0.81, itemID = 252871, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 494 },
       },
       [252878] = {
-        { areaID = 490, dropRatePct = 1.744, itemID = 252878, maxLevel = 52, minLevel = 50, npcID = 6557, sampleCount = 975 },
+        { areaID = 490, dropRatePct = 1.417, itemID = 252878, maxLevel = 52, minLevel = 50, npcID = 6557, sampleCount = 1764 },
       },
       [252879] = {
-        { areaID = 361, dropRatePct = 2.433, itemID = 252879, maxLevel = 52, minLevel = 51, npcID = 9878, sampleCount = 411 },
+        { areaID = 361, dropRatePct = 1.873, itemID = 252879, maxLevel = 52, minLevel = 51, npcID = 9878, sampleCount = 694 },
       },
       [252880] = {
-        { areaID = 28, dropRatePct = 1.005, itemID = 252880, maxLevel = 52, minLevel = 50, npcID = 1809, sampleCount = 199 },
+        { areaID = 28, dropRatePct = 0.671, itemID = 252880, maxLevel = 52, minLevel = 50, npcID = 1809, sampleCount = 298 },
       },
       [252881] = {
-        { areaID = 28, dropRatePct = 1.083, itemID = 252881, maxLevel = 53, minLevel = 52, npcID = 1831, sampleCount = 277 },
+        { areaID = 28, dropRatePct = 1.376, itemID = 252881, maxLevel = 53, minLevel = 52, npcID = 1831, sampleCount = 436 },
       },
       [252882] = {
-        { dropRatePct = 6.061, itemID = 252882, npcID = 272319, sampleCount = 66 },
-        { areaID = 490, dropRatePct = 1.367, itemID = 252882, maxLevel = 54, minLevel = 53, npcID = 6520, sampleCount = 1683 },
+        { areaID = 16667, dropRatePct = 5.217, itemID = 252882, npcID = 272319, sampleCount = 115 },
+        { areaID = 490, dropRatePct = 1.341, itemID = 252882, maxLevel = 54, minLevel = 53, npcID = 6520, sampleCount = 2759 },
       },
       [252883] = {
-        { areaID = 4, dropRatePct = 2.479, itemID = 252883, maxLevel = 53, minLevel = 52, npcID = 6005, sampleCount = 968 },
+        { areaID = 4, dropRatePct = 2.451, itemID = 252883, maxLevel = 53, minLevel = 52, npcID = 6005, sampleCount = 1673 },
       },
       [252885] = {
-        { areaID = 139, dropRatePct = 2.632, itemID = 252885, maxLevel = 56, minLevel = 54, npcID = 8534, sampleCount = 228 },
+        { areaID = 139, dropRatePct = 1.887, itemID = 252885, maxLevel = 56, minLevel = 54, npcID = 8534, sampleCount = 477 },
       },
       [252886] = {
-        { areaID = 16, dropRatePct = 2.25, itemID = 252886, maxLevel = 54, minLevel = 53, npcID = 7885, sampleCount = 400 },
+        { areaID = 16, dropRatePct = 1.878, itemID = 252886, maxLevel = 54, minLevel = 53, npcID = 7885, sampleCount = 639 },
       },
       [252887] = {
         { areaID = 46, itemID = 252887, npcID = 9777 },
       },
       [252888] = {
-        { areaID = 46, dropRatePct = 2.03, itemID = 252888, maxLevel = 56, minLevel = 55, npcID = 7025, sampleCount = 591 },
+        { areaID = 46, dropRatePct = 1.793, itemID = 252888, maxLevel = 56, minLevel = 55, npcID = 7025, sampleCount = 948 },
       },
       [252889] = {
-        { areaID = 10, dropRatePct = 0.806, itemID = 252889, maxLevel = 56, minLevel = 55, npcID = 7376, sampleCount = 248 },
+        { areaID = 10, dropRatePct = 1.102, itemID = 252889, maxLevel = 56, minLevel = 55, npcID = 7376, sampleCount = 1089 },
       },
       [252890] = {
-        { areaID = 618, dropRatePct = 1.624, itemID = 252890, maxLevel = 56, minLevel = 55, npcID = 7440, sampleCount = 2401 },
+        { areaID = 618, dropRatePct = 1.511, itemID = 252890, maxLevel = 56, minLevel = 55, npcID = 7440, sampleCount = 4037 },
       },
       [252891] = {
-        { areaID = 2557, dropRatePct = 6.725, itemID = 252891, maxLevel = 55, minLevel = 54, npcID = 11462, sampleCount = 684 },
+        { areaID = 2557, dropRatePct = 5.985, itemID = 252891, maxLevel = 55, minLevel = 54, npcID = 11462, sampleCount = 1203 },
       },
       [252892] = {
         { areaID = 357, itemID = 252892, npcID = 11443 },
       },
       [252893] = {
-        { areaID = 16554, dropRatePct = 5.96, itemID = 252893, npcID = 258516, sampleCount = 151 },
+        { areaID = 16554, dropRatePct = 6.294, itemID = 252893, npcID = 258516, sampleCount = 286 },
       },
       [252894] = {
-        { areaID = 2557, dropRatePct = 8.333, itemID = 252894, maxLevel = 59, minLevel = 58, npcID = 11469, sampleCount = 36 },
+        { areaID = 2557, dropRatePct = 8.571, itemID = 252894, maxLevel = 59, minLevel = 58, npcID = 11469, sampleCount = 70 },
       },
       [252895] = {
-        { areaID = 1583, dropRatePct = 4.975, itemID = 252895, maxLevel = 57, minLevel = 56, npcID = 9262, sampleCount = 1005 },
+        { areaID = 1583, dropRatePct = 4.783, itemID = 252895, maxLevel = 57, minLevel = 56, npcID = 9262, sampleCount = 1819 },
       },
       [252896] = {
-        { areaID = 1176, dropRatePct = 0.868, itemID = 252896, maxLevel = 45, minLevel = 45, npcID = 10082, sampleCount = 576 },
-        { areaID = 722, dropRatePct = 0.655, itemID = 252896, maxLevel = 39, minLevel = 39, npcID = 7357, sampleCount = 1984 },
-        { areaID = 722, dropRatePct = 0.59, itemID = 252896, maxLevel = 40, minLevel = 40, npcID = 7356, sampleCount = 2034 },
+        { areaID = 1176, dropRatePct = 0.781, itemID = 252896, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 256 },
+        { areaID = 1337, dropRatePct = 0.687, itemID = 252896, maxLevel = 45, minLevel = 45, npcID = 7291, sampleCount = 2038 },
+        { areaID = 1176, dropRatePct = 0.61, itemID = 252896, maxLevel = 45, minLevel = 45, npcID = 10082, sampleCount = 820 },
       },
       [252897] = {
-        { areaID = 722, dropRatePct = 1.032, itemID = 252897, maxLevel = 40, minLevel = 40, npcID = 7356, sampleCount = 2034 },
-        { areaID = 1337, dropRatePct = 0.952, itemID = 252897, maxLevel = 45, minLevel = 45, npcID = 7291, sampleCount = 1470 },
-        { areaID = 722, dropRatePct = 0.756, itemID = 252897, maxLevel = 39, minLevel = 39, npcID = 7357, sampleCount = 1984 },
+        { areaID = 722, dropRatePct = 0.924, itemID = 252897, maxLevel = 40, minLevel = 40, npcID = 7356, sampleCount = 2596 },
+        { areaID = 1337, dropRatePct = 0.834, itemID = 252897, maxLevel = 45, minLevel = 45, npcID = 7291, sampleCount = 2038 },
+        { areaID = 1337, dropRatePct = 0.708, itemID = 252897, maxLevel = 40, minLevel = 40, npcID = 6907, sampleCount = 989 },
       },
       [252898] = {
-        { areaID = 722, dropRatePct = 2.128, itemID = 252898, maxLevel = 40, minLevel = 40, npcID = 7354, sampleCount = 329 },
-        { areaID = 1337, dropRatePct = 0.836, itemID = 252898, maxLevel = 44, minLevel = 44, npcID = 7206, sampleCount = 1435 },
-        { areaID = 1337, dropRatePct = 0.816, itemID = 252898, maxLevel = 45, minLevel = 45, npcID = 7291, sampleCount = 1470 },
+        { areaID = 722, dropRatePct = 1.996, itemID = 252898, maxLevel = 40, minLevel = 40, npcID = 7354, sampleCount = 451 },
+        { areaID = 1176, dropRatePct = 1.172, itemID = 252898, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 256 },
+        { areaID = 722, dropRatePct = 0.757, itemID = 252898, maxLevel = 40, minLevel = 40, npcID = 7355, sampleCount = 3039 },
       },
       [252899] = {
-        { areaID = 1337, dropRatePct = 0.747, itemID = 252899, maxLevel = 45, minLevel = 45, npcID = 4854, sampleCount = 1607 },
-        { areaID = 1337, dropRatePct = 0.612, itemID = 252899, maxLevel = 45, minLevel = 45, npcID = 7291, sampleCount = 1470 },
-        { areaID = 796, dropRatePct = 0.61, itemID = 252899, maxLevel = 40, minLevel = 40, npcID = 4542, sampleCount = 3933 },
+        { areaID = 1176, dropRatePct = 0.781, itemID = 252899, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 256 },
+        { areaID = 1176, dropRatePct = 0.613, itemID = 252899, maxLevel = 45, minLevel = 45, npcID = 7604, sampleCount = 3754 },
+        { areaID = 1176, dropRatePct = 0.61, itemID = 252899, maxLevel = 45, minLevel = 45, npcID = 10082, sampleCount = 820 },
       },
       [252908] = {
-        { areaID = 440, dropRatePct = 1.163, itemID = 252908, maxLevel = 46, minLevel = 45, npcID = 5471, sampleCount = 1118 },
+        { areaID = 440, dropRatePct = 1.156, itemID = 252908, maxLevel = 46, minLevel = 45, npcID = 5471, sampleCount = 1643 },
       },
       [252909] = {
-        { areaID = 357, dropRatePct = 1.178, itemID = 252909, maxLevel = 47, minLevel = 46, npcID = 5296, sampleCount = 2038 },
+        { areaID = 357, dropRatePct = 1.235, itemID = 252909, maxLevel = 47, minLevel = 46, npcID = 5296, sampleCount = 3077 },
       },
       [252914] = {
-        { areaID = 490, dropRatePct = 1.666, itemID = 252914, maxLevel = 49, minLevel = 48, npcID = 6505, sampleCount = 2401 },
+        { areaID = 490, dropRatePct = 1.32, itemID = 252914, maxLevel = 49, minLevel = 48, npcID = 6505, sampleCount = 3711 },
       },
       [252915] = {
-        { areaID = 51, dropRatePct = 2.694, itemID = 252915, maxLevel = 49, minLevel = 47, npcID = 9318, sampleCount = 2487 },
+        { areaID = 51, dropRatePct = 2.785, itemID = 252915, maxLevel = 49, minLevel = 47, npcID = 9318, sampleCount = 4057 },
       },
       [252916] = {
-        { areaID = 357, dropRatePct = 1.636, itemID = 252916, maxLevel = 50, minLevel = 49, npcID = 5262, sampleCount = 917 },
+        { areaID = 357, dropRatePct = 1.48, itemID = 252916, maxLevel = 50, minLevel = 49, npcID = 5262, sampleCount = 1284 },
       },
       [252917] = {
-        { areaID = 8, dropRatePct = 2.062, itemID = 252917, maxLevel = 50, minLevel = 50, npcID = 950, sampleCount = 97 },
+        { areaID = 8, dropRatePct = 1.307, itemID = 252917, maxLevel = 50, minLevel = 50, npcID = 950, sampleCount = 153 },
       },
       [252918] = {
-        { areaID = 1584, dropRatePct = 0.987, itemID = 252918, maxLevel = 55, minLevel = 55, npcID = 9502, sampleCount = 912 },
-        { areaID = 1176, dropRatePct = 0.772, itemID = 252918, maxLevel = 48, minLevel = 48, npcID = 7267, sampleCount = 1943 },
-        { areaID = 1176, dropRatePct = 0.747, itemID = 252918, maxLevel = 47, minLevel = 47, npcID = 7275, sampleCount = 1875 },
+        { areaID = 1584, dropRatePct = 0.751, itemID = 252918, maxLevel = 55, minLevel = 55, npcID = 9502, sampleCount = 1598 },
+        { areaID = 1176, dropRatePct = 0.749, itemID = 252918, maxLevel = 48, minLevel = 48, npcID = 7267, sampleCount = 2802 },
+        { areaID = 1584, dropRatePct = 0.711, itemID = 252918, maxLevel = 52, minLevel = 52, npcID = 9024, sampleCount = 1406 },
       },
       [252919] = {
-        { areaID = 1477, dropRatePct = 0.844, itemID = 252919, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 711 },
-        { areaID = 2100, dropRatePct = 0.844, itemID = 252919, maxLevel = 48, minLevel = 48, npcID = 12237, sampleCount = 237 },
-        { areaID = 2100, dropRatePct = 0.84, itemID = 252919, maxLevel = 50, minLevel = 50, npcID = 13596, sampleCount = 1191 },
+        { areaID = 1477, dropRatePct = 1.417, itemID = 252919, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 494 },
+        { areaID = 1477, dropRatePct = 1.058, itemID = 252919, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 1134 },
+        { areaID = 2100, dropRatePct = 0.896, itemID = 252919, maxLevel = 48, minLevel = 48, npcID = 12237, sampleCount = 335 },
       },
       [252920] = {
-        { areaID = 1584, dropRatePct = 0.922, itemID = 252920, maxLevel = 53, minLevel = 53, npcID = 9543, sampleCount = 759 },
-        { areaID = 1584, dropRatePct = 0.908, itemID = 252920, maxLevel = 52, minLevel = 52, npcID = 9319, sampleCount = 661 },
-        { areaID = 1477, dropRatePct = 0.897, itemID = 252920, maxLevel = 52, minLevel = 52, npcID = 5719, sampleCount = 780 },
+        { areaID = 1477, dropRatePct = 0.732, itemID = 252920, maxLevel = 52, minLevel = 52, npcID = 5719, sampleCount = 1229 },
+        { areaID = 1584, dropRatePct = 0.699, itemID = 252920, maxLevel = 52, minLevel = 52, npcID = 9319, sampleCount = 1145 },
+        { areaID = 1477, dropRatePct = 0.625, itemID = 252920, maxLevel = 55, minLevel = 55, npcID = 5709, sampleCount = 1601 },
       },
       [252921] = {
-        { areaID = 2100, dropRatePct = 1.134, itemID = 252921, maxLevel = 50, minLevel = 50, npcID = 12203, sampleCount = 1323 },
-        { areaID = 1477, dropRatePct = 0.793, itemID = 252921, maxLevel = 55, minLevel = 55, npcID = 5709, sampleCount = 1009 },
-        { areaID = 1176, dropRatePct = 0.766, itemID = 252921, maxLevel = 48, minLevel = 48, npcID = 8127, sampleCount = 1566 },
+        { areaID = 2100, dropRatePct = 0.981, itemID = 252921, maxLevel = 50, minLevel = 50, npcID = 12203, sampleCount = 1936 },
+        { areaID = 1477, dropRatePct = 0.81, itemID = 252921, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 494 },
+        { areaID = 1477, dropRatePct = 0.705, itemID = 252921, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 1134 },
       },
       [252926] = {
-        { areaID = 361, dropRatePct = 2.481, itemID = 252926, maxLevel = 52, minLevel = 51, npcID = 7115, sampleCount = 1411 },
+        { areaID = 361, dropRatePct = 2.118, itemID = 252926, maxLevel = 52, minLevel = 51, npcID = 7115, sampleCount = 2314 },
       },
       [252927] = {
-        { areaID = 490, dropRatePct = 1.274, itemID = 252927, maxLevel = 52, minLevel = 51, npcID = 6527, sampleCount = 1727 },
+        { areaID = 490, dropRatePct = 1.281, itemID = 252927, maxLevel = 52, minLevel = 51, npcID = 6527, sampleCount = 2655 },
       },
       [252928] = {
-        { areaID = 4, dropRatePct = 1.166, itemID = 252928, maxLevel = 52, minLevel = 51, npcID = 6004, sampleCount = 1029 },
+        { areaID = 4, dropRatePct = 1.257, itemID = 252928, maxLevel = 52, minLevel = 51, npcID = 6004, sampleCount = 1750 },
       },
       [252929] = {
-        { areaID = 16, dropRatePct = 2.156, itemID = 252929, maxLevel = 53, minLevel = 51, npcID = 8581, sampleCount = 742 },
-        { areaID = 16, dropRatePct = 1.427, itemID = 252929, maxLevel = 52, minLevel = 51, npcID = 6198, sampleCount = 2383 },
+        { areaID = 16, dropRatePct = 1.543, itemID = 252929, maxLevel = 52, minLevel = 51, npcID = 6198, sampleCount = 3824 },
+        { areaID = 16, dropRatePct = 1.417, itemID = 252929, maxLevel = 53, minLevel = 51, npcID = 8581, sampleCount = 1200 },
       },
       [252930] = {
-        { areaID = 28, dropRatePct = 1.376, itemID = 252930, maxLevel = 52, minLevel = 51, npcID = 1784, sampleCount = 1744 },
+        { areaID = 28, dropRatePct = 1.869, itemID = 252930, maxLevel = 52, minLevel = 51, npcID = 1784, sampleCount = 2782 },
       },
       [252931] = {
-        { areaID = 4, dropRatePct = 2.208, itemID = 252931, maxLevel = 53, minLevel = 52, npcID = 6006, sampleCount = 906 },
+        { areaID = 4, dropRatePct = 2.315, itemID = 252931, maxLevel = 53, minLevel = 52, npcID = 6006, sampleCount = 1598 },
       },
       [252932] = {
-        { areaID = 16, dropRatePct = 1.273, itemID = 252932, maxLevel = 52, minLevel = 51, npcID = 6195, sampleCount = 4086 },
+        { areaID = 16, dropRatePct = 1.145, itemID = 252932, maxLevel = 52, minLevel = 51, npcID = 6195, sampleCount = 6550 },
       },
       [252934] = {
-        { areaID = 139, dropRatePct = 1.404, itemID = 252934, maxLevel = 55, minLevel = 54, npcID = 11291, sampleCount = 285 },
+        { areaID = 139, dropRatePct = 1.629, itemID = 252934, maxLevel = 55, minLevel = 54, npcID = 11291, sampleCount = 614 },
       },
       [252935] = {
-        { areaID = 139, dropRatePct = 2.203, itemID = 252935, maxLevel = 56, minLevel = 55, npcID = 8597, sampleCount = 454 },
+        { areaID = 139, dropRatePct = 2.034, itemID = 252935, maxLevel = 56, minLevel = 55, npcID = 8597, sampleCount = 934 },
       },
       [252936] = {
-        { areaID = 41, dropRatePct = 0.772, itemID = 252936, maxLevel = 57, minLevel = 55, npcID = 7379, sampleCount = 259 },
+        { areaID = 41, dropRatePct = 1.342, itemID = 252936, maxLevel = 57, minLevel = 55, npcID = 7379, sampleCount = 447 },
       },
       [252937] = {
-        { areaID = 2017, dropRatePct = 5.168, itemID = 252937, maxLevel = 60, minLevel = 59, npcID = 10425, sampleCount = 387 },
+        { areaID = 2017, dropRatePct = 4.527, itemID = 252937, maxLevel = 60, minLevel = 59, npcID = 10425, sampleCount = 751 },
       },
       [252938] = {
-        { dropRatePct = 66.667, itemID = 252938, npcID = 261770, sampleCount = 3 },
-        { dropRatePct = 33.333, itemID = 252938, npcID = 262164, sampleCount = 12 },
-        { dropRatePct = 20, itemID = 252938, npcID = 262188, sampleCount = 5 },
+        { areaID = 16667, dropRatePct = 30.435, itemID = 252938, npcID = 262164, sampleCount = 23 },
+        { areaID = 16667, dropRatePct = 20, itemID = 252938, npcID = 261770, sampleCount = 15 },
+        { areaID = 16667, dropRatePct = 20, itemID = 252938, npcID = 262188, sampleCount = 5 },
       },
       [252939] = {
-        { areaID = 1583, dropRatePct = 9.437, itemID = 252939, maxLevel = 61, minLevel = 60, npcID = 10318, sampleCount = 551 },
+        { areaID = 1583, dropRatePct = 9.535, itemID = 252939, maxLevel = 61, minLevel = 60, npcID = 10318, sampleCount = 1290 },
       },
       [252940] = {
-        { areaID = 2057, dropRatePct = 4.329, itemID = 252940, maxLevel = 60, minLevel = 58, npcID = 10499, sampleCount = 231 },
+        { areaID = 2057, dropRatePct = 4.094, itemID = 252940, maxLevel = 60, minLevel = 58, npcID = 10499, sampleCount = 513 },
       },
       [253902] = {
-        { areaID = 209, dropRatePct = 0.95, itemID = 253902, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.893, itemID = 253902, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 1581, dropRatePct = 0.8, itemID = 253902, maxLevel = 19, minLevel = 19, npcID = 3586, sampleCount = 750 },
+        { areaID = 209, dropRatePct = 0.933, itemID = 253902, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 209, dropRatePct = 0.897, itemID = 253902, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 1581, dropRatePct = 0.717, itemID = 253902, maxLevel = 19, minLevel = 19, npcID = 3586, sampleCount = 837 },
       },
       [253904] = {
-        { areaID = 209, dropRatePct = 1.06, itemID = 253904, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 209, dropRatePct = 0.998, itemID = 253904, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 16611, dropRatePct = 0.813, itemID = 253904, npcID = 255699, sampleCount = 123 },
+        { areaID = 209, dropRatePct = 1.13, itemID = 253904, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 209, dropRatePct = 1.025, itemID = 253904, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 2437, dropRatePct = 0.732, itemID = 253904, maxLevel = 16, minLevel = 16, npcID = 11518, sampleCount = 4921 },
       },
       [253906] = {
-        { areaID = 209, dropRatePct = 1.199, itemID = 253906, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 209, dropRatePct = 1.045, itemID = 253906, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 16611, dropRatePct = 0.813, itemID = 253906, npcID = 255699, sampleCount = 123 },
+        { areaID = 209, dropRatePct = 1.204, itemID = 253906, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 209, dropRatePct = 0.982, itemID = 253906, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 718, dropRatePct = 0.728, itemID = 253906, maxLevel = 20, minLevel = 20, npcID = 5912, sampleCount = 687 },
       },
       [253908] = {
-        { areaID = 209, dropRatePct = 0.998, itemID = 253908, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.893, itemID = 253908, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 16611, dropRatePct = 0.813, itemID = 253908, npcID = 255699, sampleCount = 123 },
+        { areaID = 209, dropRatePct = 0.983, itemID = 253908, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 209, dropRatePct = 0.939, itemID = 253908, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 16611, dropRatePct = 0.714, itemID = 253908, npcID = 255699, sampleCount = 140 },
       },
       [253910] = {
-        { areaID = 209, dropRatePct = 0.865, itemID = 253910, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 16611, dropRatePct = 0.813, itemID = 253910, npcID = 255699, sampleCount = 123 },
-        { areaID = 718, dropRatePct = 0.805, itemID = 253910, maxLevel = 20, minLevel = 20, npcID = 5912, sampleCount = 621 },
+        { areaID = 209, dropRatePct = 0.86, itemID = 253910, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 718, dropRatePct = 0.728, itemID = 253910, maxLevel = 20, minLevel = 20, npcID = 5912, sampleCount = 687 },
+        { areaID = 1581, dropRatePct = 0.717, itemID = 253910, maxLevel = 19, minLevel = 19, npcID = 3586, sampleCount = 837 },
       },
       [253912] = {
-        { areaID = 209, dropRatePct = 1.088, itemID = 253912, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 3585 },
-        { areaID = 2437, dropRatePct = 0.737, itemID = 253912, maxLevel = 16, minLevel = 16, npcID = 11519, sampleCount = 5155 },
-        { areaID = 209, dropRatePct = 0.665, itemID = 253912, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
+        { areaID = 209, dropRatePct = 1.032, itemID = 253912, maxLevel = 20, minLevel = 19, npcID = 3864, sampleCount = 4071 },
+        { areaID = 2437, dropRatePct = 0.702, itemID = 253912, maxLevel = 16, minLevel = 16, npcID = 11519, sampleCount = 5701 },
+        { areaID = 2437, dropRatePct = 0.658, itemID = 253912, maxLevel = 16, minLevel = 16, npcID = 11517, sampleCount = 5473 },
       },
       [253938] = {
-        { areaID = 209, dropRatePct = 0.903, itemID = 253938, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.757, itemID = 253938, maxLevel = 25, minLevel = 25, npcID = 3927, sampleCount = 4494 },
-        { areaID = 1581, dropRatePct = 0.716, itemID = 253938, maxLevel = 21, minLevel = 21, npcID = 639, sampleCount = 5864 },
+        { areaID = 209, dropRatePct = 0.897, itemID = 253938, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 209, dropRatePct = 0.683, itemID = 253938, maxLevel = 25, minLevel = 25, npcID = 3927, sampleCount = 5124 },
+        { areaID = 1581, dropRatePct = 0.644, itemID = 253938, maxLevel = 21, minLevel = 21, npcID = 639, sampleCount = 6679 },
       },
       [253940] = {
-        { areaID = 209, dropRatePct = 0.713, itemID = 253940, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 718, dropRatePct = 0.641, itemID = 253940, maxLevel = 21, minLevel = 21, npcID = 5775, sampleCount = 6401 },
-        { areaID = 209, dropRatePct = 0.623, itemID = 253940, maxLevel = 25, minLevel = 25, npcID = 3927, sampleCount = 4494 },
+        { areaID = 209, dropRatePct = 0.726, itemID = 253940, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 718, dropRatePct = 0.635, itemID = 253940, maxLevel = 21, minLevel = 21, npcID = 5775, sampleCount = 7240 },
+        { areaID = 209, dropRatePct = 0.634, itemID = 253940, maxLevel = 24, minLevel = 24, npcID = 4278, sampleCount = 6151 },
       },
       [253942] = {
-        { areaID = 209, dropRatePct = 0.808, itemID = 253942, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.619, itemID = 253942, maxLevel = 24, minLevel = 24, npcID = 4279, sampleCount = 5171 },
-        { areaID = 719, dropRatePct = 0.556, itemID = 253942, maxLevel = 25, minLevel = 25, npcID = 4831, sampleCount = 4495 },
+        { areaID = 209, dropRatePct = 0.811, itemID = 253942, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 718, dropRatePct = 0.598, itemID = 253942, maxLevel = 21, minLevel = 21, npcID = 3674, sampleCount = 6188 },
+        { areaID = 209, dropRatePct = 0.576, itemID = 253942, maxLevel = 24, minLevel = 24, npcID = 4279, sampleCount = 5901 },
       },
       [253944] = {
-        { areaID = 209, dropRatePct = 0.855, itemID = 253944, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.617, itemID = 253944, maxLevel = 24, minLevel = 24, npcID = 4278, sampleCount = 5352 },
-        { areaID = 209, dropRatePct = 0.599, itemID = 253944, maxLevel = 24, minLevel = 24, npcID = 4279, sampleCount = 5171 },
+        { areaID = 209, dropRatePct = 0.854, itemID = 253944, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 209, dropRatePct = 0.644, itemID = 253944, maxLevel = 24, minLevel = 24, npcID = 4279, sampleCount = 5901 },
+        { areaID = 209, dropRatePct = 0.602, itemID = 253944, maxLevel = 24, minLevel = 24, npcID = 4278, sampleCount = 6151 },
       },
       [253946] = {
-        { areaID = 209, dropRatePct = 0.808, itemID = 253946, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 719, dropRatePct = 0.69, itemID = 253946, maxLevel = 25, minLevel = 25, npcID = 4831, sampleCount = 4495 },
-        { areaID = 718, dropRatePct = 0.687, itemID = 253946, maxLevel = 21, minLevel = 21, npcID = 3674, sampleCount = 5534 },
+        { areaID = 209, dropRatePct = 0.854, itemID = 253946, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 209, dropRatePct = 0.715, itemID = 253946, maxLevel = 24, minLevel = 24, npcID = 4278, sampleCount = 6151 },
+        { areaID = 719, dropRatePct = 0.666, itemID = 253946, maxLevel = 25, minLevel = 25, npcID = 4831, sampleCount = 5102 },
       },
       [253948] = {
-        { areaID = 209, dropRatePct = 0.855, itemID = 253948, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2105 },
-        { areaID = 209, dropRatePct = 0.597, itemID = 253948, maxLevel = 25, minLevel = 25, npcID = 3872, sampleCount = 1005 },
-        { areaID = 719, dropRatePct = 0.578, itemID = 253948, maxLevel = 25, minLevel = 25, npcID = 4831, sampleCount = 4495 },
+        { areaID = 209, dropRatePct = 0.811, itemID = 253948, maxLevel = 21, minLevel = 20, npcID = 3865, sampleCount = 2342 },
+        { areaID = 719, dropRatePct = 0.549, itemID = 253948, maxLevel = 25, minLevel = 25, npcID = 4831, sampleCount = 5102 },
+        { areaID = 717, dropRatePct = 0.534, itemID = 253948, maxLevel = 24, minLevel = 24, npcID = 1696, sampleCount = 4865 },
       },
       [253976] = {
-        { areaID = 796, dropRatePct = 1.52, itemID = 253976, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 329 },
-        { areaID = 796, dropRatePct = 1.02, itemID = 253976, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 294 },
-        { areaID = 719, dropRatePct = 0.854, itemID = 253976, maxLevel = 26, minLevel = 26, npcID = 4830, sampleCount = 4332 },
+        { areaID = 796, dropRatePct = 1.276, itemID = 253976, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 392 },
+        { areaID = 796, dropRatePct = 0.855, itemID = 253976, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 351 },
+        { areaID = 491, dropRatePct = 0.85, itemID = 253976, maxLevel = 32, minLevel = 32, npcID = 4842, sampleCount = 588 },
       },
       [253978] = {
-        { areaID = 717, dropRatePct = 1.049, itemID = 253978, maxLevel = 26, minLevel = 26, npcID = 1720, sampleCount = 286 },
-        { areaID = 796, dropRatePct = 1.02, itemID = 253978, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 294 },
-        { areaID = 796, dropRatePct = 0.98, itemID = 253978, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 306 },
+        { areaID = 796, dropRatePct = 1.081, itemID = 253978, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 370 },
+        { areaID = 717, dropRatePct = 0.935, itemID = 253978, maxLevel = 26, minLevel = 26, npcID = 1720, sampleCount = 321 },
+        { areaID = 721, dropRatePct = 0.889, itemID = 253978, maxLevel = 32, minLevel = 32, npcID = 6229, sampleCount = 3374 },
       },
       [253980] = {
-        { areaID = 717, dropRatePct = 1.399, itemID = 253980, maxLevel = 26, minLevel = 26, npcID = 1720, sampleCount = 286 },
-        { areaID = 491, dropRatePct = 0.838, itemID = 253980, maxLevel = 33, minLevel = 33, npcID = 4421, sampleCount = 3940 },
-        { areaID = 719, dropRatePct = 0.798, itemID = 253980, maxLevel = 26, minLevel = 26, npcID = 12902, sampleCount = 3885 },
+        { areaID = 717, dropRatePct = 1.246, itemID = 253980, maxLevel = 26, minLevel = 26, npcID = 1720, sampleCount = 321 },
+        { areaID = 717, dropRatePct = 0.765, itemID = 253980, maxLevel = 27, minLevel = 27, npcID = 1666, sampleCount = 4051 },
+        { areaID = 719, dropRatePct = 0.744, itemID = 253980, maxLevel = 26, minLevel = 26, npcID = 12902, sampleCount = 4707 },
       },
       [253982] = {
-        { areaID = 796, dropRatePct = 0.912, itemID = 253982, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 329 },
-        { areaID = 491, dropRatePct = 0.84, itemID = 253982, maxLevel = 32, minLevel = 32, npcID = 4425, sampleCount = 595 },
-        { areaID = 796, dropRatePct = 0.757, itemID = 253982, maxLevel = 32, minLevel = 32, npcID = 3983, sampleCount = 2908 },
+        { areaID = 796, dropRatePct = 1.02, itemID = 253982, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 392 },
+        { areaID = 491, dropRatePct = 0.993, itemID = 253982, maxLevel = 32, minLevel = 32, npcID = 4425, sampleCount = 705 },
+        { areaID = 796, dropRatePct = 0.716, itemID = 253982, maxLevel = 34, minLevel = 34, npcID = 3974, sampleCount = 4748 },
       },
       [253984] = {
-        { areaID = 491, dropRatePct = 1.176, itemID = 253984, maxLevel = 32, minLevel = 32, npcID = 4425, sampleCount = 595 },
-        { areaID = 796, dropRatePct = 0.912, itemID = 253984, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 329 },
-        { areaID = 491, dropRatePct = 0.825, itemID = 253984, maxLevel = 32, minLevel = 32, npcID = 4842, sampleCount = 485 },
+        { areaID = 491, dropRatePct = 0.993, itemID = 253984, maxLevel = 32, minLevel = 32, npcID = 4425, sampleCount = 705 },
+        { areaID = 721, dropRatePct = 0.919, itemID = 253984, maxLevel = 32, minLevel = 32, npcID = 6229, sampleCount = 3374 },
+        { areaID = 796, dropRatePct = 0.765, itemID = 253984, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 392 },
       },
       [253986] = {
-        { areaID = 796, dropRatePct = 2.041, itemID = 253986, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 294 },
-        { areaID = 796, dropRatePct = 0.912, itemID = 253986, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 329 },
-        { areaID = 717, dropRatePct = 0.789, itemID = 253986, maxLevel = 28, minLevel = 28, npcID = 1717, sampleCount = 2536 },
+        { areaID = 796, dropRatePct = 1.709, itemID = 253986, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 351 },
+        { areaID = 717, dropRatePct = 0.86, itemID = 253986, maxLevel = 28, minLevel = 28, npcID = 1717, sampleCount = 2908 },
+        { areaID = 796, dropRatePct = 0.765, itemID = 253986, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 392 },
       },
       [254000] = {
-        { areaID = 400, dropRatePct = 1.34, itemID = 254000, maxLevel = 30, minLevel = 29, npcID = 4116, sampleCount = 746 },
+        { areaID = 400, dropRatePct = 1.501, itemID = 254000, maxLevel = 30, minLevel = 29, npcID = 4116, sampleCount = 933 },
       },
       [254014] = {
-        { areaID = 45, dropRatePct = 1.237, itemID = 254014, maxLevel = 31, minLevel = 30, npcID = 2552, sampleCount = 566 },
+        { areaID = 45, dropRatePct = 1.339, itemID = 254014, maxLevel = 31, minLevel = 30, npcID = 2552, sampleCount = 747 },
       },
       [254016] = {
-        { areaID = 405, dropRatePct = 1.23, itemID = 254016, maxLevel = 36, minLevel = 35, npcID = 4719, sampleCount = 2439 },
+        { areaID = 405, dropRatePct = 1.181, itemID = 254016, maxLevel = 36, minLevel = 35, npcID = 4719, sampleCount = 3133 },
       },
       [254018] = {
-        { areaID = 33, dropRatePct = 1.44, itemID = 254018, maxLevel = 35, minLevel = 34, npcID = 701, sampleCount = 16596 },
+        { areaID = 33, dropRatePct = 1.487, itemID = 254018, maxLevel = 35, minLevel = 34, npcID = 701, sampleCount = 21053 },
       },
       [254020] = {
-        { areaID = 15, dropRatePct = 1.244, itemID = 254020, maxLevel = 36, minLevel = 35, npcID = 4359, sampleCount = 3538 },
+        { areaID = 15, dropRatePct = 1.204, itemID = 254020, maxLevel = 36, minLevel = 35, npcID = 4359, sampleCount = 4569 },
       },
       [254022] = {
-        { areaID = 33, dropRatePct = 1.76, itemID = 254022, maxLevel = 37, minLevel = 36, npcID = 873, sampleCount = 625 },
+        { areaID = 33, dropRatePct = 1.494, itemID = 254022, maxLevel = 37, minLevel = 36, npcID = 873, sampleCount = 803 },
       },
       [254034] = {
-        { areaID = 3, dropRatePct = 1.826, itemID = 254034, maxLevel = 37, minLevel = 36, npcID = 2907, sampleCount = 712 },
+        { areaID = 3, dropRatePct = 1.543, itemID = 254034, maxLevel = 37, minLevel = 36, npcID = 2907, sampleCount = 972 },
       },
       [254038] = {
-        { areaID = 722, dropRatePct = 0.884, itemID = 254038, maxLevel = 41, minLevel = 41, npcID = 7358, sampleCount = 2376 },
-        { areaID = 1176, dropRatePct = 0.763, itemID = 254038, maxLevel = 45, minLevel = 45, npcID = 10081, sampleCount = 262 },
-        { areaID = 1176, dropRatePct = 0.694, itemID = 254038, maxLevel = 45, minLevel = 45, npcID = 10082, sampleCount = 576 },
+        { areaID = 1176, dropRatePct = 0.732, itemID = 254038, maxLevel = 45, minLevel = 45, npcID = 10082, sampleCount = 820 },
+        { areaID = 722, dropRatePct = 0.718, itemID = 254038, maxLevel = 41, minLevel = 41, npcID = 7358, sampleCount = 3065 },
+        { areaID = 1337, dropRatePct = 0.634, itemID = 254038, maxLevel = 40, minLevel = 40, npcID = 6910, sampleCount = 1893 },
       },
       [254040] = {
-        { areaID = 1176, dropRatePct = 1.145, itemID = 254040, maxLevel = 45, minLevel = 45, npcID = 10081, sampleCount = 262 },
-        { areaID = 1337, dropRatePct = 0.695, itemID = 254040, maxLevel = 40, minLevel = 40, npcID = 7228, sampleCount = 1727 },
-        { areaID = 1337, dropRatePct = 0.647, itemID = 254040, maxLevel = 42, minLevel = 42, npcID = 7023, sampleCount = 1854 },
+        { areaID = 1176, dropRatePct = 1.039, itemID = 254040, maxLevel = 45, minLevel = 45, npcID = 10081, sampleCount = 385 },
+        { areaID = 1176, dropRatePct = 0.781, itemID = 254040, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 256 },
+        { areaID = 1337, dropRatePct = 0.625, itemID = 254040, maxLevel = 42, minLevel = 42, npcID = 7023, sampleCount = 2080 },
       },
       [254042] = {
-        { areaID = 1337, dropRatePct = 0.952, itemID = 254042, maxLevel = 45, minLevel = 45, npcID = 7291, sampleCount = 1470 },
-        { areaID = 1337, dropRatePct = 0.698, itemID = 254042, maxLevel = 41, minLevel = 41, npcID = 6906, sampleCount = 573 },
-        { areaID = 1337, dropRatePct = 0.697, itemID = 254042, maxLevel = 44, minLevel = 44, npcID = 7206, sampleCount = 1435 },
+        { areaID = 1337, dropRatePct = 0.736, itemID = 254042, maxLevel = 45, minLevel = 45, npcID = 7291, sampleCount = 2038 },
+        { areaID = 1337, dropRatePct = 0.675, itemID = 254042, maxLevel = 45, minLevel = 45, npcID = 4854, sampleCount = 2222 },
+        { areaID = 722, dropRatePct = 0.658, itemID = 254042, maxLevel = 40, minLevel = 40, npcID = 7355, sampleCount = 3039 },
       },
       [254044] = {
-        { areaID = 796, dropRatePct = 0.889, itemID = 254044, maxLevel = 40, minLevel = 40, npcID = 3975, sampleCount = 3714 },
-        { areaID = 722, dropRatePct = 0.737, itemID = 254044, maxLevel = 40, minLevel = 40, npcID = 7356, sampleCount = 2034 },
-        { areaID = 796, dropRatePct = 0.636, itemID = 254044, maxLevel = 40, minLevel = 40, npcID = 4542, sampleCount = 3933 },
+        { areaID = 796, dropRatePct = 0.868, itemID = 254044, maxLevel = 40, minLevel = 40, npcID = 3975, sampleCount = 4610 },
+        { areaID = 796, dropRatePct = 0.663, itemID = 254044, maxLevel = 40, minLevel = 40, npcID = 4542, sampleCount = 4977 },
+        { areaID = 1337, dropRatePct = 0.638, itemID = 254044, maxLevel = 45, minLevel = 45, npcID = 7291, sampleCount = 2038 },
       },
       [254046] = {
-        { areaID = 1176, dropRatePct = 0.763, itemID = 254046, maxLevel = 45, minLevel = 45, npcID = 10081, sampleCount = 262 },
-        { areaID = 1337, dropRatePct = 0.693, itemID = 254046, maxLevel = 40, minLevel = 40, npcID = 6907, sampleCount = 721 },
-        { areaID = 722, dropRatePct = 0.605, itemID = 254046, maxLevel = 39, minLevel = 39, npcID = 7357, sampleCount = 1984 },
+        { areaID = 722, dropRatePct = 0.746, itemID = 254046, maxLevel = 39, minLevel = 39, npcID = 7357, sampleCount = 2546 },
+        { areaID = 796, dropRatePct = 0.541, itemID = 254046, maxLevel = 42, minLevel = 42, npcID = 3976, sampleCount = 4810 },
+        { areaID = 722, dropRatePct = 0.531, itemID = 254046, maxLevel = 40, minLevel = 40, npcID = 8567, sampleCount = 2446 },
       },
       [254048] = {
-        { areaID = 1176, dropRatePct = 1.596, itemID = 254048, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 188 },
-        { areaID = 722, dropRatePct = 0.706, itemID = 254048, maxLevel = 39, minLevel = 39, npcID = 7357, sampleCount = 1984 },
-        { areaID = 796, dropRatePct = 0.674, itemID = 254048, maxLevel = 42, minLevel = 42, npcID = 3977, sampleCount = 3410 },
+        { areaID = 1176, dropRatePct = 1.953, itemID = 254048, maxLevel = 45, minLevel = 45, npcID = 10080, sampleCount = 256 },
+        { areaID = 1337, dropRatePct = 0.752, itemID = 254048, maxLevel = 41, minLevel = 41, npcID = 6906, sampleCount = 798 },
+        { areaID = 722, dropRatePct = 0.707, itemID = 254048, maxLevel = 39, minLevel = 39, npcID = 7357, sampleCount = 2546 },
       },
       [254074] = {
-        { areaID = 16, dropRatePct = 2.019, itemID = 254074, maxLevel = 47, minLevel = 45, npcID = 6126, sampleCount = 1288 },
+        { areaID = 16, dropRatePct = 1.687, itemID = 254074, maxLevel = 47, minLevel = 45, npcID = 6126, sampleCount = 2134 },
       },
       [254076] = {
-        { areaID = 51, dropRatePct = 2.299, itemID = 254076, maxLevel = 49, minLevel = 47, npcID = 5852, sampleCount = 783 },
+        { areaID = 51, dropRatePct = 2.237, itemID = 254076, maxLevel = 49, minLevel = 47, npcID = 5852, sampleCount = 1207 },
       },
       [254078] = {
-        { areaID = 47, dropRatePct = 1.539, itemID = 254078, maxLevel = 47, minLevel = 46, npcID = 4467, sampleCount = 6369 },
+        { areaID = 47, dropRatePct = 1.542, itemID = 254078, maxLevel = 47, minLevel = 46, npcID = 4467, sampleCount = 9728 },
       },
       [254094] = {
-        { areaID = 357, dropRatePct = 1.195, itemID = 254094, maxLevel = 49, minLevel = 48, npcID = 5297, sampleCount = 1255 },
+        { areaID = 357, dropRatePct = 1.195, itemID = 254094, maxLevel = 49, minLevel = 48, npcID = 5297, sampleCount = 1924 },
       },
       [254096] = {
-        { areaID = 2100, dropRatePct = 1.114, itemID = 254096, maxLevel = 48, minLevel = 48, npcID = 13282, sampleCount = 1257 },
-        { areaID = 1584, dropRatePct = 1.078, itemID = 254096, maxLevel = 54, minLevel = 54, npcID = 9056, sampleCount = 835 },
-        { areaID = 1477, dropRatePct = 0.987, itemID = 254096, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 304 },
+        { areaID = 2100, dropRatePct = 1.081, itemID = 254096, maxLevel = 48, minLevel = 48, npcID = 13282, sampleCount = 1850 },
+        { areaID = 1477, dropRatePct = 0.895, itemID = 254096, maxLevel = 52, minLevel = 52, npcID = 5719, sampleCount = 1229 },
+        { areaID = 1584, dropRatePct = 0.742, itemID = 254096, maxLevel = 54, minLevel = 54, npcID = 9056, sampleCount = 1483 },
       },
       [254098] = {
-        { areaID = 1477, dropRatePct = 1.316, itemID = 254098, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 304 },
-        { areaID = 1584, dropRatePct = 0.94, itemID = 254098, maxLevel = 52, minLevel = 52, npcID = 9018, sampleCount = 851 },
-        { areaID = 1477, dropRatePct = 0.897, itemID = 254098, maxLevel = 52, minLevel = 52, npcID = 5719, sampleCount = 780 },
+        { areaID = 1477, dropRatePct = 1.417, itemID = 254098, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 494 },
+        { areaID = 1477, dropRatePct = 0.976, itemID = 254098, maxLevel = 52, minLevel = 52, npcID = 5719, sampleCount = 1229 },
+        { areaID = 1176, dropRatePct = 0.835, itemID = 254098, maxLevel = 46, minLevel = 46, npcID = 7273, sampleCount = 2395 },
       },
       [254100] = {
-        { areaID = 2100, dropRatePct = 0.907, itemID = 254100, maxLevel = 50, minLevel = 50, npcID = 12203, sampleCount = 1323 },
-        { areaID = 1337, dropRatePct = 0.735, itemID = 254100, maxLevel = 47, minLevel = 47, npcID = 2748, sampleCount = 1905 },
-        { areaID = 2100, dropRatePct = 0.677, itemID = 254100, maxLevel = 51, minLevel = 51, npcID = 12201, sampleCount = 1624 },
+        { areaID = 1477, dropRatePct = 0.81, itemID = 254100, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 494 },
+        { areaID = 2100, dropRatePct = 0.775, itemID = 254100, maxLevel = 50, minLevel = 50, npcID = 12203, sampleCount = 1936 },
+        { areaID = 2100, dropRatePct = 0.728, itemID = 254100, maxLevel = 50, minLevel = 50, npcID = 13596, sampleCount = 1786 },
       },
       [254102] = {
-        { areaID = 2100, dropRatePct = 0.844, itemID = 254102, maxLevel = 48, minLevel = 48, npcID = 12237, sampleCount = 237 },
-        { areaID = 1584, dropRatePct = 0.739, itemID = 254102, maxLevel = 55, minLevel = 55, npcID = 9499, sampleCount = 406 },
-        { areaID = 1477, dropRatePct = 0.738, itemID = 254102, maxLevel = 50, minLevel = 50, npcID = 8580, sampleCount = 949 },
+        { areaID = 1584, dropRatePct = 0.899, itemID = 254102, maxLevel = 55, minLevel = 55, npcID = 9499, sampleCount = 779 },
+        { areaID = 1477, dropRatePct = 0.617, itemID = 254102, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 1134 },
+        { areaID = 1584, dropRatePct = 0.611, itemID = 254102, maxLevel = 52, minLevel = 52, npcID = 9319, sampleCount = 1145 },
       },
       [254104] = {
-        { areaID = 2100, dropRatePct = 1.266, itemID = 254104, maxLevel = 48, minLevel = 48, npcID = 12237, sampleCount = 237 },
-        { areaID = 1477, dropRatePct = 1.125, itemID = 254104, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 711 },
-        { areaID = 1584, dropRatePct = 0.812, itemID = 254104, maxLevel = 51, minLevel = 51, npcID = 9025, sampleCount = 862 },
+        { areaID = 2100, dropRatePct = 1.194, itemID = 254104, maxLevel = 48, minLevel = 48, npcID = 12237, sampleCount = 335 },
+        { areaID = 1477, dropRatePct = 0.97, itemID = 254104, maxLevel = 53, minLevel = 53, npcID = 5721, sampleCount = 1134 },
+        { areaID = 1584, dropRatePct = 0.699, itemID = 254104, maxLevel = 52, minLevel = 52, npcID = 9319, sampleCount = 1145 },
       },
       [254106] = {
-        { areaID = 1477, dropRatePct = 1.645, itemID = 254106, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 304 },
-        { areaID = 1584, dropRatePct = 0.987, itemID = 254106, maxLevel = 55, minLevel = 55, npcID = 9502, sampleCount = 912 },
-        { areaID = 2100, dropRatePct = 0.844, itemID = 254106, maxLevel = 48, minLevel = 48, npcID = 12237, sampleCount = 237 },
+        { areaID = 1477, dropRatePct = 1.215, itemID = 254106, maxLevel = 52, minLevel = 52, npcID = 5715, sampleCount = 494 },
+        { areaID = 2100, dropRatePct = 0.896, itemID = 254106, maxLevel = 50, minLevel = 50, npcID = 13596, sampleCount = 1786 },
+        { areaID = 1584, dropRatePct = 0.812, itemID = 254106, maxLevel = 53, minLevel = 53, npcID = 9543, sampleCount = 1354 },
       },
       [254120] = {
-        { areaID = 28, dropRatePct = 1.766, itemID = 254120, maxLevel = 54, minLevel = 52, npcID = 1785, sampleCount = 736 },
+        { areaID = 28, dropRatePct = 1.885, itemID = 254120, maxLevel = 54, minLevel = 52, npcID = 1785, sampleCount = 1114 },
       },
       [254122] = {
-        { areaID = 618, dropRatePct = 2, itemID = 254122, maxLevel = 55, minLevel = 54, npcID = 7523, sampleCount = 600 },
+        { areaID = 618, dropRatePct = 2.028, itemID = 254122, maxLevel = 55, minLevel = 54, npcID = 7523, sampleCount = 1085 },
       },
       [254126] = {
-        { areaID = 361, dropRatePct = 1.126, itemID = 254126, maxLevel = 53, minLevel = 52, npcID = 7139, sampleCount = 1687 },
+        { areaID = 361, dropRatePct = 1.238, itemID = 254126, maxLevel = 53, minLevel = 52, npcID = 7139, sampleCount = 2666 },
       },
       [254132] = {
-        { areaID = 1377, dropRatePct = 1.432, itemID = 254132, maxLevel = 56, minLevel = 55, npcID = 12178, sampleCount = 419 },
+        { areaID = 1377, dropRatePct = 1.421, itemID = 254132, maxLevel = 56, minLevel = 55, npcID = 12178, sampleCount = 774 },
       },
       [254136] = {
-        { areaID = 361, dropRatePct = 2.632, itemID = 254136, maxLevel = 56, minLevel = 55, npcID = 7149, sampleCount = 38 },
+        { areaID = 361, dropRatePct = 1.786, itemID = 254136, maxLevel = 56, minLevel = 55, npcID = 7149, sampleCount = 56 },
       },
       [254138] = {
-        { areaID = 28, dropRatePct = 1.479, itemID = 254138, maxLevel = 56, minLevel = 55, npcID = 1795, sampleCount = 1217 },
+        { areaID = 28, dropRatePct = 1.528, itemID = 254138, maxLevel = 56, minLevel = 55, npcID = 1795, sampleCount = 2159 },
       },
       [254140] = {
-        { areaID = 2017, dropRatePct = 4.433, itemID = 254140, maxLevel = 61, minLevel = 60, npcID = 10417, sampleCount = 1218 },
+        { areaID = 2017, dropRatePct = 3.835, itemID = 254140, maxLevel = 61, minLevel = 60, npcID = 10417, sampleCount = 2842 },
       },
       [255007] = {
         { areaID = 10, dropRatePct = 34.07, itemID = 255007, maxLevel = 18, minLevel = 17, npcID = 115, sampleCount = 2671 },
@@ -4375,162 +4428,162 @@ ns.Data._loaders["sources"] = function()
         { areaID = 40, dropRatePct = 33.213, itemID = 255007, maxLevel = 12, minLevel = 11, npcID = 36, sampleCount = 36543 },
       },
       [255645] = {
-        { areaID = 440, dropRatePct = 3.644, itemID = 255645, maxLevel = 47, minLevel = 46, npcID = 7803, sampleCount = 686 },
-        { areaID = 440, dropRatePct = 3.088, itemID = 255645, maxLevel = 47, minLevel = 46, npcID = 5424, sampleCount = 1004 },
-        { areaID = 440, dropRatePct = 1.934, itemID = 255645, maxLevel = 44, minLevel = 43, npcID = 5423, sampleCount = 3672 },
+        { areaID = 440, dropRatePct = 3.914, itemID = 255645, maxLevel = 47, minLevel = 46, npcID = 7803, sampleCount = 1022 },
+        { areaID = 440, dropRatePct = 3.111, itemID = 255645, maxLevel = 47, minLevel = 46, npcID = 5424, sampleCount = 1575 },
+        { areaID = 4, dropRatePct = 2.099, itemID = 255645, maxLevel = 51, minLevel = 50, npcID = 5988, sampleCount = 2382 },
       },
       [255723] = {
-        { areaID = 45, dropRatePct = 14.531, itemID = 255723, maxLevel = 32, minLevel = 31, npcID = 2589, sampleCount = 8279 },
+        { areaID = 45, dropRatePct = 14.315, itemID = 255723, maxLevel = 32, minLevel = 31, npcID = 2589, sampleCount = 10618 },
       },
       [255724] = {
-        { areaID = 10, dropRatePct = 10.569, itemID = 255724, maxLevel = 27, minLevel = 26, npcID = 910, sampleCount = 2110 },
+        { areaID = 10, dropRatePct = 11.023, itemID = 255724, maxLevel = 27, minLevel = 26, npcID = 910, sampleCount = 2531 },
       },
       [255725] = {
-        { areaID = 357, dropRatePct = 17.032, itemID = 255725, maxLevel = 45, minLevel = 44, npcID = 5236, sampleCount = 2830 },
+        { areaID = 357, dropRatePct = 16.608, itemID = 255725, maxLevel = 45, minLevel = 44, npcID = 5236, sampleCount = 4269 },
       },
       [255726] = {
-        { areaID = 3, dropRatePct = 12.346, itemID = 255726, maxLevel = 36, minLevel = 35, npcID = 2739, sampleCount = 1952 },
+        { areaID = 3, dropRatePct = 11.934, itemID = 255726, maxLevel = 36, minLevel = 35, npcID = 2739, sampleCount = 2715 },
       },
       [255727] = {
-        { areaID = 36, dropRatePct = 12.83, itemID = 255727, maxLevel = 37, minLevel = 36, npcID = 2243, sampleCount = 3827 },
+        { areaID = 36, dropRatePct = 13.02, itemID = 255727, maxLevel = 37, minLevel = 36, npcID = 2243, sampleCount = 4908 },
       },
       [255728] = {
-        { areaID = 8, dropRatePct = 12.809, itemID = 255728, maxLevel = 37, minLevel = 36, npcID = 760, sampleCount = 2748 },
+        { areaID = 8, dropRatePct = 12.483, itemID = 255728, maxLevel = 37, minLevel = 36, npcID = 760, sampleCount = 3701 },
       },
       [255730] = {
-        { areaID = 796, dropRatePct = 5.621, itemID = 255730, maxLevel = 30, minLevel = 30, npcID = 6575, sampleCount = 11207 },
+        { areaID = 796, dropRatePct = 5.296, itemID = 255730, maxLevel = 30, minLevel = 30, npcID = 6575, sampleCount = 14521 },
       },
       [264207] = {
-        { areaID = 85, dropRatePct = 0.709, itemID = 264207, maxLevel = 30, minLevel = 29, npcID = 4281, sampleCount = 1128 },
+        { areaID = 85, dropRatePct = 0.665, itemID = 264207, maxLevel = 30, minLevel = 29, npcID = 4281, sampleCount = 1353 },
       },
       [264208] = {
-        { areaID = 11, dropRatePct = 0.891, itemID = 264208, maxLevel = 31, minLevel = 30, npcID = 1054, sampleCount = 1796 },
-        { areaID = 16732, dropRatePct = 0.513, itemID = 264208, npcID = 275045, sampleCount = 1558 },
+        { areaID = 11, dropRatePct = 0.957, itemID = 264208, maxLevel = 31, minLevel = 30, npcID = 1054, sampleCount = 2194 },
+        { areaID = 16732, dropRatePct = 0.654, itemID = 264208, npcID = 275045, sampleCount = 1834 },
       },
       [264210] = {
-        { areaID = 33, dropRatePct = 1.264, itemID = 264210, maxLevel = 35, minLevel = 34, npcID = 1094, sampleCount = 1345 },
+        { areaID = 33, dropRatePct = 1.188, itemID = 264210, maxLevel = 35, minLevel = 34, npcID = 1094, sampleCount = 1768 },
       },
       [264212] = {
-        { areaID = 45, dropRatePct = 0.474, itemID = 264212, maxLevel = 39, minLevel = 38, npcID = 2570, sampleCount = 1686 },
+        { areaID = 45, dropRatePct = 0.61, itemID = 264212, maxLevel = 39, minLevel = 38, npcID = 2570, sampleCount = 2294 },
       },
       [264213] = {
-        { areaID = 1337, dropRatePct = 0.733, itemID = 264213, maxLevel = 41, minLevel = 40, npcID = 7030, sampleCount = 819 },
+        { areaID = 1337, dropRatePct = 0.608, itemID = 264213, maxLevel = 41, minLevel = 40, npcID = 7030, sampleCount = 1151 },
       },
       [264214] = {
-        { areaID = 51, dropRatePct = 0.637, itemID = 264214, maxLevel = 44, minLevel = 43, npcID = 5839, sampleCount = 1570 },
+        { areaID = 51, dropRatePct = 0.847, itemID = 264214, maxLevel = 44, minLevel = 43, npcID = 5839, sampleCount = 2596 },
       },
       [264215] = {
-        { areaID = 440, dropRatePct = 1.16, itemID = 264215, maxLevel = 41, minLevel = 40, npcID = 5616, sampleCount = 8792 },
+        { areaID = 440, dropRatePct = 1.111, itemID = 264215, maxLevel = 41, minLevel = 40, npcID = 5616, sampleCount = 12152 },
       },
       [264218] = {
-        { areaID = 47, dropRatePct = 1.268, itemID = 264218, maxLevel = 48, minLevel = 47, npcID = 2656, sampleCount = 4970 },
+        { areaID = 47, dropRatePct = 1.211, itemID = 264218, maxLevel = 48, minLevel = 47, npcID = 2656, sampleCount = 7268 },
       },
       [264219] = {
-        { areaID = 440, dropRatePct = 1.1, itemID = 264219, maxLevel = 48, minLevel = 47, npcID = 5474, sampleCount = 5635 },
+        { areaID = 440, dropRatePct = 1.018, itemID = 264219, maxLevel = 48, minLevel = 47, npcID = 5474, sampleCount = 8157 },
       },
       [264223] = {
-        { areaID = 46, dropRatePct = 0.592, itemID = 264223, maxLevel = 55, minLevel = 53, npcID = 7037, sampleCount = 169 },
+        { areaID = 46, dropRatePct = 1.25, itemID = 264223, maxLevel = 55, minLevel = 53, npcID = 7037, sampleCount = 320 },
       },
       [264224] = {
-        { areaID = 46, dropRatePct = 1.157, itemID = 264224, maxLevel = 51, minLevel = 50, npcID = 7033, sampleCount = 1556 },
+        { areaID = 46, dropRatePct = 1.274, itemID = 264224, maxLevel = 51, minLevel = 50, npcID = 7033, sampleCount = 2591 },
       },
       [264225] = {
-        { areaID = 41, dropRatePct = 1.471, itemID = 264225, maxLevel = 58, minLevel = 57, npcID = 7372, sampleCount = 204 },
+        { areaID = 41, dropRatePct = 1.431, itemID = 264225, maxLevel = 58, minLevel = 57, npcID = 7372, sampleCount = 699 },
       },
       [264226] = {
-        { areaID = 139, dropRatePct = 0.952, itemID = 264226, maxLevel = 58, minLevel = 57, npcID = 8527, sampleCount = 210 },
+        { areaID = 139, dropRatePct = 1.272, itemID = 264226, maxLevel = 58, minLevel = 57, npcID = 8527, sampleCount = 393 },
       },
       [264227] = {
-        { areaID = 139, dropRatePct = 2.174, itemID = 264227, maxLevel = 60, minLevel = 59, npcID = 8545, sampleCount = 46 },
+        { areaID = 139, dropRatePct = 1.099, itemID = 264227, maxLevel = 60, minLevel = 59, npcID = 8545, sampleCount = 182 },
       },
       [264228] = {
-        { areaID = 361, dropRatePct = 0.694, itemID = 264228, maxLevel = 55, minLevel = 55, npcID = 9862, sampleCount = 864 },
+        { areaID = 361, dropRatePct = 1.12, itemID = 264228, maxLevel = 55, minLevel = 55, npcID = 9862, sampleCount = 1428 },
       },
       [264229] = {
-        { areaID = 2057, dropRatePct = 1.351, itemID = 264229, maxLevel = 60, minLevel = 58, npcID = 10498, sampleCount = 666 },
+        { areaID = 2057, dropRatePct = 1.151, itemID = 264229, maxLevel = 60, minLevel = 58, npcID = 10498, sampleCount = 1477 },
       },
       [264230] = {
-        { areaID = 2017, dropRatePct = 0.482, itemID = 264230, maxLevel = 60, minLevel = 59, npcID = 10426, sampleCount = 415 },
+        { areaID = 2017, dropRatePct = 0.442, itemID = 264230, maxLevel = 60, minLevel = 59, npcID = 10426, sampleCount = 906 },
       },
       [264231] = {
-        { areaID = 16, dropRatePct = 0.542, itemID = 264231, maxLevel = 57, minLevel = 55, npcID = 250027, sampleCount = 1106 },
+        { areaID = 16, dropRatePct = 0.616, itemID = 264231, maxLevel = 57, minLevel = 55, npcID = 250027, sampleCount = 2110 },
       },
       [273085] = {
-        { areaID = 16611, dropRatePct = 7.074, itemID = 273085, npcID = 250657, sampleCount = 6206 },
+        { areaID = 16611, dropRatePct = 7.166, itemID = 273085, npcID = 250657, sampleCount = 7047 },
       },
       [273086] = {
-        { areaID = 1581, dropRatePct = 6.613, itemID = 273086, maxLevel = 20, minLevel = 20, npcID = 1763, sampleCount = 5444 },
+        { areaID = 1581, dropRatePct = 6.702, itemID = 273086, maxLevel = 20, minLevel = 20, npcID = 1763, sampleCount = 6147 },
       },
       [273087] = {
-        { areaID = 718, dropRatePct = 6.3, itemID = 273087, maxLevel = 21, minLevel = 21, npcID = 3673, sampleCount = 5460 },
+        { areaID = 718, dropRatePct = 6.448, itemID = 273087, maxLevel = 21, minLevel = 21, npcID = 3673, sampleCount = 6141 },
       },
       [273092] = {
-        { areaID = 1581, dropRatePct = 6.688, itemID = 273092, maxLevel = 20, minLevel = 20, npcID = 643, sampleCount = 4052 },
+        { areaID = 1581, dropRatePct = 6.89, itemID = 273092, maxLevel = 20, minLevel = 20, npcID = 643, sampleCount = 4688 },
       },
       [273096] = {
-        { areaID = 209, dropRatePct = 7.592, itemID = 273096, maxLevel = 22, minLevel = 22, npcID = 3886, sampleCount = 5756 },
+        { areaID = 209, dropRatePct = 7.545, itemID = 273096, maxLevel = 22, minLevel = 22, npcID = 3886, sampleCount = 6786 },
       },
       [273097] = {
-        { areaID = 16732, dropRatePct = 6.569, itemID = 273097, npcID = 260326, sampleCount = 5587 },
+        { areaID = 16732, dropRatePct = 6.592, itemID = 273097, npcID = 260326, sampleCount = 6493 },
       },
       [273098] = {
-        { areaID = 718, dropRatePct = 5.818, itemID = 273098, maxLevel = 20, minLevel = 20, npcID = 3671, sampleCount = 5981 },
+        { areaID = 718, dropRatePct = 5.937, itemID = 273098, maxLevel = 20, minLevel = 20, npcID = 3671, sampleCount = 6721 },
       },
       [273099] = {
-        { areaID = 36, dropRatePct = 6.745, itemID = 273099, npcID = 246017, sampleCount = 5189 },
+        { areaID = 16544, dropRatePct = 7.04, itemID = 273099, npcID = 246017, sampleCount = 6136 },
       },
       [273101] = {
-        { dropRatePct = 4.542, itemID = 273101, npcID = 258966, sampleCount = 1453 },
+        { areaID = 16842, dropRatePct = 4.348, itemID = 273101, npcID = 258966, sampleCount = 2047 },
       },
       [273102] = {
-        { areaID = 1581, dropRatePct = 7.31, itemID = 273102, maxLevel = 20, minLevel = 20, npcID = 645, sampleCount = 4952 },
+        { areaID = 1581, dropRatePct = 7.22, itemID = 273102, maxLevel = 20, minLevel = 20, npcID = 645, sampleCount = 5706 },
       },
       [273103] = {
-        { areaID = 36, dropRatePct = 6.838, itemID = 273103, npcID = 246020, sampleCount = 5879 },
-        { areaID = 491, dropRatePct = 5.939, itemID = 273103, maxLevel = 33, minLevel = 33, npcID = 4421, sampleCount = 3940 },
+        { areaID = 16544, dropRatePct = 6.723, itemID = 273103, npcID = 246020, sampleCount = 6976 },
+        { areaID = 491, dropRatePct = 6.162, itemID = 273103, maxLevel = 33, minLevel = 33, npcID = 4421, sampleCount = 4706 },
       },
       [273105] = {
-        { areaID = 209, dropRatePct = 7.418, itemID = 273105, maxLevel = 24, minLevel = 24, npcID = 4278, sampleCount = 5352 },
+        { areaID = 209, dropRatePct = 7.609, itemID = 273105, maxLevel = 24, minLevel = 24, npcID = 4278, sampleCount = 6151 },
       },
       [273106] = {
-        { areaID = 16732, dropRatePct = 7.022, itemID = 273106, npcID = 260325, sampleCount = 4087 },
+        { areaID = 16732, dropRatePct = 7.242, itemID = 273106, npcID = 260325, sampleCount = 4764 },
       },
       [273109] = {
-        { areaID = 1583, dropRatePct = 5.839, itemID = 273109, maxLevel = 9999, minLevel = 9999, npcID = 10430, sampleCount = 685 },
-        { areaID = 796, dropRatePct = 4.023, itemID = 273109, maxLevel = 34, minLevel = 34, npcID = 3974, sampleCount = 3853 },
+        { areaID = 1583, dropRatePct = 4.361, itemID = 273109, maxLevel = 9999, minLevel = 9999, npcID = 10430, sampleCount = 1605 },
+        { areaID = 796, dropRatePct = 3.812, itemID = 273109, maxLevel = 34, minLevel = 34, npcID = 3974, sampleCount = 4748 },
       },
       [273112] = {
-        { areaID = 2057, dropRatePct = 3.608, itemID = 273112, maxLevel = 62, minLevel = 62, npcID = 10508, sampleCount = 970 },
+        { areaID = 2057, dropRatePct = 3.475, itemID = 273112, maxLevel = 62, minLevel = 62, npcID = 10508, sampleCount = 2072 },
       },
       [273113] = {
-        { areaID = 1584, dropRatePct = 4.649, itemID = 273113, maxLevel = 57, minLevel = 57, npcID = 8983, sampleCount = 1140 },
+        { areaID = 1584, dropRatePct = 4.604, itemID = 273113, maxLevel = 57, minLevel = 57, npcID = 8983, sampleCount = 2020 },
       },
       [273115] = {
-        { areaID = 1583, dropRatePct = 3.34, itemID = 273115, maxLevel = 59, minLevel = 59, npcID = 9736, sampleCount = 1048 },
+        { areaID = 1583, dropRatePct = 4.324, itemID = 273115, maxLevel = 59, minLevel = 59, npcID = 9736, sampleCount = 2035 },
       },
       [273116] = {
-        { dropRatePct = 4.56, itemID = 273116, npcID = 261809, sampleCount = 307 },
+        { areaID = 16667, dropRatePct = 5.495, itemID = 273116, npcID = 261809, sampleCount = 546 },
       },
       [273117] = {
-        { areaID = 2017, dropRatePct = 3.837, itemID = 273117, maxLevel = 61, minLevel = 61, npcID = 11058, sampleCount = 443 },
+        { areaID = 2017, dropRatePct = 3.915, itemID = 273117, maxLevel = 61, minLevel = 61, npcID = 11058, sampleCount = 843 },
       },
       [273118] = {
-        { areaID = 2057, dropRatePct = 3.115, itemID = 273118, maxLevel = 60, minLevel = 60, npcID = 11261, sampleCount = 963 },
+        { areaID = 2057, dropRatePct = 3.265, itemID = 273118, maxLevel = 60, minLevel = 60, npcID = 11261, sampleCount = 2144 },
       },
       [273119] = {
-        { areaID = 1477, dropRatePct = 3.131, itemID = 273119, maxLevel = 54, minLevel = 54, npcID = 5710, sampleCount = 1022 },
+        { areaID = 1477, dropRatePct = 3.064, itemID = 273119, maxLevel = 54, minLevel = 54, npcID = 5710, sampleCount = 1632 },
       },
       [273120] = {
-        { areaID = 2557, dropRatePct = 8.649, itemID = 273120, maxLevel = 60, minLevel = 60, npcID = 11489, sampleCount = 370 },
+        { areaID = 2557, dropRatePct = 7.63, itemID = 273120, maxLevel = 60, minLevel = 60, npcID = 11489, sampleCount = 616 },
       },
       [273121] = {
-        { areaID = 2057, dropRatePct = 4.386, itemID = 273121, maxLevel = 60, minLevel = 60, npcID = 10432, sampleCount = 342 },
+        { areaID = 2057, dropRatePct = 3.534, itemID = 273121, maxLevel = 60, minLevel = 60, npcID = 10432, sampleCount = 764 },
       },
       [273122] = {
-        { areaID = 1584, dropRatePct = 3.992, itemID = 273122, maxLevel = 57, minLevel = 57, npcID = 9156, sampleCount = 1002 },
+        { areaID = 1584, dropRatePct = 3.596, itemID = 273122, maxLevel = 57, minLevel = 57, npcID = 9156, sampleCount = 1780 },
       },
       [273124] = {
-        { areaID = 2017, dropRatePct = 7.416, itemID = 273124, maxLevel = 59, minLevel = 59, npcID = 10436, sampleCount = 863 },
+        { areaID = 2017, dropRatePct = 6.728, itemID = 273124, maxLevel = 59, minLevel = 59, npcID = 10436, sampleCount = 1947 },
       },
       [273125] = {
         { areaID = 2057, dropRatePct = 84.948, itemID = 273125, maxLevel = 62, minLevel = 62, npcID = 10508, sampleCount = 970 },
@@ -4539,30 +4592,30 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1584, avgStack = 2, dropRatePct = 89.035, itemID = 273127, maxLevel = 57, minLevel = 57, npcID = 8983, sampleCount = 1140 },
       },
       [273128] = {
-        { avgStack = 1.98, dropRatePct = 95.44, itemID = 273128, npcID = 261809, sampleCount = 307 },
+        { areaID = 16667, avgStack = 1.99, dropRatePct = 93.773, itemID = 273128, npcID = 261809, sampleCount = 546 },
       },
       [273129] = {
-        { areaID = 2017, avgStack = 1.99, dropRatePct = 85.779, itemID = 273129, maxLevel = 61, minLevel = 61, npcID = 11058, sampleCount = 443 },
+        { areaID = 2017, avgStack = 2, dropRatePct = 85.172, itemID = 273129, maxLevel = 61, minLevel = 61, npcID = 11058, sampleCount = 843 },
       },
       [273130] = {
-        { areaID = 2057, avgStack = 2, dropRatePct = 90.936, itemID = 273130, maxLevel = 60, minLevel = 60, npcID = 10432, sampleCount = 342 },
+        { areaID = 2057, avgStack = 1.97, dropRatePct = 90.576, itemID = 273130, maxLevel = 60, minLevel = 60, npcID = 10432, sampleCount = 764 },
       },
       [273131] = {
-        { areaID = 2017, avgStack = 2, dropRatePct = 82.503, itemID = 273131, maxLevel = 59, minLevel = 59, npcID = 10436, sampleCount = 863 },
+        { areaID = 2017, avgStack = 1.98, dropRatePct = 82.178, itemID = 273131, maxLevel = 59, minLevel = 59, npcID = 10436, sampleCount = 1947 },
       },
       [273141] = {
-        { areaID = 719, dropRatePct = 7.283, itemID = 273141, maxLevel = 26, minLevel = 26, npcID = 6243, sampleCount = 5245 },
+        { areaID = 719, dropRatePct = 7.329, itemID = 273141, maxLevel = 26, minLevel = 26, npcID = 6243, sampleCount = 6085 },
       },
       [274049] = {
-        { areaID = 721, dropRatePct = 24.593, itemID = 274049, maxLevel = 32, minLevel = 32, npcID = 6229, sampleCount = 2826 },
+        { areaID = 721, dropRatePct = 24.126, itemID = 274049, maxLevel = 32, minLevel = 32, npcID = 6229, sampleCount = 3374 },
       },
       [277470] = {
-        { areaID = 85, dropRatePct = 82.548, itemID = 277470, maxLevel = 8, minLevel = 8, npcID = 276061, sampleCount = 361 },
+        { areaID = 85, dropRatePct = 83.127, itemID = 277470, maxLevel = 8, minLevel = 8, npcID = 276061, sampleCount = 403 },
       },
       [281015] = {
-        { areaID = 1377, dropRatePct = 6.667, itemID = 281015, maxLevel = 60, minLevel = 59, npcID = 11733, sampleCount = 15 },
-        { areaID = 2557, dropRatePct = 2.778, itemID = 281015, maxLevel = 59, minLevel = 58, npcID = 14351, sampleCount = 36 },
-        { areaID = 2557, dropRatePct = 2.381, itemID = 281015, maxLevel = 60, minLevel = 59, npcID = 14400, sampleCount = 126 },
+        { areaID = 1377, dropRatePct = 2.381, itemID = 281015, maxLevel = 60, minLevel = 59, npcID = 11733, sampleCount = 42 },
+        { areaID = 1377, dropRatePct = 2.041, itemID = 281015, maxLevel = 61, minLevel = 59, npcID = 11734, sampleCount = 49 },
+        { areaID = 28, dropRatePct = 1.786, itemID = 281015, maxLevel = 60, minLevel = 60, npcID = 12128, sampleCount = 56 },
       },
       [281016] = {
         { areaID = 16, dropRatePct = 5, itemID = 281016, maxLevel = 55, minLevel = 55, npcID = 6140, sampleCount = 20 },
@@ -4570,32 +4623,32 @@ ns.Data._loaders["sources"] = function()
         { areaID = 46, dropRatePct = 2.128, itemID = 281016, maxLevel = 58, minLevel = 56, npcID = 7046, sampleCount = 47 },
       },
       [281017] = {
-        { areaID = 1377, dropRatePct = 25, itemID = 281017, maxLevel = 60, minLevel = 59, npcID = 11728, sampleCount = 4 },
-        { dropRatePct = 11.111, itemID = 281017, npcID = 261782, sampleCount = 9 },
-        { areaID = 46, dropRatePct = 2.5, itemID = 281017, maxLevel = 56, minLevel = 55, npcID = 7049, sampleCount = 40 },
+        { areaID = 1377, dropRatePct = 6.25, itemID = 281017, maxLevel = 60, minLevel = 59, npcID = 11728, sampleCount = 16 },
+        { areaID = 16667, dropRatePct = 6.25, itemID = 281017, npcID = 261782, sampleCount = 16 },
+        { areaID = 46, dropRatePct = 3.571, itemID = 281017, maxLevel = 56, minLevel = 55, npcID = 9697, sampleCount = 28 },
       },
       [281018] = {
-        { areaID = 28, dropRatePct = 33.333, itemID = 281018, maxLevel = 58, minLevel = 58, npcID = 1849, sampleCount = 3 },
-        { areaID = 139, dropRatePct = 5.882, itemID = 281018, maxLevel = 59, minLevel = 58, npcID = 8558, sampleCount = 17 },
-        { areaID = 139, dropRatePct = 4.545, itemID = 281018, maxLevel = 58, minLevel = 57, npcID = 8557, sampleCount = 22 },
+        { areaID = 28, dropRatePct = 25, itemID = 281018, maxLevel = 58, minLevel = 58, npcID = 1849, sampleCount = 4 },
+        { areaID = 1377, dropRatePct = 11.111, itemID = 281018, maxLevel = 59, minLevel = 58, npcID = 11723, sampleCount = 9 },
+        { areaID = 616, dropRatePct = 5.263, itemID = 281018, maxLevel = 58, minLevel = 58, npcID = 260823, sampleCount = 19 },
       },
       [281665] = {
-        { areaID = 16591, dropRatePct = 29.534, itemID = 281665, maxLevel = 46, minLevel = 46, npcID = 258032, sampleCount = 193 },
+        { areaID = 16591, dropRatePct = 29.787, itemID = 281665, maxLevel = 46, minLevel = 46, npcID = 258032, sampleCount = 235 },
       },
       [284870] = {
-        { areaID = 36, dropRatePct = 0.842, itemID = 284870, maxLevel = 40, minLevel = 39, npcID = 2287, sampleCount = 3205 },
+        { areaID = 36, dropRatePct = 0.846, itemID = 284870, maxLevel = 40, minLevel = 39, npcID = 2287, sampleCount = 4257 },
       },
       [284871] = {
-        { areaID = 616, dropRatePct = 1.218, itemID = 284871, maxLevel = 59, minLevel = 58, npcID = 249229, sampleCount = 2381 },
-        { areaID = 616, dropRatePct = 0.746, itemID = 284871, maxLevel = 60, minLevel = 60, npcID = 252457, sampleCount = 134 },
+        { areaID = 616, dropRatePct = 1.296, itemID = 284871, maxLevel = 59, minLevel = 58, npcID = 249229, sampleCount = 4088 },
+        { areaID = 616, dropRatePct = 0.917, itemID = 284871, maxLevel = 60, minLevel = 60, npcID = 252457, sampleCount = 218 },
       },
     },
     extraSources = {
       [118] = {
         { dropRatePct = 50, itemID = 118, sampleCount = 2, sourceKind = "contained_in_object", targetID = 3192, targetType = "object" },
-        { avgStack = 1.51, dropRatePct = 47.919, itemID = 118, sampleCount = 7208, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
-        { dropRatePct = 0.346, itemID = 118, sampleCount = 23152, sourceKind = "fished", targetID = 16593, targetType = "zone" },
-        { dropRatePct = 0.322, itemID = 118, sampleCount = 16156, sourceKind = "fished", targetID = 215, targetType = "zone" },
+        { avgStack = 1.52, dropRatePct = 48.048, itemID = 118, sampleCount = 8042, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
+        { dropRatePct = 0.317, itemID = 118, sampleCount = 27468, sourceKind = "fished", targetID = 16593, targetType = "zone" },
+        { dropRatePct = 0.307, itemID = 118, sampleCount = 20208, sourceKind = "fished", targetID = 215, targetType = "zone" },
         { avgStack = 1.4, dropRatePct = 0.001, itemID = 118, sampleCount = 375091, sourceKind = "mined", targetID = 1731, targetType = "object" },
         { dropRatePct = 42.857, itemID = 118, sampleCount = 7, sourceKind = "pickpocketed", targetID = 3104, targetType = "npc" },
         { dropRatePct = 33.333, itemID = 118, sampleCount = 3, sourceKind = "pickpocketed", targetID = 3196, targetType = "npc" },
@@ -4603,211 +4656,214 @@ ns.Data._loaders["sources"] = function()
       [159] = {
         { dropRatePct = 0.154, itemID = 159, sampleCount = 649, sourceKind = "contained_in_item", targetID = 6353, targetType = "item" },
         { dropRatePct = 0.083, itemID = 159, sampleCount = 1198, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
-        { avgStack = 3.51, dropRatePct = 100, itemID = 159, sampleCount = 5559, sourceKind = "contained_in_object", targetID = 3658, targetType = "object" },
-        { dropRatePct = 31.961, itemID = 159, sampleCount = 4978, sourceKind = "contained_in_object", targetID = 2843, targetType = "object" },
+        { avgStack = 3.51, dropRatePct = 100, itemID = 159, sampleCount = 6140, sourceKind = "contained_in_object", targetID = 3658, targetType = "object" },
+        { dropRatePct = 32.068, itemID = 159, sampleCount = 5585, sourceKind = "contained_in_object", targetID = 2843, targetType = "object" },
         { dropRatePct = 0.001, itemID = 159, sampleCount = 375091, sourceKind = "mined", targetID = 1731, targetType = "object" },
         { dropRatePct = 10, itemID = 159, sampleCount = 10, sourceKind = "pickpocketed", targetID = 1656, targetType = "npc" },
-        { dropRatePct = 3.704, itemID = 159, sampleCount = 27, sourceKind = "pickpocketed", targetID = 2029, targetType = "npc" },
+        { dropRatePct = 3.571, itemID = 159, sampleCount = 28, sourceKind = "pickpocketed", targetID = 2029, targetType = "npc" },
       },
       [765] = {
-        { dropRatePct = 2.484, itemID = 765, sampleCount = 161, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
-        { dropRatePct = 2.027, itemID = 765, sampleCount = 148, sourceKind = "contained_in_item", targetID = 15102, targetType = "item" },
-        { dropRatePct = 100, itemID = 765, sampleCount = 546, sourceKind = "contained_in_object", targetID = 657455, targetType = "object" },
-        { avgStack = 2.01, dropRatePct = 100, itemID = 765, sampleCount = 290, sourceKind = "contained_in_object", targetID = 657457, targetType = "object" },
-        { dropRatePct = 100, itemID = 765, sampleCount = 12002, sourceKind = "gathered", targetID = 656161, targetType = "object" },
-        { avgStack = 2, dropRatePct = 99.92, itemID = 765, sampleCount = 69056, sourceKind = "gathered", targetID = 1617, targetType = "object" },
-        { dropRatePct = 0.769, itemID = 765, sampleCount = 130, sourceKind = "pickpocketed", targetID = 2022, targetType = "npc" },
+        { dropRatePct = 2.703, itemID = 765, sampleCount = 222, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
+        { dropRatePct = 2.076, itemID = 765, sampleCount = 3131, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
+        { dropRatePct = 100, itemID = 765, sampleCount = 607, sourceKind = "contained_in_object", targetID = 657455, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 100, itemID = 765, sampleCount = 303, sourceKind = "contained_in_object", targetID = 657457, targetType = "object" },
+        { dropRatePct = 100, itemID = 765, sampleCount = 13281, sourceKind = "gathered", targetID = 656161, targetType = "object" },
+        { avgStack = 2, dropRatePct = 99.926, itemID = 765, sampleCount = 78641, sourceKind = "gathered", targetID = 1617, targetType = "object" },
+        { dropRatePct = 0.704, itemID = 765, sampleCount = 142, sourceKind = "pickpocketed", targetID = 2022, targetType = "npc" },
       },
       [774] = {
-        { dropRatePct = 61.047, itemID = 774, sampleCount = 2521, sourceKind = "contained_in_item", targetID = 6755, targetType = "item" },
-        { dropRatePct = 59.394, itemID = 774, sampleCount = 330, sourceKind = "contained_in_item", targetID = 6643, targetType = "item" },
-        { dropRatePct = 6.853, itemID = 774, sampleCount = 7208, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
-        { dropRatePct = 3.793, itemID = 774, sampleCount = 31427, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
-        { dropRatePct = 0.022, itemID = 774, sampleCount = 23152, sourceKind = "fished", targetID = 16593, targetType = "zone" },
-        { dropRatePct = 0.01, itemID = 774, sampleCount = 10251, sourceKind = "fished", targetID = 141, targetType = "zone" },
-        { dropRatePct = 1.191, itemID = 774, sampleCount = 2350, sourceKind = "mined", targetID = 656333, targetType = "object" },
-        { dropRatePct = 1.064, itemID = 774, sampleCount = 182386, sourceKind = "mined", targetID = 1731, targetType = "object" },
+        { dropRatePct = 61.2, itemID = 774, sampleCount = 3000, sourceKind = "contained_in_item", targetID = 6755, targetType = "item" },
+        { dropRatePct = 51.117, itemID = 774, sampleCount = 403, sourceKind = "contained_in_item", targetID = 6643, targetType = "item" },
+        { dropRatePct = 6.677, itemID = 774, sampleCount = 8042, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
+        { dropRatePct = 3.813, itemID = 774, sampleCount = 35745, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
+        { dropRatePct = 0.018, itemID = 774, sampleCount = 27468, sourceKind = "fished", targetID = 16593, targetType = "zone" },
+        { dropRatePct = 0.008, itemID = 774, sampleCount = 12580, sourceKind = "fished", targetID = 141, targetType = "zone" },
+        { dropRatePct = 1.173, itemID = 774, sampleCount = 2558, sourceKind = "mined", targetID = 656333, targetType = "object" },
+        { dropRatePct = 1.142, itemID = 774, sampleCount = 438, sourceKind = "mined", targetID = 103713, targetType = "object" },
         { dropRatePct = 20, itemID = 774, sampleCount = 5, sourceKind = "pickpocketed", targetID = 2976, targetType = "npc" },
         { dropRatePct = 16.667, itemID = 774, sampleCount = 6, sourceKind = "pickpocketed", targetID = 99, targetType = "npc" },
       },
       [783] = {
-        { dropRatePct = 1.25, itemID = 783, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { dropRatePct = 3.904, itemID = 783, sampleCount = 12552, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
-        { dropRatePct = 3.113, itemID = 783, sampleCount = 771, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
-        { dropRatePct = 13.636, itemID = 783, sampleCount = 22, sourceKind = "skinned", targetID = 1895, targetType = "npc" },
-        { dropRatePct = 12.692, itemID = 783, sampleCount = 780, sourceKind = "skinned", targetID = 1388, targetType = "npc" },
+        { dropRatePct = 1.149, itemID = 783, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { dropRatePct = 3.931, itemID = 783, sampleCount = 14092, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
+        { dropRatePct = 3.074, itemID = 783, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
+        { dropRatePct = 13.636, itemID = 783, sampleCount = 22, sourceKind = "skinned", targetID = 3529, targetType = "npc" },
+        { dropRatePct = 13.043, itemID = 783, sampleCount = 23, sourceKind = "skinned", targetID = 1895, targetType = "npc" },
       },
       [785] = {
         { avgStack = 10, dropRatePct = 25.369, itemID = 785, sampleCount = 3725, sourceKind = "contained_in_item", targetID = 17727, targetType = "item" },
-        { dropRatePct = 9.487, itemID = 785, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { avgStack = 1.96, dropRatePct = 99, itemID = 785, sampleCount = 1100, sourceKind = "contained_in_object", targetID = 657459, targetType = "object" },
-        { avgStack = 1.98, dropRatePct = 96.078, itemID = 785, sampleCount = 51, sourceKind = "contained_in_object", targetID = 657384, targetType = "object" },
-        { avgStack = 1.99, dropRatePct = 98.917, itemID = 785, sampleCount = 11451, sourceKind = "gathered", targetID = 3727, targetType = "object" },
-        { avgStack = 2, dropRatePct = 98.002, itemID = 785, sampleCount = 27331, sourceKind = "gathered", targetID = 1620, targetType = "object" },
-        { dropRatePct = 2.941, itemID = 785, sampleCount = 34, sourceKind = "pickpocketed", targetID = 2027, targetType = "npc" },
+        { dropRatePct = 10.13, itemID = 785, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { avgStack = 1.95, dropRatePct = 99.116, itemID = 785, sampleCount = 1244, sourceKind = "contained_in_object", targetID = 657459, targetType = "object" },
+        { avgStack = 2.05, dropRatePct = 96.296, itemID = 785, sampleCount = 108, sourceKind = "contained_in_object", targetID = 657384, targetType = "object" },
+        { avgStack = 2, dropRatePct = 98.842, itemID = 785, sampleCount = 13215, sourceKind = "gathered", targetID = 3727, targetType = "object" },
+        { avgStack = 2, dropRatePct = 97.869, itemID = 785, sampleCount = 32427, sourceKind = "gathered", targetID = 1620, targetType = "object" },
+        { dropRatePct = 2.857, itemID = 785, sampleCount = 35, sourceKind = "pickpocketed", targetID = 2027, targetType = "npc" },
         { dropRatePct = 2.381, itemID = 785, sampleCount = 42, sourceKind = "pickpocketed", targetID = 2021, targetType = "npc" },
       },
       [818] = {
-        { dropRatePct = 65.45, itemID = 818, sampleCount = 2521, sourceKind = "contained_in_item", targetID = 6755, targetType = "item" },
-        { dropRatePct = 52.206, itemID = 818, sampleCount = 272, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
+        { dropRatePct = 64.833, itemID = 818, sampleCount = 3000, sourceKind = "contained_in_item", targetID = 6755, targetType = "item" },
+        { dropRatePct = 50.584, itemID = 818, sampleCount = 514, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
         { dropRatePct = 4.348, itemID = 818, sampleCount = 23, sourceKind = "contained_in_object", targetID = 3189, targetType = "object" },
-        { dropRatePct = 2.747, itemID = 818, sampleCount = 182, sourceKind = "contained_in_object", targetID = 152608, targetType = "object" },
+        { dropRatePct = 2.451, itemID = 818, sampleCount = 204, sourceKind = "contained_in_object", targetID = 152608, targetType = "object" },
         { dropRatePct = 0.015, itemID = 818, sampleCount = 19757, sourceKind = "fished", targetID = 1657, targetType = "zone" },
         { dropRatePct = 0.008, itemID = 818, sampleCount = 25014, sourceKind = "fished", targetID = 1, targetType = "zone" },
-        { dropRatePct = 1.613, itemID = 818, sampleCount = 372, sourceKind = "mined", targetID = 103713, targetType = "object" },
-        { dropRatePct = 1.149, itemID = 818, sampleCount = 2350, sourceKind = "mined", targetID = 656333, targetType = "object" },
+        { dropRatePct = 1.598, itemID = 818, sampleCount = 438, sourceKind = "mined", targetID = 103713, targetType = "object" },
+        { dropRatePct = 1.29, itemID = 818, sampleCount = 2558, sourceKind = "mined", targetID = 656333, targetType = "object" },
         { dropRatePct = 14.286, itemID = 818, sampleCount = 7, sourceKind = "pickpocketed", targetID = 1957, targetType = "npc" },
         { dropRatePct = 11.111, itemID = 818, sampleCount = 9, sourceKind = "pickpocketed", targetID = 599, targetType = "npc" },
       },
       [858] = {
-        { avgStack = 1.99, dropRatePct = 18.889, itemID = 858, sampleCount = 7327, sourceKind = "contained_in_item", targetID = 20708, targetType = "item" },
-        { avgStack = 4, dropRatePct = 1.25, itemID = 858, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 3.44, dropRatePct = 37.209, itemID = 858, sampleCount = 43, sourceKind = "contained_in_object", targetID = 612091, targetType = "object" },
-        { avgStack = 2.5, dropRatePct = 28.155, itemID = 858, sampleCount = 1339, sourceKind = "contained_in_object", targetID = 111095, targetType = "object" },
-        { dropRatePct = 0.281, itemID = 858, sampleCount = 14220, sourceKind = "fished", targetID = 1537, targetType = "zone" },
-        { dropRatePct = 0.268, itemID = 858, sampleCount = 9324, sourceKind = "fished", targetID = 1657, targetType = "zone" },
+        { avgStack = 1.99, dropRatePct = 18.707, itemID = 858, sampleCount = 8382, sourceKind = "contained_in_item", targetID = 20708, targetType = "item" },
+        { avgStack = 4, dropRatePct = 1.149, itemID = 858, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 3.41, dropRatePct = 29.825, itemID = 858, sampleCount = 57, sourceKind = "contained_in_object", targetID = 612091, targetType = "object" },
+        { avgStack = 2.51, dropRatePct = 28.227, itemID = 858, sampleCount = 1495, sourceKind = "contained_in_object", targetID = 111095, targetType = "object" },
+        { dropRatePct = 0.264, itemID = 858, sampleCount = 17793, sourceKind = "fished", targetID = 1537, targetType = "zone" },
+        { dropRatePct = 0.245, itemID = 858, sampleCount = 12233, sourceKind = "fished", targetID = 1657, targetType = "zone" },
         { dropRatePct = 40, itemID = 858, sampleCount = 5, sourceKind = "pickpocketed", targetID = 2068, targetType = "npc" },
         { dropRatePct = 40, itemID = 858, sampleCount = 5, sourceKind = "pickpocketed", targetID = 3850, targetType = "npc" },
       },
       [929] = {
-        { avgStack = 1.48, dropRatePct = 19.016, itemID = 929, sampleCount = 5059, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
-        { dropRatePct = 10.906, itemID = 929, sampleCount = 4392, sourceKind = "contained_in_item", targetID = 16882, targetType = "item" },
+        { avgStack = 1.49, dropRatePct = 19.103, itemID = 929, sampleCount = 6151, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
+        { dropRatePct = 10.538, itemID = 929, sampleCount = 5542, sourceKind = "contained_in_item", targetID = 16882, targetType = "item" },
         { dropRatePct = 100, itemID = 929, sampleCount = 1, sourceKind = "contained_in_object", targetID = 19027, targetType = "object" },
         { avgStack = 3.11, dropRatePct = 20.455, itemID = 929, sampleCount = 44, sourceKind = "contained_in_object", targetID = 105570, targetType = "object" },
-        { dropRatePct = 0.217, itemID = 929, sampleCount = 21672, sourceKind = "fished", targetID = 44, targetType = "zone" },
-        { dropRatePct = 0.15, itemID = 929, sampleCount = 26679, sourceKind = "fished", targetID = 406, targetType = "zone" },
+        { dropRatePct = 0.191, itemID = 929, sampleCount = 27217, sourceKind = "fished", targetID = 44, targetType = "zone" },
+        { dropRatePct = 0.147, itemID = 929, sampleCount = 34799, sourceKind = "fished", targetID = 406, targetType = "zone" },
         { dropRatePct = 50, itemID = 929, sampleCount = 6, sourceKind = "pickpocketed", targetID = 14426, targetType = "npc" },
         { dropRatePct = 31.579, itemID = 929, sampleCount = 19, sourceKind = "pickpocketed", targetID = 3671, targetType = "npc" },
       },
       [1179] = {
         { avgStack = 1.5, dropRatePct = 10, itemID = 1179, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 3.49, dropRatePct = 100, itemID = 1179, sampleCount = 3684, sourceKind = "contained_in_object", targetID = 3705, targetType = "object" },
-        { avgStack = 1.5, dropRatePct = 32.755, itemID = 1179, sampleCount = 15921, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
+        { avgStack = 3.49, dropRatePct = 100, itemID = 1179, sampleCount = 4196, sourceKind = "contained_in_object", targetID = 3705, targetType = "object" },
+        { avgStack = 1.5, dropRatePct = 32.855, itemID = 1179, sampleCount = 18530, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
       },
       [1205] = {
         { avgStack = 1.8, dropRatePct = 12.5, itemID = 1205, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 3.48, dropRatePct = 100, itemID = 1205, sampleCount = 2506, sourceKind = "contained_in_object", targetID = 3659, targetType = "object" },
-        { dropRatePct = 35.294, itemID = 1205, sampleCount = 68, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
+        { avgStack = 3.48, dropRatePct = 100, itemID = 1205, sampleCount = 3002, sourceKind = "contained_in_object", targetID = 3659, targetType = "object" },
+        { dropRatePct = 36.486, itemID = 1205, sampleCount = 74, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
       },
       [1206] = {
         { dropRatePct = 70.369, itemID = 1206, sampleCount = 2521, sourceKind = "contained_in_item", targetID = 6755, targetType = "item" },
-        { dropRatePct = 52.574, itemID = 1206, sampleCount = 272, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
-        { dropRatePct = 3.552, itemID = 1206, sampleCount = 3772, sourceKind = "contained_in_object", targetID = 75298, targetType = "object" },
-        { dropRatePct = 3.118, itemID = 1206, sampleCount = 1347, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
-        { dropRatePct = 0.005, itemID = 1206, sampleCount = 21672, sourceKind = "fished", targetID = 44, targetType = "zone" },
-        { dropRatePct = 0.003, itemID = 1206, sampleCount = 32913, sourceKind = "fished", targetID = 267, targetType = "zone" },
-        { dropRatePct = 4, itemID = 1206, sampleCount = 50, sourceKind = "mined", targetID = 73940, targetType = "object" },
-        { dropRatePct = 3.182, itemID = 1206, sampleCount = 440, sourceKind = "mined", targetID = 105569, targetType = "object" },
+        { dropRatePct = 55.447, itemID = 1206, sampleCount = 514, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
+        { dropRatePct = 3.498, itemID = 1206, sampleCount = 4403, sourceKind = "contained_in_object", targetID = 75298, targetType = "object" },
+        { dropRatePct = 3.221, itemID = 1206, sampleCount = 1490, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
+        { dropRatePct = 0.004, itemID = 1206, sampleCount = 27217, sourceKind = "fished", targetID = 44, targetType = "zone" },
+        { dropRatePct = 0.002, itemID = 1206, sampleCount = 44699, sourceKind = "fished", targetID = 267, targetType = "zone" },
+        { dropRatePct = 3.407, itemID = 1206, sampleCount = 499, sourceKind = "mined", targetID = 105569, targetType = "object" },
+        { dropRatePct = 3.077, itemID = 1206, sampleCount = 65, sourceKind = "mined", targetID = 73940, targetType = "object" },
         { dropRatePct = 15.385, itemID = 1206, sampleCount = 13, sourceKind = "pickpocketed", targetID = 703, targetType = "npc" },
         { dropRatePct = 14.286, itemID = 1206, sampleCount = 7, sourceKind = "pickpocketed", targetID = 2468, targetType = "npc" },
       },
       [1210] = {
         { dropRatePct = 65.847, itemID = 1210, sampleCount = 2521, sourceKind = "contained_in_item", targetID = 6755, targetType = "item" },
-        { dropRatePct = 48.162, itemID = 1210, sampleCount = 272, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
-        { dropRatePct = 2.874, itemID = 1210, sampleCount = 348, sourceKind = "contained_in_object", targetID = 152618, targetType = "object" },
-        { avgStack = 1.01, dropRatePct = 2.796, itemID = 1210, sampleCount = 12552, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
+        { dropRatePct = 48.249, itemID = 1210, sampleCount = 514, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
+        { avgStack = 1.02, dropRatePct = 2.817, itemID = 1210, sampleCount = 14092, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
+        { dropRatePct = 2.571, itemID = 1210, sampleCount = 389, sourceKind = "contained_in_object", targetID = 152618, targetType = "object" },
         { dropRatePct = 0.005, itemID = 1210, sampleCount = 21972, sourceKind = "fished", targetID = 1497, targetType = "zone" },
         { dropRatePct = 0.004, itemID = 1210, sampleCount = 25014, sourceKind = "fished", targetID = 14, targetType = "zone" },
-        { dropRatePct = 1.268, itemID = 1210, sampleCount = 14904, sourceKind = "mined", targetID = 1733, targetType = "object" },
-        { dropRatePct = 1.191, itemID = 1210, sampleCount = 2350, sourceKind = "mined", targetID = 656333, targetType = "object" },
+        { dropRatePct = 1.538, itemID = 1210, sampleCount = 65, sourceKind = "mined", targetID = 73940, targetType = "object" },
+        { dropRatePct = 1.251, itemID = 1210, sampleCount = 2558, sourceKind = "mined", targetID = 656333, targetType = "object" },
         { dropRatePct = 16.667, itemID = 1210, sampleCount = 6, sourceKind = "pickpocketed", targetID = 626, targetType = "npc" },
         { dropRatePct = 14.286, itemID = 1210, sampleCount = 7, sourceKind = "pickpocketed", targetID = 1957, targetType = "npc" },
       },
+      [1288] = {
+        { dropRatePct = 0.002, itemID = 1288, sampleCount = 44699, sourceKind = "fished", targetID = 267, targetType = "zone" },
+      },
       [1529] = {
+        { avgStack = 1.45, dropRatePct = 83.333, itemID = 1529, sampleCount = 6, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
         { avgStack = 2.02, dropRatePct = 74.119, itemID = 1529, sampleCount = 653, sourceKind = "contained_in_item", targetID = 17964, targetType = "item" },
-        { avgStack = 2.04, dropRatePct = 73.878, itemID = 1529, sampleCount = 735, sourceKind = "contained_in_item", targetID = 17965, targetType = "item" },
         { dropRatePct = 4.545, itemID = 1529, sampleCount = 44, sourceKind = "contained_in_object", targetID = 105570, targetType = "object" },
-        { dropRatePct = 3.329, itemID = 1529, sampleCount = 721, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
+        { avgStack = 1.01, dropRatePct = 3.111, itemID = 1529, sampleCount = 3214, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
         { avgStack = 2, dropRatePct = 50, itemID = 1529, sampleCount = 6, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
         { dropRatePct = 33.333, itemID = 1529, sampleCount = 6, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { dropRatePct = 0.006, itemID = 1529, sampleCount = 16902, sourceKind = "fished", targetID = 405, targetType = "zone" },
-        { dropRatePct = 1.408, itemID = 1529, sampleCount = 71, sourceKind = "mined", targetID = 73941, targetType = "object" },
-        { dropRatePct = 1.391, itemID = 1529, sampleCount = 57440, sourceKind = "mined", targetID = 1735, targetType = "object" },
+        { dropRatePct = 0.004, itemID = 1529, sampleCount = 24144, sourceKind = "fished", targetID = 405, targetType = "zone" },
+        { dropRatePct = 1.357, itemID = 1529, sampleCount = 75251, sourceKind = "mined", targetID = 1735, targetType = "object" },
+        { dropRatePct = 1.149, itemID = 1529, sampleCount = 87, sourceKind = "mined", targetID = 73941, targetType = "object" },
         { dropRatePct = 22.222, itemID = 1529, sampleCount = 9, sourceKind = "pickpocketed", targetID = 2714, targetType = "npc" },
         { dropRatePct = 20, itemID = 1529, sampleCount = 5, sourceKind = "pickpocketed", targetID = 1364, targetType = "npc" },
       },
       [1645] = {
         { avgStack = 1.97, dropRatePct = 86.449, itemID = 1645, sampleCount = 1867, sourceKind = "contained_in_item", targetID = 8484, targetType = "item" },
         { avgStack = 2.04, dropRatePct = 83.951, itemID = 1645, sampleCount = 162, sourceKind = "contained_in_item", targetID = 9539, targetType = "item" },
-        { avgStack = 1.36, dropRatePct = 47.826, itemID = 1645, sampleCount = 46, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
-        { avgStack = 1.49, dropRatePct = 37.03, itemID = 1645, sampleCount = 2633, sourceKind = "contained_in_object", targetID = 153451, targetType = "object" },
+        { avgStack = 1.33, dropRatePct = 40.299, itemID = 1645, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
+        { avgStack = 1.49, dropRatePct = 37.088, itemID = 1645, sampleCount = 3880, sourceKind = "contained_in_object", targetID = 153451, targetType = "object" },
       },
       [1705] = {
-        { dropRatePct = 65.074, itemID = 1705, sampleCount = 272, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
-        { dropRatePct = 48.03, itemID = 1705, sampleCount = 5153, sourceKind = "contained_in_item", targetID = 280567, targetType = "item" },
-        { dropRatePct = 3.643, itemID = 1705, sampleCount = 1949, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
-        { dropRatePct = 2.921, itemID = 1705, sampleCount = 856, sourceKind = "contained_in_object", targetID = 4096, targetType = "object" },
-        { dropRatePct = 0.005, itemID = 1705, sampleCount = 21672, sourceKind = "fished", targetID = 44, targetType = "zone" },
-        { dropRatePct = 0.004, itemID = 1705, sampleCount = 26679, sourceKind = "fished", targetID = 406, targetType = "zone" },
-        { dropRatePct = 1.408, itemID = 1705, sampleCount = 71, sourceKind = "mined", targetID = 73941, targetType = "object" },
-        { dropRatePct = 1.24, itemID = 1705, sampleCount = 2501, sourceKind = "mined", targetID = 103711, targetType = "object" },
+        { avgStack = 1.16, dropRatePct = 66.667, itemID = 1705, sampleCount = 6, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
+        { dropRatePct = 61.089, itemID = 1705, sampleCount = 514, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
+        { dropRatePct = 3.592, itemID = 1705, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
+        { dropRatePct = 2.829, itemID = 1705, sampleCount = 1025, sourceKind = "contained_in_object", targetID = 4096, targetType = "object" },
+        { dropRatePct = 0.006, itemID = 1705, sampleCount = 33196, sourceKind = "fished", targetID = 331, targetType = "zone" },
+        { dropRatePct = 0.004, itemID = 1705, sampleCount = 27217, sourceKind = "fished", targetID = 44, targetType = "zone" },
+        { dropRatePct = 1.241, itemID = 1705, sampleCount = 2900, sourceKind = "mined", targetID = 103711, targetType = "object" },
+        { dropRatePct = 1.202, itemID = 1705, sampleCount = 499, sourceKind = "mined", targetID = 105569, targetType = "object" },
         { dropRatePct = 50, itemID = 1705, sampleCount = 6, sourceKind = "pickpocketed", targetID = 14426, targetType = "npc" },
-        { dropRatePct = 7.692, itemID = 1705, sampleCount = 13, sourceKind = "pickpocketed", targetID = 12897, targetType = "npc" },
+        { dropRatePct = 8.333, itemID = 1705, sampleCount = 12, sourceKind = "pickpocketed", targetID = 1755, targetType = "npc" },
       },
       [1708] = {
-        { avgStack = 1.53, dropRatePct = 42.726, itemID = 1708, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 1.51, dropRatePct = 42.381, itemID = 1708, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
         { avgStack = 1.5, dropRatePct = 37.5, itemID = 1708, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 3.44, dropRatePct = 100, itemID = 1708, sampleCount = 1368, sourceKind = "contained_in_object", targetID = 3706, targetType = "object" },
-        { dropRatePct = 100, itemID = 1708, sampleCount = 105, sourceKind = "contained_in_object", targetID = 21148, targetType = "object" },
+        { avgStack = 3.46, dropRatePct = 100, itemID = 1708, sampleCount = 1869, sourceKind = "contained_in_object", targetID = 3706, targetType = "object" },
+        { dropRatePct = 100, itemID = 1708, sampleCount = 142, sourceKind = "contained_in_object", targetID = 21148, targetType = "object" },
       },
       [1710] = {
         { avgStack = 1.5, dropRatePct = 17.826, itemID = 1710, sampleCount = 5088, sourceKind = "contained_in_item", targetID = 21150, targetType = "item" },
         { avgStack = 3, dropRatePct = 15.082, itemID = 1710, sampleCount = 736, sourceKind = "contained_in_item", targetID = 19035, targetType = "item" },
-        { avgStack = 1.56, dropRatePct = 19.565, itemID = 1710, sampleCount = 138, sourceKind = "contained_in_object", targetID = 105578, targetType = "object" },
-        { avgStack = 2.49, dropRatePct = 18.315, itemID = 1710, sampleCount = 9042, sourceKind = "contained_in_object", targetID = 2857, targetType = "object" },
-        { dropRatePct = 0.448, itemID = 1710, sampleCount = 1562, sourceKind = "fished", targetID = 400, targetType = "zone" },
-        { dropRatePct = 0.185, itemID = 1710, sampleCount = 8115, sourceKind = "fished", targetID = 45, targetType = "zone" },
+        { avgStack = 1.57, dropRatePct = 18.817, itemID = 1710, sampleCount = 186, sourceKind = "contained_in_object", targetID = 105578, targetType = "object" },
+        { avgStack = 2.49, dropRatePct = 18.219, itemID = 1710, sampleCount = 11982, sourceKind = "contained_in_object", targetID = 2857, targetType = "object" },
+        { dropRatePct = 0.315, itemID = 1710, sampleCount = 2219, sourceKind = "fished", targetID = 400, targetType = "zone" },
+        { dropRatePct = 0.179, itemID = 1710, sampleCount = 4477, sourceKind = "fished", targetID = 16544, targetType = "zone" },
         { dropRatePct = 36.364, itemID = 1710, sampleCount = 11, sourceKind = "pickpocketed", targetID = 2764, targetType = "npc" },
         { dropRatePct = 35.714, itemID = 1710, sampleCount = 14, sourceKind = "pickpocketed", targetID = 6488, targetType = "npc" },
       },
       [2289] = {
         { dropRatePct = 26.087, itemID = 2289, sampleCount = 92, sourceKind = "contained_in_item", targetID = 9540, targetType = "item" },
         { avgStack = 1.02, dropRatePct = 23.314, itemID = 2289, sampleCount = 5323, sourceKind = "contained_in_item", targetID = 21511, targetType = "item" },
-        { dropRatePct = 4.121, itemID = 2289, sampleCount = 2305, sourceKind = "contained_in_object", targetID = 2560, targetType = "object" },
+        { dropRatePct = 3.823, itemID = 2289, sampleCount = 3139, sourceKind = "contained_in_object", targetID = 2560, targetType = "object" },
       },
       [2300] = {
-        { avgStack = 1.5, dropRatePct = 87.5, itemID = 2300, sampleCount = 48, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.33, dropRatePct = 12.5, itemID = 2300, sampleCount = 48, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.51, dropRatePct = 86, itemID = 2300, sampleCount = 50, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.43, dropRatePct = 14, itemID = 2300, sampleCount = 50, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [2309] = {
-        { avgStack = 1.55, dropRatePct = 86.364, itemID = 2309, sampleCount = 44, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.33, dropRatePct = 13.636, itemID = 2309, sampleCount = 44, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.55, dropRatePct = 85.714, itemID = 2309, sampleCount = 49, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.29, dropRatePct = 14.286, itemID = 2309, sampleCount = 49, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [2310] = {
-        { avgStack = 1.55, dropRatePct = 72.566, itemID = 2310, sampleCount = 113, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.55, dropRatePct = 27.434, itemID = 2310, sampleCount = 113, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.51, dropRatePct = 73.684, itemID = 2310, sampleCount = 133, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.54, dropRatePct = 26.316, itemID = 2310, sampleCount = 133, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [2312] = {
-        { avgStack = 1.3, dropRatePct = 90.909, itemID = 2312, sampleCount = 11, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 2, dropRatePct = 9.091, itemID = 2312, sampleCount = 11, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.33, dropRatePct = 85.714, itemID = 2312, sampleCount = 14, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 2, dropRatePct = 14.286, itemID = 2312, sampleCount = 14, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [2316] = {
-        { avgStack = 5, dropRatePct = 69.802, itemID = 2316, sampleCount = 202, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.51, dropRatePct = 17.327, itemID = 2316, sampleCount = 202, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
+        { avgStack = 4.97, dropRatePct = 68.908, itemID = 2316, sampleCount = 238, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 17.647, itemID = 2316, sampleCount = 238, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
       },
       [2317] = {
-        { avgStack = 2.38, dropRatePct = 53.333, itemID = 2317, sampleCount = 15, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { dropRatePct = 33.333, itemID = 2317, sampleCount = 15, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
+        { avgStack = 2.42, dropRatePct = 63.158, itemID = 2317, sampleCount = 19, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { dropRatePct = 26.316, itemID = 2317, sampleCount = 19, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
       },
       [2318] = {
-        { avgStack = 4.01, dropRatePct = 44.643, itemID = 2318, sampleCount = 7327, sourceKind = "contained_in_item", targetID = 20708, targetType = "item" },
-        { avgStack = 2.56, dropRatePct = 35.654, itemID = 2318, sampleCount = 474, sourceKind = "contained_in_item", targetID = 6356, targetType = "item" },
-        { avgStack = 2.5, dropRatePct = 17.67, itemID = 2318, sampleCount = 12552, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
-        { avgStack = 1.5, dropRatePct = 15.458, itemID = 2318, sampleCount = 31427, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
-        { dropRatePct = 0.009, itemID = 2318, sampleCount = 10900, sourceKind = "fished", targetID = 40, targetType = "zone" },
-        { avgStack = 3.33, dropRatePct = 0.006, itemID = 2318, sampleCount = 50390, sourceKind = "fished", targetID = 17, targetType = "zone" },
-        { avgStack = 1.49, dropRatePct = 91.667, itemID = 2318, sampleCount = 60, sourceKind = "skinned", targetID = 2172, targetType = "npc" },
+        { avgStack = 4.03, dropRatePct = 44.548, itemID = 2318, sampleCount = 8382, sourceKind = "contained_in_item", targetID = 20708, targetType = "item" },
+        { avgStack = 2.52, dropRatePct = 35.978, itemID = 2318, sampleCount = 542, sourceKind = "contained_in_item", targetID = 6356, targetType = "item" },
+        { avgStack = 2.5, dropRatePct = 17.946, itemID = 2318, sampleCount = 14092, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
+        { avgStack = 1.51, dropRatePct = 15.367, itemID = 2318, sampleCount = 35745, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
+        { dropRatePct = 0.007, itemID = 2318, sampleCount = 13673, sourceKind = "fished", targetID = 40, targetType = "zone" },
+        { avgStack = 3.33, dropRatePct = 0.005, itemID = 2318, sampleCount = 62653, sourceKind = "fished", targetID = 17, targetType = "zone" },
+        { avgStack = 1.46, dropRatePct = 87.143, itemID = 2318, sampleCount = 70, sourceKind = "skinned", targetID = 2172, targetType = "npc" },
         { dropRatePct = 80, itemID = 2318, sampleCount = 20, sourceKind = "skinned", targetID = 3530, targetType = "npc" },
       },
       [2319] = {
-        { avgStack = 1.25, dropRatePct = 37.037, itemID = 2319, sampleCount = 54, sourceKind = "contained_in_item", targetID = 6354, targetType = "item" },
-        { avgStack = 3.01, dropRatePct = 36.489, itemID = 2319, sampleCount = 5059, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
-        { avgStack = 2.43, dropRatePct = 12.84, itemID = 2319, sampleCount = 771, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
-        { avgStack = 2.51, dropRatePct = 11.75, itemID = 2319, sampleCount = 1949, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
-        { dropRatePct = 0.007, itemID = 2319, sampleCount = 26679, sourceKind = "fished", targetID = 406, targetType = "zone" },
-        { avgStack = 3, dropRatePct = 0.006, itemID = 2319, sampleCount = 32913, sourceKind = "fished", targetID = 267, targetType = "zone" },
+        { avgStack = 3.01, dropRatePct = 36.287, itemID = 2319, sampleCount = 6151, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
+        { avgStack = 1.27, dropRatePct = 35.616, itemID = 2319, sampleCount = 73, sourceKind = "contained_in_item", targetID = 6354, targetType = "item" },
+        { avgStack = 2.43, dropRatePct = 12.514, itemID = 2319, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
+        { avgStack = 2.52, dropRatePct = 11.943, itemID = 2319, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
+        { dropRatePct = 0.006, itemID = 2319, sampleCount = 34799, sourceKind = "fished", targetID = 406, targetType = "zone" },
+        { avgStack = 3, dropRatePct = 0.004, itemID = 2319, sampleCount = 44699, sourceKind = "fished", targetID = 267, targetType = "zone" },
         { avgStack = 3.93, dropRatePct = 99.565, itemID = 2319, sampleCount = 919, sourceKind = "skinned", targetID = 3674, targetType = "npc" },
-        { dropRatePct = 76.214, itemID = 2319, sampleCount = 206, sourceKind = "skinned", targetID = 4017, targetType = "npc" },
+        { dropRatePct = 76.735, itemID = 2319, sampleCount = 245, sourceKind = "skinned", targetID = 4017, targetType = "npc" },
       },
       [2406] = {
         { dropRatePct = 0.083, itemID = 2406, sampleCount = 1198, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
@@ -4842,53 +4898,53 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.002, itemID = 2409, sampleCount = 50658, sourceKind = "fished", targetID = 1638, targetType = "zone" },
       },
       [2447] = {
-        { dropRatePct = 6.832, itemID = 2447, sampleCount = 161, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
-        { dropRatePct = 2.695, itemID = 2447, sampleCount = 2078, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
-        { dropRatePct = 100, itemID = 2447, sampleCount = 566, sourceKind = "contained_in_object", targetID = 657454, targetType = "object" },
-        { avgStack = 2.03, dropRatePct = 99.952, itemID = 2447, sampleCount = 2088, sourceKind = "contained_in_object", targetID = 657382, targetType = "object" },
-        { dropRatePct = 100, itemID = 2447, sampleCount = 12014, sourceKind = "gathered", targetID = 656160, targetType = "object" },
-        { avgStack = 2, dropRatePct = 99.917, itemID = 2447, sampleCount = 70007, sourceKind = "gathered", targetID = 1618, targetType = "object" },
-        { dropRatePct = 1.538, itemID = 2447, sampleCount = 130, sourceKind = "pickpocketed", targetID = 2022, targetType = "npc" },
+        { dropRatePct = 7.207, itemID = 2447, sampleCount = 222, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
+        { dropRatePct = 2.747, itemID = 2447, sampleCount = 3131, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
+        { dropRatePct = 100, itemID = 2447, sampleCount = 630, sourceKind = "contained_in_object", targetID = 657454, targetType = "object" },
+        { avgStack = 2.03, dropRatePct = 99.957, itemID = 2447, sampleCount = 2302, sourceKind = "contained_in_object", targetID = 657382, targetType = "object" },
+        { dropRatePct = 100, itemID = 2447, sampleCount = 13309, sourceKind = "gathered", targetID = 656160, targetType = "object" },
+        { avgStack = 2, dropRatePct = 99.912, itemID = 2447, sampleCount = 79818, sourceKind = "gathered", targetID = 1618, targetType = "object" },
+        { dropRatePct = 2.113, itemID = 2447, sampleCount = 142, sourceKind = "pickpocketed", targetID = 2022, targetType = "npc" },
       },
       [2449] = {
-        { dropRatePct = 13.956, itemID = 2449, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { avgStack = 2, dropRatePct = 3.75, itemID = 2449, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 1.98, dropRatePct = 99.723, itemID = 2449, sampleCount = 1444, sourceKind = "contained_in_object", targetID = 657383, targetType = "object" },
-        { avgStack = 2, dropRatePct = 99.151, itemID = 2449, sampleCount = 471, sourceKind = "contained_in_object", targetID = 657458, targetType = "object" },
-        { avgStack = 2.01, dropRatePct = 99.461, itemID = 2449, sampleCount = 37829, sourceKind = "gathered", targetID = 1619, targetType = "object" },
-        { avgStack = 2.02, dropRatePct = 98.574, itemID = 2449, sampleCount = 5260, sourceKind = "gathered", targetID = 3726, targetType = "object" },
+        { dropRatePct = 14.121, itemID = 2449, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { avgStack = 2, dropRatePct = 3.448, itemID = 2449, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 1.98, dropRatePct = 99.619, itemID = 2449, sampleCount = 1576, sourceKind = "contained_in_object", targetID = 657383, targetType = "object" },
+        { avgStack = 2, dropRatePct = 99.25, itemID = 2449, sampleCount = 533, sourceKind = "contained_in_object", targetID = 657458, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 99.484, itemID = 2449, sampleCount = 43802, sourceKind = "gathered", targetID = 1619, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 98.575, itemID = 2449, sampleCount = 6037, sourceKind = "gathered", targetID = 3726, targetType = "object" },
       },
       [2450] = {
-        { dropRatePct = 8.42, itemID = 2450, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { dropRatePct = 4.969, itemID = 2450, sampleCount = 161, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
-        { avgStack = 1.98, dropRatePct = 97.555, itemID = 2450, sampleCount = 1145, sourceKind = "contained_in_object", targetID = 657460, targetType = "object" },
-        { avgStack = 2.01, dropRatePct = 96.991, itemID = 2450, sampleCount = 565, sourceKind = "contained_in_object", targetID = 657385, targetType = "object" },
-        { avgStack = 2, dropRatePct = 98.417, itemID = 2450, sampleCount = 11876, sourceKind = "gathered", targetID = 3729, targetType = "object" },
-        { avgStack = 2, dropRatePct = 96.53, itemID = 2450, sampleCount = 28296, sourceKind = "gathered", targetID = 1621, targetType = "object" },
+        { dropRatePct = 8.681, itemID = 2450, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { dropRatePct = 4.955, itemID = 2450, sampleCount = 222, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
+        { avgStack = 1.99, dropRatePct = 97.646, itemID = 2450, sampleCount = 1317, sourceKind = "contained_in_object", targetID = 657460, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 96.87, itemID = 2450, sampleCount = 671, sourceKind = "contained_in_object", targetID = 657385, targetType = "object" },
+        { avgStack = 1.99, dropRatePct = 98.291, itemID = 2450, sampleCount = 13634, sourceKind = "gathered", targetID = 3729, targetType = "object" },
+        { avgStack = 2, dropRatePct = 96.673, itemID = 2450, sampleCount = 33847, sourceKind = "gathered", targetID = 1621, targetType = "object" },
       },
       [2452] = {
-        { dropRatePct = 4.348, itemID = 2452, sampleCount = 161, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
-        { dropRatePct = 2.117, itemID = 2452, sampleCount = 2078, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
-        { avgStack = 1.51, dropRatePct = 39.389, itemID = 2452, sampleCount = 1145, sourceKind = "contained_in_object", targetID = 657460, targetType = "object" },
-        { avgStack = 1.49, dropRatePct = 38.761, itemID = 2452, sampleCount = 565, sourceKind = "contained_in_object", targetID = 657385, targetType = "object" },
-        { avgStack = 1.49, dropRatePct = 41.211, itemID = 2452, sampleCount = 28296, sourceKind = "gathered", targetID = 1621, targetType = "object" },
-        { avgStack = 1.51, dropRatePct = 39.39, itemID = 2452, sampleCount = 11876, sourceKind = "gathered", targetID = 3729, targetType = "object" },
+        { dropRatePct = 4.505, itemID = 2452, sampleCount = 222, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
+        { dropRatePct = 2.204, itemID = 2452, sampleCount = 3131, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 39.493, itemID = 2452, sampleCount = 671, sourceKind = "contained_in_object", targetID = 657385, targetType = "object" },
+        { avgStack = 1.52, dropRatePct = 38.573, itemID = 2452, sampleCount = 1317, sourceKind = "contained_in_object", targetID = 657460, targetType = "object" },
+        { avgStack = 1.5, dropRatePct = 41.188, itemID = 2452, sampleCount = 33847, sourceKind = "gathered", targetID = 1621, targetType = "object" },
+        { avgStack = 1.51, dropRatePct = 39.159, itemID = 2452, sampleCount = 13634, sourceKind = "gathered", targetID = 3729, targetType = "object" },
       },
       [2453] = {
-        { avgStack = 4.3, dropRatePct = 3.932, itemID = 2453, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
-        { avgStack = 3, dropRatePct = 2.5, itemID = 2453, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 1.9, dropRatePct = 100, itemID = 2453, sampleCount = 232, sourceKind = "contained_in_object", targetID = 657461, targetType = "object" },
-        { avgStack = 2, dropRatePct = 99.691, itemID = 2453, sampleCount = 647, sourceKind = "contained_in_object", targetID = 657386, targetType = "object" },
-        { avgStack = 1.99, dropRatePct = 99.536, itemID = 2453, sampleCount = 21975, sourceKind = "gathered", targetID = 1622, targetType = "object" },
-        { avgStack = 2.01, dropRatePct = 99.48, itemID = 2453, sampleCount = 3463, sourceKind = "gathered", targetID = 3730, targetType = "object" },
+        { avgStack = 4.26, dropRatePct = 3.58, itemID = 2453, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 3, dropRatePct = 2.299, itemID = 2453, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 1.92, dropRatePct = 100, itemID = 2453, sampleCount = 288, sourceKind = "contained_in_object", targetID = 657461, targetType = "object" },
+        { avgStack = 1.99, dropRatePct = 99.606, itemID = 2453, sampleCount = 761, sourceKind = "contained_in_object", targetID = 657386, targetType = "object" },
+        { avgStack = 2, dropRatePct = 99.561, itemID = 2453, sampleCount = 26659, sourceKind = "gathered", targetID = 1622, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 99.485, itemID = 2453, sampleCount = 4077, sourceKind = "gathered", targetID = 3730, targetType = "object" },
       },
       [2455] = {
-        { avgStack = 2, dropRatePct = 19.066, itemID = 2455, sampleCount = 7327, sourceKind = "contained_in_item", targetID = 20708, targetType = "item" },
-        { avgStack = 3.25, dropRatePct = 5, itemID = 2455, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 2.49, dropRatePct = 28.271, itemID = 2455, sampleCount = 15921, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
-        { avgStack = 2.43, dropRatePct = 25.168, itemID = 2455, sampleCount = 1339, sourceKind = "contained_in_object", targetID = 111095, targetType = "object" },
-        { dropRatePct = 0.347, itemID = 2455, sampleCount = 16156, sourceKind = "fished", targetID = 215, targetType = "zone" },
-        { dropRatePct = 0.333, itemID = 2455, sampleCount = 33298, sourceKind = "fished", targetID = 12, targetType = "zone" },
+        { avgStack = 1.99, dropRatePct = 19.196, itemID = 2455, sampleCount = 8382, sourceKind = "contained_in_item", targetID = 20708, targetType = "item" },
+        { avgStack = 3.25, dropRatePct = 4.598, itemID = 2455, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 2.49, dropRatePct = 28.262, itemID = 2455, sampleCount = 18530, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
+        { avgStack = 2.45, dropRatePct = 24.816, itemID = 2455, sampleCount = 1495, sourceKind = "contained_in_object", targetID = 111095, targetType = "object" },
+        { dropRatePct = 0.328, itemID = 2455, sampleCount = 41403, sourceKind = "fished", targetID = 12, targetType = "zone" },
+        { dropRatePct = 0.307, itemID = 2455, sampleCount = 20208, sourceKind = "fished", targetID = 215, targetType = "zone" },
       },
       [2553] = {
         { dropRatePct = 0.083, itemID = 2553, sampleCount = 1198, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
@@ -4910,18 +4966,18 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.671, itemID = 2555, sampleCount = 149, sourceKind = "pickpocketed", targetID = 1165, targetType = "npc" },
       },
       [2589] = {
-        { avgStack = 2, dropRatePct = 2.5, itemID = 2589, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 2, dropRatePct = 2.299, itemID = 2589, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
         { avgStack = 2.33, dropRatePct = 60, itemID = 2589, sampleCount = 5, sourceKind = "contained_in_object", targetID = 17188, targetType = "object" },
-        { avgStack = 1.8, dropRatePct = 50, itemID = 2589, sampleCount = 10, sourceKind = "contained_in_object", targetID = 3189, targetType = "object" },
+        { dropRatePct = 50, itemID = 2589, sampleCount = 2, sourceKind = "contained_in_object", targetID = 3192, targetType = "object" },
         { dropRatePct = 4.762, itemID = 2589, sampleCount = 42, sourceKind = "pickpocketed", targetID = 2021, targetType = "npc" },
         { dropRatePct = 2.778, itemID = 2589, sampleCount = 36, sourceKind = "pickpocketed", targetID = 1772, targetType = "npc" },
       },
       [2592] = {
-        { avgStack = 2.33, dropRatePct = 3.75, itemID = 2592, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 2.33, dropRatePct = 3.448, itemID = 2592, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
         { dropRatePct = 33.333, itemID = 2592, sampleCount = 6, sourceKind = "contained_in_object", targetID = 1761, targetType = "object" },
-        { dropRatePct = 12.025, itemID = 2592, sampleCount = 3077, sourceKind = "contained_in_object", targetID = 19021, targetType = "object" },
-        { dropRatePct = 0.909, itemID = 2592, sampleCount = 110, sourceKind = "pickpocketed", targetID = 2265, targetType = "npc" },
-        { dropRatePct = 30.597, itemID = 2592, sampleCount = 1608, sourceKind = "skinned", targetID = 1933, targetType = "npc" },
+        { dropRatePct = 20, itemID = 2592, sampleCount = 5, sourceKind = "contained_in_object", targetID = 1721, targetType = "object" },
+        { dropRatePct = 0.769, itemID = 2592, sampleCount = 130, sourceKind = "pickpocketed", targetID = 2265, targetType = "npc" },
+        { dropRatePct = 30.691, itemID = 2592, sampleCount = 1766, sourceKind = "skinned", targetID = 1933, targetType = "npc" },
       },
       [2598] = {
         { dropRatePct = 2.299, itemID = 2598, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
@@ -4933,7 +4989,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 10, itemID = 2598, sampleCount = 20, sourceKind = "pickpocketed", targetID = 262119, targetType = "npc" },
       },
       [2601] = {
-        { dropRatePct = 0.73, itemID = 2601, sampleCount = 137, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
+        { dropRatePct = 0.595, itemID = 2601, sampleCount = 168, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 0.424, itemID = 2601, sampleCount = 707, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
         { dropRatePct = 3.571, itemID = 2601, sampleCount = 28, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
         { dropRatePct = 0.386, itemID = 2601, sampleCount = 4403, sourceKind = "contained_in_object", targetID = 75298, targetType = "object" },
@@ -4947,96 +5003,98 @@ ns.Data._loaders["sources"] = function()
       },
       [2770] = {
         { dropRatePct = 9.137, itemID = 2770, sampleCount = 4104, sourceKind = "contained_in_item", targetID = 9363, targetType = "item" },
-        { avgStack = 4, dropRatePct = 2.5, itemID = 2770, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 3.17, dropRatePct = 8.824, itemID = 2770, sampleCount = 68, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
-        { avgStack = 1.53, dropRatePct = 8.088, itemID = 2770, sampleCount = 7208, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
-        { dropRatePct = 97.024, itemID = 2770, sampleCount = 1008, sourceKind = "mined", targetID = 2055, targetType = "object" },
-        { dropRatePct = 96.664, itemID = 2770, sampleCount = 14449, sourceKind = "mined", targetID = 562111, targetType = "object" },
+        { avgStack = 3, dropRatePct = 4.598, itemID = 2770, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 3.17, dropRatePct = 8.108, itemID = 2770, sampleCount = 74, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
+        { avgStack = 1.53, dropRatePct = 7.983, itemID = 2770, sampleCount = 8042, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
+        { dropRatePct = 96.959, itemID = 2770, sampleCount = 1184, sourceKind = "mined", targetID = 2055, targetType = "object" },
+        { dropRatePct = 96.572, itemID = 2770, sampleCount = 207809, sourceKind = "mined", targetID = 1731, targetType = "object" },
       },
       [2771] = {
         { dropRatePct = 7.895, itemID = 2771, sampleCount = 4104, sourceKind = "contained_in_item", targetID = 9363, targetType = "item" },
-        { avgStack = 2.76, dropRatePct = 4.456, itemID = 2771, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
-        { avgStack = 3.6, dropRatePct = 7.353, itemID = 2771, sampleCount = 68, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
-        { avgStack = 2.42, dropRatePct = 6.236, itemID = 2771, sampleCount = 1347, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
-        { dropRatePct = 97.053, itemID = 2771, sampleCount = 64549, sourceKind = "mined", targetID = 1732, targetType = "object" },
-        { dropRatePct = 96.942, itemID = 2771, sampleCount = 1210, sourceKind = "mined", targetID = 2054, targetType = "object" },
+        { avgStack = 2.89, dropRatePct = 4.746, itemID = 2771, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 3.67, dropRatePct = 6.977, itemID = 2771, sampleCount = 86, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
+        { avgStack = 2.41, dropRatePct = 6.04, itemID = 2771, sampleCount = 1490, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
+        { dropRatePct = 97.138, itemID = 2771, sampleCount = 75747, sourceKind = "mined", targetID = 1732, targetType = "object" },
+        { dropRatePct = 96.933, itemID = 2771, sampleCount = 1402, sourceKind = "mined", targetID = 2054, targetType = "object" },
       },
       [2772] = {
-        { avgStack = 2.5, dropRatePct = 6.553, itemID = 2772, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
-        { avgStack = 3.2, dropRatePct = 6.25, itemID = 2772, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 3.5, dropRatePct = 6.897, itemID = 2772, sampleCount = 58, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
-        { avgStack = 2.29, dropRatePct = 5.072, itemID = 2772, sampleCount = 138, sourceKind = "contained_in_object", targetID = 105578, targetType = "object" },
-        { dropRatePct = 0.017, itemID = 2772, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
-        { dropRatePct = 96.65, itemID = 2772, sampleCount = 57440, sourceKind = "mined", targetID = 1735, targetType = "object" },
+        { avgStack = 3.14, dropRatePct = 8.046, itemID = 2772, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 2.52, dropRatePct = 7.161, itemID = 2772, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 3, dropRatePct = 5.97, itemID = 2772, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
+        { avgStack = 2.45, dropRatePct = 5.914, itemID = 2772, sampleCount = 186, sourceKind = "contained_in_object", targetID = 105578, targetType = "object" },
+        { dropRatePct = 0.277, itemID = 2772, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.026, itemID = 2772, sampleCount = 3904, sourceKind = "fished", targetID = 493, targetType = "zone" },
+        { dropRatePct = 96.877, itemID = 2772, sampleCount = 75251, sourceKind = "mined", targetID = 1735, targetType = "object" },
       },
       [2775] = {
         { dropRatePct = 7.529, itemID = 2775, sampleCount = 4104, sourceKind = "contained_in_item", targetID = 9363, targetType = "item" },
-        { avgStack = 2, dropRatePct = 3.75, itemID = 2775, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 2.47, dropRatePct = 2.08, itemID = 2775, sampleCount = 721, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
-        { avgStack = 2.55, dropRatePct = 2.062, itemID = 2775, sampleCount = 2570, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
-        { dropRatePct = 100, itemID = 2775, sampleCount = 50, sourceKind = "mined", targetID = 73940, targetType = "object" },
-        { dropRatePct = 99.55, itemID = 2775, sampleCount = 14904, sourceKind = "mined", targetID = 1733, targetType = "object" },
+        { avgStack = 2, dropRatePct = 3.448, itemID = 2775, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 2.5, dropRatePct = 2.326, itemID = 2775, sampleCount = 86, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
+        { avgStack = 2.52, dropRatePct = 1.991, itemID = 2775, sampleCount = 3214, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
+        { dropRatePct = 100, itemID = 2775, sampleCount = 65, sourceKind = "mined", targetID = 73940, targetType = "object" },
+        { dropRatePct = 99.556, itemID = 2775, sampleCount = 18009, sourceKind = "mined", targetID = 1733, targetType = "object" },
       },
       [2776] = {
-        { avgStack = 3, dropRatePct = 3.75, itemID = 2776, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 1.57, dropRatePct = 0.917, itemID = 2776, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 3, dropRatePct = 4.598, itemID = 2776, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 1.332, itemID = 2776, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
         { avgStack = 1.5, dropRatePct = 4.545, itemID = 2776, sampleCount = 44, sourceKind = "contained_in_object", targetID = 105570, targetType = "object" },
-        { dropRatePct = 3.448, itemID = 2776, sampleCount = 58, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
+        { dropRatePct = 2.247, itemID = 2776, sampleCount = 89, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
         { dropRatePct = 100, itemID = 2776, sampleCount = 99, sourceKind = "mined", targetID = 150080, targetType = "object" },
-        { dropRatePct = 99.235, itemID = 2776, sampleCount = 5882, sourceKind = "mined", targetID = 1734, targetType = "object" },
+        { dropRatePct = 99.268, itemID = 2776, sampleCount = 8198, sourceKind = "mined", targetID = 1734, targetType = "object" },
       },
       [2835] = {
         { dropRatePct = 10.039, itemID = 2835, sampleCount = 4104, sourceKind = "contained_in_item", targetID = 9363, targetType = "item" },
-        { avgStack = 1.51, dropRatePct = 8.588, itemID = 2835, sampleCount = 7208, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
-        { avgStack = 1.5, dropRatePct = 7.439, itemID = 2835, sampleCount = 31427, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
-        { dropRatePct = 93.058, itemID = 2835, sampleCount = 14449, sourceKind = "mined", targetID = 562111, targetType = "object" },
-        { dropRatePct = 87.476, itemID = 2835, sampleCount = 1062, sourceKind = "mined", targetID = 656332, targetType = "object" },
+        { avgStack = 1.5, dropRatePct = 8.505, itemID = 2835, sampleCount = 8042, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
+        { avgStack = 1.5, dropRatePct = 7.484, itemID = 2835, sampleCount = 35745, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
+        { dropRatePct = 92.729, itemID = 2835, sampleCount = 16215, sourceKind = "mined", targetID = 562111, targetType = "object" },
+        { dropRatePct = 87.614, itemID = 2835, sampleCount = 1211, sourceKind = "mined", targetID = 656332, targetType = "object" },
         { dropRatePct = 0.444, itemID = 2835, sampleCount = 225, sourceKind = "pickpocketed", targetID = 1172, targetType = "npc" },
         { dropRatePct = 0.247, itemID = 2835, sampleCount = 405, sourceKind = "pickpocketed", targetID = 1537, targetType = "npc" },
       },
       [2836] = {
         { dropRatePct = 7.456, itemID = 2836, sampleCount = 4104, sourceKind = "contained_in_item", targetID = 9363, targetType = "item" },
-        { avgStack = 2.71, dropRatePct = 5.374, itemID = 2836, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
-        { avgStack = 2.75, dropRatePct = 5.882, itemID = 2836, sampleCount = 68, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
-        { avgStack = 2.58, dropRatePct = 5.567, itemID = 2836, sampleCount = 3772, sourceKind = "contained_in_object", targetID = 75298, targetType = "object" },
-        { avgStack = 1.5, dropRatePct = 63.223, itemID = 2836, sampleCount = 1210, sourceKind = "mined", targetID = 2054, targetType = "object" },
-        { avgStack = 1.5, dropRatePct = 57.951, itemID = 2836, sampleCount = 9546, sourceKind = "mined", targetID = 3764, targetType = "object" },
+        { avgStack = 2.85, dropRatePct = 5.662, itemID = 2836, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 3, dropRatePct = 5.814, itemID = 2836, sampleCount = 86, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
+        { avgStack = 2.57, dropRatePct = 5.519, itemID = 2836, sampleCount = 4403, sourceKind = "contained_in_object", targetID = 75298, targetType = "object" },
+        { avgStack = 1.5, dropRatePct = 63.623, itemID = 2836, sampleCount = 1402, sourceKind = "mined", targetID = 2054, targetType = "object" },
+        { avgStack = 1.5, dropRatePct = 57.882, itemID = 2836, sampleCount = 10753, sourceKind = "mined", targetID = 3764, targetType = "object" },
       },
       [2838] = {
         { dropRatePct = 5.531, itemID = 2838, sampleCount = 4104, sourceKind = "contained_in_item", targetID = 9363, targetType = "item" },
-        { avgStack = 2.75, dropRatePct = 5, itemID = 2838, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 2.54, dropRatePct = 6.373, itemID = 2838, sampleCount = 204, sourceKind = "contained_in_object", targetID = 105579, targetType = "object" },
-        { avgStack = 2.5, dropRatePct = 5.882, itemID = 2838, sampleCount = 68, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
-        { dropRatePct = 0.009, itemID = 2838, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
-        { avgStack = 2.01, dropRatePct = 38.249, itemID = 2838, sampleCount = 57440, sourceKind = "mined", targetID = 1735, targetType = "object" },
+        { avgStack = 2.75, dropRatePct = 4.598, itemID = 2838, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 2.33, dropRatePct = 6.977, itemID = 2838, sampleCount = 86, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
+        { avgStack = 2.56, dropRatePct = 5.993, itemID = 2838, sampleCount = 267, sourceKind = "contained_in_object", targetID = 105579, targetType = "object" },
+        { dropRatePct = 0.008, itemID = 2838, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.004, itemID = 2838, sampleCount = 28501, sourceKind = "fished", targetID = 357, targetType = "zone" },
+        { avgStack = 2.01, dropRatePct = 38.326, itemID = 2838, sampleCount = 75251, sourceKind = "mined", targetID = 1735, targetType = "object" },
       },
       [2840] = {
         { avgStack = 10, dropRatePct = 24.107, itemID = 2840, sampleCount = 3725, sourceKind = "contained_in_item", targetID = 17727, targetType = "item" },
       },
       [2842] = {
-        { dropRatePct = 8.378, itemID = 2842, sampleCount = 31427, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
-        { avgStack = 1.48, dropRatePct = 5.833, itemID = 2842, sampleCount = 32042, sourceKind = "contained_in_object", targetID = 106319, targetType = "object" },
+        { dropRatePct = 8.37, itemID = 2842, sampleCount = 35745, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
+        { avgStack = 1.48, dropRatePct = 5.995, itemID = 2842, sampleCount = 35348, sourceKind = "contained_in_object", targetID = 106319, targetType = "object" },
         { dropRatePct = 0.189, itemID = 2842, sampleCount = 528, sourceKind = "pickpocketed", targetID = 40, targetType = "npc" },
       },
       [2847] = {
-        { avgStack = 1.5, dropRatePct = 90.323, itemID = 2847, sampleCount = 31, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
-        { dropRatePct = 9.677, itemID = 2847, sampleCount = 31, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.53, dropRatePct = 88.235, itemID = 2847, sampleCount = 34, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { dropRatePct = 11.765, itemID = 2847, sampleCount = 34, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
       },
       [2851] = {
-        { avgStack = 1.51, dropRatePct = 82.376, itemID = 2851, sampleCount = 505, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.49, dropRatePct = 17.624, itemID = 2851, sampleCount = 505, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 81.549, itemID = 2851, sampleCount = 607, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 18.451, itemID = 2851, sampleCount = 607, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [2857] = {
-        { avgStack = 2.48, dropRatePct = 69.663, itemID = 2857, sampleCount = 356, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.45, dropRatePct = 23.315, itemID = 2857, sampleCount = 356, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.47, dropRatePct = 69.927, itemID = 2857, sampleCount = 409, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.45, dropRatePct = 23.472, itemID = 2857, sampleCount = 409, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
       },
       [2865] = {
-        { avgStack = 4.99, dropRatePct = 76.568, itemID = 2865, sampleCount = 542, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.45, dropRatePct = 15.129, itemID = 2865, sampleCount = 542, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
+        { avgStack = 5, dropRatePct = 76.78, itemID = 2865, sampleCount = 646, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.45, dropRatePct = 14.706, itemID = 2865, sampleCount = 646, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
       },
       [2868] = {
-        { avgStack = 5, dropRatePct = 70.857, itemID = 2868, sampleCount = 350, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.51, dropRatePct = 20.857, itemID = 2868, sampleCount = 350, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
+        { avgStack = 5.01, dropRatePct = 71.528, itemID = 2868, sampleCount = 432, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.49, dropRatePct = 19.213, itemID = 2868, sampleCount = 432, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
       },
       [2870] = {
         { dropRatePct = 100, itemID = 2870, sampleCount = 15, sourceKind = "disenchant", targetID = 11084, targetType = "item" },
@@ -5065,32 +5123,32 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.005, itemID = 2883, sampleCount = 21227, sourceKind = "fished", targetID = 38, targetType = "zone" },
       },
       [2928] = {
-        { avgStack = 3.3, dropRatePct = 15.691, itemID = 2928, sampleCount = 427, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
-        { avgStack = 3.49, dropRatePct = 13.007, itemID = 2928, sampleCount = 715, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
+        { avgStack = 3.48, dropRatePct = 17.597, itemID = 2928, sampleCount = 1165, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
+        { avgStack = 3.65, dropRatePct = 13.627, itemID = 2928, sampleCount = 1387, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
       },
       [2930] = {
-        { avgStack = 3.2, dropRatePct = 16.393, itemID = 2930, sampleCount = 427, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
-        { avgStack = 3.79, dropRatePct = 12.028, itemID = 2930, sampleCount = 715, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
+        { avgStack = 3.53, dropRatePct = 16.91, itemID = 2930, sampleCount = 1165, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
+        { avgStack = 3.69, dropRatePct = 11.247, itemID = 2930, sampleCount = 1387, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
       },
       [2934] = {
-        { dropRatePct = 100, itemID = 2934, sampleCount = 30912, sourceKind = "skinned", targetID = 705, targetType = "npc" },
-        { dropRatePct = 100, itemID = 2934, sampleCount = 27010, sourceKind = "skinned", targetID = 251661, targetType = "npc" },
+        { dropRatePct = 100, itemID = 2934, sampleCount = 33347, sourceKind = "skinned", targetID = 705, targetType = "npc" },
+        { dropRatePct = 100, itemID = 2934, sampleCount = 30060, sourceKind = "skinned", targetID = 251661, targetType = "npc" },
       },
       [2996] = {
-        { avgStack = 3.01, dropRatePct = 45.216, itemID = 2996, sampleCount = 7327, sourceKind = "contained_in_item", targetID = 20708, targetType = "item" },
-        { avgStack = 1.49, dropRatePct = 35.443, itemID = 2996, sampleCount = 474, sourceKind = "contained_in_item", targetID = 6356, targetType = "item" },
-        { avgStack = 1.21, dropRatePct = 22.69, itemID = 2996, sampleCount = 12552, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
-        { avgStack = 1.52, dropRatePct = 6.834, itemID = 2996, sampleCount = 15921, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
-        { dropRatePct = 0.01, itemID = 2996, sampleCount = 10403, sourceKind = "fished", targetID = 14, targetType = "zone" },
-        { dropRatePct = 0.002, itemID = 2996, sampleCount = 50390, sourceKind = "fished", targetID = 17, targetType = "zone" },
+        { avgStack = 3, dropRatePct = 45.323, itemID = 2996, sampleCount = 8382, sourceKind = "contained_in_item", targetID = 20708, targetType = "item" },
+        { avgStack = 1.48, dropRatePct = 35.24, itemID = 2996, sampleCount = 542, sourceKind = "contained_in_item", targetID = 6356, targetType = "item" },
+        { avgStack = 1.22, dropRatePct = 21.388, itemID = 2996, sampleCount = 14092, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
+        { avgStack = 1.52, dropRatePct = 6.692, itemID = 2996, sampleCount = 18530, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
+        { dropRatePct = 0.007, itemID = 2996, sampleCount = 13864, sourceKind = "fished", targetID = 14, targetType = "zone" },
+        { dropRatePct = 0.002, itemID = 2996, sampleCount = 62653, sourceKind = "fished", targetID = 17, targetType = "zone" },
       },
       [2997] = {
-        { avgStack = 1.97, dropRatePct = 35.916, itemID = 2997, sampleCount = 5059, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
-        { dropRatePct = 28.033, itemID = 2997, sampleCount = 239, sourceKind = "contained_in_item", targetID = 6355, targetType = "item" },
-        { dropRatePct = 8.928, itemID = 2997, sampleCount = 1949, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
-        { dropRatePct = 7.351, itemID = 2997, sampleCount = 721, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
-        { dropRatePct = 0.009, itemID = 2997, sampleCount = 10900, sourceKind = "fished", targetID = 40, targetType = "zone" },
-        { dropRatePct = 0.006, itemID = 2997, sampleCount = 15813, sourceKind = "fished", targetID = 11, targetType = "zone" },
+        { avgStack = 1.97, dropRatePct = 36.319, itemID = 2997, sampleCount = 6151, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
+        { dropRatePct = 31.507, itemID = 2997, sampleCount = 73, sourceKind = "contained_in_item", targetID = 6354, targetType = "item" },
+        { dropRatePct = 8.654, itemID = 2997, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
+        { dropRatePct = 7.512, itemID = 2997, sampleCount = 1025, sourceKind = "contained_in_object", targetID = 4096, targetType = "object" },
+        { dropRatePct = 0.007, itemID = 2997, sampleCount = 13673, sourceKind = "fished", targetID = 40, targetType = "zone" },
+        { dropRatePct = 0.004, itemID = 2997, sampleCount = 22833, sourceKind = "fished", targetID = 11, targetType = "zone" },
       },
       [3013] = {
         { avgStack = 1.04, dropRatePct = 16.899, itemID = 3013, sampleCount = 6604, sourceKind = "contained_in_item", targetID = 21509, targetType = "item" },
@@ -5100,57 +5158,59 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.316, itemID = 3013, sampleCount = 316, sourceKind = "pickpocketed", targetID = 2009, targetType = "npc" },
       },
       [3355] = {
-        { avgStack = 3, dropRatePct = 4.849, itemID = 3355, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 3.06, dropRatePct = 4.33, itemID = 3355, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
         { avgStack = 3.14, dropRatePct = 2.823, itemID = 3355, sampleCount = 248, sourceKind = "contained_in_item", targetID = 6827, targetType = "item" },
-        { avgStack = 2.02, dropRatePct = 99.614, itemID = 3355, sampleCount = 518, sourceKind = "contained_in_object", targetID = 657387, targetType = "object" },
-        { avgStack = 1.75, dropRatePct = 5.882, itemID = 3355, sampleCount = 68, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
-        { avgStack = 2, dropRatePct = 99.705, itemID = 3355, sampleCount = 11185, sourceKind = "gathered", targetID = 1623, targetType = "object" },
+        { avgStack = 2.02, dropRatePct = 99.697, itemID = 3355, sampleCount = 661, sourceKind = "contained_in_object", targetID = 657387, targetType = "object" },
+        { avgStack = 1.75, dropRatePct = 5.405, itemID = 3355, sampleCount = 74, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
+        { avgStack = 2, dropRatePct = 99.715, itemID = 3355, sampleCount = 14403, sourceKind = "gathered", targetID = 1623, targetType = "object" },
       },
       [3356] = {
-        { avgStack = 1.3, dropRatePct = 12.111, itemID = 3356, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { avgStack = 3.97, dropRatePct = 4.718, itemID = 3356, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
-        { avgStack = 2, dropRatePct = 99.829, itemID = 3356, sampleCount = 1168, sourceKind = "contained_in_object", targetID = 657388, targetType = "object" },
-        { avgStack = 4.11, dropRatePct = 3.659, itemID = 3356, sampleCount = 246, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
-        { avgStack = 2, dropRatePct = 99.51, itemID = 3356, sampleCount = 24914, sourceKind = "gathered", targetID = 1624, targetType = "object" },
+        { avgStack = 1.25, dropRatePct = 12.264, itemID = 3356, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { avgStack = 3.89, dropRatePct = 4.58, itemID = 3356, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 2, dropRatePct = 99.737, itemID = 3356, sampleCount = 1520, sourceKind = "contained_in_object", targetID = 657388, targetType = "object" },
+        { avgStack = 3.97, dropRatePct = 3.599, itemID = 3356, sampleCount = 1834, sourceKind = "contained_in_object", targetID = 75300, targetType = "object" },
+        { avgStack = 2, dropRatePct = 99.562, itemID = 3356, sampleCount = 32211, sourceKind = "gathered", targetID = 1624, targetType = "object" },
       },
       [3357] = {
-        { avgStack = 1.34, dropRatePct = 8.622, itemID = 3357, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { avgStack = 3.11, dropRatePct = 4.98, itemID = 3357, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
-        { avgStack = 2.06, dropRatePct = 100, itemID = 3357, sampleCount = 340, sourceKind = "contained_in_object", targetID = 657390, targetType = "object" },
-        { avgStack = 2.93, dropRatePct = 4.161, itemID = 3357, sampleCount = 721, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
-        { avgStack = 2, dropRatePct = 99.248, itemID = 3357, sampleCount = 9972, sourceKind = "gathered", targetID = 2041, targetType = "object" },
+        { avgStack = 1.35, dropRatePct = 7.98, itemID = 3357, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { avgStack = 3.02, dropRatePct = 4.746, itemID = 3357, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 2.02, dropRatePct = 100, itemID = 3357, sampleCount = 483, sourceKind = "contained_in_object", targetID = 657390, targetType = "object" },
+        { avgStack = 2.83, dropRatePct = 4.494, itemID = 3357, sampleCount = 267, sourceKind = "contained_in_object", targetID = 105579, targetType = "object" },
+        { avgStack = 2, dropRatePct = 99.369, itemID = 3357, sampleCount = 13478, sourceKind = "gathered", targetID = 2041, targetType = "object" },
       },
       [3358] = {
-        { avgStack = 3, dropRatePct = 3.75, itemID = 3358, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { dropRatePct = 2.885, itemID = 3358, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
-        { avgStack = 2.05, dropRatePct = 100, itemID = 3358, sampleCount = 148, sourceKind = "contained_in_object", targetID = 657392, targetType = "object" },
-        { avgStack = 2.5, dropRatePct = 3.448, itemID = 3358, sampleCount = 58, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
-        { avgStack = 2.02, dropRatePct = 99.292, itemID = 3358, sampleCount = 7772, sourceKind = "gathered", targetID = 2043, targetType = "object" },
+        { avgStack = 3, dropRatePct = 3.448, itemID = 3358, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 3.05, dropRatePct = 3.164, itemID = 3358, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 2.01, dropRatePct = 100, itemID = 3358, sampleCount = 259, sourceKind = "contained_in_object", targetID = 657392, targetType = "object" },
+        { avgStack = 3.15, dropRatePct = 3.916, itemID = 3358, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 99.409, itemID = 3358, sampleCount = 11159, sourceKind = "gathered", targetID = 2043, targetType = "object" },
       },
       [3369] = {
-        { avgStack = 1.92, dropRatePct = 99.174, itemID = 3369, sampleCount = 121, sourceKind = "contained_in_object", targetID = 657389, targetType = "object" },
-        { avgStack = 2, dropRatePct = 99.359, itemID = 3369, sampleCount = 2808, sourceKind = "gathered", targetID = 1628, targetType = "object" },
+        { avgStack = 1.94, dropRatePct = 99.31, itemID = 3369, sampleCount = 145, sourceKind = "contained_in_object", targetID = 657389, targetType = "object" },
+        { avgStack = 2, dropRatePct = 99.457, itemID = 3369, sampleCount = 3682, sourceKind = "gathered", targetID = 1628, targetType = "object" },
       },
       [3371] = {
-        { dropRatePct = 0.004, itemID = 3371, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.012, itemID = 3371, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { dropRatePct = 0.003, itemID = 3371, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
       },
       [3372] = {
-        { dropRatePct = 0.009, itemID = 3372, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.092, itemID = 3372, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.008, itemID = 3372, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
       },
       [3385] = {
-        { avgStack = 1.51, dropRatePct = 20.162, itemID = 3385, sampleCount = 5059, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
-        { avgStack = 2.67, dropRatePct = 10, itemID = 3385, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 2.48, dropRatePct = 19.124, itemID = 3385, sampleCount = 9088, sourceKind = "contained_in_object", targetID = 2852, targetType = "object" },
-        { avgStack = 1.5, dropRatePct = 17.647, itemID = 3385, sampleCount = 68, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
-        { dropRatePct = 0.217, itemID = 3385, sampleCount = 36456, sourceKind = "fished", targetID = 1637, targetType = "zone" },
-        { dropRatePct = 0.204, itemID = 3385, sampleCount = 9324, sourceKind = "fished", targetID = 1657, targetType = "zone" },
+        { avgStack = 1.5, dropRatePct = 19.834, itemID = 3385, sampleCount = 6151, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
+        { avgStack = 2.71, dropRatePct = 10.345, itemID = 3385, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 1.43, dropRatePct = 18.919, itemID = 3385, sampleCount = 74, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
+        { avgStack = 2.48, dropRatePct = 18.839, itemID = 3385, sampleCount = 10977, sourceKind = "contained_in_object", targetID = 2852, targetType = "object" },
+        { dropRatePct = 0.188, itemID = 3385, sampleCount = 12233, sourceKind = "fished", targetID = 1657, targetType = "zone" },
+        { dropRatePct = 0.187, itemID = 3385, sampleCount = 47470, sourceKind = "fished", targetID = 1637, targetType = "zone" },
       },
       [3387] = {
         { avgStack = 5, dropRatePct = 94.118, itemID = 3387, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
       },
       [3393] = {
-        { dropRatePct = 0.73, itemID = 3393, sampleCount = 137, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
-        { dropRatePct = 0.274, itemID = 3393, sampleCount = 3284, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.595, itemID = 3393, sampleCount = 168, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
+        { dropRatePct = 0.012, itemID = 3393, sampleCount = 8062, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
         { dropRatePct = 0.49, itemID = 3393, sampleCount = 204, sourceKind = "contained_in_object", targetID = 152608, targetType = "object" },
         { dropRatePct = 0.424, itemID = 3393, sampleCount = 1415, sourceKind = "contained_in_object", targetID = 3642, targetType = "object" },
       },
@@ -5161,46 +5221,47 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.156, itemID = 3394, sampleCount = 643, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
       },
       [3395] = {
-        { dropRatePct = 1.538, itemID = 3395, sampleCount = 195, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
+        { dropRatePct = 1.942, itemID = 3395, sampleCount = 309, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
         { dropRatePct = 0.772, itemID = 3395, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
         { dropRatePct = 0.74, itemID = 3395, sampleCount = 1081, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.485, itemID = 3395, sampleCount = 206, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
         { dropRatePct = 0.002, itemID = 3395, sampleCount = 47183, sourceKind = "fished", targetID = 618, targetType = "zone" },
       },
       [3396] = {
-        { dropRatePct = 0.573, itemID = 3396, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
-        { dropRatePct = 0.504, itemID = 3396, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.66, itemID = 3396, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.407, itemID = 3396, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.659, itemID = 3396, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
         { dropRatePct = 0.216, itemID = 3396, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
         { dropRatePct = 0.003, itemID = 3396, sampleCount = 32658, sourceKind = "fished", targetID = 36, targetType = "zone" },
       },
       [3473] = {
-        { avgStack = 1.38, dropRatePct = 88.889, itemID = 3473, sampleCount = 9, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { dropRatePct = 11.111, itemID = 3473, sampleCount = 9, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.3, dropRatePct = 90.909, itemID = 3473, sampleCount = 11, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { dropRatePct = 9.091, itemID = 3473, sampleCount = 11, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [3482] = {
-        { avgStack = 1.53, dropRatePct = 75, itemID = 3482, sampleCount = 60, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.54, dropRatePct = 21.667, itemID = 3482, sampleCount = 60, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
+        { avgStack = 1.56, dropRatePct = 76.623, itemID = 3482, sampleCount = 77, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.56, dropRatePct = 20.779, itemID = 3482, sampleCount = 77, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [3483] = {
-        { avgStack = 1.54, dropRatePct = 86.207, itemID = 3483, sampleCount = 58, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.4, dropRatePct = 8.621, itemID = 3483, sampleCount = 58, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
+        { avgStack = 1.6, dropRatePct = 87.5, itemID = 3483, sampleCount = 72, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.33, dropRatePct = 8.333, itemID = 3483, sampleCount = 72, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [3484] = {
         { avgStack = 1.57, dropRatePct = 77.778, itemID = 3484, sampleCount = 9, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
         { dropRatePct = 22.222, itemID = 3484, sampleCount = 9, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [3485] = {
-        { avgStack = 1.4, dropRatePct = 50, itemID = 3485, sampleCount = 10, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { dropRatePct = 40, itemID = 3485, sampleCount = 10, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
+        { avgStack = 1.33, dropRatePct = 54.545, itemID = 3485, sampleCount = 11, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { dropRatePct = 36.364, itemID = 3485, sampleCount = 11, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [3577] = {
-        { avgStack = 1.5, dropRatePct = 6.602, itemID = 3577, sampleCount = 9088, sourceKind = "contained_in_object", targetID = 2852, targetType = "object" },
-        { avgStack = 1.48, dropRatePct = 6.542, itemID = 3577, sampleCount = 856, sourceKind = "contained_in_object", targetID = 4096, targetType = "object" },
-        { dropRatePct = 0.009, itemID = 3577, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 1.48, dropRatePct = 6.732, itemID = 3577, sampleCount = 1025, sourceKind = "contained_in_object", targetID = 4096, targetType = "object" },
+        { avgStack = 1.5, dropRatePct = 6.532, itemID = 3577, sampleCount = 10977, sourceKind = "contained_in_object", targetID = 2852, targetType = "object" },
+        { dropRatePct = 0.013, itemID = 3577, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.004, itemID = 3577, sampleCount = 28501, sourceKind = "fished", targetID = 357, targetType = "zone" },
       },
       [3608] = {
-        { dropRatePct = 0.73, itemID = 3608, sampleCount = 137, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
+        { dropRatePct = 0.595, itemID = 3608, sampleCount = 168, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 0.566, itemID = 3608, sampleCount = 707, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
         { dropRatePct = 0.329, itemID = 3608, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
         { dropRatePct = 0.293, itemID = 3608, sampleCount = 1025, sourceKind = "contained_in_object", targetID = 4096, targetType = "object" },
@@ -5229,44 +5290,45 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.268, itemID = 3611, sampleCount = 1490, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
       },
       [3612] = {
-        { dropRatePct = 0.287, itemID = 3612, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.33, itemID = 3612, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.283, itemID = 3612, sampleCount = 707, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
         { dropRatePct = 0.439, itemID = 3612, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
         { dropRatePct = 0.346, itemID = 3612, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
         { dropRatePct = 0.001, itemID = 3612, sampleCount = 80385, sourceKind = "fished", targetID = 331, targetType = "zone" },
       },
       [3719] = {
-        { avgStack = 1.59, dropRatePct = 69.048, itemID = 3719, sampleCount = 84, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.25, dropRatePct = 23.81, itemID = 3719, sampleCount = 84, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
+        { avgStack = 1.59, dropRatePct = 65.833, itemID = 3719, sampleCount = 120, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.33, dropRatePct = 25, itemID = 3719, sampleCount = 120, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [3818] = {
-        { avgStack = 3, dropRatePct = 3.932, itemID = 3818, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
-        { dropRatePct = 3.727, itemID = 3818, sampleCount = 161, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
-        { avgStack = 1.92, dropRatePct = 99.512, itemID = 3818, sampleCount = 205, sourceKind = "contained_in_object", targetID = 657391, targetType = "object" },
-        { avgStack = 2.67, dropRatePct = 6.522, itemID = 3818, sampleCount = 46, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
-        { avgStack = 2.01, dropRatePct = 99.537, itemID = 3818, sampleCount = 4963, sourceKind = "gathered", targetID = 2042, targetType = "object" },
+        { avgStack = 3, dropRatePct = 3.414, itemID = 3818, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { dropRatePct = 3.153, itemID = 3818, sampleCount = 222, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
+        { avgStack = 1.95, dropRatePct = 99.617, itemID = 3818, sampleCount = 261, sourceKind = "contained_in_object", targetID = 657391, targetType = "object" },
+        { avgStack = 2.67, dropRatePct = 4.478, itemID = 3818, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
+        { avgStack = 2, dropRatePct = 99.508, itemID = 3818, sampleCount = 6703, sourceKind = "gathered", targetID = 2042, targetType = "object" },
       },
       [3819] = {
-        { dropRatePct = 4.327, itemID = 3819, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
-        { dropRatePct = 2.262, itemID = 3819, sampleCount = 2078, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
-        { avgStack = 1.68, dropRatePct = 100, itemID = 3819, sampleCount = 22, sourceKind = "contained_in_object", targetID = 657393, targetType = "object" },
-        { avgStack = 1.99, dropRatePct = 98.65, itemID = 3819, sampleCount = 815, sourceKind = "gathered", targetID = 2044, targetType = "object" },
+        { dropRatePct = 3.448, itemID = 3819, sampleCount = 377, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
+        { dropRatePct = 2.14, itemID = 3819, sampleCount = 3131, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
+        { avgStack = 1.76, dropRatePct = 100, itemID = 3819, sampleCount = 34, sourceKind = "contained_in_object", targetID = 657393, targetType = "object" },
+        { avgStack = 2, dropRatePct = 98.877, itemID = 3819, sampleCount = 1069, sourceKind = "gathered", targetID = 2044, targetType = "object" },
       },
       [3820] = {
-        { avgStack = 1.93, dropRatePct = 3.201, itemID = 3820, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { dropRatePct = 2.404, itemID = 3820, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
-        { avgStack = 1.96, dropRatePct = 99.457, itemID = 3820, sampleCount = 368, sourceKind = "contained_in_object", targetID = 657394, targetType = "object" },
-        { avgStack = 2.04, dropRatePct = 4.165, itemID = 3820, sampleCount = 10900, sourceKind = "fished", targetID = 40, targetType = "zone" },
-        { avgStack = 2, dropRatePct = 3.771, itemID = 3820, sampleCount = 32913, sourceKind = "fished", targetID = 267, targetType = "zone" },
-        { avgStack = 2.01, dropRatePct = 99.535, itemID = 3820, sampleCount = 9470, sourceKind = "gathered", targetID = 2045, targetType = "object" },
+        { avgStack = 1.85, dropRatePct = 3.143, itemID = 3820, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { dropRatePct = 1.98, itemID = 3820, sampleCount = 3131, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
+        { avgStack = 1.97, dropRatePct = 99.556, itemID = 3820, sampleCount = 450, sourceKind = "contained_in_object", targetID = 657394, targetType = "object" },
+        { avgStack = 2.04, dropRatePct = 3.884, itemID = 3820, sampleCount = 13673, sourceKind = "fished", targetID = 40, targetType = "zone" },
+        { avgStack = 2.01, dropRatePct = 3.517, itemID = 3820, sampleCount = 44699, sourceKind = "fished", targetID = 267, targetType = "zone" },
+        { avgStack = 2.01, dropRatePct = 99.552, itemID = 3820, sampleCount = 11837, sourceKind = "gathered", targetID = 2045, targetType = "object" },
       },
       [3821] = {
-        { dropRatePct = 2.885, itemID = 3821, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
-        { avgStack = 1.98, dropRatePct = 2.682, itemID = 3821, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { avgStack = 2.06, dropRatePct = 100, itemID = 3821, sampleCount = 520, sourceKind = "contained_in_object", targetID = 657397, targetType = "object" },
-        { dropRatePct = 3.614, itemID = 3821, sampleCount = 83, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
-        { dropRatePct = 0.004, itemID = 3821, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
-        { avgStack = 2.02, dropRatePct = 99.34, itemID = 3821, sampleCount = 9693, sourceKind = "gathered", targetID = 2046, targetType = "object" },
+        { avgStack = 2.02, dropRatePct = 2.704, itemID = 3821, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { avgStack = 2, dropRatePct = 2.299, itemID = 3821, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 2.08, dropRatePct = 100, itemID = 3821, sampleCount = 679, sourceKind = "contained_in_object", targetID = 657397, targetType = "object" },
+        { dropRatePct = 4.494, itemID = 3821, sampleCount = 89, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
+        { dropRatePct = 0.012, itemID = 3821, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 0.003, itemID = 3821, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 2.02, dropRatePct = 99.441, itemID = 3821, sampleCount = 13607, sourceKind = "gathered", targetID = 2046, targetType = "object" },
       },
       [3825] = {
         { avgStack = 5, dropRatePct = 88.235, itemID = 3825, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
@@ -5275,39 +5337,39 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 5, dropRatePct = 82.353, itemID = 3826, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
       },
       [3827] = {
-        { avgStack = 2.83, dropRatePct = 28.571, itemID = 3827, sampleCount = 91, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
-        { avgStack = 1.52, dropRatePct = 18.436, itemID = 3827, sampleCount = 5088, sourceKind = "contained_in_item", targetID = 21150, targetType = "item" },
+        { avgStack = 2.77, dropRatePct = 25.581, itemID = 3827, sampleCount = 129, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { avgStack = 1.52, dropRatePct = 18.231, itemID = 3827, sampleCount = 6999, sourceKind = "contained_in_item", targetID = 21150, targetType = "item" },
         { avgStack = 1.67, dropRatePct = 27.273, itemID = 3827, sampleCount = 44, sourceKind = "contained_in_object", targetID = 105570, targetType = "object" },
-        { avgStack = 2.44, dropRatePct = 26.471, itemID = 3827, sampleCount = 68, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
-        { dropRatePct = 0.233, itemID = 3827, sampleCount = 2573, sourceKind = "fished", targetID = 10, targetType = "zone" },
-        { dropRatePct = 0.209, itemID = 3827, sampleCount = 8115, sourceKind = "fished", targetID = 45, targetType = "zone" },
+        { avgStack = 2.5, dropRatePct = 24.419, itemID = 3827, sampleCount = 86, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
+        { dropRatePct = 0.201, itemID = 3827, sampleCount = 4477, sourceKind = "fished", targetID = 16544, targetType = "zone" },
+        { dropRatePct = 0.19, itemID = 3827, sampleCount = 3159, sourceKind = "fished", targetID = 10, targetType = "zone" },
       },
       [3829] = {
-        { dropRatePct = 10.12, itemID = 3829, sampleCount = 415, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
-        { dropRatePct = 9.091, itemID = 3829, sampleCount = 11, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
+        { dropRatePct = 10.286, itemID = 3829, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 5, itemID = 3829, sampleCount = 20, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
       },
       [3830] = {
-        { dropRatePct = 0.504, itemID = 3830, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.407, itemID = 3830, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.25, itemID = 3830, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
         { dropRatePct = 0.375, itemID = 3830, sampleCount = 267, sourceKind = "contained_in_object", targetID = 105579, targetType = "object" },
         { dropRatePct = 0.327, itemID = 3830, sampleCount = 918, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
       },
       [3831] = {
-        { dropRatePct = 0.462, itemID = 3831, sampleCount = 865, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
+        { dropRatePct = 0.441, itemID = 3831, sampleCount = 1133, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
         { dropRatePct = 0.333, itemID = 3831, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
         { dropRatePct = 0.602, itemID = 3831, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
         { dropRatePct = 0.264, itemID = 3831, sampleCount = 379, sourceKind = "contained_in_object", targetID = 142184, targetType = "object" },
       },
       [3832] = {
-        { dropRatePct = 0.462, itemID = 3832, sampleCount = 865, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
-        { dropRatePct = 0.297, itemID = 3832, sampleCount = 337, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
+        { dropRatePct = 0.353, itemID = 3832, sampleCount = 1133, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
+        { dropRatePct = 0.204, itemID = 3832, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.971, itemID = 3832, sampleCount = 206, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
         { dropRatePct = 0.583, itemID = 3832, sampleCount = 1545, sourceKind = "contained_in_object", targetID = 142184, targetType = "object" },
         { dropRatePct = 0.022, itemID = 3832, sampleCount = 4477, sourceKind = "fished", targetID = 16544, targetType = "zone" },
       },
       [3835] = {
-        { avgStack = 3.49, dropRatePct = 73.684, itemID = 3835, sampleCount = 228, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.55, dropRatePct = 21.491, itemID = 3835, sampleCount = 228, sourceKind = "disenchant", targetID = 11134, targetType = "item" },
+        { avgStack = 3.57, dropRatePct = 75.076, itemID = 3835, sampleCount = 329, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.56, dropRatePct = 20.061, itemID = 3835, sampleCount = 329, sourceKind = "disenchant", targetID = 11134, targetType = "item" },
       },
       [3836] = {
         { avgStack = 3.47, dropRatePct = 89.474, itemID = 3836, sampleCount = 19, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
@@ -5317,8 +5379,8 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.65, dropRatePct = 100, itemID = 3837, sampleCount = 17, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
       },
       [3842] = {
-        { avgStack = 3.55, dropRatePct = 78.571, itemID = 3842, sampleCount = 14, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.33, dropRatePct = 21.429, itemID = 3842, sampleCount = 14, sourceKind = "disenchant", targetID = 11134, targetType = "item" },
+        { avgStack = 3.33, dropRatePct = 75, itemID = 3842, sampleCount = 20, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.25, dropRatePct = 20, itemID = 3842, sampleCount = 20, sourceKind = "disenchant", targetID = 11134, targetType = "item" },
       },
       [3848] = {
         { avgStack = 1.55, dropRatePct = 54.054, itemID = 3848, sampleCount = 37, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
@@ -5337,25 +5399,25 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.056, itemID = 3857, sampleCount = 17774, sourceKind = "fished", targetID = 490, targetType = "zone" },
       },
       [3858] = {
-        { dropRatePct = 10.87, itemID = 3858, sampleCount = 46, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
-        { avgStack = 2.72, dropRatePct = 6.792, itemID = 3858, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
-        { dropRatePct = 0.568, itemID = 3858, sampleCount = 176, sourceKind = "fished", targetID = 618, targetType = "zone" },
-        { dropRatePct = 0.013, itemID = 3858, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
-        { dropRatePct = 95.027, itemID = 3858, sampleCount = 23568, sourceKind = "mined", targetID = 2040, targetType = "object" },
-        { dropRatePct = 90.495, itemID = 3858, sampleCount = 747, sourceKind = "mined", targetID = 123310, targetType = "object" },
+        { dropRatePct = 8.955, itemID = 3858, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
+        { avgStack = 2.38, dropRatePct = 3.804, itemID = 3858, sampleCount = 1183, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
+        { dropRatePct = 0.51, itemID = 3858, sampleCount = 196, sourceKind = "fished", targetID = 618, targetType = "zone" },
+        { dropRatePct = 0.008, itemID = 3858, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 95.6, itemID = 3858, sampleCount = 35817, sourceKind = "mined", targetID = 2040, targetType = "object" },
+        { dropRatePct = 91.856, itemID = 3858, sampleCount = 970, sourceKind = "mined", targetID = 123310, targetType = "object" },
       },
       [3860] = {
-        { dropRatePct = 0.028, itemID = 3860, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.017, itemID = 3860, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.277, itemID = 3860, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.026, itemID = 3860, sampleCount = 3904, sourceKind = "fished", targetID = 493, targetType = "zone" },
       },
       [3864] = {
         { avgStack = 1.94, dropRatePct = 75.538, itemID = 3864, sampleCount = 650, sourceKind = "contained_in_item", targetID = 17963, targetType = "item" },
         { avgStack = 2.04, dropRatePct = 75.498, itemID = 3864, sampleCount = 653, sourceKind = "contained_in_item", targetID = 17964, targetType = "item" },
         { dropRatePct = 6.818, itemID = 3864, sampleCount = 44, sourceKind = "contained_in_object", targetID = 105570, targetType = "object" },
-        { dropRatePct = 4.412, itemID = 3864, sampleCount = 68, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
+        { dropRatePct = 3.488, itemID = 3864, sampleCount = 86, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
         { dropRatePct = 0.001, itemID = 3864, sampleCount = 169085, sourceKind = "fished", targetID = 47, targetType = "zone" },
-        { dropRatePct = 1.408, itemID = 3864, sampleCount = 71, sourceKind = "mined", targetID = 73941, targetType = "object" },
         { dropRatePct = 1.31, itemID = 3864, sampleCount = 1221, sourceKind = "mined", targetID = 150079, targetType = "object" },
+        { dropRatePct = 1.299, itemID = 3864, sampleCount = 77, sourceKind = "mined", targetID = 181109, targetType = "object" },
         { dropRatePct = 14.286, itemID = 3864, sampleCount = 7, sourceKind = "pickpocketed", targetID = 1200, targetType = "npc" },
         { dropRatePct = 11.765, itemID = 3864, sampleCount = 17, sourceKind = "pickpocketed", targetID = 314, targetType = "npc" },
       },
@@ -5368,7 +5430,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.003, itemID = 3866, sampleCount = 39438, sourceKind = "fished", targetID = 44, targetType = "zone" },
       },
       [3867] = {
-        { dropRatePct = 0.252, itemID = 3867, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.204, itemID = 3867, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.183, itemID = 3867, sampleCount = 3284, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.98, itemID = 3867, sampleCount = 918, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
         { dropRatePct = 0.538, itemID = 3867, sampleCount = 186, sourceKind = "contained_in_object", targetID = 105578, targetType = "object" },
@@ -5382,13 +5444,13 @@ ns.Data._loaders["sources"] = function()
       },
       [3869] = {
         { dropRatePct = 13.757, itemID = 3869, sampleCount = 567, sourceKind = "contained_in_item", targetID = 280943, targetType = "item" },
-        { dropRatePct = 0.5, itemID = 3869, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { dropRatePct = 0.775, itemID = 3869, sampleCount = 516, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 0.952, itemID = 3869, sampleCount = 105, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
         { dropRatePct = 0.709, itemID = 3869, sampleCount = 1128, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
       },
       [3870] = {
         { dropRatePct = 0.333, itemID = 3870, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
-        { dropRatePct = 0.267, itemID = 3870, sampleCount = 5249, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.204, itemID = 3870, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.749, itemID = 3870, sampleCount = 267, sourceKind = "contained_in_object", targetID = 105579, targetType = "object" },
         { dropRatePct = 0.467, itemID = 3870, sampleCount = 3214, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
       },
@@ -5399,14 +5461,14 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.218, itemID = 3871, sampleCount = 3214, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
       },
       [3872] = {
-        { dropRatePct = 0.305, itemID = 3872, sampleCount = 5249, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
-        { dropRatePct = 0.287, itemID = 3872, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.247, itemID = 3872, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.204, itemID = 3872, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.529, itemID = 3872, sampleCount = 3214, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
         { dropRatePct = 0.327, itemID = 3872, sampleCount = 918, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
       },
       [3873] = {
         { dropRatePct = 10.406, itemID = 3873, sampleCount = 567, sourceKind = "contained_in_item", targetID = 280943, targetType = "item" },
-        { dropRatePct = 0.378, itemID = 3873, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.407, itemID = 3873, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 1.163, itemID = 3873, sampleCount = 86, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
         { dropRatePct = 0.602, itemID = 3873, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
       },
@@ -5423,30 +5485,30 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.164, itemID = 3875, sampleCount = 1834, sourceKind = "contained_in_object", targetID = 75300, targetType = "object" },
       },
       [3928] = {
-        { avgStack = 2, dropRatePct = 63.636, itemID = 3928, sampleCount = 11, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
-        { avgStack = 1.55, dropRatePct = 48.916, itemID = 3928, sampleCount = 415, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
-        { avgStack = 3.03, dropRatePct = 82.727, itemID = 3928, sampleCount = 1401, sourceKind = "contained_in_object", targetID = 176224, targetType = "object" },
-        { avgStack = 2.5, dropRatePct = 17.9, itemID = 3928, sampleCount = 1324, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
-        { dropRatePct = 0.541, itemID = 3928, sampleCount = 185, sourceKind = "fished", targetID = 361, targetType = "zone" },
+        { avgStack = 1.82, dropRatePct = 55, itemID = 3928, sampleCount = 20, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
+        { avgStack = 1.52, dropRatePct = 49.857, itemID = 3928, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { avgStack = 3.04, dropRatePct = 83.105, itemID = 3928, sampleCount = 2705, sourceKind = "contained_in_object", targetID = 176224, targetType = "object" },
+        { avgStack = 2.49, dropRatePct = 18.258, itemID = 3928, sampleCount = 2147, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
         { dropRatePct = 0.259, itemID = 3928, sampleCount = 17774, sourceKind = "fished", targetID = 490, targetType = "zone" },
-        { dropRatePct = 28.571, itemID = 3928, sampleCount = 7, sourceKind = "pickpocketed", targetID = 2944, targetType = "npc" },
-        { dropRatePct = 27.273, itemID = 3928, sampleCount = 11, sourceKind = "pickpocketed", targetID = 10605, targetType = "npc" },
+        { dropRatePct = 0.231, itemID = 3928, sampleCount = 3904, sourceKind = "fished", targetID = 493, targetType = "zone" },
+        { dropRatePct = 20, itemID = 3928, sampleCount = 15, sourceKind = "pickpocketed", targetID = 10605, targetType = "npc" },
+        { dropRatePct = 20, itemID = 3928, sampleCount = 5, sourceKind = "pickpocketed", targetID = 8543, targetType = "npc" },
       },
       [4232] = {
-        { dropRatePct = 2.097, itemID = 4232, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { dropRatePct = 1.915, itemID = 4232, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
         { dropRatePct = 0.386, itemID = 4232, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { dropRatePct = 3.252, itemID = 4232, sampleCount = 246, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
-        { dropRatePct = 2.913, itemID = 4232, sampleCount = 721, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
+        { dropRatePct = 3.159, itemID = 4232, sampleCount = 918, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
+        { dropRatePct = 2.711, itemID = 4232, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
         { dropRatePct = 49.728, itemID = 4232, sampleCount = 919, sourceKind = "skinned", targetID = 3674, targetType = "npc" },
-        { dropRatePct = 18.75, itemID = 4232, sampleCount = 16, sourceKind = "skinned", targetID = 14228, targetType = "npc" },
+        { dropRatePct = 13.636, itemID = 4232, sampleCount = 22, sourceKind = "skinned", targetID = 14228, targetType = "npc" },
       },
       [4234] = {
-        { avgStack = 3.04, dropRatePct = 35.397, itemID = 4234, sampleCount = 5088, sourceKind = "contained_in_item", targetID = 21150, targetType = "item" },
-        { avgStack = 1.36, dropRatePct = 33.333, itemID = 4234, sampleCount = 33, sourceKind = "contained_in_item", targetID = 13875, targetType = "item" },
-        { avgStack = 2.1, dropRatePct = 14.706, itemID = 4234, sampleCount = 68, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
-        { avgStack = 1.91, dropRatePct = 13.821, itemID = 4234, sampleCount = 246, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
-        { dropRatePct = 0.033, itemID = 4234, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
-        { avgStack = 3.5, dropRatePct = 0.019, itemID = 4234, sampleCount = 10774, sourceKind = "fished", targetID = 36, targetType = "zone" },
+        { avgStack = 3.05, dropRatePct = 35.562, itemID = 4234, sampleCount = 6999, sourceKind = "contained_in_item", targetID = 21150, targetType = "item" },
+        { avgStack = 1.41, dropRatePct = 31.429, itemID = 4234, sampleCount = 70, sourceKind = "contained_in_item", targetID = 13875, targetType = "item" },
+        { avgStack = 2, dropRatePct = 17.442, itemID = 4234, sampleCount = 86, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
+        { avgStack = 1.91, dropRatePct = 14.157, itemID = 4234, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
+        { dropRatePct = 0.462, itemID = 4234, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.016, itemID = 4234, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
         { avgStack = 4.02, dropRatePct = 100, itemID = 4234, sampleCount = 562, sourceKind = "skinned", targetID = 4422, targetType = "npc" },
         { dropRatePct = 85.484, itemID = 4234, sampleCount = 62, sourceKind = "skinned", targetID = 14233, targetType = "npc" },
       },
@@ -5461,30 +5523,31 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 23.154, itemID = 4235, sampleCount = 298, sourceKind = "skinned", targetID = 4830, targetType = "npc" },
       },
       [4237] = {
-        { avgStack = 1.45, dropRatePct = 82.022, itemID = 4237, sampleCount = 89, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.44, dropRatePct = 17.978, itemID = 4237, sampleCount = 89, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.46, dropRatePct = 81.731, itemID = 4237, sampleCount = 104, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.42, dropRatePct = 18.269, itemID = 4237, sampleCount = 104, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [4239] = {
-        { avgStack = 1.56, dropRatePct = 81.795, itemID = 4239, sampleCount = 1170, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.5, dropRatePct = 18.205, itemID = 4239, sampleCount = 1170, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.54, dropRatePct = 81.147, itemID = 4239, sampleCount = 1395, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 18.853, itemID = 4239, sampleCount = 1395, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [4243] = {
-        { avgStack = 2.26, dropRatePct = 73.077, itemID = 4243, sampleCount = 26, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.17, dropRatePct = 23.077, itemID = 4243, sampleCount = 26, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.3, dropRatePct = 74.074, itemID = 4243, sampleCount = 27, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.17, dropRatePct = 22.222, itemID = 4243, sampleCount = 27, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
       },
       [4246] = {
-        { avgStack = 2.5, dropRatePct = 73.735, itemID = 4246, sampleCount = 514, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.49, dropRatePct = 21.012, itemID = 4246, sampleCount = 514, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.49, dropRatePct = 73.529, itemID = 4246, sampleCount = 612, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.48, dropRatePct = 19.771, itemID = 4246, sampleCount = 612, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
       },
       [4251] = {
-        { avgStack = 1.57, dropRatePct = 74.486, itemID = 4251, sampleCount = 584, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.59, dropRatePct = 19.349, itemID = 4251, sampleCount = 584, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
+        { avgStack = 1.57, dropRatePct = 74.363, itemID = 4251, sampleCount = 706, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.6, dropRatePct = 19.405, itemID = 4251, sampleCount = 706, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [4252] = {
-        { dropRatePct = 8.333, itemID = 4252, sampleCount = 12, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
+        { avgStack = 1.67, dropRatePct = 60, itemID = 4252, sampleCount = 5, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 2, dropRatePct = 40, itemID = 4252, sampleCount = 5, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [4254] = {
-        { avgStack = 1.5, dropRatePct = 66.667, itemID = 4254, sampleCount = 6, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.8, dropRatePct = 83.333, itemID = 4254, sampleCount = 6, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
         { avgStack = 2, dropRatePct = 33.333, itemID = 4254, sampleCount = 6, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [4255] = {
@@ -5502,7 +5565,7 @@ ns.Data._loaders["sources"] = function()
       },
       [4293] = {
         { dropRatePct = 0.417, itemID = 4293, sampleCount = 1198, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
-        { dropRatePct = 0.18, itemID = 4293, sampleCount = 555, sourceKind = "contained_in_item", targetID = 6353, targetType = "item" },
+        { dropRatePct = 0.152, itemID = 4293, sampleCount = 658, sourceKind = "contained_in_item", targetID = 6353, targetType = "item" },
         { dropRatePct = 1.06, itemID = 4293, sampleCount = 1415, sourceKind = "contained_in_object", targetID = 3642, targetType = "object" },
         { dropRatePct = 0.98, itemID = 4293, sampleCount = 204, sourceKind = "contained_in_object", targetID = 152608, targetType = "object" },
         { dropRatePct = 0.001, itemID = 4293, sampleCount = 76569, sourceKind = "fished", targetID = 1519, targetType = "zone" },
@@ -5510,34 +5573,34 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 4.348, itemID = 4293, sampleCount = 23, sourceKind = "pickpocketed", targetID = 4418, targetType = "npc" },
       },
       [4294] = {
-        { dropRatePct = 0.73, itemID = 4294, sampleCount = 137, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 0.671, itemID = 4294, sampleCount = 149, sourceKind = "contained_in_item", targetID = 19298, targetType = "item" },
+        { dropRatePct = 0.595, itemID = 4294, sampleCount = 168, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 0.49, itemID = 4294, sampleCount = 204, sourceKind = "contained_in_object", targetID = 152608, targetType = "object" },
         { dropRatePct = 0.47, itemID = 4294, sampleCount = 1490, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
         { dropRatePct = 0.004, itemID = 4294, sampleCount = 27217, sourceKind = "fished", targetID = 44, targetType = "zone" },
         { dropRatePct = 0.002, itemID = 4294, sampleCount = 63585, sourceKind = "fished", targetID = 406, targetType = "zone" },
       },
       [4296] = {
-        { dropRatePct = 0.382, itemID = 4296, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
-        { dropRatePct = 0.378, itemID = 4296, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.33, itemID = 4296, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.305, itemID = 4296, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.549, itemID = 4296, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
         { dropRatePct = 0.268, itemID = 4296, sampleCount = 1490, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
       },
       [4297] = {
         { dropRatePct = 0.671, itemID = 4297, sampleCount = 149, sourceKind = "contained_in_item", targetID = 19298, targetType = "item" },
-        { dropRatePct = 0.252, itemID = 4297, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.204, itemID = 4297, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.389, itemID = 4297, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
         { dropRatePct = 0.329, itemID = 4297, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
       },
       [4298] = {
-        { dropRatePct = 0.252, itemID = 4298, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.305, itemID = 4298, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.122, itemID = 4298, sampleCount = 3284, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.301, itemID = 4298, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
         { dropRatePct = 0.109, itemID = 4298, sampleCount = 918, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
       },
       [4299] = {
-        { dropRatePct = 0.252, itemID = 4299, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
-        { dropRatePct = 0.191, itemID = 4299, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.204, itemID = 4299, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.165, itemID = 4299, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.545, itemID = 4299, sampleCount = 918, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
         { dropRatePct = 0.467, itemID = 4299, sampleCount = 3214, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
         { dropRatePct = 0.008, itemID = 4299, sampleCount = 12780, sourceKind = "fished", targetID = 36, targetType = "zone" },
@@ -5545,7 +5608,7 @@ ns.Data._loaders["sources"] = function()
       },
       [4300] = {
         { dropRatePct = 2.326, itemID = 4300, sampleCount = 43, sourceKind = "contained_in_item", targetID = 19297, targetType = "item" },
-        { dropRatePct = 0.231, itemID = 4300, sampleCount = 865, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
+        { dropRatePct = 0.224, itemID = 4300, sampleCount = 6246, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 0.301, itemID = 4300, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
         { dropRatePct = 0.264, itemID = 4300, sampleCount = 379, sourceKind = "contained_in_object", targetID = 142184, targetType = "object" },
       },
@@ -5557,40 +5620,40 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.002, itemID = 4301, sampleCount = 62688, sourceKind = "fished", targetID = 15, targetType = "zone" },
       },
       [4304] = {
-        { avgStack = 2.96, dropRatePct = 33.116, itemID = 4304, sampleCount = 4439, sourceKind = "contained_in_item", targetID = 21228, targetType = "item" },
+        { avgStack = 2.98, dropRatePct = 33.43, itemID = 4304, sampleCount = 7251, sourceKind = "contained_in_item", targetID = 21228, targetType = "item" },
         { avgStack = 1.52, dropRatePct = 31.085, itemID = 4304, sampleCount = 1557, sourceKind = "contained_in_item", targetID = 13918, targetType = "item" },
-        { avgStack = 8, dropRatePct = 19.231, itemID = 4304, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
-        { avgStack = 2.08, dropRatePct = 7.296, itemID = 4304, sampleCount = 699, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
-        { avgStack = 2, dropRatePct = 0.056, itemID = 4304, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.048, itemID = 4304, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 7.47, dropRatePct = 18.627, itemID = 4304, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 2.04, dropRatePct = 6.932, itemID = 4304, sampleCount = 1183, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
+        { dropRatePct = 0.092, itemID = 4304, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { avgStack = 1.16, dropRatePct = 0.049, itemID = 4304, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
         { dropRatePct = 93.333, itemID = 4304, sampleCount = 15, sourceKind = "skinned", targetID = 14339, targetType = "npc" },
         { dropRatePct = 84.848, itemID = 4304, sampleCount = 33, sourceKind = "skinned", targetID = 8302, targetType = "npc" },
       },
       [4305] = {
-        { avgStack = 1.96, dropRatePct = 36.026, itemID = 4305, sampleCount = 5088, sourceKind = "contained_in_item", targetID = 21150, targetType = "item" },
-        { avgStack = 1.48, dropRatePct = 27.298, itemID = 4305, sampleCount = 5059, sourceKind = "contained_in_item", targetID = 21113, targetType = "item" },
-        { dropRatePct = 5.602, itemID = 4305, sampleCount = 1446, sourceKind = "contained_in_object", targetID = 75300, targetType = "object" },
-        { dropRatePct = 5.579, itemID = 4305, sampleCount = 699, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
-        { avgStack = 1.33, dropRatePct = 0.018, itemID = 4305, sampleCount = 16902, sourceKind = "fished", targetID = 405, targetType = "zone" },
-        { avgStack = 2.09, dropRatePct = 0.014, itemID = 4305, sampleCount = 76615, sourceKind = "fished", targetID = 33, targetType = "zone" },
+        { avgStack = 1.96, dropRatePct = 35.977, itemID = 4305, sampleCount = 6999, sourceKind = "contained_in_item", targetID = 21150, targetType = "item" },
+        { dropRatePct = 30, itemID = 4305, sampleCount = 70, sourceKind = "contained_in_item", targetID = 13875, targetType = "item" },
+        { dropRatePct = 5.422, itemID = 4305, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
+        { dropRatePct = 5.398, itemID = 4305, sampleCount = 1834, sourceKind = "contained_in_object", targetID = 75300, targetType = "object" },
+        { avgStack = 1.33, dropRatePct = 0.012, itemID = 4305, sampleCount = 24144, sourceKind = "fished", targetID = 405, targetType = "zone" },
+        { avgStack = 2.09, dropRatePct = 0.01, itemID = 4305, sampleCount = 114933, sourceKind = "fished", targetID = 33, targetType = "zone" },
       },
       [4306] = {
-        { avgStack = 2.9, dropRatePct = 12.189, itemID = 4306, sampleCount = 763, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
-        { avgStack = 2.78, dropRatePct = 11.25, itemID = 4306, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 2.9, dropRatePct = 13.072, itemID = 4306, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { avgStack = 2.9, dropRatePct = 11.494, itemID = 4306, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
         { avgStack = 1.5, dropRatePct = 100, itemID = 4306, sampleCount = 4, sourceKind = "contained_in_object", targetID = 19901, targetType = "object" },
         { dropRatePct = 33.333, itemID = 4306, sampleCount = 6, sourceKind = "contained_in_object", targetID = 144072, targetType = "object" },
       },
       [4313] = {
-        { avgStack = 2.71, dropRatePct = 73.684, itemID = 4313, sampleCount = 19, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.6, dropRatePct = 26.316, itemID = 4313, sampleCount = 19, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.69, dropRatePct = 72.727, itemID = 4313, sampleCount = 22, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 27.273, itemID = 4313, sampleCount = 22, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
       },
       [4317] = {
         { avgStack = 5.2, dropRatePct = 100, itemID = 4317, sampleCount = 5, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
         { dropRatePct = 14.815, itemID = 4317, sampleCount = 27, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
       },
       [4321] = {
-        { avgStack = 1.17, dropRatePct = 85.714, itemID = 4321, sampleCount = 7, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.4, dropRatePct = 19.231, itemID = 4321, sampleCount = 26, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
+        { avgStack = 1.11, dropRatePct = 81.818, itemID = 4321, sampleCount = 11, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 2, dropRatePct = 9.091, itemID = 4321, sampleCount = 11, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [4329] = {
         { avgStack = 1.31, dropRatePct = 68.421, itemID = 4329, sampleCount = 19, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
@@ -5606,15 +5669,15 @@ ns.Data._loaders["sources"] = function()
       },
       [4339] = {
         { dropRatePct = 46.179, itemID = 4339, sampleCount = 1557, sourceKind = "contained_in_item", targetID = 13918, targetType = "item" },
-        { avgStack = 1.97, dropRatePct = 34.445, itemID = 4339, sampleCount = 4439, sourceKind = "contained_in_item", targetID = 21228, targetType = "item" },
-        { dropRatePct = 1.942, itemID = 4339, sampleCount = 206, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
+        { avgStack = 1.97, dropRatePct = 34.519, itemID = 4339, sampleCount = 7251, sourceKind = "contained_in_item", targetID = 21228, targetType = "item" },
         { dropRatePct = 1.316, itemID = 4339, sampleCount = 76, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
-        { dropRatePct = 0.084, itemID = 4339, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { avgStack = 1.5, dropRatePct = 0.019, itemID = 4339, sampleCount = 10774, sourceKind = "fished", targetID = 36, targetType = "zone" },
+        { dropRatePct = 1.132, itemID = 4339, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
+        { dropRatePct = 0.035, itemID = 4339, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { avgStack = 1.5, dropRatePct = 0.016, itemID = 4339, sampleCount = 12780, sourceKind = "fished", targetID = 36, targetType = "zone" },
       },
       [4343] = {
-        { avgStack = 1.5, dropRatePct = 80.763, itemID = 4343, sampleCount = 1861, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.49, dropRatePct = 19.237, itemID = 4343, sampleCount = 1861, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 80.753, itemID = 4343, sampleCount = 2151, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 19.247, itemID = 4343, sampleCount = 2151, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [4345] = {
         { dropRatePct = 0.283, itemID = 4345, sampleCount = 707, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
@@ -5627,7 +5690,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.769, itemID = 4345, sampleCount = 130, sourceKind = "pickpocketed", targetID = 3276, targetType = "npc" },
       },
       [4346] = {
-        { dropRatePct = 0.73, itemID = 4346, sampleCount = 137, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
+        { dropRatePct = 0.595, itemID = 4346, sampleCount = 168, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 0.566, itemID = 4346, sampleCount = 707, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
         { dropRatePct = 0.771, itemID = 4346, sampleCount = 389, sourceKind = "contained_in_object", targetID = 152618, targetType = "object" },
         { dropRatePct = 0.632, itemID = 4346, sampleCount = 14092, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
@@ -5638,7 +5701,7 @@ ns.Data._loaders["sources"] = function()
       },
       [4347] = {
         { dropRatePct = 0.424, itemID = 4347, sampleCount = 707, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
-        { dropRatePct = 0.191, itemID = 4347, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.165, itemID = 4347, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.805, itemID = 4347, sampleCount = 1490, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
         { dropRatePct = 0.514, itemID = 4347, sampleCount = 389, sourceKind = "contained_in_object", targetID = 152618, targetType = "object" },
       },
@@ -5656,13 +5719,13 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.001, itemID = 4349, sampleCount = 80385, sourceKind = "fished", targetID = 331, targetType = "zone" },
       },
       [4350] = {
-        { dropRatePct = 0.287, itemID = 4350, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.283, itemID = 4350, sampleCount = 707, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
+        { dropRatePct = 0.247, itemID = 4350, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.329, itemID = 4350, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
         { dropRatePct = 0.216, itemID = 4350, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
       },
       [4351] = {
-        { dropRatePct = 0.631, itemID = 4351, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.509, itemID = 4351, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.152, itemID = 4351, sampleCount = 3284, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.342, itemID = 4351, sampleCount = 3214, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
         { dropRatePct = 0.164, itemID = 4351, sampleCount = 1834, sourceKind = "contained_in_object", targetID = 75300, targetType = "object" },
@@ -5670,14 +5733,14 @@ ns.Data._loaders["sources"] = function()
       },
       [4352] = {
         { dropRatePct = 0.45, itemID = 4352, sampleCount = 222, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
-        { dropRatePct = 0.287, itemID = 4352, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.247, itemID = 4352, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.602, itemID = 4352, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
         { dropRatePct = 0.545, itemID = 4352, sampleCount = 918, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
         { dropRatePct = 0.009, itemID = 4352, sampleCount = 32658, sourceKind = "fished", targetID = 36, targetType = "zone" },
       },
       [4353] = {
         { dropRatePct = 2.326, itemID = 4353, sampleCount = 43, sourceKind = "contained_in_item", targetID = 19297, targetType = "item" },
-        { dropRatePct = 0.347, itemID = 4353, sampleCount = 865, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
+        { dropRatePct = 0.353, itemID = 4353, sampleCount = 1133, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
         { dropRatePct = 0.545, itemID = 4353, sampleCount = 1834, sourceKind = "contained_in_object", targetID = 75300, targetType = "object" },
         { dropRatePct = 0.301, itemID = 4353, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
       },
@@ -5693,50 +5756,50 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.122, itemID = 4356, sampleCount = 821, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
       },
       [4357] = {
-        { avgStack = 8.24, dropRatePct = 90.831, itemID = 4357, sampleCount = 349, sourceKind = "contained_in_item", targetID = 285366, targetType = "item" },
+        { avgStack = 8.33, dropRatePct = 90.201, itemID = 4357, sampleCount = 398, sourceKind = "contained_in_item", targetID = 285366, targetType = "item" },
       },
       [4359] = {
-        { avgStack = 5.54, dropRatePct = 91.404, itemID = 4359, sampleCount = 349, sourceKind = "contained_in_item", targetID = 285366, targetType = "item" },
+        { avgStack = 5.49, dropRatePct = 89.95, itemID = 4359, sampleCount = 398, sourceKind = "contained_in_item", targetID = 285366, targetType = "item" },
         { avgStack = 1.47, dropRatePct = 29.583, itemID = 4359, sampleCount = 551, sourceKind = "contained_in_item", targetID = 6351, targetType = "item" },
-        { avgStack = 1.51, dropRatePct = 40.743, itemID = 4359, sampleCount = 2987, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
-        { avgStack = 1.25, dropRatePct = 0.008, itemID = 4359, sampleCount = 50390, sourceKind = "fished", targetID = 17, targetType = "zone" },
+        { avgStack = 1.51, dropRatePct = 40.347, itemID = 4359, sampleCount = 3403, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
+        { avgStack = 1.25, dropRatePct = 0.006, itemID = 4359, sampleCount = 62653, sourceKind = "fished", targetID = 17, targetType = "zone" },
       },
       [4360] = {
-        { avgStack = 3.94, dropRatePct = 89.112, itemID = 4360, sampleCount = 349, sourceKind = "contained_in_item", targetID = 285366, targetType = "item" },
+        { avgStack = 3.93, dropRatePct = 87.186, itemID = 4360, sampleCount = 398, sourceKind = "contained_in_item", targetID = 285366, targetType = "item" },
       },
       [4361] = {
         { dropRatePct = 14.701, itemID = 4361, sampleCount = 551, sourceKind = "contained_in_item", targetID = 6351, targetType = "item" },
-        { dropRatePct = 19.987, itemID = 4361, sampleCount = 2987, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
+        { dropRatePct = 19.689, itemID = 4361, sampleCount = 3403, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
       },
       [4362] = {
-        { avgStack = 1.42, dropRatePct = 63.333, itemID = 4362, sampleCount = 30, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
-        { avgStack = 1.73, dropRatePct = 36.667, itemID = 4362, sampleCount = 30, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.45, dropRatePct = 60.606, itemID = 4362, sampleCount = 33, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.77, dropRatePct = 39.394, itemID = 4362, sampleCount = 33, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
       },
       [4363] = {
-        { dropRatePct = 16.23, itemID = 4363, sampleCount = 191, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
+        { dropRatePct = 17.004, itemID = 4363, sampleCount = 247, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
         { dropRatePct = 9.619, itemID = 4363, sampleCount = 551, sourceKind = "contained_in_item", targetID = 6351, targetType = "item" },
-        { dropRatePct = 37.129, itemID = 4363, sampleCount = 1686, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
-        { dropRatePct = 20.991, itemID = 4363, sampleCount = 2987, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
-        { dropRatePct = 0.011, itemID = 4363, sampleCount = 26679, sourceKind = "fished", targetID = 406, targetType = "zone" },
+        { dropRatePct = 37.481, itemID = 4363, sampleCount = 2001, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
+        { dropRatePct = 21.128, itemID = 4363, sampleCount = 3403, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
+        { dropRatePct = 0.009, itemID = 4363, sampleCount = 34799, sourceKind = "fished", targetID = 406, targetType = "zone" },
         { dropRatePct = 0.006, itemID = 4363, sampleCount = 80385, sourceKind = "fished", targetID = 331, targetType = "zone" },
       },
       [4364] = {
         { avgStack = 1.44, dropRatePct = 46.098, itemID = 4364, sampleCount = 551, sourceKind = "contained_in_item", targetID = 6351, targetType = "item" },
-        { dropRatePct = 15.707, itemID = 4364, sampleCount = 191, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
-        { avgStack = 1.49, dropRatePct = 94.878, itemID = 4364, sampleCount = 2987, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
-        { avgStack = 1.52, dropRatePct = 94.128, itemID = 4364, sampleCount = 1686, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
-        { dropRatePct = 0.015, itemID = 4364, sampleCount = 26679, sourceKind = "fished", targetID = 406, targetType = "zone" },
+        { dropRatePct = 16.194, itemID = 4364, sampleCount = 247, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
+        { avgStack = 1.49, dropRatePct = 95.004, itemID = 4364, sampleCount = 3403, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
+        { avgStack = 1.51, dropRatePct = 94.303, itemID = 4364, sampleCount = 2001, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
         { dropRatePct = 0.011, itemID = 4364, sampleCount = 80385, sourceKind = "fished", targetID = 331, targetType = "zone" },
+        { dropRatePct = 0.011, itemID = 4364, sampleCount = 34799, sourceKind = "fished", targetID = 406, targetType = "zone" },
       },
       [4368] = {
-        { avgStack = 2.46, dropRatePct = 92.308, itemID = 4368, sampleCount = 26, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 2, dropRatePct = 3.846, itemID = 4368, sampleCount = 26, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.5, dropRatePct = 88.235, itemID = 4368, sampleCount = 34, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.67, dropRatePct = 8.824, itemID = 4368, sampleCount = 34, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
       },
       [4371] = {
-        { avgStack = 1.5, dropRatePct = 10.471, itemID = 4371, sampleCount = 191, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
-        { dropRatePct = 10.142, itemID = 4371, sampleCount = 1686, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
+        { avgStack = 1.47, dropRatePct = 12.146, itemID = 4371, sampleCount = 247, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
+        { dropRatePct = 10.195, itemID = 4371, sampleCount = 2001, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
         { dropRatePct = 0.004, itemID = 4371, sampleCount = 80385, sourceKind = "fished", targetID = 331, targetType = "zone" },
-        { dropRatePct = 0.004, itemID = 4371, sampleCount = 26679, sourceKind = "fished", targetID = 406, targetType = "zone" },
+        { dropRatePct = 0.003, itemID = 4371, sampleCount = 34799, sourceKind = "fished", targetID = 406, targetType = "zone" },
       },
       [4373] = {
         { avgStack = 4.79, dropRatePct = 84.848, itemID = 4373, sampleCount = 33, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
@@ -5744,15 +5807,15 @@ ns.Data._loaders["sources"] = function()
       },
       [4377] = {
         { dropRatePct = 60.5, itemID = 4377, sampleCount = 600, sourceKind = "contained_in_item", targetID = 6357, targetType = "item" },
-        { dropRatePct = 46.073, itemID = 4377, sampleCount = 191, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
-        { avgStack = 1.53, dropRatePct = 29.419, itemID = 4377, sampleCount = 1686, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
-        { dropRatePct = 0.026, itemID = 4377, sampleCount = 26679, sourceKind = "fished", targetID = 406, targetType = "zone" },
-        { dropRatePct = 0.006, itemID = 4377, sampleCount = 16125, sourceKind = "fished", targetID = 16591, targetType = "zone" },
+        { dropRatePct = 43.725, itemID = 4377, sampleCount = 247, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
+        { avgStack = 1.52, dropRatePct = 28.986, itemID = 4377, sampleCount = 2001, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
+        { dropRatePct = 0.023, itemID = 4377, sampleCount = 34799, sourceKind = "fished", targetID = 406, targetType = "zone" },
+        { dropRatePct = 0.004, itemID = 4377, sampleCount = 26731, sourceKind = "fished", targetID = 16591, targetType = "zone" },
       },
       [4382] = {
-        { dropRatePct = 11.518, itemID = 4382, sampleCount = 191, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
+        { dropRatePct = 10.931, itemID = 4382, sampleCount = 247, sourceKind = "contained_in_item", targetID = 6352, targetType = "item" },
         { dropRatePct = 10.5, itemID = 4382, sampleCount = 600, sourceKind = "contained_in_item", targetID = 6357, targetType = "item" },
-        { dropRatePct = 9.668, itemID = 4382, sampleCount = 1686, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
+        { dropRatePct = 9.695, itemID = 4382, sampleCount = 2001, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
       },
       [4383] = {
         { avgStack = 1.31, dropRatePct = 72.222, itemID = 4383, sampleCount = 18, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
@@ -5766,7 +5829,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 24.5, itemID = 4387, sampleCount = 600, sourceKind = "contained_in_item", targetID = 6357, targetType = "item" },
       },
       [4388] = {
-        { dropRatePct = 76.293, itemID = 4388, sampleCount = 232, sourceKind = "contained_in_item", targetID = 22320, targetType = "item" },
+        { dropRatePct = 76.538, itemID = 4388, sampleCount = 260, sourceKind = "contained_in_item", targetID = 22320, targetType = "item" },
       },
       [4389] = {
         { dropRatePct = 4.5, itemID = 4389, sampleCount = 600, sourceKind = "contained_in_item", targetID = 6357, targetType = "item" },
@@ -5776,8 +5839,8 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 5.05, dropRatePct = 27.397, itemID = 4394, sampleCount = 365, sourceKind = "contained_in_item", targetID = 11422, targetType = "item" },
       },
       [4405] = {
-        { dropRatePct = 4.854, itemID = 4405, sampleCount = 2987, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
-        { dropRatePct = 4.804, itemID = 4405, sampleCount = 1686, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
+        { dropRatePct = 4.848, itemID = 4405, sampleCount = 2001, sourceKind = "contained_in_object", targetID = 19020, targetType = "object" },
+        { dropRatePct = 4.702, itemID = 4405, sampleCount = 3403, sourceKind = "contained_in_object", targetID = 19019, targetType = "object" },
       },
       [4408] = {
         { dropRatePct = 0.255, itemID = 4408, sampleCount = 14092, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
@@ -5788,8 +5851,8 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.952, itemID = 4408, sampleCount = 105, sourceKind = "pickpocketed", targetID = 3947, targetType = "npc" },
       },
       [4409] = {
+        { dropRatePct = 1.19, itemID = 4409, sampleCount = 168, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 1.149, itemID = 4409, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { dropRatePct = 0.73, itemID = 4409, sampleCount = 137, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 0.98, itemID = 4409, sampleCount = 204, sourceKind = "contained_in_object", targetID = 152608, targetType = "object" },
         { dropRatePct = 0.771, itemID = 4409, sampleCount = 389, sourceKind = "contained_in_object", targetID = 152618, targetType = "object" },
         { dropRatePct = 0.002, itemID = 4409, sampleCount = 88562, sourceKind = "fished", targetID = 1637, targetType = "zone" },
@@ -5806,14 +5869,14 @@ ns.Data._loaders["sources"] = function()
       },
       [4412] = {
         { dropRatePct = 1.149, itemID = 4412, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { dropRatePct = 0.152, itemID = 4412, sampleCount = 5249, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.165, itemID = 4412, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.273, itemID = 4412, sampleCount = 4403, sourceKind = "contained_in_object", targetID = 75298, targetType = "object" },
         { dropRatePct = 0.271, itemID = 4412, sampleCount = 2585, sourceKind = "contained_in_object", targetID = 4096, targetType = "object" },
         { dropRatePct = 0.003, itemID = 4412, sampleCount = 34799, sourceKind = "fished", targetID = 406, targetType = "zone" },
       },
       [4414] = {
-        { dropRatePct = 0.231, itemID = 4414, sampleCount = 865, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
-        { dropRatePct = 0.167, itemID = 4414, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { dropRatePct = 0.204, itemID = 4414, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.177, itemID = 4414, sampleCount = 1133, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
         { dropRatePct = 0.622, itemID = 4414, sampleCount = 3214, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
         { dropRatePct = 0.461, itemID = 4414, sampleCount = 217, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
       },
@@ -5831,55 +5894,55 @@ ns.Data._loaders["sources"] = function()
       },
       [4417] = {
         { dropRatePct = 3.288, itemID = 4417, sampleCount = 365, sourceKind = "contained_in_item", targetID = 11422, targetType = "item" },
-        { dropRatePct = 0.462, itemID = 4417, sampleCount = 865, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
+        { dropRatePct = 0.441, itemID = 4417, sampleCount = 1133, sourceKind = "contained_in_item", targetID = 4636, targetType = "item" },
         { dropRatePct = 0.461, itemID = 4417, sampleCount = 217, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
         { dropRatePct = 0.443, itemID = 4417, sampleCount = 1128, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
       },
       [4536] = {
-        { avgStack = 2.97, dropRatePct = 40.295, itemID = 4536, sampleCount = 3452, sourceKind = "contained_in_object", targetID = 3719, targetType = "object" },
-        { dropRatePct = 15.99, itemID = 4536, sampleCount = 4978, sourceKind = "contained_in_object", targetID = 2843, targetType = "object" },
+        { avgStack = 2.97, dropRatePct = 40.209, itemID = 4536, sampleCount = 3820, sourceKind = "contained_in_object", targetID = 3719, targetType = "object" },
+        { dropRatePct = 16.097, itemID = 4536, sampleCount = 5585, sourceKind = "contained_in_object", targetID = 2843, targetType = "object" },
         { dropRatePct = 33.333, itemID = 4536, sampleCount = 6, sourceKind = "pickpocketed", targetID = 99, targetType = "npc" },
         { dropRatePct = 22.222, itemID = 4536, sampleCount = 9, sourceKind = "pickpocketed", targetID = 2990, targetType = "npc" },
       },
       [4594] = {
-        { dropRatePct = 100, itemID = 4594, sampleCount = 49, sourceKind = "contained_in_object", targetID = 21146, targetType = "object" },
+        { dropRatePct = 100, itemID = 4594, sampleCount = 75, sourceKind = "contained_in_object", targetID = 21146, targetType = "object" },
       },
       [4603] = {
-        { dropRatePct = 37.052, itemID = 4603, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 34.725, itemID = 4603, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 32.441, itemID = 4603, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 27.582, itemID = 4603, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
         { dropRatePct = 60, itemID = 4603, sampleCount = 10, sourceKind = "pickpocketed", targetID = 2937, targetType = "npc" },
         { dropRatePct = 42.308, itemID = 4603, sampleCount = 26, sourceKind = "pickpocketed", targetID = 8136, targetType = "npc" },
       },
       [4605] = {
-        { dropRatePct = 5, itemID = 4605, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 1.79, dropRatePct = 22.451, itemID = 4605, sampleCount = 12552, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
-        { avgStack = 1.49, dropRatePct = 15.508, itemID = 4605, sampleCount = 15921, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
+        { dropRatePct = 6.897, itemID = 4605, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 1.78, dropRatePct = 21.019, itemID = 4605, sampleCount = 14092, sourceKind = "contained_in_object", targetID = 75293, targetType = "object" },
+        { avgStack = 1.49, dropRatePct = 15.343, itemID = 4605, sampleCount = 18530, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
         { dropRatePct = 61.111, itemID = 4605, sampleCount = 18, sourceKind = "pickpocketed", targetID = 11520, targetType = "npc" },
         { dropRatePct = 50, itemID = 4605, sampleCount = 30, sourceKind = "pickpocketed", targetID = 3640, targetType = "npc" },
       },
       [4611] = {
-        { dropRatePct = 95.854, itemID = 4611, sampleCount = 5017, sourceKind = "contained_in_object", targetID = 2744, targetType = "object" },
+        { dropRatePct = 95.924, itemID = 4611, sampleCount = 6575, sourceKind = "contained_in_object", targetID = 2744, targetType = "object" },
       },
       [4623] = {
-        { dropRatePct = 16.627, itemID = 4623, sampleCount = 415, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 15.143, itemID = 4623, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [4625] = {
-        { dropRatePct = 2.839, itemID = 4625, sampleCount = 2078, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
-        { dropRatePct = 2.079, itemID = 4625, sampleCount = 433, sourceKind = "contained_in_item", targetID = 20768, targetType = "item" },
-        { avgStack = 2, dropRatePct = 99.457, itemID = 4625, sampleCount = 184, sourceKind = "contained_in_object", targetID = 657395, targetType = "object" },
-        { avgStack = 1.67, dropRatePct = 8.108, itemID = 4625, sampleCount = 37, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
-        { avgStack = 2.02, dropRatePct = 99.194, itemID = 4625, sampleCount = 2481, sourceKind = "gathered", targetID = 2866, targetType = "object" },
+        { dropRatePct = 2.779, itemID = 4625, sampleCount = 3131, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
+        { dropRatePct = 1.702, itemID = 4625, sampleCount = 764, sourceKind = "contained_in_item", targetID = 20768, targetType = "item" },
+        { avgStack = 1.95, dropRatePct = 99.32, itemID = 4625, sampleCount = 294, sourceKind = "contained_in_object", targetID = 657395, targetType = "object" },
+        { avgStack = 1.67, dropRatePct = 4.478, itemID = 4625, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 99.408, itemID = 4625, sampleCount = 4057, sourceKind = "gathered", targetID = 2866, targetType = "object" },
       },
       [4655] = {
-        { dropRatePct = 37.293, itemID = 4655, sampleCount = 5017, sourceKind = "contained_in_object", targetID = 2744, targetType = "object" },
+        { dropRatePct = 37.019, itemID = 4655, sampleCount = 6575, sourceKind = "contained_in_object", targetID = 2744, targetType = "object" },
       },
       [5173] = {
-        { avgStack = 3.61, dropRatePct = 14.286, itemID = 5173, sampleCount = 427, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
-        { avgStack = 3.36, dropRatePct = 12.587, itemID = 5173, sampleCount = 715, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
+        { avgStack = 3.75, dropRatePct = 17.253, itemID = 5173, sampleCount = 1165, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
+        { avgStack = 3.48, dropRatePct = 14.275, itemID = 5173, sampleCount = 1387, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
       },
       [5373] = {
-        { dropRatePct = 44.444, itemID = 5373, sampleCount = 9, sourceKind = "pickpocketed", targetID = 486, targetType = "npc" },
         { dropRatePct = 40, itemID = 5373, sampleCount = 5, sourceKind = "pickpocketed", targetID = 14267, targetType = "npc" },
+        { dropRatePct = 38.462, itemID = 5373, sampleCount = 13, sourceKind = "pickpocketed", targetID = 643, targetType = "npc" },
       },
       [5498] = {
         { dropRatePct = 65.252, itemID = 5498, sampleCount = 2521, sourceKind = "contained_in_item", targetID = 6755, targetType = "item" },
@@ -5893,26 +5956,26 @@ ns.Data._loaders["sources"] = function()
       },
       [5500] = {
         { dropRatePct = 71.757, itemID = 5500, sampleCount = 2521, sourceKind = "contained_in_item", targetID = 6755, targetType = "item" },
-        { dropRatePct = 15.809, itemID = 5500, sampleCount = 272, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
-        { dropRatePct = 5.453, itemID = 5500, sampleCount = 3686, sourceKind = "contained_in_object", targetID = 19018, targetType = "object" },
-        { dropRatePct = 1.471, itemID = 5500, sampleCount = 68, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
+        { dropRatePct = 18.288, itemID = 5500, sampleCount = 514, sourceKind = "contained_in_item", targetID = 11938, targetType = "item" },
+        { dropRatePct = 5.496, itemID = 5500, sampleCount = 4367, sourceKind = "contained_in_object", targetID = 19018, targetType = "object" },
+        { dropRatePct = 1.351, itemID = 5500, sampleCount = 74, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
         { dropRatePct = 0.008, itemID = 5500, sampleCount = 1086748, sourceKind = "fished", targetID = 16, targetType = "zone" },
         { dropRatePct = 0.004, itemID = 5500, sampleCount = 169085, sourceKind = "fished", targetID = 47, targetType = "zone" },
         { dropRatePct = 8.333, itemID = 5500, sampleCount = 12, sourceKind = "pickpocketed", targetID = 4460, targetType = "npc" },
         { dropRatePct = 3.846, itemID = 5500, sampleCount = 26, sourceKind = "pickpocketed", targetID = 6243, targetType = "npc" },
       },
       [5503] = {
-        { dropRatePct = 98.63, itemID = 5503, sampleCount = 58181, sourceKind = "contained_in_item", targetID = 5523, targetType = "item" },
-        { dropRatePct = 99.767, itemID = 5503, sampleCount = 1286, sourceKind = "contained_in_object", targetID = 19017, targetType = "object" },
+        { dropRatePct = 98.635, itemID = 5503, sampleCount = 65799, sourceKind = "contained_in_item", targetID = 5523, targetType = "item" },
+        { dropRatePct = 99.798, itemID = 5503, sampleCount = 1485, sourceKind = "contained_in_object", targetID = 19017, targetType = "object" },
       },
       [5504] = {
         { dropRatePct = 97.773, itemID = 5504, sampleCount = 47114, sourceKind = "contained_in_item", targetID = 5524, targetType = "item" },
-        { avgStack = 2.01, dropRatePct = 97.992, itemID = 5504, sampleCount = 3686, sourceKind = "contained_in_object", targetID = 19018, targetType = "object" },
-        { dropRatePct = 0.003, itemID = 5504, sampleCount = 32913, sourceKind = "fished", targetID = 267, targetType = "zone" },
+        { avgStack = 2.01, dropRatePct = 98.122, itemID = 5504, sampleCount = 4367, sourceKind = "contained_in_object", targetID = 19018, targetType = "object" },
+        { dropRatePct = 0.002, itemID = 5504, sampleCount = 44699, sourceKind = "fished", targetID = 267, targetType = "zone" },
       },
       [5530] = {
-        { avgStack = 3.46, dropRatePct = 26.23, itemID = 5530, sampleCount = 427, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
-        { avgStack = 3.65, dropRatePct = 22.098, itemID = 5530, sampleCount = 715, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
+        { avgStack = 3.83, dropRatePct = 31.159, itemID = 5530, sampleCount = 1165, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
+        { avgStack = 3.67, dropRatePct = 22.278, itemID = 5530, sampleCount = 1387, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
         { avgStack = 4, dropRatePct = 0.615, itemID = 5530, sampleCount = 325, sourceKind = "pickpocketed", targetID = 10472, targetType = "npc" },
       },
       [5540] = {
@@ -5924,8 +5987,8 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.25, dropRatePct = 36.364, itemID = 5541, sampleCount = 11, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
       },
       [5542] = {
-        { avgStack = 2.47, dropRatePct = 76.812, itemID = 5542, sampleCount = 207, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.39, dropRatePct = 19.807, itemID = 5542, sampleCount = 207, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.47, dropRatePct = 76.23, itemID = 5542, sampleCount = 244, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.4, dropRatePct = 20.492, itemID = 5542, sampleCount = 244, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
       },
       [5543] = {
         { dropRatePct = 0.412, itemID = 5543, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
@@ -5943,12 +6006,12 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 5, dropRatePct = 94.118, itemID = 5634, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
       },
       [5739] = {
-        { avgStack = 1.33, dropRatePct = 60, itemID = 5739, sampleCount = 15, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.5, dropRatePct = 26.667, itemID = 5739, sampleCount = 15, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
+        { avgStack = 1.38, dropRatePct = 61.905, itemID = 5739, sampleCount = 21, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.33, dropRatePct = 28.571, itemID = 5739, sampleCount = 21, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
       },
       [5766] = {
-        { avgStack = 1.5, dropRatePct = 75.916, itemID = 5766, sampleCount = 191, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.62, dropRatePct = 17.801, itemID = 5766, sampleCount = 191, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
+        { avgStack = 1.54, dropRatePct = 77.406, itemID = 5766, sampleCount = 239, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.62, dropRatePct = 16.736, itemID = 5766, sampleCount = 239, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [5774] = {
         { dropRatePct = 0.611, itemID = 5774, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
@@ -5961,16 +6024,16 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.75, dropRatePct = 33.333, itemID = 5958, sampleCount = 12, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
       },
       [5964] = {
-        { avgStack = 3.45, dropRatePct = 76.812, itemID = 5964, sampleCount = 69, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.54, dropRatePct = 18.841, itemID = 5964, sampleCount = 69, sourceKind = "disenchant", targetID = 11134, targetType = "item" },
+        { avgStack = 3.38, dropRatePct = 75.904, itemID = 5964, sampleCount = 83, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.53, dropRatePct = 18.072, itemID = 5964, sampleCount = 83, sourceKind = "disenchant", targetID = 11134, targetType = "item" },
       },
       [5965] = {
         { avgStack = 1.2, dropRatePct = 71.429, itemID = 5965, sampleCount = 14, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
         { dropRatePct = 14.286, itemID = 5965, sampleCount = 14, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
       },
       [5966] = {
-        { avgStack = 1.5, dropRatePct = 74.272, itemID = 5966, sampleCount = 206, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.59, dropRatePct = 21.359, itemID = 5966, sampleCount = 206, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 73.878, itemID = 5966, sampleCount = 245, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.56, dropRatePct = 22.041, itemID = 5966, sampleCount = 245, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
       },
       [5972] = {
         { dropRatePct = 0.693, itemID = 5972, sampleCount = 721, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
@@ -5991,12 +6054,12 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.028, itemID = 6037, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
       },
       [6040] = {
-        { avgStack = 1.49, dropRatePct = 82.313, itemID = 6040, sampleCount = 147, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.81, dropRatePct = 10.884, itemID = 6040, sampleCount = 147, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
+        { avgStack = 1.49, dropRatePct = 82.564, itemID = 6040, sampleCount = 195, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.7, dropRatePct = 11.795, itemID = 6040, sampleCount = 195, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
       },
       [6044] = {
+        { dropRatePct = 0.595, itemID = 6044, sampleCount = 168, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 0.412, itemID = 6044, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
-        { dropRatePct = 0.095, itemID = 6044, sampleCount = 5249, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 3.571, itemID = 6044, sampleCount = 28, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
         { dropRatePct = 0.433, itemID = 6044, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
         { dropRatePct = 0.003, itemID = 6044, sampleCount = 33196, sourceKind = "fished", targetID = 331, targetType = "zone" },
@@ -6013,12 +6076,12 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.122, itemID = 6046, sampleCount = 818, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
       },
       [6149] = {
-        { avgStack = 2.29, dropRatePct = 50.549, itemID = 6149, sampleCount = 91, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
-        { avgStack = 1.43, dropRatePct = 48.675, itemID = 6149, sampleCount = 415, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
-        { avgStack = 2.95, dropRatePct = 83.44, itemID = 6149, sampleCount = 1401, sourceKind = "contained_in_object", targetID = 176224, targetType = "object" },
-        { avgStack = 2.86, dropRatePct = 18.919, itemID = 6149, sampleCount = 37, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
-        { dropRatePct = 0.541, itemID = 6149, sampleCount = 185, sourceKind = "fished", targetID = 361, targetType = "zone" },
-        { dropRatePct = 0.271, itemID = 6149, sampleCount = 1848, sourceKind = "fished", targetID = 28, targetType = "zone" },
+        { avgStack = 1.45, dropRatePct = 47.857, itemID = 6149, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { avgStack = 2.31, dropRatePct = 41.86, itemID = 6149, sampleCount = 129, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { avgStack = 2.98, dropRatePct = 84.251, itemID = 6149, sampleCount = 2705, sourceKind = "contained_in_object", targetID = 176224, targetType = "object" },
+        { avgStack = 2.49, dropRatePct = 18.072, itemID = 6149, sampleCount = 2147, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
+        { dropRatePct = 0.382, itemID = 6149, sampleCount = 524, sourceKind = "fished", targetID = 361, targetType = "zone" },
+        { dropRatePct = 0.197, itemID = 6149, sampleCount = 17774, sourceKind = "fished", targetID = 490, targetType = "zone" },
       },
       [6211] = {
         { dropRatePct = 0.529, itemID = 6211, sampleCount = 189, sourceKind = "contained_in_item", targetID = 19298, targetType = "item" },
@@ -6028,20 +6091,20 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.004, itemID = 6211, sampleCount = 27217, sourceKind = "fished", targetID = 44, targetType = "zone" },
       },
       [6214] = {
-        { avgStack = 1.27, dropRatePct = 73.333, itemID = 6214, sampleCount = 15, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
-        { avgStack = 2.67, dropRatePct = 20, itemID = 6214, sampleCount = 15, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.25, dropRatePct = 75, itemID = 6214, sampleCount = 16, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.67, dropRatePct = 18.75, itemID = 6214, sampleCount = 16, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
       },
       [6238] = {
-        { avgStack = 1.49, dropRatePct = 80.185, itemID = 6238, sampleCount = 757, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.5, dropRatePct = 19.815, itemID = 6238, sampleCount = 757, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
+        { avgStack = 1.49, dropRatePct = 79.314, itemID = 6238, sampleCount = 846, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.51, dropRatePct = 20.686, itemID = 6238, sampleCount = 846, sourceKind = "disenchant", targetID = 10938, targetType = "item" },
       },
       [6263] = {
-        { avgStack = 2.41, dropRatePct = 72.222, itemID = 6263, sampleCount = 54, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.43, dropRatePct = 25.926, itemID = 6263, sampleCount = 54, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.45, dropRatePct = 68.116, itemID = 6263, sampleCount = 69, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.53, dropRatePct = 27.536, itemID = 6263, sampleCount = 69, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
       },
       [6264] = {
-        { avgStack = 4.63, dropRatePct = 82.143, itemID = 6264, sampleCount = 56, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.33, dropRatePct = 10.714, itemID = 6264, sampleCount = 56, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
+        { avgStack = 4.75, dropRatePct = 81.538, itemID = 6264, sampleCount = 65, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.43, dropRatePct = 10.769, itemID = 6264, sampleCount = 65, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
       },
       [6271] = {
         { dropRatePct = 0.25, itemID = 6271, sampleCount = 1198, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
@@ -6052,34 +6115,34 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 1.333, itemID = 6271, sampleCount = 75, sourceKind = "pickpocketed", targetID = 2168, targetType = "npc" },
       },
       [6289] = {
-        { dropRatePct = 95.417, itemID = 6289, sampleCount = 240, sourceKind = "contained_in_item", targetID = 6645, targetType = "item" },
-        { dropRatePct = 64.189, itemID = 6289, sampleCount = 9324, sourceKind = "fished", targetID = 1657, targetType = "zone" },
-        { dropRatePct = 63.678, itemID = 6289, sampleCount = 14220, sourceKind = "fished", targetID = 1537, targetType = "zone" },
+        { dropRatePct = 95.223, itemID = 6289, sampleCount = 314, sourceKind = "contained_in_item", targetID = 6645, targetType = "item" },
+        { dropRatePct = 60.623, itemID = 6289, sampleCount = 12233, sourceKind = "fished", targetID = 1657, targetType = "zone" },
+        { dropRatePct = 60.127, itemID = 6289, sampleCount = 33644, sourceKind = "fished", targetID = 1638, targetType = "zone" },
         { avgStack = 1.62, dropRatePct = 29.63, itemID = 6289, sampleCount = 27, sourceKind = "pickpocketed", targetID = 2201, targetType = "npc" },
-        { avgStack = 1.61, dropRatePct = 15.929, itemID = 6289, sampleCount = 113, sourceKind = "pickpocketed", targetID = 456, targetType = "npc" },
+        { avgStack = 1.67, dropRatePct = 16.667, itemID = 6289, sampleCount = 18, sourceKind = "pickpocketed", targetID = 1957, targetType = "npc" },
       },
       [6291] = {
-        { dropRatePct = 93.939, itemID = 6291, sampleCount = 330, sourceKind = "contained_in_item", targetID = 6643, targetType = "item" },
-        { dropRatePct = 63.38, itemID = 6291, sampleCount = 13266, sourceKind = "fished", targetID = 1, targetType = "zone" },
-        { dropRatePct = 63.091, itemID = 6291, sampleCount = 33298, sourceKind = "fished", targetID = 12, targetType = "zone" },
+        { dropRatePct = 94.045, itemID = 6291, sampleCount = 403, sourceKind = "contained_in_item", targetID = 6643, targetType = "item" },
+        { dropRatePct = 60.278, itemID = 6291, sampleCount = 41403, sourceKind = "fished", targetID = 12, targetType = "zone" },
+        { dropRatePct = 60.005, itemID = 6291, sampleCount = 16997, sourceKind = "fished", targetID = 1, targetType = "zone" },
       },
       [6303] = {
         { dropRatePct = 0.161, itemID = 6303, sampleCount = 621, sourceKind = "contained_in_object", targetID = 103600, targetType = "object" },
-        { dropRatePct = 55.33, itemID = 6303, sampleCount = 10403, sourceKind = "fished", targetID = 14, targetType = "zone" },
-        { dropRatePct = 50.873, itemID = 6303, sampleCount = 10251, sourceKind = "fished", targetID = 141, targetType = "zone" },
+        { dropRatePct = 54.573, itemID = 6303, sampleCount = 13864, sourceKind = "fished", targetID = 14, targetType = "zone" },
+        { dropRatePct = 48.426, itemID = 6303, sampleCount = 12580, sourceKind = "fished", targetID = 141, targetType = "zone" },
         { dropRatePct = 0, itemID = 6303, sampleCount = 375091, sourceKind = "mined", targetID = 1731, targetType = "object" },
         { dropRatePct = 16.667, itemID = 6303, sampleCount = 6, sourceKind = "pickpocketed", targetID = 3104, targetType = "npc" },
-        { avgStack = 1.67, dropRatePct = 12.5, itemID = 6303, sampleCount = 24, sourceKind = "pickpocketed", targetID = 250282, targetType = "npc" },
+        { avgStack = 1.5, dropRatePct = 12.5, itemID = 6303, sampleCount = 32, sourceKind = "pickpocketed", targetID = 250282, targetType = "npc" },
       },
       [6308] = {
-        { dropRatePct = 94.286, itemID = 6308, sampleCount = 70, sourceKind = "contained_in_item", targetID = 6647, targetType = "item" },
-        { dropRatePct = 67.568, itemID = 6308, sampleCount = 37, sourceKind = "fished", targetID = 16651, targetType = "zone" },
-        { dropRatePct = 62.482, itemID = 6308, sampleCount = 21672, sourceKind = "fished", targetID = 44, targetType = "zone" },
+        { dropRatePct = 92.157, itemID = 6308, sampleCount = 102, sourceKind = "contained_in_item", targetID = 6647, targetType = "item" },
+        { dropRatePct = 59.202, itemID = 6308, sampleCount = 27217, sourceKind = "fished", targetID = 44, targetType = "zone" },
+        { dropRatePct = 56.727, itemID = 6308, sampleCount = 3159, sourceKind = "fished", targetID = 10, targetType = "zone" },
         { dropRatePct = 33.333, itemID = 6308, sampleCount = 6, sourceKind = "pickpocketed", targetID = 10559, targetType = "npc" },
         { avgStack = 1.41, dropRatePct = 29.565, itemID = 6308, sampleCount = 115, sourceKind = "pickpocketed", targetID = 4818, targetType = "npc" },
       },
       [6317] = {
-        { dropRatePct = 22.31, itemID = 6317, sampleCount = 11228, sourceKind = "fished", targetID = 38, targetType = "zone" },
+        { dropRatePct = 21.151, itemID = 6317, sampleCount = 13820, sourceKind = "fished", targetID = 38, targetType = "zone" },
       },
       [6342] = {
         { dropRatePct = 0.334, itemID = 6342, sampleCount = 1198, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
@@ -6116,8 +6179,8 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 1.124, itemID = 6348, sampleCount = 89, sourceKind = "pickpocketed", targetID = 3732, targetType = "npc" },
       },
       [6350] = {
-        { avgStack = 2.54, dropRatePct = 77.57, itemID = 6350, sampleCount = 107, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { avgStack = 1.45, dropRatePct = 18.692, itemID = 6350, sampleCount = 107, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.53, dropRatePct = 74.797, itemID = 6350, sampleCount = 123, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.37, dropRatePct = 21.951, itemID = 6350, sampleCount = 123, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
       },
       [6358] = {
         { dropRatePct = 100, itemID = 6358, sampleCount = 5, sourceKind = "contained_in_item", targetID = 21162, targetType = "item" },
@@ -6125,18 +6188,18 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 23.854, itemID = 6358, sampleCount = 15813, sourceKind = "fished", targetID = 11, targetType = "zone" },
       },
       [6359] = {
-        { dropRatePct = 100, itemID = 6359, sampleCount = 8, sourceKind = "contained_in_item", targetID = 21163, targetType = "item" },
-        { dropRatePct = 17.46, itemID = 6359, sampleCount = 15813, sourceKind = "fished", targetID = 11, targetType = "zone" },
-        { dropRatePct = 14.639, itemID = 6359, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 87.5, itemID = 6359, sampleCount = 16, sourceKind = "contained_in_item", targetID = 21163, targetType = "item" },
+        { dropRatePct = 15.994, itemID = 6359, sampleCount = 22833, sourceKind = "fished", targetID = 11, targetType = "zone" },
+        { dropRatePct = 13.582, itemID = 6359, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
       },
       [6361] = {
-        { dropRatePct = 45.931, itemID = 6361, sampleCount = 15813, sourceKind = "fished", targetID = 11, targetType = "zone" },
-        { dropRatePct = 23.477, itemID = 6361, sampleCount = 50390, sourceKind = "fished", targetID = 17, targetType = "zone" },
+        { dropRatePct = 43.752, itemID = 6361, sampleCount = 22833, sourceKind = "fished", targetID = 11, targetType = "zone" },
+        { dropRatePct = 22.861, itemID = 6361, sampleCount = 62653, sourceKind = "fished", targetID = 17, targetType = "zone" },
       },
       [6362] = {
-        { dropRatePct = 94.286, itemID = 6362, sampleCount = 35, sourceKind = "contained_in_item", targetID = 21164, targetType = "item" },
-        { dropRatePct = 47.057, itemID = 6362, sampleCount = 3449, sourceKind = "fished", targetID = 8, targetType = "zone" },
-        { dropRatePct = 34.381, itemID = 6362, sampleCount = 40615, sourceKind = "fished", targetID = 15, targetType = "zone" },
+        { dropRatePct = 93.023, itemID = 6362, sampleCount = 86, sourceKind = "contained_in_item", targetID = 21164, targetType = "item" },
+        { dropRatePct = 41.756, itemID = 6362, sampleCount = 5980, sourceKind = "fished", targetID = 8, targetType = "zone" },
+        { dropRatePct = 31.529, itemID = 6362, sampleCount = 62688, sourceKind = "fished", targetID = 15, targetType = "zone" },
         { avgStack = 1.8, dropRatePct = 41.667, itemID = 6362, sampleCount = 12, sourceKind = "pickpocketed", targetID = 4460, targetType = "npc" },
         { avgStack = 1.6, dropRatePct = 33.333, itemID = 6362, sampleCount = 15, sourceKind = "pickpocketed", targetID = 4459, targetType = "npc" },
       },
@@ -6164,10 +6227,10 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.001, itemID = 6391, sampleCount = 80385, sourceKind = "fished", targetID = 331, targetType = "zone" },
       },
       [6452] = {
-        { dropRatePct = 67.442, itemID = 6452, sampleCount = 43, sourceKind = "contained_in_object", targetID = 612091, targetType = "object" },
+        { dropRatePct = 68.421, itemID = 6452, sampleCount = 57, sourceKind = "contained_in_object", targetID = 612091, targetType = "object" },
       },
       [6453] = {
-        { dropRatePct = 23.256, itemID = 6453, sampleCount = 43, sourceKind = "contained_in_object", targetID = 612091, targetType = "object" },
+        { dropRatePct = 22.807, itemID = 6453, sampleCount = 57, sourceKind = "contained_in_object", targetID = 612091, targetType = "object" },
       },
       [6454] = {
         { dropRatePct = 0.529, itemID = 6454, sampleCount = 189, sourceKind = "contained_in_item", targetID = 19298, targetType = "item" },
@@ -6176,28 +6239,28 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.538, itemID = 6454, sampleCount = 186, sourceKind = "contained_in_object", targetID = 105578, targetType = "object" },
       },
       [6470] = {
-        { dropRatePct = 0.234, itemID = 6470, sampleCount = 50390, sourceKind = "fished", targetID = 17, targetType = "zone" },
+        { dropRatePct = 0.233, itemID = 6470, sampleCount = 62653, sourceKind = "fished", targetID = 17, targetType = "zone" },
         { dropRatePct = 0.031, itemID = 6470, sampleCount = 3190, sourceKind = "fished", targetID = 400, targetType = "zone" },
         { dropRatePct = 8.972, itemID = 6470, sampleCount = 8259, sourceKind = "skinned", targetID = 5048, targetType = "npc" },
-        { dropRatePct = 8.25, itemID = 6470, sampleCount = 2994, sourceKind = "skinned", targetID = 3634, targetType = "npc" },
+        { dropRatePct = 8.22, itemID = 6470, sampleCount = 3370, sourceKind = "skinned", targetID = 3634, targetType = "npc" },
       },
       [6471] = {
-        { dropRatePct = 2.914, itemID = 6471, sampleCount = 2574, sourceKind = "skinned", targetID = 3641, targetType = "npc" },
-        { dropRatePct = 2.497, itemID = 6471, sampleCount = 3324, sourceKind = "skinned", targetID = 3631, targetType = "npc" },
+        { dropRatePct = 2.882, itemID = 6471, sampleCount = 2915, sourceKind = "skinned", targetID = 3641, targetType = "npc" },
+        { dropRatePct = 2.459, itemID = 6471, sampleCount = 3741, sourceKind = "skinned", targetID = 3631, targetType = "npc" },
       },
       [6522] = {
-        { dropRatePct = 14.697, itemID = 6522, sampleCount = 50390, sourceKind = "fished", targetID = 17, targetType = "zone" },
+        { dropRatePct = 14.014, itemID = 6522, sampleCount = 62653, sourceKind = "fished", targetID = 17, targetType = "zone" },
         { dropRatePct = 12.121, itemID = 6522, sampleCount = 33, sourceKind = "fished", targetID = 4, targetType = "zone" },
       },
       [6530] = {
-        { dropRatePct = 7.204, itemID = 6530, sampleCount = 583, sourceKind = "contained_in_object", targetID = 612090, targetType = "object" },
-        { dropRatePct = 6.25, itemID = 6530, sampleCount = 32, sourceKind = "contained_in_object", targetID = 612092, targetType = "object" },
+        { dropRatePct = 4.476, itemID = 6530, sampleCount = 1117, sourceKind = "contained_in_object", targetID = 612090, targetType = "object" },
+        { dropRatePct = 2.597, itemID = 6530, sampleCount = 77, sourceKind = "contained_in_object", targetID = 612092, targetType = "object" },
       },
       [6657] = {
         { avgStack = 20, dropRatePct = 94.118, itemID = 6657, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
       },
       [6712] = {
-        { dropRatePct = 5.882, itemID = 6712, sampleCount = 3077, sourceKind = "contained_in_object", targetID = 19021, targetType = "object" },
+        { dropRatePct = 6.174, itemID = 6712, sampleCount = 3725, sourceKind = "contained_in_object", targetID = 19021, targetType = "object" },
       },
       [6716] = {
         { dropRatePct = 0.605, itemID = 6716, sampleCount = 826, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
@@ -6208,24 +6271,24 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 1.17, itemID = 6716, sampleCount = 171, sourceKind = "pickpocketed", targetID = 1161, targetType = "npc" },
       },
       [6887] = {
-        { avgStack = 2.98, dropRatePct = 15.819, itemID = 6887, sampleCount = 354, sourceKind = "contained_in_object", targetID = 153470, targetType = "object" },
+        { avgStack = 3, dropRatePct = 15.903, itemID = 6887, sampleCount = 371, sourceKind = "contained_in_object", targetID = 153470, targetType = "object" },
       },
       [6889] = {
         { dropRatePct = 0.671, itemID = 6889, sampleCount = 149, sourceKind = "pickpocketed", targetID = 2152, targetType = "npc" },
         { dropRatePct = 0.314, itemID = 6889, sampleCount = 318, sourceKind = "pickpocketed", targetID = 2010, targetType = "npc" },
       },
       [7048] = {
-        { avgStack = 1.46, dropRatePct = 75.088, itemID = 7048, sampleCount = 851, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
-        { avgStack = 1.47, dropRatePct = 19.271, itemID = 7048, sampleCount = 851, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
+        { avgStack = 1.49, dropRatePct = 75.088, itemID = 7048, sampleCount = 1140, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.45, dropRatePct = 19.298, itemID = 7048, sampleCount = 1140, sourceKind = "disenchant", targetID = 11082, targetType = "item" },
       },
       [7062] = {
-        { avgStack = 1.51, dropRatePct = 75.652, itemID = 7062, sampleCount = 230, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.66, dropRatePct = 19.13, itemID = 7062, sampleCount = 230, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
+        { avgStack = 1.51, dropRatePct = 75.466, itemID = 7062, sampleCount = 322, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.67, dropRatePct = 18.944, itemID = 7062, sampleCount = 322, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
       },
       [7067] = {
         { avgStack = 1.5, dropRatePct = 10.346, itemID = 7067, sampleCount = 2426, sourceKind = "contained_in_item", targetID = 20603, targetType = "item" },
-        { dropRatePct = 0.568, itemID = 7067, sampleCount = 176, sourceKind = "fished", targetID = 618, targetType = "zone" },
-        { dropRatePct = 0.009, itemID = 7067, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.51, itemID = 7067, sampleCount = 196, sourceKind = "fished", targetID = 618, targetType = "zone" },
+        { dropRatePct = 0.012, itemID = 7067, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
         { avgStack = 1.47, dropRatePct = 0.023, itemID = 7067, sampleCount = 123721, sourceKind = "gathered", targetID = 2046, targetType = "object" },
         { dropRatePct = 0.023, itemID = 7067, sampleCount = 70546, sourceKind = "gathered", targetID = 1623, targetType = "object" },
         { dropRatePct = 0.027, itemID = 7067, sampleCount = 3647, sourceKind = "mined", targetID = 123848, targetType = "object" },
@@ -6233,7 +6296,8 @@ ns.Data._loaders["sources"] = function()
       },
       [7068] = {
         { avgStack = 1.49, dropRatePct = 9.604, itemID = 7068, sampleCount = 2426, sourceKind = "contained_in_item", targetID = 20603, targetType = "item" },
-        { dropRatePct = 0.013, itemID = 7068, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.026, itemID = 7068, sampleCount = 3904, sourceKind = "fished", targetID = 493, targetType = "zone" },
+        { dropRatePct = 0.008, itemID = 7068, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
         { avgStack = 1.5, dropRatePct = 0.029, itemID = 7068, sampleCount = 13834, sourceKind = "gathered", targetID = 176636, targetType = "object" },
         { avgStack = 2.23, dropRatePct = 0.021, itemID = 7068, sampleCount = 146936, sourceKind = "gathered", targetID = 142142, targetType = "object" },
         { avgStack = 2, dropRatePct = 0.014, itemID = 7068, sampleCount = 36346, sourceKind = "mined", targetID = 165658, targetType = "object" },
@@ -6244,8 +6308,8 @@ ns.Data._loaders["sources"] = function()
       },
       [7070] = {
         { avgStack = 1.52, dropRatePct = 9.522, itemID = 7070, sampleCount = 2426, sourceKind = "contained_in_item", targetID = 20603, targetType = "item" },
-        { avgStack = 2.09, dropRatePct = 5.394, itemID = 7070, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
-        { avgStack = 2.08, dropRatePct = 0.336, itemID = 7070, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { avgStack = 2.05, dropRatePct = 3.016, itemID = 7070, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { avgStack = 2, dropRatePct = 0.27, itemID = 7070, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
         { dropRatePct = 0.027, itemID = 7070, sampleCount = 63401, sourceKind = "gathered", targetID = 2045, targetType = "object" },
         { avgStack = 2.11, dropRatePct = 0.024, itemID = 7070, sampleCount = 37521, sourceKind = "gathered", targetID = 142141, targetType = "object" },
       },
@@ -6254,7 +6318,7 @@ ns.Data._loaders["sources"] = function()
       },
       [7076] = {
         { avgStack = 2.78, dropRatePct = 56.897, itemID = 7076, sampleCount = 174, sourceKind = "contained_in_item", targetID = 20602, targetType = "item" },
-        { avgStack = 4.6, dropRatePct = 1.493, itemID = 7076, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
+        { avgStack = 4.89, dropRatePct = 1.435, itemID = 7076, sampleCount = 627, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
         { dropRatePct = 9.341, itemID = 7076, sampleCount = 364, sourceKind = "mined", targetID = 181069, targetType = "object" },
         { dropRatePct = 3.961, itemID = 7076, sampleCount = 934, sourceKind = "mined", targetID = 181068, targetType = "object" },
       },
@@ -6263,25 +6327,25 @@ ns.Data._loaders["sources"] = function()
       },
       [7078] = {
         { avgStack = 2.87, dropRatePct = 52.299, itemID = 7078, sampleCount = 174, sourceKind = "contained_in_item", targetID = 20602, targetType = "item" },
-        { dropRatePct = 3.279, itemID = 7078, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
+        { dropRatePct = 4.615, itemID = 7078, sampleCount = 130, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
       },
       [7079] = {
         { avgStack = 2.49, dropRatePct = 16, itemID = 7079, sampleCount = 700, sourceKind = "contained_in_item", targetID = 20601, targetType = "item" },
-        { avgStack = 1.47, dropRatePct = 4.533, itemID = 7079, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
-        { avgStack = 1.3, dropRatePct = 0.28, itemID = 7079, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { avgStack = 1.49, dropRatePct = 2.237, itemID = 7079, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { avgStack = 1.39, dropRatePct = 0.27, itemID = 7079, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
       },
       [7080] = {
         { avgStack = 3.08, dropRatePct = 57.471, itemID = 7080, sampleCount = 174, sourceKind = "contained_in_item", targetID = 20602, targetType = "item" },
-        { dropRatePct = 4.918, itemID = 7080, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
-        { dropRatePct = 4.269, itemID = 7080, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
-        { dropRatePct = 0.308, itemID = 7080, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 5.385, itemID = 7080, sampleCount = 130, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
+        { dropRatePct = 2.138, itemID = 7080, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { dropRatePct = 0.34, itemID = 7080, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
       },
       [7081] = {
         { avgStack = 2.55, dropRatePct = 17.429, itemID = 7081, sampleCount = 700, sourceKind = "contained_in_item", targetID = 20601, targetType = "item" },
       },
       [7082] = {
         { avgStack = 3.11, dropRatePct = 50, itemID = 7082, sampleCount = 174, sourceKind = "contained_in_item", targetID = 20602, targetType = "item" },
-        { avgStack = 5, dropRatePct = 3.284, itemID = 7082, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
+        { dropRatePct = 6.154, itemID = 7082, sampleCount = 130, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
       },
       [7084] = {
         { dropRatePct = 0.5, itemID = 7084, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
@@ -6330,12 +6394,12 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 16.667, itemID = 7284, sampleCount = 12, sourceKind = "disenchant", targetID = 10998, targetType = "item" },
       },
       [7286] = {
-        { avgStack = 1.62, dropRatePct = 31.683, itemID = 7286, sampleCount = 101, sourceKind = "skinned", targetID = 14272, targetType = "npc" },
-        { avgStack = 1.5, dropRatePct = 30.229, itemID = 7286, sampleCount = 26461, sourceKind = "skinned", targetID = 441, targetType = "npc" },
+        { avgStack = 1.61, dropRatePct = 30.508, itemID = 7286, sampleCount = 118, sourceKind = "skinned", targetID = 14272, targetType = "npc" },
+        { avgStack = 1.5, dropRatePct = 30.325, itemID = 7286, sampleCount = 29738, sourceKind = "skinned", targetID = 441, targetType = "npc" },
       },
       [7287] = {
-        { dropRatePct = 20.35, itemID = 7287, sampleCount = 2059, sourceKind = "skinned", targetID = 1044, targetType = "npc" },
-        { dropRatePct = 10.185, itemID = 7287, sampleCount = 3613, sourceKind = "skinned", targetID = 1043, targetType = "npc" },
+        { dropRatePct = 19.773, itemID = 7287, sampleCount = 2463, sourceKind = "skinned", targetID = 1044, targetType = "npc" },
+        { dropRatePct = 10.391, itemID = 7287, sampleCount = 6515, sourceKind = "skinned", targetID = 1069, targetType = "npc" },
       },
       [7288] = {
         { dropRatePct = 0.242, itemID = 7288, sampleCount = 826, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
@@ -6368,12 +6432,12 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.173, itemID = 7364, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
       },
       [7377] = {
-        { avgStack = 1.57, dropRatePct = 100, itemID = 7377, sampleCount = 7, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.78, dropRatePct = 32.143, itemID = 7377, sampleCount = 28, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
+        { avgStack = 1.57, dropRatePct = 77.778, itemID = 7377, sampleCount = 9, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 22.222, itemID = 7377, sampleCount = 9, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
       },
       [7378] = {
-        { avgStack = 1.33, dropRatePct = 60, itemID = 7378, sampleCount = 15, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.83, dropRatePct = 40, itemID = 7378, sampleCount = 15, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
+        { avgStack = 1.25, dropRatePct = 60, itemID = 7378, sampleCount = 20, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.75, dropRatePct = 40, itemID = 7378, sampleCount = 20, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
       },
       [7387] = {
         { avgStack = 1.45, dropRatePct = 76.812, itemID = 7387, sampleCount = 69, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
@@ -6384,12 +6448,12 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 2, dropRatePct = 11.111, itemID = 7391, sampleCount = 9, sourceKind = "disenchant", targetID = 11135, targetType = "item" },
       },
       [7392] = {
-        { dropRatePct = 20.462, itemID = 7392, sampleCount = 1515, sourceKind = "skinned", targetID = 741, targetType = "npc" },
-        { dropRatePct = 19.344, itemID = 7392, sampleCount = 1463, sourceKind = "skinned", targetID = 740, targetType = "npc" },
+        { dropRatePct = 20.649, itemID = 7392, sampleCount = 2097, sourceKind = "skinned", targetID = 741, targetType = "npc" },
+        { dropRatePct = 19.645, itemID = 7392, sampleCount = 1970, sourceKind = "skinned", targetID = 740, targetType = "npc" },
       },
       [7428] = {
-        { dropRatePct = 19.414, itemID = 7428, sampleCount = 273, sourceKind = "skinned", targetID = 1713, targetType = "npc" },
-        { dropRatePct = 15.125, itemID = 7428, sampleCount = 8727, sourceKind = "skinned", targetID = 684, targetType = "npc" },
+        { dropRatePct = 18.075, itemID = 7428, sampleCount = 426, sourceKind = "skinned", targetID = 1713, targetType = "npc" },
+        { dropRatePct = 15.439, itemID = 7428, sampleCount = 11335, sourceKind = "skinned", targetID = 684, targetType = "npc" },
       },
       [7449] = {
         { dropRatePct = 7.143, itemID = 7449, sampleCount = 14, sourceKind = "contained_in_item", targetID = 19297, targetType = "item" },
@@ -6416,54 +6480,54 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.491, itemID = 7453, sampleCount = 1834, sourceKind = "contained_in_object", targetID = 75300, targetType = "object" },
       },
       [7909] = {
-        { avgStack = 1.72, dropRatePct = 82.301, itemID = 7909, sampleCount = 226, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
+        { avgStack = 1.72, dropRatePct = 83.333, itemID = 7909, sampleCount = 6, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
         { avgStack = 2.03, dropRatePct = 75.846, itemID = 7909, sampleCount = 650, sourceKind = "contained_in_item", targetID = 17963, targetType = "item" },
-        { dropRatePct = 5.501, itemID = 7909, sampleCount = 818, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
-        { dropRatePct = 3.759, itemID = 7909, sampleCount = 266, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
+        { dropRatePct = 5.319, itemID = 7909, sampleCount = 1128, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
+        { dropRatePct = 3.689, itemID = 7909, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.003, itemID = 7909, sampleCount = 35300, sourceKind = "fished", targetID = 2597, targetType = "zone" },
         { dropRatePct = 0.001, itemID = 7909, sampleCount = 534356, sourceKind = "fished", targetID = 357, targetType = "zone" },
-        { dropRatePct = 1.685, itemID = 7909, sampleCount = 178, sourceKind = "mined", targetID = 150081, targetType = "object" },
-        { dropRatePct = 1.473, itemID = 7909, sampleCount = 747, sourceKind = "mined", targetID = 123310, targetType = "object" },
+        { dropRatePct = 5.172, itemID = 7909, sampleCount = 58, sourceKind = "mined", targetID = 123309, targetType = "object" },
+        { dropRatePct = 2.597, itemID = 7909, sampleCount = 77, sourceKind = "mined", targetID = 181109, targetType = "object" },
         { dropRatePct = 18.182, itemID = 7909, sampleCount = 11, sourceKind = "pickpocketed", targetID = 1059, targetType = "npc" },
         { dropRatePct = 14.286, itemID = 7909, sampleCount = 7, sourceKind = "pickpocketed", targetID = 8296, targetType = "npc" },
       },
       [7910] = {
-        { avgStack = 2.37, dropRatePct = 91.15, itemID = 7910, sampleCount = 226, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
+        { avgStack = 2.37, dropRatePct = 100, itemID = 7910, sampleCount = 6, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
         { avgStack = 2.06, dropRatePct = 78.179, itemID = 7910, sampleCount = 692, sourceKind = "contained_in_item", targetID = 17962, targetType = "item" },
-        { dropRatePct = 4.348, itemID = 7910, sampleCount = 46, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
-        { dropRatePct = 2.564, itemID = 7910, sampleCount = 117, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
+        { dropRatePct = 5.97, itemID = 7910, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
+        { dropRatePct = 3.431, itemID = 7910, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.004, itemID = 7910, sampleCount = 47183, sourceKind = "fished", targetID = 618, targetType = "zone" },
         { dropRatePct = 0.001, itemID = 7910, sampleCount = 534356, sourceKind = "fished", targetID = 357, targetType = "zone" },
         { dropRatePct = 2.247, itemID = 7910, sampleCount = 178, sourceKind = "mined", targetID = 150081, targetType = "object" },
-        { dropRatePct = 2.212, itemID = 7910, sampleCount = 226, sourceKind = "mined", targetID = 123848, targetType = "object" },
+        { dropRatePct = 1.724, itemID = 7910, sampleCount = 58, sourceKind = "mined", targetID = 123309, targetType = "object" },
         { dropRatePct = 26.316, itemID = 7910, sampleCount = 19, sourceKind = "pickpocketed", targetID = 12199, targetType = "npc" },
-        { dropRatePct = 20, itemID = 7910, sampleCount = 10, sourceKind = "pickpocketed", targetID = 11552, targetType = "npc" },
+        { dropRatePct = 20, itemID = 7910, sampleCount = 5, sourceKind = "pickpocketed", targetID = 267439, targetType = "npc" },
       },
       [7911] = {
-        { avgStack = 5.5, dropRatePct = 2.388, itemID = 7911, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { avgStack = 1.5, dropRatePct = 3.419, itemID = 7911, sampleCount = 117, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
-        { dropRatePct = 2.174, itemID = 7911, sampleCount = 46, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
-        { dropRatePct = 0.028, itemID = 7911, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.004, itemID = 7911, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 5.43, dropRatePct = 2.233, itemID = 7911, sampleCount = 627, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
+        { dropRatePct = 2.985, itemID = 7911, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
+        { avgStack = 1.5, dropRatePct = 2.941, itemID = 7911, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
+        { dropRatePct = 0.092, itemID = 7911, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.012, itemID = 7911, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
         { dropRatePct = 100, itemID = 7911, sampleCount = 178, sourceKind = "mined", targetID = 150081, targetType = "object" },
-        { dropRatePct = 99.059, itemID = 7911, sampleCount = 2125, sourceKind = "mined", targetID = 2047, targetType = "object" },
+        { dropRatePct = 99.03, itemID = 7911, sampleCount = 3504, sourceKind = "mined", targetID = 2047, targetType = "object" },
       },
       [7912] = {
-        { avgStack = 3, dropRatePct = 6.25, itemID = 7912, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 3, dropRatePct = 5.747, itemID = 7912, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
         { avgStack = 1.2, dropRatePct = 31.25, itemID = 7912, sampleCount = 16, sourceKind = "contained_in_object", targetID = 153556, targetType = "object" },
-        { avgStack = 2.75, dropRatePct = 4.819, itemID = 7912, sampleCount = 83, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
-        { dropRatePct = 0.056, itemID = 7912, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.004, itemID = 7912, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
-        { avgStack = 2.5, dropRatePct = 44.013, itemID = 7912, sampleCount = 618, sourceKind = "mined", targetID = 176645, targetType = "object" },
-        { avgStack = 2.5, dropRatePct = 38.366, itemID = 7912, sampleCount = 23568, sourceKind = "mined", targetID = 2040, targetType = "object" },
+        { avgStack = 2.5, dropRatePct = 5.97, itemID = 7912, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
+        { dropRatePct = 0.023, itemID = 7912, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { avgStack = 2.5, dropRatePct = 0.007, itemID = 7912, sampleCount = 28501, sourceKind = "fished", targetID = 357, targetType = "zone" },
+        { avgStack = 2.48, dropRatePct = 42.105, itemID = 7912, sampleCount = 1178, sourceKind = "mined", targetID = 176645, targetType = "object" },
+        { avgStack = 2.51, dropRatePct = 38.345, itemID = 7912, sampleCount = 35817, sourceKind = "mined", targetID = 2040, targetType = "object" },
       },
       [7919] = {
-        { avgStack = 3.9, dropRatePct = 72.727, itemID = 7919, sampleCount = 121, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.67, dropRatePct = 19.835, itemID = 7919, sampleCount = 121, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
+        { avgStack = 3.72, dropRatePct = 74.857, itemID = 7919, sampleCount = 175, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.66, dropRatePct = 18.286, itemID = 7919, sampleCount = 175, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [7922] = {
-        { avgStack = 3.55, dropRatePct = 81.481, itemID = 7922, sampleCount = 27, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.4, dropRatePct = 18.519, itemID = 7922, sampleCount = 27, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
+        { avgStack = 3.55, dropRatePct = 77.5, itemID = 7922, sampleCount = 40, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 20, itemID = 7922, sampleCount = 40, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [7926] = {
         { avgStack = 3, dropRatePct = 75, itemID = 7926, sampleCount = 8, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
@@ -6482,12 +6546,12 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 16.667, itemID = 7930, sampleCount = 6, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
       },
       [7931] = {
-        { avgStack = 1.6, dropRatePct = 100, itemID = 7931, sampleCount = 5, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
-        { avgStack = 1.58, dropRatePct = 28.346, itemID = 7931, sampleCount = 127, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 70.588, itemID = 7931, sampleCount = 17, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
+        { dropRatePct = 23.529, itemID = 7931, sampleCount = 17, sourceKind = "disenchant", targetID = 11178, targetType = "item" },
       },
       [7933] = {
-        { avgStack = 1.33, dropRatePct = 75, itemID = 7933, sampleCount = 8, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
-        { avgStack = 1.5, dropRatePct = 25, itemID = 7933, sampleCount = 8, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
+        { avgStack = 1.38, dropRatePct = 72.727, itemID = 7933, sampleCount = 11, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
+        { avgStack = 1.33, dropRatePct = 27.273, itemID = 7933, sampleCount = 11, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
       },
       [7941] = {
         { avgStack = 1.33, dropRatePct = 80.769, itemID = 7941, sampleCount = 26, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
@@ -6498,12 +6562,12 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 5, dropRatePct = 12.5, itemID = 7947, sampleCount = 8, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
       },
       [7956] = {
-        { avgStack = 1.53, dropRatePct = 81.481, itemID = 7956, sampleCount = 81, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
-        { dropRatePct = 11.111, itemID = 7956, sampleCount = 81, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
+        { avgStack = 1.53, dropRatePct = 80.851, itemID = 7956, sampleCount = 94, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { dropRatePct = 10.638, itemID = 7956, sampleCount = 94, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
       },
       [7958] = {
-        { avgStack = 1.5, dropRatePct = 40, itemID = 7958, sampleCount = 5, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
-        { dropRatePct = 40, itemID = 7958, sampleCount = 5, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.33, dropRatePct = 50, itemID = 7958, sampleCount = 6, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { dropRatePct = 33.333, itemID = 7958, sampleCount = 6, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
       },
       [7963] = {
         { avgStack = 1.38, dropRatePct = 72.727, itemID = 7963, sampleCount = 22, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
@@ -6512,16 +6576,16 @@ ns.Data._loaders["sources"] = function()
       [7971] = {
         { dropRatePct = 33.538, itemID = 7971, sampleCount = 653, sourceKind = "contained_in_item", targetID = 17964, targetType = "item" },
         { dropRatePct = 32.659, itemID = 7971, sampleCount = 692, sourceKind = "contained_in_item", targetID = 17962, targetType = "item" },
-        { dropRatePct = 0.98, itemID = 7971, sampleCount = 204, sourceKind = "contained_in_object", targetID = 105579, targetType = "object" },
+        { dropRatePct = 1.498, itemID = 7971, sampleCount = 267, sourceKind = "contained_in_object", targetID = 105579, targetType = "object" },
         { dropRatePct = 0.951, itemID = 7971, sampleCount = 631, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
+        { dropRatePct = 0.026, itemID = 7971, sampleCount = 3778, sourceKind = "fished", targetID = 47, targetType = "zone" },
         { dropRatePct = 0.009, itemID = 7971, sampleCount = 1086748, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.007, itemID = 7971, sampleCount = 169085, sourceKind = "fished", targetID = 47, targetType = "zone" },
       },
       [7974] = {
-        { dropRatePct = 95.778, itemID = 7974, sampleCount = 14400, sourceKind = "contained_in_item", targetID = 7973, targetType = "item" },
+        { dropRatePct = 96.13, itemID = 7974, sampleCount = 21835, sourceKind = "contained_in_item", targetID = 7973, targetType = "item" },
         { dropRatePct = 0.321, itemID = 7974, sampleCount = 4050, sourceKind = "contained_in_item", targetID = 13874, targetType = "item" },
-        { dropRatePct = 0.08, itemID = 7974, sampleCount = 169085, sourceKind = "fished", targetID = 47, targetType = "zone" },
-        { dropRatePct = 0.028, itemID = 7974, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 0.053, itemID = 7974, sampleCount = 3778, sourceKind = "fished", targetID = 47, targetType = "zone" },
+        { dropRatePct = 0.036, itemID = 7974, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
       },
       [7975] = {
         { dropRatePct = 12.346, itemID = 7975, sampleCount = 567, sourceKind = "contained_in_item", targetID = 280943, targetType = "item" },
@@ -6581,63 +6645,63 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.709, itemID = 8029, sampleCount = 1128, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
       },
       [8150] = {
-        { avgStack = 3.73, dropRatePct = 21.154, itemID = 8150, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 4.17, dropRatePct = 23.529, itemID = 8150, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
         { dropRatePct = 12.5, itemID = 8150, sampleCount = 16, sourceKind = "contained_in_object", targetID = 153556, targetType = "object" },
       },
       [8151] = {
-        { dropRatePct = 9.641, itemID = 8151, sampleCount = 446, sourceKind = "contained_in_object", targetID = 141596, targetType = "object" },
+        { dropRatePct = 9.457, itemID = 8151, sampleCount = 645, sourceKind = "contained_in_object", targetID = 141596, targetType = "object" },
       },
       [8153] = {
-        { avgStack = 2.64, dropRatePct = 21.154, itemID = 8153, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
-        { avgStack = 1.25, dropRatePct = 7.143, itemID = 8153, sampleCount = 56, sourceKind = "contained_in_object", targetID = 657396, targetType = "object" },
-        { avgStack = 2.01, dropRatePct = 10.259, itemID = 8153, sampleCount = 3392, sourceKind = "gathered", targetID = 142140, targetType = "object" },
+        { avgStack = 2.76, dropRatePct = 16.667, itemID = 8153, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 1.67, dropRatePct = 7.547, itemID = 8153, sampleCount = 159, sourceKind = "contained_in_object", targetID = 657396, targetType = "object" },
+        { avgStack = 2.02, dropRatePct = 10.454, itemID = 8153, sampleCount = 5127, sourceKind = "gathered", targetID = 142140, targetType = "object" },
       },
       [8154] = {
-        { avgStack = 2.54, dropRatePct = 25, itemID = 8154, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
-        { avgStack = 1.5, dropRatePct = 41.852, itemID = 8154, sampleCount = 853, sourceKind = "skinned", targetID = 5988, targetType = "npc" },
-        { avgStack = 1.57, dropRatePct = 40.833, itemID = 8154, sampleCount = 240, sourceKind = "skinned", targetID = 7803, targetType = "npc" },
+        { avgStack = 2.93, dropRatePct = 28.431, itemID = 8154, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 1.51, dropRatePct = 40.493, itemID = 8154, sampleCount = 6411, sourceKind = "skinned", targetID = 8926, targetType = "npc" },
+        { avgStack = 1.51, dropRatePct = 40.39, itemID = 8154, sampleCount = 1384, sourceKind = "skinned", targetID = 5988, targetType = "npc" },
       },
       [8165] = {
-        { avgStack = 3.36, dropRatePct = 26.923, itemID = 8165, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 3.1, dropRatePct = 30.392, itemID = 8165, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
         { avgStack = 1.51, dropRatePct = 99.515, itemID = 8165, sampleCount = 1238, sourceKind = "skinned", targetID = 5721, targetType = "npc" },
         { avgStack = 1.49, dropRatePct = 99.478, itemID = 8165, sampleCount = 1341, sourceKind = "skinned", targetID = 5719, targetType = "npc" },
       },
       [8167] = {
-        { dropRatePct = 58.333, itemID = 8167, sampleCount = 72, sourceKind = "skinned", targetID = 4399, targetType = "npc" },
-        { dropRatePct = 52.301, itemID = 8167, sampleCount = 5281, sourceKind = "skinned", targetID = 14123, targetType = "npc" },
+        { avgStack = 2, dropRatePct = 57.778, itemID = 8167, sampleCount = 135, sourceKind = "skinned", targetID = 6352, targetType = "npc" },
+        { dropRatePct = 55.714, itemID = 8167, sampleCount = 140, sourceKind = "skinned", targetID = 4399, targetType = "npc" },
       },
       [8169] = {
         { dropRatePct = 0.772, itemID = 8169, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 1.5, dropRatePct = 7.229, itemID = 8169, sampleCount = 83, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
-        { avgStack = 1.51, dropRatePct = 5.647, itemID = 8169, sampleCount = 8677, sourceKind = "contained_in_object", targetID = 4149, targetType = "object" },
-        { dropRatePct = 0.056, itemID = 8169, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.026, itemID = 8169, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
-        { dropRatePct = 22.222, itemID = 8169, sampleCount = 27, sourceKind = "skinned", targetID = 9698, targetType = "npc" },
+        { avgStack = 1.44, dropRatePct = 8.571, itemID = 8169, sampleCount = 105, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
+        { avgStack = 1.51, dropRatePct = 5.752, itemID = 8169, sampleCount = 12135, sourceKind = "contained_in_object", targetID = 4149, targetType = "object" },
+        { dropRatePct = 0.369, itemID = 8169, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.026, itemID = 8169, sampleCount = 3904, sourceKind = "fished", targetID = 493, targetType = "zone" },
         { dropRatePct = 20.759, itemID = 8169, sampleCount = 1238, sourceKind = "skinned", targetID = 5721, targetType = "npc" },
+        { dropRatePct = 20.582, itemID = 8169, sampleCount = 1341, sourceKind = "skinned", targetID = 5719, targetType = "npc" },
       },
       [8170] = {
-        { avgStack = 1.48, dropRatePct = 26.988, itemID = 8170, sampleCount = 4439, sourceKind = "contained_in_item", targetID = 21228, targetType = "item" },
+        { avgStack = 1.51, dropRatePct = 26.686, itemID = 8170, sampleCount = 7251, sourceKind = "contained_in_item", targetID = 21228, targetType = "item" },
         { avgStack = 1.56, dropRatePct = 16.635, itemID = 8170, sampleCount = 1557, sourceKind = "contained_in_item", targetID = 13918, targetType = "item" },
-        { avgStack = 7.36, dropRatePct = 53.846, itemID = 8170, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
-        { avgStack = 1.67, dropRatePct = 0.004, itemID = 8170, sampleCount = 76615, sourceKind = "fished", targetID = 33, targetType = "zone" },
-        { dropRatePct = 0, itemID = 8170, sampleCount = 1086748, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { avgStack = 7.69, dropRatePct = 48.039, itemID = 8170, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 1.5, dropRatePct = 0.005, itemID = 8170, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 1.8, dropRatePct = 0.004, itemID = 8170, sampleCount = 114933, sourceKind = "fished", targetID = 33, targetType = "zone" },
         { avgStack = 2.5, dropRatePct = 100, itemID = 8170, sampleCount = 3039, sourceKind = "skinned", targetID = 10339, targetType = "npc" },
         { avgStack = 2.46, dropRatePct = 100, itemID = 8170, sampleCount = 1687, sourceKind = "skinned", targetID = 5722, targetType = "npc" },
       },
       [8171] = {
-        { avgStack = 3.37, dropRatePct = 36.538, itemID = 8171, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
-        { dropRatePct = 0.056, itemID = 8171, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.033, itemID = 8171, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { avgStack = 3.23, dropRatePct = 43.137, itemID = 8171, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { dropRatePct = 0.092, itemID = 8171, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.023, itemID = 8171, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
         { dropRatePct = 14.286, itemID = 8171, sampleCount = 42, sourceKind = "skinned", targetID = 5718, targetType = "npc" },
-        { dropRatePct = 13.333, itemID = 8171, sampleCount = 60, sourceKind = "skinned", targetID = 12803, targetType = "npc" },
+        { dropRatePct = 13.636, itemID = 8171, sampleCount = 22, sourceKind = "skinned", targetID = 7045, targetType = "npc" },
       },
       [8175] = {
         { avgStack = 3.43, dropRatePct = 100, itemID = 8175, sampleCount = 7, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
         { avgStack = 1.56, dropRatePct = 16.071, itemID = 8175, sampleCount = 112, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [8176] = {
-        { avgStack = 3.6, dropRatePct = 76.25, itemID = 8176, sampleCount = 160, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.55, dropRatePct = 18.125, itemID = 8176, sampleCount = 160, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
+        { avgStack = 3.56, dropRatePct = 75, itemID = 8176, sampleCount = 228, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.49, dropRatePct = 19.737, itemID = 8176, sampleCount = 228, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [8187] = {
         { avgStack = 3, dropRatePct = 66.667, itemID = 8187, sampleCount = 9, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
@@ -6656,12 +6720,12 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.62, dropRatePct = 21.622, itemID = 8192, sampleCount = 37, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [8193] = {
-        { avgStack = 1.5, dropRatePct = 63.158, itemID = 8193, sampleCount = 19, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
-        { dropRatePct = 26.316, itemID = 8193, sampleCount = 19, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
+        { avgStack = 1.7, dropRatePct = 71.429, itemID = 8193, sampleCount = 28, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
+        { avgStack = 1.17, dropRatePct = 21.429, itemID = 8193, sampleCount = 28, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
       },
       [8197] = {
-        { avgStack = 1.62, dropRatePct = 72.727, itemID = 8197, sampleCount = 11, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
-        { dropRatePct = 18.182, itemID = 8197, sampleCount = 11, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
+        { avgStack = 1.5, dropRatePct = 77.778, itemID = 8197, sampleCount = 18, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
+        { dropRatePct = 11.111, itemID = 8197, sampleCount = 18, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
       },
       [8198] = {
         { avgStack = 3.6, dropRatePct = 76.923, itemID = 8198, sampleCount = 13, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
@@ -6684,12 +6748,12 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.5, dropRatePct = 18.605, itemID = 8214, sampleCount = 43, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [8365] = {
-        { dropRatePct = 91.954, itemID = 8365, sampleCount = 87, sourceKind = "contained_in_item", targetID = 8366, targetType = "item" },
+        { dropRatePct = 89.796, itemID = 8365, sampleCount = 147, sourceKind = "contained_in_item", targetID = 8366, targetType = "item" },
         { dropRatePct = 108.108, itemID = 8365, sampleCount = 37, sourceKind = "fished", targetID = 16651, targetType = "zone" },
         { dropRatePct = 73.111, itemID = 8365, sampleCount = 1562, sourceKind = "fished", targetID = 400, targetType = "zone" },
       },
       [8368] = {
-        { dropRatePct = 21.053, itemID = 8368, sampleCount = 19, sourceKind = "skinned", targetID = 12418, targetType = "npc" },
+        { dropRatePct = 9.677, itemID = 8368, sampleCount = 31, sourceKind = "skinned", targetID = 249225, targetType = "npc" },
         { dropRatePct = 8.649, itemID = 8368, sampleCount = 185, sourceKind = "skinned", targetID = 12122, targetType = "npc" },
       },
       [8384] = {
@@ -6735,118 +6799,128 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 17.83, dropRatePct = 47.154, itemID = 8766, sampleCount = 123, sourceKind = "contained_in_object", targetID = 179564, targetType = "object" },
       },
       [8831] = {
-        { avgStack = 2.2, dropRatePct = 9.615, itemID = 8831, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
-        { avgStack = 2.75, dropRatePct = 5, itemID = 8831, sampleCount = 80, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { avgStack = 2.18, dropRatePct = 98.214, itemID = 8831, sampleCount = 56, sourceKind = "contained_in_object", targetID = 657396, targetType = "object" },
-        { dropRatePct = 6.024, itemID = 8831, sampleCount = 83, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
+        { avgStack = 2.33, dropRatePct = 9.549, itemID = 8831, sampleCount = 377, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
+        { avgStack = 3, dropRatePct = 5.747, itemID = 8831, sampleCount = 87, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { avgStack = 2.04, dropRatePct = 98.742, itemID = 8831, sampleCount = 159, sourceKind = "contained_in_object", targetID = 657396, targetType = "object" },
+        { dropRatePct = 4.762, itemID = 8831, sampleCount = 105, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
         { avgStack = 1.98, dropRatePct = 99.947, itemID = 8831, sampleCount = 1893, sourceKind = "gathered", targetID = 180165, targetType = "object" },
-        { avgStack = 2.01, dropRatePct = 98.791, itemID = 8831, sampleCount = 3392, sourceKind = "gathered", targetID = 142140, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 98.888, itemID = 8831, sampleCount = 5127, sourceKind = "gathered", targetID = 142140, targetType = "object" },
       },
       [8836] = {
-        { dropRatePct = 2.695, itemID = 8836, sampleCount = 2078, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
-        { avgStack = 4.75, dropRatePct = 2.388, itemID = 8836, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { avgStack = 2, dropRatePct = 100, itemID = 8836, sampleCount = 21, sourceKind = "contained_in_object", targetID = 657398, targetType = "object" },
-        { avgStack = 1.5, dropRatePct = 100, itemID = 8836, sampleCount = 6, sourceKind = "contained_in_object", targetID = 657468, targetType = "object" },
-        { dropRatePct = 0.004, itemID = 8836, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
-        { avgStack = 1.95, dropRatePct = 99.161, itemID = 8836, sampleCount = 477, sourceKind = "gathered", targetID = 142141, targetType = "object" },
-        { avgStack = 2.02, dropRatePct = 98.667, itemID = 8836, sampleCount = 225, sourceKind = "gathered", targetID = 176642, targetType = "object" },
+        { avgStack = 4.82, dropRatePct = 3.509, itemID = 8836, sampleCount = 627, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
+        { dropRatePct = 2.491, itemID = 8836, sampleCount = 3131, sourceKind = "contained_in_item", targetID = 20767, targetType = "item" },
+        { avgStack = 2.15, dropRatePct = 100, itemID = 8836, sampleCount = 39, sourceKind = "contained_in_object", targetID = 657398, targetType = "object" },
+        { avgStack = 1.55, dropRatePct = 100, itemID = 8836, sampleCount = 11, sourceKind = "contained_in_object", targetID = 657468, targetType = "object" },
+        { dropRatePct = 0.092, itemID = 8836, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.01, itemID = 8836, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 1.99, dropRatePct = 98.922, itemID = 8836, sampleCount = 371, sourceKind = "gathered", targetID = 176642, targetType = "object" },
+        { avgStack = 1.98, dropRatePct = 98.8, itemID = 8836, sampleCount = 917, sourceKind = "gathered", targetID = 142141, targetType = "object" },
       },
       [8838] = {
-        { avgStack = 2.25, dropRatePct = 9.615, itemID = 8838, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
-        { avgStack = 1.24, dropRatePct = 5.911, itemID = 8838, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { avgStack = 1.96, dropRatePct = 99.281, itemID = 8838, sampleCount = 139, sourceKind = "contained_in_object", targetID = 657399, targetType = "object" },
-        { avgStack = 1.5, dropRatePct = 4.348, itemID = 8838, sampleCount = 46, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
-        { dropRatePct = 0.004, itemID = 8838, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 2.24, dropRatePct = 9.814, itemID = 8838, sampleCount = 377, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
+        { avgStack = 1.22, dropRatePct = 5.879, itemID = 8838, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { avgStack = 2, dropRatePct = 100, itemID = 8838, sampleCount = 6, sourceKind = "contained_in_object", targetID = 657462, targetType = "object" },
+        { avgStack = 2.02, dropRatePct = 99.091, itemID = 8838, sampleCount = 220, sourceKind = "contained_in_object", targetID = 657399, targetType = "object" },
+        { dropRatePct = 0.185, itemID = 8838, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.007, itemID = 8838, sampleCount = 28501, sourceKind = "fished", targetID = 357, targetType = "zone" },
         { avgStack = 1.97, dropRatePct = 100, itemID = 8838, sampleCount = 577, sourceKind = "gathered", targetID = 180164, targetType = "object" },
-        { avgStack = 1.97, dropRatePct = 99.324, itemID = 8838, sampleCount = 148, sourceKind = "gathered", targetID = 176636, targetType = "object" },
+        { avgStack = 1.91, dropRatePct = 99.177, itemID = 8838, sampleCount = 243, sourceKind = "gathered", targetID = 176636, targetType = "object" },
       },
       [8839] = {
-        { avgStack = 2.27, dropRatePct = 7.212, itemID = 8839, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
-        { avgStack = 1.25, dropRatePct = 6.027, itemID = 8839, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { avgStack = 2.17, dropRatePct = 100, itemID = 8839, sampleCount = 41, sourceKind = "contained_in_object", targetID = 657400, targetType = "object" },
-        { avgStack = 2.4, dropRatePct = 2.861, itemID = 8839, sampleCount = 699, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
-        { dropRatePct = 0.033, itemID = 8839, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
-        { dropRatePct = 0.028, itemID = 8839, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { avgStack = 2.04, dropRatePct = 99.163, itemID = 8839, sampleCount = 1195, sourceKind = "gathered", targetID = 142143, targetType = "object" },
+        { avgStack = 2.37, dropRatePct = 7.958, itemID = 8839, sampleCount = 377, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
+        { avgStack = 1.25, dropRatePct = 6.026, itemID = 8839, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { avgStack = 2.06, dropRatePct = 100, itemID = 8839, sampleCount = 79, sourceKind = "contained_in_object", targetID = 657400, targetType = "object" },
+        { dropRatePct = 2.985, itemID = 8839, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
+        { dropRatePct = 0.185, itemID = 8839, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.037, itemID = 8839, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { avgStack = 2.02, dropRatePct = 99.303, itemID = 8839, sampleCount = 1864, sourceKind = "gathered", targetID = 142143, targetType = "object" },
       },
       [8845] = {
-        { avgStack = 4.9, dropRatePct = 2.985, itemID = 8845, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { dropRatePct = 1.155, itemID = 8845, sampleCount = 433, sourceKind = "contained_in_item", targetID = 20768, targetType = "item" },
-        { dropRatePct = 97.059, itemID = 8845, sampleCount = 102, sourceKind = "contained_in_object", targetID = 657401, targetType = "object" },
-        { dropRatePct = 95.749, itemID = 8845, sampleCount = 494, sourceKind = "gathered", targetID = 142144, targetType = "object" },
+        { avgStack = 5.11, dropRatePct = 3.03, itemID = 8845, sampleCount = 627, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
+        { dropRatePct = 1.832, itemID = 8845, sampleCount = 764, sourceKind = "contained_in_item", targetID = 20768, targetType = "item" },
+        { dropRatePct = 97.101, itemID = 8845, sampleCount = 138, sourceKind = "contained_in_object", targetID = 657401, targetType = "object" },
+        { dropRatePct = 0.026, itemID = 8845, sampleCount = 3904, sourceKind = "fished", targetID = 493, targetType = "zone" },
+        { dropRatePct = 0.004, itemID = 8845, sampleCount = 28501, sourceKind = "fished", targetID = 357, targetType = "zone" },
+        { dropRatePct = 96.937, itemID = 8845, sampleCount = 751, sourceKind = "gathered", targetID = 142144, targetType = "object" },
       },
       [8846] = {
-        { avgStack = 4.5, dropRatePct = 6.557, itemID = 8846, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
-        { avgStack = 1.25, dropRatePct = 5.854, itemID = 8846, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
-        { avgStack = 2, dropRatePct = 100, itemID = 8846, sampleCount = 26, sourceKind = "contained_in_object", targetID = 657402, targetType = "object" },
-        { avgStack = 1.89, dropRatePct = 100, itemID = 8846, sampleCount = 19, sourceKind = "contained_in_object", targetID = 657463, targetType = "object" },
-        { avgStack = 1.98, dropRatePct = 99.063, itemID = 8846, sampleCount = 427, sourceKind = "gathered", targetID = 176637, targetType = "object" },
-        { avgStack = 2.09, dropRatePct = 96.963, itemID = 8846, sampleCount = 428, sourceKind = "gathered", targetID = 142145, targetType = "object" },
+        { avgStack = 3.67, dropRatePct = 6.923, itemID = 8846, sampleCount = 130, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
+        { avgStack = 1.26, dropRatePct = 6.107, itemID = 8846, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { avgStack = 1.95, dropRatePct = 100, itemID = 8846, sampleCount = 63, sourceKind = "contained_in_object", targetID = 657402, targetType = "object" },
+        { avgStack = 1.92, dropRatePct = 96, itemID = 8846, sampleCount = 25, sourceKind = "contained_in_object", targetID = 657463, targetType = "object" },
+        { dropRatePct = 0.012, itemID = 8846, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { avgStack = 2, dropRatePct = 99.255, itemID = 8846, sampleCount = 671, sourceKind = "gathered", targetID = 176637, targetType = "object" },
+        { avgStack = 2.06, dropRatePct = 96.381, itemID = 8846, sampleCount = 829, sourceKind = "gathered", targetID = 142145, targetType = "object" },
       },
       [8923] = {
-        { avgStack = 3.26, dropRatePct = 13.349, itemID = 8923, sampleCount = 427, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
-        { avgStack = 3.54, dropRatePct = 11.049, itemID = 8923, sampleCount = 715, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
+        { avgStack = 3.54, dropRatePct = 17.339, itemID = 8923, sampleCount = 1165, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
+        { avgStack = 3.5, dropRatePct = 11.464, itemID = 8923, sampleCount = 1387, sourceKind = "contained_in_item", targetID = 16884, targetType = "item" },
         { dropRatePct = 0.943, itemID = 8923, sampleCount = 106, sourceKind = "pickpocketed", targetID = 10394, targetType = "npc" },
-        { dropRatePct = 0.318, itemID = 8923, sampleCount = 314, sourceKind = "pickpocketed", targetID = 2554, targetType = "npc" },
+        { dropRatePct = 0.261, itemID = 8923, sampleCount = 383, sourceKind = "pickpocketed", targetID = 2554, targetType = "npc" },
+      },
+      [8924] = {
+        { avgStack = 1.05, dropRatePct = 6.867, itemID = 8924, sampleCount = 1165, sourceKind = "contained_in_item", targetID = 16885, targetType = "item" },
+        { dropRatePct = 0.692, itemID = 8924, sampleCount = 4478, sourceKind = "contained_in_item", targetID = 16883, targetType = "item" },
       },
       [8951] = {
-        { avgStack = 2.29, dropRatePct = 77.333, itemID = 8951, sampleCount = 75, sourceKind = "contained_in_item", targetID = 22137, targetType = "item" },
+        { avgStack = 2.12, dropRatePct = 83.243, itemID = 8951, sampleCount = 185, sourceKind = "contained_in_item", targetID = 22137, targetType = "item" },
       },
       [8956] = {
-        { dropRatePct = 12.365, itemID = 8956, sampleCount = 647, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 12.571, itemID = 8956, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [8959] = {
         { dropRatePct = 52.381, itemID = 8959, sampleCount = 21, sourceKind = "pickpocketed", targetID = 6371, targetType = "npc" },
         { dropRatePct = 42.857, itemID = 8959, sampleCount = 7, sourceKind = "pickpocketed", targetID = 8409, targetType = "npc" },
       },
       [9036] = {
-        { dropRatePct = 72.727, itemID = 9036, sampleCount = 11, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
-        { dropRatePct = 12.771, itemID = 9036, sampleCount = 415, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 45, itemID = 9036, sampleCount = 20, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
+        { dropRatePct = 13.286, itemID = 9036, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [9060] = {
-        { dropRatePct = 3.846, itemID = 9060, sampleCount = 104, sourceKind = "contained_in_item", targetID = 13874, targetType = "item" },
+        { dropRatePct = 4.094, itemID = 9060, sampleCount = 171, sourceKind = "contained_in_item", targetID = 13874, targetType = "item" },
+        { dropRatePct = 0.026, itemID = 9060, sampleCount = 3778, sourceKind = "fished", targetID = 47, targetType = "zone" },
       },
       [9061] = {
-        { avgStack = 8, dropRatePct = 80, itemID = 9061, sampleCount = 115, sourceKind = "contained_in_item", targetID = 22320, targetType = "item" },
-        { dropRatePct = 6.731, itemID = 9061, sampleCount = 104, sourceKind = "contained_in_item", targetID = 13874, targetType = "item" },
+        { avgStack = 8, dropRatePct = 81.538, itemID = 9061, sampleCount = 260, sourceKind = "contained_in_item", targetID = 22320, targetType = "item" },
+        { dropRatePct = 5.263, itemID = 9061, sampleCount = 171, sourceKind = "contained_in_item", targetID = 13874, targetType = "item" },
       },
       [9088] = {
         { avgStack = 5, dropRatePct = 94.118, itemID = 9088, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
       },
       [9144] = {
-        { dropRatePct = 10.602, itemID = 9144, sampleCount = 415, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 12.571, itemID = 9144, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [9154] = {
-        { dropRatePct = 11.901, itemID = 9154, sampleCount = 647, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 12, itemID = 9154, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [9155] = {
-        { dropRatePct = 12.365, itemID = 9155, sampleCount = 647, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 12.143, itemID = 9155, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [9179] = {
-        { dropRatePct = 9.737, itemID = 9179, sampleCount = 647, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
-        { dropRatePct = 5.263, itemID = 9179, sampleCount = 19, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
+        { dropRatePct = 9.857, itemID = 9179, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 5, itemID = 9179, sampleCount = 20, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
       },
       [9187] = {
-        { dropRatePct = 17.156, itemID = 9187, sampleCount = 647, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 17.714, itemID = 9187, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [9197] = {
         { dropRatePct = 16.538, itemID = 9197, sampleCount = 647, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [9206] = {
         { avgStack = 5, dropRatePct = 94.118, itemID = 9206, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
-        { dropRatePct = 11.807, itemID = 9206, sampleCount = 415, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 13.571, itemID = 9206, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [9224] = {
-        { dropRatePct = 45.455, itemID = 9224, sampleCount = 11, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
-        { dropRatePct = 16.386, itemID = 9224, sampleCount = 415, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 30, itemID = 9224, sampleCount = 20, sourceKind = "contained_in_item", targetID = 284271, targetType = "item" },
+        { dropRatePct = 17.857, itemID = 9224, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [9262] = {
         { dropRatePct = 1.373, itemID = 9262, sampleCount = 947, sourceKind = "mined", targetID = 150082, targetType = "object" },
-        { dropRatePct = 1.239, itemID = 9262, sampleCount = 23568, sourceKind = "mined", targetID = 2040, targetType = "object" },
+        { dropRatePct = 1.305, itemID = 9262, sampleCount = 383, sourceKind = "mined", targetID = 123848, targetType = "object" },
       },
       [9264] = {
         { avgStack = 5, dropRatePct = 94.118, itemID = 9264, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
-        { dropRatePct = 14.529, itemID = 9264, sampleCount = 647, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 14.286, itemID = 9264, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [9293] = {
         { dropRatePct = 0.482, itemID = 9293, sampleCount = 2076, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
@@ -6879,16 +6953,16 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 27.273, itemID = 9366, sampleCount = 11, sourceKind = "disenchant", targetID = 11177, targetType = "item" },
       },
       [9998] = {
-        { avgStack = 3.77, dropRatePct = 70.588, itemID = 9998, sampleCount = 68, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.42, dropRatePct = 27.941, itemID = 9998, sampleCount = 68, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
+        { avgStack = 3.73, dropRatePct = 69.912, itemID = 9998, sampleCount = 113, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.41, dropRatePct = 28.319, itemID = 9998, sampleCount = 113, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [10004] = {
         { avgStack = 3.78, dropRatePct = 81.967, itemID = 10004, sampleCount = 61, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
         { avgStack = 1.25, dropRatePct = 13.115, itemID = 10004, sampleCount = 61, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [10008] = {
-        { avgStack = 3.63, dropRatePct = 73.077, itemID = 10008, sampleCount = 26, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
-        { avgStack = 1.5, dropRatePct = 15.385, itemID = 10008, sampleCount = 26, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
+        { avgStack = 3.45, dropRatePct = 73.333, itemID = 10008, sampleCount = 45, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
+        { avgStack = 1.33, dropRatePct = 13.333, itemID = 10008, sampleCount = 45, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [10009] = {
         { avgStack = 3.43, dropRatePct = 67.925, itemID = 10009, sampleCount = 106, sourceKind = "disenchant", targetID = 11137, targetType = "item" },
@@ -6899,8 +6973,8 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.33, dropRatePct = 24.658, itemID = 10023, sampleCount = 73, sourceKind = "disenchant", targetID = 11174, targetType = "item" },
       },
       [10024] = {
-        { avgStack = 1.44, dropRatePct = 75, itemID = 10024, sampleCount = 12, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
-        { avgStack = 1.5, dropRatePct = 16.667, itemID = 10024, sampleCount = 12, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
+        { avgStack = 1.62, dropRatePct = 65, itemID = 10024, sampleCount = 20, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
+        { avgStack = 1.83, dropRatePct = 30, itemID = 10024, sampleCount = 20, sourceKind = "disenchant", targetID = 11175, targetType = "item" },
       },
       [10025] = {
         { avgStack = 1.48, dropRatePct = 71.756, itemID = 10025, sampleCount = 131, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
@@ -6920,44 +6994,45 @@ ns.Data._loaders["sources"] = function()
       },
       [10285] = {
         { avgStack = 6.97, dropRatePct = 92.5, itemID = 10285, sampleCount = 40, sourceKind = "contained_in_item", targetID = 10479, targetType = "item" },
-        { dropRatePct = 0.004, itemID = 10285, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.005, itemID = 10285, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.004, itemID = 10285, sampleCount = 28501, sourceKind = "fished", targetID = 357, targetType = "zone" },
       },
       [10286] = {
-        { dropRatePct = 0.033, itemID = 10286, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { dropRatePct = 0.012, itemID = 10286, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
       },
       [10300] = {
         { dropRatePct = 0.917, itemID = 10300, sampleCount = 109, sourceKind = "contained_in_item", targetID = 9541, targetType = "item" },
-        { dropRatePct = 0.513, itemID = 10300, sampleCount = 195, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
+        { dropRatePct = 0.647, itemID = 10300, sampleCount = 309, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
         { dropRatePct = 2.247, itemID = 10300, sampleCount = 89, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
         { dropRatePct = 1.33, itemID = 10300, sampleCount = 1128, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
       },
       [10301] = {
         { dropRatePct = 0.917, itemID = 10301, sampleCount = 109, sourceKind = "contained_in_item", targetID = 9541, targetType = "item" },
-        { dropRatePct = 0.297, itemID = 10301, sampleCount = 337, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
+        { dropRatePct = 0.581, itemID = 10301, sampleCount = 516, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 1.124, itemID = 10301, sampleCount = 89, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
         { dropRatePct = 0.952, itemID = 10301, sampleCount = 105, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
       },
       [10302] = {
         { dropRatePct = 0.434, itemID = 10302, sampleCount = 2076, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
-        { dropRatePct = 0.352, itemID = 10302, sampleCount = 6246, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
+        { dropRatePct = 0.388, itemID = 10302, sampleCount = 516, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 1.316, itemID = 10302, sampleCount = 76, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
         { dropRatePct = 0.971, itemID = 10302, sampleCount = 206, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
       },
       [10308] = {
         { avgStack = 1.1, dropRatePct = 28.201, itemID = 10308, sampleCount = 10035, sourceKind = "contained_in_item", targetID = 21513, targetType = "item" },
         { avgStack = 1.05, dropRatePct = 21.286, itemID = 10308, sampleCount = 700, sourceKind = "contained_in_item", targetID = 20601, targetType = "item" },
-        { dropRatePct = 9.136, itemID = 10308, sampleCount = 1401, sourceKind = "contained_in_object", targetID = 176224, targetType = "object" },
+        { dropRatePct = 9.649, itemID = 10308, sampleCount = 2705, sourceKind = "contained_in_object", targetID = 176224, targetType = "object" },
       },
       [10312] = {
         { dropRatePct = 1.626, itemID = 10312, sampleCount = 123, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
-        { dropRatePct = 0.432, itemID = 10312, sampleCount = 6246, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
+        { dropRatePct = 0.194, itemID = 10312, sampleCount = 516, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 1.124, itemID = 10312, sampleCount = 89, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
         { dropRatePct = 0.975, itemID = 10312, sampleCount = 1128, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
         { dropRatePct = 0, itemID = 10312, sampleCount = 534356, sourceKind = "fished", targetID = 357, targetType = "zone" },
       },
       [10315] = {
         { dropRatePct = 1.087, itemID = 10315, sampleCount = 736, sourceKind = "contained_in_item", targetID = 19035, targetType = "item" },
-        { dropRatePct = 1.026, itemID = 10315, sampleCount = 195, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
+        { dropRatePct = 0.917, itemID = 10315, sampleCount = 109, sourceKind = "contained_in_item", targetID = 9541, targetType = "item" },
         { dropRatePct = 1.493, itemID = 10315, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
         { dropRatePct = 1.493, itemID = 10315, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
         { dropRatePct = 0.004, itemID = 10315, sampleCount = 28501, sourceKind = "fished", targetID = 357, targetType = "zone" },
@@ -6975,8 +7050,8 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.37, itemID = 10320, sampleCount = 1081, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
       },
       [10424] = {
-        { dropRatePct = 0.287, itemID = 10424, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.277, itemID = 10424, sampleCount = 721, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
+        { dropRatePct = 0.247, itemID = 10424, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.389, itemID = 10424, sampleCount = 2311, sourceKind = "contained_in_object", targetID = 74448, targetType = "object" },
         { dropRatePct = 0.365, itemID = 10424, sampleCount = 821, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
       },
@@ -6993,7 +7068,7 @@ ns.Data._loaders["sources"] = function()
       },
       [10505] = {
         { dropRatePct = 52.885, itemID = 10505, sampleCount = 104, sourceKind = "contained_in_item", targetID = 13874, targetType = "item" },
-        { dropRatePct = 0.004, itemID = 10505, sampleCount = 169085, sourceKind = "fished", targetID = 47, targetType = "zone" },
+        { dropRatePct = 0.026, itemID = 10505, sampleCount = 3778, sourceKind = "fished", targetID = 47, targetType = "zone" },
         { dropRatePct = 0.003, itemID = 10505, sampleCount = 1086748, sourceKind = "fished", targetID = 16, targetType = "zone" },
       },
       [10508] = {
@@ -7026,7 +7101,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 10.843, itemID = 10592, sampleCount = 415, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [10601] = {
-        { dropRatePct = 0.631, itemID = 10601, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.509, itemID = 10601, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 0.134, itemID = 10601, sampleCount = 4486, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
         { dropRatePct = 0.327, itemID = 10601, sampleCount = 918, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
         { dropRatePct = 0.28, itemID = 10601, sampleCount = 3214, sourceKind = "contained_in_object", targetID = 75299, targetType = "object" },
@@ -7039,36 +7114,36 @@ ns.Data._loaders["sources"] = function()
       },
       [10604] = {
         { dropRatePct = 0.813, itemID = 10604, sampleCount = 123, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
-        { dropRatePct = 0.593, itemID = 10604, sampleCount = 337, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
+        { dropRatePct = 0.775, itemID = 10604, sampleCount = 516, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 1.905, itemID = 10604, sampleCount = 105, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
         { dropRatePct = 1.241, itemID = 10604, sampleCount = 1128, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
       },
       [10605] = {
-        { dropRatePct = 0.593, itemID = 10605, sampleCount = 337, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
-        { dropRatePct = 0.513, itemID = 10605, sampleCount = 195, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
+        { dropRatePct = 0.388, itemID = 10605, sampleCount = 516, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
+        { dropRatePct = 0.385, itemID = 10605, sampleCount = 2076, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
         { dropRatePct = 1.456, itemID = 10605, sampleCount = 206, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
         { dropRatePct = 1.124, itemID = 10605, sampleCount = 89, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
       },
       [10606] = {
         { dropRatePct = 1.789, itemID = 10606, sampleCount = 503, sourceKind = "contained_in_item", targetID = 11423, targetType = "item" },
-        { dropRatePct = 0.593, itemID = 10606, sampleCount = 337, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
+        { dropRatePct = 0.581, itemID = 10606, sampleCount = 516, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 1.316, itemID = 10606, sampleCount = 76, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
         { dropRatePct = 0.621, itemID = 10606, sampleCount = 1128, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
         { dropRatePct = 0.037, itemID = 10606, sampleCount = 2670, sourceKind = "fished", targetID = 28, targetType = "zone" },
       },
       [10608] = {
-        { dropRatePct = 0.297, itemID = 10608, sampleCount = 337, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 0.241, itemID = 10608, sampleCount = 2076, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
+        { dropRatePct = 0.194, itemID = 10608, sampleCount = 516, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 0.129, itemID = 10608, sampleCount = 1548, sourceKind = "contained_in_object", targetID = 179697, targetType = "object" },
         { dropRatePct = 0.104, itemID = 10608, sampleCount = 961, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
       },
       [10620] = {
         { avgStack = 4, dropRatePct = 13.115, itemID = 10620, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
         { avgStack = 4.94, dropRatePct = 4.776, itemID = 10620, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { dropRatePct = 0.084, itemID = 10620, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.033, itemID = 10620, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { dropRatePct = 0.092, itemID = 10620, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.059, itemID = 10620, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
         { dropRatePct = 99.628, itemID = 10620, sampleCount = 2148, sourceKind = "mined", targetID = 180215, targetType = "object" },
-        { dropRatePct = 95.483, itemID = 10620, sampleCount = 3476, sourceKind = "mined", targetID = 324, targetType = "object" },
+        { dropRatePct = 95.778, itemID = 10620, sampleCount = 6324, sourceKind = "mined", targetID = 324, targetType = "object" },
       },
       [10978] = {
         { avgStack = 3.14, dropRatePct = 77.778, itemID = 10978, sampleCount = 9, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
@@ -7080,23 +7155,23 @@ ns.Data._loaders["sources"] = function()
       },
       [11038] = {
         { dropRatePct = 0.832, itemID = 11038, sampleCount = 721, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
-        { dropRatePct = 0.191, itemID = 11038, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.167, itemID = 11038, sampleCount = 1198, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
         { dropRatePct = 0.805, itemID = 11038, sampleCount = 1490, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
         { dropRatePct = 0.522, itemID = 11038, sampleCount = 4403, sourceKind = "contained_in_object", targetID = 75298, targetType = "object" },
       },
       [11039] = {
-        { dropRatePct = 0.73, itemID = 11039, sampleCount = 137, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
+        { dropRatePct = 0.595, itemID = 11039, sampleCount = 168, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 0.213, itemID = 11039, sampleCount = 3284, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.5, itemID = 11039, sampleCount = 4403, sourceKind = "contained_in_object", targetID = 75298, targetType = "object" },
         { dropRatePct = 0.268, itemID = 11039, sampleCount = 1490, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
         { dropRatePct = 0.001, itemID = 11039, sampleCount = 76569, sourceKind = "fished", targetID = 1519, targetType = "zone" },
       },
       [11040] = {
-        { avgStack = 2.29, dropRatePct = 40.571, itemID = 11040, sampleCount = 3468, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
+        { avgStack = 2.27, dropRatePct = 40.358, itemID = 11040, sampleCount = 6140, sourceKind = "contained_in_item", targetID = 11024, targetType = "item" },
       },
       [11081] = {
+        { dropRatePct = 0.595, itemID = 11081, sampleCount = 168, sourceKind = "contained_in_item", targetID = 4632, targetType = "item" },
         { dropRatePct = 0.183, itemID = 11081, sampleCount = 3284, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
-        { dropRatePct = 0.167, itemID = 11081, sampleCount = 1198, sourceKind = "contained_in_item", targetID = 6307, targetType = "item" },
         { dropRatePct = 0.408, itemID = 11081, sampleCount = 735, sourceKind = "contained_in_object", targetID = 152608, targetType = "object" },
         { dropRatePct = 0.329, itemID = 11081, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
         { dropRatePct = 0.003, itemID = 11081, sampleCount = 63585, sourceKind = "fished", targetID = 406, targetType = "zone" },
@@ -7110,7 +7185,7 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 2, dropRatePct = 28.571, itemID = 11084, sampleCount = 7, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
       },
       [11098] = {
-        { dropRatePct = 0.382, itemID = 11098, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.33, itemID = 11098, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.114, itemID = 11098, sampleCount = 5249, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
         { dropRatePct = 1.075, itemID = 11098, sampleCount = 186, sourceKind = "contained_in_object", targetID = 105578, targetType = "object" },
         { dropRatePct = 0.403, itemID = 11098, sampleCount = 1490, sourceKind = "contained_in_object", targetID = 75295, targetType = "object" },
@@ -7125,8 +7200,8 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 5, dropRatePct = 28.571, itemID = 11138, sampleCount = 7, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
       },
       [11164] = {
-        { dropRatePct = 0.631, itemID = 11164, sampleCount = 793, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
-        { dropRatePct = 0.287, itemID = 11164, sampleCount = 1047, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
+        { dropRatePct = 0.509, itemID = 11164, sampleCount = 982, sourceKind = "contained_in_item", targetID = 4634, targetType = "item" },
+        { dropRatePct = 0.247, itemID = 11164, sampleCount = 1213, sourceKind = "contained_in_item", targetID = 4633, targetType = "item" },
         { dropRatePct = 0.301, itemID = 11164, sampleCount = 332, sourceKind = "contained_in_object", targetID = 75297, targetType = "object" },
         { dropRatePct = 0.22, itemID = 11164, sampleCount = 911, sourceKind = "contained_in_object", targetID = 74447, targetType = "object" },
         { dropRatePct = 0.002, itemID = 11164, sampleCount = 62688, sourceKind = "fished", targetID = 15, targetType = "zone" },
@@ -7140,8 +7215,8 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.001, itemID = 11165, sampleCount = 78584, sourceKind = "fished", targetID = 405, targetType = "zone" },
       },
       [11167] = {
-        { dropRatePct = 0.621, itemID = 11167, sampleCount = 161, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
         { dropRatePct = 0.5, itemID = 11167, sampleCount = 1201, sourceKind = "contained_in_item", targetID = 10569, targetType = "item" },
+        { dropRatePct = 0.45, itemID = 11167, sampleCount = 222, sourceKind = "contained_in_item", targetID = 20766, targetType = "item" },
         { dropRatePct = 0.327, itemID = 11167, sampleCount = 918, sourceKind = "contained_in_object", targetID = 75296, targetType = "object" },
         { dropRatePct = 0.317, itemID = 11167, sampleCount = 631, sourceKind = "contained_in_object", targetID = 105581, targetType = "object" },
       },
@@ -7175,26 +7250,26 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.99, dropRatePct = 100, itemID = 11184, sampleCount = 1375, sourceKind = "contained_in_object", targetID = 164658, targetType = "object" },
       },
       [11185] = {
-        { avgStack = 1.95, dropRatePct = 100, itemID = 11185, sampleCount = 1448, sourceKind = "contained_in_object", targetID = 164779, targetType = "object" },
-        { avgStack = 2, dropRatePct = 100, itemID = 11185, sampleCount = 1315, sourceKind = "contained_in_object", targetID = 164659, targetType = "object" },
+        { avgStack = 1.97, dropRatePct = 100, itemID = 11185, sampleCount = 2251, sourceKind = "contained_in_object", targetID = 164779, targetType = "object" },
+        { avgStack = 2, dropRatePct = 100, itemID = 11185, sampleCount = 2072, sourceKind = "contained_in_object", targetID = 164659, targetType = "object" },
       },
       [11186] = {
-        { avgStack = 1.99, dropRatePct = 100, itemID = 11186, sampleCount = 1426, sourceKind = "contained_in_object", targetID = 164780, targetType = "object" },
-        { avgStack = 2.01, dropRatePct = 100, itemID = 11186, sampleCount = 1404, sourceKind = "contained_in_object", targetID = 164660, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 100, itemID = 11186, sampleCount = 2239, sourceKind = "contained_in_object", targetID = 164780, targetType = "object" },
+        { avgStack = 2.02, dropRatePct = 100, itemID = 11186, sampleCount = 2190, sourceKind = "contained_in_object", targetID = 164660, targetType = "object" },
       },
       [11188] = {
-        { avgStack = 1.96, dropRatePct = 100, itemID = 11188, sampleCount = 1415, sourceKind = "contained_in_object", targetID = 164781, targetType = "object" },
-        { avgStack = 2, dropRatePct = 100, itemID = 11188, sampleCount = 1369, sourceKind = "contained_in_object", targetID = 164661, targetType = "object" },
+        { avgStack = 2.02, dropRatePct = 100, itemID = 11188, sampleCount = 2198, sourceKind = "contained_in_object", targetID = 164661, targetType = "object" },
+        { avgStack = 1.97, dropRatePct = 100, itemID = 11188, sampleCount = 2175, sourceKind = "contained_in_object", targetID = 164781, targetType = "object" },
       },
       [11202] = {
         { dropRatePct = 0.813, itemID = 11202, sampleCount = 123, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
-        { dropRatePct = 0.593, itemID = 11202, sampleCount = 337, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
+        { dropRatePct = 0.408, itemID = 11202, sampleCount = 736, sourceKind = "contained_in_item", targetID = 19035, targetType = "item" },
         { dropRatePct = 0.975, itemID = 11202, sampleCount = 1128, sourceKind = "contained_in_object", targetID = 141979, targetType = "object" },
         { dropRatePct = 0.528, itemID = 11202, sampleCount = 379, sourceKind = "contained_in_object", targetID = 142184, targetType = "object" },
         { dropRatePct = 0.001, itemID = 11202, sampleCount = 217483, sourceKind = "fished", targetID = 493, targetType = "zone" },
       },
       [11204] = {
-        { dropRatePct = 0.593, itemID = 11204, sampleCount = 337, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
+        { dropRatePct = 0.581, itemID = 11204, sampleCount = 516, sourceKind = "contained_in_item", targetID = 4637, targetType = "item" },
         { dropRatePct = 0.482, itemID = 11204, sampleCount = 2076, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
         { dropRatePct = 1.493, itemID = 11204, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
         { dropRatePct = 0.792, itemID = 11204, sampleCount = 379, sourceKind = "contained_in_object", targetID = 142184, targetType = "object" },
@@ -7208,7 +7283,7 @@ ns.Data._loaders["sources"] = function()
       },
       [11224] = {
         { dropRatePct = 1.429, itemID = 11224, sampleCount = 70, sourceKind = "contained_in_item", targetID = 10479, targetType = "item" },
-        { dropRatePct = 1.143, itemID = 11224, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
+        { dropRatePct = 0.635, itemID = 11224, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.952, itemID = 11224, sampleCount = 210, sourceKind = "contained_in_object", targetID = 131979, targetType = "object" },
         { dropRatePct = 0.129, itemID = 11224, sampleCount = 3880, sourceKind = "contained_in_object", targetID = 153451, targetType = "object" },
       },
@@ -7225,10 +7300,10 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.129, itemID = 11226, sampleCount = 3880, sourceKind = "contained_in_object", targetID = 153451, targetType = "object" },
       },
       [11370] = {
-        { dropRatePct = 98.659, itemID = 11370, sampleCount = 820, sourceKind = "mined", targetID = 165658, targetType = "object" },
+        { dropRatePct = 98.773, itemID = 11370, sampleCount = 1549, sourceKind = "mined", targetID = 165658, targetType = "object" },
       },
       [11382] = {
-        { dropRatePct = 0.366, itemID = 11382, sampleCount = 820, sourceKind = "mined", targetID = 165658, targetType = "object" },
+        { dropRatePct = 0.516, itemID = 11382, sampleCount = 1549, sourceKind = "mined", targetID = 165658, targetType = "object" },
       },
       [11605] = {
         { dropRatePct = 100, itemID = 11605, sampleCount = 55, sourceKind = "contained_in_item", targetID = 189420, targetType = "item" },
@@ -7240,7 +7315,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 100, itemID = 11615, sampleCount = 36, sourceKind = "contained_in_object", targetID = 173234, targetType = "object" },
       },
       [11754] = {
-        { dropRatePct = 0.366, itemID = 11754, sampleCount = 820, sourceKind = "mined", targetID = 165658, targetType = "object" },
+        { dropRatePct = 0.387, itemID = 11754, sampleCount = 1549, sourceKind = "mined", targetID = 165658, targetType = "object" },
       },
       [11811] = {
         { dropRatePct = 83.333, itemID = 11811, sampleCount = 30, sourceKind = "contained_in_item", targetID = 189421, targetType = "item" },
@@ -7271,36 +7346,36 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.129, itemID = 12261, sampleCount = 1545, sourceKind = "contained_in_object", targetID = 142184, targetType = "object" },
       },
       [12359] = {
-        { dropRatePct = 0.084, itemID = 12359, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.009, itemID = 12359, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.277, itemID = 12359, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.035, itemID = 12359, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
       },
       [12361] = {
         { dropRatePct = 95.376, itemID = 12361, sampleCount = 692, sourceKind = "contained_in_item", targetID = 17962, targetType = "item" },
-        { avgStack = 1.15, dropRatePct = 48.23, itemID = 12361, sampleCount = 226, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
-        { dropRatePct = 0.987, itemID = 12361, sampleCount = 2633, sourceKind = "contained_in_object", targetID = 153451, targetType = "object" },
-        { dropRatePct = 0.572, itemID = 12361, sampleCount = 699, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
-        { dropRatePct = 1.007, itemID = 12361, sampleCount = 3476, sourceKind = "mined", targetID = 324, targetType = "object" },
-        { dropRatePct = 0.966, itemID = 12361, sampleCount = 621, sourceKind = "mined", targetID = 176643, targetType = "object" },
+        { avgStack = 1.15, dropRatePct = 50, itemID = 12361, sampleCount = 6, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
+        { dropRatePct = 0.799, itemID = 12361, sampleCount = 3880, sourceKind = "contained_in_object", targetID = 153451, targetType = "object" },
+        { dropRatePct = 0.761, itemID = 12361, sampleCount = 1183, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
+        { dropRatePct = 2.857, itemID = 12361, sampleCount = 70, sourceKind = "mined", targetID = 177388, targetType = "object" },
+        { dropRatePct = 0.994, itemID = 12361, sampleCount = 1207, sourceKind = "mined", targetID = 176643, targetType = "object" },
       },
       [12363] = {
         { dropRatePct = 92.517, itemID = 12363, sampleCount = 735, sourceKind = "contained_in_item", targetID = 17965, targetType = "item" },
         { dropRatePct = 3.279, itemID = 12363, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
-        { dropRatePct = 4.483, itemID = 12363, sampleCount = 4818, sourceKind = "mined", targetID = 175404, targetType = "object" },
-        { dropRatePct = 3.073, itemID = 12363, sampleCount = 2148, sourceKind = "mined", targetID = 180215, targetType = "object" },
+        { dropRatePct = 8.571, itemID = 12363, sampleCount = 70, sourceKind = "mined", targetID = 177388, targetType = "object" },
+        { dropRatePct = 4.078, itemID = 12363, sampleCount = 7724, sourceKind = "mined", targetID = 175404, targetType = "object" },
       },
       [12364] = {
         { dropRatePct = 98, itemID = 12364, sampleCount = 650, sourceKind = "contained_in_item", targetID = 17963, targetType = "item" },
-        { dropRatePct = 16.667, itemID = 12364, sampleCount = 24, sourceKind = "contained_in_item", targetID = 13891, targetType = "item" },
-        { dropRatePct = 0.143, itemID = 12364, sampleCount = 699, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
+        { avgStack = 1.03, dropRatePct = 13.274, itemID = 12364, sampleCount = 226, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
+        { dropRatePct = 0.254, itemID = 12364, sampleCount = 1183, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
         { dropRatePct = 0.112, itemID = 12364, sampleCount = 33858, sourceKind = "contained_in_object", targetID = 153451, targetType = "object" },
-        { dropRatePct = 1.327, itemID = 12364, sampleCount = 226, sourceKind = "mined", targetID = 123848, targetType = "object" },
-        { dropRatePct = 1.288, itemID = 12364, sampleCount = 621, sourceKind = "mined", targetID = 176643, targetType = "object" },
+        { dropRatePct = 1.326, itemID = 12364, sampleCount = 1207, sourceKind = "mined", targetID = 176643, targetType = "object" },
+        { dropRatePct = 1.23, itemID = 12364, sampleCount = 7724, sourceKind = "mined", targetID = 175404, targetType = "object" },
       },
       [12365] = {
-        { dropRatePct = 0.568, itemID = 12365, sampleCount = 176, sourceKind = "fished", targetID = 618, targetType = "zone" },
-        { avgStack = 1.67, dropRatePct = 0.084, itemID = 12365, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { avgStack = 2.05, dropRatePct = 41.385, itemID = 12365, sampleCount = 621, sourceKind = "mined", targetID = 176643, targetType = "object" },
-        { avgStack = 2.2, dropRatePct = 40.708, itemID = 12365, sampleCount = 226, sourceKind = "mined", targetID = 123848, targetType = "object" },
+        { dropRatePct = 0.51, itemID = 12365, sampleCount = 196, sourceKind = "fished", targetID = 618, targetType = "zone" },
+        { dropRatePct = 0.185, itemID = 12365, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { avgStack = 1.84, dropRatePct = 45.714, itemID = 12365, sampleCount = 70, sourceKind = "mined", targetID = 177388, targetType = "object" },
+        { avgStack = 2.06, dropRatePct = 43.413, itemID = 12365, sampleCount = 1207, sourceKind = "mined", targetID = 176643, targetType = "object" },
       },
       [12404] = {
         { avgStack = 20, dropRatePct = 94.118, itemID = 12404, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
@@ -7335,29 +7410,29 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 20, dropRatePct = 100, itemID = 12662, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
       },
       [12682] = {
+        { dropRatePct = 0.775, itemID = 12682, sampleCount = 129, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
         { dropRatePct = 0.667, itemID = 12682, sampleCount = 150, sourceKind = "contained_in_item", targetID = 19296, targetType = "item" },
-        { dropRatePct = 0.513, itemID = 12682, sampleCount = 195, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
         { dropRatePct = 0.49, itemID = 12682, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.194, itemID = 12682, sampleCount = 1548, sourceKind = "contained_in_object", targetID = 179697, targetType = "object" },
       },
       [12683] = {
         { dropRatePct = 1.333, itemID = 12683, sampleCount = 150, sourceKind = "contained_in_item", targetID = 19296, targetType = "item" },
-        { dropRatePct = 0.571, itemID = 12683, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
+        { dropRatePct = 0.397, itemID = 12683, sampleCount = 252, sourceKind = "contained_in_item", targetID = 10752, targetType = "item" },
         { dropRatePct = 0.377, itemID = 12683, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
         { dropRatePct = 0.205, itemID = 12683, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
       },
       [12684] = {
-        { dropRatePct = 0.571, itemID = 12684, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.397, itemID = 12684, sampleCount = 252, sourceKind = "contained_in_item", targetID = 10752, targetType = "item" },
+        { dropRatePct = 0.386, itemID = 12684, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
         { dropRatePct = 0.192, itemID = 12684, sampleCount = 1565, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.143, itemID = 12684, sampleCount = 699, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
       },
       [12685] = {
-        { dropRatePct = 0.513, itemID = 12685, sampleCount = 195, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
-        { dropRatePct = 0.084, itemID = 12685, sampleCount = 2379, sourceKind = "contained_in_item", targetID = 19035, targetType = "item" },
+        { dropRatePct = 0.324, itemID = 12685, sampleCount = 309, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
+        { dropRatePct = 0.317, itemID = 12685, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
       },
       [12689] = {
-        { dropRatePct = 1.099, itemID = 12689, sampleCount = 91, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { dropRatePct = 0.775, itemID = 12689, sampleCount = 129, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
         { dropRatePct = 0.667, itemID = 12689, sampleCount = 150, sourceKind = "contained_in_item", targetID = 19296, targetType = "item" },
         { dropRatePct = 0.683, itemID = 12689, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.452, itemID = 12689, sampleCount = 1548, sourceKind = "contained_in_object", targetID = 179697, targetType = "object" },
@@ -7369,31 +7444,31 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.377, itemID = 12691, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
       },
       [12692] = {
-        { dropRatePct = 0.084, itemID = 12692, sampleCount = 2379, sourceKind = "contained_in_item", targetID = 19035, targetType = "item" },
-        { dropRatePct = 0.057, itemID = 12692, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
+        { dropRatePct = 0.324, itemID = 12692, sampleCount = 309, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 12692, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.008, itemID = 12692, sampleCount = 48455, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
       },
       [12693] = {
-        { dropRatePct = 0.571, itemID = 12693, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.386, itemID = 12693, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { dropRatePct = 0.356, itemID = 12693, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.82, itemID = 12693, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.341, itemID = 12693, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
       },
       [12694] = {
-        { dropRatePct = 0.571, itemID = 12694, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
+        { dropRatePct = 0.635, itemID = 12694, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.245, itemID = 12694, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 1.024, itemID = 12694, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.615, itemID = 12694, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
       },
       [12695] = {
-        { dropRatePct = 1.136, itemID = 12695, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
-        { dropRatePct = 1.099, itemID = 12695, sampleCount = 91, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { dropRatePct = 0.775, itemID = 12695, sampleCount = 129, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 12695, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 1.493, itemID = 12695, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
         { dropRatePct = 0.49, itemID = 12695, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
       },
       [12697] = {
+        { dropRatePct = 0.504, itemID = 12697, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.386, itemID = 12697, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { dropRatePct = 0.25, itemID = 12697, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.683, itemID = 12697, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.49, itemID = 12697, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
       },
@@ -7410,7 +7485,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.011, itemID = 12703, sampleCount = 35744, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
       },
       [12704] = {
-        { dropRatePct = 0.293, itemID = 12704, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 12704, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.115, itemID = 12704, sampleCount = 2600, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
         { dropRatePct = 0.98, itemID = 12704, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.341, itemID = 12704, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
@@ -7451,19 +7526,19 @@ ns.Data._loaders["sources"] = function()
       },
       [12799] = {
         { dropRatePct = 96.835, itemID = 12799, sampleCount = 695, sourceKind = "contained_in_item", targetID = 17969, targetType = "item" },
-        { avgStack = 1.13, dropRatePct = 41.593, itemID = 12799, sampleCount = 226, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
-        { dropRatePct = 0.831, itemID = 12799, sampleCount = 1324, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
-        { dropRatePct = 0.456, itemID = 12799, sampleCount = 2633, sourceKind = "contained_in_object", targetID = 153451, targetType = "object" },
-        { dropRatePct = 1.183, itemID = 12799, sampleCount = 4818, sourceKind = "mined", targetID = 175404, targetType = "object" },
-        { dropRatePct = 1.18, itemID = 12799, sampleCount = 3476, sourceKind = "mined", targetID = 324, targetType = "object" },
+        { avgStack = 1.13, dropRatePct = 83.333, itemID = 12799, sampleCount = 6, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
+        { dropRatePct = 0.652, itemID = 12799, sampleCount = 2147, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
+        { dropRatePct = 0.412, itemID = 12799, sampleCount = 3880, sourceKind = "contained_in_object", targetID = 153451, targetType = "object" },
+        { dropRatePct = 1.429, itemID = 12799, sampleCount = 70, sourceKind = "mined", targetID = 177388, targetType = "object" },
+        { dropRatePct = 1.126, itemID = 12799, sampleCount = 7724, sourceKind = "mined", targetID = 175404, targetType = "object" },
       },
       [12800] = {
         { dropRatePct = 95.406, itemID = 12800, sampleCount = 653, sourceKind = "contained_in_item", targetID = 17964, targetType = "item" },
-        { dropRatePct = 12.389, itemID = 12800, sampleCount = 226, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
+        { dropRatePct = 33.333, itemID = 12800, sampleCount = 6, sourceKind = "contained_in_item", targetID = 12033, targetType = "item" },
         { dropRatePct = 0.122, itemID = 12800, sampleCount = 48455, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
         { dropRatePct = 0.106, itemID = 12800, sampleCount = 35744, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
-        { dropRatePct = 2.212, itemID = 12800, sampleCount = 226, sourceKind = "mined", targetID = 123848, targetType = "object" },
-        { dropRatePct = 1.648, itemID = 12800, sampleCount = 364, sourceKind = "mined", targetID = 181069, targetType = "object" },
+        { dropRatePct = 4.286, itemID = 12800, sampleCount = 70, sourceKind = "mined", targetID = 177388, targetType = "object" },
+        { dropRatePct = 2.089, itemID = 12800, sampleCount = 383, sourceKind = "mined", targetID = 123848, targetType = "object" },
       },
       [12811] = {
         { dropRatePct = 3.279, itemID = 12811, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
@@ -7479,22 +7554,22 @@ ns.Data._loaders["sources"] = function()
       },
       [13422] = {
         { avgStack = 4, dropRatePct = 8.197, itemID = 13422, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
-        { avgStack = 1.99, dropRatePct = 16.732, itemID = 13422, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { avgStack = 2.01, dropRatePct = 13.404, itemID = 13422, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 2.01, dropRatePct = 15.414, itemID = 13422, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { avgStack = 2.01, dropRatePct = 12.009, itemID = 13422, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
       },
       [13442] = {
         { avgStack = 5, dropRatePct = 94.118, itemID = 13442, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
       },
       [13443] = {
-        { dropRatePct = 19.658, itemID = 13443, sampleCount = 234, sourceKind = "contained_in_item", targetID = 15699, targetType = "item" },
-        { dropRatePct = 14.286, itemID = 13443, sampleCount = 7, sourceKind = "contained_in_object", targetID = 153556, targetType = "object" },
-        { dropRatePct = 1.198, itemID = 13443, sampleCount = 167, sourceKind = "fished", targetID = 2597, targetType = "zone" },
-        { dropRatePct = 1.026, itemID = 13443, sampleCount = 390, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { avgStack = 1.06, dropRatePct = 19.658, itemID = 13443, sampleCount = 234, sourceKind = "contained_in_item", targetID = 15699, targetType = "item" },
+        { dropRatePct = 7.692, itemID = 13443, sampleCount = 13, sourceKind = "contained_in_object", targetID = 153556, targetType = "object" },
+        { dropRatePct = 0.739, itemID = 13443, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.613, itemID = 13443, sampleCount = 978, sourceKind = "fished", targetID = 1377, targetType = "zone" },
       },
       [13444] = {
         { avgStack = 2, dropRatePct = 96.676, itemID = 13444, sampleCount = 2467, sourceKind = "contained_in_item", targetID = 21528, targetType = "item" },
         { avgStack = 5, dropRatePct = 92.308, itemID = 13444, sampleCount = 65, sourceKind = "contained_in_item", targetID = 189426, targetType = "item" },
-        { avgStack = 2.26, dropRatePct = 29.268, itemID = 13444, sampleCount = 123, sourceKind = "contained_in_object", targetID = 179564, targetType = "object" },
+        { avgStack = 2.5, dropRatePct = 33.981, itemID = 13444, sampleCount = 206, sourceKind = "contained_in_object", targetID = 179564, targetType = "object" },
       },
       [13445] = {
         { avgStack = 5, dropRatePct = 92.308, itemID = 13445, sampleCount = 65, sourceKind = "contained_in_item", targetID = 189426, targetType = "item" },
@@ -7502,10 +7577,10 @@ ns.Data._loaders["sources"] = function()
       [13446] = {
         { avgStack = 4, dropRatePct = 97.771, itemID = 13446, sampleCount = 2467, sourceKind = "contained_in_item", targetID = 21528, targetType = "item" },
         { avgStack = 5, dropRatePct = 94.118, itemID = 13446, sampleCount = 85, sourceKind = "contained_in_item", targetID = 189427, targetType = "item" },
-        { avgStack = 2.55, dropRatePct = 30.081, itemID = 13446, sampleCount = 123, sourceKind = "contained_in_object", targetID = 179564, targetType = "object" },
-        { dropRatePct = 14.286, itemID = 13446, sampleCount = 7, sourceKind = "contained_in_object", targetID = 153556, targetType = "object" },
+        { avgStack = 2.49, dropRatePct = 34.466, itemID = 13446, sampleCount = 206, sourceKind = "contained_in_object", targetID = 179564, targetType = "object" },
+        { dropRatePct = 7.692, itemID = 13446, sampleCount = 13, sourceKind = "contained_in_object", targetID = 153556, targetType = "object" },
         { dropRatePct = 1.685, itemID = 13446, sampleCount = 178, sourceKind = "fished", targetID = 46, targetType = "zone" },
-        { dropRatePct = 1.205, itemID = 13446, sampleCount = 83, sourceKind = "fished", targetID = 139, targetType = "zone" },
+        { dropRatePct = 1.299, itemID = 13446, sampleCount = 231, sourceKind = "fished", targetID = 139, targetType = "zone" },
       },
       [13447] = {
         { avgStack = 2.14, dropRatePct = 38.667, itemID = 13447, sampleCount = 75, sourceKind = "contained_in_item", targetID = 22137, targetType = "item" },
@@ -7544,10 +7619,12 @@ ns.Data._loaders["sources"] = function()
       [13463] = {
         { avgStack = 1.65, dropRatePct = 9.615, itemID = 13463, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
         { avgStack = 3.4, dropRatePct = 8.197, itemID = 13463, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
-        { avgStack = 1.88, dropRatePct = 100, itemID = 13463, sampleCount = 17, sourceKind = "contained_in_object", targetID = 657465, targetType = "object" },
-        { avgStack = 1.84, dropRatePct = 98.765, itemID = 13463, sampleCount = 81, sourceKind = "contained_in_object", targetID = 657404, targetType = "object" },
+        { avgStack = 1.83, dropRatePct = 100, itemID = 13463, sampleCount = 24, sourceKind = "contained_in_object", targetID = 657465, targetType = "object" },
+        { avgStack = 1.91, dropRatePct = 99.306, itemID = 13463, sampleCount = 144, sourceKind = "contained_in_object", targetID = 657404, targetType = "object" },
+        { dropRatePct = 0.012, itemID = 13463, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { dropRatePct = 0.004, itemID = 13463, sampleCount = 28501, sourceKind = "fished", targetID = 357, targetType = "zone" },
         { avgStack = 1.99, dropRatePct = 99.956, itemID = 13463, sampleCount = 2272, sourceKind = "gathered", targetID = 180168, targetType = "object" },
-        { avgStack = 1.97, dropRatePct = 98.875, itemID = 13463, sampleCount = 2045, sourceKind = "gathered", targetID = 176584, targetType = "object" },
+        { avgStack = 2, dropRatePct = 98.942, itemID = 13463, sampleCount = 3780, sourceKind = "gathered", targetID = 176584, targetType = "object" },
       },
       [13464] = {
         { avgStack = 1.62, dropRatePct = 7.692, itemID = 13464, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
@@ -7561,33 +7638,35 @@ ns.Data._loaders["sources"] = function()
       [13465] = {
         { avgStack = 3.83, dropRatePct = 9.836, itemID = 13465, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
         { avgStack = 1.31, dropRatePct = 6.25, itemID = 13465, sampleCount = 208, sourceKind = "contained_in_item", targetID = 249900, targetType = "item" },
-        { avgStack = 2.11, dropRatePct = 100, itemID = 13465, sampleCount = 27, sourceKind = "contained_in_object", targetID = 657405, targetType = "object" },
-        { avgStack = 1.67, dropRatePct = 2.564, itemID = 13465, sampleCount = 117, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
-        { dropRatePct = 0.004, itemID = 13465, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 1.72, dropRatePct = 100, itemID = 13465, sampleCount = 18, sourceKind = "contained_in_object", targetID = 657410, targetType = "object" },
+        { avgStack = 2, dropRatePct = 100, itemID = 13465, sampleCount = 6, sourceKind = "contained_in_object", targetID = 657466, targetType = "object" },
+        { dropRatePct = 0.092, itemID = 13465, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.003, itemID = 13465, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
         { avgStack = 1.98, dropRatePct = 100, itemID = 13465, sampleCount = 1816, sourceKind = "gathered", targetID = 180166, targetType = "object" },
-        { avgStack = 1.99, dropRatePct = 98.844, itemID = 13465, sampleCount = 1644, sourceKind = "gathered", targetID = 176586, targetType = "object" },
+        { avgStack = 1.97, dropRatePct = 98.782, itemID = 13465, sampleCount = 3120, sourceKind = "gathered", targetID = 176586, targetType = "object" },
       },
       [13466] = {
         { avgStack = 3.29, dropRatePct = 11.475, itemID = 13466, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
         { avgStack = 4.75, dropRatePct = 2.388, itemID = 13466, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { avgStack = 1.89, dropRatePct = 92.308, itemID = 13466, sampleCount = 39, sourceKind = "contained_in_object", targetID = 657408, targetType = "object" },
-        { dropRatePct = 0.017, itemID = 13466, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
-        { avgStack = 2.02, dropRatePct = 97.656, itemID = 13466, sampleCount = 896, sourceKind = "gathered", targetID = 176587, targetType = "object" },
-        { avgStack = 2.04, dropRatePct = 95.359, itemID = 13466, sampleCount = 474, sourceKind = "gathered", targetID = 176641, targetType = "object" },
+        { avgStack = 1.8, dropRatePct = 100, itemID = 13466, sampleCount = 15, sourceKind = "contained_in_object", targetID = 657467, targetType = "object" },
+        { avgStack = 1.97, dropRatePct = 94.366, itemID = 13466, sampleCount = 71, sourceKind = "contained_in_object", targetID = 657408, targetType = "object" },
+        { dropRatePct = 0.01, itemID = 13466, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 2.01, dropRatePct = 98.196, itemID = 13466, sampleCount = 1718, sourceKind = "gathered", targetID = 176587, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 96.662, itemID = 13466, sampleCount = 749, sourceKind = "gathered", targetID = 176641, targetType = "object" },
       },
       [13467] = {
         { avgStack = 3.83, dropRatePct = 9.836, itemID = 13467, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
         { avgStack = 5, dropRatePct = 1.791, itemID = 13467, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { avgStack = 1.88, dropRatePct = 100, itemID = 13467, sampleCount = 17, sourceKind = "contained_in_object", targetID = 657406, targetType = "object" },
-        { dropRatePct = 0.568, itemID = 13467, sampleCount = 176, sourceKind = "fished", targetID = 618, targetType = "zone" },
-        { dropRatePct = 0.028, itemID = 13467, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { avgStack = 2.01, dropRatePct = 98.886, itemID = 13467, sampleCount = 449, sourceKind = "gathered", targetID = 176588, targetType = "object" },
+        { avgStack = 2.16, dropRatePct = 100, itemID = 13467, sampleCount = 43, sourceKind = "contained_in_object", targetID = 657406, targetType = "object" },
+        { dropRatePct = 0.51, itemID = 13467, sampleCount = 196, sourceKind = "fished", targetID = 618, targetType = "zone" },
+        { dropRatePct = 0.092, itemID = 13467, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { avgStack = 1.97, dropRatePct = 98.352, itemID = 13467, sampleCount = 789, sourceKind = "gathered", targetID = 176588, targetType = "object" },
       },
       [13468] = {
         { dropRatePct = 4.918, itemID = 13468, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
         { dropRatePct = 4.179, itemID = 13468, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { dropRatePct = 100, itemID = 13468, sampleCount = 15, sourceKind = "contained_in_object", targetID = 657409, targetType = "object" },
-        { dropRatePct = 99.2, itemID = 13468, sampleCount = 250, sourceKind = "gathered", targetID = 176589, targetType = "object" },
+        { dropRatePct = 100, itemID = 13468, sampleCount = 45, sourceKind = "contained_in_object", targetID = 657409, targetType = "object" },
+        { dropRatePct = 99.378, itemID = 13468, sampleCount = 482, sourceKind = "gathered", targetID = 176589, targetType = "object" },
         { dropRatePct = 0.01, itemID = 13468, sampleCount = 20966, sourceKind = "gathered", targetID = 176640, targetType = "object" },
       },
       [13481] = {
@@ -7605,13 +7684,13 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.01, itemID = 13487, sampleCount = 48455, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
       },
       [13488] = {
-        { dropRatePct = 1.136, itemID = 13488, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
-        { dropRatePct = 0.513, itemID = 13488, sampleCount = 195, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 13488, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.324, itemID = 13488, sampleCount = 309, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
         { dropRatePct = 0.377, itemID = 13488, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
       },
       [13489] = {
-        { dropRatePct = 1.099, itemID = 13489, sampleCount = 91, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
-        { dropRatePct = 0.057, itemID = 13489, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
+        { dropRatePct = 0.775, itemID = 13489, sampleCount = 129, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 13489, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.205, itemID = 13489, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.186, itemID = 13489, sampleCount = 2147, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
       },
@@ -7652,31 +7731,35 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.031, itemID = 13518, sampleCount = 6552, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
       },
       [13754] = {
-        { dropRatePct = 92.857, itemID = 13754, sampleCount = 98, sourceKind = "contained_in_item", targetID = 21243, targetType = "item" },
+        { dropRatePct = 94.758, itemID = 13754, sampleCount = 248, sourceKind = "contained_in_item", targetID = 21243, targetType = "item" },
         { dropRatePct = 11.911, itemID = 13754, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
         { dropRatePct = 8.294, itemID = 13754, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
       },
       [13755] = {
         { avgStack = 2.8, dropRatePct = 8.197, itemID = 13755, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
-        { dropRatePct = 8.765, itemID = 13755, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
-        { dropRatePct = 7.539, itemID = 13755, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 9.964, itemID = 13755, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 8.306, itemID = 13755, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
+      },
+      [13757] = {
+        { dropRatePct = 25.108, itemID = 13757, sampleCount = 231, sourceKind = "fished", targetID = 139, targetType = "zone" },
+        { dropRatePct = 13.292, itemID = 13757, sampleCount = 978, sourceKind = "fished", targetID = 1377, targetType = "zone" },
       },
       [13758] = {
-        { dropRatePct = 89.286, itemID = 13758, sampleCount = 196, sourceKind = "contained_in_item", targetID = 13881, targetType = "item" },
-        { dropRatePct = 100.541, itemID = 13758, sampleCount = 185, sourceKind = "fished", targetID = 361, targetType = "zone" },
-        { dropRatePct = 60.87, itemID = 13758, sampleCount = 69, sourceKind = "fished", targetID = 490, targetType = "zone" },
+        { dropRatePct = 90.972, itemID = 13758, sampleCount = 288, sourceKind = "contained_in_item", targetID = 13881, targetType = "item" },
+        { dropRatePct = 53.333, itemID = 13758, sampleCount = 15, sourceKind = "fished", targetID = 16842, targetType = "zone" },
+        { dropRatePct = 52.561, itemID = 13758, sampleCount = 3904, sourceKind = "fished", targetID = 493, targetType = "zone" },
       },
       [13759] = {
-        { dropRatePct = 28.108, itemID = 13759, sampleCount = 185, sourceKind = "fished", targetID = 361, targetType = "zone" },
-        { dropRatePct = 25, itemID = 13759, sampleCount = 176, sourceKind = "fished", targetID = 618, targetType = "zone" },
+        { dropRatePct = 22.449, itemID = 13759, sampleCount = 196, sourceKind = "fished", targetID = 618, targetType = "zone" },
+        { dropRatePct = 19.658, itemID = 13759, sampleCount = 117, sourceKind = "fished", targetID = 490, targetType = "zone" },
       },
       [13760] = {
-        { dropRatePct = 39.759, itemID = 13760, sampleCount = 83, sourceKind = "fished", targetID = 139, targetType = "zone" },
-        { dropRatePct = 27.545, itemID = 13760, sampleCount = 167, sourceKind = "fished", targetID = 2597, targetType = "zone" },
+        { dropRatePct = 46.667, itemID = 13760, sampleCount = 15, sourceKind = "fished", targetID = 16842, targetType = "zone" },
+        { dropRatePct = 32.035, itemID = 13760, sampleCount = 231, sourceKind = "fished", targetID = 139, targetType = "zone" },
       },
       [13856] = {
-        { avgStack = 3.65, dropRatePct = 71.25, itemID = 13856, sampleCount = 160, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
-        { avgStack = 1.71, dropRatePct = 23.75, itemID = 13856, sampleCount = 160, sourceKind = "disenchant", targetID = 16202, targetType = "item" },
+        { avgStack = 3.63, dropRatePct = 72.222, itemID = 13856, sampleCount = 288, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
+        { avgStack = 1.7, dropRatePct = 22.917, itemID = 13856, sampleCount = 288, sourceKind = "disenchant", targetID = 16202, targetType = "item" },
       },
       [13858] = {
         { avgStack = 3.73, dropRatePct = 81.481, itemID = 13858, sampleCount = 27, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
@@ -7687,24 +7770,26 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.47, dropRatePct = 25, itemID = 13864, sampleCount = 136, sourceKind = "disenchant", targetID = 16203, targetType = "item" },
       },
       [13888] = {
-        { dropRatePct = 2.13, itemID = 13888, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 12.742, itemID = 13888, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 0.866, itemID = 13888, sampleCount = 231, sourceKind = "fished", targetID = 139, targetType = "zone" },
       },
       [13889] = {
-        { dropRatePct = 100, itemID = 13889, sampleCount = 24, sourceKind = "contained_in_item", targetID = 13891, targetType = "item" },
-        { dropRatePct = 45.783, itemID = 13889, sampleCount = 83, sourceKind = "fished", targetID = 139, targetType = "zone" },
-        { dropRatePct = 42.051, itemID = 13889, sampleCount = 390, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 98.876, itemID = 13889, sampleCount = 89, sourceKind = "contained_in_item", targetID = 13891, targetType = "item" },
+        { dropRatePct = 49.457, itemID = 13889, sampleCount = 552, sourceKind = "fished", targetID = 2597, targetType = "zone" },
+        { dropRatePct = 44.284, itemID = 13889, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
       },
       [13890] = {
-        { dropRatePct = 24.872, itemID = 13890, sampleCount = 390, sourceKind = "fished", targetID = 41, targetType = "zone" },
-        { dropRatePct = 24.432, itemID = 13890, sampleCount = 176, sourceKind = "fished", targetID = 618, targetType = "zone" },
+        { dropRatePct = 22.959, itemID = 13890, sampleCount = 196, sourceKind = "fished", targetID = 618, targetType = "zone" },
+        { dropRatePct = 21.739, itemID = 13890, sampleCount = 552, sourceKind = "fished", targetID = 2597, targetType = "zone" },
       },
       [13893] = {
-        { dropRatePct = 0.504, itemID = 13893, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 3.048, itemID = 13893, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
       },
       [13926] = {
         { dropRatePct = 5.491, itemID = 13926, sampleCount = 692, sourceKind = "contained_in_item", targetID = 17962, targetType = "item" },
         { dropRatePct = 5.17, itemID = 13926, sampleCount = 735, sourceKind = "contained_in_item", targetID = 17965, targetType = "item" },
-        { dropRatePct = 0.028, itemID = 13926, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 0.026, itemID = 13926, sampleCount = 3778, sourceKind = "fished", targetID = 47, targetType = "zone" },
+        { dropRatePct = 0.012, itemID = 13926, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
       },
       [13928] = {
         { avgStack = 20, dropRatePct = 92.308, itemID = 13928, sampleCount = 65, sourceKind = "contained_in_item", targetID = 189426, targetType = "item" },
@@ -7717,15 +7802,15 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 2, dropRatePct = 30, itemID = 14044, sampleCount = 10, sourceKind = "disenchant", targetID = 16202, targetType = "item" },
       },
       [14047] = {
-        { avgStack = 7.27, dropRatePct = 50, itemID = 14047, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
-        { dropRatePct = 28.571, itemID = 14047, sampleCount = 7, sourceKind = "contained_in_object", targetID = 153556, targetType = "object" },
-        { dropRatePct = 0.066, itemID = 14047, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
-        { dropRatePct = 0.017, itemID = 14047, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { avgStack = 7.41, dropRatePct = 48.039, itemID = 14047, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 1.67, dropRatePct = 23.077, itemID = 14047, sampleCount = 13, sourceKind = "contained_in_object", targetID = 153556, targetType = "object" },
+        { dropRatePct = 0.092, itemID = 14047, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.025, itemID = 14047, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
       },
       [14048] = {
-        { avgStack = 1.5, dropRatePct = 26.56, itemID = 14048, sampleCount = 4439, sourceKind = "contained_in_item", targetID = 21228, targetType = "item" },
-        { dropRatePct = 0.084, itemID = 14048, sampleCount = 3568, sourceKind = "fished", targetID = 16, targetType = "zone" },
-        { dropRatePct = 0.001, itemID = 14048, sampleCount = 76615, sourceKind = "fished", targetID = 33, targetType = "zone" },
+        { avgStack = 1.51, dropRatePct = 26.465, itemID = 14048, sampleCount = 7251, sourceKind = "contained_in_item", targetID = 21228, targetType = "item" },
+        { dropRatePct = 0.035, itemID = 14048, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
+        { dropRatePct = 0.003, itemID = 14048, sampleCount = 38528, sourceKind = "fished", targetID = 440, targetType = "zone" },
       },
       [14104] = {
         { avgStack = 1.43, dropRatePct = 73.864, itemID = 14104, sampleCount = 88, sourceKind = "disenchant", targetID = 16204, targetType = "item" },
@@ -7736,15 +7821,16 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 11.765, itemID = 14108, sampleCount = 17, sourceKind = "disenchant", targetID = 14344, targetType = "item" },
       },
       [14130] = {
-        { avgStack = 3.47, dropRatePct = 74.805, itemID = 14130, sampleCount = 385, sourceKind = "disenchant", targetID = 16204, targetType = "item" },
-        { avgStack = 2.48, dropRatePct = 23.896, itemID = 14130, sampleCount = 385, sourceKind = "disenchant", targetID = 16203, targetType = "item" },
+        { avgStack = 3.8, dropRatePct = 83.333, itemID = 14130, sampleCount = 6, sourceKind = "disenchant", targetID = 16204, targetType = "item" },
+        { avgStack = 2, dropRatePct = 16.667, itemID = 14130, sampleCount = 6, sourceKind = "disenchant", targetID = 16203, targetType = "item" },
       },
       [14227] = {
-        { dropRatePct = 0.033, itemID = 14227, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
-        { dropRatePct = 0.004, itemID = 14227, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
+        { dropRatePct = 0.092, itemID = 14227, sampleCount = 1083, sourceKind = "fished", targetID = 41, targetType = "zone" },
+        { dropRatePct = 0.012, itemID = 14227, sampleCount = 8091, sourceKind = "fished", targetID = 616, targetType = "zone" },
       },
       [14256] = {
-        { avgStack = 3.44, dropRatePct = 17.308, itemID = 14256, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 2.94, dropRatePct = 15.686, itemID = 14256, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { dropRatePct = 0.004, itemID = 14256, sampleCount = 28501, sourceKind = "fished", targetID = 357, targetType = "zone" },
       },
       [14344] = {
         { avgStack = 2, dropRatePct = 8.197, itemID = 14344, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
@@ -7758,13 +7844,13 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.004, itemID = 14466, sampleCount = 22586, sourceKind = "fished", targetID = 41, targetType = "zone" },
       },
       [14467] = {
-        { dropRatePct = 1.143, itemID = 14467, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.813, itemID = 14467, sampleCount = 123, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
+        { dropRatePct = 0.635, itemID = 14467, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.377, itemID = 14467, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
         { dropRatePct = 0.233, itemID = 14467, sampleCount = 2147, sourceKind = "contained_in_object", targetID = 153453, targetType = "object" },
       },
       [14470] = {
-        { dropRatePct = 0.571, itemID = 14470, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
+        { dropRatePct = 0.635, itemID = 14470, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.21, itemID = 14470, sampleCount = 2379, sourceKind = "contained_in_item", targetID = 19035, targetType = "item" },
         { dropRatePct = 0.755, itemID = 14470, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
         { dropRatePct = 0.323, itemID = 14470, sampleCount = 1548, sourceKind = "contained_in_object", targetID = 179697, targetType = "object" },
@@ -7777,69 +7863,69 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.002, itemID = 14474, sampleCount = 47183, sourceKind = "fished", targetID = 618, targetType = "zone" },
       },
       [14478] = {
-        { dropRatePct = 1.099, itemID = 14478, sampleCount = 91, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { dropRatePct = 0.775, itemID = 14478, sampleCount = 129, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
         { dropRatePct = 0.279, itemID = 14478, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.341, itemID = 14478, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.258, itemID = 14478, sampleCount = 1548, sourceKind = "contained_in_object", targetID = 179697, targetType = "object" },
         { dropRatePct = 0.002, itemID = 14478, sampleCount = 47183, sourceKind = "fished", targetID = 618, targetType = "zone" },
       },
       [14479] = {
-        { dropRatePct = 0.568, itemID = 14479, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.635, itemID = 14479, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.543, itemID = 14479, sampleCount = 736, sourceKind = "contained_in_item", targetID = 19035, targetType = "item" },
         { dropRatePct = 1.316, itemID = 14479, sampleCount = 76, sourceKind = "contained_in_object", targetID = 153468, targetType = "object" },
         { dropRatePct = 0.41, itemID = 14479, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
       },
       [14484] = {
         { dropRatePct = 0.917, itemID = 14484, sampleCount = 109, sourceKind = "contained_in_item", targetID = 9541, targetType = "item" },
-        { dropRatePct = 0.294, itemID = 14484, sampleCount = 2379, sourceKind = "contained_in_item", targetID = 19035, targetType = "item" },
+        { dropRatePct = 0.317, itemID = 14484, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 1.132, itemID = 14484, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
         { dropRatePct = 0.49, itemID = 14484, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
       },
       [14489] = {
-        { dropRatePct = 0.568, itemID = 14489, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 14489, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.098, itemID = 14489, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.41, itemID = 14489, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.256, itemID = 14489, sampleCount = 1565, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
       },
       [14491] = {
-        { dropRatePct = 0.271, itemID = 14491, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 14491, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.164, itemID = 14491, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.341, itemID = 14491, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.256, itemID = 14491, sampleCount = 1565, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
       },
       [14492] = {
-        { dropRatePct = 0.568, itemID = 14492, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 14492, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.115, itemID = 14492, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.98, itemID = 14492, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.82, itemID = 14492, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.004, itemID = 14492, sampleCount = 22586, sourceKind = "fished", targetID = 41, targetType = "zone" },
       },
       [14494] = {
-        { dropRatePct = 0.568, itemID = 14494, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.386, itemID = 14494, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 14494, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.98, itemID = 14494, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.205, itemID = 14494, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
       },
       [14496] = {
-        { dropRatePct = 0.571, itemID = 14496, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
-        { dropRatePct = 0.568, itemID = 14496, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 5, itemID = 14496, sampleCount = 20, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 14496, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.41, itemID = 14496, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.383, itemID = 14496, sampleCount = 1565, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
       },
       [14497] = {
-        { dropRatePct = 0.112, itemID = 14497, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 14497, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.008, itemID = 14497, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.98, itemID = 14497, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.683, itemID = 14497, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
       },
       [14498] = {
-        { dropRatePct = 0.351, itemID = 14498, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
-        { dropRatePct = 0.231, itemID = 14498, sampleCount = 433, sourceKind = "contained_in_item", targetID = 20768, targetType = "item" },
+        { dropRatePct = 0.756, itemID = 14498, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.192, itemID = 14498, sampleCount = 2600, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
         { dropRatePct = 0.82, itemID = 14498, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.377, itemID = 14498, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
       },
       [14499] = {
-        { dropRatePct = 0.568, itemID = 14499, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 14499, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.192, itemID = 14499, sampleCount = 2600, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
         { dropRatePct = 1.365, itemID = 14499, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.615, itemID = 14499, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
@@ -7849,13 +7935,13 @@ ns.Data._loaders["sources"] = function()
       },
       [14504] = {
         { dropRatePct = 0.962, itemID = 14504, sampleCount = 2600, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
-        { dropRatePct = 0.568, itemID = 14504, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 14504, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.82, itemID = 14504, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.683, itemID = 14504, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
       },
       [14506] = {
-        { dropRatePct = 1.115, itemID = 14506, sampleCount = 2600, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
-        { dropRatePct = 0.386, itemID = 14506, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
+        { dropRatePct = 5, itemID = 14506, sampleCount = 20, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 14506, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.412, itemID = 14506, sampleCount = 6552, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.341, itemID = 14506, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
       },
@@ -7867,7 +7953,7 @@ ns.Data._loaders["sources"] = function()
       },
       [14508] = {
         { dropRatePct = 1.154, itemID = 14508, sampleCount = 2600, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
-        { dropRatePct = 1.136, itemID = 14508, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 14508, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.615, itemID = 14508, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.49, itemID = 14508, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.002, itemID = 14508, sampleCount = 47183, sourceKind = "fished", targetID = 618, targetType = "zone" },
@@ -7908,8 +7994,8 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 20, itemID = 15075, sampleCount = 10, sourceKind = "disenchant", targetID = 14344, targetType = "item" },
       },
       [15084] = {
-        { avgStack = 4, dropRatePct = 63.636, itemID = 15084, sampleCount = 11, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
-        { avgStack = 1.67, dropRatePct = 27.273, itemID = 15084, sampleCount = 11, sourceKind = "disenchant", targetID = 16202, targetType = "item" },
+        { avgStack = 3.6, dropRatePct = 71.429, itemID = 15084, sampleCount = 14, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
+        { avgStack = 1.67, dropRatePct = 21.429, itemID = 15084, sampleCount = 14, sourceKind = "disenchant", targetID = 16202, targetType = "item" },
       },
       [15086] = {
         { avgStack = 1.51, dropRatePct = 76.335, itemID = 15086, sampleCount = 1948, sourceKind = "disenchant", targetID = 16204, targetType = "item" },
@@ -7928,13 +8014,13 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.59, dropRatePct = 16.346, itemID = 15092, sampleCount = 104, sourceKind = "disenchant", targetID = 16202, targetType = "item" },
       },
       [15094] = {
-        { avgStack = 1.4, dropRatePct = 50, itemID = 15094, sampleCount = 10, sourceKind = "disenchant", targetID = 16204, targetType = "item" },
-        { avgStack = 1.75, dropRatePct = 40, itemID = 15094, sampleCount = 10, sourceKind = "disenchant", targetID = 16203, targetType = "item" },
+        { avgStack = 1.71, dropRatePct = 50, itemID = 15094, sampleCount = 14, sourceKind = "disenchant", targetID = 16204, targetType = "item" },
+        { avgStack = 1.6, dropRatePct = 35.714, itemID = 15094, sampleCount = 14, sourceKind = "disenchant", targetID = 16203, targetType = "item" },
       },
       [15408] = {
-        { avgStack = 2.64, dropRatePct = 26.923, itemID = 15408, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
-        { avgStack = 1.67, dropRatePct = 44.444, itemID = 15408, sampleCount = 27, sourceKind = "skinned", targetID = 9698, targetType = "npc" },
-        { avgStack = 1.52, dropRatePct = 41.583, itemID = 15408, sampleCount = 998, sourceKind = "skinned", targetID = 11735, targetType = "npc" },
+        { avgStack = 2.57, dropRatePct = 27.451, itemID = 15408, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 1.59, dropRatePct = 48.333, itemID = 15408, sampleCount = 60, sourceKind = "skinned", targetID = 9698, targetType = "npc" },
+        { avgStack = 1.52, dropRatePct = 41.906, itemID = 15408, sampleCount = 1668, sourceKind = "skinned", targetID = 11735, targetType = "npc" },
       },
       [15409] = {
         { dropRatePct = 2.985, itemID = 15409, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
@@ -7943,12 +8029,12 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 3.02, dropRatePct = 100, itemID = 15410, sampleCount = 3090, sourceKind = "skinned", targetID = 10184, targetType = "npc" },
       },
       [15412] = {
-        { avgStack = 2.89, dropRatePct = 17.308, itemID = 15412, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 3.05, dropRatePct = 21.569, itemID = 15412, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
         { avgStack = 6.27, dropRatePct = 100, itemID = 15412, sampleCount = 63, sourceKind = "skinned", targetID = 14889, targetType = "npc" },
         { avgStack = 6.58, dropRatePct = 100, itemID = 15412, sampleCount = 60, sourceKind = "skinned", targetID = 14887, targetType = "npc" },
       },
       [15414] = {
-        { avgStack = 2.8, dropRatePct = 9.615, itemID = 15414, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 3, dropRatePct = 7.843, itemID = 15414, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
         { avgStack = 2.01, dropRatePct = 98.519, itemID = 15414, sampleCount = 3039, sourceKind = "skinned", targetID = 10339, targetType = "npc" },
         { avgStack = 2.05, dropRatePct = 52.402, itemID = 15414, sampleCount = 1145, sourceKind = "skinned", targetID = 14020, targetType = "npc" },
       },
@@ -7957,22 +8043,22 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 2.02, dropRatePct = 98.223, itemID = 15415, sampleCount = 3039, sourceKind = "skinned", targetID = 10339, targetType = "npc" },
       },
       [15416] = {
-        { avgStack = 3, dropRatePct = 5.769, itemID = 15416, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { avgStack = 2.83, dropRatePct = 5.882, itemID = 15416, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
         { avgStack = 3, dropRatePct = 100, itemID = 15416, sampleCount = 1415, sourceKind = "skinned", targetID = 14601, targetType = "npc" },
         { avgStack = 2.95, dropRatePct = 100, itemID = 15416, sampleCount = 1276, sourceKind = "skinned", targetID = 11983, targetType = "npc" },
       },
       [15417] = {
         { avgStack = 2.2, dropRatePct = 8.197, itemID = 15417, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
-        { avgStack = 2.03, dropRatePct = 100, itemID = 15417, sampleCount = 179, sourceKind = "skinned", targetID = 6500, targetType = "npc" },
-        { avgStack = 2.06, dropRatePct = 100, itemID = 15417, sampleCount = 167, sourceKind = "skinned", targetID = 6498, targetType = "npc" },
+        { avgStack = 2.01, dropRatePct = 100, itemID = 15417, sampleCount = 291, sourceKind = "skinned", targetID = 6498, targetType = "npc" },
+        { avgStack = 2.06, dropRatePct = 100, itemID = 15417, sampleCount = 280, sourceKind = "skinned", targetID = 6500, targetType = "npc" },
       },
       [15419] = {
-        { dropRatePct = 25.105, itemID = 15419, sampleCount = 239, sourceKind = "skinned", targetID = 7446, targetType = "npc" },
+        { dropRatePct = 24.444, itemID = 15419, sampleCount = 270, sourceKind = "skinned", targetID = 7446, targetType = "npc" },
         { dropRatePct = 21.125, itemID = 15419, sampleCount = 658, sourceKind = "skinned", targetID = 14308, targetType = "npc" },
       },
       [15422] = {
-        { dropRatePct = 40.237, itemID = 15422, sampleCount = 169, sourceKind = "skinned", targetID = 7432, targetType = "npc" },
-        { dropRatePct = 37.079, itemID = 15422, sampleCount = 89, sourceKind = "skinned", targetID = 7431, targetType = "npc" },
+        { dropRatePct = 37.845, itemID = 15422, sampleCount = 399, sourceKind = "skinned", targetID = 7432, targetType = "npc" },
+        { dropRatePct = 36.332, itemID = 15422, sampleCount = 289, sourceKind = "skinned", targetID = 7434, targetType = "npc" },
       },
       [15423] = {
         { dropRatePct = 60.44, itemID = 15423, sampleCount = 91, sourceKind = "skinned", targetID = 11497, targetType = "npc" },
@@ -7982,7 +8068,7 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 1.43, dropRatePct = 9.829, itemID = 15564, sampleCount = 234, sourceKind = "contained_in_item", targetID = 15699, targetType = "item" },
       },
       [15731] = {
-        { dropRatePct = 1.099, itemID = 15731, sampleCount = 91, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { dropRatePct = 0.775, itemID = 15731, sampleCount = 129, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
         { dropRatePct = 0.386, itemID = 15731, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
         { dropRatePct = 1.493, itemID = 15731, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
         { dropRatePct = 0.49, itemID = 15731, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
@@ -7995,25 +8081,26 @@ ns.Data._loaders["sources"] = function()
       },
       [15742] = {
         { dropRatePct = 0.098, itemID = 15742, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
+        { dropRatePct = 0.007, itemID = 15742, sampleCount = 29946, sourceKind = "contained_in_item", targetID = 21228, targetType = "item" },
         { dropRatePct = 0.377, itemID = 15742, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
       },
       [15743] = {
-        { dropRatePct = 0.571, itemID = 15743, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
-        { dropRatePct = 0.568, itemID = 15743, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 15743, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.317, itemID = 15743, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.683, itemID = 15743, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.49, itemID = 15743, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.004, itemID = 15743, sampleCount = 47183, sourceKind = "fished", targetID = 618, targetType = "zone" },
       },
       [15745] = {
         { dropRatePct = 0.667, itemID = 15745, sampleCount = 150, sourceKind = "contained_in_item", targetID = 19296, targetType = "item" },
-        { dropRatePct = 0.568, itemID = 15745, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.504, itemID = 15745, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.41, itemID = 15745, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.128, itemID = 15745, sampleCount = 1565, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.004, itemID = 15745, sampleCount = 28285, sourceKind = "fished", targetID = 139, targetType = "zone" },
       },
       [15746] = {
         { dropRatePct = 1.544, itemID = 15746, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { dropRatePct = 0.568, itemID = 15746, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.756, itemID = 15746, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.683, itemID = 15746, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.452, itemID = 15746, sampleCount = 1548, sourceKind = "contained_in_object", targetID = 179697, targetType = "object" },
         { dropRatePct = 0.002, itemID = 15746, sampleCount = 47183, sourceKind = "fished", targetID = 618, targetType = "zone" },
@@ -8025,7 +8112,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.41, itemID = 15755, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
       },
       [15757] = {
-        { dropRatePct = 0.325, itemID = 15757, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 15757, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.115, itemID = 15757, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 1.365, itemID = 15757, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.615, itemID = 15757, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
@@ -8042,8 +8129,8 @@ ns.Data._loaders["sources"] = function()
         { avgStack = 4.5, dropRatePct = 40, itemID = 15995, sampleCount = 5, sourceKind = "disenchant", targetID = 11176, targetType = "item" },
       },
       [16043] = {
-        { dropRatePct = 1.136, itemID = 16043, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
-        { dropRatePct = 1.099, itemID = 16043, sampleCount = 91, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { dropRatePct = 0.775, itemID = 16043, sampleCount = 129, sourceKind = "contained_in_item", targetID = 277534, targetType = "item" },
+        { dropRatePct = 0.647, itemID = 16043, sampleCount = 309, sourceKind = "contained_in_item", targetID = 4638, targetType = "item" },
         { dropRatePct = 0.185, itemID = 16043, sampleCount = 1081, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
         { dropRatePct = 0.168, itemID = 16043, sampleCount = 6552, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
       },
@@ -8058,7 +8145,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.377, itemID = 16051, sampleCount = 265, sourceKind = "contained_in_object", targetID = 153463, targetType = "object" },
       },
       [16055] = {
-        { dropRatePct = 0.571, itemID = 16055, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
+        { dropRatePct = 0.317, itemID = 16055, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.101, itemID = 16055, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.205, itemID = 16055, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.011, itemID = 16055, sampleCount = 35744, sourceKind = "contained_in_object", targetID = 153454, targetType = "object" },
@@ -8074,33 +8161,33 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 0.059, itemID = 16204, sampleCount = 1703, sourceKind = "contained_in_item", targetID = 20469, targetType = "item" },
       },
       [16215] = {
+        { dropRatePct = 0.952, itemID = 16215, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.917, itemID = 16215, sampleCount = 109, sourceKind = "contained_in_item", targetID = 9541, targetType = "item" },
-        { dropRatePct = 0.667, itemID = 16215, sampleCount = 150, sourceKind = "contained_in_item", targetID = 19296, targetType = "item" },
         { dropRatePct = 0.256, itemID = 16215, sampleCount = 1565, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.129, itemID = 16215, sampleCount = 1548, sourceKind = "contained_in_object", targetID = 179697, targetType = "object" },
       },
       [16218] = {
-        { dropRatePct = 0.571, itemID = 16218, sampleCount = 175, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.397, itemID = 16218, sampleCount = 252, sourceKind = "contained_in_item", targetID = 10752, targetType = "item" },
+        { dropRatePct = 0.337, itemID = 16218, sampleCount = 2076, sourceKind = "contained_in_item", targetID = 9265, targetType = "item" },
         { dropRatePct = 1.493, itemID = 16218, sampleCount = 67, sourceKind = "contained_in_object", targetID = 153465, targetType = "object" },
         { dropRatePct = 0.153, itemID = 16218, sampleCount = 6552, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
         { dropRatePct = 0.004, itemID = 16218, sampleCount = 28285, sourceKind = "fished", targetID = 139, targetType = "zone" },
       },
       [16220] = {
         { dropRatePct = 0.352, itemID = 16220, sampleCount = 12205, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
-        { dropRatePct = 0.19, itemID = 16220, sampleCount = 4747, sourceKind = "contained_in_item", targetID = 20768, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 16220, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.49, itemID = 16220, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.341, itemID = 16220, sampleCount = 293, sourceKind = "contained_in_object", targetID = 160845, targetType = "object" },
       },
       [16245] = {
         { dropRatePct = 0.386, itemID = 16245, sampleCount = 259, sourceKind = "contained_in_item", targetID = 19425, targetType = "item" },
-        { dropRatePct = 0.303, itemID = 16245, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 0.317, itemID = 16245, sampleCount = 315, sourceKind = "contained_in_item", targetID = 5758, targetType = "item" },
         { dropRatePct = 0.49, itemID = 16245, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.336, itemID = 16245, sampleCount = 6552, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
       },
       [16251] = {
-        { dropRatePct = 8.333, itemID = 16251, sampleCount = 12, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
-        { dropRatePct = 0.568, itemID = 16251, sampleCount = 176, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
+        { dropRatePct = 5, itemID = 16251, sampleCount = 20, sourceKind = "contained_in_item", targetID = 5760, targetType = "item" },
+        { dropRatePct = 0.252, itemID = 16251, sampleCount = 397, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
         { dropRatePct = 0.98, itemID = 16251, sampleCount = 204, sourceKind = "contained_in_object", targetID = 153469, targetType = "object" },
         { dropRatePct = 0.615, itemID = 16251, sampleCount = 488, sourceKind = "contained_in_object", targetID = 153464, targetType = "object" },
       },
@@ -8139,14 +8226,14 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 2.728, itemID = 17725, sampleCount = 3519, sourceKind = "contained_in_item", targetID = 21327, targetType = "item" },
       },
       [18240] = {
-        { dropRatePct = 100, itemID = 18240, sampleCount = 20, sourceKind = "contained_in_object", targetID = 179499, targetType = "object" },
-        { dropRatePct = 34.615, itemID = 18240, sampleCount = 52, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
+        { dropRatePct = 100, itemID = 18240, sampleCount = 37, sourceKind = "contained_in_object", targetID = 179499, targetType = "object" },
+        { dropRatePct = 29.412, itemID = 18240, sampleCount = 102, sourceKind = "contained_in_object", targetID = 179501, targetType = "object" },
       },
       [18254] = {
         { avgStack = 20, dropRatePct = 92.308, itemID = 18254, sampleCount = 65, sourceKind = "contained_in_item", targetID = 189426, targetType = "item" },
       },
       [18255] = {
-        { avgStack = 7.38, dropRatePct = 56.061, itemID = 18255, sampleCount = 66, sourceKind = "contained_in_object", targetID = 179528, targetType = "object" },
+        { avgStack = 7.15, dropRatePct = 54.545, itemID = 18255, sampleCount = 110, sourceKind = "contained_in_object", targetID = 179528, targetType = "object" },
       },
       [18262] = {
         { avgStack = 20, dropRatePct = 92.308, itemID = 18262, sampleCount = 65, sourceKind = "contained_in_item", targetID = 189426, targetType = "item" },
@@ -8217,7 +8304,7 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 10.122, itemID = 20500, sampleCount = 18860, sourceKind = "skinned", targetID = 11732, targetType = "npc" },
       },
       [20501] = {
-        { dropRatePct = 10.462, itemID = 20501, sampleCount = 18534, sourceKind = "skinned", targetID = 11734, targetType = "npc" },
+        { dropRatePct = 20, itemID = 20501, sampleCount = 15, sourceKind = "skinned", targetID = 11734, targetType = "npc" },
         { dropRatePct = 9.811, itemID = 20501, sampleCount = 17042, sourceKind = "skinned", targetID = 11730, targetType = "npc" },
       },
       [20520] = {
@@ -8242,8 +8329,8 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 3.758, itemID = 20555, sampleCount = 1703, sourceKind = "contained_in_item", targetID = 20469, targetType = "item" },
       },
       [21071] = {
-        { dropRatePct = 34.053, itemID = 21071, sampleCount = 32913, sourceKind = "fished", targetID = 267, targetType = "zone" },
-        { dropRatePct = 21.99, itemID = 21071, sampleCount = 11228, sourceKind = "fished", targetID = 38, targetType = "zone" },
+        { dropRatePct = 32.334, itemID = 21071, sampleCount = 44699, sourceKind = "fished", targetID = 267, targetType = "zone" },
+        { dropRatePct = 22.041, itemID = 21071, sampleCount = 13820, sourceKind = "fished", targetID = 38, targetType = "zone" },
       },
       [21153] = {
         { dropRatePct = 39.4, itemID = 21153, sampleCount = 10774, sourceKind = "fished", targetID = 36, targetType = "zone" },
@@ -8263,37 +8350,109 @@ ns.Data._loaders["sources"] = function()
       [22388] = {
         { dropRatePct = 0.011, itemID = 22388, sampleCount = 18794, sourceKind = "contained_in_item", targetID = 5759, targetType = "item" },
       },
+      [22600] = {
+        { dropRatePct = 3.032, itemID = 22600, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22601] = {
+        { dropRatePct = 3.547, itemID = 22601, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22602] = {
+        { dropRatePct = 2.574, itemID = 22602, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22603] = {
+        { dropRatePct = 2.86, itemID = 22603, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22604] = {
+        { dropRatePct = 2.918, itemID = 22604, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22605] = {
+        { dropRatePct = 4.462, itemID = 22605, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22606] = {
+        { dropRatePct = 4.405, itemID = 22606, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22607] = {
+        { dropRatePct = 3.833, itemID = 22607, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22608] = {
+        { dropRatePct = 4.348, itemID = 22608, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22609] = {
+        { dropRatePct = 4.863, itemID = 22609, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22610] = {
+        { dropRatePct = 3.719, itemID = 22610, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22611] = {
+        { dropRatePct = 3.776, itemID = 22611, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22612] = {
+        { dropRatePct = 4.863, itemID = 22612, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22613] = {
+        { dropRatePct = 5.378, itemID = 22613, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22614] = {
+        { dropRatePct = 3.604, itemID = 22614, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22615] = {
+        { dropRatePct = 3.547, itemID = 22615, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22616] = {
+        { dropRatePct = 4.805, itemID = 22616, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22617] = {
+        { dropRatePct = 4.634, itemID = 22617, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22618] = {
+        { dropRatePct = 4.405, itemID = 22618, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22620] = {
+        { dropRatePct = 4.634, itemID = 22620, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22621] = {
+        { dropRatePct = 3.89, itemID = 22621, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22622] = {
+        { dropRatePct = 5.378, itemID = 22622, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22623] = {
+        { dropRatePct = 5.606, itemID = 22623, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
+      [22624] = {
+        { dropRatePct = 4.92, itemID = 22624, sampleCount = 1748, sourceKind = "contained_in_item", targetID = 22568, targetType = "item" },
+      },
       [211780] = {
-        { dropRatePct = 4.204, itemID = 211780, sampleCount = 7208, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
-        { dropRatePct = 4.067, itemID = 211780, sampleCount = 31427, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
+        { dropRatePct = 4.253, itemID = 211780, sampleCount = 8042, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
+        { dropRatePct = 4.065, itemID = 211780, sampleCount = 35745, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
       },
       [211784] = {
-        { dropRatePct = 4.46, itemID = 211784, sampleCount = 15921, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
-        { dropRatePct = 4.412, itemID = 211784, sampleCount = 68, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
+        { dropRatePct = 4.481, itemID = 211784, sampleCount = 2343, sourceKind = "contained_in_object", targetID = 3715, targetType = "object" },
+        { dropRatePct = 4.441, itemID = 211784, sampleCount = 18530, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
       },
       [211785] = {
-        { dropRatePct = 25.239, itemID = 211785, sampleCount = 32042, sourceKind = "contained_in_object", targetID = 106319, targetType = "object" },
-        { dropRatePct = 4.563, itemID = 211785, sampleCount = 31427, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
+        { dropRatePct = 23.226, itemID = 211785, sampleCount = 35348, sourceKind = "contained_in_object", targetID = 106319, targetType = "object" },
+        { dropRatePct = 4.487, itemID = 211785, sampleCount = 35745, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
       },
       [211786] = {
         { dropRatePct = 20, itemID = 211786, sampleCount = 5, sourceKind = "contained_in_object", targetID = 17188, targetType = "object" },
         { dropRatePct = 14.286, itemID = 211786, sampleCount = 7, sourceKind = "contained_in_object", targetID = 61935, targetType = "object" },
       },
       [211787] = {
-        { dropRatePct = 4.703, itemID = 211787, sampleCount = 7208, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
-        { dropRatePct = 4.067, itemID = 211787, sampleCount = 31427, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
+        { dropRatePct = 4.551, itemID = 211787, sampleCount = 8042, sourceKind = "contained_in_object", targetID = 626752, targetType = "object" },
+        { dropRatePct = 4.082, itemID = 211787, sampleCount = 35745, sourceKind = "contained_in_object", targetID = 106318, targetType = "object" },
       },
       [211853] = {
-        { dropRatePct = 4.705, itemID = 211853, sampleCount = 1339, sourceKind = "contained_in_object", targetID = 111095, targetType = "object" },
-        { dropRatePct = 4.397, itemID = 211853, sampleCount = 15921, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
+        { dropRatePct = 4.548, itemID = 211853, sampleCount = 1495, sourceKind = "contained_in_object", targetID = 111095, targetType = "object" },
+        { dropRatePct = 4.355, itemID = 211853, sampleCount = 18530, sourceKind = "contained_in_object", targetID = 2849, targetType = "object" },
       },
       [211854] = {
         { dropRatePct = 7.353, itemID = 211854, sampleCount = 68, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
         { dropRatePct = 5.22, itemID = 211854, sampleCount = 1973, sourceKind = "contained_in_object", targetID = 3715, targetType = "object" },
       },
       [211855] = {
-        { dropRatePct = 4.481, itemID = 211855, sampleCount = 1339, sourceKind = "contained_in_object", targetID = 111095, targetType = "object" },
-        { dropRatePct = 4.412, itemID = 211855, sampleCount = 68, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
+        { dropRatePct = 5.405, itemID = 211855, sampleCount = 74, sourceKind = "contained_in_object", targetID = 3714, targetType = "object" },
+        { dropRatePct = 4.548, itemID = 211855, sampleCount = 1495, sourceKind = "contained_in_object", targetID = 111095, targetType = "object" },
       },
       [213548] = {
         { dropRatePct = 4.837, itemID = 213548, sampleCount = 3825, sourceKind = "contained_in_item", targetID = 277651, targetType = "item" },
@@ -8309,53 +8468,56 @@ ns.Data._loaders["sources"] = function()
       },
       [248815] = {
         { avgStack = 5.33, dropRatePct = 1.791, itemID = 248815, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { dropRatePct = 87.599, itemID = 248815, sampleCount = 1008, sourceKind = "mined", targetID = 566779, targetType = "object" },
+        { dropRatePct = 86.621, itemID = 248815, sampleCount = 1308, sourceKind = "mined", targetID = 566779, targetType = "object" },
       },
       [248819] = {
         { dropRatePct = 1.194, itemID = 248819, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { dropRatePct = 2.976, itemID = 248819, sampleCount = 1008, sourceKind = "mined", targetID = 566779, targetType = "object" },
+        { dropRatePct = 2.676, itemID = 248819, sampleCount = 1308, sourceKind = "mined", targetID = 566779, targetType = "object" },
       },
       [248820] = {
         { dropRatePct = 1.194, itemID = 248820, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { dropRatePct = 3.075, itemID = 248820, sampleCount = 1008, sourceKind = "mined", targetID = 566779, targetType = "object" },
+        { dropRatePct = 3.135, itemID = 248820, sampleCount = 1308, sourceKind = "mined", targetID = 566779, targetType = "object" },
       },
       [248821] = {
         { avgStack = 5, dropRatePct = 3.284, itemID = 248821, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { avgStack = 2, dropRatePct = 79.348, itemID = 248821, sampleCount = 92, sourceKind = "gathered", targetID = 566786, targetType = "object" },
+        { avgStack = 2.53, dropRatePct = 94.444, itemID = 248821, sampleCount = 18, sourceKind = "contained_in_object", targetID = 657410, targetType = "object" },
+        { avgStack = 2.01, dropRatePct = 84.974, itemID = 248821, sampleCount = 193, sourceKind = "gathered", targetID = 566786, targetType = "object" },
       },
       [248822] = {
         { dropRatePct = 2.388, itemID = 248822, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { dropRatePct = 7.843, itemID = 248822, sampleCount = 51, sourceKind = "gathered", targetID = 566788, targetType = "object" },
-        { dropRatePct = 6.522, itemID = 248822, sampleCount = 92, sourceKind = "gathered", targetID = 566786, targetType = "object" },
+        { dropRatePct = 14.286, itemID = 248822, sampleCount = 7, sourceKind = "contained_in_object", targetID = 657411, targetType = "object" },
+        { dropRatePct = 11.111, itemID = 248822, sampleCount = 18, sourceKind = "contained_in_object", targetID = 657410, targetType = "object" },
+        { dropRatePct = 8.29, itemID = 248822, sampleCount = 193, sourceKind = "gathered", targetID = 566786, targetType = "object" },
+        { dropRatePct = 5.319, itemID = 248822, sampleCount = 94, sourceKind = "gathered", targetID = 566788, targetType = "object" },
       },
       [248823] = {
         { avgStack = 5.38, dropRatePct = 2.388, itemID = 248823, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
         { avgStack = 1.9, dropRatePct = 82.353, itemID = 248823, sampleCount = 51, sourceKind = "gathered", targetID = 566788, targetType = "object" },
       },
       [248824] = {
-        { dropRatePct = 5, itemID = 248824, sampleCount = 20, sourceKind = "skinned", targetID = 249974, targetType = "npc" },
-        { dropRatePct = 3.846, itemID = 248824, sampleCount = 52, sourceKind = "skinned", targetID = 248042, targetType = "npc" },
+        { dropRatePct = 4.327, itemID = 248824, sampleCount = 208, sourceKind = "skinned", targetID = 244530, targetType = "npc" },
+        { dropRatePct = 3.412, itemID = 248824, sampleCount = 1319, sourceKind = "skinned", targetID = 248041, targetType = "npc" },
       },
       [248825] = {
-        { dropRatePct = 50, itemID = 248825, sampleCount = 20, sourceKind = "skinned", targetID = 249974, targetType = "npc" },
-        { avgStack = 1.38, dropRatePct = 48.485, itemID = 248825, sampleCount = 33, sourceKind = "skinned", targetID = 251199, targetType = "npc" },
+        { dropRatePct = 58.065, itemID = 248825, sampleCount = 31, sourceKind = "skinned", targetID = 249225, targetType = "npc" },
+        { dropRatePct = 52.778, itemID = 248825, sampleCount = 36, sourceKind = "skinned", targetID = 249974, targetType = "npc" },
       },
       [249274] = {
         { avgStack = 3.33, dropRatePct = 1.791, itemID = 249274, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { dropRatePct = 20, itemID = 249274, sampleCount = 20, sourceKind = "contained_in_object", targetID = 657403, targetType = "object" },
-        { dropRatePct = 17.647, itemID = 249274, sampleCount = 102, sourceKind = "contained_in_object", targetID = 657401, targetType = "object" },
-        { dropRatePct = 16.304, itemID = 249274, sampleCount = 92, sourceKind = "gathered", targetID = 566786, targetType = "object" },
-        { dropRatePct = 15.686, itemID = 249274, sampleCount = 51, sourceKind = "gathered", targetID = 566788, targetType = "object" },
+        { dropRatePct = 57.143, itemID = 249274, sampleCount = 7, sourceKind = "contained_in_object", targetID = 657411, targetType = "object" },
+        { dropRatePct = 27.778, itemID = 249274, sampleCount = 18, sourceKind = "contained_in_object", targetID = 657410, targetType = "object" },
+        { dropRatePct = 14.419, itemID = 249274, sampleCount = 749, sourceKind = "gathered", targetID = 176641, targetType = "object" },
+        { dropRatePct = 13.699, itemID = 249274, sampleCount = 657, sourceKind = "gathered", targetID = 176639, targetType = "object" },
       },
       [249391] = {
-        { dropRatePct = 4.301, itemID = 249391, sampleCount = 372, sourceKind = "mined", targetID = 103713, targetType = "object" },
-        { dropRatePct = 3.489, itemID = 249391, sampleCount = 2350, sourceKind = "mined", targetID = 656333, targetType = "object" },
+        { dropRatePct = 4.338, itemID = 249391, sampleCount = 438, sourceKind = "mined", targetID = 103713, targetType = "object" },
+        { dropRatePct = 3.557, itemID = 249391, sampleCount = 2558, sourceKind = "mined", targetID = 656333, targetType = "object" },
       },
       [249399] = {
-        { dropRatePct = 8.864, itemID = 249399, sampleCount = 1444, sourceKind = "contained_in_object", targetID = 657383, targetType = "object" },
-        { dropRatePct = 8.037, itemID = 249399, sampleCount = 647, sourceKind = "contained_in_object", targetID = 657386, targetType = "object" },
-        { dropRatePct = 8.574, itemID = 249399, sampleCount = 5260, sourceKind = "gathered", targetID = 3726, targetType = "object" },
-        { dropRatePct = 8.374, itemID = 249399, sampleCount = 3463, sourceKind = "gathered", targetID = 3730, targetType = "object" },
+        { dropRatePct = 9.074, itemID = 249399, sampleCount = 1576, sourceKind = "contained_in_object", targetID = 657383, targetType = "object" },
+        { dropRatePct = 8.444, itemID = 249399, sampleCount = 450, sourceKind = "contained_in_object", targetID = 657394, targetType = "object" },
+        { dropRatePct = 8.647, itemID = 249399, sampleCount = 6037, sourceKind = "gathered", targetID = 3726, targetType = "object" },
+        { dropRatePct = 8.389, itemID = 249399, sampleCount = 4077, sourceKind = "gathered", targetID = 3730, targetType = "object" },
       },
       [249424] = {
         { dropRatePct = 11.957, itemID = 249424, sampleCount = 184, sourceKind = "contained_in_object", targetID = 657395, targetType = "object" },
@@ -8364,8 +8526,8 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 9.456, itemID = 249424, sampleCount = 9972, sourceKind = "gathered", targetID = 2041, targetType = "object" },
       },
       [249425] = {
-        { dropRatePct = 4.953, itemID = 249425, sampleCount = 747, sourceKind = "mined", targetID = 123310, targetType = "object" },
-        { dropRatePct = 3.077, itemID = 249425, sampleCount = 5882, sourceKind = "mined", targetID = 1734, targetType = "object" },
+        { dropRatePct = 4.227, itemID = 249425, sampleCount = 970, sourceKind = "mined", targetID = 123310, targetType = "object" },
+        { dropRatePct = 3.001, itemID = 249425, sampleCount = 8198, sourceKind = "mined", targetID = 1734, targetType = "object" },
       },
       [249426] = {
         { avgStack = 2.9, dropRatePct = 2.985, itemID = 249426, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
@@ -8373,40 +8535,40 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 3.982, itemID = 249426, sampleCount = 226, sourceKind = "mined", targetID = 123848, targetType = "object" },
       },
       [249427] = {
-        { dropRatePct = 4.348, itemID = 249427, sampleCount = 46, sourceKind = "skinned", targetID = 259388, targetType = "npc" },
-        { avgStack = 2.5, dropRatePct = 2.62, itemID = 249427, sampleCount = 229, sourceKind = "skinned", targetID = 1225, targetType = "npc" },
+        { dropRatePct = 3.846, itemID = 249427, sampleCount = 52, sourceKind = "skinned", targetID = 259388, targetType = "npc" },
+        { dropRatePct = 3.297, itemID = 249427, sampleCount = 91, sourceKind = "skinned", targetID = 12431, targetType = "npc" },
       },
       [249428] = {
-        { avgStack = 2.5, dropRatePct = 11.765, itemID = 249428, sampleCount = 17, sourceKind = "skinned", targetID = 1552, targetType = "npc" },
-        { dropRatePct = 9.091, itemID = 249428, sampleCount = 22, sourceKind = "skinned", targetID = 2759, targetType = "npc" },
+        { avgStack = 2.5, dropRatePct = 9.091, itemID = 249428, sampleCount = 22, sourceKind = "skinned", targetID = 272386, targetType = "npc" },
+        { avgStack = 2.5, dropRatePct = 8, itemID = 249428, sampleCount = 25, sourceKind = "skinned", targetID = 1552, targetType = "npc" },
       },
       [249429] = {
         { avgStack = 2.67, dropRatePct = 0.896, itemID = 249429, sampleCount = 335, sourceKind = "contained_in_item", targetID = 271994, targetType = "item" },
-        { dropRatePct = 3.333, itemID = 249429, sampleCount = 30, sourceKind = "skinned", targetID = 7043, targetType = "npc" },
-        { dropRatePct = 2.703, itemID = 249429, sampleCount = 37, sourceKind = "skinned", targetID = 8764, targetType = "npc" },
+        { dropRatePct = 5, itemID = 249429, sampleCount = 20, sourceKind = "skinned", targetID = 10661, targetType = "npc" },
+        { avgStack = 2.67, dropRatePct = 4, itemID = 249429, sampleCount = 75, sourceKind = "skinned", targetID = 7043, targetType = "npc" },
       },
       [250947] = {
-        { dropRatePct = 13.91, itemID = 250947, sampleCount = 647, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
+        { dropRatePct = 13.429, itemID = 250947, sampleCount = 700, sourceKind = "contained_in_item", targetID = 11887, targetType = "item" },
       },
       [251524] = {
         { dropRatePct = 4.084, itemID = 251524, sampleCount = 21672, sourceKind = "fished", targetID = 44, targetType = "zone" },
       },
       [253919] = {
-        { avgStack = 3.2, dropRatePct = 83.333, itemID = 253919, sampleCount = 6, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
-        { dropRatePct = 16.667, itemID = 253919, sampleCount = 6, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
+        { avgStack = 3.14, dropRatePct = 87.5, itemID = 253919, sampleCount = 8, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { dropRatePct = 12.5, itemID = 253919, sampleCount = 8, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
       },
       [253949] = {
-        { dropRatePct = 100, itemID = 253949, sampleCount = 7, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
+        { dropRatePct = 100, itemID = 253949, sampleCount = 11, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
       },
       [253955] = {
         { dropRatePct = 100, itemID = 253955, sampleCount = 6, sourceKind = "disenchant", targetID = 10978, targetType = "item" },
       },
       [260793] = {
-        { avgStack = 2.95, dropRatePct = 82.521, itemID = 260793, sampleCount = 349, sourceKind = "contained_in_item", targetID = 285366, targetType = "item" },
+        { avgStack = 2.98, dropRatePct = 80.402, itemID = 260793, sampleCount = 398, sourceKind = "contained_in_item", targetID = 285366, targetType = "item" },
       },
       [269716] = {
-        { avgStack = 1.41, dropRatePct = 85, itemID = 269716, sampleCount = 40, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
-        { avgStack = 2.6, dropRatePct = 12.5, itemID = 269716, sampleCount = 40, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
+        { avgStack = 1.42, dropRatePct = 84.444, itemID = 269716, sampleCount = 45, sourceKind = "disenchant", targetID = 10939, targetType = "item" },
+        { avgStack = 2.5, dropRatePct = 13.333, itemID = 269716, sampleCount = 45, sourceKind = "disenchant", targetID = 10940, targetType = "item" },
       },
       [274947] = {
         { dropRatePct = 28.627, itemID = 274947, sampleCount = 3825, sourceKind = "contained_in_item", targetID = 277651, targetType = "item" },
@@ -8463,11 +8625,11 @@ ns.Data._loaders["sources"] = function()
         { dropRatePct = 2.928, itemID = 277498, sampleCount = 3825, sourceKind = "contained_in_item", targetID = 277651, targetType = "item" },
       },
       [286153] = {
-        { dropRatePct = 100, itemID = 286153, sampleCount = 27, sourceKind = "contained_in_object", targetID = 694054, targetType = "object" },
+        { dropRatePct = 100, itemID = 286153, sampleCount = 44, sourceKind = "contained_in_object", targetID = 694054, targetType = "object" },
       },
       [287069] = {
-        { avgStack = 1.5, dropRatePct = 84.615, itemID = 287069, sampleCount = 26, sourceKind = "disenchant", targetID = 11134, targetType = "item" },
-        { avgStack = 3, dropRatePct = 7.692, itemID = 287069, sampleCount = 26, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+        { avgStack = 1.52, dropRatePct = 79.31, itemID = 287069, sampleCount = 29, sourceKind = "disenchant", targetID = 11134, targetType = "item" },
+        { avgStack = 3.5, dropRatePct = 13.793, itemID = 287069, sampleCount = 29, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
       },
     },
     learningRoutes = {
@@ -9837,8 +9999,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -9860,8 +10028,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -10815,8 +10989,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -10838,8 +11018,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -13314,8 +13500,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -13508,8 +13700,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -15082,8 +15280,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -15105,8 +15309,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -15128,8 +15338,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -17452,8 +17668,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -17475,8 +17697,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -17498,8 +17726,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -17521,8 +17755,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -17544,8 +17784,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -17567,8 +17813,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -19392,8 +19644,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -19415,8 +19673,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -19438,8 +19702,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -19461,8 +19731,14 @@ ns.Data._loaders["sources"] = function()
             kind = "trainer",
             routeKey = "trainer",
             status = "confirmed",
+            totalTrainerCount = 23,
             trainers = {
-              { npcID = 3401 },
+              { npcID = 917 },
+              { npcID = 918 },
+              { npcID = 1411 },
+              { npcID = 2130 },
+              { npcID = 3170 },
+              { npcID = 6707 },
             },
           },
         },
@@ -36912,12 +37188,12 @@ ns.Data._loaders["sources"] = function()
       [159] = {
         commonVendorCount = 230,
         offers = {
-          { bundleSize = 5, maxStock = -1, npcID = 227, priceCopper = 23, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 3350, priceCopper = 23, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 3400, priceCopper = 23, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 5101, priceCopper = 21, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 11038, priceCopper = 23, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 11287, priceCopper = 23, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 982, priceCopper = 23, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 2803, priceCopper = 23, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 2806, priceCopper = 23, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 2808, priceCopper = 23, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 8137, priceCopper = 23, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 8139, priceCopper = 23, priceVerified = true },
         },
       },
       [728] = {
@@ -36928,19 +37204,19 @@ ns.Data._loaders["sources"] = function()
       [765] = {
         offers = {
           { maxStock = 3, npcID = 1313, priceCopper = 40, priceVerified = true },
-          { maxStock = 3, npcID = 3490, priceCopper = 42, priceVerified = true },
-          { maxStock = 3, npcID = 3548, priceCopper = 42, priceVerified = true },
+          { maxStock = 3, npcID = 3490, priceCopper = 38, priceVerified = true },
+          { maxStock = 3, npcID = 3548, priceCopper = 40, priceVerified = true },
         },
       },
       [785] = {
         commonVendorCount = 9,
         offers = {
           { maxStock = 2, npcID = 844, priceCopper = 84, priceVerified = true },
-          { maxStock = 2, npcID = 1302, priceCopper = 84, priceVerified = true },
-          { maxStock = 5, npcID = 1313, priceCopper = 84, priceVerified = true },
-          { maxStock = 2, npcID = 3490, priceCopper = 84, priceVerified = true },
-          { maxStock = 2, npcID = 4083, priceCopper = 80, priceVerified = true },
-          { maxStock = 3, npcID = 14846, priceCopper = 80, priceVerified = true },
+          { maxStock = 2, npcID = 1302, priceCopper = 80, priceVerified = true },
+          { maxStock = 4, npcID = 1313, priceCopper = 75, priceVerified = true },
+          { maxStock = 2, npcID = 3490, priceCopper = 80, priceVerified = true },
+          { maxStock = 2, npcID = 8305, priceCopper = 80, priceVerified = true },
+          { maxStock = 2, npcID = 14846, priceCopper = 80, priceVerified = true },
         },
       },
       [787] = {
@@ -36959,8 +37235,8 @@ ns.Data._loaders["sources"] = function()
         offers = {
           { maxStock = 3, npcID = 844, priceCopper = 100, priceVerified = true },
           { maxStock = 3, npcID = 958, priceCopper = 100, priceVerified = true },
-          { maxStock = 3, npcID = 1257, priceCopper = 100, priceVerified = true },
-          { maxStock = 3, npcID = 2140, priceCopper = 105, priceVerified = true },
+          { maxStock = 3, npcID = 1257, priceCopper = 90, priceVerified = true },
+          { maxStock = 3, npcID = 2140, priceCopper = 100, priceVerified = true },
           { maxStock = 3, npcID = 3658, priceCopper = 100, priceVerified = true },
           { maxStock = 3, npcID = 14847, priceCopper = 100, priceVerified = true },
         },
@@ -36968,67 +37244,67 @@ ns.Data._loaders["sources"] = function()
       [929] = {
         commonVendorCount = 12,
         offers = {
-          { maxStock = 3, npcID = 1453, priceCopper = 300, priceVerified = true },
+          { maxStock = 3, npcID = 1307, priceCopper = 300, priceVerified = true },
           { maxStock = 3, npcID = 2481, priceCopper = 300, priceVerified = true },
+          { maxStock = 3, npcID = 2805, priceCopper = 284, priceVerified = true },
           { maxStock = 3, npcID = 3134, priceCopper = 300, priceVerified = true },
           { maxStock = 3, npcID = 3534, priceCopper = 300, priceVerified = true },
           { maxStock = 3, npcID = 3956, priceCopper = 300, priceVerified = true },
-          { maxStock = 3, npcID = 4878, priceCopper = 300, priceVerified = true },
         },
       },
       [1179] = {
         commonVendorCount = 172,
         offers = {
+          { bundleSize = 5, maxStock = -1, npcID = 734, priceCopper = 113, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 982, priceCopper = 113, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 3546, priceCopper = 113, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 3959, priceCopper = 113, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 5814, priceCopper = 113, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 11287, priceCopper = 113, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 12019, priceCopper = 113, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 2806, priceCopper = 113, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 12785, priceCopper = 113, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 15174, priceCopper = 113, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 252390, priceCopper = 113, priceVerified = true },
         },
       },
       [1205] = {
         commonVendorCount = 181,
         offers = {
-          { bundleSize = 5, maxStock = -1, npcID = 274, priceCopper = 450, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 1149, priceCopper = 450, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 5101, priceCopper = 405, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 7485, priceCopper = 450, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 11287, priceCopper = 450, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 12246, priceCopper = 450, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 4190, priceCopper = 450, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 4554, priceCopper = 450, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 4555, priceCopper = 450, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 4893, priceCopper = 450, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 8137, priceCopper = 450, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 15174, priceCopper = 450, priceVerified = true },
         },
       },
       [1645] = {
         commonVendorCount = 175,
         offers = {
-          { bundleSize = 5, maxStock = -1, npcID = 274, priceCopper = 1800, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 982, priceCopper = 1800, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 1149, priceCopper = 1800, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 3546, priceCopper = 1800, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 11287, priceCopper = 1800, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 12246, priceCopper = 1800, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 1285, priceCopper = 1800, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 1328, priceCopper = 1800, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 3621, priceCopper = 1800, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 4554, priceCopper = 1800, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 8137, priceCopper = 1800, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 15174, priceCopper = 1800, priceVerified = true },
         },
       },
       [1708] = {
         commonVendorCount = 175,
         offers = {
-          { bundleSize = 5, maxStock = -1, npcID = 274, priceCopper = 900, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 1149, priceCopper = 900, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 3546, priceCopper = 900, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 7485, priceCopper = 900, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 11287, priceCopper = 900, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 12246, priceCopper = 900, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 1328, priceCopper = 900, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 2366, priceCopper = 900, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 4554, priceCopper = 900, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 4555, priceCopper = 900, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 8137, priceCopper = 900, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 15174, priceCopper = 900, priceVerified = true },
         },
       },
       [1710] = {
         commonVendorCount = 7,
         offers = {
-          { maxStock = 3, npcID = 2380, priceCopper = 526, priceVerified = true },
-          { maxStock = 3, npcID = 2480, priceCopper = 526, priceVerified = true },
-          { maxStock = 3, npcID = 2812, priceCopper = 526, priceVerified = true },
+          { maxStock = 3, npcID = 2380, priceCopper = 500, priceVerified = true },
+          { maxStock = 3, npcID = 2480, priceCopper = 500, priceVerified = true },
+          { maxStock = 3, npcID = 2812, priceCopper = 500, priceVerified = true },
           { maxStock = 3, npcID = 2848, priceCopper = 500, priceVerified = true },
-          { maxStock = 2, npcID = 4899, priceCopper = 500, priceVerified = true },
-          { maxStock = 4, npcID = 12245, priceCopper = 450, priceVerified = true },
+          { maxStock = 3, npcID = 4899, priceCopper = 500, priceVerified = true },
+          { maxStock = 4, npcID = 12245, priceCopper = 500, priceVerified = true },
         },
       },
       [2289] = {
@@ -37039,7 +37315,7 @@ ns.Data._loaders["sources"] = function()
       },
       [2319] = {
         offers = {
-          { maxStock = 5, npcID = 14846, priceCopper = 200, priceVerified = true },
+          { maxStock = 4, npcID = 14846, priceCopper = 200, priceVerified = true },
         },
       },
       [2320] = {
@@ -37096,10 +37372,10 @@ ns.Data._loaders["sources"] = function()
       [2449] = {
         commonVendorCount = 9,
         offers = {
-          { maxStock = 3, npcID = 844, priceCopper = 80, priceVerified = true },
+          { maxStock = 3, npcID = 844, priceCopper = 84, priceVerified = true },
           { maxStock = 3, npcID = 1302, priceCopper = 84, priceVerified = true },
-          { maxStock = 3, npcID = 3490, priceCopper = 80, priceVerified = true },
-          { maxStock = 3, npcID = 4878, priceCopper = 80, priceVerified = true },
+          { maxStock = 5, npcID = 1313, priceCopper = 80, priceVerified = true },
+          { maxStock = 2, npcID = 3548, priceCopper = 80, priceVerified = true },
           { maxStock = 3, npcID = 8305, priceCopper = 80, priceVerified = true },
           { maxStock = 2, npcID = 14846, priceCopper = 80, priceVerified = true },
         },
@@ -37107,40 +37383,40 @@ ns.Data._loaders["sources"] = function()
       [2453] = {
         commonVendorCount = 9,
         offers = {
-          { maxStock = 4, npcID = 1313, priceCopper = 100, priceVerified = true },
+          { maxStock = 2, npcID = 844, priceCopper = 100, priceVerified = true },
+          { maxStock = 2, npcID = 1302, priceCopper = 105, priceVerified = true },
           { maxStock = 2, npcID = 3490, priceCopper = 100, priceVerified = true },
-          { maxStock = 2, npcID = 4083, priceCopper = 100, priceVerified = true },
-          { maxStock = 2, npcID = 4878, priceCopper = 100, priceVerified = true },
+          { maxStock = 2, npcID = 3548, priceCopper = 100, priceVerified = true },
           { maxStock = 2, npcID = 8305, priceCopper = 100, priceVerified = true },
           { maxStock = 3, npcID = 14846, priceCopper = 100, priceVerified = true },
         },
       },
       [2455] = {
         offers = {
-          { maxStock = 3, npcID = 958, priceCopper = 42, priceVerified = true },
-          { maxStock = 3, npcID = 3658, priceCopper = 42, priceVerified = true },
+          { maxStock = 3, npcID = 958, priceCopper = 40, priceVerified = true },
+          { maxStock = 3, npcID = 3658, priceCopper = 40, priceVerified = true },
         },
       },
       [2594] = {
         commonVendorCount = 27,
         offers = {
-          { maxStock = -1, npcID = 277, priceCopper = 1350, priceVerified = true },
-          { maxStock = -1, npcID = 2832, priceCopper = 1421, priceVerified = true },
-          { maxStock = -1, npcID = 5112, priceCopper = 1429, priceVerified = true },
-          { maxStock = -1, npcID = 5611, priceCopper = 1429, priceVerified = true },
+          { maxStock = -1, npcID = 1328, priceCopper = 1350, priceVerified = true },
+          { maxStock = -1, npcID = 5112, priceCopper = 1350, priceVerified = true },
+          { maxStock = -1, npcID = 5611, priceCopper = 1350, priceVerified = true },
           { maxStock = -1, npcID = 5848, priceCopper = 1500, priceVerified = true },
-          { maxStock = -1, npcID = 12794, priceCopper = 1429, priceVerified = true },
+          { maxStock = -1, npcID = 12794, priceCopper = 1588, priceVerified = true },
+          { maxStock = -1, npcID = 241663, priceCopper = 1500, priceVerified = true },
         },
       },
       [2596] = {
         commonVendorCount = 26,
         offers = {
-          { maxStock = -1, npcID = 277, priceCopper = 108, priceVerified = true },
-          { maxStock = -1, npcID = 2832, priceCopper = 113, priceVerified = true },
-          { maxStock = -1, npcID = 5112, priceCopper = 115, priceVerified = true },
-          { maxStock = -1, npcID = 5611, priceCopper = 115, priceVerified = true },
+          { maxStock = -1, npcID = 1328, priceCopper = 108, priceVerified = true },
+          { maxStock = -1, npcID = 5112, priceCopper = 108, priceVerified = true },
+          { maxStock = -1, npcID = 5611, priceCopper = 120, priceVerified = true },
           { maxStock = -1, npcID = 5848, priceCopper = 120, priceVerified = true },
-          { maxStock = -1, npcID = 12794, priceCopper = 115, priceVerified = true },
+          { maxStock = -1, npcID = 12794, priceCopper = 127, priceVerified = true },
+          { maxStock = -1, npcID = 241663, priceCopper = 120, priceVerified = true },
         },
       },
       [2604] = {
@@ -37222,12 +37498,12 @@ ns.Data._loaders["sources"] = function()
       [2723] = {
         commonVendorCount = 26,
         offers = {
-          { maxStock = -1, npcID = 277, priceCopper = 45, priceVerified = true },
-          { maxStock = -1, npcID = 2832, priceCopper = 47, priceVerified = true },
-          { maxStock = -1, npcID = 4963, priceCopper = 47, priceVerified = true },
-          { maxStock = -1, npcID = 5611, priceCopper = 48, priceVerified = true },
+          { maxStock = -1, npcID = 1328, priceCopper = 45, priceVerified = true },
+          { maxStock = -1, npcID = 4963, priceCopper = 45, priceVerified = true },
+          { maxStock = -1, npcID = 5611, priceCopper = 50, priceVerified = true },
           { maxStock = -1, npcID = 5848, priceCopper = 50, priceVerified = true },
-          { maxStock = -1, npcID = 12794, priceCopper = 48, priceVerified = true },
+          { maxStock = -1, npcID = 12794, priceCopper = 50, priceVerified = true },
+          { maxStock = -1, npcID = 241663, priceCopper = 50, priceVerified = true },
         },
       },
       [2880] = {
@@ -37267,172 +37543,40 @@ ns.Data._loaders["sources"] = function()
       [2928] = {
         commonVendorCount = 59,
         offers = {
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3334,
-            priceCopper = 18,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3499,
-            priceCopper = 18,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3954,
-            priceCopper = 18,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3969,
-            priceCopper = 18,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 4229,
-            priceCopper = 18,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 6779,
-            priceCopper = 18,
-            priceVerified = true,
-          },
+          { maxStock = -1, npcID = 1148, priceCopper = 18, priceVerified = true },
+          { maxStock = -1, npcID = 1325, priceCopper = 18, priceVerified = true },
+          { maxStock = -1, npcID = 2622, priceCopper = 18, priceVerified = true },
+          { maxStock = -1, npcID = 3367, priceCopper = 18, priceVerified = true },
+          { maxStock = -1, npcID = 6779, priceCopper = 18, priceVerified = true },
+          { maxStock = -1, npcID = 11189, priceCopper = 18, priceVerified = true },
         },
       },
       [2930] = {
         commonVendorCount = 22,
         offers = {
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 1325,
-            priceCopper = 48,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 2622,
-            priceCopper = 50,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3334,
-            priceCopper = 47,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3969,
-            priceCopper = 45,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 6779,
-            priceCopper = 45,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 255897,
-            priceCopper = 47,
-            priceVerified = true,
-          },
+          { maxStock = -1, npcID = 1325, priceCopper = 45, priceVerified = true },
+          { maxStock = -1, npcID = 2622, priceCopper = 47, priceVerified = true },
+          { maxStock = -1, npcID = 3551, priceCopper = 50, priceVerified = true },
+          { maxStock = -1, npcID = 4585, priceCopper = 50, priceVerified = true },
+          { maxStock = -1, npcID = 6779, priceCopper = 45, priceVerified = true },
+          { maxStock = -1, npcID = 15175, priceCopper = 45, priceVerified = true },
         },
       },
       [3013] = {
         offers = {
           { maxStock = 3, npcID = 958, priceCopper = 100, priceVerified = true },
-          { maxStock = 3, npcID = 1316, priceCopper = 100, priceVerified = true },
+          { maxStock = 3, npcID = 1316, priceCopper = 105, priceVerified = true },
           { maxStock = 3, npcID = 4581, priceCopper = 105, priceVerified = true },
-          { maxStock = 2, npcID = 14847, priceCopper = 100, priceVerified = true },
+          { maxStock = 3, npcID = 14847, priceCopper = 100, priceVerified = true },
         },
       },
       [3355] = {
         commonVendorCount = 7,
         offers = {
           { maxStock = 1, npcID = 844, priceCopper = 200, priceVerified = true },
-          { maxStock = 1, npcID = 1313, priceCopper = 200, priceVerified = true },
-          { maxStock = 1, npcID = 4083, priceCopper = 200, priceVerified = true },
-          { maxStock = 1, npcID = 4878, priceCopper = 210, priceVerified = true },
+          { maxStock = 1, npcID = 1302, priceCopper = 210, priceVerified = true },
+          { maxStock = 1, npcID = 1313, priceCopper = 210, priceVerified = true },
+          { maxStock = 1, npcID = 4083, priceCopper = 210, priceVerified = true },
           { maxStock = 1, npcID = 8305, priceCopper = 200, priceVerified = true },
           { maxStock = 3, npcID = 14846, priceCopper = 200, priceVerified = true },
         },
@@ -37440,11 +37584,11 @@ ns.Data._loaders["sources"] = function()
       [3356] = {
         commonVendorCount = 7,
         offers = {
-          { maxStock = 1, npcID = 844, priceCopper = 126, priceVerified = true },
-          { maxStock = 1, npcID = 1302, priceCopper = 120, priceVerified = true },
-          { maxStock = 1, npcID = 1313, priceCopper = 121, priceVerified = true },
-          { maxStock = 1, npcID = 4083, priceCopper = 108, priceVerified = true },
+          { maxStock = 1, npcID = 844, priceCopper = 120, priceVerified = true },
+          { maxStock = 1, npcID = 1302, priceCopper = 126, priceVerified = true },
+          { maxStock = 1, npcID = 1313, priceCopper = 126, priceVerified = true },
           { maxStock = 1, npcID = 4878, priceCopper = 120, priceVerified = true },
+          { maxStock = 1, npcID = 8305, priceCopper = 120, priceVerified = true },
           { maxStock = 3, npcID = 14846, priceCopper = 120, priceVerified = true },
         },
       },
@@ -37453,8 +37597,8 @@ ns.Data._loaders["sources"] = function()
         offers = {
           { maxStock = 1, npcID = 844, priceCopper = 315, priceVerified = true },
           { maxStock = 1, npcID = 1302, priceCopper = 300, priceVerified = true },
-          { maxStock = 1, npcID = 1313, priceCopper = 300, priceVerified = true },
-          { maxStock = 1, npcID = 4083, priceCopper = 300, priceVerified = true },
+          { maxStock = 1, npcID = 4083, priceCopper = 315, priceVerified = true },
+          { maxStock = 1, npcID = 4878, priceCopper = 315, priceVerified = true },
           { maxStock = 1, npcID = 8305, priceCopper = 300, priceVerified = true },
           { maxStock = 3, npcID = 14846, priceCopper = 300, priceVerified = true },
         },
@@ -37467,34 +37611,34 @@ ns.Data._loaders["sources"] = function()
       [3371] = {
         commonVendorCount = 119,
         offers = {
-          { bundleSize = 5, maxStock = -1, npcID = 2118, priceCopper = 18, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 2380, priceCopper = 18, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 2393, priceCopper = 18, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 1148, priceCopper = 18, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 1257, priceCopper = 18, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 1325, priceCopper = 18, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 2848, priceCopper = 18, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 3954, priceCopper = 18, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 3348, priceCopper = 18, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 5594, priceCopper = 18, priceVerified = true },
         },
       },
       [3372] = {
         commonVendorCount = 104,
         offers = {
-          { bundleSize = 5, maxStock = -1, npcID = 2380, priceCopper = 180, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 1148, priceCopper = 180, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 1257, priceCopper = 180, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 1325, priceCopper = 180, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 2848, priceCopper = 180, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 3954, priceCopper = 180, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 3367, priceCopper = 180, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 5594, priceCopper = 180, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 12028, priceCopper = 180, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 12043, priceCopper = 180, priceVerified = true },
         },
       },
       [3385] = {
         commonVendorCount = 9,
         offers = {
-          { maxStock = 3, npcID = 1307, priceCopper = 120, priceVerified = true },
+          { maxStock = 3, npcID = 1307, priceCopper = 126, priceVerified = true },
           { maxStock = 3, npcID = 2481, priceCopper = 120, priceVerified = true },
-          { maxStock = 3, npcID = 3134, priceCopper = 120, priceVerified = true },
-          { maxStock = 3, npcID = 4083, priceCopper = 120, priceVerified = true },
+          { maxStock = 3, npcID = 2805, priceCopper = 113, priceVerified = true },
+          { maxStock = 3, npcID = 3134, priceCopper = 126, priceVerified = true },
+          { maxStock = 3, npcID = 3956, priceCopper = 126, priceVerified = true },
           { maxStock = 4, npcID = 14847, priceCopper = 120, priceVerified = true },
-          { maxStock = 3, npcID = 29537, priceCopper = 120, priceVerified = true },
         },
       },
       [3466] = {
@@ -37566,39 +37710,39 @@ ns.Data._loaders["sources"] = function()
       [3827] = {
         commonVendorCount = 8,
         offers = {
-          { maxStock = 3, npcID = 2480, priceCopper = 480, priceVerified = true },
-          { maxStock = 3, npcID = 2812, priceCopper = 480, priceVerified = true },
+          { maxStock = 3, npcID = 2380, priceCopper = 480, priceVerified = true },
+          { maxStock = 3, npcID = 2480, priceCopper = 505, priceVerified = true },
+          { maxStock = 2, npcID = 2812, priceCopper = 480, priceVerified = true },
           { maxStock = 3, npcID = 2848, priceCopper = 432, priceVerified = true },
           { maxStock = 3, npcID = 4899, priceCopper = 480, priceVerified = true },
-          { maxStock = 4, npcID = 12245, priceCopper = 432, priceVerified = true },
-          { maxStock = 3, npcID = 29537, priceCopper = 480, priceVerified = true },
+          { maxStock = 4, npcID = 12245, priceCopper = 480, priceVerified = true },
         },
       },
       [3857] = {
         commonVendorCount = 80,
         offers = {
-          { maxStock = -1, npcID = 3356, priceCopper = 473, priceVerified = true },
-          { maxStock = -1, npcID = 3954, priceCopper = 450, priceVerified = true },
-          { maxStock = -1, npcID = 4229, priceCopper = 450, priceVerified = true },
+          { maxStock = -1, npcID = 790, priceCopper = 450, priceVerified = true },
+          { maxStock = -1, npcID = 1148, priceCopper = 450, priceVerified = true },
+          { maxStock = -1, npcID = 2844, priceCopper = 450, priceVerified = true },
+          { maxStock = -1, npcID = 3356, priceCopper = 450, priceVerified = true },
+          { maxStock = -1, npcID = 3955, priceCopper = 450, priceVerified = true },
           { maxStock = -1, npcID = 11189, priceCopper = 450, priceVerified = true },
-          { maxStock = -1, npcID = 12022, priceCopper = 450, priceVerified = true },
-          { maxStock = -1, npcID = 12028, priceCopper = 450, priceVerified = true },
         },
       },
       [3928] = {
         commonVendorCount = 7,
         offers = {
-          { maxStock = 2, npcID = 8157, priceCopper = 1052, priceVerified = true },
-          { maxStock = 2, npcID = 8158, priceCopper = 1000, priceVerified = true },
+          { maxStock = 2, npcID = 983, priceCopper = 1000, priceVerified = true },
+          { maxStock = 2, npcID = 8158, priceCopper = 900, priceVerified = true },
           { maxStock = 2, npcID = 8177, priceCopper = 1000, priceVerified = true },
-          { maxStock = 2, npcID = 8178, priceCopper = 900, priceVerified = true },
-          { maxStock = 2, npcID = 11188, priceCopper = 947, priceVerified = true },
-          { maxStock = 2, npcID = 14847, priceCopper = 1000, priceVerified = true },
+          { maxStock = 2, npcID = 8178, priceCopper = 1000, priceVerified = true },
+          { maxStock = 2, npcID = 11188, priceCopper = 1000, priceVerified = true },
+          { maxStock = 1, npcID = 14847, priceCopper = 1000, priceVerified = true },
         },
       },
       [4234] = {
         offers = {
-          { maxStock = 4, npcID = 14846, priceCopper = 600, priceVerified = true },
+          { maxStock = 2, npcID = 14846, priceCopper = 600, priceVerified = true },
         },
       },
       [4289] = {
@@ -37625,7 +37769,7 @@ ns.Data._loaders["sources"] = function()
       },
       [4304] = {
         offers = {
-          { maxStock = 4, npcID = 14846, priceCopper = 1200, priceVerified = true },
+          { maxStock = 3, npcID = 14846, priceCopper = 1200, priceVerified = true },
         },
       },
       [4340] = {
@@ -37670,21 +37814,21 @@ ns.Data._loaders["sources"] = function()
       [4357] = {
         commonVendorCount = 29,
         offers = {
-          { maxStock = 4, npcID = 2683, priceCopper = 15, priceVerified = true },
-          { maxStock = 4, npcID = 2685, priceCopper = 15, priceVerified = true },
+          { maxStock = 4, npcID = 1448, priceCopper = 16, priceVerified = true },
+          { maxStock = 4, npcID = 5175, priceCopper = 15, priceVerified = true },
+          { maxStock = 4, npcID = 5519, priceCopper = 15, priceVerified = true },
           { maxStock = 4, npcID = 9544, priceCopper = 15, priceVerified = true },
           { maxStock = 4, npcID = 11185, priceCopper = 15, priceVerified = true },
           { maxStock = 4, npcID = 240654, priceCopper = 15, priceVerified = true },
-          { maxStock = 4, npcID = 260565, priceCopper = 15, priceVerified = true },
         },
       },
       [4361] = {
         commonVendorCount = 25,
         offers = {
           { maxStock = 2, npcID = 1448, priceCopper = 480, priceVerified = true },
-          { maxStock = 2, npcID = 1694, priceCopper = 480, priceVerified = true },
-          { maxStock = 2, npcID = 2682, priceCopper = 480, priceVerified = true },
+          { maxStock = 2, npcID = 2683, priceCopper = 480, priceVerified = true },
           { maxStock = 2, npcID = 2684, priceCopper = 480, priceVerified = true },
+          { maxStock = 2, npcID = 2685, priceCopper = 480, priceVerified = true },
           { maxStock = 2, npcID = 2687, priceCopper = 480, priceVerified = true },
           { maxStock = 2, npcID = 2688, priceCopper = 480, priceVerified = true },
         },
@@ -37692,34 +37836,34 @@ ns.Data._loaders["sources"] = function()
       [4363] = {
         commonVendorCount = 25,
         offers = {
-          { maxStock = 2, npcID = 1448, priceCopper = 200, priceVerified = true },
+          { maxStock = 2, npcID = 2682, priceCopper = 200, priceVerified = true },
           { maxStock = 2, npcID = 2684, priceCopper = 200, priceVerified = true },
-          { maxStock = 2, npcID = 2685, priceCopper = 180, priceVerified = true },
-          { maxStock = 2, npcID = 2687, priceCopper = 200, priceVerified = true },
+          { maxStock = 1, npcID = 2687, priceCopper = 200, priceVerified = true },
           { maxStock = 1, npcID = 2688, priceCopper = 200, priceVerified = true },
-          { maxStock = 2, npcID = 11185, priceCopper = 180, priceVerified = true },
+          { maxStock = 2, npcID = 6730, priceCopper = 200, priceVerified = true },
+          { maxStock = 2, npcID = 8678, priceCopper = 200, priceVerified = true },
         },
       },
       [4364] = {
         commonVendorCount = 29,
         offers = {
-          { maxStock = 4, npcID = 2683, priceCopper = 46, priceVerified = true },
-          { maxStock = 4, npcID = 2684, priceCopper = 46, priceVerified = true },
-          { maxStock = 4, npcID = 2685, priceCopper = 46, priceVerified = true },
+          { maxStock = 4, npcID = 2684, priceCopper = 48, priceVerified = true },
+          { maxStock = 4, npcID = 2685, priceCopper = 48, priceVerified = true },
+          { maxStock = 4, npcID = 2687, priceCopper = 48, priceVerified = true },
+          { maxStock = 4, npcID = 6730, priceCopper = 46, priceVerified = true },
           { maxStock = 4, npcID = 9544, priceCopper = 43, priceVerified = true },
-          { maxStock = 4, npcID = 11185, priceCopper = 44, priceVerified = true },
-          { maxStock = 4, npcID = 260565, priceCopper = 44, priceVerified = true },
+          { maxStock = 4, npcID = 240654, priceCopper = 47, priceVerified = true },
         },
       },
       [4371] = {
         commonVendorCount = 25,
         offers = {
-          { maxStock = 2, npcID = 1448, priceCopper = 800, priceVerified = true },
-          { maxStock = 2, npcID = 1694, priceCopper = 800, priceVerified = true },
-          { maxStock = 2, npcID = 2683, priceCopper = 760, priceVerified = true },
+          { maxStock = 2, npcID = 2682, priceCopper = 800, priceVerified = true },
           { maxStock = 2, npcID = 2684, priceCopper = 800, priceVerified = true },
           { maxStock = 2, npcID = 2687, priceCopper = 800, priceVerified = true },
           { maxStock = 2, npcID = 2688, priceCopper = 800, priceVerified = true },
+          { maxStock = 2, npcID = 3413, priceCopper = 800, priceVerified = true },
+          { maxStock = 2, npcID = 3495, priceCopper = 800, priceVerified = true },
         },
       },
       [4382] = {
@@ -37727,10 +37871,10 @@ ns.Data._loaders["sources"] = function()
         offers = {
           { maxStock = 1, npcID = 1448, priceCopper = 2400, priceVerified = true },
           { maxStock = 1, npcID = 2682, priceCopper = 2400, priceVerified = true },
-          { maxStock = 1, npcID = 2683, priceCopper = 2400, priceVerified = true },
-          { maxStock = 1, npcID = 2685, priceCopper = 2273, priceVerified = true },
-          { maxStock = 1, npcID = 2688, priceCopper = 2280, priceVerified = true },
-          { maxStock = 1, npcID = 6730, priceCopper = 2160, priceVerified = true },
+          { maxStock = 1, npcID = 2684, priceCopper = 2400, priceVerified = true },
+          { maxStock = 1, npcID = 2687, priceCopper = 2400, priceVerified = true },
+          { maxStock = 1, npcID = 2688, priceCopper = 2400, priceVerified = true },
+          { maxStock = 1, npcID = 3495, priceCopper = 2400, priceVerified = true },
         },
       },
       [4389] = {
@@ -37792,11 +37936,11 @@ ns.Data._loaders["sources"] = function()
         commonVendorCount = 70,
         offers = {
           { bundleSize = 5, maxStock = -1, npcID = 2381, priceCopper = 23, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 3187, priceCopper = 23, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 4891, priceCopper = 23, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 3614, priceCopper = 24, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 5814, priceCopper = 23, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 14738, priceCopper = 23, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 248198, priceCopper = 23, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 255703, priceCopper = 23, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 252449, priceCopper = 23, priceVerified = true },
         },
       },
       [4592] = {
@@ -37824,9 +37968,9 @@ ns.Data._loaders["sources"] = function()
       [4594] = {
         commonVendorCount = 24,
         offers = {
-          { bundleSize = 5, maxStock = -1, npcID = 1684, priceCopper = 1000, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 2842, priceCopper = 1000, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 4305, priceCopper = 941, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 3178, priceCopper = 1000, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 3540, priceCopper = 1000, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 5814, priceCopper = 1000, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 6791, priceCopper = 1000, priceVerified = true },
           { bundleSize = 5, maxStock = -1, npcID = 12962, priceCopper = 1000, priceVerified = true },
@@ -37836,22 +37980,22 @@ ns.Data._loaders["sources"] = function()
         commonVendorCount = 26,
         offers = {
           { maxStock = 5, npcID = 1678, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 2842, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 4200, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 6738, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 7943, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 8931, priceCopper = 72, priceVerified = true },
+          { maxStock = 5, npcID = 6791, priceCopper = 75, priceVerified = true },
+          { maxStock = 5, npcID = 6807, priceCopper = 75, priceVerified = true },
+          { maxStock = 5, npcID = 12962, priceCopper = 72, priceVerified = true },
+          { maxStock = 5, npcID = 14731, priceCopper = 72, priceVerified = true },
+          { maxStock = 5, npcID = 256675, priceCopper = 72, priceVerified = true },
         },
       },
       [4605] = {
         commonVendorCount = 21,
         offers = {
-          { bundleSize = 5, maxStock = -1, npcID = 3138, priceCopper = 132, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 4554, priceCopper = 120, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 8150, priceCopper = 113, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 8152, priceCopper = 113, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 12384, priceCopper = 119, priceVerified = true },
-          { bundleSize = 5, maxStock = -1, npcID = 254089, priceCopper = 125, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 3138, priceCopper = 125, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 3329, priceCopper = 125, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 5688, priceCopper = 125, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 12384, priceCopper = 113, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 12785, priceCopper = 113, priceVerified = true },
+          { bundleSize = 5, maxStock = -1, npcID = 254089, priceCopper = 113, priceVerified = true },
         },
       },
       [4609] = {
@@ -37863,78 +38007,12 @@ ns.Data._loaders["sources"] = function()
       [5173] = {
         commonVendorCount = 22,
         offers = {
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 1326,
-            priceCopper = 100,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 2622,
-            priceCopper = 100,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3334,
-            priceCopper = 94,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3969,
-            priceCopper = 90,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 6779,
-            priceCopper = 90,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 255897,
-            priceCopper = 94,
-            priceVerified = true,
-          },
+          { maxStock = -1, npcID = 1325, priceCopper = 90, priceVerified = true },
+          { maxStock = -1, npcID = 2622, priceCopper = 94, priceVerified = true },
+          { maxStock = -1, npcID = 3551, priceCopper = 100, priceVerified = true },
+          { maxStock = -1, npcID = 4585, priceCopper = 100, priceVerified = true },
+          { maxStock = -1, npcID = 6779, priceCopper = 90, priceVerified = true },
+          { maxStock = -1, npcID = 15175, priceCopper = 90, priceVerified = true },
         },
       },
       [5483] = {
@@ -38117,11 +38195,11 @@ ns.Data._loaders["sources"] = function()
       [6149] = {
         offers = {
           { maxStock = 2, npcID = 983, priceCopper = 508, priceVerified = true },
-          { maxStock = 2, npcID = 8157, priceCopper = 505, priceVerified = true },
-          { maxStock = 2, npcID = 8158, priceCopper = 505, priceVerified = true },
-          { maxStock = 2, npcID = 8177, priceCopper = 505, priceVerified = true },
-          { maxStock = 2, npcID = 8178, priceCopper = 480, priceVerified = true },
-          { maxStock = 2, npcID = 11188, priceCopper = 454, priceVerified = true },
+          { maxStock = 2, npcID = 8157, priceCopper = 480, priceVerified = true },
+          { maxStock = 2, npcID = 8158, priceCopper = 480, priceVerified = true },
+          { maxStock = 2, npcID = 8177, priceCopper = 480, priceVerified = true },
+          { maxStock = 2, npcID = 8178, priceCopper = 508, priceVerified = true },
+          { maxStock = 2, npcID = 11188, priceCopper = 480, priceVerified = true },
         },
       },
       [6217] = {
@@ -38197,34 +38275,34 @@ ns.Data._loaders["sources"] = function()
       [6289] = {
         commonVendorCount = 26,
         offers = {
-          { maxStock = 5, npcID = 3178, priceCopper = 18, priceVerified = true },
-          { maxStock = 5, npcID = 3497, priceCopper = 18, priceVerified = true },
-          { maxStock = 5, npcID = 3540, priceCopper = 18, priceVerified = true },
-          { maxStock = 5, npcID = 4200, priceCopper = 18, priceVerified = true },
+          { maxStock = 5, npcID = 1678, priceCopper = 18, priceVerified = true },
           { maxStock = 5, npcID = 5814, priceCopper = 18, priceVerified = true },
-          { maxStock = 5, npcID = 6738, priceCopper = 18, priceVerified = true },
+          { maxStock = 5, npcID = 6807, priceCopper = 18, priceVerified = true },
+          { maxStock = 5, npcID = 8137, priceCopper = 19, priceVerified = true },
+          { maxStock = 5, npcID = 12962, priceCopper = 18, priceVerified = true },
+          { maxStock = 5, npcID = 14731, priceCopper = 18, priceVerified = true },
         },
       },
       [6303] = {
         commonVendorCount = 26,
         offers = {
           { maxStock = 5, npcID = 1678, priceCopper = 18, priceVerified = true },
-          { maxStock = 5, npcID = 2842, priceCopper = 18, priceVerified = true },
-          { maxStock = 5, npcID = 3178, priceCopper = 18, priceVerified = true },
-          { maxStock = 5, npcID = 3497, priceCopper = 18, priceVerified = true },
-          { maxStock = 5, npcID = 3540, priceCopper = 18, priceVerified = true },
-          { maxStock = 5, npcID = 4200, priceCopper = 18, priceVerified = true },
+          { maxStock = 5, npcID = 5814, priceCopper = 18, priceVerified = true },
+          { maxStock = 5, npcID = 6807, priceCopper = 18, priceVerified = true },
+          { maxStock = 5, npcID = 8137, priceCopper = 19, priceVerified = true },
+          { maxStock = 5, npcID = 12962, priceCopper = 18, priceVerified = true },
+          { maxStock = 5, npcID = 14731, priceCopper = 18, priceVerified = true },
         },
       },
       [6308] = {
         commonVendorCount = 26,
         offers = {
           { maxStock = 5, npcID = 1678, priceCopper = 36, priceVerified = true },
-          { maxStock = 5, npcID = 6738, priceCopper = 36, priceVerified = true },
-          { maxStock = 5, npcID = 7943, priceCopper = 36, priceVerified = true },
-          { maxStock = 5, npcID = 8931, priceCopper = 36, priceVerified = true },
+          { maxStock = 5, npcID = 4200, priceCopper = 38, priceVerified = true },
+          { maxStock = 5, npcID = 6807, priceCopper = 37, priceVerified = true },
+          { maxStock = 5, npcID = 8137, priceCopper = 37, priceVerified = true },
+          { maxStock = 5, npcID = 12962, priceCopper = 36, priceVerified = true },
           { maxStock = 5, npcID = 14731, priceCopper = 36, priceVerified = true },
-          { maxStock = 5, npcID = 257595, priceCopper = 36, priceVerified = true },
         },
       },
       [6325] = {
@@ -38297,11 +38375,11 @@ ns.Data._loaders["sources"] = function()
         commonVendorCount = 26,
         offers = {
           { maxStock = 5, npcID = 1678, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 2842, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 4200, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 6738, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 7943, priceCopper = 72, priceVerified = true },
-          { maxStock = 5, npcID = 8931, priceCopper = 72, priceVerified = true },
+          { maxStock = 5, npcID = 6791, priceCopper = 75, priceVerified = true },
+          { maxStock = 5, npcID = 6807, priceCopper = 75, priceVerified = true },
+          { maxStock = 5, npcID = 8137, priceCopper = 75, priceVerified = true },
+          { maxStock = 5, npcID = 12962, priceCopper = 72, priceVerified = true },
+          { maxStock = 5, npcID = 14731, priceCopper = 72, priceVerified = true },
         },
       },
       [6368] = {
@@ -38352,12 +38430,12 @@ ns.Data._loaders["sources"] = function()
       [6530] = {
         commonVendorCount = 78,
         offers = {
-          { maxStock = -1, npcID = 2393, priceCopper = 90, priceVerified = true },
-          { maxStock = -1, npcID = 3556, priceCopper = 90, priceVerified = true },
-          { maxStock = -1, npcID = 3954, priceCopper = 90, priceVerified = true },
-          { maxStock = -1, npcID = 4222, priceCopper = 90, priceVerified = true },
+          { maxStock = -1, npcID = 843, priceCopper = 90, priceVerified = true },
+          { maxStock = -1, npcID = 1148, priceCopper = 90, priceVerified = true },
+          { maxStock = -1, npcID = 1465, priceCopper = 90, priceVerified = true },
+          { maxStock = -1, npcID = 3029, priceCopper = 90, priceVerified = true },
           { maxStock = -1, npcID = 11189, priceCopper = 90, priceVerified = true },
-          { maxStock = -1, npcID = 12022, priceCopper = 90, priceVerified = true },
+          { maxStock = -1, npcID = 15179, priceCopper = 90, priceVerified = true },
         },
       },
       [6533] = {
@@ -38590,161 +38668,29 @@ ns.Data._loaders["sources"] = function()
       },
       [8846] = {
         offers = {
-          { maxStock = 5, npcID = 16015, priceCopper = 950, priceVerified = true },
+          { maxStock = 5, npcID = 16015, priceCopper = 1000, priceVerified = true },
         },
       },
       [8923] = {
         commonVendorCount = 22,
         offers = {
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 2622,
-            priceCopper = 200,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3334,
-            priceCopper = 189,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3969,
-            priceCopper = 180,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 4585,
-            priceCopper = 180,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 6779,
-            priceCopper = 180,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 255897,
-            priceCopper = 189,
-            priceVerified = true,
-          },
+          { maxStock = -1, npcID = 1325, priceCopper = 180, priceVerified = true },
+          { maxStock = -1, npcID = 2622, priceCopper = 189, priceVerified = true },
+          { maxStock = -1, npcID = 3551, priceCopper = 200, priceVerified = true },
+          { maxStock = -1, npcID = 4585, priceCopper = 200, priceVerified = true },
+          { maxStock = -1, npcID = 6779, priceCopper = 180, priceVerified = true },
+          { maxStock = -1, npcID = 15175, priceCopper = 180, priceVerified = true },
         },
       },
       [8924] = {
         commonVendorCount = 22,
         offers = {
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 2622,
-            priceCopper = 100,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3135,
-            priceCopper = 100,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3334,
-            priceCopper = 94,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 3969,
-            priceCopper = 90,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 6779,
-            priceCopper = 90,
-            priceVerified = true,
-          },
-          {
-            conditions = {
-              {
-                classIDs = { 4 },
-                kind = "class",
-              },
-            },
-            maxStock = -1,
-            npcID = 255897,
-            priceCopper = 94,
-            priceVerified = true,
-          },
+          { maxStock = -1, npcID = 2622, priceCopper = 100, priceVerified = true },
+          { maxStock = -1, npcID = 3334, priceCopper = 94, priceVerified = true },
+          { maxStock = -1, npcID = 3490, priceCopper = 100, priceVerified = true },
+          { maxStock = -1, npcID = 3969, priceCopper = 90, priceVerified = true },
+          { maxStock = -1, npcID = 6779, priceCopper = 90, priceVerified = true },
+          { maxStock = -1, npcID = 255897, priceCopper = 94, priceVerified = true },
         },
       },
       [8925] = {
@@ -38773,11 +38719,11 @@ ns.Data._loaders["sources"] = function()
         commonVendorCount = 26,
         offers = {
           { maxStock = 5, npcID = 1678, priceCopper = 2880, priceVerified = true },
-          { maxStock = 5, npcID = 2842, priceCopper = 2880, priceVerified = true },
-          { maxStock = 5, npcID = 4200, priceCopper = 2880, priceVerified = true },
-          { maxStock = 5, npcID = 6738, priceCopper = 2880, priceVerified = true },
-          { maxStock = 5, npcID = 7943, priceCopper = 2880, priceVerified = true },
-          { maxStock = 5, npcID = 8931, priceCopper = 2880, priceVerified = true },
+          { maxStock = 5, npcID = 6791, priceCopper = 3031, priceVerified = true },
+          { maxStock = 5, npcID = 6807, priceCopper = 3031, priceVerified = true },
+          { maxStock = 5, npcID = 8137, priceCopper = 3031, priceVerified = true },
+          { maxStock = 5, npcID = 12962, priceCopper = 2880, priceVerified = true },
+          { maxStock = 5, npcID = 14731, priceCopper = 2880, priceVerified = true },
         },
       },
       [9260] = {
@@ -39091,35 +39037,14 @@ ns.Data._loaders["sources"] = function()
       },
       [12363] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 450000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
         },
       },
       [12698] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 23157,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 24750,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 24750,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 23157 },
+          { maxStock = -1, npcID = 10857, priceCopper = 24750 },
+          { maxStock = -1, npcID = 11536, priceCopper = 24750 },
         },
       },
       [12703] = {
@@ -39187,7 +39112,7 @@ ns.Data._loaders["sources"] = function()
       },
       [13444] = {
         offers = {
-          { maxStock = 5, npcID = 15471, priceCopper = 6000, priceVerified = true },
+          { maxStock = 4, npcID = 15471, priceCopper = 6000, priceVerified = true },
         },
       },
       [13446] = {
@@ -39207,7 +39132,7 @@ ns.Data._loaders["sources"] = function()
       },
       [13468] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 450000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
         },
       },
       [13477] = {
@@ -39224,30 +39149,9 @@ ns.Data._loaders["sources"] = function()
       },
       [13482] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 15882,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 15882,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 14294,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 15882 },
+          { maxStock = -1, npcID = 10857, priceCopper = 15882 },
+          { maxStock = -1, npcID = 11536, priceCopper = 14294 },
         },
       },
       [13483] = {
@@ -39257,14 +39161,7 @@ ns.Data._loaders["sources"] = function()
       },
       [13484] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 14210,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 14210 },
         },
       },
       [13485] = {
@@ -39455,7 +39352,7 @@ ns.Data._loaders["sources"] = function()
       },
       [14530] = {
         offers = {
-          { maxStock = 20, npcID = 15471, priceCopper = 4235, priceVerified = true },
+          { maxStock = 20, npcID = 15471, priceCopper = 3789, priceVerified = true },
         },
       },
       [14627] = {
@@ -39703,62 +39600,27 @@ ns.Data._loaders["sources"] = function()
       },
       [17017] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 190588,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 190588 },
         },
       },
       [17018] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 84705,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 84705 },
         },
       },
       [17022] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 158823,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 158823 },
         },
       },
       [17023] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 169411,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 169411 },
         },
       },
       [17025] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 169411,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 169411 },
         },
       },
       [17034] = {
@@ -39785,74 +39647,32 @@ ns.Data._loaders["sources"] = function()
       },
       [17049] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 95294,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 95294 },
         },
       },
       [17051] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 74117,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 74117 },
         },
       },
       [17052] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 190588,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 190588 },
         },
       },
       [17053] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 211764,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 211764 },
         },
       },
       [17059] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 232941,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 232941 },
         },
       },
       [17060] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 232941,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 232941 },
         },
       },
       [17062] = {
@@ -40040,782 +39860,285 @@ ns.Data._loaders["sources"] = function()
       },
       [19202] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 20842,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 20842 },
         },
       },
       [19203] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 20964,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 20964,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 20964,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 20964 },
+          { maxStock = -1, npcID = 10857, priceCopper = 20964 },
+          { maxStock = -1, npcID = 11536, priceCopper = 20964 },
         },
       },
       [19204] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 37894,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 37894 },
         },
       },
       [19205] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 38117,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 38117,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 38117,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 38117 },
+          { maxStock = -1, npcID = 10857, priceCopper = 38117 },
+          { maxStock = -1, npcID = 11536, priceCopper = 38117 },
         },
       },
       [19206] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 63529,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 63529 },
         },
       },
       [19207] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 84705,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 84705 },
         },
       },
       [19208] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 74117,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 74117 },
         },
       },
       [19209] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 74117,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 74117 },
         },
       },
       [19210] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 8 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 108000,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 108000 },
         },
       },
       [19211] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 8 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 135000,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 135000 },
         },
       },
       [19212] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 8 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 135000,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 135000 },
         },
       },
       [19215] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 20842,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 20842 },
         },
       },
       [19216] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 20964,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 20964,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 20964,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 20964 },
+          { maxStock = -1, npcID = 10857, priceCopper = 20964 },
+          { maxStock = -1, npcID = 11536, priceCopper = 20964 },
         },
       },
       [19217] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 38117,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 38117,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 38117,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 38117 },
+          { maxStock = -1, npcID = 10857, priceCopper = 38117 },
+          { maxStock = -1, npcID = 11536, priceCopper = 38117 },
         },
       },
       [19218] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 37894,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 37894 },
         },
       },
       [19219] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 63529,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 63529 },
         },
       },
       [19220] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 95294,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 95294 },
         },
       },
       [19326] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 20842,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 20842 },
         },
       },
       [19327] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 37894,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 37894 },
         },
       },
       [19328] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 20964,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 20964,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 20964,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 20964 },
+          { maxStock = -1, npcID = 10857, priceCopper = 20964 },
+          { maxStock = -1, npcID = 11536, priceCopper = 20964 },
         },
       },
       [19329] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 38117,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 38117,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 38117,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 38117 },
+          { maxStock = -1, npcID = 10857, priceCopper = 38117 },
+          { maxStock = -1, npcID = 11536, priceCopper = 38117 },
         },
       },
       [19330] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 63529,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 63529 },
         },
       },
       [19331] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 95294,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 95294 },
         },
       },
       [19332] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 95294,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 95294 },
         },
       },
       [19333] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 95294,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 95294 },
         },
       },
       [19442] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 95294,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 95294,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 95294,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 95294 },
+          { maxStock = -1, npcID = 10857, priceCopper = 95294 },
+          { maxStock = -1, npcID = 11536, priceCopper = 95294 },
         },
       },
       [19444] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 31764,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 31764 },
         },
       },
       [19445] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 28421,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 28421 },
         },
       },
       [19446] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 28588,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 28588,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 28588,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 28588 },
+          { maxStock = -1, npcID = 10857, priceCopper = 28588 },
+          { maxStock = -1, npcID = 11536, priceCopper = 28588 },
         },
       },
       [19447] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10856,
-            priceCopper = 57176,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 10857,
-            priceCopper = 57176,
-          },
-          {
-            conditions = {
-              { factionID = 529, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11536,
-            priceCopper = 57176,
-          },
+          { maxStock = -1, npcID = 10856, priceCopper = 57176 },
+          { maxStock = -1, npcID = 10857, priceCopper = 57176 },
+          { maxStock = -1, npcID = 11536, priceCopper = 57176 },
         },
       },
       [19448] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 84705,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 84705 },
         },
       },
       [19449] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 105882,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 105882 },
         },
       },
       [19764] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 52941,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 52941 },
         },
       },
       [19765] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [19766] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [19769] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [19770] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 52941,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 52941 },
         },
       },
       [19771] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [19772] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [19773] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [19776] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [19777] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 50000,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 50000 },
         },
       },
       [19778] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [19779] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [19780] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 52941,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 52941 },
         },
       },
       [19781] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 52941,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 52941 },
         },
       },
       [20000] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 135000,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 135000 },
         },
       },
       [20001] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [20011] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [20012] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [20013] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 8 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 56250 },
         },
       },
       [20014] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 52941,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 52941 },
         },
       },
       [20040] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 8 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 90000,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 90000 },
         },
       },
       [20075] = {
@@ -40825,26 +40148,12 @@ ns.Data._loaders["sources"] = function()
       },
       [20253] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 14400,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 14400 },
         },
       },
       [20254] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 18947,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 18947 },
         },
       },
       [20576] = {
@@ -40854,26 +40163,12 @@ ns.Data._loaders["sources"] = function()
       },
       [20732] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15419,
-            priceCopper = 90000,
-          },
+          { maxStock = -1, npcID = 15419, priceCopper = 90000 },
         },
       },
       [20733] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15419,
-            priceCopper = 105263,
-          },
+          { maxStock = -1, npcID = 15419, priceCopper = 105263 },
         },
       },
       [20752] = {
@@ -40912,26 +40207,12 @@ ns.Data._loaders["sources"] = function()
       },
       [20756] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 45000,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 45000 },
         },
       },
       [20757] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 270, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 14921,
-            priceCopper = 45000,
-          },
+          { maxStock = -1, npcID = 14921, priceCopper = 45000 },
         },
       },
       [20758] = {
@@ -40947,14 +40228,7 @@ ns.Data._loaders["sources"] = function()
       },
       [20761] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = 1,
-            npcID = 12944,
-            priceCopper = 127058,
-          },
+          { maxStock = 1, npcID = 12944, priceCopper = 127058 },
         },
       },
       [21099] = {
@@ -40987,26 +40261,12 @@ ns.Data._loaders["sources"] = function()
       },
       [22219] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = 1,
-            npcID = 15471,
-            priceCopper = 44444,
-          },
+          { maxStock = 1, npcID = 15471, priceCopper = 44444 },
         },
       },
       [22221] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 8 },
-            },
-            maxStock = 1,
-            npcID = 15471,
-            priceCopper = 71111,
-          },
+          { maxStock = 1, npcID = 15471, priceCopper = 71111 },
         },
       },
       [22307] = {
@@ -41028,50 +40288,22 @@ ns.Data._loaders["sources"] = function()
       },
       [22310] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 21176,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 21176 },
         },
       },
       [22312] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 56250,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 56250 },
         },
       },
       [22392] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 23684,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 23684 },
         },
       },
       [22683] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 95294,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 95294 },
         },
       },
       [22729] = {
@@ -41088,38 +40320,17 @@ ns.Data._loaders["sources"] = function()
       },
       [22772] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 52941,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 52941 },
         },
       },
       [22773] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 52941,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 52941 },
         },
       },
       [22774] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 52941,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 52941 },
         },
       },
       [221336] = {
@@ -41162,26 +40373,12 @@ ns.Data._loaders["sources"] = function()
       },
       [229008] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 112500,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 112500 },
         },
       },
       [229009] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 59, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 12944,
-            priceCopper = 112500,
-          },
+          { maxStock = -1, npcID = 12944, priceCopper = 112500 },
         },
       },
       [247786] = {
@@ -41197,32 +40394,32 @@ ns.Data._loaders["sources"] = function()
       },
       [248819] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 450000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
         },
       },
       [248820] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 450000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
         },
       },
       [248822] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 450000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
         },
       },
       [249274] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 450000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
         },
       },
       [249391] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 45000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 47368, priceVerified = true },
         },
       },
       [249399] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 45000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 47368, priceVerified = true },
         },
       },
       [249424] = {
@@ -41232,7 +40429,7 @@ ns.Data._loaders["sources"] = function()
       },
       [249425] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 180000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 189473, priceVerified = true },
         },
       },
       [249426] = {
@@ -41242,17 +40439,17 @@ ns.Data._loaders["sources"] = function()
       },
       [249427] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 45000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 47368, priceVerified = true },
         },
       },
       [249428] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 180000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 189473, priceVerified = true },
         },
       },
       [249429] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 450000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
         },
       },
       [249476] = {
@@ -43959,26 +43156,12 @@ ns.Data._loaders["sources"] = function()
       },
       [251469] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 94736 },
         },
       },
       [251470] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 576, kind = "reputation", minStanding = 7 },
-            },
-            maxStock = -1,
-            npcID = 11557,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 11557, priceCopper = 94736 },
         },
       },
       [251471] = {
@@ -47157,9 +46340,6 @@ ns.Data._loaders["sources"] = function()
       [262764] = {
         offers = {
           {
-            conditions = {
-              { factionID = 2587, kind = "reputation", minStanding = 8 },
-            },
             currencies = {
               { amount = 200, currencyID = 3402 },
             },
@@ -47172,9 +46352,6 @@ ns.Data._loaders["sources"] = function()
       [262765] = {
         offers = {
           {
-            conditions = {
-              { factionID = 2586, kind = "reputation", minStanding = 8 },
-            },
             currencies = {
               { amount = 200, currencyID = 3402 },
             },
@@ -47706,9 +46883,6 @@ ns.Data._loaders["sources"] = function()
       [270887] = {
         offers = {
           {
-            conditions = {
-              { factionID = 2587, kind = "reputation", minStanding = 6 },
-            },
             currencies = {
               { amount = 1200, currencyID = 3402 },
             },
@@ -47721,9 +46895,6 @@ ns.Data._loaders["sources"] = function()
       [270888] = {
         offers = {
           {
-            conditions = {
-              { factionID = 2586, kind = "reputation", minStanding = 6 },
-            },
             currencies = {
               { amount = 1200, currencyID = 3402 },
             },
@@ -48817,290 +47988,122 @@ ns.Data._loaders["sources"] = function()
       },
       [275580] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 67500 },
         },
       },
       [275581] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 67500 },
         },
       },
       [275582] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 67500 },
         },
       },
       [275583] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 67500 },
         },
       },
       [275584] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 67500 },
         },
       },
       [275585] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15179,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15179, priceCopper = 67500 },
         },
       },
       [275586] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275587] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275588] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275589] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275590] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275591] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275592] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275593] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275594] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275595] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275596] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275597] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15293,
-            priceCopper = 75000,
-          },
+          { maxStock = -1, npcID = 15293, priceCopper = 75000 },
         },
       },
       [275598] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15176,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15176, priceCopper = 67500 },
         },
       },
       [275599] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15176,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15176, priceCopper = 67500 },
         },
       },
       [275600] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15176,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15176, priceCopper = 67500 },
         },
       },
       [275601] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 15176,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15176, priceCopper = 67500 },
         },
       },
       [275602] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15176,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15176, priceCopper = 67500 },
         },
       },
       [275603] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 609, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 15176,
-            priceCopper = 67500,
-          },
+          { maxStock = -1, npcID = 15176, priceCopper = 67500 },
         },
       },
       [276542] = {
@@ -49153,770 +48156,322 @@ ns.Data._loaders["sources"] = function()
       },
       [276928] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276929] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276930] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276931] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276932] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276933] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276934] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276935] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276936] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276937] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276938] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276939] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276940] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276941] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276942] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276943] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276944] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276945] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276946] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276947] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276948] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276949] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276950] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276951] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276952] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276953] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276954] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276955] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276956] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276957] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276958] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276959] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276960] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276961] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276962] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276963] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276964] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276965] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276966] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276967] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276968] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276969] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276970] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276971] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276972] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276973] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 855,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 855 },
         },
       },
       [276974] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 6 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 1125,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 1125 },
         },
       },
       [276975] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2758, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 254151,
-            priceCopper = 990,
-          },
+          { maxStock = -1, npcID = 254151, priceCopper = 990 },
         },
       },
       [276976] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2787, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 264078,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 264078, priceCopper = 94736 },
         },
       },
       [276977] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2787, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 264078,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 264078, priceCopper = 94736 },
         },
       },
       [276978] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2787, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 264078,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 264078, priceCopper = 94736 },
         },
       },
       [276979] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2787, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 264078,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 264078, priceCopper = 94736 },
         },
       },
       [276980] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2787, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 264078,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 264078, priceCopper = 94736 },
         },
       },
       [276981] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2787, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 264078,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 264078, priceCopper = 94736 },
         },
       },
       [276982] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2787, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 264078,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 264078, priceCopper = 94736 },
         },
       },
       [276983] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2787, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 264078,
-            priceCopper = 94736,
-          },
+          { maxStock = -1, npcID = 264078, priceCopper = 94736 },
         },
       },
       [276984] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2740, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 32287,
-            priceCopper = 105263,
-          },
+          { maxStock = -1, npcID = 32287, priceCopper = 105263 },
         },
       },
       [276985] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2740, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 32287,
-            priceCopper = 105263,
-          },
+          { maxStock = -1, npcID = 32287, priceCopper = 105263 },
         },
       },
       [276986] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2740, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 32287,
-            priceCopper = 105263,
-          },
+          { maxStock = -1, npcID = 32287, priceCopper = 105263 },
         },
       },
       [276987] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2740, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 32287,
-            priceCopper = 105263,
-          },
+          { maxStock = -1, npcID = 32287, priceCopper = 105263 },
         },
       },
       [276988] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2740, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 32287,
-            priceCopper = 105263,
-          },
+          { maxStock = -1, npcID = 32287, priceCopper = 105263 },
         },
       },
       [276989] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2740, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 32287,
-            priceCopper = 105263,
-          },
+          { maxStock = -1, npcID = 32287, priceCopper = 105263 },
         },
       },
       [276990] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2740, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 32287,
-            priceCopper = 105263,
-          },
+          { maxStock = -1, npcID = 32287, priceCopper = 105263 },
         },
       },
       [276991] = {
         offers = {
-          {
-            conditions = {
-              { factionID = 2740, kind = "reputation", minStanding = 5 },
-            },
-            maxStock = -1,
-            npcID = 32287,
-            priceCopper = 105263,
-          },
+          { maxStock = -1, npcID = 32287, priceCopper = 105263 },
         },
       },
       [277716] = {
