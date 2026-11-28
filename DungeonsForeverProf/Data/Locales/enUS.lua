@@ -6266,7 +6266,6 @@ ns.Data.locales.enUS = ns.Data._freeze({
     [11097] = "Drakk Stonehand",
     [11098] = "Hahrana Ironhide",
     [11140] = "Egan",
-    [11145] = "Myolor Sunderfury",
     [11146] = "Ironus Coldsteel",
     [11177] = "Okothos Ironrager",
     [11178] = "Borgosh Corebender",
