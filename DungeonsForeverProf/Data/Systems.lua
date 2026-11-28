@@ -1037,30 +1037,10 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 50,
           skillCap = 150,
           trainers = {
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 2836,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "H" },
-              },
-              npcID = 3355,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 4258,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 28694,
-            },
+            { npcID = 514 },
+            { npcID = 1241 },
+            { npcID = 6299 },
+            { npcID = 3174 },
           },
         },
         {
@@ -1074,24 +1054,11 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 125,
           skillCap = 225,
           trainers = {
-            {
-              conditions = {
-                { kind = "faction", side = "H" },
-              },
-              npcID = 3355,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 4258,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 28694,
-            },
+            { npcID = 3136 },
+            { npcID = 5511 },
+            { npcID = 4596 },
+            { npcID = 2998 },
+            { npcID = 3478 },
           },
         },
         {
@@ -1105,12 +1072,8 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 200,
           skillCap = 300,
           trainers = {
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 2836,
-            },
+            { npcID = 4258 },
+            { npcID = 3355 },
           },
         },
       },
@@ -1710,7 +1673,7 @@ ns.Data._loaders["systems"] = function()
         },
         {
           conditions = {
-            { kind = "skill", min = 225, profession = "engineering" },
+            { kind = "skill", min = 200, profession = "engineering" },
             { kind = "level", min = 35 },
           },
           method = "trainer",
@@ -1718,8 +1681,8 @@ ns.Data._loaders["systems"] = function()
           rankIndex = 4,
           rankKey = "artisan",
           reqLevel = 35,
-          reqSkill = 225,
-          routeReminderSkill = 225,
+          reqSkill = 200,
+          routeReminderSkill = 200,
           skillCap = 300,
           trainers = {
             { npcID = 249235 },
@@ -4022,8 +3985,7 @@ ns.Data._loaders["systems"] = function()
         profession = "blacksmithing",
         specKey = "weaponsmith",
         variants = {
-          A = { npcID = 11146, prereqQuestGroups = _E, questID = 5284, turnInItems = _E },
-          H = { npcID = 11178, prereqQuestGroups = _E, questID = 5302, turnInItems = _E },
+          N = { prereqQuestGroups = _E, questID = 5284, turnInItems = _E },
         },
       },
       [9788] = {
@@ -4034,8 +3996,14 @@ ns.Data._loaders["systems"] = function()
         profession = "blacksmithing",
         specKey = "armorsmith",
         variants = {
-          A = { npcID = 5164, prereqQuestGroups = _E, questID = 5283, turnInItems = _E },
-          H = { npcID = 11177, prereqQuestGroups = _E, questID = 5301, turnInItems = _E },
+          N = {
+            npcID = 11145,
+            prereqQuestGroups = _E,
+            questID = 2758,
+            turnInItems = {
+              { count = 1, itemID = 9367 },
+            },
+          },
         },
       },
       [10656] = {
@@ -4122,12 +4090,11 @@ ns.Data._loaders["systems"] = function()
         variants = {
           N = {
             npcID = 11192,
-            prereqQuestGroups = {
-              { 5284 },
-              { 5302 },
-            },
+            prereqQuestGroups = _E,
             questID = 5306,
-            turnInItems = _E,
+            turnInItems = {
+              { count = 1, itemID = 12821 },
+            },
           },
         },
       },
