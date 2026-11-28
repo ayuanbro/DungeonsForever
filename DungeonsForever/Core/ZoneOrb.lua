@@ -2140,9 +2140,9 @@ function O.Init()
 
     btnOpen = MakeBtn(L["打开手册"])
     btnOpen:SetPoint("LEFT", row, "LEFT", 0, 0)
-    btnSkip = MakeBtn(L["本次忽略"])
+    btnSkip = MakeBtn(ns.WIDE_UI and L["本次忽略（短）"] or L["本次忽略"])
     btnSkip:SetPoint("CENTER", row, "CENTER", 0, 0)
-    btnBlock = MakeBtn(L["永久忽略"])
+    btnBlock = MakeBtn(ns.WIDE_UI and L["永久忽略（短）"] or L["永久忽略"])
     btnBlock:SetPoint("RIGHT", row, "RIGHT", 0, 0)
 
     btnOpen:HookScript("OnEnter", function()
@@ -3004,6 +3004,24 @@ function O.SetHeader(res)
     local ctx = res and res.ctx
     local zone = ctx and ctx.zone or ""
     if zone == "" then zone = L["当前地图"] end
+    if ns.WIDE_UI and ns.FitFS then
+        -- 英文地名较长：不按字节截断，标题按标题栏图标左侧剩余宽度缩放/截断，计数用短文案
+        -- Long English zone names: fit the title into the space left of the header icons; short count text
+        local n = (res and res.total) or 0
+        if n > 0 then
+            panel.count:SetText(string.format(L["待办数 %d"], n))
+        elseif res and res.__bagActive then
+            panel.count:SetText(L["背包待清理"])
+        else
+            panel.count:SetText(L["无待办"])
+        end
+        panel.title:SetWidth(0)
+        panel.title:SetText(zone)
+        ns.FullText(panel.title, zone)
+        local avail = PANEL_W - PAD - 116 - 8 - (panel.count:GetStringWidth() or 0)
+        ns.FitFS(panel.title, avail, 12)
+        return
+    end
     if #zone > 12 then zone = zone:sub(1, 12) .. "..." end
     panel.title:SetText(zone)
     local n = (res and res.total) or 0
