@@ -2109,47 +2109,43 @@ local function SpellName(id)
     return string.format(L["法术 #%d"], id)
 end
 
-local CRAFT_MEMO = nil
+local CRAFT_MEMO = {}
+
+local function GetProfAPI()
+    if type(ns.EnsureProfAPI) == "function" then
+        local api = ns.EnsureProfAPI()
+        if type(api) == "table" then return api end
+    end
+    return type(ns.ProfAPI) == "table" and ns.ProfAPI or nil
+end
 
 local function CraftOfItem(id)
-    if CRAFT_MEMO == nil then
-        CRAFT_MEMO = {}
-        local keys = ns.ProfRecipeKeys
-        local rec = ns.ProfRecipes
-        if type(keys) == "table" and type(rec) == "table" then
-            for i = 1, #keys do
-                local slug = keys[i]
-                local g = rec[slug]
-                if type(g) == "table" then
-                    for _, row in ipairs(g.rows or {}) do
-                        local iid = tonumber(row[2])
-                        if iid and not row.nip then
-                            local list = CRAFT_MEMO[iid]
-                            if not list then list = {}; CRAFT_MEMO[iid] = list end
-                            list[#list + 1] = {
-                                slug = slug, spell = tonumber(row[1]),
-                                count = tonumber(row[3]) or 1,
-                                learn = tonumber(row[7]) or 0, mats = row[12],
-                            }
-                        end
-                    end
-                    for _, row in ipairs(g.crafted or {}) do
-                        local iid = tonumber(row[2])
-                        if iid and not row.nip then
-                            local list = CRAFT_MEMO[iid]
-                            if not list then list = {}; CRAFT_MEMO[iid] = list end
-                            list[#list + 1] = {
-                                slug = slug, spell = tonumber(row[1]),
-                                count = tonumber(row[3]) or 1,
-                                learn = tonumber(row[4]) or 0, mats = row[8],
-                            }
-                        end
-                    end
-                end
-            end
-        end
+    local iid = tonumber(id)
+    if not iid or iid <= 0 then return nil end
+    local hit = CRAFT_MEMO[iid]
+    if hit ~= nil then
+        return hit ~= false and hit or nil
     end
-    return CRAFT_MEMO[id]
+    local api = GetProfAPI()
+    if not (api and type(api.CraftRecipesForItem) == "function") then return nil end
+    local raw = api.CraftRecipesForItem(iid)
+    if type(raw) ~= "table" or #raw == 0 then
+        CRAFT_MEMO[iid] = false
+        return nil
+    end
+    local out = {}
+    for i = 1, #raw do
+        local r = raw[i]
+        out[#out + 1] = {
+            slug = r.slug,
+            spell = tonumber(r.spellID),
+            count = tonumber(r.count) or 1,
+            learn = tonumber(r.learnedAt) or 0,
+            mats = r.mats,
+        }
+    end
+    CRAFT_MEMO[iid] = out
+    return out
 end
 
 local LOOT_MEMO = nil
@@ -3283,8 +3279,8 @@ local function PaintItemDetail(rec)
 
     Begin()
     R.y = -86 - ICON_SZ - 14
-    local RA = ns.ProfRouteAuto
-    local money = (RA and type(RA.MoneyStrTip) == "function") and RA.MoneyStrTip or nil
+    local api = GetProfAPI()
+    local money = (api and type(api.MoneyStrTip) == "function") and api.MoneyStrTip or nil
     local crafts = CraftOfItem(id)
     if crafts then
         for ci = 1, #crafts do
@@ -3320,7 +3316,7 @@ local function PaintItemDetail(rec)
                             tipItem = mid,
                         }
                         if money then
-                            local p = RA.MatPriceOf and RA.MatPriceOf(mid) or nil
+                            local p = api.MatPriceOf and api.MatPriceOf(mid) or nil
                             if p then
                                 row.price = money(p * cnt)
                             else
@@ -3334,8 +3330,8 @@ local function PaintItemDetail(rec)
             end
             if money then
                 local cost, unpriced = nil, 0
-                if type(c.mats) == "table" and #c.mats > 0 and type(RA.MatListCost) == "function" then
-                    local okc, total, miss = pcall(RA.MatListCost, c.mats)
+                if type(c.mats) == "table" and #c.mats > 0 and type(api.MatListCost) == "function" then
+                    local okc, total, miss = pcall(api.MatListCost, c.mats)
                     if okc then
                         cost, unpriced = tonumber(total), tonumber(miss) or 0
                     end
@@ -3346,9 +3342,9 @@ local function PaintItemDetail(rec)
                 end
                 R.y = R.y - 4
                 Line({ text = L["制造总成本"], indent = 16, price = costTxt })
-                local sell = RA.NPCSellPriceOf and RA.NPCSellPriceOf(id) or nil
+                local sell = api.NPCSellPriceOf and api.NPCSellPriceOf(id) or nil
                 Line({ text = L["卖商人价格"], indent = 16, price = sell and money(sell) or "—" })
-                local ah = RA.AHPriceOf and RA.AHPriceOf(id) or nil
+                local ah = api.AHPriceOf and api.AHPriceOf(id) or nil
                 Line({ text = L["拍卖行价格"], indent = 16, price = ah and money(ah) or "—" })
                 local netTxt, netInk = "—", nil
                 if ah and cost and cost > 0 then

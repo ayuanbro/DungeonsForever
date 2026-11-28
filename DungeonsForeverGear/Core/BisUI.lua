@@ -2492,40 +2492,32 @@ local ENCH_SLOTS = {
     [ns.DL("手部、腿部")] = { "hands", "legs" }, [ns.DL("主手、副手")] = { "main-hand", "off-hand" },
 }
 
-local ENCH_PART = {
-    [ns.DL("护腕")] = ns.DL("手腕"), [ns.DL("手套")] = ns.DL("手部"),
-    [ns.DL("武器")] = ns.DL("主手"), [ns.DL("双手武器")] = ns.DL("双手武器"),
-    [ns.DL("披风")] = ns.DL("背部"), [ns.DL("胸甲")] = ns.DL("胸部"),
-    [ns.DL("靴子")] = ns.DL("脚"), [ns.DL("盾牌")] = ns.DL("副手：盾牌"),
-    [ns.DL("项链")] = ns.DL("颈部"),
+local V2_ENCH_SLOT = {
+    bracer    = ns.DL("手腕"),
+    gloves    = ns.DL("手部"),
+    weapon_1h = ns.DL("主手"),
+    weapon_2h = ns.DL("双手武器"),
+    cloak     = ns.DL("背部"),
+    chest     = ns.DL("胸部"),
+    boots     = ns.DL("脚"),
+    shield    = ns.DL("副手：盾牌"),
+    offhand   = ns.DL("副手"),
+    neck      = ns.DL("颈部"),
 }
 
 local ENCH_DB = nil
 
-local function KitEff(text)
-    if type(text) ~= "string" then return "" end
-    local parts = {}
-    local sta = string.match(text, "Stamina value by (%d+)")
-    local ap = string.match(text, "Attack Power value by (%d+)")
-    local sp = string.match(text, "Spell Power value by (%d+)")
-    local def = string.match(text, "Defense Skill by (%d+)")
-        or string.match(text, "hands or feet by (%d+)")
-    local arm = string.match(text, "[Aa]rmor value by (%d+)")
-    if sta then parts[#parts + 1] = L["耐力"] .. " +" .. sta end
-    if ap then parts[#parts + 1] = L["攻击强度"] .. " +" .. ap end
-    if sp then parts[#parts + 1] = L["法术强度"] .. " +" .. sp end
-    if def then parts[#parts + 1] = L["防御技能"] .. " +" .. def end
-    if arm then parts[#parts + 1] = L["护甲"] .. " +" .. arm end
-    return table.concat(parts, "，")
+local function GetProfAPI()
+    if type(ns.EnsureProfAPI) == "function" then
+        local api = ns.EnsureProfAPI()
+        if type(api) == "table" then return api end
+    end
+    return type(ns.ProfAPI) == "table" and ns.ProfAPI or nil
 end
 
 local function EnsureEnchDB()
     if ENCH_DB then return ENCH_DB end
-    if type(ns.EnsureProfRecipes) == "function" then
-        ns.EnsureProfRecipes({ "enchanting", "leatherworking" })
-    end
-    local pr = ns.ProfRecipes
-    local src = pr and pr.enchanting and pr.enchanting.enchants
+    local api = GetProfAPI()
     local db = {}
     local CLASSES = { "warrior", "paladin", "hunter", "rogue",
                       "priest", "mage", "warlock", "druid", "shaman" }
@@ -2539,28 +2531,42 @@ local function EnsureEnchDB()
             end
         end
     end
-    for _, e in ipairs(src or {}) do
-        local slot = ENCH_PART[e[3]]
-        if slot then
-            AddEntry({ slot = slot, name = e[2], eff = e[4],
-                       lvl = tonumber(e[5]) or nil, mats = e[9] })
+    if api and type(api.EnchantEntries) == "function" then
+        for _, e in ipairs(api.EnchantEntries() or {}) do
+            local slot = V2_ENCH_SLOT[e.enchantSlot]
+            if slot then
+                AddEntry({
+                    slot = slot,
+                    spell = e.spellID,
+                    name = (type(e.shortName) == "string" and e.shortName ~= "") and e.shortName or e.name,
+                    eff = e.effect or "",
+                    lvl = tonumber(e.learnedAt) or nil,
+                    mats = e.mats,
+                })
+            end
         end
     end
-    local lw = pr and pr.leatherworking or nil
-    if lw and type(lw.rows) == "table" then
-        for _, r in ipairs(lw.rows) do
-            if type(r) == "table" and r[4] == "Kits" and type(r[2]) == "number" then
-                local eff = KitEff(r[6])
-                local req = tonumber(string.match(r[6] or "", "Only usable on items level (%d+) and above")) or nil
+    if api and type(api.ArmorKitEntries) == "function" then
+        for _, k in ipairs(api.ArmorKitEntries() or {}) do
+            if type(k.itemID) == "number" then
                 for _, slot in ipairs({ ns.DL("胸部"), ns.DL("腿部"), ns.DL("手部"), ns.DL("脚") }) do
-                    AddEntry({ slot = slot, item = r[2], eff = eff,
-                               lvl = tonumber(r[7]) or nil, mats = r[12], req = req })
+                    AddEntry({
+                        slot = slot,
+                        item = k.itemID,
+                        spell = k.spellID,
+                        eff = k.effect or "",
+                        lvl = tonumber(k.learnedAt) or nil,
+                        mats = k.mats,
+                        req = tonumber(k.reqItemLevel) or nil,
+                    })
                 end
             end
         end
     end
-    ENCH_DB = db
-    return ENCH_DB
+    if api then
+        ENCH_DB = db
+    end
+    return db
 end
 
 local function EnchCap(lvOverride)
@@ -2598,8 +2604,8 @@ local function EnchRowsFor(sp, dk)
 end
 
 local function EnchCat(e)
-    local s = tostring(e.eff or "") .. tostring(e.name or "")
-    local has = function(w) return string.find(s, w, 1, true) ~= nil end
+    local s = string.lower(tostring(e.eff or "") .. " " .. tostring(e.name or ""))
+    local has = function(w) return type(w) == "string" and w ~= "" and string.find(s, string.lower(w), 1, true) ~= nil end
     if has(L["力量"]) or has(L["敏捷"]) or has(L["智力"]) or has(L["精神"]) then return "main" end
     if has(L["耐力"]) then return "sta" end
     if has(L["抗性"]) then return "res" end

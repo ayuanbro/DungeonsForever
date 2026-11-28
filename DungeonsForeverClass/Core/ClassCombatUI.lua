@@ -1551,6 +1551,14 @@ local PROF_SLUGS = {
 }
 local RECIPE_CACHE = {}
 
+local function GetProfAPI()
+    if type(ns.EnsureProfAPI) == "function" then
+        local api = ns.EnsureProfAPI()
+        if type(api) == "table" then return api end
+    end
+    return type(ns.ProfAPI) == "table" and ns.ProfAPI or nil
+end
+
 local function RecipeOf(itemID)
     local id = tonumber(itemID)
     if not id then return nil end
@@ -1559,22 +1567,18 @@ local function RecipeOf(itemID)
         if hit == false then return nil end
         return hit
     end
-    local db = ns.ProfRecipes
-    if type(db) ~= "table" then return nil end
-    for i = 1, #PROF_SLUGS do
-        local slug = PROF_SLUGS[i]
-        local g = db[slug]
-        local rows = (type(g) == "table") and g.rows or nil
-        if type(rows) == "table" then
-            for j = 1, #rows do
-                local r = rows[j]
-                if type(r) == "table" and tonumber(r[2]) == id then
-                    local rec = { slug = slug, skill = tonumber(r[7]) or 0, mats = r[12] }
-                    RECIPE_CACHE[id] = rec
-                    return rec
-                end
-            end
-        end
+    local api = GetProfAPI()
+    if not (api and type(api.CraftRecipesForItem) == "function") then return nil end
+    local list = api.CraftRecipesForItem(id)
+    local first = type(list) == "table" and list[1] or nil
+    if type(first) == "table" then
+        local rec = {
+            slug = first.slug,
+            skill = tonumber(first.learnedAt) or 0,
+            mats = first.mats,
+        }
+        RECIPE_CACHE[id] = rec
+        return rec
     end
     RECIPE_CACHE[id] = false
     return nil
@@ -1676,33 +1680,27 @@ function CB.Owned(id)
     return false
 end
 
-local function AHBridge()
-    local RA = ns.ProfRouteAuto
-    if type(RA) ~= "table" then return nil end
-    return RA
-end
-
 local function AHOpen()
-    local RA = AHBridge()
-    if not (RA and RA.Available) then return false end
-    local ok, v = pcall(RA.Available)
+    local api = GetProfAPI()
+    if not (api and type(api.AHAvailable) == "function") then return false end
+    local ok, v = pcall(api.AHAvailable)
     return (ok and v) and true or false
 end
 
 local function Money(cu)
-    local RA = AHBridge()
-    if not (RA and RA.MoneyStr) then return nil end
+    local api = GetProfAPI()
+    if not (api and type(api.MoneyStr) == "function") then return nil end
     local v = tonumber(cu)
     if not v then return nil end
-    local ok, s = pcall(RA.MoneyStr, v, "copper")
+    local ok, s = pcall(api.MoneyStr, v, "copper")
     if ok and type(s) == "string" and s ~= "" then return s end
     return nil
 end
 
 local function AHPriceOf(id)
-    local RA = AHBridge()
-    if not (RA and RA.AHPriceOf) then return nil end
-    local ok, p = pcall(RA.AHPriceOf, id)
+    local api = GetProfAPI()
+    if not (api and type(api.AHPriceOf) == "function") then return nil end
+    local ok, p = pcall(api.AHPriceOf, id)
     if not ok then return nil end
     local v = tonumber(p)
     if v and v > 0 then return v end
@@ -1710,10 +1708,10 @@ local function AHPriceOf(id)
 end
 
 local function MatCost(mats)
-    local RA = AHBridge()
-    if not (RA and RA.MatListCost) then return nil, 0 end
+    local api = GetProfAPI()
+    if not (api and type(api.MatListCost) == "function") then return nil, 0 end
     if type(mats) ~= "table" or #mats == 0 then return nil, 0 end
-    local ok, total, unpriced = pcall(RA.MatListCost, mats)
+    local ok, total, unpriced = pcall(api.MatListCost, mats)
     if not ok then return nil, 0 end
     return tonumber(total), tonumber(unpriced) or 0
 end

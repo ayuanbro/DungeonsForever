@@ -1,348 +1,353 @@
-local ns = _G.DF_NS or {}
-ns.ProfOverviewDataSchema = 2
-ns.ProfGuideDataSchema = 1
-ns.ProfPaymentDataSchema = 2
-ns.ProfReferenceDataSchema = 2
-ns.ProfGuideActivityDataSchema = 1
-ns.ProfNavigationDataSchema = 1
-ns.ProfMetadataUnknownSchema = 1
-ns.ProfThresholdUnknownSchema = 1
-ns.ProfMaterialsUnknownSchema = 1
+local _, ns = ...
+if type(ns) ~= "table" then ns = _G.DF_NS or {} end
+local gns = _G.DF_NS
 
-if not ns.LoadForeverPages then return end
+local function getFrom(key)
+  local v = ns[key]
+  if v ~= nil then return v end
+  if type(gns) == "table" then return gns[key] end
+  return nil
+end
 
-local L = ns.L
+local function getDS() return getFrom("ProfDataStore") end
+local function getCond() return getFrom("ProfConditions") end
+local function getAPI() return getFrom("ProfAPI") end
+local function getProfCfg() return getFrom("ProfessionsConfig") end
+local function getPricingCfg() return getFrom("PricingConfig") end
+local function getSolverCfg() return getFrom("SolverConfig") end
+local function getUICfg() return getFrom("UIConfig") end
+local function getRA() return getFrom("ProfRouteAuto") end
+local function getDBMod() return getFrom("ProfDB") end
+local function getEco() return getFrom("ProfEconomy") end
+local function getGates() return getFrom("ProfGates") end
+local function getRanks() return getFrom("ProfRanks") end
+local function getSupply() return getFrom("ProfSupply") end
+local function getMerge() return getFrom("ProfSourceMerge") end
+local function getExec() return getFrom("ProfExecution") end
+local function getFollow() return getFrom("ProfFollow") end
+local function getRec() return getFrom("ProfRecovery") end
+local function getHostBridge() return getFrom("ProfHostBridge") end
+local function getTT() return getFrom("ProfTooltips") end
+local function getEX() return getFrom("ProfMainExports") end
+local function getBridge()
+  local s = getFrom("ProfAuctionScanner")
+  if s then return s end
+  local hb = getHostBridge()
+  return hb and hb.ExternalAuctionBridge and hb.ExternalAuctionBridge() or nil
+end
+local function getCDWatch() return getFrom("ProfCDWatch") end
+local function getGatherRoutes() return getFrom("ProfGatheringRoutes") end
+local function getSolverRun() return getFrom("ProfSolverRun") end
+local function getHui()
+  local hb = getHostBridge()
+  return hb and hb.Hui and hb.Hui() or nil
+end
+local function getFont()
+  local hb = getHostBridge()
+  return hb and hb.Font and hb.Font() or nil
+end
+local function hostConst(name, dflt)
+  local hb = getHostBridge()
+  local v = hb and hb.Const and hb.Const(name)
+  if v ~= nil then return v end
+  return dflt
+end
+local function hostMedia(key)
+  local hb = getHostBridge()
+  return hb and hb.Media and hb.Media(key) or ""
+end
+local function hostLocale()
+  local hb = getHostBridge()
+  return hb and hb.Locale and hb.Locale() or "zhCN"
+end
 
-local Host = ns.ProfHost
-if not Host then return end
+local L = setmetatable({}, {
+  __index = function(_, k)
+    local hb = getHostBridge()
+    if hb and type(hb.L) == "function" then return hb.L(k) end
+    return tostring(k)
+  end,
+})
 
-local DG = Host.DG
-local MakeFS, NewButton = Host.MakeFS, Host.NewButton
-local SetOutline, SetButtonSelected, Unpack = Host.SetOutline, Host.SetButtonSelected, Host.Unpack
-local C_GOLD, C_GREY = Host.C_GOLD, Host.C_GREY
-local C_DIM, C_WHITE, C_TEXT = Host.C_DIM, Host.C_WHITE, Host.C_TEXT
+local function Unpack(...)
+  local hb = getHostBridge()
+  if hb and type(hb.Unpack) == "function" then return hb.Unpack(...) end
+  local fn = _G.unpack
+  if type(fn) == "function" then return fn(...) end
+end
+local function MakeFS(...)
+  local hb = getHostBridge()
+  if hb and type(hb.MakeFS) == "function" then return hb.MakeFS(...) end
+  return {}
+end
+local function NewButton(...)
+  local hb = getHostBridge()
+  if hb and type(hb.NewButton) == "function" then return hb.NewButton(...) end
+  return {}
+end
+local function SetOutline(...)
+  local hb = getHostBridge()
+  if hb and type(hb.SetOutline) == "function" then return hb.SetOutline(...) end
+end
+local function SetButtonSelected(...)
+  local hb = getHostBridge()
+  if hb and type(hb.SetButtonSelected) == "function" then return hb.SetButtonSelected(...) end
+end
+local function hostColor(name, dflt)
+  local hb = getHostBridge()
+  return (hb and hb.Color and hb.Color(name)) or dflt
+end
+local C_GOLD = hostColor("C_GOLD", { 1, 0.82, 0 })
+local C_GREEN = hostColor("C_GREEN", { 0.25, 0.85, 0.35 })
+local C_GREY = hostColor("C_GREY", { 0.55, 0.55, 0.55 })
+local C_DIM = hostColor("C_DIM", { 0.63, 0.63, 0.63 })
+local C_WHITE = hostColor("C_WHITE", { 1, 1, 1 })
+local C_TEXT = hostColor("C_TEXT", { 0.88, 0.88, 0.88 })
 local C_HELP = { 0.58, 0.64, 0.74 }
 local format = string.format
 
 local function FSW(fs, dflt)
-    if not (fs and fs.GetStringWidth) then return dflt or 0 end
-    local ok, w = pcall(fs.GetStringWidth, fs)
-    if ok and type(w) == "number" then return w end
-    local t = fs.GetText and fs:GetText()
-    if type(t) == "string" and #t > 0 then return #t * 7 end
-    return dflt or 0
-end
-local CONTENT_W = Host.CONTENT_W
-local PAGE_INSET, ROW_CLASS = Host.PAGE_INSET, Host.ROW_CLASS
-local FALLBACK_ICON = Host.FALLBACK_ICON
-
-local D  = ns.ProfData
-local R
-local function RGet(k)
-    if not R then
-        R = ns.ProfRecipes
-        ns.OpenPerf.Mark("数据")
-    end
-    return R and R[k] or nil
-end
-local LV = ns.ProfLeveling
-local GA = ns.ProfGathering
-local RA = ns.ProfRouteAuto
-local CD = ns.CratesData
-
-if CD and D.pro and not D.pro.crates then
-    D.order[#D.order + 1] = "crates"
-    D.pro.crates = {
-        name = L["板条箱/工匠文书"],
-        icon = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\NAV\\CrateNav",
-        kind = "crates",
-        section = "crates",
-        navFs = 12,
-    }
+  if not (fs and fs.GetStringWidth) then return dflt or 0 end
+  local ok, w = pcall(fs.GetStringWidth, fs)
+  if ok and type(w) == "number" then return w end
+  local t = fs.GetText and fs:GetText()
+  if type(t) == "string" and #t > 0 then return #t * 7 end
+  return dflt or 0
 end
 
-local PD = {}
+local CONTENT_W = hostConst("CONTENT_W", 940)
+local PAGE_INSET = hostConst("PAGE_INSET", 12)
+local ROW_CLASS = hostConst("ROW_CLASS", "Button")
+local FALLBACK_ICON = hostConst("FALLBACK_ICON", "Interface\\Icons\\INV_Misc_QuestionMark")
+
+local function refreshHostRefs()
+  local hb = getHostBridge()
+  if type(hb) ~= "table" then return nil end
+  C_GOLD = hostColor("C_GOLD", C_GOLD)
+  C_GREEN = hostColor("C_GREEN", C_GREEN)
+  C_GREY = hostColor("C_GREY", C_GREY)
+  C_DIM = hostColor("C_DIM", C_DIM)
+  C_WHITE = hostColor("C_WHITE", C_WHITE)
+  C_TEXT = hostColor("C_TEXT", C_TEXT)
+  CONTENT_W = hostConst("CONTENT_W", CONTENT_W)
+  PAGE_INSET = hostConst("PAGE_INSET", PAGE_INSET)
+  ROW_CLASS = hostConst("ROW_CLASS", ROW_CLASS)
+  FALLBACK_ICON = hostConst("FALLBACK_ICON", FALLBACK_ICON)
+  return hb.Host and hb.Host() or nil
+end
+
+local function perfMark(tag)
+  local hb = getHostBridge()
+  if hb and hb.PerfMark then hb.PerfMark(tag) end
+end
+
+local function perfBegin(tag)
+  local hb = getHostBridge()
+  if hb and hb.PerfBegin then hb.PerfBegin(tag) end
+end
+
+local function pageVisible(page)
+  local hb = getHostBridge()
+  if hb and hb.PageVisible then return hb.PageVisible(page) end
+  return (type(page) == "table" and type(page.IsVisible) == "function" and page:IsVisible()) and true or false
+end
+
+local function playSoundSafe(id)
+  local hb = getHostBridge()
+  if hb and hb.PlaySound then hb.PlaySound(id) end
+end
+
+local function uiTable()
+  local cfg = getUICfg()
+  return type(cfg) == "table" and cfg or {}
+end
+
+local function uiGeo(k, dflt)
+  local g = uiTable().GEOMETRY
+  local v = type(g) == "table" and g[k] or nil
+  return v ~= nil and v or dflt
+end
+
+local function uiCol(k, dflt)
+  local c = uiTable().COLORS
+  local v = type(c) == "table" and c[k] or nil
+  return v ~= nil and v or dflt
+end
+
+local function copyArray(src)
+  local out = {}
+  if type(src) ~= "table" then return out end
+  for i = 1, #src do out[i] = src[i] end
+  return out
+end
+
+local function copyMap(src)
+  local out = {}
+  if type(src) ~= "table" then return out end
+  for k, v in pairs(src) do out[k] = v end
+  return out
+end
+
+local function normalizeFaction(raw)
+  if raw == "A" or raw == "Alliance" or raw == "a" then return "A" end
+  if raw == "H" or raw == "Horde" or raw == "h" then return "H" end
+  if raw == "N" or raw == "Neutral" or raw == "n" or raw == "B" or raw == "Both" then return "N" end
+  return nil
+end
+
+local function raMod()
+  return getRA()
+end
+
+local PD = (type(ns.ProfModule) == "table" and ns.ProfModule)
+  or (type(gns) == "table" and type(gns.ProfModule) == "table" and gns.ProfModule)
+  or {}
 ns.ProfModule = PD
-
-local AH_EA, AH_AU = "EasyAuction", "Auctionator"
-local AH_LINK = "dfah:"
-
-local function AddonLoadState(name)
-    local numFn = (C_AddOns and C_AddOns.GetNumAddOns) or GetNumAddOns
-    local infoFn = (C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo
-    local loadedFn = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
-    local st = "missing"
-    local ok, total = pcall(numFn)
-    if ok and type(total) == "number" and type(infoFn) == "function" then
-        for i = 1, total do
-            local got, nm = pcall(infoFn, i)
-            if got and nm == name then
-                st = "disabled"
-                if type(loadedFn) == "function" then
-                    local okL, loaded = pcall(loadedFn, i)
-                    if okL and loaded then st = "loaded" end
-                end
-                break
-            end
-        end
-    end
-    return st
+if type(gns) == "table" and gns ~= ns then
+  gns.ProfModule = PD
 end
+
+local AH_NATIVE = "DungeonsForever"
 
 function PD.AHStates()
-    if PD.__ahStates then return PD.__ahStates.ea, PD.__ahStates.au end
-    PD.__ahStates = { ea = AddonLoadState(AH_EA), au = AddonLoadState(AH_AU) }
-    return PD.__ahStates.ea, PD.__ahStates.au
+    return "native", "native"
 end
 
 function PD.AHSourceName()
-    local bridge = ns.AuctionBridge
-    local snap = bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
-    local src = snap and snap.source
-    if src == "easyauction" then return AH_EA end
-    if src == "auctionator" then return AH_AU end
-    local ea, au = PD.AHStates()
-    if au == "loaded" and ea ~= "loaded" then return AH_AU end
-    if ea == "loaded" and au ~= "loaded" then return AH_EA end
-    return AH_AU
+    return AH_NATIVE
 end
-
-local ahCopyAt, ahCopyName
-
-local function AHName(name)
-    return format("|cff7fd4ff|H%s%s|h%s|h|r", AH_LINK, name, name)
-end
-
-local function AHCopy(link)
-    if type(link) ~= "string" or string.sub(link, 1, #AH_LINK) ~= AH_LINK then return false end
-    local name = string.sub(link, #AH_LINK + 1)
-    if name ~= AH_EA and name ~= AH_AU then return false end
-    local now = (type(GetTime) == "function") and GetTime() or 0
-    if ahCopyName == name and now - (ahCopyAt or 0) < 0.3 then return true end
-    ahCopyName, ahCopyAt = name, now
-    local bridge = ns.AuctionBridge
-    if bridge and bridge.ShowCopy then
-        bridge.ShowCopy(name, format(L["插件名称：%s（已全选，Ctrl+C 复制）"], name))
-        return true
-    end
-    if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
-        DEFAULT_CHAT_FRAME:AddMessage(name)
-    end
-    return true
-end
-
-local function InstallAHCopy()
-    if PD.__ahCopyReady then return end
-    PD.__ahCopyReady = true
-    if type(EventRegistry) == "table" and type(EventRegistry.RegisterCallback) == "function" then
-        pcall(EventRegistry.RegisterCallback, EventRegistry, "SetItemRef",
-            function(_, link) AHCopy(link) end, PD)
-    end
-    if type(hooksecurefunc) == "function" and type(_G.SetItemRef) == "function" then
-        pcall(hooksecurefunc, "SetItemRef", function(link) AHCopy(link) end)
-    end
-    if type(GameTooltip) == "table" and type(GameTooltip.SetHyperlinksEnabled) == "function" then
-        pcall(GameTooltip.SetHyperlinksEnabled, GameTooltip, true)
-    end
-end
-
-if ns.Init then ns.Init(InstallAHCopy) else InstallAHCopy() end
 
 function PD.AHEnableHint(short)
-    local ea, au = PD.AHStates()
-    if ea == "loaded" or au == "loaded" then return L["请扫描拍卖行"] end
-    if ea == "missing" and au == "missing" then
-        return short and L["请装行情插件"] or L["请安装行情插件"]
-    end
-    if short then return L["请启用行情插件"] end
-    if ea == "disabled" and au == "disabled" then
-        return format(L["请启用 %s 或 %s"], AHName(AH_EA), AHName(AH_AU))
-    end
-    if ea == "disabled" then return format(L["请启用 %s"], AHName(AH_EA)) end
-    return format(L["请启用 %s"], AHName(AH_AU))
+    return short and L["请扫描拍卖行"] or L["请在拍卖行点击「扫描行情」"]
 end
 
 function PD.AuctionatorState()
-    local bridge = ns.AuctionBridge
-    local status = bridge and bridge.Status and bridge.Status()
-    local state = status and status.state
-    if state == "missing" or state == "disabled" or state == "loading" then return state end
-    local avail = (bridge and bridge.Available and bridge.Available())
-        or (RA and RA.Available and RA.Available())
-    if not avail then
-        local ea, au = PD.AHStates()
-        if ea == "missing" and au == "missing" then return "missing" end
-        if ea ~= "loaded" and au ~= "loaded" then return "disabled" end
+    local bridge = getBridge()
+    local snapshot = bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
+    if snapshot and snapshot.status == "available" then
+        return "ok"
+    end
+    local scan = bridge and bridge.FullScanStatus and bridge.FullScanStatus()
+    if scan and (scan.status == "scanning" or scan.status == "processing") then
         return "loading"
     end
-    if not (RA and RA.HasPriceData and RA.HasPriceData()) then return "noprice" end
-    return "ok"
+    return "noprice"
 end
 
 function PD.AuctionatorStatusText()
     local st = PD.AuctionatorState()
-    local ea, au = PD.AHStates()
-    if st == "missing" then
-        return format(L["未安装 %s 或 %s；装好其中一个后在拍卖行完成一次完整扫描。"],
-            AHName(AH_EA), AHName(AH_AU))
-    end
-    if st == "disabled" then
-        if ea == "disabled" and au == "disabled" then
-            return format(L["%s 和 %s 均安装但未启用，请启用一个后重载界面。"],
-                AHName(AH_EA), AHName(AH_AU))
-        end
-        if ea == "disabled" then
-            return format(L["%s 已安装但未启用，请启用后重载界面。"], AHName(AH_EA))
-        end
-        return format(L["%s 已安装但未启用，请启用后重载界面。"], AHName(AH_AU))
-    end
     if st == "loading" then return L["拍卖行价格读取中…"] end
     if st == "ok" then return L["拍卖行价格可用"] end
-    return L["请在拍卖行完成一次完整扫描后重新计算路线。"]
+    return L["尚无拍卖行行情，请打开拍卖行点击「扫描行情」。"]
 end
 
 function PD.SnapshotAge(s)
-    if ns.IsForever then return RA and RA.SnapshotAge and RA.SnapshotAge() or nil end
-    return s and s.snapshotAge,s and s.snapshotDays
+    local ra = raMod()
+    if ra and ra.SnapshotAge then return ra.SnapshotAge() end
+    return s and s.snapshotAge, s and s.snapshotDays
 end
 
 function PD.ScanSnapshotText(extraOnly)
-    if not ns.IsForever then return end
-    local bridge=ns.AuctionBridge
-    local snapshot=bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
+    local bridge = getBridge()
+    local snapshot = bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
     if not snapshot then return end
-    if snapshot.status=="available" then
-        local minutes=math.max(0,math.floor(((time and time() or 0)-snapshot.observedAt)/60))
-        if snapshot.source=="easyauction" then
-            if extraOnly then return nil end
-            return format(L["使用 %d 分钟前的 EasyAuction 行情"],minutes)
-        end
-        local scan=bridge.FullScanStatus and bridge.FullScanStatus()
-        if scan and (scan.status=="scanning" or scan.status=="processing") then
-            local pct
-            if scan.status=="scanning" then
-                pct=math.floor(math.max(0,math.min(1,tonumber(scan.pct) or 0))*100)
-            else
-                local done,total=tonumber(scan.done),tonumber(scan.total)
-                pct=(done and total and total>0) and math.floor(done/total*100) or 0
-            end
-            if scan.status=="processing" then
-                return format(L["正在整理数据 %d%%，当前使用上次完整扫描"],pct)
-            end
-            return format(L["正在更新扫描 %d%%，当前使用上次完整扫描"],pct)
-        elseif scan and (scan.status=="failed" or scan.status=="incomplete" or scan.status=="unverified") then
-            return format(L["本次扫描失败，沿用 %d 分钟前的完整扫描"],minutes)
+    if snapshot.status == "available" then
+        local minutes = math.max(0, math.floor(((time and time() or 0) - snapshot.observedAt) / 60))
+        local scan = bridge.FullScanStatus and bridge.FullScanStatus()
+        if scan and (scan.status == "scanning" or scan.status == "processing") then
+            return L["正在更新扫描，当前使用上次完整扫描"]
+        elseif scan and (scan.status == "failed" or scan.status == "incomplete" or scan.status == "unverified" or scan.status == "cancelled") then
+            return format(L["本次扫描未完成，沿用 %d 分钟前的完整扫描"], minutes)
         end
         if extraOnly then return nil end
-        return format(L["使用 %d 分钟前的完整扫描"],minutes)
-    elseif snapshot.status=="expired" then
-        return L["完整扫描数据已超过 2 天，请更新后重新计算。"]
-    elseif snapshot.status=="mismatch" then
-        return L["已保存的完整扫描与当前规则集或阵营不匹配，请在当前市场完成一次完整扫描。"]
-    elseif snapshot.status=="invalid" then
-        return L["已保存的完整扫描数据无效，请重新完成一次完整扫描。"]
+        return format(L["使用 %d 分钟前的自建行情扫描"], minutes)
+    elseif snapshot.status == "expired" then
+        return L["完整扫描数据已超过 2 天，请打开拍卖行点击「扫描行情」更新。"]
+    elseif snapshot.status == "mismatch" then
+        return L["已保存的完整扫描与当前规则集或阵营不匹配，请在当前市场打开拍卖行点击「扫描行情」。"]
+    elseif snapshot.status == "invalid" then
+        return L["已保存的完整扫描数据无效，请打开拍卖行重新点击「扫描行情」。"]
     end
 end
 
 function PD.ScanHeadline()
-    if not ns.IsForever then return end
-    local bridge=ns.AuctionBridge
-    local snapshot=bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
-    local status=snapshot and snapshot.status
-    if status=="expired" then return L["完整扫描数据已超过 2 天"] end
-    if status=="mismatch" then return L["已保存的完整扫描与当前规则集或阵营不匹配"] end
-    if status=="invalid" then return L["已保存的完整扫描数据无效"] end
+    local bridge = getBridge()
+    local snapshot = bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
+    local status = snapshot and snapshot.status
+    if status == "expired" then return L["完整扫描数据已超过 2 天"] end
+    if status == "mismatch" then return L["已保存的完整扫描与当前规则集或阵营不匹配"] end
+    if status == "invalid" then return L["已保存的完整扫描数据无效"] end
+    local scan = bridge and bridge.FullScanStatus and bridge.FullScanStatus()
+    if scan and (status == nil or status == "missing") and scan.status == "noresponse" then
+        return L["这次完整扫描没有得到拍卖行的回应"]
+    end
     return PD.ScanSnapshotText()
 end
 
 function PD.ScanModeAdvice()
-    local bridge=ns.AuctionBridge
-    if ns.IsForever and bridge and bridge.ReplicateScanEnabled and bridge.ReplicateScanEnabled()==true then
-        return L["不使用专业功能时，推荐切回摘要模式。"]
-    end
+    return nil
 end
 
 function PD.ScanFixLines()
-    local bridge=ns.AuctionBridge
-    local enabled=bridge and bridge.ReplicateScanEnabled and bridge.ReplicateScanEnabled()
-    local snapshot=bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
-    local st=bridge and bridge.FullScanStatus and bridge.FullScanStatus()
-    local capture=st and st.status
-    local partial=snapshot and snapshot.status=="expired" and snapshot.staleIncomplete
-    local out={}
-    local eb=ns.EasyBridge
-    if eb and eb.Available and eb.Available() and snapshot and snapshot.source=="easyauction" then
-        out[#out+1]=L["EasyAuction 行情已超过 2 天，请打开拍卖行让它重新扫描。"]
+    local bridge = getBridge()
+    local snapshot = bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
+    local st = bridge and bridge.FullScanStatus and bridge.FullScanStatus()
+    local capture = st and st.status
+    local partial = snapshot and snapshot.status == "expired" and snapshot.staleIncomplete
+    local out = {}
+    if capture == "noresponse" then
+        out[#out + 1] = L["拍卖行没有返回扫描数据：距上次完整扫描不足 15 分钟时，服务器会忽略请求。"]
+        out[#out + 1] = L["请等 15 分钟冷却结束后，在拍卖行顶部重新点击「扫描行情」，扫描期间不要关闭拍卖行。"]
         return out
     end
-    if enabled~=true then
-        local ea, au = PD.AHStates()
-        if au ~= "loaded" and ea == "loaded" then
-            out[#out+1]=L["EasyAuction 会随拍卖行打开自动扫描；如果仍提示过期，请重载界面后再打开一次拍卖行。"]
-        else
-            out[#out+1]=L["设置 → 插件 → Auctionator → 高级里勾选「较慢的备用扫描模式」"]
-            out[#out+1]=L["重载界面后再到拍卖行完整扫描一次。"]
-        end
-    elseif capture=="summary" or capture=="mode-changed" then
-        out[#out+1]=L["如果你已经完整扫描过，这里仍然提示过期，说明插件没收到这次扫描；请重载界面后再扫一次。"]
-    elseif partial then
-        out[#out+1]=L["过期数据不完整：库存数量已被清理，本次只能按过期价格计算，库存按未知处理。"]
+    if partial then
+        out[#out + 1] = L["过期数据不完整：库存数量已被清理，本次只能按过期价格计算，库存按未知处理。"]
+    elseif snapshot and snapshot.status == "expired" then
+        out[#out + 1] = L["数据已过有效期；请打开拍卖行点击「扫描行情」，或点上面那行用过期数据算一次。"]
     else
-        out[#out+1]=L["数据已过有效期；请到拍卖行再做一次完整扫描，或点上面那行用过期数据算一次。"]
+        out[#out + 1] = L["请打开拍卖行点击顶部「扫描行情」按钮，等待进度完成即可更新价格与挂单深度。"]
     end
     return out
 end
 
 function PD.AHReplicateFix()
-    local ea, au = PD.AHStates()
-    if au ~= "loaded" and ea == "loaded" then
-        return L["EasyAuction 会随拍卖行打开自动扫描；如果仍提示过期，请重载界面后再打开一次拍卖行。"]
-    end
-    return L["请在「设置选项 → 插件 → Auctionator → 高级」中确认已勾选「默认使用较慢的备用扫描模式」，然后到拍卖行完成一次完整扫描。"]
+    return L["请打开拍卖行点击顶部「扫描行情」按钮完成一次全量扫描。"]
 end
 
 function PD.ReplicateScanMessage(reason)
-    if reason=="easyauctionStale" then
-        return L["EasyAuction 行情已超过 2 天，请打开拍卖行让它重新扫描。"]
+    if reason == "expired" or reason == "mismatch" or reason == "invalid" then
+        return PD.ScanSnapshotText(), PD.ScanFixLines()
     end
-    if reason=="replicateModeDisabled" or reason=="replicateScanRequired" or reason=="replicateModeUnknown" then
-        local bridge=ns.AuctionBridge
-        local snapshot=bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
-        if snapshot and snapshot.status~="available" and snapshot.status~="missing" then
+    if reason == "scanRequired" or reason == "replicateScanRequired" or reason == "replicateModeDisabled" or reason == "replicateModeUnknown" then
+        local bridge = getBridge()
+        local snapshot = bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
+        if snapshot and snapshot.status ~= "available" and snapshot.status ~= "missing" then
             return PD.ScanSnapshotText(), PD.ScanFixLines()
         end
-    end
-    if reason=="replicateModeDisabled" then
-        return PD.AHReplicateFix()
-    elseif reason=="replicateScanRequired" then
-        if ns.AuctionBridge and ns.AuctionBridge.FullScanSnapshotStatus then
-            return L["尚无可用的完整扫描数据，请打开拍卖行完成一次完整扫描。"]
-        end
-        return L["请打开拍卖行完成一次完整扫描，再重新计算路线。"]
-    elseif reason=="replicateModeUnknown" then
-        local st=PD.AuctionatorState()
-        if st=="missing" or st=="disabled" or st=="loading" then return PD.AuctionatorStatusText() end
-        return PD.AHReplicateFix()
+        return L["尚无可用的完整扫描数据，请打开拍卖行点击顶部「扫描行情」完成一次扫描。"], PD.ScanFixLines()
     end
 end
 
 function PD.ReplicateScanWarning()
-    if not ns.IsForever then return nil end
-    local bridge=ns.AuctionBridge
-    if bridge and bridge.ReplicateScanReady and bridge.ReplicateScanReady()==true then return nil end
-    local st=PD.AuctionatorState()
-    if st=="missing" or st=="disabled" or st=="loading" then return PD.AuctionatorStatusText(),true end
+    local bridge = getBridge()
+    if bridge and bridge.ReplicateScanReady and bridge.ReplicateScanReady() == true then return nil end
     if not (bridge and bridge.ReplicateScanReady) then
-        local text,fix=PD.ReplicateScanMessage("replicateModeUnknown")
-        return text,true,fix
+        local text, fix = PD.ReplicateScanMessage("scanRequired")
+        return text, true, fix
     end
-    local ready,reason=bridge.ReplicateScanReady()
-    if ready==true then return nil end
-    local text,fix=PD.ReplicateScanMessage(reason or "replicateScanRequired")
-    return text,true,fix
+    local ready, reason = bridge.ReplicateScanReady()
+    if ready == true then return nil end
+    local text, fix = PD.ReplicateScanMessage(reason or "scanRequired")
+    return text, true, fix
 end
 
-PD.SNAP_STALE_SEC = RA.MaxStaleSeconds()
+do
+    local ra = raMod()
+    local pc = getPricingCfg()
+    PD.SNAP_STALE_SEC = (ra and ra.MaxStaleSeconds and ra.MaxStaleSeconds())
+        or (type(pc) == "table" and pc.SUPPLY_MAX_AGE_SEC)
+        or 172800
+end
 
 local function SnapAgePhrase(sec)
     sec = tonumber(sec)
@@ -359,94 +364,98 @@ end
 
 function PD.PriceStampText(sec)
     if not sec then return nil end
-    local src = PD.AHSourceName()
-    if sec < 60 then return format(L["价格快照：刚刚（%s）"], src) end
+    if sec < 60 then return L["价格快照：刚刚"] end
     if sec < 90 * 60 then
-        return format(L["价格快照 %d 分钟前（%s）"], math.max(1, math.floor(sec / 60 + 0.5)), src)
+        return format(L["价格快照 %d 分钟前"], math.max(1, math.floor(sec / 60 + 0.5)))
     end
     if sec < 48 * 3600 then
-        return format(L["价格快照 %d 小时前（%s）"], math.max(1, math.floor(sec / 3600 + 0.5)), src)
+        return format(L["价格快照 %d 小时前"], math.max(1, math.floor(sec / 3600 + 0.5)))
     end
-    return format(L["价格快照 %d 天前（%s）"], math.floor(sec / 86400 + 0.5), src)
+    return format(L["价格快照 %d 天前"], math.floor(sec / 86400 + 0.5))
 end
 
 function PD.PriceStampDaysText(days)
-    local src = PD.AHSourceName()
-    if (tonumber(days) or 0) <= 0 then return format(L["价格快照：今天（%s）"], src) end
-    return format(L["价格快照 %d 天前（%s）"], days, src)
+    if (tonumber(days) or 0) <= 0 then return L["价格快照：今天"] end
+    return format(L["价格快照 %d 天前"], days)
 end
 
 function PD.ScanCaptureText()
-    local bridge=ns.AuctionBridge
-    local st=bridge and bridge.FullScanStatus and bridge.FullScanStatus()
-    local status=st and st.status
-    if status=="ready" then return L["扫描捕获：已就绪"],"ok" end
-    if status=="scanning" then
-        local pct=math.max(0,math.min(99,math.floor((tonumber(st and st.pct) or 0)*100)))
-        return format(L["扫描捕获：正在读取拍卖行 %d%%"],pct),"warn"
+    local bridge = getBridge()
+    local st = bridge and bridge.FullScanStatus and bridge.FullScanStatus()
+    local status = st and st.status
+    if status == "ready" then return L["扫描状态：已就绪（点击拍卖行顶部「扫描行情」）"], "ok" end
+    if status == "scanning" then
+        local pct = math.max(0, math.min(99, math.floor((tonumber(st and st.pct) or 0) * 100)))
+        return format(L["扫描状态：正在读取拍卖行 %d%%"], pct), "warn"
     end
-    if status=="processing" then
-        local done,total=tonumber(st and st.done),tonumber(st and st.total)
-        local pct=(done and total and total>0) and math.floor(done/total*100) or 0
-        return format(L["扫描捕获：正在整理数据 %d%%"],math.max(0,math.min(100,pct))),"warn"
+    if status == "processing" then
+        local done, total = tonumber(st and st.done), tonumber(st and st.total)
+        local pct = (done and total and total > 0) and math.floor(done / total * 100) or 0
+        return format(L["扫描状态：正在整理数据 %d%%"], math.max(0, math.min(100, pct))), "warn"
     end
-    if status=="complete" then return L["扫描捕获：已完整捕获"],"ok" end
-    if status=="failed" or status=="incomplete" or status=="unverified" then return L["扫描捕获：本次失败"],"bad" end
-    if status=="mode-changed" then return L["扫描捕获：模式刚切换，请重扫"],"warn" end
-    if status=="summary" then return L["扫描捕获：未挂载"],"bad" end
-    return L["扫描捕获：无法读取"],"bad"
+    if status == "noresponse" then return L["扫描状态：拍卖行没有回应"], "bad" end
+    if status == "cancelled" then return L["扫描状态：已取消"], "warn" end
+    if status == "complete" then return L["扫描状态：已完成"], "ok" end
+    if status == "failed" or status == "incomplete" or status == "unverified" then return L["扫描状态：本次失败"], "bad" end
+    return L["扫描状态：待扫描"], "warn"
 end
 
 function PD.AuctionParseText()
-    local bridge=ns.AuctionBridge
-    local st=bridge and bridge.FullScanStatus and bridge.FullScanStatus()
-    if not st or st.status~="processing" then return nil end
-    local done,total=tonumber(st.done),tonumber(st.total)
-    if done and total and total>0 then
-        local frac=math.max(0,math.min(1,done/total))
-        return format(L["正在解析拍卖行数据 %d%%"],math.max(0,math.min(100,math.floor(frac*100)))),frac
+    local bridge = getBridge()
+    local st = bridge and bridge.FullScanStatus and bridge.FullScanStatus()
+    if not st or st.status ~= "processing" then return nil end
+    local done, total = tonumber(st.done), tonumber(st.total)
+    if done and total and total > 0 then
+        local frac = math.max(0, math.min(1, done / total))
+        return format(L["正在解析拍卖行数据 %d%%"], math.max(0, math.min(100, math.floor(frac * 100)))), frac
     end
     return L["正在解析拍卖行数据"]
 end
 
 function PD.ScanModeText()
-    local bridge=ns.AuctionBridge
-    local enabled=bridge and bridge.ReplicateScanEnabled and bridge.ReplicateScanEnabled()
-    if enabled==true then return L["慢速扫描模式：已开启"],"ok" end
-    if enabled==false then return L["慢速扫描模式：未开启"],"bad" end
-    return L["慢速扫描模式：读不到配置"],"bad"
+    local bridge = getBridge()
+    local left = bridge and bridge.CooldownLeft and bridge.CooldownLeft() or 0
+    if left > 0 then
+        local m = math.floor(left / 60)
+        local s = math.floor(left % 60)
+        return format(L["扫描冷却：剩余 %02d:%02d"], m, s), "warn"
+    end
+    return L["扫描冷却：就绪"], "ok"
 end
 
 function PD.ScanSnapshotAgeText()
-    local bridge=ns.AuctionBridge
-    local snapshot=bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
-    if not snapshot then return L["上次完整扫描：无法读取"],"bad" end
-    local scan=bridge and bridge.FullScanStatus and bridge.FullScanStatus()
-    local capture=scan and scan.status
-    if snapshot.status=="missing" and capture=="scanning" then
-        return L["上次完整扫描：正在扫描，等拍卖行返回"],"warn"
+    local bridge = getBridge()
+    local snapshot = bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
+    if not snapshot then return L["上次完整扫描：无法读取"], "bad" end
+    local scan = bridge and bridge.FullScanStatus and bridge.FullScanStatus()
+    local capture = scan and scan.status
+    if snapshot.status == "missing" and capture == "scanning" then
+        return L["上次完整扫描：正在扫描，等拍卖行返回"], "warn"
     end
-    if snapshot.status=="missing" and capture=="processing" then
-        local done,total=tonumber(scan.done),tonumber(scan.total)
-        local pct=(done and total and total>0) and math.floor(done/total*100) or 0
-        return format(L["上次完整扫描：正在整理数据 %d%%"],math.max(0,math.min(100,pct))),"warn"
+    if snapshot.status == "missing" and capture == "processing" then
+        local done, total = tonumber(scan.done), tonumber(scan.total)
+        local pct = (done and total and total > 0) and math.floor(done / total * 100) or 0
+        return format(L["上次完整扫描：正在整理数据 %d%%"], math.max(0, math.min(100, pct))), "warn"
     end
-    if snapshot.status=="expired" then
-        local stamp=tonumber(snapshot.observedAt)
-        if not stamp or stamp<=0 then return L["上次完整扫描：已超过 2 天有效期"],"bad" end
-        local age=SnapAgePhrase(math.max(0,(time and time() or 0)-stamp))
-        if age then return format(L["上次完整扫描：%s前，已超过 2 天有效期"],age),"bad" end
-        return L["上次完整扫描：已超过 2 天有效期"],"bad"
+    if snapshot.status == "missing" and capture == "noresponse" then
+        return L["上次完整扫描：这次扫描没有得到回应"], "bad"
     end
-    if snapshot.status=="mismatch" then return L["上次完整扫描：规则集或阵营不匹配"],"bad" end
-    if snapshot.status=="invalid" then return L["上次完整扫描：数据无效"],"bad" end
-    if snapshot.status=="available" then
-        local stamp=tonumber(snapshot.observedAt)
-        local age=stamp and SnapAgePhrase(math.max(0,(time and time() or 0)-stamp))
-        if age then return format(L["上次完整扫描：%s前"],age),"ok" end
-        return L["上次完整扫描：已就绪"],"ok"
+    if snapshot.status == "expired" then
+        local stamp = tonumber(snapshot.observedAt)
+        if not stamp or stamp <= 0 then return L["上次完整扫描：已超过 2 天有效期"], "bad" end
+        local age = SnapAgePhrase(math.max(0, (time and time() or 0) - stamp))
+        if age then return format(L["上次完整扫描：%s前，已超过 2 天有效期"], age), "bad" end
+        return L["上次完整扫描：已超过 2 天有效期"], "bad"
     end
-    return L["上次完整扫描：无记录"],"bad"
+    if snapshot.status == "mismatch" then return L["上次完整扫描：规则集或阵营不匹配"], "bad" end
+    if snapshot.status == "invalid" then return L["上次完整扫描：数据无效"], "bad" end
+    if snapshot.status == "available" then
+        local stamp = tonumber(snapshot.observedAt)
+        local age = stamp and SnapAgePhrase(math.max(0, (time and time() or 0) - stamp))
+        if age then return format(L["上次完整扫描：%s前"], age), "ok" end
+        return L["上次完整扫描：已就绪"], "ok"
+    end
+    return L["上次完整扫描：无记录"], "bad"
 end
 
 local SCAN_OK_C = { 0.55, 0.85, 0.6 }
@@ -461,32 +470,28 @@ local function ScanCheckLine(text, level)
 end
 
 function PD.ScanSelfCheck()
-    local bridge=ns.AuctionBridge
+    local bridge = getBridge()
     if not bridge then return nil end
-    local state=PD.AuctionatorState()
-    if state=="missing" or state=="disabled" or state=="loading" then return nil end
-    local t1,l1=PD.ScanCaptureText()
-    local t2,l2=PD.ScanModeText()
-    local t3,l3=PD.ScanSnapshotAgeText()
+    local t1, l1 = PD.ScanCaptureText()
+    local t2, l2 = PD.ScanModeText()
+    local t3, l3 = PD.ScanSnapshotAgeText()
     return {
         { L["为什么无法重新计算："], SCAN_HEAD_C },
-        ScanCheckLine(t1,l1),
-        ScanCheckLine(t2,l2),
-        ScanCheckLine(t3,l3),
+        ScanCheckLine(t1, l1),
+        ScanCheckLine(t2, l2),
+        ScanCheckLine(t3, l3),
     }
 end
 
 function PD.ScanForceOffer()
-    if not ns.IsForever then return false end
-    local bridge=ns.AuctionBridge
+    local bridge = getBridge()
     if not (bridge and bridge.ForceExpiredWindow) then return false end
     local snapshot=bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
     return (snapshot and snapshot.status=="expired" and snapshot.canForce) and true or false
 end
 
 function PD.ScanForcedText()
-    if not ns.IsForever then return nil end
-    local bridge=ns.AuctionBridge
+    local bridge = getBridge()
     local snapshot=bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
     if not (snapshot and snapshot.forced) then return nil end
     local stamp=tonumber(snapshot.observedAt)
@@ -497,46 +502,50 @@ function PD.ScanForcedText()
 end
 
 function PD.UseExpiredScan()
-    local bridge=ns.AuctionBridge
+    local bridge = getBridge()
     if not (bridge and bridge.ForceExpiredWindow) then return end
     bridge.ForceExpiredWindow(180)
-    if RA and RA.ResetPrices then RA.ResetPrices() end
+    local ra = raMod()
+    if ra and ra.ResetPrices then ra.ResetPrices() end
     if PD.DoRecalc then PD.DoRecalc(PD.cur) end
 end
 
 function PD.DoRecalc(slug)
     slug = slug or PD.cur
     if not slug or PD.cur ~= slug then return end
-    local follow = ns.ProfFollow
+    local follow = getFollow()
     if follow and follow.SuspendAutoTrack then follow.SuspendAutoTrack(slug, "recalculate") end
-    if RA and RA.EndExecution then
-        RA.EndExecution(slug)
+    local ra = raMod()
+    if ra and ra.EndExecution then
+        ra.EndExecution(slug)
     else
-        local T = ns.ProfExecution
+        local T = getExec()
         if T and T.End then T.End(slug, "ended") end
     end
     PD.exclusionsOpen = false
+    if PD.autoPage == "exclusions" then PD.autoPage = "route" end
     PD.ClearPlanCache(slug)
     PD.exactFailed = {}
-    local E = ns.ProfEconomy
+    local E = getEco()
     if E and E.ApplyPolicies then E.ApplyPolicies(slug) end
-    if RA and RA.Invalidate then RA.Invalidate() end
+    if ra and ra.ResetPrices then ra.ResetPrices() end
+    if ra and ra.Invalidate then ra.Invalidate() end
     if PD.policyDirty then PD.policyDirty[slug] = nil end
-    PD.autoPage = "route"
+    if PD.autoPage == "log" then PD.autoPage = "route" end
     local learned = PD.ProfLearned and PD.ProfLearned() or {}
     local opts = PD.BuildLvOpts(slug, learned[slug] and learned[slug].cur)
     opts.target = PD.LvTarget(slug)
     local result
     if PD.AutoRouteEnabled(slug) then
-        if RA and RA.Recalculate then result = RA.Recalculate(slug, opts) end
-    elseif RA and RA.FixedPlan then result = RA.FixedPlan(slug, opts) end
+        if ra and ra.Recalculate then result = ra.Recalculate(slug, opts) end
+    elseif ra and ra.FixedPlan then result = ra.FixedPlan(slug, opts) end
     if result then
         PD.autoSnapshot, PD.autoSnapshotSlug = result, slug
         PD.autoKey = PD.PlanKeyOf(slug, opts)
         PD.autoExact = result.planVersion == 2
     end
     PD.RequestRender()
-    ns.PlaySound(1)
+    playSoundSafe(1)
 end
 
 function PD.BlockingLearningGaps(plan)
@@ -553,14 +562,14 @@ end
 function PD.SnapshotBadgeState(s)
     s = s or {}
     if not next(s) then return "no_plan" end
+    if s.notCalculated then return "not_calculated" end
     if s.referenceOnly then return "recipe_reference" end
     if s.diagnosticPolicyChanged or s.status=="recalculate_required" then return "rules_changed" end
     if PD.PlanLearningBlocked(s) then return "learning_unknown" end
-    if s.scheme == "optim" and s.planVersion~=2 then return "optim" end
     if s.auctionSupplyShortages and #s.auctionSupplyShortages>0 then return "stock_short" end
     if s.status == "infeasible" then return "no_route" end
     if s.planVersion == 2 and s.completeCost == false then
-        if s.status == "searching" then return "calculating" end
+        if s.status == "searching" then return s.restoring and "restoring" or "calculating" end
         return "incomplete"
     end
     if s.staleReason=="supply" then return "stock_changed" end
@@ -571,8 +580,8 @@ function PD.SnapshotBadgeState(s)
     if st == "loading" then return "loading" end
     if st == "noprice" then return "noprice" end
     local sec = tonumber((PD.SnapshotAge(s)))
-    if not ns.IsForever and not sec and (s.priced or s.planVersion == 2) and RA and RA.SnapshotAge then
-        sec = tonumber(RA.SnapshotAge())
+    if not sec and (s.priced or s.planVersion == 2) and raMod() and raMod().SnapshotAge then
+        sec = tonumber(raMod().SnapshotAge())
     end
     if sec and sec >= PD.SNAP_STALE_SEC then return "stale", sec end
     if s.planVersion == 2 then
@@ -588,8 +597,8 @@ end
 
 function PD.SnapshotBadgeText(s)
     local st, sec = PD.SnapshotBadgeState(s)
-    local bridge=ns.AuctionBridge
-    local snapshot=ns.IsForever and bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
+    local bridge = getBridge()
+    local snapshot = bridge and bridge.FullScanSnapshotStatus and bridge.FullScanSnapshotStatus()
     if snapshot and snapshot.status=="available" then
         if st=="stock_changed" or st=="stale" then return L["路线待重算"],0.95,0.75,0.4 end
         if st=="stock_unknown" then return L["部分物品库存未知"],0.95,0.75,0.4 end
@@ -597,7 +606,8 @@ function PD.SnapshotBadgeText(s)
         if st=="unpriced" or st=="noprice" then return L["价格待补全"],0.95,0.75,0.4 end
     end
     if st == "no_plan" then return nil end
-    if ns.IsForever and (not snapshot or snapshot.status~="available")
+    if st == "not_calculated" then return L["待计算"], 0.95, 0.78, 0.42 end
+    if (not snapshot or snapshot.status~="available")
         and (st=="verified" or st=="frame" or st=="ageunknown") then
         return L["请扫描拍卖行"],0.95,0.75,0.4
     end
@@ -605,7 +615,7 @@ function PD.SnapshotBadgeText(s)
     if st == "learning_reference" then return L["含未知学习来源"], 0.95, 0.75, 0.4 end
     if st == "rules_changed" then return L["路线待重算"], 0.95, 0.75, 0.4 end
     if st == "learning_unknown" then return L["资料待补"], 0.95, 0.75, 0.4 end
-    if st == "optim" then return L["乐观计数"], 0.85, 0.82, 0.72 end
+    if st == "restoring" then return L["恢复中"], 0.95, 0.75, 0.4 end
     if st == "calculating" then return L["计算中"], 0.95, 0.75, 0.4 end
     if st == "no_route" then return L["无可用路线"], 0.95, 0.75, 0.4 end
     if st == "incomplete" then return L["请扫描拍卖行"], 0.95, 0.75, 0.4 end
@@ -634,59 +644,96 @@ PD.CARD_INSET = PAGE_INSET
 PD.CARD_TOP = 8
 PD.NAV_PAD = 8
 PD.NAV_X, PD.NAV_TOP = PD.CARD_INSET + PD.NAV_PAD, PD.CARD_TOP + PD.NAV_PAD
-PD.NAV_W = ((type(DF_Locale) == "function") and DF_Locale() == "enUS") and 184 or 148
-PD.NAV_FS, PD.NAV_ICON = 16, 20
-PD.NAV_ITEM_H, PD.NAV_GROUP_H, PD.NAV_GAP = 24, 26, 8
+PD.NAV_W = (hostLocale() == "enUS") and uiGeo("NAV_W_EN", 184) or uiGeo("NAV_W_ZH", 148)
+PD.NAV_FS, PD.NAV_ICON = uiGeo("NAV_FS", 16), uiGeo("NAV_ICON", 20)
+PD.NAV_ITEM_H, PD.NAV_GROUP_H, PD.NAV_GAP = uiGeo("NAV_ITEM_H", 24), uiGeo("NAV_GROUP_H", 26), uiGeo("NAV_GAP", 8)
 PD.NAV_LV_FS = 14
 PD.CARD_NAV_R = PD.CARD_INSET + PD.NAV_W + 2 * PD.NAV_PAD
-PD.RIGHT_X = PD.CARD_NAV_R + (DG.GUTTER or 8) + 8
+PD.RIGHT_X = PD.CARD_NAV_R + (hostConst("GUTTER", 8)) + 8
 PD.RIGHT_W = CONTENT_W - PD.RIGHT_X - PD.CARD_INSET
-PD.SUB_Y, PD.SUB_H, PD.SUB_W, PD.SUB_STEP = PD.CARD_TOP + 8, 24, 76, 84
+PD.SUB_Y, PD.SUB_H, PD.SUB_W, PD.SUB_STEP = PD.CARD_TOP + 8, uiGeo("SUB_H", 24), uiGeo("SUB_W", 76), uiGeo("SUB_STEP", 84)
 PD.SUB2_Y = PD.SUB_Y + PD.SUB_H + 8
 PD.BODY_TOP = PD.SUB_Y + PD.SUB_H + 8
 PD.BODY_TOP2 = PD.SUB2_Y + PD.SUB_H + 8
 PD.BODY_BOT = PD.CARD_INSET + 8
-PD.SUB2_DEF = { { key = "watch", text = L["关注信息"] },
-                { key = "doc",   text = L["文本资料"] } }
-PD.subTab = "watch"
+PD.SUB2_DEF = { { key = "doc", text = L["传承与营地"] },
+                { key = "mgr", text = L["冷却管理"] } }
+PD.subTab = "doc"
+
+function PD.HasCooldownRecipes(slug)
+    slug = slug or PD.cur
+    if not slug or slug == "__index" then return false end
+    local cw = getCDWatch()
+    if cw and type(cw.HasCooldownRecipes) == "function" then
+        return cw.HasCooldownRecipes(slug) == true
+    end
+    return false
+end
+
+function PD.HasOverviewSubtabs(slug)
+    slug = slug or PD.cur
+    if not slug or slug == "__index" or slug == "comprehension" or slug == "poisons" or slug == "crates" then
+        return false
+    end
+    return true
+end
 
 function PD.BodyTop()
-    if PD.tab == "overview" and not PD.setOpen then return PD.BODY_TOP2 end
+    if PD.tab == "overview" and not PD.setOpen and PD.HasOverviewSubtabs(PD.cur) then return PD.BODY_TOP2 end
     return PD.BODY_TOP
 end
 PD.FAC_ICON = {
-    a = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance",
-    h = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde",
+    a = hostMedia("FactionAlliance"),
+    h = hostMedia("FactionHorde"),
 }
 PD.TOOL_H, PD.TOOL_GAP, PD.TOOL_W = 24, 8, 72
 PD.TOOL_BODY_GAP = 8
-PD.ROW_H, PD.ROW_H1, PD.TEXT_H = 34, 24, 24
+PD.ROW_H, PD.ROW_H1, PD.TEXT_H = uiGeo("ROW_H", 34), uiGeo("ROW_H1", 24), 24
 
-PD.SETTING_DEF = { greyPassed = true, hlCurrent = true }
-PD.SETTING_DEF.autoRoute = false
-PD.SETTING_DEF.autoOnlyAH = true
-PD.SETTING_DEF.autoUseBagMaterials = false
-PD.SETTING_DEF.autoConsiderAuctionSupply = false
-PD.SETTING_DEF.autoBuyLimitedFormulas = false
-PD.SETTING_DEF.autoAllowBindOnPickupFormulas = false
-PD.SETTING_DEF.autoAllowCurrencyFormulas = false
-PD.SETTING_DEF.autoScheme = "cheapest"
-PD.SETTING_DEF.autoSecondaryLeveling = false
-PD.SETTING_DEF.autoResidualMass = false
-PD.SETTING_DEF.autoSkillBudget = "balanced"
-PD.SETTING_DEF.computationSpeed = "fast"
-PD.SETTING_DEF.recoveryEnabled = false
-PD.SETTING_DEF.recoveryFeePercent = 5
-PD.SETTING_DEF.autoCraftTools = true
+do
+    local dbMod = getDBMod()
+    local def = type(dbMod) == "table" and dbMod.SETTING_DEF
+    PD.SETTING_DEF = copyMap(def)
+    if PD.SETTING_DEF.greyPassed == nil then PD.SETTING_DEF.greyPassed = true end
+    if PD.SETTING_DEF.hlCurrent == nil then PD.SETTING_DEF.hlCurrent = true end
+    if PD.SETTING_DEF.autoRoute == nil then PD.SETTING_DEF.autoRoute = false end
+    if PD.SETTING_DEF.autoOnlyAH == nil then PD.SETTING_DEF.autoOnlyAH = true end
+    if PD.SETTING_DEF.autoUseBagMaterials == nil then PD.SETTING_DEF.autoUseBagMaterials = false end
+    if PD.SETTING_DEF.autoConsiderAuctionSupply == nil then PD.SETTING_DEF.autoConsiderAuctionSupply = false end
+    if PD.SETTING_DEF.autoBuyLimitedFormulas == nil then PD.SETTING_DEF.autoBuyLimitedFormulas = false end
+    if PD.SETTING_DEF.autoAllowDropFormulas == nil then PD.SETTING_DEF.autoAllowDropFormulas = false end
+    if PD.SETTING_DEF.autoAllowCurrencyFormulas == nil then PD.SETTING_DEF.autoAllowCurrencyFormulas = false end
+    if PD.SETTING_DEF.autoExcludeQuestRecipes == nil then PD.SETTING_DEF.autoExcludeQuestRecipes = true end
+    if PD.SETTING_DEF.autoExcludeQuestTrainers == nil then PD.SETTING_DEF.autoExcludeQuestTrainers = true end
+    if PD.SETTING_DEF.autoExcludeQuestVendors == nil then PD.SETTING_DEF.autoExcludeQuestVendors = true end
+    if PD.SETTING_DEF.autoExcludeInstanceVendors == nil then PD.SETTING_DEF.autoExcludeInstanceVendors = true end
+    if PD.SETTING_DEF.autoExcludeInstanceTrainers == nil then PD.SETTING_DEF.autoExcludeInstanceTrainers = true end
+    if PD.SETTING_DEF.autoScheme == nil then PD.SETTING_DEF.autoScheme = "cost" end
+    if PD.SETTING_DEF.autoSecondaryLeveling == nil then PD.SETTING_DEF.autoSecondaryLeveling = false end
+    if PD.SETTING_DEF.autoRouteRiskMode == nil then PD.SETTING_DEF.autoRouteRiskMode = "expected" end
+    if PD.SETTING_DEF.autoReserveMode == nil then PD.SETTING_DEF.autoReserveMode = "safe" end
+    if PD.SETTING_DEF.auctionRecoveryEnabled == nil then PD.SETTING_DEF.auctionRecoveryEnabled = false end
+    if PD.SETTING_DEF.recoveryFeePercent == nil then
+        local pc = getPricingCfg()
+        PD.SETTING_DEF.recoveryFeePercent = (type(pc) == "table" and pc.DEFAULT_RECOVERY_FEE_PCT) or 5
+    end
+    if PD.SETTING_DEF.autoCraftTools == nil then PD.SETTING_DEF.autoCraftTools = true end
+    if PD.SETTING_DEF.autoFromCurrent == nil then PD.SETTING_DEF.autoFromCurrent = true end
+    if PD.SETTING_DEF.autoStartSkill == nil then PD.SETTING_DEF.autoStartSkill = 1 end
+end
 PD.RECOVERY_FEES = { 0, 5, 10, 15, 20 }
 
 PD.GATHER_SLUGS = { mining = true, herbalism = true, skinning = true, fishing = true }
-PD.SETTING_DEF.autoFromCurrent = true
-PD.SETTING_DEF.autoStartSkill = 1
-PD.SETTING_TOG_MAX = 16
-PD.SETTING_HELP_MAX = 18
+PD.SETTING_TOG_MAX = 24
+PD.SETTING_HELP_MAX = 28
 local function ProfDB()
-    return ns.ProfDB().prof
+    local dbMod = getDBMod()
+    if type(dbMod) == "table" and type(dbMod.Get) == "function" then
+        return dbMod.Get().prof
+    elseif type(dbMod) == "function" then
+        return dbMod().prof
+    end
+    return {}
 end
 
 local function RememberLast()
@@ -696,18 +743,34 @@ local function RememberLast()
         db.lastTab = PD.tab
     end
 end
-PD.PROF_SETTING_KEYS={autoRoute=true,autoScheme=true,autoOnlyAH=true,autoConsiderAuctionSupply=true,autoUseBagMaterials=true,
-    autoBuyLimitedFormulas=true,autoAllowBindOnPickupFormulas=true,autoAllowCurrencyFormulas=true,
-    autoSecondaryLeveling=true,autoFromCurrent=true,autoStartSkill=true,autoCraftTools=true,
-    recoveryEnabled=true,recoveryFeePercent=true,autoResidualMass=true,autoSkillBudget=true,autoReserveMode=true}
+do
+    local dbMod = getDBMod()
+    local keys = type(dbMod) == "table" and dbMod.PROF_SETTING_KEYS
+    PD.PROF_SETTING_KEYS = copyMap(keys)
+    if next(PD.PROF_SETTING_KEYS) == nil then
+        PD.PROF_SETTING_KEYS = {
+            autoRoute = true, autoScheme = true, autoOnlyAH = true, autoConsiderAuctionSupply = true,
+            autoUseBagMaterials = true, autoBuyLimitedFormulas = true, autoAllowDropFormulas = true,
+            autoAllowCurrencyFormulas = true, autoExcludeQuestRecipes = true, autoExcludeQuestTrainers = true,
+            autoExcludeQuestVendors = true, autoExcludeInstanceVendors = true, autoExcludeInstanceTrainers = true,
+            autoSecondaryLeveling = true, autoFromCurrent = true,
+            autoStartSkill = true, autoCraftTools = true, auctionRecoveryEnabled = true,
+            recoveryFeePercent = true, autoRouteRiskMode = true, autoReserveMode = true,
+        }
+    end
+end
 
 function PD.AutoStartSkillOf(slug, current)
+    local dbMod = getDBMod()
+    if type(dbMod) == "table" and type(dbMod.AutoStartSkillOf) == "function" then
+        return dbMod.AutoStartSkillOf(slug or PD.cur, current)
+    end
     if PD.Setting("autoFromCurrent", slug) then
         local lv = tonumber(current)
         return lv and math.max(1, math.floor(lv)) or 1
     end
     local n = tonumber(PD.SettingRaw("autoStartSkill", slug)) or 1
-    if n < 1 then n = 1 elseif n > 300 then n = 300 end
+    if n < 1 then n = 1 elseif n > (PD.LV_CAP or 300) then n = (PD.LV_CAP or 300) end
     return math.floor(n)
 end
 
@@ -715,87 +778,240 @@ function PD.SetStartSkill(v)
     local n = tonumber(v)
     if not n then return end
     n = math.floor(n)
-    if n < 1 then n = 1 elseif n > 300 then n = 300 end
+    local cap = PD.LV_CAP or 300
+    if n < 1 then n = 1 elseif n > cap then n = cap end
     if tonumber(PD.SettingRaw("autoStartSkill")) == n then return end
     PD.SetSettingRaw("autoStartSkill", n)
-    PD.LvRecalc()
-end
-function PD.FixedOnly(slug)
-    slug=slug or PD.cur
-    return slug=="first-aid" or slug=="poisons"
+    PD.MarkRouteStale(PD.cur, "settings")
 end
 
-function PD.SettingRaw(k,slug)
-    if k=="autoLearnedOnly" or k=="autoAllowUnknownLearning" or k=="autoSkipUnpricedFormulas" or k=="autoNoFormula" then return nil end
-    slug=slug or PD.cur
-    if PD.FixedOnly(slug) then
-        if k=="autoRoute" then return false end
-        if k=="autoScheme" then return "fixed" end
+function PD.FixedOnly(slug)
+    slug = slug or PD.cur
+    if type(slug) ~= "string" then return false end
+    local cfg = getProfCfg()
+    local entry = type(cfg) == "table" and type(cfg.BY_SLUG) == "table" and cfg.BY_SLUG[slug]
+    if type(entry) == "table" then return entry.fixedOnly == true end
+    return slug == "first-aid" or slug == "poisons"
+end
+
+function PD.SettingRaw(k, slug)
+    slug = slug or PD.cur
+    local dbMod = getDBMod()
+    if type(dbMod) == "table" and type(dbMod.SettingRaw) == "function" then
+        local v = dbMod.SettingRaw(k, slug)
+        if k == "autoRouteRiskMode" then
+            return v == "quantile" and "quantile" or "expected"
+        elseif k == "autoReserveMode" then
+            return v == "expected" and "expected" or "safe"
+        end
+        return v
     end
-    local db=ProfDB()
-    local values=PD.PROF_SETTING_KEYS[k] and db.professionSettings and db.professionSettings[slug]
-    local v=values and values[k]
-    if v==nil then v=db[k] end
-    if k=="autoScheme" and v=="stable" then return "cheapest" end
-    if k=="autoSkillBudget" and v==nil then
-        local function prior(key) return values and values[key] or db[key] end
-        if prior("autoScheme")=="stable" then return "pessimistic" end
-        local budget=prior("autoGreenBudget")
-        if budget then return budget end
-        local reserve=prior("autoReserveMode")
-        return reserve=="ample" and "pessimistic" or reserve=="off" and "optimistic" or "balanced"
+    if k == "autoLearnedOnly" or k == "autoAllowUnknownLearning" or k == "autoSkipUnpricedFormulas"
+       or k == "autoNoFormula" or k == "autoSkillBudget" or k == "autoResidualMass" or k == "computationSpeed" then
+        return nil
+    end
+    if k == "recoveryEnabled" then
+        if PD.FixedOnly(slug) then return false end
+        return PD.SettingRaw("autoScheme", slug) == "net"
+    end
+    if PD.FixedOnly(slug) then
+        if k == "autoRoute" then return false end
+        if k == "autoScheme" then return "fixed" end
+    end
+    local db = ProfDB()
+    local values = PD.PROF_SETTING_KEYS[k] and db.professionSettings and db.professionSettings[slug]
+    local v = values and values[k]
+    if v == nil then v = db[k] end
+    if k == "autoScheme" then
+        return v == "net" and "net" or "cost"
+    end
+    if k == "autoRouteRiskMode" then
+        return v == "quantile" and "quantile" or "expected"
+    elseif k == "autoReserveMode" then
+        return v == "expected" and "expected" or "safe"
     end
     if v == nil then return PD.SETTING_DEF[k] end
     return v
 end
 
-function PD.Setting(k,slug) return PD.SettingRaw(k,slug) and true or false end
+function PD.SettingDefault(k, slug)
+    slug = slug or PD.cur
+    local dbMod = getDBMod()
+    if type(dbMod) == "table" and type(dbMod.SettingDefault) == "function" then
+        return dbMod.SettingDefault(k, slug)
+    end
+    local profDef = type(dbMod) == "table" and type(dbMod.PROF_SETTING_DEF) == "table" and dbMod.PROF_SETTING_DEF[slug]
+    if type(profDef) == "table" and profDef[k] ~= nil then
+        return profDef[k]
+    end
+    return PD.SETTING_DEF[k]
+end
+
+function PD.Setting(k, slug) return PD.SettingRaw(k, slug) and true or false end
 
 function PD.BagMaterialsAvailable(slug)
-    slug=slug or PD.cur
+    slug = slug or PD.cur
     return PD.AutoRouteEnabled and PD.AutoRouteEnabled(slug)
         and not PD.CookingFishingMode(slug) and not PD.FixedOnly(slug) or false
 end
 
-function PD.ChangeRouteSetting(key,value,slug)
-    if RA and RA.Cancel then RA.Cancel(slug,"settings") end
-    PD.SetSettingRaw(key,value,slug)
-    local xp=ns.ProfExecution
-    local plans={RA and RA.Peek and RA.Peek(slug) or false,
+function PD.RecoveryModeActive(slug, plan)
+    slug = slug or PD.cur
+    if slug == "mining" then return false end
+    if PD.FixedOnly(slug) or PD.CookingFishingMode(slug) then return false end
+    if not (PD.AutoRouteEnabled and PD.AutoRouteEnabled(slug)) then return false end
+    if PD.SettingRaw("autoScheme", slug) ~= "net" then return false end
+    if type(plan) == "table" and plan.scheme and plan.scheme ~= "net" then return false end
+    return true
+end
+
+function PD.ChangeRouteSetting(key, value, slug)
+    local ra = raMod()
+    local xp = getExec()
+    if key == "autoReserveMode" then
+        PD.SetSettingRaw(key, value, slug)
+        local plans = {
+            ra and ra.Peek and ra.Peek(slug) or false,
+            xp and xp.GetPlan and xp.GetPlan(slug) or false,
+            PD.autoSnapshotSlug == slug and PD.autoSnapshot or false,
+        }
+        for _, plan in ipairs(plans) do
+            if type(plan) == "table" then
+                plan.reserveMode = value
+                if type(plan.reserve) == "table" then
+                    plan.reserve.enabled = (value == "safe")
+                    plan.reserve.mode = value
+                end
+            end
+        end
+        local follow = getFollow()
+        if follow then
+            if follow.InvalidateRoute then pcall(follow.InvalidateRoute) end
+            if follow.Paint then pcall(follow.Paint) end
+        end
+        PD.RequestRender()
+        return
+    end
+    if ra and ra.Cancel then ra.Cancel(slug, "settings") end
+    PD.SetSettingRaw(key, value, slug)
+    local plans = {
+        ra and ra.Peek and ra.Peek(slug) or false,
         xp and xp.GetPlan and xp.GetPlan(slug) or false,
-        PD.autoSnapshotSlug==slug and PD.autoSnapshot or false}
-    for _,plan in ipairs(plans) do
-        if type(plan)=="table" then plan.settingsChanged=true;plan.stale=true;plan.staleReason="settings" end
+        PD.autoSnapshotSlug == slug and PD.autoSnapshot or false,
+    }
+    for _, plan in ipairs(plans) do
+        if type(plan) == "table" then
+            plan.settingsChanged = true
+            plan.stale = true
+            plan.staleReason = "settings"
+        end
     end
     PD.RequestRender()
 end
-function PD.SetUseBagMaterials(on,slug)
-    slug=slug or PD.cur
-    if not PD.BagMaterialsAvailable(slug) then return end
-    on=on and true or false
-    if PD.Setting("autoUseBagMaterials",slug)~=on then PD.ChangeRouteSetting("autoUseBagMaterials",on,slug) end
-end
-function PD.GreenBudgetLabel(mode)
-    return mode=="optimistic" and L["升点预算·乐观"] or mode=="pessimistic" and L["升点预算·悲观"] or L["升点预算·均衡"]
-end
 
-function PD.GreenBudgetShort(mode)
-    return mode=="optimistic" and L["乐观"] or mode=="pessimistic" and L["悲观"] or L["均衡"]
-end
-
-function PD.SetSettingRaw(k,value,slug)
-    if k=="autoLearnedOnly" or k=="autoAllowUnknownLearning" or k=="autoSkipUnpricedFormulas" or k=="autoNoFormula" then return end
-    slug=slug or PD.cur
-    if PD.FixedOnly(slug) and (k=="autoRoute" or k=="autoScheme") then return end
-    local db=ProfDB()
-    if PD.PROF_SETTING_KEYS[k] and type(slug)=="string" and slug~="__index" then
-        db.professionSettings=db.professionSettings or {}
-        db.professionSettings[slug]=db.professionSettings[slug] or {}
-        if k=="autoScheme" and db.professionSettings[slug].autoSkillBudget==nil then
-            db.professionSettings[slug].autoSkillBudget=PD.SettingRaw("autoSkillBudget",slug)
+function PD.MarkRouteStale(slug, reason)
+    slug = slug or PD.cur
+    reason = reason or "settings"
+    local rec = getRec()
+    if rec and rec.Invalidate then pcall(rec.Invalidate) end
+    local ra = raMod()
+    if ra and ra.Cancel then ra.Cancel(slug, reason) end
+    if ra and ra.Invalidate then pcall(ra.Invalidate, reason) end
+    local xp = getExec()
+    local plans = {
+        ra and ra.Peek and ra.Peek(slug) or false,
+        xp and xp.GetPlan and xp.GetPlan(slug) or false,
+        PD.autoSnapshotSlug == slug and PD.autoSnapshot or false,
+    }
+    for _, plan in ipairs(plans) do
+        if type(plan) == "table" then
+            if reason == "settings" then plan.settingsChanged = true end
+            plan.stale = true
+            plan.staleReason = reason
         end
-        db.professionSettings[slug][k]=value
-    else db[k]=value end
+    end
+    PD.RequestRender()
+end
+
+PD.MarkRecoveryDirty = PD.MarkRouteStale
+
+function PD.SetUseBagMaterials(on, slug)
+    slug = slug or PD.cur
+    if not PD.BagMaterialsAvailable(slug) then return end
+    on = on and true or false
+    if PD.Setting("autoUseBagMaterials", slug) ~= on then
+        PD.ChangeRouteSetting("autoUseBagMaterials", on, slug)
+    end
+end
+
+function PD.RouteRiskLabel(mode)
+    return mode == "quantile" and L["全程稳健（少选黄绿配方）"] or L["省钱优先（后期防脸黑）"]
+end
+
+function PD.RouteRiskShort(mode)
+    return mode == "quantile" and L["全程稳健"] or L["省钱优先"]
+end
+
+function PD.ReserveModeLabel(mode)
+    return mode == "expected" and L["基础用量"] or L["多备余量"]
+end
+
+function PD.ReserveModeShort(mode)
+    return mode == "expected" and L["基础用量"] or L["多备余量"]
+end
+
+function PD.ShowReserveMenu(owner)
+    local hui = getHui()
+    if not (owner and hui and hui.ShowMenu) then
+        local cur = PD.SettingRaw("autoReserveMode", PD.cur)
+        PD.ChangeRouteSetting("autoReserveMode", cur == "expected" and "safe" or "expected", PD.cur)
+        playSoundSafe(1)
+        return
+    end
+    local cur = PD.SettingRaw("autoReserveMode", PD.cur)
+    local isSafe = cur ~= "expected"
+    local items = {
+        {
+            text = L["多备余量"],
+            checked = isSafe,
+            color = isSafe and { 1, 0.82, 0 } or nil,
+            func = function()
+                PD.ChangeRouteSetting("autoReserveMode", "safe", PD.cur)
+                playSoundSafe(1)
+            end,
+        },
+        {
+            text = L["基础用量"],
+            checked = not isSafe,
+            color = (not isSafe) and { 1, 0.82, 0 } or nil,
+            func = function()
+                PD.ChangeRouteSetting("autoReserveMode", "expected", PD.cur)
+                playSoundSafe(1)
+            end,
+        },
+    }
+    hui.ShowMenu(items, { owner = owner, anchor = owner })
+end
+
+function PD.SetSettingRaw(k, value, slug)
+    slug = slug or PD.cur
+    local dbMod = getDBMod()
+    if type(dbMod) == "table" and type(dbMod.SetSettingRaw) == "function" then
+        return dbMod.SetSettingRaw(k, value, slug)
+    end
+    if k == "autoLearnedOnly" or k == "autoAllowUnknownLearning" or k == "autoSkipUnpricedFormulas"
+       or k == "autoNoFormula" then
+        return
+    end
+    if PD.FixedOnly(slug) and (k == "autoRoute" or k == "autoScheme") then return end
+    local db = ProfDB()
+    if PD.PROF_SETTING_KEYS[k] and type(slug) == "string" and slug ~= "__index" then
+        db.professionSettings = db.professionSettings or {}
+        db.professionSettings[slug] = db.professionSettings[slug] or {}
+        db.professionSettings[slug][k] = value
+    else
+        db[k] = value
+    end
 end
 
 function PD.CookingRoute()
@@ -818,74 +1034,45 @@ function PD.SetCookingRoute(mode)
     if mode == "fishing" then
         PD.StopSolverRoute()
         PD.solverKey = nil
+        if PD.autoPage == "recovery" then PD.autoPage = "route" end
     end
     PD.exclusionsOpen, PD.partnerPicker = false, nil
-    PD.autoSnapshot, PD.autoSnapshotSlug = nil, nil
-    PD.FlushPolicies()
-    PD.LvRecalc()
+    if PD.autoPage == "exclusions" then PD.autoPage = "route" end
+    PD.MarkRouteStale(PD.cur, "settings")
     if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-    ns.PlaySound(1)
+    playSoundSafe(1)
 end
 
 function PD.SetRouteScheme(key)
-    if PD.FixedOnly() then return end
+    if PD.FixedOnly() or PD.cur == "mining" then return end
     if type(key) ~= "string" or key == "" then return end
     local wasFishing = PD.CookingFishingMode()
     if wasFishing then ProfDB().cookingRoute = "standard" end
-    if PD.SettingRaw("autoScheme") == key and not wasFishing then return end
-    PD.SetSettingRaw("autoScheme",key)
-    if RA then
-        if RA.Recalculate and RA.OptionsFor then
-            local learned = PD.ProfLearned and PD.ProfLearned() or {}
-            local lv = learned[PD.cur] and learned[PD.cur].cur
-            RA.Recalculate(PD.cur, RA.OptionsFor(PD.cur, lv))
-        elseif RA.Invalidate then
-            RA.Invalidate()
-        end
-    end
-    PD.RequestRender()
+    local wasFixed = not PD.Setting("autoRoute")
+    if wasFixed then PD.SetSettingRaw("autoRoute", true) end
+    if key ~= "net" and PD.autoPage == "recovery" then PD.autoPage = "route" end
+    if PD.SettingRaw("autoScheme") == key and not wasFishing and not wasFixed then return end
+    PD.SetSettingRaw("autoScheme", key)
+    PD.MarkRouteStale(PD.cur, "settings")
     if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-    ns.PlaySound(1)
-end
-function PD.CycleComputationSpeed()
-    local current = PD.SettingRaw("computationSpeed")
-    local mode = current == "fast" and "turbo" or current == "turbo" and "normal" or "fast"
-    PD.SetSettingRaw("computationSpeed", mode)
-    PD.__turboPlanPaint = nil
-    PD.RequestRender()
-    ns.PlaySound(1)
-end
-
-function PD.ComputationSpeedLabel()
-    local mode = PD.SettingRaw("computationSpeed")
-    return mode == "fast" and L["快速（默认）"] or mode == "turbo" and L["极速"] or L["流畅"]
-end
-
-function PD.CycleReserveMode()
-    local current = PD.SettingRaw("autoReserveMode")
-    local mode = current == "off" and "standard" or current == "standard" and "ample" or "off"
-    PD.SetSettingRaw("autoReserveMode", mode)
-    if RA and RA.ChangeReserveMode then
-        local _, reason = RA.ChangeReserveMode(PD.cur, mode)
-        if reason then PD.SetSettingRaw("autoReserveMode", current) end
-    end
-    if ns.ProfFollow and ns.ProfFollow.Paint then ns.ProfFollow.Paint() end
-    PD.autoSnapshot, PD.autoSnapshotSlug = nil, nil
-    PD.RequestRender()
+    playSoundSafe(1)
 end
 
 function PD.ShowSchemeMenu(owner)
-    if PD.FixedOnly() then return end
-    local order = (RA and RA.SchemeOrder and RA.SchemeOrder()) or {}
+    if PD.FixedOnly() or PD.cur == "mining" then return end
+    local ra = raMod()
+    local order = (ra and ra.SchemeOrder and ra.SchemeOrder()) or {}
     if #order == 0 then
         PD.CycleRouteScheme()
         return
     end
-    if not (ns.hui and ns.hui.ShowMenu) then
+    local hui = getHui()
+    if not (hui and hui.ShowMenu) then
         PD.CycleRouteScheme()
         return
     end
     local fishing = PD.CookingFishingMode()
+    local auto = PD.Setting("autoRoute")
     local cur = PD.SettingRaw("autoScheme")
     local items = {}
     if PD.cur == "cooking" then
@@ -897,75 +1084,47 @@ function PD.ShowSchemeMenu(owner)
         }
     end
     for _, sk in ipairs(order) do
-        local on = (not fishing) and (sk == cur)
+        local on = auto and (not fishing) and (sk == cur)
         items[#items + 1] = {
-            text = (RA.SchemeLabel and RA.SchemeLabel(sk)) or sk,
+            text = (ra and ra.SchemeLabel and ra.SchemeLabel(sk)) or sk,
             checked = on,
             color = on and { 1, 0.82, 0 } or nil,
             func = function() PD.SetRouteScheme(sk) end,
         }
     end
-    if PD.cur == "mining" then
-        local smelt = PD.GatherMode("mining") == "smelt"
-        items[#items + 1] = {
-            text = L["采集路线"],
-            checked = not smelt,
-            color = (not smelt) and { 1, 0.82, 0 } or nil,
-            func = function()
-                ProfDB().gatherMode = "gather"
-                PD.RequestRender()
-            end,
-        }
-    end
-    ns.hui.ShowMenu(items, { owner = owner, anchor = owner })
+    hui.ShowMenu(items, { owner = owner, anchor = owner })
 end
 
 function PD.CycleRouteScheme()
-    if PD.FixedOnly() then return end
+    if PD.FixedOnly() or PD.cur == "mining" then return end
     if PD.CookingFishingMode() then return end
-    local order = (RA and RA.SchemeOrder and RA.SchemeOrder()) or {}
+    local ra = raMod()
+    local order = (ra and ra.SchemeOrder and ra.SchemeOrder()) or {}
     if #order == 0 then return end
+    if not PD.Setting("autoRoute") then
+        PD.SetSettingRaw("autoRoute", true)
+    end
     local current, nextIndex = PD.SettingRaw("autoScheme"), 1
     for i, key in ipairs(order) do
         if key == current then nextIndex = (i % #order) + 1; break end
     end
-    PD.SetSettingRaw("autoScheme",order[nextIndex])
-    if RA then
-        if RA.Recalculate and RA.OptionsFor then
-            local learned = PD.ProfLearned and PD.ProfLearned() or {}
-            local current = learned[PD.cur] and learned[PD.cur].cur
-            RA.Recalculate(PD.cur, RA.OptionsFor(PD.cur, current))
-        elseif RA.Invalidate then
-            RA.Invalidate()
-        end
-    end
-    PD.RequestRender()
-    ns.PlaySound(1)
+    PD.SetSettingRaw("autoScheme", order[nextIndex])
+    if order[nextIndex] ~= "net" and PD.autoPage == "recovery" then PD.autoPage = "route" end
+    PD.MarkRouteStale(PD.cur, "settings")
+    playSoundSafe(1)
 end
 
 function PD.ProfRecalc()
-    if PD.FixedOnly() then
-        if RA and RA.Invalidate then RA.Invalidate() end
-        PD.RequestRender();return
+    local ra = raMod()
+    if PD.FixedOnly() or not PD.AutoRouteEnabled() then
+        if ra and ra.ResetPrices then ra.ResetPrices() end
+        if ra and ra.Invalidate then ra.Invalidate("prices") end
+        PD.RequestRender()
+        playSoundSafe(1)
+        return
     end
-    if RA then
-        if RA.Recalculate and RA.OptionsFor then
-            local learned = PD.ProfLearned and PD.ProfLearned() or {}
-            local lv = learned[PD.cur] and learned[PD.cur].cur
-            RA.Recalculate(PD.cur, RA.OptionsFor(PD.cur, lv))
-        elseif RA.Invalidate then
-            RA.Invalidate()
-        end
-    end
-    PD.RequestRender()
-    ns.PlaySound(1)
-end
-
-function PD.SetRecoveryEnabled(on)
-    on = on and true or false
-    if PD.Setting("recoveryEnabled") == on then return end
-    PD.SetSettingRaw("recoveryEnabled",on)
-    PD.ProfRecalc()
+    PD.MarkRouteStale(PD.cur, "settings")
+    playSoundSafe(1)
 end
 
 function PD.SetRecoveryFee(pct)
@@ -977,39 +1136,229 @@ function PD.SetRecoveryFee(pct)
     PD.ProfRecalc()
 end
 
-function PD.EngChoiceLabel(value)
+function PD.SpecChoiceLabel(value, groupOrSlug)
+    if not value or value == "none" then return L["不指定"] end
+    local G = getGates()
+    if G and type(G.SpecLabel) == "function" then
+        local lbl = G.SpecLabel(value, groupOrSlug)
+        if type(lbl) == "string" and lbl ~= "" then return lbl end
+    end
     if value == "goblin" then return L["地精工程学"] end
     if value == "gnomish" then return L["侏儒工程学"] end
-    return L["不指定"]
+    return tostring(value)
+end
+
+function PD.EngChoiceLabel(value)
+    return PD.SpecChoiceLabel(value, "engineering")
+end
+
+function PD.ProfSpecOptions(slug)
+    local G = getGates()
+    slug = slug or PD.cur
+    if not (G and type(G.HasSpecializations) == "function" and G.HasSpecializations(slug)) then
+        return {}
+    end
+    local groups = G.SpecGroups(slug)
+    if slug == "blacksmithing" then
+        local wsLbl = PD.SpecChoiceLabel("weaponsmith", "blacksmithing")
+        local armLbl = PD.SpecChoiceLabel("armorsmith", "blacksmithing")
+        local opts = {
+            {
+                label = L["不指定"],
+                shortLabel = L["不指定"],
+                choices = { blacksmithing = "none", blacksmithing_weaponsmith = "none" },
+            },
+            {
+                label = armLbl,
+                shortLabel = armLbl,
+                choices = { blacksmithing = "armorsmith", blacksmithing_weaponsmith = "none" },
+            },
+            {
+                label = wsLbl,
+                shortLabel = wsLbl,
+                choices = { blacksmithing = "weaponsmith", blacksmithing_weaponsmith = "none" },
+            },
+        }
+        for _, sp in ipairs(G.SpecsForGroup("blacksmithing_weaponsmith")) do
+            local subLbl = PD.SpecChoiceLabel(sp.specKey, "blacksmithing_weaponsmith")
+            opts[#opts + 1] = {
+                label = wsLbl .. " · " .. subLbl,
+                shortLabel = subLbl,
+                choices = { blacksmithing = "weaponsmith", blacksmithing_weaponsmith = sp.specKey },
+            }
+        end
+        return opts
+    end
+    local grp = groups[1]
+    if not grp then return {} end
+    local opts = {
+        {
+            label = L["不指定"],
+            shortLabel = L["不指定"],
+            choices = { [grp] = "none" },
+        },
+    }
+    for _, sp in ipairs(G.SpecsForGroup(grp)) do
+        local lbl = PD.SpecChoiceLabel(sp.specKey, grp)
+        opts[#opts + 1] = {
+            label = lbl,
+            shortLabel = lbl,
+            choices = { [grp] = sp.specKey },
+        }
+    end
+    return opts
+end
+
+function PD.GetProfSpecDisplay(slug)
+    local G = getGates()
+    slug = slug or PD.cur
+    local res = {
+        shortLabel = L["不指定"],
+        fullLabel = L["不指定"],
+        isSet = false,
+        actualLabel = nil,
+        actualConflict = false,
+        anyUnknown = false,
+        planMismatch = false,
+        selectedByGroup = {},
+        actualByGroup = {},
+    }
+    if not (G and type(G.SpecGroups) == "function") then return res end
+    local groups = G.SpecGroups(slug)
+    if #groups == 0 then return res end
+    local learnedParts = {}
+    for _, grp in ipairs(groups) do
+        local sel = (G.GetChoiceSetting and G.GetChoiceSetting(grp)) or "none"
+        local act = (G.LearnedChoice and G.LearnedChoice(grp)) or "unknown"
+        res.selectedByGroup[grp] = sel
+        res.actualByGroup[grp] = act
+        if sel ~= "none" then res.isSet = true end
+        if act == "conflict" then
+            res.actualConflict = true
+        elseif act == "unknown" then
+            res.anyUnknown = true
+        elseif act ~= "none" then
+            learnedParts[#learnedParts + 1] = PD.SpecChoiceLabel(act, grp)
+        end
+    end
+    if slug == "blacksmithing" then
+        local actBs = res.actualByGroup.blacksmithing
+        local actSub = res.actualByGroup.blacksmithing_weaponsmith
+        if actBs == "armorsmith" and actSub and actSub ~= "none" and actSub ~= "unknown" then
+            res.actualConflict = true
+        end
+    end
+    if #learnedParts > 0 then
+        res.actualLabel = table.concat(learnedParts, " · ")
+    end
+    if res.isSet then
+        if slug == "blacksmithing" then
+            local selBs = res.selectedByGroup.blacksmithing or "none"
+            local selSub = res.selectedByGroup.blacksmithing_weaponsmith or "none"
+            if selSub ~= "none" then
+                local subLbl = PD.SpecChoiceLabel(selSub, "blacksmithing_weaponsmith")
+                local wsLbl = PD.SpecChoiceLabel("weaponsmith", "blacksmithing")
+                res.shortLabel = subLbl
+                res.fullLabel = wsLbl .. " · " .. subLbl
+            else
+                local pLbl = PD.SpecChoiceLabel(selBs, "blacksmithing")
+                res.shortLabel = pLbl
+                res.fullLabel = pLbl
+            end
+        else
+            local grp = groups[1]
+            local lbl = PD.SpecChoiceLabel(res.selectedByGroup[grp], grp)
+            res.shortLabel = lbl
+            res.fullLabel = lbl
+        end
+        if not res.actualConflict then
+            for _, grp in ipairs(groups) do
+                local sel = res.selectedByGroup[grp]
+                local act = res.actualByGroup[grp]
+                if sel ~= "none" and act ~= "none" and act ~= "unknown" and act ~= sel then
+                    res.planMismatch = true
+                    break
+                end
+            end
+            if not res.planMismatch and slug == "blacksmithing" then
+                local selBs = res.selectedByGroup.blacksmithing
+                local selSub = res.selectedByGroup.blacksmithing_weaponsmith
+                local actBs = res.actualByGroup.blacksmithing
+                local actSub = res.actualByGroup.blacksmithing_weaponsmith
+                if selBs == "armorsmith" and actSub and actSub ~= "none" and actSub ~= "unknown" then
+                    res.planMismatch = true
+                elseif selSub and selSub ~= "none" and actBs == "armorsmith" then
+                    res.planMismatch = true
+                end
+            end
+        end
+    end
+    return res
+end
+
+function PD.SetProfSpecChoice(slug, choicesMap)
+    local G = getGates()
+    slug = slug or PD.cur
+    if not (G and slug and type(choicesMap) == "table") then return end
+    if type(G.SetProfessionChoices) == "function" then
+        local ok, changed = G.SetProfessionChoices(slug, choicesMap)
+        if not ok or not changed then return end
+        PD.ProfRecalc()
+        return
+    end
+    local changed = false
+    for grp, val in pairs(choicesMap) do
+        if G.GetChoiceSetting and G.GetChoiceSetting(grp) ~= val then
+            if G.SetPlannedChoice and G.SetPlannedChoice(val, grp) then
+                changed = true
+            end
+        end
+    end
+    if changed then PD.ProfRecalc() end
 end
 
 function PD.SetEngChoice(value)
-    local G = ns.ProfGates
-    if not (G and G.SetPlannedChoice) then return end
-    if G.GetChoiceSetting and G.GetChoiceSetting() == value then return end
-    if not G.SetPlannedChoice(value) then return end
-    PD.ProfRecalc()
+    PD.SetProfSpecChoice("engineering", { engineering = value or "none" })
+end
+
+function PD.ShowSpecChoiceMenu(owner, slug)
+    local G = getGates()
+    local hui = getHui()
+    slug = slug or PD.cur
+    if not (G and G.GetChoiceSetting and hui and hui.ShowMenu) then return end
+    local opts = PD.ProfSpecOptions(slug)
+    if #opts == 0 then return end
+    local groups = (G.SpecGroups and G.SpecGroups(slug)) or {}
+    local selected = {}
+    for _, grp in ipairs(groups) do
+        selected[grp] = G.GetChoiceSetting(grp)
+    end
+    local items = {}
+    for _, opt in ipairs(opts) do
+        local checked = true
+        for _, grp in ipairs(groups) do
+            if (selected[grp] or "none") ~= (opt.choices[grp] or "none") then
+                checked = false
+                break
+            end
+        end
+        items[#items + 1] = {
+            text = opt.label,
+            checked = checked,
+            color = checked and { 1, 0.82, 0 } or nil,
+            func = function() PD.SetProfSpecChoice(slug, opt.choices) end,
+        }
+    end
+    hui.ShowMenu(items, { owner = owner, anchor = owner })
 end
 
 function PD.ShowEngChoiceMenu(owner)
-    local G = ns.ProfGates
-    if not (G and G.GetChoiceSetting and ns.hui and ns.hui.ShowMenu) then return end
-    local selected = G.GetChoiceSetting()
-    local items = {}
-    for _, opt in ipairs({ "none", "goblin", "gnomish" }) do
-        local checked = selected == opt
-        items[#items + 1] = {
-            text = PD.EngChoiceLabel(opt),
-            checked = checked,
-            color = checked and { 1, 0.82, 0 } or nil,
-            func = function() PD.SetEngChoice(opt) end,
-        }
-    end
-    ns.hui.ShowMenu(items, { owner = owner, anchor = owner })
+    PD.ShowSpecChoiceMenu(owner, "engineering")
 end
 
 function PD.ShowRecoveryFeeMenu(owner)
-    if not (ns.hui and ns.hui.ShowMenu) then return end
+    local hui = getHui()
+    if not (hui and hui.ShowMenu) then return end
     local cur = tonumber(PD.SettingRaw("recoveryFeePercent")) or 5
     local items = {}
     for _, pct in ipairs(PD.RECOVERY_FEES) do
@@ -1024,12 +1373,13 @@ function PD.ShowRecoveryFeeMenu(owner)
         text = L["自定义…"],
         func = function() PD.ShowRecoveryFeeInput() end,
     }
-    ns.hui.ShowMenu(items, { owner = owner, anchor = owner })
+    hui.ShowMenu(items, { owner = owner, anchor = owner })
 end
 
 local feeForm
 
 local function BuildFeeForm()
+    if type(_G.CreateFrame) ~= "function" or not _G.UIParent then return nil end
     local f = CreateFrame("Frame", "DungeonsForeverFeeForm", UIParent)
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:SetToplevel(true)
@@ -1037,8 +1387,9 @@ local function BuildFeeForm()
     f:EnableMouse(true)
     f:SetSize(300, 172)
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
-    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(f, 8, ns.hui.layer.L4, "both", true, 1)
+    local hui = getHui()
+    if hui and hui.BuildRoundedBG and hui.layer then
+        hui.BuildRoundedBG(f, 8, hui.layer.L4, "both", true, 1)
     end
     local title = MakeFS(f, 14, { 1, 0.82, 0 })
     title:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -14)
@@ -1048,7 +1399,14 @@ local function BuildFeeForm()
     hint:SetWidth(268)
     hint:SetWordWrap(true)
     hint:SetText(L["0–25 之间的整数，拍卖行卖出时扣掉的佣金比例"])
-    local eb = ns.CreateEditBox(f, 72)
+    local hb = getHostBridge()
+    local eb = hb and hb.CreateEditBox and hb.CreateEditBox(f, 72) or nil
+    if not eb then
+        eb = CreateFrame("EditBox", nil, f)
+        eb:SetSize(72, 22)
+        eb:SetAutoFocus(false)
+        eb:SetFont(getFont() or "Fonts\\FRIZQT__.TTF", 12, "")
+    end
     eb:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
     eb:SetNumeric(true)
     eb:SetMaxLetters(2)
@@ -1074,18 +1432,19 @@ local function BuildFeeForm()
     cancelBtn:SetScript("OnClick", function() closeForm() end)
     eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() submit() end)
     eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() closeForm() end)
-    if UISpecialFrames then
+    if type(UISpecialFrames) == "table" then
         local listed = false
         for i = 1, #UISpecialFrames do
             if UISpecialFrames[i] == "DungeonsForeverFeeForm" then listed = true break end
         end
-        if not listed then tinsert(UISpecialFrames, "DungeonsForeverFeeForm") end
+        if not listed then table.insert(UISpecialFrames, "DungeonsForeverFeeForm") end
     end
     return f
 end
 
 function PD.ShowRecoveryFeeInput()
     if not feeForm then feeForm = BuildFeeForm() end
+    if not feeForm then return end
     local eb = feeForm.eb
     feeForm:Show()
     eb:SetText(tostring(tonumber(PD.SettingRaw("recoveryFeePercent")) or 5))
@@ -1101,8 +1460,10 @@ function PD.SetAutoCraftTools(on)
 end
 
 function PD.RecoveryMoney(v)
-    if type(v) ~= "number" or v == 0 then return RA.MoneyStr(0, "copper") end
-    return RA.MoneyStr(v, "copper")
+    local ra = raMod()
+    local ms = ra and ra.MoneyStr
+    if type(v) ~= "number" or v == 0 then return ms and ms(0, "copper") or PD.MoneyBrief(0) end
+    return ms and ms(v, "copper") or PD.MoneyBrief(v)
 end
 
 local MONEY_GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:0|t"
@@ -1140,24 +1501,50 @@ function PD.CoinSeg(copper)
     return table.concat(out)
 end
 
+function PD.NormTexIcon(icon)
+    if type(icon) == "number" then return icon > 0 and tostring(icon) or nil end
+    if type(icon) ~= "string" or icon == "" then return nil end
+    if icon:match("^%d+$") or icon:find("[/\\]") then return icon end
+    return "Interface\\Icons\\" .. icon
+end
+
 function PD.CurPriceText(curID, amount)
     curID, amount = tonumber(curID) or 0, tonumber(amount) or 0
     local name, icon
+    local ds = getDS()
+    if ds and ds.RawText then
+        name = ds.RawText("currency", curID)
+    end
     if C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
         local ok, info = pcall(C_CurrencyInfo.GetCurrencyInfo, curID)
         if ok and type(info) == "table" then
-            name, icon = info.name, info.iconFileID
+            name = name or info.name
+            if type(info.iconFileID) == "number" and info.iconFileID > 0 then
+                icon = info.iconFileID
+            end
         end
     end
+    if not icon and ds and ds.Currency then
+        local curMeta = ds.Currency(curID)
+        if curMeta and curMeta.icon then icon = curMeta.icon end
+    end
     if not name and curID ~= PD.FAVOR_CURID then
-        local inm, got = DG.ItemName(curID)
-        if got and inm then
-            name = inm
-            if DG.ItemIcon then icon = DG.ItemIcon(curID) end
+        local raw = ds and ds.RawText and ds.RawText("item", curID)
+        local hb = getHostBridge()
+        if type(raw) == "string" and raw ~= "" then
+            name = raw
+            icon = PD.ItemIcon(curID)
+        elseif hb and hb.ItemName then
+            local inm, got = hb.ItemName(curID)
+            if got and inm then
+                name = inm
+                icon = PD.ItemIcon(curID)
+            end
         end
     end
     local ico = ""
-    if icon then ico = format("|T%s:0|t", icon) end
+    local texIcon = PD.NormTexIcon(icon)
+    if texIcon then ico = format("|T%s:0|t", texIcon) end
     if ico ~= "" then
         return format("%d%s", amount, ico)
     end
@@ -1170,7 +1557,9 @@ end
 
 function PD.VendorCostText(o)
     if type(o) ~= "table" then return nil end
-    if o.options or o.hasExtendedCost or o.currencies or o.costItems then return PD.FormulaCostText(o) end
+    local hasCur = type(o.currencies) == "table" and #o.currencies > 0
+    local hasCostItems = type(o.costItems) == "table" and #o.costItems > 0
+    if o.options or o.hasExtendedCost or hasCur or hasCostItems then return PD.FormulaCostText(o) end
     local cid = tonumber(o.currencyID) or 0
     if cid > 0 then
         local am = tonumber(o.currencyAmount) or 0
@@ -1188,8 +1577,12 @@ function PD.VendorBestOffer(vs, offers)
     for i = 1, #vs do
         local v = vs[i]
         local o = offers and offers[v.id or v.npcID]
-        if not o and ((tonumber(v.price) or 0) > 0 or (tonumber(v.cur) or 0) > 0) then
-            o = { price = v.price or 0, currencyID = v.cur or 0, currencyAmount = v.amt or 0 }
+        if not o and ((tonumber(v.price) or 0) > 0 or (tonumber(v.cur) or 0) > 0
+            or v.hasExtendedCost == true
+            or (type(v.currencies) == "table" and #v.currencies > 0)
+            or (type(v.costItems) == "table" and #v.costItems > 0)) then
+            o = { price = v.price or 0, currencyID = v.cur or 0, currencyAmount = v.amt or 0,
+                  hasExtendedCost = v.hasExtendedCost, currencies = v.currencies, costItems = v.costItems }
         end
         local cid = 0
         local pr = 0
@@ -1199,8 +1592,11 @@ function PD.VendorBestOffer(vs, offers)
             pr = tonumber(o.price) or 0
             am = tonumber(o.currencyAmount) or 0
         end
+        local hasExt = o and (o.options or o.hasExtendedCost
+            or (type(o.currencies) == "table" and #o.currencies > 0)
+            or (type(o.costItems) == "table" and #o.costItems > 0))
         local kind, key
-        if o and (o.options or o.hasExtendedCost or o.currencies or o.costItems) then
+        if hasExt then
             kind, key = 1, i
         elseif cid == 0 and pr > 0 then
             kind, key = 0, pr
@@ -1219,13 +1615,25 @@ PD.SRC_FS = 12
 PD.SRC_GAP = 4
 PD.RIGHT2_FS = 14
 
+local function utf8Step(s, i)
+    local hui = getHui()
+    if type(hui) == "table" and type(hui.CharStep) == "function" then
+        return hui.CharStep(s, i)
+    end
+    local b = string.byte(s, i)
+    if not b then return "", 1, 0 end
+    local step = 1
+    if b >= 240 then step = 4
+    elseif b >= 224 then step = 3
+    elseif b >= 192 then step = 2 end
+    return string.sub(s, i, i + step - 1), step, (step > 1 and 1 or 0.55)
+end
+
 function PD.GlyphLen(s)
     if type(s) ~= "string" or s == "" then return 0 end
-    local stepFn = ns.hui and ns.hui.CharStep
-    if type(stepFn) ~= "function" then return #s end
     local i, n, c = 1, #s, 0
     while i <= n do
-        local _, step = stepFn(s, i)
+        local _, step = utf8Step(s, i)
         if type(step) ~= "number" or step < 1 then step = 1 end
         i = i + step
         c = c + 1
@@ -1235,11 +1643,9 @@ end
 
 function PD.GlyphPrefix(s, k)
     if type(s) ~= "string" or s == "" then return "" end
-    local stepFn = ns.hui and ns.hui.CharStep
-    if type(stepFn) ~= "function" then return string.sub(s, 1, k) end
     local i, n, c, out = 1, #s, 0, {}
     while i <= n and c < k do
-        local ch, step = stepFn(s, i)
+        local ch, step = utf8Step(s, i)
         if type(step) ~= "number" or step < 1 then step = 1 end
         out[#out + 1] = ch
         i = i + step
@@ -1314,10 +1720,28 @@ function PD.VendorSrcLine(src, fid)
     local offers = PD.FormulaOffersByNpc(fid)
     local v, o = PD.VendorBestOffer(vs, offers)
     if not v then return nil end
-    local pre = L["图纸"] .. "·" .. L["商人"]
+    local isExchange = o and (
+        (tonumber(o.currencyID) or 0) > 0
+        or o.hasExtendedCost == true
+        or (type(o.currencies) == "table" and #o.currencies > 0)
+        or (type(o.costItems) == "table" and #o.costItems > 0)
+    ) or (
+        (tonumber(v.cur or v.currencyID) or 0) > 0
+        or v.hasExtendedCost == true
+        or (type(v.currencies) == "table" and #v.currencies > 0)
+        or (type(v.costItems) == "table" and #v.costItems > 0)
+    )
+    local pre = L["图纸"] .. "·" .. (isExchange and L["兑换"] or L["商人"])
     if #vs > 1 then pre = pre .. format(L["(%d人)"], #vs) end
     pre = pre .. ":"
     local nm = PD.VendorName(v)
+    local vz = v.zone
+    if (not vz or vz == "") and PD.NpcZoneLabel then
+        vz = PD.NpcZoneLabel(v.id or v.npcID)
+    end
+    if vz and vz ~= "" then
+        nm = nm .. "(" .. tostring(vz) .. ")"
+    end
     local cost = PD.VendorCostText(o)
     local val = nm
     if cost then val = nm .. "·" .. cost end
@@ -1326,26 +1750,99 @@ end
 
 function PD.GatherMode(slug)
     if slug ~= "mining" then return "gather" end
-    if not (LV and type(LV.mining) == "table") then return "gather" end
-        return (ProfDB().gatherMode == "smelt") and "smelt" or "gather"
+    local cfg = getProfCfg()
+    local mc = type(cfg) == "table" and type(cfg.BY_SLUG) == "table" and cfg.BY_SLUG.mining
+    if not (mc and mc.hasGatheringTab) then return "gather" end
+    return (ProfDB().gatherMode == "smelt") and "smelt" or "gather"
 end
+
+function PD.IsMiningSmelt(slug)
+    slug = slug or PD.cur
+    return slug == "mining" and PD.GatherMode("mining") == "smelt"
+end
+
 function PD.IsGatherRoute(slug)
-    slug=slug or PD.cur
+    slug = slug or PD.cur
     return PD.GATHER_SLUGS[slug] and not (slug == "mining" and PD.GatherMode(slug) == "smelt")
 end
 
-PD.LV_CAP = 300
-PD.LV_DEF = 300
+function PD.SupportsHUD(slug)
+    slug = slug or PD.cur
+    if not slug or slug == "__index" then return false end
+    if PD.IsGatherRoute(slug) then return false end
+    local eng = getFrom("ProfFollowEngine")
+    if eng and type(eng.SupportsHUD) == "function" then
+        return eng.SupportsHUD(slug) == true
+    end
+    return true
+end
 
-function PD.GatherHUDSteps(slug,target)
-    local routes=ns.ProfGatheringRoutes
+function PD.SetMiningMode(mode)
+    mode = (mode == "smelt") and "smelt" or "gather"
+    if PD.GatherMode("mining") == mode then return end
+    ProfDB().gatherMode = mode
+    if mode == "gather" then
+        if PD.autoPage == "exclusions" then PD.FlushPolicies() end
+        PD.autoPage = "route"
+        PD.exclusionsOpen = false
+        PD.partnerPicker = nil
+        local pf = getFollow()
+        if pf and pf.HideIfUnsupported then pcall(pf.HideIfUnsupported, "mining") end
+    else
+        PD.SetSettingRaw("autoRoute", true, "mining")
+        PD.SetSettingRaw("autoScheme", "cost", "mining")
+        PD.autoPage = "route"
+    end
+    local pf = getFollow()
+    if pf and pf.InvalidateRoute then pcall(pf.InvalidateRoute) end
+    if PD.scroll then PD.scroll:SetVerticalScroll(0) end
+    playSoundSafe(1)
+    PD.RequestRender()
+end
+
+function PD.ShowMiningModeMenu(owner)
+    local hui = getHui()
+    local smelt = PD.GatherMode("mining") == "smelt"
+    if not (owner and hui and hui.ShowMenu) then
+        PD.SetMiningMode(smelt and "gather" or "smelt")
+        return
+    end
+    local items = {
+        {
+            text = L["采集"],
+            checked = not smelt,
+            color = (not smelt) and { 1, 0.82, 0 } or nil,
+            func = function() PD.SetMiningMode("gather") end,
+        },
+        {
+            text = L["熔炼"],
+            checked = smelt,
+            color = smelt and { 1, 0.82, 0 } or nil,
+            func = function() PD.SetMiningMode("smelt") end,
+        },
+    }
+    hui.ShowMenu(items, { owner = owner, anchor = owner })
+end
+
+do
+    local sc = getSolverCfg()
+    PD.LV_CAP = (type(sc) == "table" and type(sc.CAP) == "number" and sc.CAP) or 300
+    PD.LV_DEF = (type(sc) == "table" and type(sc.DEFAULT_TARGET) == "number" and sc.DEFAULT_TARGET) or 300
+end
+
+function PD.GatherHUDSteps(slug, target)
+    local routes = getGatherRoutes()
     if not (routes and routes.HasRoute(slug)) then return nil end
-    return routes.Steps(slug,target or PD.LV_DEF,{mode=PD.GatherMode(slug)})
+    return routes.Steps(slug, target or PD.LV_DEF, { mode = PD.GatherMode(slug) })
 end
 
 function PD.LvTarget(slug)
-    slug=slug or PD.cur
+    slug = slug or PD.cur
     if not slug then return PD.LV_DEF end
+    local dbMod = getDBMod()
+    if type(dbMod) == "table" and type(dbMod.TargetSkill) == "function" then
+        return dbMod.TargetSkill(slug)
+    end
     local db = ProfDB()
     local v = tonumber(db.lvTarget and db.lvTarget[slug])
     if not v then return PD.LV_DEF end
@@ -1356,7 +1853,7 @@ PD.LIST_PAD = 8
 PD.GRID_X = 0
 PD.GRID_W = PD.RIGHT_W - PD.LIST_PAD
 PD.COL_GAP = 12
-local LV_SPLIT = ((type(DF_Locale) == "function") and DF_Locale() == "enUS") and 0.75 or 0.80
+local LV_SPLIT = (hostLocale() == "enUS") and 0.75 or 0.80
 PD.COL_LW = math.floor((PD.GRID_W - PD.COL_GAP) * LV_SPLIT)
 PD.COL_RW = PD.GRID_W - PD.COL_GAP - PD.COL_LW
 
@@ -1508,29 +2005,45 @@ PD.GR_LV_X = 6
 PD.GR_LOC_X = 88
 PD.GR_ICON_W = 20
 
-PD.ROW_CAP = 300
-PD.RECIPE_CAP = 900
-PD.ROW_POOL_CAP = 32
-PD.TOOL_MAX = 20
+PD.ROW_CAP = uiGeo("ROW_CAP", 300)
+PD.RECIPE_CAP = uiGeo("RECIPE_CAP", 900)
+PD.ROW_POOL_CAP = uiGeo("ROW_POOL_CAP", 32)
+PD.TOOL_MAX = uiGeo("TOOL_MAX", 20)
 
 PD.TEXT_W = PD.RIGHT_W - 46
 
-DG.PROF_SUBTABS = {
-    { key = "overview", text = L["总览"] },
-    { key = "trainer",  text = L["训练师"] },
-    { key = "moonwell", text = L["月亮井"] },
-    { key = "recipe",   text = L["配方"] },
-    { key = "gather",   text = L["采集"] },
-    { key = "leveling", text = L["升级"] },
-    { key = "crate",    text = L["板条箱"] },
-    { key = "writ",     text = L["工匠文书"] },
-}
+local function buildSubTabs()
+    local tabs = uiTable().TABS
+    local out = {}
+    if type(tabs) == "table" and #tabs > 0 then
+        for i = 1, #tabs do
+            local t = tabs[i]
+            out[#out + 1] = { key = t.key, text = L[t.labelKey] }
+        end
+        return out
+    end
+    return {
+        { key = "overview", text = L["总览"] },
+        { key = "trainer",  text = L["训练师"] },
+        { key = "moonwell", text = L["月亮井"] },
+        { key = "recipe",   text = L["配方"] },
+        { key = "gather",   text = L["采集"] },
+        { key = "leveling",  text = L["升级"] },
+        { key = "watchlist", text = L["易卖清单"] },
+        { key = "crate",     text = L["板条箱"] },
+        { key = "writ",     text = L["工匠文书"] },
+    }
+end
+
+local PROF_SUBTABS = buildSubTabs()
 
 local function SetIcon(tex, name)
     if type(name) == "number" then
         tex:SetTexture(name)
     elseif type(name) == "string" and name ~= "" then
-        if name:find("\\", 1, true) then
+        if name:match("^%d+$") then
+            tex:SetTexture(tonumber(name))
+        elseif name:find("\\", 1, true) or name:find("/", 1, true) then
             tex:SetTexture(name)
         else
             tex:SetTexture("Interface\\Icons\\" .. name)
@@ -1542,6 +2055,11 @@ end
 
 local function SpellName(id)
     if not id then return nil end
+    local DS = getDS()
+    if DS and type(DS.RawText) == "function" then
+        local nm = DS.RawText("spell", id)
+        if type(nm) == "string" and nm ~= "" then return nm end
+    end
     local nm
     if C_Spell and C_Spell.GetSpellInfo then
         local info = C_Spell.GetSpellInfo(id)
@@ -1566,8 +2084,13 @@ local function SpellIcon(id)
     return nil
 end
 
-DG.ZoneName = function(id)
+local function zoneNameFn(id)
     if type(id) ~= "number" then return L["无数据"] end
+    local DS = getDS()
+    if DS and type(DS.RawText) == "function" then
+        local nm = DS.RawText("zone", id)
+        if type(nm) == "string" and nm ~= "" then return nm end
+    end
     local m = C_Map
     local fn = m and m.GetAreaInfo
     if type(fn) == "function" then
@@ -1577,133 +2100,125 @@ DG.ZoneName = function(id)
     return format(L["区域 #%d"], id)
 end
 
-local CharStep = ns.hui.CharStep
+local function ensureDGContracts()
+    local hb = getHostBridge()
+    if hb and type(hb.PublishDGContract) == "function" then
+        hb.PublishDGContract("PROF_SUBTABS", PROF_SUBTABS)
+        hb.PublishDGContract("ZoneName", zoneNameFn)
+    end
+end
+ensureDGContracts()
+
+local CharStep = utf8Step
 
 local _twMemo, _twN = {}, 0
 PD.TextW = function(text, fs)
-    if type(text) ~= "string" or fs == nil then return ns.hui.TextW(text, fs) end
-    local m = _twMemo[fs]
-    if not m then m = {}; _twMemo[fs] = m end
-    local w = m[text]
-    if w ~= nil then return w end
-    w = ns.hui.TextW(text, fs)
-    if _twN >= 8192 then
-        _twMemo, _twN = {}, 0
-        m = {}
-        _twMemo[fs] = m
+    local hui = getHui()
+    if type(hui) == "table" and type(hui.TextW) == "function" then
+        if type(text) ~= "string" or fs == nil then return hui.TextW(text, fs) end
+        local m = _twMemo[fs]
+        if not m then m = {}; _twMemo[fs] = m end
+        local w = m[text]
+        if w ~= nil then return w end
+        w = hui.TextW(text, fs)
+        if _twN >= 8192 then
+            _twMemo, _twN = {}, 0
+            m = {}
+            _twMemo[fs] = m
+        end
+        m[text] = w
+        _twN = _twN + 1
+        return w
     end
-    m[text] = w
-    _twN = _twN + 1
-    return w
+    if type(text) ~= "string" or text == "" then return 0 end
+    local px = tonumber(fs) or 14
+    return math.max(1, PD.GlyphLen(text)) * px * 0.55
 end
 
 PD.Fit = function(text, fs, width)
-    if PD.TextW(text, fs) <= width then return text end
-    return ns.hui.Fit(text, fs, width)
+    if type(text) ~= "string" then return "" end
+    if type(width) ~= "number" or PD.TextW(text, fs) <= width then return text end
+    local hui = getHui()
+    if type(hui) == "table" and type(hui.Fit) == "function" then
+        return hui.Fit(text, fs, width)
+    end
+    local n = PD.GlyphLen(text)
+    while n > 0 do
+        local cand = PD.GlyphPrefix(text, n) .. "…"
+        if PD.TextW(cand, fs) <= width then return cand end
+        n = n - 1
+    end
+    return "…"
 end
 
 local PD_MEMO_POS_CAP = 32768
-local _nmPos, _nmPosN = {}, 0
-local _nmNeg, _nmN = {}, 0
-local _icPos, _icPosN = {}, 0
-local _icNeg, _icN = {}, 0
 function PD.ResetItemNameMemo(hard)
-    _nmNeg, _nmN = {}, 0
-    _icNeg, _icN = {}, 0
-    if hard then _nmPos, _nmPosN, _icPos, _icPosN = {}, 0, {}, 0 end
-end
-function PD.ItemName(id)
-    if id == nil then return L["暂时没有客户端数据"], false end
-    local hit = _nmPos[id]
-    if hit ~= nil then return hit, true end
-    if _nmNeg[id] then return L["暂时没有客户端数据"], false end
-    local nm, got = DG.ItemName(id)
-    if got then
-        if _nmPosN >= PD_MEMO_POS_CAP then _nmPos, _nmPosN = {}, 0 end
-        _nmPos[id], _nmPosN = nm, _nmPosN + 1
-        return nm, true
+    local ex = getEX()
+    if ex and type(ex.ResetItemNameMemo) == "function" then
+        return ex.ResetItemNameMemo(hard)
     end
-    if _nmN >= 8192 then _nmNeg, _nmN = {}, 0 end
-    _nmNeg[id], _nmN = true, _nmN + 1
-    return nm, false
+    if hard then PD.spellNameMemo, PD.spellNameN = {}, 0 end
+end
+
+function PD.ItemName(id)
+    local ex = getEX()
+    if ex and type(ex.ItemName) == "function" then
+        return ex.ItemName(id)
+    end
+    return id == nil and L["暂时没有客户端数据"] or ("#" .. tostring(id)), false
 end
 
 function PD.ItemIcon(id)
-    if id == nil then return FALLBACK_ICON end
-    local hit = _icPos[id]
-    if hit ~= nil then return hit end
-    if _icNeg[id] then return FALLBACK_ICON end
-    local tex = DG.ItemIcon(id)
-    if tex ~= FALLBACK_ICON then
-        if _icPosN >= PD_MEMO_POS_CAP then _icPos, _icPosN = {}, 0 end
-        _icPos[id], _icPosN = tex, _icPosN + 1
-        return tex
+    local ex = getEX()
+    if ex and type(ex.ItemIcon) == "function" then
+        return ex.ItemIcon(id)
     end
-    if _icN >= 8192 then _icNeg, _icN = {}, 0 end
-    _icNeg[id], _icN = true, _icN + 1
-    return tex
+    return FALLBACK_ICON
 end
 
 function PD.EnsureTipNameRefresh()
-    if PD.__nmEvt then return end
+    if PD.__nmEvt or type(_G.CreateFrame) ~= "function" then return end
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     pcall(ev.RegisterEvent, ev, "ITEM_DATA_LOAD_RESULT")
     ev:SetScript("OnEvent", function(_, _, itemID, success)
         if itemID == nil or success == false then return end
-        _nmNeg[itemID] = nil
-        _icNeg[itemID] = nil
-        if PD.__qualWant[itemID] then
+        local ex = getEX()
+        if ex and type(ex.ClearItemNegative) == "function" then ex.ClearItemNegative(itemID) end
+        if PD.__qualWant and PD.__qualWant[itemID] then
             PD.__qualWant[itemID] = nil
-            PD.__itemQual[itemID] = nil
-            if PD.built and C_Timer and C_Timer.NewTimer and not PD.__qualRT then
+            if PD.__itemQual then PD.__itemQual[itemID] = nil end
+            if PD.built and PD.tab == "recipe" and pageVisible(PD.page)
+               and C_Timer and C_Timer.NewTimer and not PD.__qualRT then
                 PD.__qualRT = C_Timer.NewTimer(0.25, function()
                     PD.__qualRT = nil
-                    if PD.built then PD.RequestRender() end
-                end)
-            end
-        end
-        local relName = (PD.__nmWant and PD.__nmWant[itemID]) and true or false
-        if not relName and PD.notReady then
-            for i = 1, #PD.notReady do
-                if PD.notReady[i] == itemID then relName = true break end
-            end
-        end
-        if relName then
-            if PD.__nmWant then PD.__nmWant[itemID] = nil end
-            if PD.built and ns.PageVisible(PD.page) and C_Timer and C_Timer.NewTimer and not PD.__nmRT then
-                PD.__nmRT = C_Timer.NewTimer(0.2, function()
-                    PD.__nmRT = nil
-                    if PD.built then PD.RequestRender() end
+                    if PD.built and PD.tab == "recipe" and pageVisible(PD.page) then
+                        PD.RequestRender()
+                    end
                 end)
             end
         end
         local r = PD.hoverRow
         if not (r and r.__spell and r.__tipExtra and r:IsMouseOver()) then return end
         if PD.__nmT then return end
-        PD.__nmT = C_Timer.NewTimer(0.15, function()
-            PD.__nmT = nil
-            local rr = PD.hoverRow
-            if not (rr and rr.__spell and rr.__tipExtra and rr:IsMouseOver()) then return end
-            local extra = rr.__tipExtra
-            if type(extra) == "function" then extra = extra() end
-            PD.ShowSpellTip(rr, extra)
-        end)
+        if C_Timer and C_Timer.NewTimer then
+            PD.__nmT = C_Timer.NewTimer(0.15, function()
+                PD.__nmT = nil
+                local rr = PD.hoverRow
+                if not (rr and rr.__spell and rr.__tipExtra and rr:IsMouseOver()) then return end
+                local extra = rr.__tipExtra
+                if type(extra) == "function" then extra = extra() end
+                PD.ShowSpellTip(rr, extra)
+            end)
+        end
     end)
     PD.__nmEvt = ev
 end
 
 function PD.PrimeNames(mats)
-    if type(mats) ~= "table" then return end
-    PD.EnsureTipNameRefresh()
-    for i = 1, #mats do
-        local m = mats[i]
-        local id = type(m) == "table" and m[1] or nil
-        if type(id) == "number" then
-            _nmNeg[id] = nil
-            _icNeg[id] = nil
-            DG.RequestItem(id)
-        end
+    local ex = getEX()
+    if ex and type(ex.PrimeNames) == "function" then
+        return ex.PrimeNames(mats)
     end
 end
 
@@ -1755,7 +2270,7 @@ PD.Wrap = function(text, fs, width)
                     i = i + skip
                 else
                     local ch, step, k = CharStep(tk.t, i)
-                    local cw = k * fs
+                    local cw = (k or 0.55) * fs
                     if w + cw > width and line ~= "" then
                         out[#out + 1] = line
                         line, w = "", 0
@@ -1814,19 +2329,27 @@ local function MarkSec(rows, a, b, n)
     end
 end
 
-PD.cur = nil
-PD.tab = "overview"
-PD.campView = "a"
-PD.autoPage = "route"
-PD.shopGroup = false
-PD.toolKey = nil
-PD.moneyKey = nil
-PD.qualityKey = nil
-PD.perkOpen = {}
-PD.rows, PD.toolBtns = {}, {}
-PD.specs = nil
-PD.fold = {}
-PD.fishAreaOpen = {}
+if not PD.built then
+    PD.cur = nil
+    PD.tab = "overview"
+    PD.autoPage = "route"
+    PD.shopGroup = false
+    PD.toolKey = nil
+    PD.moneyKey = nil
+    PD.specKey = nil
+    PD.qualityKey = nil
+    PD.perkOpen = {}
+    PD.rows, PD.toolBtns = {}, {}
+    PD.specs = nil
+    PD.fold = {}
+    PD.fishAreaOpen = {}
+else
+    PD.perkOpen = PD.perkOpen or {}
+    PD.rows = PD.rows or {}
+    PD.toolBtns = PD.toolBtns or {}
+    PD.fold = PD.fold or {}
+    PD.fishAreaOpen = PD.fishAreaOpen or {}
+end
 
 function PD.FoldOn(key)
     return (key and PD.fold[key]) and true or false
@@ -1858,13 +2381,13 @@ function PD.SetRowHover(r, on)
     on = on and true or false
     r.__hlOn = on
     if on then
-        if ns.hui and ns.hui.layer then
-            local c4 = ns.hui.layer.L4
+        if getHui() and getHui().layer then
+            local c4 = getHui().layer.L4
             r:SetBackdropColor(c4[1], c4[2], c4[3], c4[4] or 1)
         else
-            r:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG_HOVER)
+            r:SetBackdropColor(1, 1, 1, hostConst("LOOT_CARD_BG_HOVER", 0.08))
         end
-        r:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE_HOVER)
+        r:SetBackdropBorderColor(1, 1, 1, hostConst("LOOT_CARD_EDGE_HOVER", 0.25))
     elseif r.__z then
         r:SetBackdropColor(1, 1, 1, PD.ZEBRA_A)
         r:SetBackdropBorderColor(1, 1, 1, 0)
@@ -1897,12 +2420,12 @@ function PD.SyncHover()
     end
 end
 
-PD.PILL_CAP_TEX = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\HUIPillCap"
+PD.PILL_CAP_TEX = hostMedia("HUIPillCap")
 PD.PILL_CAP_W = 5
 
 function PD.MakePill(parent, col, cr)
     local f = CreateFrame("Frame", nil, parent)
-    col = col or ((ns.hui and ns.hui.layer and ns.hui.layer.L2) or { 0.11, 0.11, 0.12, 1 })
+    col = col or ((getHui() and getHui().layer and getHui().layer.L2) or { 0.11, 0.11, 0.12, 1 })
     local a = col[4] or 1
     local cw = cr or PD.PILL_CAP_W
     f.capL = f:CreateTexture(nil, "BACKGROUND")
@@ -1935,7 +2458,7 @@ function PD.SegButtons(r)
         SetButtonSelected(sb, false)
         sb:SetScript("OnClick", function(self)
             if self.__segKey and PD.onTool then PD.onTool(self.__segKey) end
-            ns.PlaySound(1)
+            playSoundSafe(1)
         end)
         sb:Hide()
         list[k] = sb
@@ -1945,66 +2468,19 @@ function PD.SegButtons(r)
 end
 
 function PD.SpellTipLines()
-    local GT = GameTooltip
-    if not (GT and type(GT.NumLines) == "function") then return nil end
-    local ok, v = pcall(GT.NumLines, GT)
-    if ok and type(v) == "number" then return v end
-    return nil
+    local tt = getTT()
+    return tt and tt.SpellTipLines and tt.SpellTipLines() or nil
 end
 
-local TIP_MAX = 24
 function PD.TipShow(owner, lines, point)
-    if not (owner and type(lines) == "table") then return end
-    local GT = GameTooltip
-    if not GT then return end
-    GT:SetOwner(owner, point or "ANCHOR_RIGHT")
-    GT:ClearLines()
-    local last, n = nil, 0
-    for i = 1, #lines do
-        local ln = lines[i]
-        local t = type(ln) == "table" and ln[1] or nil
-        if type(t) == "string" then
-            t = t:gsub("%s+$", "")
-            if t ~= "" and t ~= last then
-                last = t
-                n = n + 1
-                if n <= TIP_MAX then
-                    GT:AddLine(t, ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
-                end
-            end
-        end
-    end
-    if n > 0 then GT:Show() end
+    local tt = getTT()
+    if tt and tt.TipShow then return tt.TipShow(owner, lines, point) end
 end
 
 function PD.ShowSpellTip(owner, extra)
-    local sid = owner and owner.__spell
-    if type(sid) ~= "number" then return false end
-    local GT = GameTooltip
-    if not GT then return false end
-    GT:SetOwner(owner, "ANCHOR_RIGHT")
-    GT:ClearLines()
-    local ok = false
-    if type(GT.SetSpellByID) == "function" then
-        ok = pcall(GT.SetSpellByID, GT, sid)
-    elseif type(GT.SetSpell) == "function" then
-        ok = pcall(GT.SetSpell, GT, sid, BOOKTYPE_SPELL or "spell")
-    end
-    if not ok then
-        return false
-    end
-    local n = PD.SpellTipLines()
-    if n == nil and type(GT.SetHyperlink) == "function" then
-        local ok2 = pcall(GT.SetHyperlink, GT, "spell:" .. tostring(sid))
-        if not ok2 then return false end
-        n = PD.SpellTipLines()
-    end
-    if type(n) == "number" and n < 1 then
-        return false
-    end
-    if type(extra) == "table" and #extra > 0 and DG.TipAppendLines then DG.TipAppendLines(extra) end
-    GT:Show()
-    return true
+    local tt = getTT()
+    if tt and tt.ShowSpellTip then return tt.ShowSpellTip(owner, extra) end
+    return false
 end
 
 function PD.Row(i)
@@ -2020,30 +2496,32 @@ function PD.Row(i)
     PD.SetRowHover(r, false)
     r:EnableMouse(true)
     if type(r.SetHyperlinksEnabled) == "function" then pcall(r.SetHyperlinksEnabled, r, true) end
-    r:SetScript("OnHyperlinkClick", function(_, link) AHCopy(link) end)
+    r:SetScript("OnHyperlinkClick", function(_, link, text, button)
+        if type(_G.SetItemRef) == "function" then pcall(_G.SetItemRef, link, text, button) end
+    end)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(20, 20)
     r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.icon) end
+    if getHui() and getHui().RoundIcon then getHui().RoundIcon(r.icon) end
     r.hsOwn = CreateFrame("Button", nil, r)
     r.hsOwn:EnableMouse(true)
     r.hsOwn:SetScript("OnClick", function(self)
         if self.__act then self.__act() end
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     r.hsOwn:Hide()
     r.hsTot = CreateFrame("Button", nil, r)
     r.hsTot:EnableMouse(true)
     r.hsTot:SetScript("OnClick", function(self)
         if self.__act then self.__act() end
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     r.hsTot:Hide()
     r.hsCraft = CreateFrame("Button", nil, r)
     r.hsCraft:EnableMouse(true)
     r.hsCraft:SetScript("OnClick", function(self)
         if self.__act then self.__act() end
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     r.hsCraft:Hide()
     r.icon4 = r:CreateTexture(nil, "ARTWORK")
@@ -2053,7 +2531,7 @@ function PD.Row(i)
     r.hsGap:EnableMouse(true)
     r.hsGap:SetScript("OnClick", function(self)
         if self.__act then self.__act() end
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     r.hsGap:Hide()
     r.segBtns = false
@@ -2062,7 +2540,7 @@ function PD.Row(i)
         local g = r:CreateTexture(nil, "ARTWORK")
         g:SetSize(20, 20)
         g:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-        if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(g) end
+        if getHui() and getHui().RoundIcon then getHui().RoundIcon(g) end
         g:Hide()
         r.gic[k] = g
     end
@@ -2116,31 +2594,34 @@ function PD.Row(i)
     PD.WireTipZone(r.__costZone, r)
     r.__cardBg = CreateFrame("Frame", nil, r)
     r.__cardBg:Hide()
-    if ns.hui and ns.hui.BuildSolidFill then
-        r.__cardBg.__pieces = ns.hui.BuildSolidFill(r.__cardBg, 6, ns.hui.layer.L2)
-        r.__cardBg.__border = ns.hui.BuildRoundBorder(r.__cardBg, 6, { 1, 1, 1, 1 }, nil, "BORDER", "both", 1)
-    else
-        r.__cardBg.__pieces = ns.hui.BuildRoundedBG(r.__cardBg, 6, { 1, 1, 1 }, "both", false, nil, true)
+    local hui = getHui()
+    if hui and hui.BuildSolidFill and hui.layer then
+        r.__cardBg.__pieces = hui.BuildSolidFill(r.__cardBg, 6, hui.layer.L2)
+        if hui.BuildRoundBorder then
+            r.__cardBg.__border = hui.BuildRoundBorder(r.__cardBg, 6, { 1, 1, 1, 1 }, nil, "BORDER", "both", 1)
+        end
+    elseif hui and hui.BuildRoundedBG then
+        r.__cardBg.__pieces = hui.BuildRoundedBG(r.__cardBg, 6, { 1, 1, 1 }, "both", false, nil, true)
     end
     r.__cardTx = MakeFS(r.__cardBg, 11, C_TEXT, "LEFT")
     r.__cardTx:SetText("")
     r.__cardTx:SetWordWrap(false)
     r.__cardTx:Hide()
     for _, f in ipairs({ r.a, r.b, r.b2, r.c, r.c2, r.d, r.e, r.f }) do f:SetWordWrap(false) end
-    if ns.hui and ns.hui.MakeSolidChip then
-        r.tagChip = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 1, ns.hui.ChipH(13))
+    if hui and hui.MakeSolidChip then
+        r.tagChip = hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 1, (hui.ChipH and hui.ChipH(13)) or 15)
         r.tagFs = r.tagChip.t
     else
-        r.tagChip = PD.MakePill(r, (ns.hui and ns.hui.layer and ns.hui.layer.L2) or nil, 4)
+        r.tagChip = PD.MakePill(r, (hui and hui.layer and hui.layer.L2) or nil, 4)
         r.tagChip:SetFrameLevel((r:GetFrameLevel() or 0) + 1)
         r.tagChip:Hide()
         r.tagFs = MakeFS(r.tagChip, 11, { 0.42, 0.94, 0.62 }, "CENTER")
         r.tagFs:SetText("")
-        r.tagFs:SetPoint("CENTER", r.tagChip, "CENTER", 0, (ns.hui and ns.hui.ChipLabelDY and ns.hui.ChipLabelDY(11)) or 0.5)
+        r.tagFs:SetPoint("CENTER", r.tagChip, "CENTER", 0, (hui and hui.ChipLabelDY and hui.ChipLabelDY(11)) or 0.5)
         r.tagFs:Hide()
     end
     r.tagBg = r.tagChip
-    local arrowTex = "Interface\\AddOns\\DungeonsForever\\Media\\textures\\arrow.tga"
+    local arrowTex = hostMedia("Arrow")
     r.foldArrD = r:CreateTexture(nil, "ARTWORK")
     r.foldArrD:SetSize(14, 14)
     r.foldArrD:SetTexture(arrowTex)
@@ -2206,7 +2687,8 @@ function PD.Row(i)
         elseif self.__it then
             local extra = self.__tipExtra
             if type(extra) == "function" then extra = extra() end
-            DG.ShowItemTip(self, self.__it, extra, self.__tipTitle)
+            local tt = getTT()
+            if tt and tt.ShowItemTip then tt.ShowItemTip(self, self.__it, extra, self.__tipTitle) end
         end
     end)
     r:SetScript("OnLeave", function(self)
@@ -2215,32 +2697,29 @@ function PD.Row(i)
         GameTooltip:Hide()
     end)
     r:SetScript("OnClick", function(self, button)
-        if button == "RightButton" and not self.__routePolicy then return end
-        if button == "LeftButton" and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
-            local it = self.__it and (type(self.__it) == "table" and self.__it[1] or self.__it)
-            if self.__ahSearch and it then
-                local nm, got = PD.ItemName(it)
-                if got and PD.AHSearch(nm) then
-                    ns.PlaySound(1)
-                    return
-                end
-                if DG.InsertItemLink and DG.InsertItemLink(it) then
-                    ns.PlaySound(1)
-                    return
-                end
+        if button == "RightButton" then
+            if self.__rightAct then
+                self.__rightAct(self)
+                playSoundSafe(1)
+                return
             end
+            if not self.__routePolicy then return end
+        end
+        if button == "LeftButton" and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
             if self.__spell and PD.InsertSpellLink(self.__spell) then return end
             if self.__it then
-                DG.ItemShiftClick(self, button)
+                local hb = getHostBridge()
+                if hb and hb.ItemShiftClick then hb.ItemShiftClick(self, button) end
                 return
             end
         end
         if self.__act then self.__act(self, button) end
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     r:EnableMouseWheel(true)
     r:SetScript("OnMouseWheel", function(self, delta)
-        DG.WheelScroll(PD.scroll, PD.child, delta)
+        local hb = getHostBridge()
+        if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
     end)
     PD.rows[i] = r
     return r
@@ -2248,7 +2727,9 @@ end
 
 function PD.PCSolid(f, rad, color, alpha, border)
     if alpha == nil then alpha = 1 end
-    local pieces = ns.hui.BuildRoundedBG(f, rad, color, "both", border and true or false, 1)
+    local hui = getHui()
+    if not (hui and hui.BuildRoundedBG and color) then return nil end
+    local pieces = hui.BuildRoundedBG(f, rad, color, "both", border and true or false, 1)
     for _, tex in ipairs(pieces or {}) do tex:SetAlpha(alpha) end
     return pieces
 end
@@ -2256,12 +2737,13 @@ end
 function PD.PCEnsure(r)
     if r.__pcOk then return r end
     r.__pcOk = true
+    local hui = getHui()
     local bg = CreateFrame("Frame", nil, r)
     bg:SetPoint("TOPLEFT", r, "TOPLEFT", PD.PC_INSET, -PD.PC_INSET)
     bg:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -PD.PC_INSET, PD.PC_INSET)
     bg:SetFrameLevel(r:GetFrameLevel() or 0)
-    if not (ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(bg, 1, 2)) then
-        PD.PCSolid(bg, PD.PC_RAD, ns.hui.layer.L2, 1, true)
+    if not (hui and hui.HuiCardFX and hui.HuiCardFX(bg, 1, 2)) then
+        PD.PCSolid(bg, PD.PC_RAD, hui and hui.layer and hui.layer.L2, 1, true)
     end
     r.__pcBg = bg
     r.__pcNumBg = CreateFrame("Frame", nil, r)
@@ -2278,18 +2760,29 @@ function PD.PCEnsure(r)
     r.__pcTx = MakeFS(r, PD.PC_FS_TX, C_TEXT, "LEFT")
     r.__pcTx:SetText("")
     r.__pcTx:SetWordWrap(true)
+    r.__pcTx:SetJustifyV("TOP")
     r.__pcTags = MakeFS(r, PD.PC_FS_SM, C_GREY, "LEFT")
     r.__pcTags:SetText("")
-    r.__pcTags:SetWordWrap(false)
+    r.__pcTags:SetWordWrap(true)
+    r.__pcTags:SetJustifyV("TOP")
     r.pcChips = {}
     for k = 1, PD.PC_MAXLV do
-        local f = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 3, PD.PC_ChipH())
+        local f
+        if hui and hui.MakeSolidChip then
+            f = hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 3, PD.PC_ChipH())
+        else
+            f = CreateFrame("Button", nil, r)
+            f:SetSize(28, PD.PC_ChipH())
+            f:SetFrameLevel((r:GetFrameLevel() or 0) + 3)
+            f.t = MakeFS(f, PD.PC_CHIP_FS, C_TEXT, "CENTER")
+            f.t:SetPoint("CENTER", f, "CENTER", 0, 0)
+        end
         f:EnableMouse(true)
         f:SetScript("OnMouseUp", function(self, button)
             if button ~= "LeftButton" then return end
             local fn = self.__onLv
             if fn then fn(self.__lv) end
-            if ns.PlaySound then ns.PlaySound(1) end
+            playSoundSafe(1)
         end)
         f:SetScript("OnEnter", function(self)
             self.__hov = true
@@ -2316,18 +2809,18 @@ function PD.PCEnsure(r)
         nm:Hide()
         r.pcRowName[k] = nm
         local chip
-        if ns.hui and ns.hui.MakeSolidChip then
-            chip = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 3, PD.PC_ChipH())
+        if getHui() and getHui().MakeSolidChip then
+            chip = getHui().MakeSolidChip(r, (r:GetFrameLevel() or 0) + 3, PD.PC_ChipH())
             chip:EnableMouse(false)
             chip:Hide()
         end
         r.pcRowChip[k] = chip
     end
     r.pcBtn = {}
+    local hb = getHostBridge()
     for k = 1, 2 do
-        local btn
-        if type(ns.CreateButton) == "function" then
-            btn = ns.CreateButton(r)
+        local btn = hb and hb.CreateButton and hb.CreateButton(r) or nil
+        if btn then
             btn:SetSize(62, 24)
             btn:SetFrameLevel((r:GetFrameLevel() or 0) + 6)
             if SetButtonSelected then SetButtonSelected(btn, false, "main") end
@@ -2357,31 +2850,44 @@ function PD.PCWipe(r)
         end
     end
     if r.pcBtn then
-        for k = 1, 2 do if r.pcBtn[k] then r.pcBtn[k]:Hide() end end
+        for k = 1, 2 do
+            if r.pcBtn[k] then
+                r.pcBtn[k]:SetScript("OnClick", nil)
+                r.pcBtn[k]:SetScript("OnEnter", nil)
+                r.pcBtn[k]:SetScript("OnLeave", nil)
+                r.pcBtn[k]:Hide()
+            end
+        end
     end
 end
 
-function PD.PCLines(tx, w)
+function PD.PCLines(tx, w, fs)
     if type(tx) ~= "string" or tx == "" then return 0 end
-    local avail = (w or 364) - 2 * PD.PC_PAD
-    if avail < 40 then avail = 40 end
+    local pad = PD.PC_INSET + PD.PC_PAD
+    local avail = math.max((w or 364) - 2 * pad, 80)
+    local effAvail = avail * 0.90
+    local fontSz = fs or PD.PC_FS_TX
     local n = 0
     for seg in (tx .. "\n"):gmatch("([^\n]*)\n") do
-        local k = math.ceil(PD.TextW(seg, PD.PC_FS_TX) / avail)
-        if k < 1 then k = 1 end
-        n = n + k
+        if seg == "" then
+            n = n + 1
+        else
+            local k = math.ceil(PD.TextW(seg, fontSz) / effAvail)
+            if k < 1 then k = 1 end
+            n = n + k
+        end
     end
     if n < 1 then n = 1 end
     return n
 end
 
 function PD.PC_ChipH()
-    if ns.hui and ns.hui.ChipH then return ns.hui.ChipH(PD.PC_FS_NAME) end
+    if getHui() and getHui().ChipH then return getHui().ChipH(PD.PC_FS_NAME) end
     return 14
 end
 
 function PD.PCAccent()
-    local a = ns.hui and ns.hui.ACCENT
+    local a = getHui() and getHui().ACCENT
     if a and a[1] then return a end
     return { 0x46 / 255, 0xbf / 255, 0x72 / 255, 1 }
 end
@@ -2392,6 +2898,35 @@ function PD.PC_TxDy(d)
     return PD.PC_TX_DY_NOLV
 end
 
+function PD.PCTextHeight(text, w, fs)
+    if type(text) ~= "string" or text == "" then return 0 end
+    local fontSz = fs or PD.PC_FS_TX
+    local pad = PD.PC_INSET + PD.PC_PAD
+    local innerW = math.max((w or 364) - 2 * pad, 80)
+    if type(CreateFrame) == "function" and type(MakeFS) == "function" and UIParent then
+        if not PD.__pcMeasureHost then
+            PD.__pcMeasureHost = CreateFrame("Frame", nil, UIParent)
+            PD.__pcMeasureHost:Hide()
+            PD.__pcMeasureFS = {}
+        end
+        local mfs = PD.__pcMeasureFS[fontSz]
+        if not mfs then
+            mfs = MakeFS(PD.__pcMeasureHost, fontSz, C_TEXT, "LEFT")
+            mfs:SetWordWrap(true)
+            mfs:SetJustifyV("TOP")
+            PD.__pcMeasureFS[fontSz] = mfs
+        end
+        mfs:SetWidth(innerW)
+        mfs:SetText(text)
+        local ok, sh = pcall(mfs.GetStringHeight, mfs)
+        if ok and type(sh) == "number" and sh > 0 then
+            return math.ceil(sh) + 2
+        end
+    end
+    local lines = PD.PCLines(text, w, fontSz)
+    return lines * ((fontSz == PD.PC_FS_SM and lines == 1) and PD.PC_TAG_H or PD.PC_LH)
+end
+
 function PD.PCHeight(d, w)
     if d.compact then return 68 end
     if type(d.rows) == "table" and #d.rows > 0 then
@@ -2399,9 +2934,12 @@ function PD.PCHeight(d, w)
         if h < 96 then h = 96 end
         return h
     end
-    local lines = PD.PCLines(d.tx, w)
-    local h = PD.PC_TxDy(d) + lines * PD.PC_LH
-    if d.tags and d.tags ~= "" then h = h + PD.PC_TAG_GAP + PD.PC_TAG_H end
+    local txH = PD.PCTextHeight(d.tx, w, PD.PC_FS_TX)
+    local tagH = PD.PCTextHeight(d.tags, w, PD.PC_FS_SM)
+    local h = PD.PC_TxDy(d) + txH
+    if tagH > 0 then
+        h = h + (txH > 0 and PD.PC_TAG_GAP or 0) + tagH
+    end
     h = h + PD.PC_PAD + 2 * PD.PC_INSET
     if h < 60 then h = 60 end
     return h
@@ -2412,7 +2950,8 @@ function PD.PCLvInk(k, lv, hov)
     if k == lv then
         base = PD.PCAccent()
     else
-        base = (ns.hui and ns.hui.CTRL_BORDER) or ns.hui.layer.L5
+        local hui = getHui()
+        base = (hui and hui.CTRL_BORDER) or (hui and hui.layer and hui.layer.L5) or { 0.35, 0.38, 0.44 }
     end
     if not hov then return base end
     local t = 0.46
@@ -2428,6 +2967,7 @@ function PD.PCLvPaint(r, hovK)
     local n = d.maxLv or 0
     local lv = d.lv or n
     local cx = PD.PC_INSET + PD.PC_PAD
+    local hui = getHui()
     for k = 1, PD.PC_MAXLV do
         local f = r.pcChips[k]
         if k <= n then
@@ -2435,8 +2975,12 @@ function PD.PCLvPaint(r, hovK)
             local hov = (hovK == k) or (f.__hov and f:IsMouseOver() and true or false)
             f.__lv = k
             f.__onLv = function(v) PD.PCSetLv(r, v) end
-            ns.hui.PaintSolidChip(f, on and format(L["等级%d"], k) or tostring(k),
-                                  PD.PCLvInk(k, lv, hov), nil, PD.PC_CHIP_FS)
+            local lbl = on and format(L["等级%d"], k) or tostring(k)
+            if hui and hui.PaintSolidChip then
+                hui.PaintSolidChip(f, lbl, PD.PCLvInk(k, lv, hov), nil, PD.PC_CHIP_FS)
+            elseif f.t then
+                f.t:SetText(lbl)
+            end
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT", r, "TOPLEFT", cx, -PD.PC_LV_DY)
             cx = cx + (f:GetWidth() or 0) + PD.PC_CHIP_GAP
@@ -2492,8 +3036,9 @@ function PD.RowClassColor(cls)
             if type(r) == "number" then return { r, g, b } end
         end
     end
-    if type(DG) == "table" and type(DG.QClassColor) == "function" then
-        local c = DG.QClassColor(cls)
+    local hb = getHostBridge()
+    if hb and type(hb.QClassColor) == "function" then
+        local c = hb.QClassColor(cls)
         if type(c) == "table" and not (c[1] == C_GOLD[1] and c[2] == C_GOLD[2]
                                        and c[3] == C_GOLD[3]) then
             return { c[1], c[2], c[3] }
@@ -2506,7 +3051,7 @@ function PD.FitName(str, maxw, fs)
     if type(str) ~= "string" or str == "" then return "" end
     local cjk = fs * 1.06
     local lat = fs * 0.56
-    local sum, i = 0, 1
+    local sum, i, lastEnd = 0, 1, 0
     local n = #str
     while i <= n do
         local b = str:byte(i)
@@ -2516,15 +3061,11 @@ function PD.FitName(str, maxw, fs)
         elseif b and b >= 192 then step = 2 end
         local adv = (step > 1) and cjk or lat
         if sum + adv > maxw then
-            local cut = i - 1
-            while cut > 0 do
-                local cb = str:byte(cut)
-                if cb and cb >= 128 and cb < 192 then cut = cut - 1 else break end
-            end
-            if cut <= 0 then return "" end
-            return str:sub(1, cut) .. "\226\128\166"
+            if lastEnd <= 0 then return "" end
+            return str:sub(1, lastEnd) .. "\226\128\166"
         end
         sum = sum + adv
+        lastEnd = math.min(n, i + step - 1)
         i = i + step
     end
     return str
@@ -2561,16 +3102,20 @@ function PD.PCApply(r, spec, w, h)
             r.icon:SetDesaturated(false)
             r.icon:SetAlpha(d.on and 1 or 0.45)
             local tex = d.icon
-            if type(tex) == "number" and DG.ItemIcon then tex = DG.ItemIcon(tex) end
+            if type(tex) == "number" and not d.iconIsFileID then
+                local hb = getHostBridge()
+                local itTex = (PD.ItemIcon and PD.ItemIcon(tex)) or (hb and hb.ItemIcon and hb.ItemIcon(tex))
+                if itTex and itTex ~= FALLBACK_ICON then tex = itTex end
+            end
             SetIcon(r.icon, tex)
         else
             r.icon:Hide()
         end
         local nx2 = d.icon and (pad + 26) or pad
         local nw = w - nx2 - pad
-        local fl2 = ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE"
+        local fl2 = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
         r.a:Show()
-        r.a:SetFont(ns.FONT, 14, fl2)
+        r.a:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 14, fl2)
         r.a:ClearAllPoints()
         r.a:SetPoint("TOPLEFT", r, "TOPLEFT", nx2, -(pad + 2))
         r.a:SetWidth(nw)
@@ -2616,14 +3161,14 @@ function PD.PCApply(r, spec, w, h)
             r.__pcHov = true
             r:SetScript("OnEnter", function(self)
                 local bg = self.__pcBg
-                if bg and ns.hui and ns.hui.HuiCardState then
-                    ns.hui.HuiCardState(bg, "hover")
+                if bg and getHui() and getHui().HuiCardState then
+                    getHui().HuiCardState(bg, "hover")
                 end
             end)
             r:SetScript("OnLeave", function(self)
                 local bg = self.__pcBg
-                if bg and ns.hui and ns.hui.HuiCardState then
-                    ns.hui.HuiCardState(bg, nil)
+                if bg and getHui() and getHui().HuiCardState then
+                    getHui().HuiCardState(bg, nil)
                 end
             end)
         end
@@ -2640,8 +3185,58 @@ function PD.PCApply(r, spec, w, h)
         return
     end
     r.__pcLeft = nil
+    local hBtnSpec = d.headerBtn
+    local hBtnW = 0
     if r.pcBtn then
-        for k = 1, 2 do if r.pcBtn[k] then r.pcBtn[k]:Hide() end end
+        local btn1 = r.pcBtn[1]
+        if btn1 and type(hBtnSpec) == "table" then
+            btn1:SetText(hBtnSpec.text or "")
+            local fs = btn1:GetFontString()
+            local bw = 58
+            if fs then
+                local okw, tw = pcall(fs.GetStringWidth, fs)
+                if okw and type(tw) == "number" and tw > 0 then bw = math.max(math.ceil(tw) + 18, 58) end
+            end
+            btn1:SetWidth(bw)
+            if SetButtonSelected then SetButtonSelected(btn1, hBtnSpec.on == true, "main") end
+            btn1:ClearAllPoints()
+            btn1:SetPoint("TOPRIGHT", r, "TOPRIGHT", -pad, -(pad + 4))
+            local act = hBtnSpec.act
+            btn1:SetScript("OnClick", function(_, m)
+                if m ~= "LeftButton" then return end
+                if type(act) == "function" then act() end
+                playSoundSafe(1)
+            end)
+            local tipText = hBtnSpec.tip
+            if type(tipText) == "string" and tipText ~= "" then
+                btn1:SetScript("OnEnter", function(self)
+                    if GameTooltip and GameTooltip.SetOwner then
+                        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                        GameTooltip:SetText(tipText, 1, 1, 1, 1, true)
+                        GameTooltip:Show()
+                    end
+                end)
+                btn1:SetScript("OnLeave", function()
+                    if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
+                end)
+            else
+                btn1:SetScript("OnEnter", nil)
+                btn1:SetScript("OnLeave", nil)
+            end
+            btn1:Show()
+            hBtnW = bw
+        elseif btn1 then
+            btn1:SetScript("OnClick", nil)
+            btn1:SetScript("OnEnter", nil)
+            btn1:SetScript("OnLeave", nil)
+            btn1:Hide()
+        end
+        if r.pcBtn[2] then
+            r.pcBtn[2]:SetScript("OnClick", nil)
+            r.pcBtn[2]:SetScript("OnEnter", nil)
+            r.pcBtn[2]:SetScript("OnLeave", nil)
+            r.pcBtn[2]:Hide()
+        end
     end
     if r.__pcClick and r:IsMouseEnabled() then r:EnableMouse(false) end
     r.icon:ClearAllPoints()
@@ -2660,7 +3255,11 @@ function PD.PCApply(r, spec, w, h)
         r.icon:Show()
         r.__pcNumBg:Hide()
         local tex = d.icon
-        if type(tex) == "number" and DG.ItemIcon then tex = DG.ItemIcon(tex) end
+        if type(tex) == "number" and not d.iconIsFileID then
+            local hb = getHostBridge()
+            local itTex = (PD.ItemIcon and PD.ItemIcon(tex)) or (hb and hb.ItemIcon and hb.ItemIcon(tex))
+            if itTex and itTex ~= FALLBACK_ICON then tex = itTex end
+        end
         SetIcon(r.icon, tex)
     else
         r.icon:Hide()
@@ -2672,8 +3271,8 @@ function PD.PCApply(r, spec, w, h)
     local rfs = d.rightFs or PD.PC_FS_SM
     if r.__rfs ~= rfs then
         r.__rfs = rfs
-        r.__pcRight:SetFont(ns.FONT, rfs,
-            ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+        r.__pcRight:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), rfs,
+            getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
     end
     local rc = d.rightColor
     if rc then
@@ -2681,9 +3280,9 @@ function PD.PCApply(r, spec, w, h)
     else
         r.__pcRight:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3])
     end
-    r.__pcRight:SetText(d.right or "")
-    local rw = 0
-    if (d.right or "") ~= "" then
+    r.__pcRight:SetText((hBtnW > 0) and "" or (d.right or ""))
+    local rw = hBtnW
+    if hBtnW == 0 and (d.right or "") ~= "" then
         r.__pcRight:Show()
         local okw, ww = pcall(r.__pcRight.GetStringWidth, r.__pcRight)
         if okw and type(ww) == "number" and ww > 0 then rw = ww end
@@ -2691,9 +3290,10 @@ function PD.PCApply(r, spec, w, h)
         r.__pcRight:Hide()
     end
     local nmMax = math.max(w - nx - pad - math.max(rw + 8, 24), 52)
+    local nameDy = (hBtnW > 0 and (d.maxLv or 0) == 0) and (pad + 8) or PD.PC_NAME_DY
     r.a:ClearAllPoints()
-    r.a:SetFont(ns.FONT, PD.PC_FS_NAME, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
-    r.a:SetPoint("TOPLEFT", r, "TOPLEFT", nx, -PD.PC_NAME_DY)
+    r.a:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.PC_FS_NAME, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
+    r.a:SetPoint("TOPLEFT", r, "TOPLEFT", nx, -nameDy)
     r.a:SetWidth(nmMax)
     r.a:SetJustifyH("LEFT")
     r.a:SetText(PD.FitName(d.name, nmMax, PD.PC_FS_NAME))
@@ -2705,14 +3305,20 @@ function PD.PCApply(r, spec, w, h)
         if k > n then r.pcChips[k]:Hide() end
     end
     local txDy = PD.PC_TxDy(d)
+    local innerW = math.max(w - 2 * pad, 80)
+    local hasTx = (d.tx or "") ~= ""
     r.__pcTx:ClearAllPoints()
     r.__pcTx:SetPoint("TOPLEFT", r, "TOPLEFT", pad, -txDy)
-    r.__pcTx:SetWidth(math.max(w - 2 * pad, 80))
+    r.__pcTx:SetWidth(innerW)
     r.__pcTx:SetText(d.tx or "")
-    r.__pcTx:Show()
-    local lines = PD.PCLines(d.tx, w)
+    if hasTx then r.__pcTx:Show() else r.__pcTx:Hide() end
     r.__pcTags:ClearAllPoints()
-    r.__pcTags:SetPoint("TOPLEFT", r, "TOPLEFT", pad, -(txDy + lines * PD.PC_LH + PD.PC_TAG_GAP))
+    if hasTx then
+        r.__pcTags:SetPoint("TOPLEFT", r.__pcTx, "BOTTOMLEFT", 0, -PD.PC_TAG_GAP)
+    else
+        r.__pcTags:SetPoint("TOPLEFT", r, "TOPLEFT", pad, -txDy)
+    end
+    r.__pcTags:SetWidth(innerW)
     r.__pcTags:SetText(d.tags or "")
     if (d.tags or "") ~= "" then r.__pcTags:Show() else r.__pcTags:Hide() end
     if type(d.rows) == "table" and #d.rows > 0 then
@@ -2733,8 +3339,9 @@ function PD.PCApply(r, spec, w, h)
             if row then
                 local txt = row.text or ""
                 local used = 0
-                if chip and txt ~= "" then
-                    ns.hui.PaintSolidChip(chip, txt, row.free and accent or mute, nil, 11)
+                local hui = getHui()
+                if chip and txt ~= "" and hui and hui.PaintSolidChip then
+                    hui.PaintSolidChip(chip, txt, row.free and accent or mute, nil, 11)
                     chip:ClearAllPoints()
                     chip:SetPoint("TOPRIGHT", r, "TOPRIGHT", -pad, -(ry + (k - 1) * PD.PC_ROWH))
                     chip:Show()
@@ -2748,11 +3355,13 @@ function PD.PCApply(r, spec, w, h)
                 nm:SetWidth(math.max(w - 2 * pad - used, 40))
                 if not nm.__dfOl then
                     nm.__dfOl = true
-                    nm:SetFont(ns.FONT, PD.PC_FS_NAME, "OUTLINE")
+                    nm:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.PC_FS_NAME, "OUTLINE")
                 end
                 nm:SetText(row.name or "")
                 local cc = PD.RowClassColor(row.cls)
-                if cc then
+                if row.empty or row.more then
+                    nm:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3])
+                elseif cc then
                     nm:SetTextColor(cc[1], cc[2], cc[3])
                 elseif row.cur then
                     nm:SetTextColor(accent[1], accent[2], accent[3])
@@ -2860,45 +3469,58 @@ function PD.RealizePendingRow(e)
 end
 
 function PD.BuildPendRows()
+    local hb = getHostBridge()
     local list = PD.__pendRows
     if not list then
         PD.__pendRows = {}
-        DG.Gate.Finish()
+        if hb and hb.GateFinish then hb.GateFinish() end
         return
     end
-    local t0 = DG.__nowMs()
-    local left = DG.LOOT_ROW_FRAME_CAP
+    local t0 = hb and hb.NowMs and hb.NowMs()
+    local left = hostConst("LOOT_ROW_FRAME_CAP", 12)
+    local loader = hb and hb.Loader and hb.Loader()
+    local budgetMs = (type(loader) == "table" and loader.budgetMs) or 6
     while #list > 0 and left > 0 do
         PD.RealizePendingRow(table.remove(list, 1))
-        DG.Gate.Advance(1)
+        if hb and hb.GateAdvance then hb.GateAdvance(1) end
         left = left - 1
-        local t1 = t0 and DG.__nowMs()
-        if t1 and (t1 - t0) >= DG.Loader.budgetMs then break end
+        local t1 = t0 and hb and hb.NowMs and hb.NowMs()
+        if t1 and (t1 - t0) >= budgetMs then break end
     end
     if #list > 0 then
-        ns.ProfStep.Push(PD.BuildPendRows)
+        local st = getFrom("ProfStep")
+        if st and st.Push then
+            st.Push(PD.BuildPendRows)
+        else
+            for k = 1, #list do PD.RealizePendingRow(list[k]) end
+            PD.__pendRows = {}
+            if hb and hb.GateFinish then hb.GateFinish() end
+            if PD.DEMO_SAVE then PD.EndGateDemo() end
+        end
     else
-        DG.Gate.Finish()
+        if hb and hb.GateFinish then hb.GateFinish() end
         if PD.DEMO_SAVE then PD.EndGateDemo() end
     end
 end
 
 function PD.FlushPendingRows()
+    local hb = getHostBridge()
     local n = #PD.__pendRows
     if n == 0 then
-        DG.Gate.Finish()
+        if hb and hb.GateFinish then hb.GateFinish() end
         return
     end
-    if n < PD.ROW_SYNC_MAX then
+    local st = getFrom("ProfStep")
+    if n < PD.ROW_SYNC_MAX or not (st and st.Push and st.Run) then
         for k = 1, n do PD.RealizePendingRow(PD.__pendRows[k]) end
         PD.__pendRows = {}
-        DG.Gate.Finish()
+        if hb and hb.GateFinish then hb.GateFinish() end
         if PD.DEMO_SAVE then PD.EndGateDemo() end
         return
     end
-    DG.Gate.Begin(n)
-    ns.ProfStep.Push(PD.BuildPendRows)
-    ns.ProfStep.Run()
+    if hb and hb.GateBegin then hb.GateBegin(n) end
+    st.Push(PD.BuildPendRows)
+    st.Run()
 end
 
 function PD.CullRows()
@@ -2986,22 +3608,6 @@ function PD.CullRowsSettle()
         end
     end
     PD.FlushPendingRows()
-    if PD.tab == "recipe" and not PD.setOpen and PD.__recipeTotal
-       and (PD.__recipeShow or 0) < PD.__recipeTotal then
-        local sc2, ch2 = PD.scroll, PD.child
-        if sc2 and sc2.GetVerticalScroll and sc2.GetHeight
-           and ch2 and ch2.GetHeight then
-            local v2 = sc2:GetVerticalScroll()
-            local vh2 = sc2:GetHeight()
-            local chH = ch2:GetHeight()
-            if type(v2) == "number" and type(vh2) == "number" and vh2 > 0
-               and type(chH) == "number" and v2 + vh2 >= chH - vh2 then
-                PD.__recipeShow = math.min(PD.__recipeTotal,
-                    (PD.__recipeShow or PD.capNow or 40) + math.max(40, PD.SyncRows() * 3))
-                PD.RequestRender()
-            end
-        end
-    end
 end
 
 function PD.SideRow(idx)
@@ -3017,12 +3623,21 @@ function PD.SideRow(idx)
     r = made
     r:SetFrameLevel((PD.side:GetFrameLevel() or 0) + 3)
     r:SetSize(PD.RIGHT_W, PD.ROW_H)
+    r:EnableMouseWheel(true)
+    r:SetScript("OnMouseWheel", function(_, delta)
+        if PD.sideScroll and PD.side then
+            local hb = getHostBridge()
+            if hb and hb.WheelScroll then hb.WheelScroll(PD.sideScroll, PD.side, delta) end
+            if PD.UpdateSideVScroll then PD.UpdateSideVScroll() end
+        end
+    end)
     PD.sideRows[idx] = r
     return r
 end
 
 function PD.PaintSide(list)
     PD.sideRows = PD.sideRows or {}
+    local sx = PD.__sideOffX or 0
     local used = {}
     for k = 1, #list do
         local spec = list[k]
@@ -3030,7 +3645,7 @@ function PD.PaintSide(list)
         if r then
             used[k] = true
             r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", PD.side, "TOPLEFT", spec.__gx, -spec.__gtop)
+            r:SetPoint("TOPLEFT", PD.side, "TOPLEFT", spec.__gx - sx, -spec.__gtop)
             r:SetSize(spec.__gw, spec.__gh)
             r:Show()
             PD.BindRow(r, spec, spec.__gh)
@@ -3055,6 +3670,7 @@ function PD.PaintRows(rows)
     local grid = PD.gridSplit and true or false
     local gTop, gBot
     local sideFix = (PD.sideFixed and PD.side) and true or false
+    if PD.sideScroll then PD.sideScroll:SetShown(sideFix) end
     if PD.side then PD.side:SetShown(sideFix) end
     local sideSpecs = {}
     local ROW_W = PD.GRID_W
@@ -3261,9 +3877,10 @@ function PD.PaintRows(rows)
                 local c = pool and pool[idx]
                 if c then
                     local padL = PD.secPadL or PD.SEC_PAD_X
+                    local ox = (holder == PD.side) and (PD.__sideOffX or 0) or 0
                     c:ClearAllPoints()
                     c:SetPoint("TOPLEFT", holder, "TOPLEFT",
-                               b.x0 - padL, -(b.y0 - PD.SEC_PAD))
+                               b.x0 - padL - ox, -(b.y0 - PD.SEC_PAD))
                     c:SetSize((b.x1 - b.x0) + padL + PD.SEC_PAD_X,
                               (b.y1 - b.y0) + 2 * PD.SEC_PAD)
                     c:Show()
@@ -3284,20 +3901,6 @@ function PD.PaintRows(rows)
     elseif PD.gcRoot and PD.gcRoot:IsShown() then
         PD.gcRoot:Hide()
     end
-    if PD.wantBonusTable and PD.bonusTable then
-        PD.placeBonusTable(h1)
-        if PD.bonusTitleNote then
-            PD.bonusTitleNote:ClearAllPoints()
-            PD.bonusTitleNote:SetPoint("TOPRIGHT", PD.child, "TOPRIGHT",
-                                       -PD.LIST_PAD, -(h1 - 19))
-            PD.bonusTitleNote:Show()
-        end
-        h1 = h1 + (PD.bonusTableH or 0) + 2 * PD.SEC_PAD + 8
-    elseif PD.bonusTable then
-        if PD.bonusTitleNote then PD.bonusTitleNote:Hide() end
-        PD.bonusTable:Hide()
-        if PD.bonusCard then PD.bonusCard:Hide() end
-    end
     if PD.wantTrainerBoard and PD.trainerBoard then
         PD.placeTrainerBoard(h1)
         h1 = h1 + (PD.trainerBoardH or 0) + 2 * PD.SEC_PAD + 8
@@ -3313,45 +3916,23 @@ function PD.PaintRows(rows)
     local extraH = h1 - math.max(y[1], y[2], y[3], y[4], y[5], y[6])
     if sideFix then
         PD.child:SetHeight(y[1] + extraH + 10)
+        if PD.side then
+            local sideH = (y[2] or 0) + PD.SEC_PAD + 10
+            PD.side:SetHeight(math.max(sideH, 10))
+        end
+        if PD.sideScroll then
+            local sKey = tostring(PD.__pageKey) .. "|" .. tostring(PD.writSel) .. "|" .. tostring(PD.crateSel)
+            if sKey ~= PD.__sideScrollKey then
+                PD.__sideScrollKey = sKey
+                PD.sideScroll:SetVerticalScroll(0)
+            end
+        end
     else
         PD.child:SetHeight(math.max(h1, y[1], y[2], y[3], y[4], y[5], y[6]) + 10)
-    end
-    if PD.mgrBtn then
-        if PD.wantMgrBtn and PD.child then
-            local bt = PD.mgrBtn
-            local txt = (PD.subTab == "mgr") and L["返回追踪"] or L["冷却管理"]
-            if bt.__txt ~= txt then
-                bt.__txt = txt
-                bt:SetText(txt)
-            end
-            local headW = PD.curHeadW or 0
-            if headW <= 0 and PD.mgrMsr then
-                PD.mgrMsr:SetText((PD.subTab == "mgr") and L["冷却管理"] or L["冷却追踪"])
-                local okw, v = pcall(PD.mgrMsr.GetStringWidth, PD.mgrMsr)
-                if okw and type(v) == "number" then headW = v end
-                PD.mgrMsr:SetText("")
-            end
-            bt:ClearAllPoints()
-            bt:SetPoint("TOPLEFT", PD.child, "TOPLEFT", PD.GRID_X + 6 + headW + 6,
-                        -(y0 + 4 + (PD.TEXT_H - PD.SUB_H) / 2))
-            bt:SetFrameLevel((PD.child:GetFrameLevel() or 0) + 200)
-            bt:Show()
-            if PD.mgrOffBtn then
-                if PD.subTab == "mgr" then
-                    PD.mgrOffBtn:ClearAllPoints()
-                    PD.mgrOffBtn:SetPoint("TOPLEFT", bt, "TOPRIGHT", 6, 0)
-                    PD.mgrOffBtn:SetFrameLevel((PD.child:GetFrameLevel() or 0) + 200)
-                    PD.mgrOffBtn:Show()
-                else
-                    PD.mgrOffBtn:Hide()
-                end
-            end
-        else
-            PD.mgrBtn:Hide()
-            if PD.mgrOffBtn then PD.mgrOffBtn:Hide() end
-        end
+        PD.__sideScrollKey = nil
     end
     if PD.UpdateVScroll then PD.UpdateVScroll() end
+    if PD.UpdateSideVScroll then PD.UpdateSideVScroll() end
     PD.FlushPendingRows()
     return truncated
 end
@@ -3373,23 +3954,24 @@ end
 PD.SCAN_BTN_H = 26
 function PD.BindScanAct(r, spec)
     local act = spec.scanAct or {}
+    local hui = getHui()
     local chip = r.__scanChip
-    if not chip and ns.hui and ns.hui.MakeSolidChip then
-        chip = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 3, PD.SCAN_BTN_H)
+    if not chip and hui and hui.MakeSolidChip then
+        chip = hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 3, PD.SCAN_BTN_H)
         chip:EnableMouse(true)
         chip:SetScript("OnMouseUp", function(self, button)
             if button ~= "LeftButton" then return end
             local fn = self.__act
             if fn then fn() end
-            if ns.PlaySound then ns.PlaySound(1) end
+            playSoundSafe(1)
         end)
         chip:SetScript("OnEnter", function() PD.SetRowHover(r, true) end)
         chip:SetScript("OnLeave", function() PD.SetRowHover(r, false) end)
         r.__scanChip = chip
     end
     r.a:SetText("")
-    if chip then
-        ns.hui.PaintSolidChip(chip, act.text or "", act.color or { 0.58, 0.86, 1 }, nil, 14)
+    if chip and hui and hui.PaintSolidChip then
+        hui.PaintSolidChip(chip, act.text or "", act.color or { 0.58, 0.86, 1 }, nil, 14)
         chip.__act = act.act
         chip:ClearAllPoints()
         chip:SetPoint("LEFT", r, "LEFT", 6, 0)
@@ -3402,6 +3984,10 @@ function PD.BindScanAct(r, spec)
 end
 
 function PD.BindRow(r, spec, h)
+    if type(spec) == "table" and spec._lazyKind and PD.MaterializeRecipeSpec then
+        PD.MaterializeRecipeSpec(spec)
+    end
+    r.__wiped = nil
     if spec.kind == "pcard" then
             PD.WipeRow(r, true)
         PD.PCApply(r, spec, r:GetWidth(), h)
@@ -3424,12 +4010,12 @@ function PD.BindRow(r, spec, h)
     PD.SetRowHover(r, (not r.__noHover) and r.IsMouseOver and r:IsMouseOver())
     r.__it = spec.it
     r.__spell = spec.spell
-    r.__ahSearch = spec.ahSearch and true or nil
     r.__noTip = spec.noTip
     r.__lines = spec.lines
     r.__mkLines = spec.mkLines
     r.__linesFirst = spec.linesFirst
     r.__act = spec.act
+    r.__rightAct = spec.rightAct
     r.__routePolicy = spec.lvstep and spec.act and true or nil
     r.__tipTitle = spec.tipTitle
     r.__tipExtra = spec.tipExtra
@@ -3446,20 +4032,20 @@ function PD.BindRow(r, spec, h)
         local wantFs = spec.fs or (spec.kind == "head" and 16 or 13)
         local _, curFs = r.a:GetFont()
         if curFs ~= wantFs then
-            r.a:SetFont(ns.FONT, wantFs,
-                        ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+            r.a:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), wantFs,
+                        getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
         end
     end
     do
         local auxFs = 14
         if spec.subFs then auxFs = spec.subFs end
-        local fl = ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE"
+        local fl = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
         local _, bfs = r.b:GetFont()
         local wb = spec.bFs or auxFs
-        if bfs ~= wb then r.b:SetFont(ns.FONT, wb, fl) end
+        if bfs ~= wb then r.b:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), wb, fl) end
         local _, cfs = r.c:GetFont()
         local wc = auxFs
-        if cfs ~= wc then r.c:SetFont(ns.FONT, wc, fl) end
+        if cfs ~= wc then r.c:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), wc, fl) end
     end
     PD.ClearMats(r)
     PD.ClearMatSegs(r)
@@ -3491,11 +4077,11 @@ function PD.BindRow(r, spec, h)
     do
         local _, dfs = r.d:GetFont()
         if dfs ~= 11 then
-            r.d:SetFont(ns.FONT, 11, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+            r.d:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 11, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
         end
         local _, efs = r.e:GetFont()
         if efs ~= 13 then
-            r.e:SetFont(ns.FONT, 13, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+            r.e:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 13, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
         end
     end
 
@@ -3505,7 +4091,7 @@ function PD.BindRow(r, spec, h)
     local showIcon = (spec.kind == "row" or spec.kind == "head") and (itemID or iconName) and true or false
     local iconSize = spec.iconPx or (factionIcon and 16 or (spec.recipe and 32 or 20))
     r.icon:SetShown(showIcon)
-    if not showIcon and ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, nil) end
+    if not showIcon and getHui() and getHui().SetIconRing then getHui().SetIconRing(r.icon, nil) end
     if r.__iconZone then r.__iconZone:Hide() end
     if r.__vs then
         for _, c in ipairs(r.__vs.cards) do c:Hide() end
@@ -3528,28 +4114,12 @@ function PD.BindRow(r, spec, h)
         else
             r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -math.floor((h - iconSize) / 2))
         end
-        SetIcon(r.icon, iconName or DG.ItemIcon(itemID))
+        SetIcon(r.icon, iconName or PD.ItemIcon(itemID))
         if r.icon.SetDesaturated then r.icon:SetDesaturated(false) end
-        if ns.hui and ns.hui.SetIconRing then
-            if spec.fav then
-                ns.hui.SetIconRing(r.icon, { 1, 0.82, 0 })
-            else
-                local qq = nil
-                if itemID and not iconName then qq = PD.QualCached(itemID) end
-                ns.hui.SetIconRing(r.icon, qq and { ns.hui.QColor(qq) } or nil)
-            end
-        end
-        if spec.favAct then
-            local z = PD.IconZone(r)
-            z.__it = spec.it
-            z.__tipLines = nil
-            z.__tipExtra = spec.tipExtra
-            z.__act = spec.favAct
-            z.__ahSearch = spec.ahSearch
-            z:ClearAllPoints()
-            z:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -math.floor((h - iconSize) / 2) - 2)
-            z:SetSize(iconSize + 4, iconSize + 4)
-            z:Show()
+        if getHui() and getHui().SetIconRing then
+            local qq = nil
+            if itemID and not iconName then qq = PD.QualCached(itemID) end
+            getHui().SetIconRing(r.icon, qq and getHui().QColor and { getHui().QColor(qq) } or nil)
         end
     end
 
@@ -3570,11 +4140,11 @@ function PD.BindRow(r, spec, h)
             r.icon:SetSize(20, 20)
             r.icon:ClearAllPoints()
             r.icon:SetPoint("LEFT", r, "LEFT", 6, 0)
-            SetIcon(r.icon, iconName or DG.ItemIcon(itemID))
-            if ns.hui and ns.hui.SetIconRing then
+            SetIcon(r.icon, iconName or PD.ItemIcon(itemID))
+            if getHui() and getHui().SetIconRing then
                 local qq2 = nil
                 if itemID and not iconName then qq2 = PD.QualCached(itemID) end
-                ns.hui.SetIconRing(r.icon, qq2 and { ns.hui.QColor(qq2) } or nil)
+                getHui().SetIconRing(r.icon, qq2 and getHui().QColor and { getHui().QColor(qq2) } or nil)
             end
             r.a:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
         else
@@ -3582,8 +4152,8 @@ function PD.BindRow(r, spec, h)
         end
         r.b:SetText(""); r.d:SetText(""); r.e:SetText(""); r.f:SetText("")
         if spec.sub and spec.sub ~= "" then
-            local sf = ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE"
-            r.b:SetFont(ns.FONT, 14, sf)
+            local sf = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
+            r.b:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 14, sf)
             r.b:SetText(spec.sub)
             r.b:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3])
             r.b:ClearAllPoints()
@@ -3711,7 +4281,7 @@ function PD.BindRow(r, spec, h)
                 else
                     PD.recipeSort, PD.recipeSortDesc = nil, false
                 end
-                PD.RequestRender()
+                PD.RequestRender(true)
             end
         end
         local function _hc(fs, on)
@@ -3784,7 +4354,7 @@ function PD.BindRow(r, spec, h)
     r.sep:Hide()
 
     if spec.kind == "lvhead" then
-        local hout = ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE"
+        local hout = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
         local columns = {
             {r.a, L["步骤"], "LEFT", PD.LV_STEP_X},
             {r.d, L["等级范围"], "LEFT", PD.LV_RNG_X},
@@ -3796,7 +4366,7 @@ function PD.BindRow(r, spec, h)
         for _, column in ipairs(columns) do
             local text = column[1]
             text:SetTextColor(Unpack(C_GREY))
-            text:SetFont(ns.FONT, 14, hout)
+            text:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 14, hout)
             text:SetText(column[2])
             text:ClearAllPoints()
             text:SetPoint(column[3], r, column[3], column[4], 0)
@@ -3876,7 +4446,7 @@ function PD.BindRow(r, spec, h)
             do
                 local _, dfs = r.d:GetFont()
                 if dfs ~= 12 then
-                    r.d:SetFont(ns.FONT, 12, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+                    r.d:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 12, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
                 end
             end
             r.d:SetText(spec.craftRight or "")
@@ -3903,14 +4473,25 @@ function PD.BindRow(r, spec, h)
     if spec.kind == "writbtn" then
         local b = r.__wbtn
         if not b then
+            local hui = getHui()
             b = CreateFrame("Button", nil, r, "BackdropTemplate")
-            local _, wbBord = ns.hui.BuildRoundedBG(b, 6, ns.hui.layer.L2, "both", true, 1)
+            local wbBord
+            if hui and hui.BuildRoundedBG and hui.layer then
+                _, wbBord = hui.BuildRoundedBG(b, 6, hui.layer.L2, "both", true, 1)
+            end
             b.__border = wbBord or {}
-            PD.PaintTileBorder(b, { 1, 1, 1, 0.10 })
+            if PD.PaintTileBorder then PD.PaintTileBorder(b, { 1, 1, 1, 0.10 }) end
             b:RegisterForClicks("LeftButtonUp")
             b.lab = MakeFS(b, 13, C_TEXT, "CENTER")
             b.lab:SetPoint("CENTER", b, "CENTER", 0, 0)
             PD.WireTipZone(b, r)
+            b.__noHover = true
+            b:HookScript("OnEnter", function(self)
+                if self.lab then self.lab:SetTextColor(1, 0.82, 0) end
+            end)
+            b:HookScript("OnLeave", function(self)
+                if self.lab then self.lab:SetTextColor(Unpack(C_TEXT)) end
+            end)
             r.__wbtn = b
         end
         r.a:SetText(""); r.b:SetText(""); r.c:SetText(""); r.c2:SetText(""); r.d:SetText(""); r.e:SetText(""); r.f:SetText("")
@@ -3926,7 +4507,6 @@ function PD.BindRow(r, spec, h)
         b.__act = spec.act
         b.__it = nil
         b.__spell = nil
-        b.__ahSearch = nil
         b:Show()
         return
     end
@@ -3935,6 +4515,9 @@ function PD.BindRow(r, spec, h)
         local vs = PD.VsBlock(r)
         local W = tonumber(spec.vw) or tonumber(PD.splitRW) or 160
         local cw = math.floor((W - PD.VS_GAP) / 2)
+        local hui = getHui()
+        local fontPath = getFont() or "Fonts\\FRIZQT__.TTF"
+        local fontFlags = hui and hui.FontFlags and hui.FontFlags("OUTLINE") or "OUTLINE"
         for k = 1, 2 do
             local d = spec.cards and spec.cards[k] or nil
             local c, z = vs.cards[k], vs.zones[k]
@@ -3946,38 +4529,66 @@ function PD.BindRow(r, spec, h)
                     c:SetPoint("TOPRIGHT", r, "TOPRIGHT", 0, 0)
                 end
                 c:SetSize(cw, PD.VS_CARD_H)
-                c.lab:SetText(d.lab or "")
+                if PD.PaintTileBorder and c.__border then
+                    if d.win then
+                        PD.PaintTileBorder(c, { 0.28, 0.78, 0.48, 0.72 })
+                    else
+                        local cb = (hui and hui.CARD_BORDER) or { 1, 1, 1, 0.12 }
+                        PD.PaintTileBorder(c, cb)
+                    end
+                end
+                local badgeW = 0
+                if d.win then
+                    if c.badgeChip and hui and hui.PaintSolidChip then
+                        hui.PaintSolidChip(c.badgeChip, L["最省"], { 0.24, 0.72, 0.44 }, nil, 10)
+                        c.badgeChip:Show()
+                        badgeW = (c.badgeChip:GetWidth() or 32) + 6
+                        if c.badge then c.badge:Hide() end
+                    elseif c.badge then
+                        c.badgeFs:SetText(L["最省"])
+                        local bw = math.max(32, math.ceil(FSW(c.badgeFs)) + 10)
+                        c.badge:SetWidth(bw)
+                        c.badge:Show()
+                        badgeW = bw + 6
+                    end
+                else
+                    if c.badgeChip then c.badgeChip:Hide() end
+                    if c.badge then c.badge:Hide() end
+                end
+                local labMax = math.max(1, cw - 16 - badgeW)
+                c.lab:SetWidth(labMax)
+                c.lab:SetText(PD.Fit(d.lab or "", 12, labMax))
                 c.lab:SetTextColor(Unpack(d.win and C_WHITE or C_GREY))
-                local pc = d.win and { 0.42, 0.94, 0.62 } or (d.priceOk and C_TEXT or C_GREY)
+                local priceStr = d.price or "—"
+                local priceFs = (d.priceOk == false and priceStr ~= "—") and 11 or 15
+                if c.__priceFs ~= priceFs then
+                    c.__priceFs = priceFs
+                    c.price:SetFont(fontPath, priceFs, fontFlags)
+                end
+                local pc = d.win and { 0.42, 0.94, 0.62 } or (d.priceOk and C_WHITE or C_GREY)
                 c.price:SetTextColor(Unpack(pc))
-                c.price:SetText(d.price or "—")
                 c.price:SetWidth(math.max(1, cw - 16))
+                c.price:SetText(priceStr)
                 c.nm:SetTextColor(Unpack(d.dim and C_GREY or C_TEXT))
-                c.nm:SetText(d.name or "")
-                local nx = d.it and 35 or 8
+                local nx = d.it and 30 or 8
+                local nmMax = math.max(1, cw - nx - 6)
                 c.nm:ClearAllPoints()
-                c.nm:SetPoint("LEFT", c.host, "BOTTOMLEFT", nx, 17)
-                c.nm:SetWidth(math.max(1, cw - nx - 8))
                 if d.it then
-                    c.ic:SetSize(22, 22)
-                    SetIcon(c.ic, DG.ItemIcon(d.it))
-                    if ns.hui and ns.hui.SetIconRing then
+                    c.ic:SetSize(18, 18)
+                    SetIcon(c.ic, PD.ItemIcon(d.it))
+                    if hui and hui.SetIconRing then
                         local vq = PD.QualCached(d.it)
-                        ns.hui.SetIconRing(c.ic, vq and { ns.hui.QColor(vq) } or nil)
+                        hui.SetIconRing(c.ic, vq and hui.QColor and { hui.QColor(vq) } or nil)
                     end
                     c.ic:Show()
+                    c.nm:SetPoint("LEFT", c.ic, "RIGHT", 4, 0)
                 else
                     c.ic:Hide()
-                    if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(c.ic, nil) end
+                    if hui and hui.SetIconRing then hui.SetIconRing(c.ic, nil) end
+                    c.nm:SetPoint("BOTTOMLEFT", c.host, "BOTTOMLEFT", 8, 10)
                 end
-                if d.win then
-                    c.badgeFs:SetText(L["最省"])
-                    c.badge:SetWidth(math.max(32, math.ceil(FSW(c.badgeFs)) + 10))
-                    c.badge:Show()
-                else
-                    c.badge:Hide()
-                end
-                c.lab:SetWidth(math.max(1, cw - 16))
+                c.nm:SetWidth(nmMax)
+                c.nm:SetText(PD.Fit(d.name or "", 11, nmMax))
                 c:Show()
                 z:ClearAllPoints()
                 z:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0)
@@ -3986,7 +4597,6 @@ function PD.BindRow(r, spec, h)
                 z.__tipExtra = d.tipExtra
                 z.__act = nil
                 z.__it = d.it and { d.it } or nil
-                z.__ahSearch = d.ahSearch and true or nil
                 z:Show()
             else
                 c:Hide()
@@ -4017,14 +4627,14 @@ function PD.BindRow(r, spec, h)
             if d.it then
                 c.ic:Show()
                 c.ic:SetSize(24, 24)
-                SetIcon(c.ic, DG.ItemIcon(d.it))
-                if ns.hui and ns.hui.SetIconRing then
+                SetIcon(c.ic, PD.ItemIcon(d.it))
+                if getHui() and getHui().SetIconRing then
                     local vq2 = PD.QualCached(d.it)
-                    ns.hui.SetIconRing(c.ic, vq2 and { ns.hui.QColor(vq2) } or nil)
+                    getHui().SetIconRing(c.ic, vq2 and getHui().QColor and { getHui().QColor(vq2) } or nil)
                 end
             else
                 c.ic:Hide()
-                if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(c.ic, nil) end
+                if getHui() and getHui().SetIconRing then getHui().SetIconRing(c.ic, nil) end
             end
             c.nm:SetText(d.name or "")
             c.st:SetText(d.modeText or "")
@@ -4042,7 +4652,7 @@ function PD.BindRow(r, spec, h)
         r.a:SetText(""); r.b:SetText(""); r.c:SetText(""); r.c2:SetText(""); r.d:SetText(""); r.e:SetText(""); r.f:SetText("")
         r.dv:SetText(""); r.dv:Hide()
         if r.icon then r.icon:Hide() end
-        if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, nil) end
+        if getHui() and getHui().SetIconRing then getHui().SetIconRing(r.icon, nil) end
         PD.HideSkillBar(r)
         PD.PaintCard(r, nil)
         return
@@ -4062,12 +4672,13 @@ function PD.BindRow(r, spec, h)
         local gcol = spec.nameColor
         if not gcol and spec.qItem then
             local gq = PD.QualCached(spec.qItem)
-            if gq then gcol = { DG.QColor(gq) } end
+            local hb = getHostBridge()
+            if gq and hb and hb.QColor then gcol = { hb.QColor(gq) } end
         end
         if spec.icons then
             r.e:SetText("")
             r.icon:Hide()
-            if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, nil) end
+            if getHui() and getHui().SetIconRing then getHui().SetIconRing(r.icon, nil) end
             for k = 1, #r.gic do
                 local g, id = r.gic[k], spec.icons[k]
                 if id then
@@ -4078,14 +4689,14 @@ function PD.BindRow(r, spec, h)
                     else
                         g:SetPoint("RIGHT", r.gic[k - 1], "LEFT", -4, 0)
                     end
-                    SetIcon(g, DG.ItemIcon(id))
-                    if ns.hui and ns.hui.SetIconRing then
+                    SetIcon(g, PD.ItemIcon(id))
+                    if getHui() and getHui().SetIconRing then
                         local gq2 = PD.QualCached(id)
-                        ns.hui.SetIconRing(g, gq2 and { ns.hui.QColor(gq2) } or nil)
+                        getHui().SetIconRing(g, gq2 and getHui().QColor and { getHui().QColor(gq2) } or nil)
                     end
                 else
                     g:Hide()
-                    if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(g, nil) end
+                    if getHui() and getHui().SetIconRing then getHui().SetIconRing(g, nil) end
                 end
             end
         else
@@ -4096,11 +4707,11 @@ function PD.BindRow(r, spec, h)
             r.icon:SetSize(PD.GR_ICON_W, PD.GR_ICON_W)
             r.icon:ClearAllPoints()
             r.icon:SetPoint("RIGHT", r.e, "LEFT", -6, 0)
-            SetIcon(r.icon, iconName or DG.ItemIcon(itemID))
-            if ns.hui and ns.hui.SetIconRing then
+            SetIcon(r.icon, iconName or PD.ItemIcon(itemID))
+            if getHui() and getHui().SetIconRing then
                 local rq = nil
                 if itemID and not iconName then rq = PD.QualCached(itemID) end
-                ns.hui.SetIconRing(r.icon, rq and { ns.hui.QColor(rq) } or nil)
+                getHui().SetIconRing(r.icon, rq and getHui().QColor and { getHui().QColor(rq) } or nil)
             end
         end
         PD.HideSkillBar(r)
@@ -4117,8 +4728,8 @@ function PD.BindRow(r, spec, h)
         r.c2:SetTextColor(Unpack(spec.passed and C_DIM or C_GOLD))
         r.a:SetText(tostring(spec.stepIndex or ""))
         r.d:SetText(spec.rng or "")
-        r.d:SetFont(ns.FONT, PD.LV_FS, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
-        r.e:SetFont(ns.FONT, PD.LV_FS, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+        r.d:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.LV_FS, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
+        r.e:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.LV_FS, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
         r.e:SetText(spec.text or "")
         r.b:SetText("")
         r.c:SetText(spec.cnt or "")
@@ -4137,7 +4748,7 @@ function PD.BindRow(r, spec, h)
         if spec.costWhyShort then
             if not whyFs then
                 whyFs = r:CreateFontString(nil, "OVERLAY")
-                whyFs:SetFont(ns.FONT, 12, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+                whyFs:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 12, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
                 whyFs:SetJustifyH("RIGHT")
                 whyFs:SetWordWrap(false)
                 r.__costWhy = whyFs
@@ -4157,8 +4768,8 @@ function PD.BindRow(r, spec, h)
         if spec.cntSub then
             if not subFs then
                 subFs = r:CreateFontString(nil, "OVERLAY")
-                subFs:SetFont(ns.FONT, PD.LV_CNT_SUB_FS,
-                              ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+                subFs:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.LV_CNT_SUB_FS,
+                              getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
                 subFs:SetJustifyH("RIGHT")
                 subFs:SetWordWrap(false)
                 r.__cntSub = subFs
@@ -4181,39 +4792,42 @@ function PD.BindRow(r, spec, h)
                 return base
             end
             local cardStyle = true
+            local hb = getHostBridge()
             if not bd then
-                bd = DG.MakeBadge(r, item.bg)
+                bd = hb and hb.MakeBadge and hb.MakeBadge(r, item.bg)
                 bd:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
                 r[key] = bd
             end
             if bd.__wantCol ~= item.bg then
                 bd.__wantCol = item.bg
-                DG.BadgeTint(bd, item.bg)
+                if hb and hb.BadgeTint then hb.BadgeTint(bd, item.bg) end
             end
             bd.lab:SetText(item.text)
-            local solidChip = bd.__chipFill and ns.hui and ns.hui.ChipH
-            local fs = solidChip and 11 or (cardStyle and 10 or DG.Q_BADGE_FS)
+            local hui = getHui()
+            local solidChip = bd.__chipFill and hui and hui.ChipH
+            local fs = solidChip and 11 or (cardStyle and 10 or hostConst("Q_BADGE_FS", 10))
             if bd.__fs ~= fs then
                 local flags = (not solidChip and cardStyle)
-                    and (ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE") or ""
-                bd.lab:SetFont(ns.FONT, fs, flags)
+                    and (hui and hui.FontFlags and hui.FontFlags("OUTLINE") or "OUTLINE") or ""
+                bd.lab:SetFont(getFont() or "Fonts\\FRIZQT__.TTF", fs, flags)
                 bd.__fs = fs
             end
-            local pad = (solidChip and ns.hui.CHIP_S_PAD) or (cardStyle and PD.CARD_PAD or DG.Q_BADGE_PAD)
+            local pad = (solidChip and hui.CHIP_S_PAD) or (cardStyle and PD.CARD_PAD or hostConst("Q_BADGE_PAD", 4))
             local w = (FSW(bd.lab, 16)) + pad * 2
-            if solidChip and w < ns.hui.CHIP_S_MIN_W then w = ns.hui.CHIP_S_MIN_W end
+            if solidChip and hui.CHIP_S_MIN_W and w < hui.CHIP_S_MIN_W then w = hui.CHIP_S_MIN_W end
             local bh
             if solidChip then
-                bh = ns.hui.ChipH(13)
+                bh = hui.ChipH(13)
             elseif cardStyle then
                 local th = bd.lab:GetStringHeight() or 0
                 if th <= 0 then th = 12 end
                 bh = 2 * (math.floor(th / 2) + 1)
             else
-                bh = DG.Q_BADGE_H
+                bh = hostConst("Q_BADGE_H", 16)
             end
-            local x = base + DG.Q_BADGE_GAP
-            if x + w > PD.LV_MAT_X - DG.Q_BADGE_GAP then
+            local badgeGap = hostConst("Q_BADGE_GAP", 4)
+            local x = base + badgeGap
+            if x + w > PD.LV_MAT_X - badgeGap then
                 bd:Hide()
                 return base
             end
@@ -4247,7 +4861,8 @@ function PD.BindRow(r, spec, h)
                     PD.InsertSpellLink(zone.__spell)
                     return
                 end
-                DG.ItemShiftClick(zone, button)
+                local hb = getHostBridge()
+                if hb and hb.ItemShiftClick then hb.ItemShiftClick(zone, button) end
             else spec.act(zone, button) end
         end or nil
         iz.__tipExtra = spec.tipExtra
@@ -4260,16 +4875,24 @@ function PD.BindRow(r, spec, h)
         PD.PaintMats(r, spec.blocks, spec.matCut, spec.passed, PD.LV_MAT_RIGHT)
         local costZone = r.__costZone
         if costZone then
-            costZone.__tipLines = {{L["成本"] .. ": " .. (spec.cost or "")},
-                {spec.costBasis or L["成本为本步骤新增采购；已在中间产物步骤计入的费用不重复计入。"], 0.7, 0.7, 0.7}}
+            local tip
             if spec.costWhy then
-                costZone.__tipLines[#costZone.__tipLines + 1] = {spec.costWhy, 0.95, 0.75, 0.4}
+                tip = {}
+                if spec.costBasis then tip[#tip + 1] = { spec.costBasis, 0.85, 0.88, 0.92 } end
+                if spec.costWhyShort then
+                    tip[#tip + 1] = { spec.costWhy, 0.95, 0.75, 0.4 }
+                else
+                    tip[#tip + 1] = { spec.costWhy, 0.85, 0.88, 0.92 }
+                end
+            elseif spec.costBasis then
+                tip = { { spec.costBasis, 0.85, 0.88, 0.92 } }
             end
+            costZone.__tipLines = tip
             costZone.__it, costZone.__act = nil, nil
             costZone:ClearAllPoints()
             costZone:SetPoint("RIGHT", r, "RIGHT", -PD.LV_COST_R, 0)
             costZone:SetSize(PD.LV_COST_W + 8, h)
-            costZone:SetShown(spec.cost and spec.cost ~= "" or false)
+            costZone:SetShown((tip ~= nil and spec.cost and spec.cost ~= "") and true or false)
         end
         return
     end
@@ -4281,7 +4904,8 @@ function PD.BindRow(r, spec, h)
     local ncol = spec.nameColor
     if not ncol and spec.qItem then
         local q = PD.QualCached(spec.qItem)
-        if q then ncol = { DG.QColor(q) } end
+        local hb = getHostBridge()
+        if q and hb and hb.QColor then ncol = { hb.QColor(q) } end
     end
     r.a:SetTextColor(Unpack(ncol or C_TEXT))
     r.a:SetText(spec.disp or spec.text or "")
@@ -4293,7 +4917,7 @@ function PD.BindRow(r, spec, h)
         local dfsW = spec.right2Fs or PD.RIGHT2_FS
         local _, dfs = r.d:GetFont()
         if dfs ~= dfsW then
-            r.d:SetFont(ns.FONT, dfsW, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+            r.d:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), dfsW, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
         end
     end
     if spec.right2Color then
@@ -4416,14 +5040,14 @@ function PD.BindRow(r, spec, h)
         r.dv:SetText(spec.dval)
         r.dv:SetTextColor(Unpack(C_GREY))
         do
-            local flags = ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE"
+            local flags = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
             local _, dfs = r.d:GetFont()
             if dfs ~= PD.SRC_FS then
-                r.d:SetFont(ns.FONT, PD.SRC_FS, flags)
+                r.d:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.SRC_FS, flags)
             end
             local _, vfs = r.dv:GetFont()
             if vfs ~= PD.SRC_FS then
-                r.dv:SetFont(ns.FONT, PD.SRC_FS, flags)
+                r.dv:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.SRC_FS, flags)
             end
         end
         r.dv:ClearAllPoints()
@@ -4433,7 +5057,7 @@ function PD.BindRow(r, spec, h)
         r.d:SetPoint("RIGHT", r.dv, "LEFT", 0, 0)
         local vz = PD.IconZone(r)
         vz.__it = nil
-        vz.__tipLines = spec.vlines or PD.VendorLines(spec.src, spec.qItem)
+        vz.__tipLines = spec.vlines or function() return PD.VendorLines(spec.src, spec.qItem) end
         vz.__act = spec.dact or PD.VendorAct(spec.src)
         vz:ClearAllPoints()
         vz:SetPoint("TOPLEFT", r.dv, "TOPLEFT", 0, 1)
@@ -4448,9 +5072,9 @@ function PD.BindRow(r, spec, h)
         local ink = spec.chip.color or { 0.64, 0.61, 0.55 }
         local cfill = chip.__chipFill or chip.__fillPieces
         chip.fs:SetText(spec.chip.text)
-        if ns.hui and ns.hui.PaintSolidFill and cfill then
+        if getHui() and getHui().PaintSolidFill and getHui().ChipSolidBase and cfill then
             chip.fs:SetTextColor(1, 1, 1)
-            ns.hui.PaintSolidFill(cfill, ns.hui.ChipSolidBase(ink))
+            getHui().PaintSolidFill(cfill, getHui().ChipSolidBase(ink))
             if chip.__chipBorder then
                 for _, t in ipairs(chip.__chipBorder) do
                     t:SetVertexColor(ink[1], ink[2], ink[3])
@@ -4461,7 +5085,7 @@ function PD.BindRow(r, spec, h)
             chip.fs:SetTextColor(Unpack(ink))
             chip:SetHeight(16)
         end
-        chip:SetWidth(FSW(chip.fs) + ((ns.hui and ns.hui.CHIP_S_PAD) or 5) * 2)
+        chip:SetWidth(FSW(chip.fs) + ((getHui() and getHui().CHIP_S_PAD) or 5) * 2)
         chip:ClearAllPoints()
         local anchor = (spec.tag and r.tagChip:IsShown()) and r.tagChip or r.a
         chip:SetPoint("LEFT", anchor, "RIGHT", 6, (anchor == r.a) and -0.8 or 0)
@@ -4488,9 +5112,9 @@ function PD.BindRow(r, spec, h)
                     local sink = lk.color or { 0.68, 0.72, 0.78 }
                     local sfill = chip.__chipFill or chip.__fillPieces
                     chip.fs:SetText(lk.text)
-                    if ns.hui and ns.hui.PaintSolidFill and sfill then
+                    if getHui() and getHui().PaintSolidFill and getHui().ChipSolidBase and sfill then
                         chip.fs:SetTextColor(1, 1, 1)
-                        ns.hui.PaintSolidFill(sfill, ns.hui.ChipSolidBase(sink))
+                        getHui().PaintSolidFill(sfill, getHui().ChipSolidBase(sink))
                         if chip.__chipBorder then
                             for _, t in ipairs(chip.__chipBorder) do
                                 t:SetVertexColor(sink[1], sink[2], sink[3])
@@ -4501,7 +5125,7 @@ function PD.BindRow(r, spec, h)
                         chip.fs:SetTextColor(Unpack(sink))
                         chip:SetHeight(16)
                     end
-                    chip:SetWidth(FSW(chip.fs) + ((ns.hui and ns.hui.CHIP_S_PAD) or 5) * 2)
+                    chip:SetWidth(FSW(chip.fs) + ((getHui() and getHui().CHIP_S_PAD) or 5) * 2)
                     chip:ClearAllPoints()
                     chip:SetPoint("LEFT", z, "LEFT", 0, 0)
                     chip:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
@@ -4552,227 +5176,127 @@ function PD.BindRow(r, spec, h)
     if spec.priceCols then PD.PaintCrateColumns(r,spec,h,padL) end
 end
 
-PD.BT_COL1 = 88
-PD.BT_W_LAST = 236
-PD.BT_H_HEAD = 28
-PD.BT_LINE_H = 19
-PD.BT_ROW_MIN = 34
+local CAMP_STATION_EXCLUDED = {
+    anvil = true,
+    forge = true,
+    cooking_fire = true,
+}
+local STATION_KEY_PREFIX = "__station:"
 
-function PD.BuildBonusTable(parent)
-    local card = CreateFrame("Frame", nil, parent)
-    PD.bonusCard = card
-    ns.hui.BuildRoundedBG(card, 6, ns.hui.layer.L2, "both", true, 1)
-    card:Hide()
-    local root = CreateFrame("Frame", nil, card)
-    PD.bonusTable = root
-    local W = PD.RIGHT_W - 2 * PD.LIST_PAD - PD.SEC_IN
-    root:SetSize(W, 10)
-    PD.BT_W = W
-    PD.BT_COLW = math.floor((W - PD.BT_COL1 - PD.BT_W_LAST) / 3)
-
-    local heads = { L["专业"], format(L["技能 %d"], 20), format(L["技能 %d"], 140),
-                    format(L["技能 %d"], 300), L["职业版对照 / 其他功能"] }
-    for j, txt in ipairs(heads) do
-        local fs = MakeFS(root, 14, C_GOLD, "LEFT")
-        local x = (j == 1) and 0 or (PD.BT_COL1 + (j - 2) * PD.BT_COLW)
-        fs:SetPoint("TOPLEFT", root, "TOPLEFT", x, -5)
-        fs:SetText(txt)
+function PD.StationCampOf(stationKey, slug)
+    if type(stationKey) ~= "string" or stationKey == "" or CAMP_STATION_EXCLUDED[stationKey] then
+        return nil
     end
-    local tipBtn = CreateFrame("Button", nil, root)
-    tipBtn:EnableMouse(true)
-    tipBtn:SetSize(PD.BT_W_LAST - 6, PD.BT_H_HEAD - 2)
-    tipBtn:SetPoint("TOPLEFT", root, "TOPLEFT", PD.BT_COL1 + 3 * PD.BT_COLW, -2)
-    tipBtn:SetScript("OnEnter", function(self)
-        PD.TipShow(self, {
-            { L["职业版对照 / 其他功能"], 1, 0.82, 0 },
-            { L["数值以 60 级为基准、随等级成长 —— 游戏内低等级看到的数字更小属正常缩放。"] },
-        })
-    end)
-    tipBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local rule = root:CreateTexture(nil, "ARTWORK")
-    rule:SetHeight(1)
-    if ns.hui and ns.hui.layer then
-        local dv = ns.hui.layer.DIV
-        rule:SetColorTexture(dv[1], dv[2], dv[3], dv[4] or 1)
+    local ds = getDS()
+    if not (ds and ds.CampByStation) then return nil end
+    return ds.CampByStation(stationKey, slug or PD.cur)
+end
+
+function PD.StationLabel(stationKey, slug, withTier)
+    if type(stationKey) ~= "string" or stationKey == "" then return nil end
+    local ds = getDS()
+    local raw = ds and ds.RawText and ds.RawText("station", stationKey)
+    local base
+    if type(raw) == "string" and raw ~= "" then
+        base = raw
     else
-        rule:SetColorTexture(1, 0.75, 0.35, 0.35)
+        local fb = {
+            anvil = L["铁砧"],
+            forge = L["熔炉"],
+            black_forge = L["黑熔炉"],
+            black_anvil = L["黑铁砧"],
+            cooking_fire = L["烹饪用火"],
+            molten_foundry = L["熔火铸造厂"],
+            alchemy_lab = L["炼金实验室"],
+            fermenter = L["发酵桶"],
+            master_forge = L["大师级熔炉"],
+            arcane_forge = L["奥术熔炉"],
+            anarchists_workbench = L["无政府主义者的工作台"],
+            tanning_rack = L["制革架"],
+            sewing_machine = L["缝纫机"],
+            spinning_wheel = L["纺车"],
+            loom = L["织布机"],
+            iron_oven = L["铁炉"],
+        }
+        base = fb[stationKey] or stationKey
     end
-    rule:SetPoint("TOPLEFT", root, "TOPLEFT", 0, -PD.BT_H_HEAD + 3)
-    rule:SetPoint("RIGHT", root, "RIGHT", 0, 0)
-
-    root.__rows = {}
-    for k = 1, #(D.order or {}) do
-        local r = CreateFrame("Button", nil, root)
-        r:EnableMouse(true)
-        r.icon = r:CreateTexture(nil, "ARTWORK")
-        r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-        if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.icon) end
-        r.icon:SetSize(15, 15)
-        r.icon:SetPoint("LEFT", r, "LEFT", 0, 0)
-        r.name = MakeFS(r, 14, C_TEXT, "LEFT")
-        r.name:SetWordWrap(false)
-        r.name:SetPoint("LEFT", r, "LEFT", 21, 0)
-        r.cells = {}
-        for j = 1, 3 do
-            local fs = MakeFS(r, 14, C_TEXT, "LEFT")
-            fs:SetWordWrap(true)
-            fs:SetWidth(PD.BT_COLW - 6)
-            fs:SetPoint("TOPLEFT", r, "TOPLEFT", PD.BT_COL1 + (j - 1) * PD.BT_COLW, -7)
-            r.cells[j] = fs
-        end
-        local cx = PD.BT_COL1 + 3 * PD.BT_COLW
-        r.cmp1 = MakeFS(r, 14, C_GREY, "LEFT")
-        r.cmp1:SetWordWrap(true)
-        r.cmp1:SetWidth(PD.BT_W_LAST - 10)
-        r.cmp1:SetPoint("TOPLEFT", r, "TOPLEFT", cx, -7)
-        r.cmp2 = MakeFS(r, 14, C_TEXT, "LEFT")
-        r.cmp2:SetWordWrap(true)
-        r.cmp2:SetWidth(PD.BT_W_LAST - 10)
-        r.cmp2:SetPoint("TOPLEFT", r, "TOPLEFT", cx, -26)
-        r.sep = r:CreateTexture(nil, "OVERLAY")
-        r.sep:SetHeight(1)
-        r.sep:SetColorTexture(1, 1, 1, 0.08)
-        r.sep:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 0, 0)
-        r.sep:SetPoint("RIGHT", r, "RIGHT", 0, 0)
-        r.hl = r:CreateTexture(nil, "BACKGROUND")
-        r.hl:SetAllPoints()
-        if ns.hui and ns.hui.layer then
-            local c4 = ns.hui.layer.L4
-            r.hl:SetColorTexture(c4[1], c4[2], c4[3], c4[4] or 1)
-        else
-            r.hl:SetColorTexture(1, 1, 1, 0.04)
-        end
-        r.hl:Hide()
-        r:SetScript("OnEnter", function(self)
-            self.hl:Show()
-            if self.__lines and #self.__lines > 0 then
-                PD.TipShow(self, self.__lines)
-            end
-        end)
-        r:SetScript("OnLeave", function(self)
-            self.hl:Hide()
-            GameTooltip:Hide()
-        end)
-        root.__rows[k] = r
-    end
-    root:Hide()
-    card:Hide()
-end
-
-local function btLines(fs, est)
-    if fs.GetNumLines then
-        local n = fs:GetNumLines()
-        if type(n) == "number" and n > 0 then return n end
-    end
-    return est
-end
-
-function PD.FillBonusTable()
-    local root = PD.bonusTable
-    if not root then
-        return
-    end
-    local used = 0
-    local yCur = -PD.BT_H_HEAD
-    local lastUsed = nil
-    for _, slug in ipairs(D.order or {}) do
-        local p = D.pro[slug]
-        local camp = (p and p.camp) or {}
-        local r = root.__rows[used + 1]
-        if r and #camp > 0 then
-            local t1, t2, t3, caps = {}, {}, {}, {}
-            local buffTxt, cmpName = "", ""
-            for _, c in ipairs(camp) do
-                local lv = c[4] or 0
-                local bucket, tag
-                if lv == 20 then
-                    bucket = t1
-                elseif lv == 140 then
-                    bucket = t2
-                elseif lv == 300 then
-                    bucket = t3
-                elseif lv < 140 then
-                    bucket, tag = t1, format("(%d)", lv)
-                else
-                    bucket, tag = t3, format("(%d)", lv)
-                end
-                bucket[#bucket + 1] = (c[2] or "?") .. (tag or "")
-                if c[6] and c[6] ~= "" and buffTxt == "" then
-                    buffTxt = c[6]
-                    cmpName = c[9] or ""
-                end
-                if c[10] and c[10] ~= "" then caps[#caps + 1] = c[10] end
-            end
-            SetIcon(r.icon, p.icon)
-            r.name:SetText(p.name or slug)
-            r.cells[1]:SetText(table.concat(t1, "、"))
-            r.cells[2]:SetText(table.concat(t2, "、"))
-            r.cells[3]:SetText(table.concat(t3, "、"))
-            if buffTxt ~= "" then
-                r.cmp1:SetText(cmpName ~= "" and cmpName or L["营地增益"])
-                r.cmp1:SetTextColor(Unpack(C_GREY))
-                r.cmp2:SetText(format("|cff7fdc7f%s|r", buffTxt))
-            elseif #caps > 0 then
-                r.cmp1:SetText(L["功能"])
-                r.cmp2:SetText(format("|cff7fdc7f%s|r", format(L["营火容量 %s"], table.concat(caps, "/"))))
-            else
-                r.cmp1:SetText(L["功能"])
-                r.cmp2:SetText(format("|cff9a958a%s|r", camp[1][5] or ""))
-            end
-            local lines = {}
-            for _, c in ipairs(camp) do
-                lines[#lines + 1] = { c[2] or "?", 1, 0.82, 0 }
-                if c[5] and c[5] ~= "" then
-                    lines[#lines + 1] = { c[5], 0.88, 0.88, 0.88 }
-                end
-                if c[6] and c[6] ~= "" then
-                    lines[#lines + 1] = { format(L["增益：%s"], c[6]), 0.5, 0.9, 0.5 }
-                end
-                if c[11] and #c[11] > 0 then
-                    lines[#lines + 1] = { format(L["材料：%s"], PD.MatText(c[11])), 0.7, 0.7, 0.7 }
-                end
-                if c[12] and c[12][1] then
-                    lines[#lines + 1] = { format(L["图纸：%s"], DG.ItemName(c[12][1])) }
-                end
-            end
-            r.__lines = lines
-            local plain = (r.cmp2:GetText():gsub("|cff%x%x%x%x%x%x", ""))
-            plain = (plain:gsub("|r", ""))
-            local need = btLines(r.cmp1, 1) + btLines(r.cmp2, #PD.Wrap(plain, 14, PD.BT_W_LAST - 10))
-            for j = 1, 3 do
-                local n = btLines(r.cells[j], #PD.Wrap(r.cells[j]:GetText(), 14, PD.BT_COLW - 6))
-                if n > need then need = n end
-            end
-            local rowH = math.max(PD.BT_ROW_MIN, need * PD.BT_LINE_H + 10)
-            r:SetPoint("TOPLEFT", root, "TOPLEFT", 0, yCur)
-            r:SetSize(PD.BT_W, rowH)
-            r.sep:Show()
-            r:Show()
-            yCur = yCur - rowH
-            lastUsed = r
-            used = used + 1
-        elseif r then
-            r:Hide()
+    if withTier then
+        local camp = PD.StationCampOf(stationKey, slug)
+        if camp and type(camp.tier) == "number" and camp.tier > 0 then
+            return format(L["%s · T%d营地"], base, camp.tier)
         end
     end
-    if lastUsed then lastUsed.sep:Hide() end
-    for i = used + 1, #root.__rows do
-        local r = root.__rows[i]
-        if r then r:Hide() end
-    end
-    PD.bonusTableH = -yCur
-    root:SetHeight(PD.bonusTableH)
+    return base
 end
 
-function PD.placeBonusTable(y)
-    PD.FillBonusTable()
-    PD.bonusCard:ClearAllPoints()
-    PD.bonusCard:SetPoint("TOPLEFT", PD.child, "TOPLEFT", 0, -y)
-    PD.bonusCard:SetSize(PD.RIGHT_W - PD.SEC_PAD_X, (PD.bonusTableH or 0) + 2 * PD.SEC_PAD)
-    PD.bonusCard:Show()
-    PD.bonusTable:ClearAllPoints()
-    PD.bonusTable:SetPoint("TOPLEFT", PD.bonusCard, "TOPLEFT", PD.LIST_PAD, -PD.SEC_PAD)
-    PD.bonusTable:Show()
+function PD.CountRecipesByStation(slug, stationKey)
+    if type(slug) ~= "string" or type(stationKey) ~= "string" or stationKey == "" then return 0 end
+    local ds = getDS()
+    local d = ds and ds.Recipes and ds.Recipes(slug)
+    if type(d) ~= "table" or type(d.recipes) ~= "table" then return 0 end
+    local n = 0
+    for sid, r in pairs(d.recipes) do
+        if type(sid) == "number" and type(r) == "table"
+           and r.availability == "live" and r.stationKey == stationKey then
+            n = n + 1
+        end
+    end
+    return n
+end
+
+function PD.FilterByCampStation(slug, stationKey)
+    if type(slug) ~= "string" or type(stationKey) ~= "string" or stationKey == "" then return end
+    if PD.cur ~= slug then
+        PD.Show(slug)
+    end
+    PD.setOpen = false
+    PD.subTabSlug = nil
+    PD.moneyKey = nil
+    PD.specKey = nil
+    PD.qualityKey = nil
+    PD.searchQ = ""
+    if PD.searchBox then
+        PD.searchBox.eb:SetText("")
+        PD.searchBox.eb:ClearFocus()
+    end
+    PD.toolKey = STATION_KEY_PREFIX .. stationKey
+    if PD.scroll then PD.scroll:SetVerticalScroll(0) end
+    PD.tab = "recipe"
+    playSoundSafe(1)
+    PD.RequestRender()
+end
+
+local function campNameOf(c)
+    local ds = getDS()
+    local nm = ds and c.campKey and ds.RawText and ds.RawText("camp", c.campKey, "name")
+    if nm and nm ~= "" then return nm end
+    if c.itemID then return PD.ItemName(c.itemID) end
+    if c.spellID then return SpellName(c.spellID) end
+    return c.campKey or "?"
+end
+
+local function campNameByKey(campKey)
+    if type(campKey) ~= "string" or campKey == "" then return nil end
+    local ds = getDS()
+    local raw = ds and ds.RawText and ds.RawText("camp", campKey, "name")
+    if type(raw) == "string" and raw ~= "" then return raw end
+    local camps = ds and ds.CampObjects and ds.CampObjects()
+    local target = camps and camps[campKey]
+    if target then return campNameOf(target) end
+    return campKey
+end
+
+local function campReagentText(reagents)
+    if type(reagents) ~= "table" or #reagents == 0 then return "" end
+    local out = {}
+    for _, m in ipairs(reagents) do
+        local iid = m.itemID or m[1]
+        local cnt = m.count or m[2] or 1
+        if iid then
+            out[#out + 1] = format("%s×%d", PD.ItemName(iid), cnt)
+        end
+    end
+    return table.concat(out, ", ")
 end
 
 local TR_RANK_COLOR = { { 0.36, 0.79, 0.65 }, { 0.94, 0.62, 0.15 },
@@ -4792,129 +5316,65 @@ function PD.BuildTrainerBoard(parent)
     root.__fs = {}
 end
 
-local function TrRngLow(rng)
-    return tonumber(rng:match("^(%d+)")) or 0
-end
-
-local function TrRankFor(d, rng)
-    local ranks = d and d.ranks or {}
-    local hi, lo = tonumber(rng:match("(%d+)$")), TrRngLow(rng)
-    for i, r in ipairs(ranks) do
-        if tonumber(r.cap) == hi then
-            local prev = ranks[i - 1]
-            local pcap = prev and tonumber(prev.cap)
-            if pcap and lo < pcap then return r, prev end
-            return r
-        end
-    end
-end
-
-local function TrNameOf(t)
-    local loc = (DF_Locale() == "zhTW") and t.tw or t.zh
-    return (loc and loc ~= "") and loc or t.en
-end
+local TR_RANK_DEFAULT = {
+    apprentice = L["初级"],
+    journeyman = L["中级"],
+    expert = L["高级"],
+    artisan = L["大师"],
+}
 
 local TR_ZONE_CACHE = {}
-local function TrZoneOf(t)
-    local cached = TR_ZONE_CACHE[t.map]
+local function TrZoneOf(mapID, zoneID)
+    local ds = getDS()
+    if zoneID and ds and ds.RawText then
+        local zn = ds.RawText("zone", zoneID)
+        if zn and zn ~= "" then return zn end
+    end
+    if not mapID then return nil end
+    local cached = TR_ZONE_CACHE[mapID]
     if cached ~= nil then return cached or nil end
     local nm
     if C_Map and C_Map.GetMapInfo then
-        local ok, info = pcall(C_Map.GetMapInfo, t.map)
+        local ok, info = pcall(C_Map.GetMapInfo, mapID)
         if ok and info then nm = info.name end
     end
-    TR_ZONE_CACHE[t.map] = nm or false
+    TR_ZONE_CACHE[mapID] = nm or false
     return nm
 end
 
-local function TrLocOf(t)
-    local zone = TrZoneOf(t)
-    if zone and zone ~= "" then return zone end
-    local loc = DF_Locale()
-    local txt = (loc == "zhTW") and t.loc_tw or (loc == "enUS") and t.loc_en or t.loc_zh
-    if not txt then return t.loc_en end
-    local big = txt:match("· ([^·]+)$")
-    if big then return (big:gsub("^%s+", ""):gsub("%s+$", "")) end
-    big = txt:match(", ([^,]+)$")
-    if big then return (big:gsub("^%s+", ""):gsub("%s+$", "")) end
-    return txt
+local function TrEntryFaction(tr, rank)
+    local cond = getCond()
+    if cond and cond.Faction then
+        local side = cond.Faction(tr.conditions) or cond.Faction(rank.conditions)
+        if side == "A" or side == "H" then return side end
+    end
+    return "B"
 end
 
 function PD.FillTrainerBoard()
     local root = PD.trainerBoard
     if not root then return 0 end
-    local d = ns.EnsureProfTrainers()[PD.cur]
-    if not (d and d.list and #d.list > 0) then
+    local ds = getDS()
+    local ranks = (ds and ds.Ranks and ds.Ranks(PD.cur)) or {}
+    local cols = {}
+    for _, rk in ipairs(ranks) do
+        if type(rk) == "table" and type(rk.trainers) == "table" and #rk.trainers > 0 then
+            cols[#cols + 1] = rk
+        end
+    end
+    if #cols == 0 then
         for _, c in ipairs(root.__chips) do c:Hide() end
         for _, f in pairs(root.__fs) do f:Hide() end
-        if root.__bookChip then root.__bookChip:Hide() end
         return 0
     end
+    table.sort(cols, function(a, b)
+        return (a.rankIndex or a.skillCap or 0) < (b.rankIndex or b.skillCap or 0)
+    end)
     local fac = PD.trFac or "all"
-    local rngs, seen = {}, {}
-    for _, t in ipairs(d.list) do
-        local r = t.rng or "?"
-        if not seen[r] then seen[r] = true; rngs[#rngs + 1] = r end
-    end
-    table.sort(rngs, function(a, b) return TrRngLow(a) < TrRngLow(b) end)
-    local COLS = #rngs
-    if COLS == 0 then return 0 end
+    local COLS = #cols
     local W = PD.GRID_W
     local GAP = 8
     local COL_W = math.floor((W - (COLS - 1) * GAP) / COLS)
-    local info = D.pro and D.pro[PD.cur]
-    local bookRows = info and info.ranks
-    local bookID, bookRank, bookLo, bookHi
-    if type(bookRows) == "table" then
-        for idx, row in ipairs(bookRows) do
-            local bid = tonumber(row[4])
-            if bid then
-                local prev = bookRows[idx - 1]
-                bookID, bookRank, bookLo, bookHi = bid, row[1], prev and prev[2] or "150", row[2] or "225"
-                break
-            end
-        end
-    end
-    if bookID and not root.__bookChip then
-        local bc = CreateFrame("Button", nil, root)
-        bc:EnableMouse(true)
-        if ns.hui.HuiCardFX then ns.hui.HuiCardFX(bc, 6, 3) end
-        bc.n = MakeFS(bc, 14, C_GOLD, "LEFT")
-        bc.l = MakeFS(bc, 12, C_WHITE, "LEFT")
-        bc:SetScript("OnClick", function(self)
-            if self.__bookID and DG.InsertItemLink then DG.InsertItemLink(self.__bookID) end
-        end)
-        bc:SetScript("OnEnter", function(self)
-            if self.__huiCard then ns.hui.HuiCardState(self, "hover") end
-            local lines = { { self.__bookName, 1, 0.82, 0 },
-                { L["拍卖行出售的教材与商人出售的完全相同，阅读后上限同样提升。"], 0.7, 0.7, 0.7 } }
-            if RA and RA.AHPriceOf then
-                local p = RA.AHPriceOf(self.__bookID)
-                if type(p) == "number" and p > 0 then
-                    lines[#lines + 1] = { format(L["当前拍卖参考：%s"], RA.MoneyStr(p, "copper")), 0.95, 0.75, 0.4 }
-                end
-            end
-            lines[#lines + 1] = { format(L["%s（%s–%s）教材可在拍卖行搜索购买，无需专程前往商人。"], self.__bookRank or "", self.__bookLo, self.__bookHi), 0.95, 0.75, 0.4 }
-            lines[#lines + 1] = { L["点击：把教材链接插入聊天框"], 1, 0.82, 0 }
-            PD.TipShow(self, lines)
-        end)
-        bc:SetScript("OnLeave", function(self)
-            if self.__huiCard then ns.hui.HuiCardState(self, "norm") end
-            GameTooltip:Hide()
-        end)
-        root.__bookChip = bc
-    end
-    if bookID then
-        local bc = root.__bookChip
-        local nm = PD.VendorItemName(bookID) or L["教材"]
-        bc.__bookID, bc.__bookName = bookID, nm
-        bc.__bookRank, bc.__bookLo, bc.__bookHi = bookRank, bookLo, bookHi
-        bc.n:SetText(L["拍卖行可直接购买"])
-        bc.l:SetText(format("《%s》", nm))
-        bc:Hide()
-    elseif root.__bookChip then
-        root.__bookChip:Hide()
-    end
     if root.__bands then
         for i = COLS + 1, #root.__bands do root.__bands[i]:Hide() end
     end
@@ -4922,33 +5382,30 @@ function PD.FillTrainerBoard()
     for _, c in ipairs(root.__chips) do c:Hide() end
     local chipN, fsN = 0, 0
     local maxH = 0
-    for ci, rng in ipairs(rngs) do
+    for ci, rk in ipairs(cols) do
         local x0 = (ci - 1) * (COL_W + GAP)
-        local rk, rkLo = TrRankFor(d, rng)
         local rc = TR_RANK_COLOR[ci] or TR_RANK_COLOR[#TR_RANK_COLOR]
         fsN = fsN + 1
         local h1 = root.__fs[fsN]
         if not h1 then h1 = MakeFS(root, 14, C_GOLD, "LEFT"); root.__fs[fsN] = h1 end
         h1:ClearAllPoints()
         h1:SetPoint("TOPLEFT", root, "TOPLEFT", x0, 0)
-        local rkName = rk and (DF_Locale() == "zhTW" and rk.tw or rk.zh) or nil
-        if rkLo then
-            local loName = DF_Locale() == "zhTW" and rkLo.tw or rkLo.zh
-            if loName and loName ~= "" then rkName = loName .. "/" .. (rkName or "") end
-        end
-        h1:SetText((rkName and (rkName .. " ") or "") .. rng)
+        local rkName = (ds and ds.RawText and ds.RawText("rank", rk.rankKey))
+            or TR_RANK_DEFAULT[rk.rankKey] or rk.rankKey or ""
+        local rng = format("%d–%d", rk.reqSkill or 0, rk.skillCap or 0)
+        h1:SetText((rkName ~= "" and (rkName .. " ") or "") .. rng)
         h1:Show()
         fsN = fsN + 1
         local h2 = root.__fs[fsN]
         if not h2 then h2 = MakeFS(root, 12, C_GREY, "LEFT"); root.__fs[fsN] = h2 end
         h2:ClearAllPoints()
         h2:SetPoint("TOPLEFT", root, "TOPLEFT", x0, -20)
-        if rk and (rk.sk or rk.lv) then
+        if rk.reqSkill or rk.reqLevel then
             h2:SetText(format("%s %s · %s %s", L["进阶"],
-                rk.sk and tostring(rk.sk) or "-", L["角色等级"],
-                rk.lv and tostring(rk.lv) or "-"))
-        elseif rk and rk.cap then
-            h2:SetText(format(L["上限 %d"], rk.cap))
+                rk.reqSkill and tostring(rk.reqSkill) or "-", L["角色等级"],
+                rk.reqLevel and tostring(rk.reqLevel) or "-"))
+        elseif rk.skillCap then
+            h2:SetText(format(L["上限 %d"], rk.skillCap))
         else
             h2:SetText("")
         end
@@ -4966,77 +5423,72 @@ function PD.FillTrainerBoard()
         band:SetPoint("RIGHT", root, "TOPLEFT", x0 + COL_W, -40)
         band:Show()
         local yCur = -46
-        if bookID and rng == bookLo .. "-" .. bookHi and root.__bookChip then
-            local bc = root.__bookChip
-            if bc.__huiCard then ns.hui.HuiCardState(bc, "norm") end
-            bc:ClearAllPoints()
-            bc:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
-            bc:SetSize(COL_W, PD.TR_CARD_H)
-            bc.n:ClearAllPoints()
-            bc.n:SetPoint("TOPLEFT", bc, "TOPLEFT", 8, -3)
-            bc.n:Show()
-            bc.l:ClearAllPoints()
-            bc.l:SetPoint("TOPLEFT", bc, "TOPLEFT", 8, -22)
-            bc.l:Show()
-            bc:Show()
-            yCur = yCur - (PD.TR_CARD_H + PD.TR_CARD_GAP + 6)
-        end
         for _, g in ipairs({ "A", "H", "B" }) do
             if fac == "all" or fac == g or g == "B" then
                 local rows = {}
-                for _, t in ipairs(d.list) do
-                    if (t.rng or "?") == rng and (t.fac == g or (g == "B" and t.fac == "B"))
-                        and (fac == "all" or fac == t.fac or t.fac == "B") then
-                        rows[#rows + 1] = t
+                for _, tr in ipairs(rk.trainers or {}) do
+                    local tfac = TrEntryFaction(tr, rk)
+                    if tfac == g and (fac == "all" or fac == tfac or tfac == "B") then
+                        rows[#rows + 1] = tr
                     end
                 end
                 if #rows > 0 then
-                    for _, t in ipairs(rows) do
+                    for _, tr in ipairs(rows) do
+                        local npcID = tr.npcID
+                        local npc = ds and ds.Npc and ds.Npc(npcID)
+                        local sp = npc and npc.spawns and npc.spawns[1]
+                        local locTxt = sp and TrZoneOf(sp.uiMapID, sp.areaID or sp.zoneID) or ""
+                        local npcName = (ds and ds.NpcName and ds.NpcName(npcID)) or ("NPC #" .. tostring(npcID))
                         chipN = chipN + 1
                         local c = root.__chips[chipN]
                         if not c then
                             c = CreateFrame("Button", nil, root)
                             c:EnableMouse(true)
                             root.__chips[chipN] = c
-                            if ns.hui.HuiCardFX then ns.hui.HuiCardFX(c, 6, 3) end
+                            if getHui() and getHui().HuiCardFX then getHui().HuiCardFX(c, 6, 3) end
                             c.n = MakeFS(c, 14, { 1, 1, 1 }, "LEFT")
                             c.l = MakeFS(c, 12, C_GREY, "LEFT")
                             c.xy = MakeFS(c, 12, { 0.71, 0.83, 0.96 }, "RIGHT")
                         end
-                        if c.__huiCard then ns.hui.HuiCardState(c, "norm") end
+                        if c.__huiCard and getHui() and getHui().HuiCardState then getHui().HuiCardState(c, "norm") end
                         c:SetSize(COL_W, PD.TR_CARD_H)
                         c:ClearAllPoints()
                         c:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
                         c.n:ClearAllPoints()
                         c.n:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -3)
-                        c.n:SetText(TrNameOf(t))
+                        c.n:SetText(npcName)
                         c.n:Show()
                         c.l:ClearAllPoints()
                         c.l:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -22)
-                        c.l:SetText(TrLocOf(t) or "")
+                        c.l:SetText(locTxt or "")
                         c.l:Show()
                         c.xy:ClearAllPoints()
                         c.xy:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -22)
-                        c.xy:SetText(format("%g, %g", t.x, t.y))
+                        if sp and sp.x and sp.y then
+                            c.xy:SetText(format("%g, %g", sp.x, sp.y))
+                        else
+                            c.xy:SetText("")
+                        end
                         c.xy:Show()
-                        c.__tr = t
+                        c.__tr = tr
                         c:SetScript("OnClick", function()
-                            PD.MarkVendorLoc({ nil, t.map, t.x, t.y })
+                            if sp and sp.uiMapID and sp.x and sp.y then
+                                PD.MarkVendorLoc({ nil, sp.uiMapID, sp.x, sp.y })
+                            end
                         end)
                         c:SetScript("OnEnter", function(self)
-                            if self.__huiCard then ns.hui.HuiCardState(self, "hover") end
-                            local lines = { { t.en, 1, 0.82, 0 } }
-                            local loc2 = TrLocOf(t)
-                            if loc2 and loc2 ~= "" then lines[#lines + 1] = { loc2 } end
-                            if t.note and t.note ~= "" then
-                                lines[#lines + 1] = { t.note, 0.7, 0.7, 0.7 }
+                            if self.__huiCard and getHui() and getHui().HuiCardState then getHui().HuiCardState(self, "hover") end
+                            local enName = (ds and ds.RawText and ds.RawText("npc", npcID)) or npcName
+                            local lines = { { enName, 1, 0.82, 0 } }
+                            if locTxt and locTxt ~= "" then lines[#lines + 1] = { locTxt } end
+                            if sp and sp.uiMapID and sp.x and sp.y then
+                                lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
                             end
-                            lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
                             PD.TipShow(self, lines)
                         end)
                         c:SetScript("OnLeave", function(self)
-                            if self.__huiCard then ns.hui.HuiCardState(self, "norm") end
-                            GameTooltip:Hide()
+                            if self.__huiCard and getHui() and getHui().HuiCardState then getHui().HuiCardState(self, "norm") end
+                            if GameTooltip then GameTooltip:Hide() end
                         end)
                         c:Show()
                         yCur = yCur - (PD.TR_CARD_H + PD.TR_CARD_GAP)
@@ -5069,7 +5521,9 @@ function PD.placeTrainerBoard(y)
     PD.trainerBoard:Show()
 end
 
+do
 local function MwZoneName(z)
+    if not (type(z) == "table" and z.map) then return nil end
     local cached = TR_ZONE_CACHE[z.map]
     if cached ~= nil then return cached or nil end
     local nm
@@ -5083,7 +5537,8 @@ end
 
 local function MwPick(t, field)
     if type(t) ~= "table" then return nil end
-    local loc = DF_Locale()
+    local ds = getDS()
+    local loc = (ds and type(ds.GetLocale) == "function" and ds.GetLocale()) or hostLocale()
     return (loc == "zhTW" and t[field .. "_tw"])
         or (loc == "enUS" and t[field .. "_en"])
         or t[field .. "_zh"]
@@ -5110,7 +5565,8 @@ end
 function PD.FillMoonBoard()
     local root = PD.moonBoard
     if not root then return 0 end
-    local d = ns.EnsureProfMoonwells and ns.EnsureProfMoonwells()[PD.cur] or nil
+    local mwCfg = getFrom("MoonwellsConfig")
+    local d = mwCfg and type(mwCfg.BY_PROFESSION) == "table" and mwCfg.BY_PROFESSION[PD.cur] or nil
     if not (d and d.zones and #d.zones > 0) then
         for _, c in ipairs(root.__chips) do c:Hide() end
         for _, f in pairs(root.__fs) do f:Hide() end
@@ -5120,7 +5576,7 @@ function PD.FillMoonBoard()
     local fac = PD.trFac or "A"
     local zones = {}
     for _, z in ipairs(d.zones) do
-        if z.fac == "B" or z.fac == fac then zones[#zones + 1] = z end
+        if fac == "all" or z.fac == "B" or z.fac == fac then zones[#zones + 1] = z end
     end
     for _, c in ipairs(root.__chips) do c:Hide() end
     for _, f in pairs(root.__fs) do f:Hide() end
@@ -5143,6 +5599,7 @@ function PD.FillMoonBoard()
     local COL_W = math.floor((W - (COLS - 1) * GAP) / COLS)
     local chipN, fsN, bandN = 0, 0, 0
     local maxH = 0
+    local hui = getHui()
     for ci = 1, COLS do
         local groups = colZ[ci]
         if groups then
@@ -5155,16 +5612,20 @@ function PD.FillMoonBoard()
                 if not h1 then h1 = MakeFS(root, 14, C_GOLD, "LEFT"); root.__fs[fsN] = h1 end
                 h1:ClearAllPoints()
                 h1:SetPoint("TOPLEFT", root, "TOPLEFT", x0, -yCur)
-                h1:SetText(zn)
+                h1:SetWidth(COL_W)
+                h1:SetWordWrap(false)
+                h1:SetText(PD.Fit(zn, 14, COL_W))
                 h1:Show()
                 fsN = fsN + 1
                 local h2 = root.__fs[fsN]
                 if not h2 then h2 = MakeFS(root, 12, C_GREY, "LEFT"); root.__fs[fsN] = h2 end
                 h2:ClearAllPoints()
                 h2:SetPoint("TOPLEFT", root, "TOPLEFT", x0, -(yCur + 20))
+                h2:SetWidth(COL_W)
+                h2:SetWordWrap(false)
                 local zn2 = MwPick(z, "note")
                 if not zn2 or zn2 == "" then zn2 = format(L["月亮井 %d 处"], #(z.list or {})) end
-                h2:SetText(zn2)
+                h2:SetText(PD.Fit(zn2, 12, COL_W))
                 h2:Show()
                 bandN = bandN + 1
                 local band = root.__bands[bandN]
@@ -5187,34 +5648,45 @@ function PD.FillMoonBoard()
                         c = CreateFrame("Button", nil, root)
                         c:EnableMouse(true)
                         root.__chips[chipN] = c
-                        if ns.hui.HuiCardFX then ns.hui.HuiCardFX(c, 6, 3) end
+                        if hui and hui.HuiCardFX then hui.HuiCardFX(c, 6, 3) end
                         c.n = MakeFS(c, 14, { 1, 1, 1 }, "LEFT")
                         c.l = MakeFS(c, 12, C_GREY, "LEFT")
                         c.xy = MakeFS(c, 12, { 0.71, 0.83, 0.96 }, "RIGHT")
                     end
-                    if c.__huiCard then ns.hui.HuiCardState(c, "norm") end
+                    if c.__huiCard and hui and hui.HuiCardState then hui.HuiCardState(c, "norm") end
                     c:SetSize(COL_W, PD.TR_CARD_H)
                     c:ClearAllPoints()
                     c:SetPoint("TOPLEFT", root, "TOPLEFT", x0, -yCur)
                     c.n:ClearAllPoints()
                     c.n:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -3)
+                    c.n:SetWidth(math.max(40, COL_W - 16))
+                    c.n:SetWordWrap(false)
                     local wname = MwPick(w, "loc")
                     if not wname or wname == "" then wname = L["月亮井"] end
-                    c.n:SetText(wname)
+                    if string.find(wname, "|", 1, true) then
+                        c.n:SetText(wname)
+                    else
+                        c.n:SetText(PD.Fit(wname, 14, math.max(40, COL_W - 16)))
+                    end
                     c.n:Show()
                     c.l:ClearAllPoints()
                     c.l:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -22)
-                    c.l:SetText(MwPick(w, "note") or "")
+                    c.l:SetWidth(math.max(40, COL_W - 76))
+                    c.l:SetWordWrap(false)
+                    local wnote = MwPick(w, "note") or ""
+                    c.l:SetText(wnote ~= "" and PD.Fit(wnote, 12, math.max(40, COL_W - 76)) or "")
                     c.l:Show()
                     c.xy:ClearAllPoints()
                     c.xy:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -22)
                     c.xy:SetText(format("%g, %g", w.x, w.y))
                     c.xy:Show()
+                    c.__mw = { map = z.map, x = w.x, y = w.y }
                     c:SetScript("OnClick", function()
                         PD.MarkVendorLoc({ nil, z.map, w.x, w.y })
                     end)
                     c:SetScript("OnEnter", function(self)
-                        if self.__huiCard then ns.hui.HuiCardState(self, "hover") end
+                        local h = getHui()
+                        if self.__huiCard and h and h.HuiCardState then h.HuiCardState(self, "hover") end
                         local lines = { { L["月亮井"], 1, 0.82, 0 } }
                         local plc = MwPick(w, "loc")
                         if plc and plc ~= "" then
@@ -5228,8 +5700,9 @@ function PD.FillMoonBoard()
                         PD.TipShow(self, lines)
                     end)
                     c:SetScript("OnLeave", function(self)
-                        if self.__huiCard then ns.hui.HuiCardState(self, "norm") end
-                        GameTooltip:Hide()
+                        local h = getHui()
+                        if self.__huiCard and h and h.HuiCardState then h.HuiCardState(self, "norm") end
+                        if GameTooltip then GameTooltip:Hide() end
                     end)
                     c:Show()
                     yCur = yCur + PD.TR_CARD_H + PD.TR_CARD_GAP
@@ -5259,34 +5732,57 @@ function PD.placeMoonBoard(y)
     PD.moonBoard:SetSize(PD.GRID_W, h)
     PD.moonBoard:Show()
 end
+end
+
+local function profEntryOf(slug)
+    local ds = getDS()
+    local pcfg = getProfCfg()
+    local cfg = (pcfg.BY_SLUG and pcfg.BY_SLUG[slug]) or (pcfg.VIRTUAL_ENTRIES and pcfg.VIRTUAL_ENTRIES[slug])
+    local meta = ds and ds.Profession and ds.Profession(slug)
+    if not (cfg or meta) then return nil end
+    local name = (ds and ds.RawText and ds.RawText("profession", slug))
+        or (slug == "crates" and L["板条箱/工匠文书"])
+        or (cfg and cfg.name)
+        or (ds and ds.ProfessionName and ds.ProfessionName(slug))
+        or slug
+    local icon = (meta and meta.icon and meta.icon ~= "" and meta.icon) or (cfg and cfg.icon) or ""
+    return {
+        slug = slug,
+        name = name,
+        icon = icon,
+        section = (cfg and cfg.section) or (meta and meta.section),
+        kind = (meta and meta.kind) or (cfg and cfg.kind) or (cfg and cfg.navGroup),
+        navFs = cfg and cfg.navFs,
+        recipeCount = meta and meta.recipeCount,
+        campObjectKeys = meta and meta.campObjectKeys,
+    }
+end
 
 local function ixCardSub(slug, p)
-    if slug == "camping" then
-        local n = 0
-        for _, q in ipairs(D.order or {}) do
-            local q2 = D.pro[q]
-            if q2 and q2.camp then n = n + #q2.camp end
-        end
-        return format(L["物件 %d · 职业加成"], n)
-    end
+    local ds = getDS()
     if p.section == "gathering" then
-        local g = GA and GA[slug]
+        local g = ds and ds.GatheringGuide and ds.GatheringGuide(slug)
+        local bands = g and g.bands
         if slug == "skinning" then
-            return format(L["档次 %d"], g and #g or 0)
+            return format(L["档次 %d"], bands and #bands or 0)
         end
-        return format(L["节点 %d"], g and #g or 0)
+        return format(L["节点 %d"], bands and #bands or 0)
     end
     if slug == "fishing" then
-        local g = GA and GA.fishing
-        return format(L["区域 %d"], g and #g or 0)
+        local g = ds and ds.FishingGuide and ds.FishingGuide()
+        local steps = g and g.fishingSteps
+        return format(L["区域 %d"], steps and #steps or 0)
     end
-    return format(L["配方 %d 条"], p.recipes or 0)
+    if type(p.recipeCount) == "number" then
+        return format(L["配方 %d 条"], p.recipeCount)
+    end
+    return L["配方总览"]
 end
 
 local function ixGroupOf(p)
+    if p.kind == "system" then return 4 end
     if p.section == "crafting" then return 1 end
     if p.section == "gathering" then return 2 end
-    if p.section == "camping" then return 4 end
     return 3
 end
 
@@ -5298,20 +5794,22 @@ function PD.SetCardHover(c, on)
     if c.__hov then
         for _, t in ipairs(c.__hov) do t:SetShown(on) end
     elseif on then
-        c:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG_HOVER)
+        local edgeH = hostConst("LOOT_CARD_EDGE_HOVER", 0.25)
+        c:SetBackdropColor(1, 1, 1, hostConst("LOOT_CARD_BG_HOVER", 0.08))
         if c.__ixLearned then
             local r, g, b = PD.NavAccent()
-            c:SetBackdropBorderColor(r, g, b, DG.LOOT_CARD_EDGE_HOVER)
+            c:SetBackdropBorderColor(r, g, b, edgeH)
         else
-            c:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE_HOVER)
+            c:SetBackdropBorderColor(1, 1, 1, edgeH)
         end
     else
-        c:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG)
+        local edgeN = hostConst("LOOT_CARD_EDGE", 0.14)
+        c:SetBackdropColor(1, 1, 1, hostConst("LOOT_CARD_BG", 0.04))
         if c.__ixLearned then
             local r, g, b = PD.NavAccent()
-            c:SetBackdropBorderColor(r, g, b, DG.LOOT_CARD_EDGE)
+            c:SetBackdropBorderColor(r, g, b, edgeN)
         else
-            c:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
+            c:SetBackdropBorderColor(1, 1, 1, edgeN)
         end
     end
 end
@@ -5321,7 +5819,7 @@ function PD.BuildIndexGrid(parent)
         L["制造专业 —— 每个角色选两个主要专业"],
         L["采集专业 —— 为制造专业提供材料"],
         L["次要专业 —— 每个角色三个都能学"],
-        L["营地系统"],
+        L["特殊技能"],
     }
     local w = PD.GRID_W
     local root = CreateFrame("Frame", nil, parent)
@@ -5336,16 +5834,18 @@ function PD.BuildIndexGrid(parent)
     end
 
     PD.ixCards = {}
+    local ds = getDS()
+    local profOrder = getProfCfg().ORDER or {}
     local byGroup = { {}, {}, {}, {} }
-    for _, slug in ipairs(D.order or {}) do
-        local p = D.pro[slug]
+    for _, slug in ipairs(profOrder) do
+        local p = profEntryOf(slug)
         if p then
             local gi = ixGroupOf(p)
             local c = CreateFrame("Button", nil, root, "BackdropTemplate")
-            if ns.hui and ns.hui.layer and ns.hui.BuildRoundedBG and ns.hui.BuildCapsule then
-                local _, bord = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+            if getHui() and getHui().layer and getHui().BuildRoundedBG and getHui().BuildCapsule then
+                local _, bord = getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
                 c.__ixBorder = bord
-                c.__hov = ns.hui.BuildCapsule(c, 6, ns.hui.layer.L4, 1, 2)
+                c.__hov = getHui().BuildCapsule(c, 6, getHui().layer.L4, 1, 2)
                 for _, ht in ipairs(c.__hov) do ht:Hide() end
             else
                 c:SetBackdrop({
@@ -5355,10 +5855,11 @@ function PD.BuildIndexGrid(parent)
                 })
             end
             PD.SetCardHover(c, false)
-            c:EnableMouse(true)            c.icon = c:CreateTexture(nil, "ARTWORK")
+            c:EnableMouse(true)
+            c.icon = c:CreateTexture(nil, "ARTWORK")
             c.icon:SetSize(PD.IX_ICON, PD.IX_ICON)
             c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-            if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(c.icon) end
+            if getHui() and getHui().RoundIcon then getHui().RoundIcon(c.icon) end
             c.icon:SetPoint("LEFT", c, "LEFT", 7, 0)
             SetIcon(c.icon, p.icon)
             c.name = MakeFS(c, 16, C_TEXT, "LEFT")
@@ -5376,47 +5877,39 @@ function PD.BuildIndexGrid(parent)
             c:SetScript("OnEnter", function(self) PD.SetCardHover(self, true) end)
             c:SetScript("OnLeave", function(self) PD.SetCardHover(self, false) end)
             c:SetScript("OnClick", function(self)
-                ns.PlaySound(1)
-                if slug == "camping" then
-                    PD.Show("camping")
-                    PD.campView = "bonus"
-                else
-                    PD.Show(slug)
-                end
+                playSoundSafe(1)
+                PD.Show(slug)
             end)
             c:SetScript("OnMouseWheel", function(_, delta)
-                DG.WheelScroll(PD.scroll, PD.child, delta)
+                local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
             end)
             byGroup[gi][#byGroup[gi] + 1] = c
             PD.ixCards[#PD.ixCards + 1] = c
         end
     end
 
-    PD.ixNote = MakeFS(root, 10, C_GREY, "CENTER")
-    PD.ixNote:SetText(L["营地档位对照表 →「营地系统」"])
-
     local y = 0
     for gi = 1, 4 do
         local head = PD.ixHeads[gi]
-        head:ClearAllPoints()
-        head:SetPoint("TOPLEFT", root, "TOPLEFT", 0, -y)
-        y = y + PD.IX_HEAD_H
         local cards = byGroup[gi]
-        local rows = math.ceil(#cards / PD.IX_COLS)
-        for k, c in ipairs(cards) do
-            local row = math.floor((k - 1) / PD.IX_COLS)
-            local col = (k - 1) % PD.IX_COLS
-            c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", root, "TOPLEFT",
-                       col * (PD.IX_COLW + PD.IX_GAP), -(y + row * (PD.IX_CARD_H + PD.IX_ROWW_GAP)))
-            c:SetSize(PD.IX_COLW, PD.IX_CARD_H)
+        if #cards > 0 then
+            head:ClearAllPoints()
+            head:SetPoint("TOPLEFT", root, "TOPLEFT", 0, -y)
+            head:Show()
+            y = y + PD.IX_HEAD_H
+            local rows = math.ceil(#cards / PD.IX_COLS)
+            for k, c in ipairs(cards) do
+                local row = math.floor((k - 1) / PD.IX_COLS)
+                local col = (k - 1) % PD.IX_COLS
+                c:ClearAllPoints()
+                c:SetPoint("TOPLEFT", root, "TOPLEFT",
+                           col * (PD.IX_COLW + PD.IX_GAP), -(y + row * (PD.IX_CARD_H + PD.IX_ROWW_GAP)))
+                c:SetSize(PD.IX_COLW, PD.IX_CARD_H)
+            end
+            y = y + rows * PD.IX_CARD_H + (rows - 1) * PD.IX_ROWW_GAP + PD.IX_GROUP_GAP
+        else
+            head:Hide()
         end
-        if gi == 4 then
-            PD.ixNote:ClearAllPoints()
-            PD.ixNote:SetPoint("LEFT", root, "LEFT",
-                               PD.IX_COLW + PD.IX_GAP + 8, -(y + math.floor(PD.IX_CARD_H / 2)))
-        end
-        y = y + rows * PD.IX_CARD_H + (rows - 1) * PD.IX_ROWW_GAP + PD.IX_GROUP_GAP
     end
     PD.ixGridH = y
     root:SetHeight(y)
@@ -5432,13 +5925,11 @@ function PD.placeIndexGrid(y)
 end
 
 function PD.OpenZoneMap(zoneID)
-    local mapID = zoneID and ns.AreaMap and ns.AreaMap[zoneID] or nil
+    local ds = getDS()
+    local z = zoneID and ds and ds.Zone and ds.Zone(zoneID)
+    local mapID = z and z.uiMapID or nil
     if not mapID then return end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    PD.OpenMapID(mapID)
 end
 
 function PD.GCEnsure(i)
@@ -5447,8 +5938,8 @@ function PD.GCEnsure(i)
     if c then return c end
     if i > 64 or not PD.gcRoot then return nil end
     c = CreateFrame("Frame", nil, PD.gcRoot)
-    if ns.hui and ns.hui.layer and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+    if getHui() and getHui().layer and getHui().BuildRoundedBG then
+        getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
     else
         c:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -5462,7 +5953,7 @@ function PD.GCEnsure(i)
     c.icon:SetSize(PD.GC_ICON, PD.GC_ICON)
     c.icon:SetPoint("TOPLEFT", c, "TOPLEFT", PD.GC_PAD, -PD.GC_PAD)
     c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(c.icon) end
+    if getHui() and getHui().RoundIcon then getHui().RoundIcon(c.icon) end
     c.nm = MakeFS(c, PD.GC_FS_NAME, C_TEXT, "LEFT")
     c.nm:SetWordWrap(false)
     c.lv = MakeFS(c, PD.GC_FS_LV, C_GOLD, "RIGHT")
@@ -5475,7 +5966,7 @@ function PD.GCEnsure(i)
                    PD.GC_PAD + PD.GC_ICON + 9 + (k - 1) * (PD.GC_SUB + 4),
                    PD.GC_SUB_DY)
         t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-        if ns.hui and ns.hui.IconRing then ns.hui.IconRing(t) end
+        if getHui() and getHui().IconRing then getHui().IconRing(t) end
         t:Hide()
         c.subs[k] = t
     end
@@ -5486,7 +5977,7 @@ function PD.GCEnsure(i)
         t:SetPoint("TOPLEFT", c, "TOPLEFT",
                    PD.GC_PAD + (k - 1) * (PD.GC_RICON + PD.GC_RGAP), PD.GC_RICON_DY)
         t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-        if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(t) end
+        if getHui() and getHui().RoundIcon then getHui().RoundIcon(t) end
         t:Hide()
         c.ricos[k] = t
     end
@@ -5499,8 +5990,9 @@ function PD.GCEnsure(i)
     for k = 1, 4 do
         local b = CreateFrame("Button", nil, c)
         b:SetScript("OnEnter", function(self)
-            if self.__it and DG.ShowItemTip then
-                DG.ShowItemTip(self, { self.__it })
+            local tt = getTT()
+            if self.__it and tt and tt.ShowItemTip then
+                tt.ShowItemTip(self, { self.__it })
             end
         end)
         b:SetScript("OnLeave", function()
@@ -5534,7 +6026,7 @@ function PD.GCEnsure(i)
         end)
         b:SetScript("OnClick", function(self)
             if self.__zid then
-                ns.PlaySound(1)
+                playSoundSafe(1)
                 PD.OpenZoneMap(self.__zid)
             end
         end)
@@ -5561,8 +6053,8 @@ function PD.GCEnsure(i)
         PD.RequestRender()
     end)
     c.more:Hide()
-    if ns.hui and ns.hui.BuildRoundBorder then
-        c.__ring = ns.hui.BuildRoundBorder(c, 6, { 0.46, 0.82, 0.36, 1 }, nil, "OVERLAY", "both", 1)
+    if getHui() and getHui().BuildRoundBorder then
+        c.__ring = getHui().BuildRoundBorder(c, 6, { 0.46, 0.82, 0.36, 1 }, nil, "OVERLAY", "both", 1)
         if c.__ring then
             for _, t in ipairs(c.__ring) do t:Hide() end
         end
@@ -5609,7 +6101,7 @@ function PD.GCFill(c, d)
     c.sep:SetPoint("TOP", c, "TOP", 0, -(PD.GCHeadY(d) - 1))
     if route then
         c.icon:Hide()
-        if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(c.icon, nil) end
+        if getHui() and getHui().SetIconRing then getHui().SetIconRing(c.icon, nil) end
         c.nm:ClearAllPoints()
         c.nm:SetPoint("TOPLEFT", c, "TOPLEFT", PD.GC_PAD, -6)
         c.nm:SetPoint("RIGHT", c, "RIGHT", -PD.GC_PAD, 0)
@@ -5623,14 +6115,14 @@ function PD.GCFill(c, d)
                 SetIcon(t, PD.ItemIcon(id))
                 local dim = d.dims and d.dims[k]
                 if dim then t:SetAlpha(0.3) else t:SetAlpha(1) end
-                if ns.hui and ns.hui.SetIconRing then
+                if getHui() and getHui().SetIconRing then
                     local tq = PD.QualCached(id)
-                    ns.hui.SetIconRing(t, tq and { ns.hui.QColor(tq) } or nil)
+                    getHui().SetIconRing(t, tq and getHui().QColor and { getHui().QColor(tq) } or nil)
                 end
                 t:Show()
             else
                 t:Hide()
-                if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(t, nil) end
+                if getHui() and getHui().SetIconRing then getHui().SetIconRing(t, nil) end
             end
             local b = c.itBtn[k]
             if id then
@@ -5653,7 +6145,7 @@ function PD.GCFill(c, d)
         c.nm:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
         for k = 1, 4 do
             c.ricos[k]:Hide()
-            if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(c.ricos[k], nil) end
+            if getHui() and getHui().SetIconRing then getHui().SetIconRing(c.ricos[k], nil) end
         end
         local subN = 0
         for k = 1, 3 do
@@ -5661,9 +6153,9 @@ function PD.GCFill(c, d)
             local id = d.subs and d.subs[k]
             if id then
                 SetIcon(t, PD.ItemIcon(id))
-                if ns.hui and ns.hui.SetIconRing then
+                if getHui() and getHui().SetIconRing then
                     local sq = PD.QualCached(id)
-                    ns.hui.SetIconRing(t, sq and { ns.hui.QColor(sq) } or nil)
+                    getHui().SetIconRing(t, sq and getHui().QColor and { getHui().QColor(sq) } or nil)
                 end
                 t:Show()
                 subN = subN + 1
@@ -5677,7 +6169,7 @@ function PD.GCFill(c, d)
                 b:Show()
             else
                 t:Hide()
-                if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(t, nil) end
+                if getHui() and getHui().SetIconRing then getHui().SetIconRing(t, nil) end
             end
         end
         for k = subN + 2, 4 do
@@ -5685,9 +6177,9 @@ function PD.GCFill(c, d)
             c.itBtn[k]:Hide()
         end
         SetIcon(c.icon, PD.ItemIcon(d.main))
-        if ns.hui and ns.hui.SetIconRing then
+        if getHui() and getHui().SetIconRing then
             local mq = d.main and PD.QualCached(d.main) or nil
-            ns.hui.SetIconRing(c.icon, mq and { ns.hui.QColor(mq) } or nil)
+            getHui().SetIconRing(c.icon, mq and getHui().QColor and { getHui().QColor(mq) } or nil)
         end
         local b0 = c.itBtn[1]
         b0.__it = d.main
@@ -5836,7 +6328,7 @@ function PD.PaintIndexCards()
                 if lv then
                     c:SetBackdropBorderColor(r, g, b, 1)
                 else
-                    c:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
+                    c:SetBackdropBorderColor(1, 1, 1, hostConst("LOOT_CARD_EDGE", 0.14))
                 end
             end
         end
@@ -5845,26 +6337,35 @@ end
 
 function PD.MakeCard(f)
     local c = CreateFrame("Frame", nil, f, "BackdropTemplate")
-    if ns.hui and ns.hui.layer and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L1, "both", true, 1)
+    if getHui() and getHui().layer and getHui().BuildRoundedBG then
+        getHui().BuildRoundedBG(c, 6, getHui().layer.L1, "both", true, 1)
     else
         c:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
             edgeFile = "Interface\\Buttons\\WHITE8x8",
             edgeSize = 1,
         })
-        c:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG)
-        c:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
+        c:SetBackdropColor(1, 1, 1, hostConst("LOOT_CARD_BG", 0.04))
+        c:SetBackdropBorderColor(1, 1, 1, hostConst("LOOT_CARD_EDGE", 0.14))
     end
     return c
 end
 
 function PD.Build(page)
-    if PD.built or PD.building then return end
+    if PD.built or PD.building or not page or type(CreateFrame) ~= "function" then return end
+    refreshHostRefs()
+    ensureDGContracts()
     PD.building = true
     PD.rows, PD.toolBtns, PD.setToggles, PD.setEdits = {}, {}, {}, {}
+    PD.setResetBtn = nil
     PD.perkOpen, PD.__pendRows = {}, {}
-    ns.ProfPhased(36, coroutine.create(function()
+    local phaseRunner = getFrom("ProfPhased") or function(_, co)
+        while coroutine.status(co) ~= "dead" do
+            local ok, err = coroutine.resume(co)
+            if not ok then error(err) end
+        end
+    end
+    phaseRunner(36, coroutine.create(function()
     PD.page = page
     if not PD.trFac then
         if UnitFactionGroup and UnitFactionGroup("player") == "Horde" then
@@ -5903,7 +6404,7 @@ function PD.Build(page)
         bt.__name = text
         bt.__icon = bt:CreateTexture(nil, "ARTWORK")
         bt.__icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-        if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(bt.__icon) end
+        if getHui() and getHui().RoundIcon then getHui().RoundIcon(bt.__icon) end
         bt.__icon:SetSize(PD.NAV_ICON, PD.NAV_ICON)
         bt.__icon:SetPoint("LEFT", bt, "LEFT", 5, 0)
         SetIcon(bt.__icon, icon)
@@ -5918,13 +6419,36 @@ function PD.Build(page)
     end
 
     PD.navOrder = {}
-    for _, g in ipairs({ { kind = "primary", label = L["主专业"] },
-                         { kind = "secondary", label = L["次专业"] },
-                         { kind = "system", label = L["营地系统"] },
-                         { kind = "crates", label = L["声望"] } }) do
+    local pcfg = getProfCfg()
+    local profOrder = {}
+    local seenNav = {}
+    for _, slug in ipairs(pcfg.ORDER or {}) do
+        if not seenNav[slug] then
+            seenNav[slug] = true
+            profOrder[#profOrder + 1] = slug
+        end
+    end
+    if type(pcfg.VIRTUAL_ENTRIES) == "table" and pcfg.VIRTUAL_ENTRIES.crates and not seenNav.crates then
+        seenNav.crates = true
+        profOrder[#profOrder + 1] = "crates"
+    end
+    local navGroups = {}
+    if type(pcfg.NAV_GROUPS) == "table" and #pcfg.NAV_GROUPS > 0 then
+        for _, ng in ipairs(pcfg.NAV_GROUPS) do
+            navGroups[#navGroups + 1] = { kind = ng.key, label = L[ng.labelKey] or ng.labelKey }
+        end
+    else
+        navGroups = {
+            { kind = "primary", label = L["主专业"] },
+            { kind = "secondary", label = L["次专业"] },
+            { kind = "system", label = L["特殊技能"] },
+            { kind = "crates", label = L["声望"] },
+        }
+    end
+    for _, g in ipairs(navGroups) do
         local list = {}
-        for _, slug in ipairs(D.order or {}) do
-            local p = D.pro[slug]
+        for _, slug in ipairs(profOrder) do
+            local p = profEntryOf(slug)
             if p and p.kind == g.kind then list[#list + 1] = slug end
         end
         if #list > 0 then
@@ -5934,7 +6458,7 @@ function PD.Build(page)
             lab:SetText(g.label)
             navY = navY + PD.NAV_GROUP_H
             for _, slug in ipairs(list) do
-                local p = D.pro[slug]
+                local p = profEntryOf(slug)
                 navEntry(slug, p.name or slug, p.icon, p.navFs)
                 PD.navOrder[#PD.navOrder + 1] = slug
             end
@@ -5942,10 +6466,12 @@ function PD.Build(page)
     end
 
     coroutine.yield()
-    ns.hui.OnThemeChange(function() if PD.built then pcall(PD.PickNav) end end)
+    if getHui() and getHui().OnThemeChange then
+        getHui().OnThemeChange(function() if PD.built then pcall(PD.PickNav) end end)
+    end
 
     PD.subBtns = {}
-    for _, def in ipairs(DG.PROF_SUBTABS) do
+    for _, def in ipairs(hostConst("PROF_SUBTABS") or getUICfg().TABS or {}) do
         local bt = NewButton(page, def.text, PD.SUB_W, PD.SUB_H, 14)
         SetButtonSelected(bt, false)
         bt:Hide()
@@ -5956,31 +6482,13 @@ function PD.Build(page)
 
     PD.sub2Btns = {}
     for _, def in ipairs(PD.SUB2_DEF) do
-        local bt = NewButton(page, def.text, PD.SUB_W, PD.SUB_H, 14)
+        local tw = PD.ToolSize(def.text)
+        local bw = math.max(PD.SUB_W, tonumber(tw) or PD.SUB_W)
+        local bt = NewButton(page, def.text, bw, PD.SUB_H, 14)
         SetButtonSelected(bt, false)
         bt:Hide()
         bt:SetScript("OnClick", function() PD.SetSubTab(def.key) end)
         PD.sub2Btns[def.key] = bt
-    end
-    do
-        local bt = NewButton(page, L["冷却管理"], 96, PD.SUB_H, 14)
-        SetButtonSelected(bt, false)
-        bt:Hide()
-        bt:SetScript("OnClick", function()
-            PD.SetSubTab((PD.subTab == "mgr") and "watch" or "mgr")
-        end)
-        PD.mgrBtn = bt
-        PD.mgrMsr = MakeFS(page, 16, C_WHITE, "LEFT")
-        PD.mgrMsr:Hide()
-        local off = NewButton(page, L["全部取消追踪"], 124, PD.SUB_H, 14)
-        SetButtonSelected(off, false)
-        off:Hide()
-        off:SetScript("OnClick", function()
-            if ns.ProfCDWatch and ns.ProfCDWatch.SetSlugEnabled then
-                ns.ProfCDWatch.SetSlugEnabled(PD.cur, false)
-            end
-        end)
-        PD.mgrOffBtn = off
     end
     coroutine.yield()
 
@@ -6005,13 +6513,13 @@ function PD.Build(page)
         bic:SetTexture(k == "A" and PD.FAC_ICON.a or PD.FAC_ICON.h)
         bic:SetSize(16, 16)
         bic:SetPoint("LEFT", bt, "LEFT", 7, 0)
-        if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(bic) end
+        if getHui() and getHui().RoundIcon then getHui().RoundIcon(bic) end
         bt:Hide()
         bt:SetScript("OnClick", function()
             if PD.trFac ~= k then
                 PD.trFac = k
-                PD.RequestRender()
-                ns.PlaySound(1)
+                PD.RequestRender(true)
+                playSoundSafe(1)
             end
         end)
         PD.trFacBtns[k] = bt
@@ -6023,16 +6531,16 @@ function PD.Build(page)
     SetButtonSelected(gear, false)
     gear.__icon = gear:CreateTexture(nil, "ARTWORK")
     gear.__icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(gear.__icon) end
+    if getHui() and getHui().RoundIcon then getHui().RoundIcon(gear.__icon) end
     gear.__icon:SetSize(14, 14)
     gear.__icon:SetPoint("CENTER", gear, "CENTER", 0, 0)
-    SetIcon(gear.__icon, ns.SET_ICON)
+    SetIcon(gear.__icon, hostConst("SET_ICON"))
     gear:SetPoint("TOPRIGHT", page, "TOPLEFT",
                   PD.RIGHT_X + PD.RIGHT_W - PD.LIST_PAD, -PD.SUB_Y)
     gear:SetScript("OnClick", function()
         PD.setOpen = not PD.setOpen
-        PD.RequestRender()
-        ns.PlaySound(1)
+        PD.RequestRender(true)
+        playSoundSafe(1)
     end)
     PD.setGear = gear
     local rev = NewButton(page, L["返回上次路线"], 96, PD.SUB_H, 12)
@@ -6041,12 +6549,12 @@ function PD.Build(page)
     rev:Hide()
     rev:SetScript("OnClick", function()
         if PD.RevertPlan() then
-            ns.PlaySound(1)
-            PD.RequestRender()
+            playSoundSafe(1)
+            PD.RequestRender(true)
         end
     end)
     PD.revertBt = rev
-    if ns.hui and ns.hui.SetButtonFrameless then ns.hui.SetButtonFrameless(gear, true) end
+    if getHui() and getHui().SetButtonFrameless then getHui().SetButtonFrameless(gear, true) end
     coroutine.yield()
 
     PD.setToggles = {}
@@ -6059,6 +6567,7 @@ function PD.Build(page)
         SetButtonSelected(bt, false)
         bt:Hide()
         bt:SetScript("OnClick", function(self)
+            if self.__disabled then return end
             local k = self.__key
             if not k then return end
             if k == "route_history" then
@@ -6066,7 +6575,7 @@ function PD.Build(page)
             elseif PD.onTool then
                 PD.onTool(k)
             end
-            ns.PlaySound(1)
+            playSoundSafe(1)
         end)
         PD.toolBtns[i] = bt
     end
@@ -6075,7 +6584,7 @@ function PD.Build(page)
     PD.LV_TILE_H, PD.LV_TILE_GAP = 64, 8
     PD.SET_CARD_W, PD.SET_CHIP_H, PD.SET_CHIP_GAP = 500, 24, 6
     PD.RES_MIN_W = 262
-    PD.HUD_W = 96
+    PD.HUD_W = 74
 
     local hudBtn = NewButton(page, "", PD.HUD_W, PD.TOOL_H, 14)
     SetButtonSelected(hudBtn, false)
@@ -6090,7 +6599,7 @@ function PD.Build(page)
     jumpBtn:SetPoint("TOPRIGHT", hudBtn, "TOPLEFT", -PD.TOOL_GAP, 0)
     jumpBtn:SetScript("OnClick", function()
         PD.JumpToSeg()
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     PD.jumpBtn = jumpBtn
     coroutine.yield()
@@ -6105,26 +6614,32 @@ function PD.Build(page)
     coroutine.yield()
     local setCard = CreateFrame("Frame", nil, page, "BackdropTemplate")
     setCard:SetSize(PD.SET_CARD_W, PD.LV_TILE_H)
-    ns.hui.BuildRoundedBG(setCard, 8, ns.hui.layer.L1, "both", true, 1)
+    local hui = getHui()
+    if hui and hui.BuildRoundedBG and hui.layer then
+        hui.BuildRoundedBG(setCard, 8, hui.layer.L1, "both", true, 1)
+    end
     setCard:Hide()
     PD.setCard = setCard
     coroutine.yield()
     PD.lvTiles = {}
-    PD.chipOrder = { "mode", "scheme", "budget", "excl", "target", "spec" }
+    PD.chipOrder = { "mode", "scheme", "ahRec", "budget", "target", "spec" }
     for _, td in ipairs({
         { key = "mode",   text = L["模式"] },
         { key = "scheme", text = L["路线方案"] },
-        { key = "budget", text = L["升点预算"] },
-        { key = "excl",   text = L["排除"] },
+        { key = "ahRec",  text = L["拍卖行回血"] },
+        { key = "budget", text = L["备料方式"] },
         { key = "target", text = L["目标等级"] },
         { key = "spec",   text = L["专精"] },
     }) do
         local tf = CreateFrame("Button", nil, setCard, "BackdropTemplate")
         tf:SetSize(90, PD.SET_CHIP_H)
-        local _, bord = ns.hui.BuildRoundedBG(tf, 6, ns.hui.layer.L2, "both", true, 1)
+        local bord
+        if hui and hui.BuildRoundedBG and hui.layer then
+            _, bord = hui.BuildRoundedBG(tf, 6, hui.layer.L2, "both", true, 1)
+        end
         tf.__border = bord or {}
-        if ns.hui and ns.hui.BuildCapsule then
-            tf.__hov = ns.hui.BuildCapsule(tf, 6, ns.hui.layer.L4, 1, 2) or {}
+        if hui and hui.BuildCapsule and hui.layer then
+            tf.__hov = hui.BuildCapsule(tf, 6, hui.layer.L4, 1, 2) or {}
             for _, t in ipairs(tf.__hov) do t:Hide() end
         end
         tf:Hide()
@@ -6137,7 +6652,7 @@ function PD.Build(page)
         tf.val:SetPoint("CENTER", tf, "CENTER", 0, 0)
         tf:EnableMouseWheel(true)
         tf:SetScript("OnMouseWheel", function(self, delta)
-            DG.WheelScroll(PD.scroll, PD.child, delta)
+            local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
         end)
         PD.lvTiles[td.key] = tf
     end
@@ -6146,9 +6661,11 @@ function PD.Build(page)
     resCard:EnableMouse(true)
     resCard:EnableMouseWheel(true)
     resCard:SetScript("OnMouseWheel", function(self, delta)
-        DG.WheelScroll(PD.scroll, PD.child, delta)
+        local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
     end)
-    ns.hui.BuildRoundedBG(resCard, 8, ns.hui.layer.L1, "both", true, 1)
+    if hui and hui.BuildRoundedBG and hui.layer then
+        hui.BuildRoundedBG(resCard, 8, hui.layer.L1, "both", true, 1)
+    end
     resCard.label = MakeFS(resCard, 14, C_GREY, "LEFT")
     resCard.label:SetWordWrap(false)
     resCard.label:SetPoint("TOPLEFT", resCard, "TOPLEFT", 14, -6)
@@ -6160,7 +6677,10 @@ function PD.Build(page)
     resCard.sub:SetPoint("BOTTOMLEFT", resCard, "BOTTOMLEFT", 14, 5)
     resCard.sub:Hide()
     resCard.badge = CreateFrame("Frame", nil, resCard, "BackdropTemplate")
-    local _, bb = ns.hui.BuildRoundedBG(resCard.badge, 4, ns.hui.layer.L3, "both", true, 1)
+    local bb
+    if hui and hui.BuildRoundedBG and hui.layer then
+        _, bb = hui.BuildRoundedBG(resCard.badge, 4, hui.layer.L3, "both", true, 1)
+    end
     resCard.badge.__border = bb or {}
     resCard.badge:SetHeight(14)
     resCard.badge:SetPoint("TOPRIGHT", resCard, "TOPRIGHT", -14, -8)
@@ -6186,17 +6706,22 @@ function PD.Build(page)
         if PD.FixedOnly() then return end
         local on = not PD.Setting("autoRoute")
         PD.SetSettingRaw("autoRoute",on)
-        if not on and RA then RA.Invalidate() end
+        if not on and (PD.autoPage == "recovery" or PD.autoPage == "exclusions") then
+            if PD.autoPage == "exclusions" then PD.FlushPolicies() end
+            PD.autoPage = "route"
+        end
+        local ra = raMod()
+        if not on and ra and ra.Invalidate then ra.Invalidate() end
         PD.RequestRender()
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     PD.lvTiles.scheme:SetScript("OnClick", function(self) PD.ShowSchemeMenu(self) end)
-    PD.lvTiles.excl:SetScript("OnClick", function()
-        PD.exclusionsOpen = not PD.exclusionsOpen
-        PD.partnerPicker = nil
-        if not PD.exclusionsOpen then PD.FlushPolicies() end
-        PD.RequestRender()
-        ns.PlaySound(1)
+    PD.lvTiles.ahRec:SetScript("OnClick", function()
+        if PD.FixedOnly() or not PD.RecoveryModeActive(PD.cur) then return end
+        local nextOn = not PD.Setting("auctionRecoveryEnabled", PD.cur)
+        PD.ChangeRouteSetting("auctionRecoveryEnabled", nextOn, PD.cur)
+        PD.MarkRecoveryDirty(PD.cur)
+        playSoundSafe(1)
     end)
     function PD.SetBadge(text, r, g, b)
         local card = PD.lvTiles and PD.lvTiles.cost
@@ -6293,8 +6818,8 @@ function PD.Build(page)
                 if vtxt ~= "" and PD.TextW(vtxt, 16) > cw - 10 then vfs = 14 end
                 if tf.__vfs ~= vfs then
                     tf.__vfs = vfs
-                    tf.val:SetFont(ns.FONT, vfs,
-                        ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+                    tf.val:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), vfs,
+                        getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
                 end
                 tf:Show()
                 x = x + cw + PD.SET_CHIP_GAP
@@ -6306,12 +6831,15 @@ function PD.Build(page)
     do
         local tf = PD.lvTiles.target
         local eb = CreateFrame("EditBox", nil, tf, "BackdropTemplate")
-        local _, ebBord = ns.hui.BuildRoundedBG(eb, 6, ns.hui.layer.L3, "both", true, 1)
+        local ebBord
+        if hui and hui.BuildRoundedBG and hui.layer then
+            _, ebBord = hui.BuildRoundedBG(eb, 6, hui.layer.L3, "both", true, 1)
+        end
         eb.__border = ebBord or {}
         PD.PaintTileBorder(eb, { 1, 1, 1, 0.10 })
         eb:SetSize(60, 20)
         eb:SetPoint("CENTER", tf, "CENTER", 0, 0)
-        eb:SetFont(ns.FONT, 14, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+        eb:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 14, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
         eb:SetTextColor(1, 0.82, 0)
         eb:SetJustifyH("CENTER")
         eb:SetAutoFocus(false)
@@ -6334,10 +6862,15 @@ function PD.Build(page)
             CloseTarget()
             if old == v then return end
             if v == PD.LV_DEF then db.lvTarget[PD.cur] = nil else db.lvTarget[PD.cur] = v end
-            if RA then RA.Invalidate() end
-            local _pf = ns.ProfFollow
-            if _pf and _pf.RefreshRoute then pcall(_pf.RefreshRoute, PD.cur) end
-            PD.RequestRender()
+            if PD.AutoRouteEnabled() then
+                PD.MarkRouteStale(PD.cur, "settings")
+            else
+                local ra = raMod()
+                if ra and ra.Invalidate then ra.Invalidate("settings") end
+                local _pf = getFollow()
+                if _pf and _pf.RefreshRoute then pcall(_pf.RefreshRoute, PD.cur) end
+                PD.RequestRender()
+            end
         end
         local cancelled = nil
         eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -6358,7 +6891,7 @@ function PD.Build(page)
             tf.val:Hide()
             eb:Show()
             eb:SetFocus()
-            ns.PlaySound(1)
+            playSoundSafe(1)
         end)
     end
     coroutine.yield()
@@ -6370,14 +6903,17 @@ function PD.Build(page)
     sb.label:SetText(L["搜索"])
     sb.label:SetPoint("LEFT", sb, "LEFT", 0, 0)
     local seb = CreateFrame("EditBox", nil, sb, "BackdropTemplate")
-    local _, sebBord = ns.hui.BuildRoundedBG(seb, 6, ns.hui.layer.L2, "both", true, 1)
+    local sebBord
+    if hui and hui.BuildRoundedBG and hui.layer then
+        _, sebBord = hui.BuildRoundedBG(seb, 6, hui.layer.L2, "both", true, 1)
+    end
     seb.__border = sebBord or {}
     PD.PaintTileBorder(seb, { 1, 1, 1, 0.10 })
     seb:SetSize(PD.SEARCH_EB_W, PD.TOOL_H)
     seb:SetPoint("RIGHT", sb, "RIGHT", 0, 0)
     sb.label:ClearAllPoints()
     sb.label:SetPoint("RIGHT", seb, "LEFT", -8, 0)
-    seb:SetFont(ns.FONT, 14, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+    seb:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 14, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
     seb:SetTextColor(1, 1, 1, 1)
     seb:SetJustifyH("LEFT")
     seb:SetAutoFocus(false)
@@ -6410,7 +6946,7 @@ function PD.Build(page)
             seb:SetFocus()
             seb:SetCursorPosition(0)
         end
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     clr:Hide()
     seb.clear = clr
@@ -6439,7 +6975,7 @@ function PD.Build(page)
     seb:SetScript("OnEnterPressed", function(self)
         self:ClearFocus()
         SyncPh()
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     seb:SetScript("OnEditFocusGained", function() seb.ph:Hide() end)
     seb:SetScript("OnEditFocusLost", function() SyncPh() end)
@@ -6450,7 +6986,10 @@ function PD.Build(page)
     coroutine.yield()
 
     local fb = CreateFrame("Button", nil, page, "BackdropTemplate")
-    local _, fbBord = ns.hui.BuildRoundedBG(fb, 6, ns.hui.layer.L2, "both", true, 1)
+    local fbBord
+    if hui and hui.BuildRoundedBG and hui.layer then
+        _, fbBord = hui.BuildRoundedBG(fb, 6, hui.layer.L2, "both", true, 1)
+    end
     fb.__border = fbBord or {}
     PD.PaintTileBorder(fb, { 1, 1, 1, 0.10 })
     fb:SetHeight(PD.TOOL_H)
@@ -6458,10 +6997,13 @@ function PD.Build(page)
     fb.lab = MakeFS(fb, 13, C_TEXT, "CENTER")
     fb.lab:SetPoint("CENTER", fb, "CENTER", 0, 0)
     fb.lab:SetText(L["收藏一键导入拍卖行"])
-    fb:SetWidth(math.ceil(FSW(fb.lab)) + 24)
+    fb:SetWidth(math.ceil(FSW(fb.lab, PD.TextW(L["收藏一键导入拍卖行"], 13))) + 24)
     fb:SetScript("OnEnter", function(self) self.lab:SetTextColor(1, 0.82, 0) end)
     fb:SetScript("OnLeave", function(self) self.lab:SetTextColor(Unpack(C_TEXT)) end)
-    fb:SetScript("OnClick", function() PD.ImportAll() end)
+    fb:SetScript("OnClick", function()
+        playSoundSafe(1)
+        if PD.ImportAll then PD.ImportAll() end
+    end)
     fb:Hide()
     PD.favBtn = fb
     coroutine.yield()
@@ -6475,7 +7017,10 @@ function PD.Build(page)
     lvBox.label:SetPoint("LEFT", lvBox, "LEFT", 0, 0)
     local function LvEdit(prev, ph)
         local eb = CreateFrame("EditBox", nil, lvBox, "BackdropTemplate")
-        local _, bd = ns.hui.BuildRoundedBG(eb, 6, ns.hui.layer.L2, "both", true, 1)
+        local bd
+        if hui and hui.BuildRoundedBG and hui.layer then
+            _, bd = hui.BuildRoundedBG(eb, 6, hui.layer.L2, "both", true, 1)
+        end
         eb.__border = bd or {}
         PD.PaintTileBorder(eb, { 1, 1, 1, 0.10 })
         eb:SetSize(PD.LVR_EB_W, PD.TOOL_H)
@@ -6484,7 +7029,7 @@ function PD.Build(page)
         else
             eb:SetPoint("LEFT", lvBox.label, "RIGHT", 6, 0)
         end
-        eb:SetFont(ns.FONT, 14, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+        eb:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 14, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
         eb:SetTextColor(1, 1, 1, 1)
         eb:SetJustifyH("CENTER")
         eb:SetAutoFocus(false)
@@ -6492,7 +7037,7 @@ function PD.Build(page)
         eb:SetMaxLetters(3)
         eb:EnableMouseWheel(true)
         eb:SetScript("OnMouseWheel", function(self, delta)
-            DG.WheelScroll(PD.scroll, PD.child, delta)
+            local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
         end)
         eb.ph = MakeFS(eb, 14, C_GREY, "CENTER")
         eb.ph:SetText(ph)
@@ -6521,7 +7066,10 @@ function PD.Build(page)
         PD.RequestRender()
     end
     local lvReset = CreateFrame("Button", nil, lvBox, "BackdropTemplate")
-    local _, rb = ns.hui.BuildRoundedBG(lvReset, 6, { 0.58, 0.16, 0.16, 0.86 }, "both", true, 1)
+    local rb
+    if hui and hui.BuildRoundedBG then
+        _, rb = hui.BuildRoundedBG(lvReset, 6, { 0.58, 0.16, 0.16, 0.86 }, "both", true, 1)
+    end
     lvReset.__border = rb or {}
     PD.PaintTileBorder(lvReset, { 1, 1, 1, 0.10 })
     lvReset:SetSize(PD.LVR_RST_W, PD.TOOL_H)
@@ -6557,15 +7105,19 @@ function PD.Build(page)
             PD.moneyKey = nil
             dirty = true
         end
+        if PD.specKey ~= nil then
+            PD.specKey = nil
+            dirty = true
+        end
         if PD.qualityKey ~= nil then
             PD.qualityKey = nil
             dirty = true
         end
         if dirty then
             if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-            PD.RequestRender()
+            PD.RequestRender(true)
         end
-        ns.PlaySound(1)
+        playSoundSafe(1)
     end)
     lvBox.btnReset = lvReset
     for _, eb in ipairs({ lvLo, lvHi }) do
@@ -6576,7 +7128,7 @@ function PD.Build(page)
         end)
         eb:SetScript("OnEditFocusGained", function() SyncLvPh() end)
         eb:SetScript("OnEditFocusLost", function() SyncLvPh() ApplyLv() end)
-        eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() ns.PlaySound(1) end)
+        eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() playSoundSafe(1) end)
         eb:SetScript("OnEscapePressed", function(self)
             if (self:GetText() or "") ~= "" then self:SetText("") end
             self:ClearFocus()
@@ -6598,7 +7150,7 @@ function PD.Build(page)
     coroutine.yield()
 
     local tabRule = page:CreateTexture(nil, "BORDER")
-    tabRule:SetColorTexture(Unpack(ns.hui.CARD_BORDER))
+    tabRule:SetColorTexture(Unpack((hui and hui.CARD_BORDER) or { 1, 1, 1, 0.12 }))
     tabRule:SetHeight(1)
     tabRule:SetPoint("TOPLEFT", page, "TOPLEFT", PD.RIGHT_X + PD.GRID_X,
                      -(PD.SUB_Y + PD.SUB_H + 4))
@@ -6609,7 +7161,7 @@ function PD.Build(page)
     local scroll = CreateFrame("ScrollFrame", nil, page)
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(self, delta)
-        DG.WheelScroll(PD.scroll, PD.child, delta)
+        local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
         if PD.UpdateVScroll then PD.UpdateVScroll() end
         if PD.CullRows then PD.CullRows() end
     end)
@@ -6622,20 +7174,133 @@ function PD.Build(page)
     gsep:SetWidth(1)
     gsep:Hide()
     PD.gridSep = gsep
-    hooksecurefunc(scroll, "SetVerticalScroll", function(_, v) PD.__scrollV = v end)
+    if type(hooksecurefunc) == "function" then
+        hooksecurefunc(scroll, "SetVerticalScroll", function(_, v) PD.__scrollV = v end)
+    end
     coroutine.yield()
 
-    local side = CreateFrame("Frame", nil, page)
-    side:SetPoint("TOPLEFT", scroll, "TOPLEFT", 0, 0)
-    side:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 0, 0)
-    side:SetFrameLevel((scroll:GetFrameLevel() or 0) + 20)
-    side:Hide()
+    local sideScroll = CreateFrame("ScrollFrame", nil, page)
+    if sideScroll.SetClipsChildren then sideScroll:SetClipsChildren(true) end
+    sideScroll:EnableMouseWheel(true)
+    sideScroll:SetFrameLevel((scroll:GetFrameLevel() or 0) + 20)
+    sideScroll:Hide()
+    local side = CreateFrame("Frame", nil, sideScroll)
+    side:SetSize(PD.COL_RW, 10)
+    sideScroll:SetScrollChild(side)
+    sideScroll:SetScript("OnMouseWheel", function(_, delta)
+        local hb = getHostBridge()
+        if hb and hb.WheelScroll then hb.WheelScroll(sideScroll, side, delta) end
+        if PD.UpdateSideVScroll then PD.UpdateSideVScroll() end
+    end)
+    PD.sideScroll = sideScroll
     PD.side = side
     coroutine.yield()
 
+    local sideTrack = CreateFrame("Frame", nil, page, "BackdropTemplate")
+    if hui and hui.BuildCapsule and hui.layer then
+        hui.BuildCapsule(sideTrack, 3, hui.layer.L2)
+    else
+        sideTrack:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8x8",
+            edgeFile = "Interface\\Buttons\\WHITE8x8",
+            edgeSize = 1,
+        })
+        sideTrack:SetBackdropColor(0, 0, 0, 0.25)
+        sideTrack:SetBackdropBorderColor(1, 1, 1, 0.08)
+    end
+    sideTrack:SetWidth(9)
+    sideTrack:SetPoint("TOPRIGHT", sideScroll, "TOPRIGHT", -1, -2)
+    sideTrack:SetPoint("BOTTOMRIGHT", sideScroll, "BOTTOMRIGHT", -1, 2)
+    sideTrack:SetFrameLevel((sideScroll:GetFrameLevel() or 0) + 10)
+    sideTrack:Hide()
+    local sideThumb = CreateFrame("Button", nil, sideTrack)
+    sideThumb:SetWidth(6)
+    sideThumb:EnableMouse(true)
+    local stp, stx = nil, nil
+    if hui and hui.BuildCapsule and hui.layer then
+        stp = hui.BuildCapsule(sideThumb, 2, hui.layer.L4)
+    else
+        stx = sideThumb:CreateTexture(nil, "OVERLAY")
+        stx:SetAllPoints()
+        stx:SetColorTexture(1, 1, 1, 0.30)
+    end
+    sideThumb:SetScript("OnEnter", function()
+        if stp and hui and hui.layer then
+            local L5 = hui.layer.L5
+            for _, t in ipairs(stp) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+        elseif stx then
+            stx:SetColorTexture(1, 1, 1, 0.45)
+        end
+    end)
+    sideThumb:SetScript("OnLeave", function()
+        if stp and hui and hui.layer then
+            local L4 = hui.layer.L4
+            for _, t in ipairs(stp) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+        elseif stx then
+            stx:SetColorTexture(1, 1, 1, 0.30)
+        end
+    end)
+    sideThumb:SetPoint("TOP", sideTrack, "TOP", 0, -1)
+    PD.sideTrack = sideTrack
+    function PD.UpdateSideVScroll()
+        local sc, ch = PD.sideScroll, PD.side
+        if not (sc and ch) then return end
+        if PD.setOpen or not PD.sideFixed or not sc:IsShown() then
+            sideTrack:Hide()
+            return
+        end
+        local viewH = sc:GetHeight()
+        local contentH = ch:GetHeight()
+        if type(viewH) ~= "number" or type(contentH) ~= "number" or contentH <= viewH + 2 or viewH <= 0 then
+            if sc.GetVerticalScroll and sc:GetVerticalScroll() ~= 0 then sc:SetVerticalScroll(0) end
+            sideTrack:Hide()
+            return
+        end
+        sideTrack:Show()
+        local trackH = (sideTrack:GetHeight() or 0) - 2
+        if trackH <= 0 then return end
+        local maxScroll = contentH - viewH
+        local vpos = sc.GetVerticalScroll and sc:GetVerticalScroll() or 0
+        if type(vpos) ~= "number" then vpos = 0 end
+        if vpos > maxScroll then
+            vpos = maxScroll
+            sc:SetVerticalScroll(vpos)
+        elseif vpos < 0 then
+            vpos = 0
+            sc:SetVerticalScroll(0)
+        end
+        local frac = math.min(1, math.max(0, vpos / maxScroll))
+        local th = math.max(24, trackH * viewH / contentH)
+        sideThumb:SetHeight(th)
+        sideThumb:ClearAllPoints()
+        sideThumb:SetPoint("TOP", sideTrack, "TOP", 0, -1 - frac * (trackH - th))
+    end
+    sideScroll:SetScript("OnVerticalScroll", function()
+        if PD.UpdateSideVScroll then PD.UpdateSideVScroll() end
+    end)
+    sideThumb:SetScript("OnMouseDown", function(self, btn)
+        if btn ~= "LeftButton" then return end
+        local scale = UIParent and UIParent:GetEffectiveScale() or 1
+        local cy0 = select(2, GetCursorPosition()) / scale
+        local sc0 = sideScroll:GetVerticalScroll() or 0
+        self:SetScript("OnUpdate", function()
+            local cy = select(2, GetCursorPosition()) / scale
+            local trackH = (sideTrack:GetHeight() or 0) - 2
+            local span = trackH - sideThumb:GetHeight()
+            if span <= 0 then return end
+            local maxScroll = (side:GetHeight() or 0) - (sideScroll:GetHeight() or 0)
+            if maxScroll <= 0 then return end
+            sideScroll:SetVerticalScroll(math.min(maxScroll, math.max(0, sc0 + (cy0 - cy) / span * maxScroll)))
+            if PD.UpdateSideVScroll then PD.UpdateSideVScroll() end
+        end)
+    end)
+    sideThumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    sideThumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    coroutine.yield()
+
     local track = CreateFrame("Frame", nil, page, "BackdropTemplate")
-    if ns.hui and ns.hui.BuildCapsule then
-        ns.hui.BuildCapsule(track, 3, ns.hui.layer.L2)
+    if hui and hui.BuildCapsule and hui.layer then
+        hui.BuildCapsule(track, 3, hui.layer.L2)
     else
         track:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -6655,24 +7320,24 @@ function PD.Build(page)
     thumb:EnableMouse(true)
     local tp = nil
     local tx = nil
-    if ns.hui and ns.hui.BuildCapsule then
-        tp = ns.hui.BuildCapsule(thumb, 2, ns.hui.layer.L4)
+    if hui and hui.BuildCapsule and hui.layer then
+        tp = hui.BuildCapsule(thumb, 2, hui.layer.L4)
     else
         tx = thumb:CreateTexture(nil, "OVERLAY")
         tx:SetAllPoints()
         tx:SetColorTexture(1, 1, 1, 0.30)
     end
     thumb:SetScript("OnEnter", function()
-        if tp then
-            local L5 = ns.hui.layer.L5
+        if tp and hui and hui.layer then
+            local L5 = hui.layer.L5
             for _, t in ipairs(tp) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.45)
         end
     end)
     thumb:SetScript("OnLeave", function()
-        if tp then
-            local L4 = ns.hui.layer.L4
+        if tp and hui and hui.layer then
+            local L4 = hui.layer.L4
             for _, t in ipairs(tp) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.30)
@@ -6689,7 +7354,7 @@ function PD.Build(page)
             track:ClearAllPoints()
             track:SetPoint("TOPLEFT", PD.divider, "TOPLEFT", -9, -2)
             track:SetPoint("BOTTOMLEFT", PD.divider, "BOTTOMLEFT", -9, 2)
-        elseif PD.tab == "recipe" or PD.tab == "leveling" then
+        elseif PD.tab == "recipe" or PD.tab == "leveling" or PD.tab == "trainer" or PD.tab == "moonwell" then
             track:ClearAllPoints()
             track:SetPoint("TOPRIGHT", sc, "TOPRIGHT", -1, -2)
             track:SetPoint("BOTTOMRIGHT", sc, "BOTTOMRIGHT", -1, 2)
@@ -6749,10 +7414,9 @@ function PD.Build(page)
     end)
     coroutine.yield()
 
-    PD.BuildBonusTable(child)
-    coroutine.yield()
     PD.BuildTrainerBoard(child)
     coroutine.yield()
+
     PD.BuildMoonBoard(child)
     coroutine.yield()
 
@@ -6760,30 +7424,42 @@ function PD.Build(page)
         local tg = CreateFrame("CheckButton", nil, child)
         tg:SetSize(36, 20)
         tg:EnableMouse(true)
-        ns.hui.ReskinToggle(tg)
+        if hui and hui.ReskinToggle then hui.ReskinToggle(tg) end
         tg:SetScript("OnClick", function(self)
-            if self.__key then
+            if type(self.__onToggle) == "function" then
+                local nextVal = self.__onToggle()
+                if nextVal ~= nil then self:SetChecked(nextVal and true or false) end
+            elseif self.__key then
                 if self.__key=="autoUseBagMaterials" then
                     PD.SetUseBagMaterials(not PD.Setting(self.__key))
-                else PD.SetSettingRaw(self.__key,not PD.Setting(self.__key)) end
+                elseif self.__key=="auctionRecoveryEnabled" then
+                    PD.ChangeRouteSetting("auctionRecoveryEnabled", not PD.Setting(self.__key), PD.cur)
+                else
+                    PD.SetSettingRaw(self.__key,not PD.Setting(self.__key))
+                end
                 self:SetChecked(PD.Setting(self.__key))
-                if self.__key=="autoUseBagMaterials" then
-                elseif self.__key=="autoFromCurrent" then
-                    PD.LvRecalc()
-                elseif string.sub(self.__key, 1, 4) == "auto" and RA then
-                    RA.Invalidate()
+                if self.__key=="autoUseBagMaterials" or self.__key=="auctionRecoveryEnabled" then
+                elseif string.sub(self.__key, 1, 4) == "auto" then
+                    PD.MarkRouteStale(PD.cur, "settings")
                 end
             end
             PD.RequestRender()
-            ns.PlaySound(1)
+            playSoundSafe(1)
         end)
         PD.setToggles[i] = tg
     end
     coroutine.yield()
 
     PD.setEdits = {}
+    local hbEdit = getHostBridge()
     for i = 1, PD.SETTING_TOG_MAX do
-        local eb = ns.CreateEditBox(child, 52)
+        local eb = hbEdit and hbEdit.CreateEditBox and hbEdit.CreateEditBox(child, 52) or nil
+        if not eb then
+            eb = CreateFrame("EditBox", nil, child)
+            eb:SetSize(52, 22)
+            eb:SetAutoFocus(false)
+            eb:SetFont(getFont() or "Fonts\\FRIZQT__.TTF", 12, "")
+        end
         eb:SetNumeric(true)
         eb:SetMaxLetters(3)
         eb:SetJustifyH("CENTER")
@@ -6804,7 +7480,7 @@ function PD.Build(page)
         local hp = CreateFrame("Button", nil, child)
         hp:SetSize(16, 16)
         hp.icon = hp:CreateTexture(nil, "ARTWORK")
-        hp.icon:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Brand\\HelpIcon")
+        hp.icon:SetTexture(hostMedia("HelpIcon"))
         hp.icon:SetSize(14, 14)
         hp.icon:SetPoint("CENTER")
         hp.icon:SetVertexColor(C_HELP[1], C_HELP[2], C_HELP[3])
@@ -6818,17 +7494,11 @@ function PD.Build(page)
         end)
         hp:EnableMouseWheel(true)
         hp:SetScript("OnMouseWheel", function(_, delta)
-            DG.WheelScroll(PD.scroll, PD.child, delta)
+            local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
         end)
         hp:Hide()
         PD.setHelps[i] = hp
     end
-    coroutine.yield()
-
-    PD.bonusTitleNote = MakeFS(child, 14, C_GREY, "RIGHT")
-    PD.bonusTitleNote:SetText(
-        L["营地增益不与同类职业增益叠加、效果略低于职业版（如王者祝福 10% → 营地 8%）。"])
-    PD.bonusTitleNote:Hide()
     coroutine.yield()
 
     PD.BuildIndexGrid(child)
@@ -6840,7 +7510,9 @@ function PD.Build(page)
     PD.secCards = {}
     for i = 1, PD.SEC_CARD_MAX do
         local c = CreateFrame("Frame", nil, child)
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        if hui and hui.BuildRoundedBG and hui.layer then
+            hui.BuildRoundedBG(c, 6, hui.layer.L2, "both", true, 1)
+        end
         c:Hide()
         PD.secCards[i] = c
     end
@@ -6848,7 +7520,9 @@ function PD.Build(page)
     PD.secGoldCards = {}
     for i = 1, PD.SEC_CARD_MAX do
         local c = CreateFrame("Frame", nil, child)
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L3, "both", true, 1)
+        if hui and hui.BuildRoundedBG and hui.layer then
+            hui.BuildRoundedBG(c, 6, hui.layer.L3, "both", true, 1)
+        end
         c:Hide()
         PD.secGoldCards[i] = c
     end
@@ -6856,7 +7530,9 @@ function PD.Build(page)
     PD.sideCards = {}
     for i = 1, PD.SEC_CARD_MAX do
         local c = CreateFrame("Frame", nil, PD.side)
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L3, "both", true, 1)
+        if hui and hui.BuildRoundedBG and hui.layer then
+            hui.BuildRoundedBG(c, 6, hui.layer.L3, "both", true, 1)
+        end
         c:Hide()
         PD.sideCards[i] = c
     end
@@ -6864,7 +7540,9 @@ function PD.Build(page)
     PD.sidePlainCards = {}
     for i = 1, PD.SEC_CARD_MAX do
         local c = CreateFrame("Frame", nil, PD.side)
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        if hui and hui.BuildRoundedBG and hui.layer then
+            hui.BuildRoundedBG(c, 6, hui.layer.L2, "both", true, 1)
+        end
         c:Hide()
         PD.sidePlainCards[i] = c
     end
@@ -6880,33 +7558,16 @@ function PD.Build(page)
     end))
 end
 
-local learnedMemo, learnedT
 function PD.ProfLearned(cached)
-    local now = cached and GetTime and GetTime() or nil
-    if now and learnedMemo and (now - (learnedT or 0)) < 0.5 then return learnedMemo end
-    local out = {}
-    if type(GetProfessions) ~= "function" then return out end
-    local ok, a, b, c, d, e, f = pcall(GetProfessions)
-    if not ok then return out end
-    local slots = { a, b, c, d, e, f }
-    local source=ns.ProfData and ns.ProfData.runtime
-    local skillIDs=source and source.schema==1 and source.skillIDs or {}
-    for i = 1, 6 do
-        local idx = slots[i]
-        if idx then
-            local oki, _, _, cur, mx, _, _, sid = pcall(GetProfessionInfo, idx)
-            local slug = skillIDs[sid]
-            if oki and slug and cur and mx then
-                out[slug] = { cur = tonumber(cur) or 0, max = tonumber(mx) or 0 }
-            end
-        end
+    local ex = getEX()
+    if ex and type(ex.ProfLearned) == "function" then
+        return ex.ProfLearned(cached)
     end
-    if now then learnedMemo, learnedT = out, now end
-    return out
+    return {}
 end
 
 local function NavAccent()
-    local a = ns.hui and ns.hui.ACCENT
+    local a = getHui() and getHui().ACCENT
     if a then return a[1], a[2], a[3] end
     return 0x46 / 255, 0xbf / 255, 0x72 / 255
 end
@@ -6939,35 +7600,127 @@ function PD.PickNav()
         if bt then paint(bt, slug == PD.cur, learned[slug]) end
     end
     local nbt = PD.navKey and PD.navKey.crates
-    if nbt and not nbt.__itemIconDone and CD and CD.crates and CD.crates[1] then
-        local tex = DG.ItemIcon(CD.crates[1].id)
-        if tex and tex ~= FALLBACK_ICON then
-            SetIcon(nbt.__icon, tex)
-            nbt.__icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-            nbt.__itemIconDone = true
+    local ds = getDS()
+    local crates = ds and ds.Crates and ds.Crates()
+    if nbt and not nbt.__itemIconDone and crates then
+        local firstCrate = crates[1]
+        if not firstCrate then
+            local _, v = next(crates)
+            firstCrate = v
+        end
+        if firstCrate and firstCrate.itemID then
+            local tex = PD.ItemIcon(firstCrate.itemID)
+            if tex and tex ~= FALLBACK_ICON then
+                SetIcon(nbt.__icon, tex)
+                nbt.__icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+                nbt.__itemIconDone = true
+            end
         end
     end
+end
+
+function PD.IsRecoveryItemBound(itemID)
+    if type(itemID) ~= "number" or itemID <= 0 then return true end
+    local ds = getDS()
+    if ds and ds.Item then
+        local it = ds.Item(itemID)
+        if type(it) == "table" then
+            if it.nonAuctionable == true or it.bindType == 1 or it.bindType == 4 then return true end
+            if it.bindType ~= nil or it.nonAuctionable == false then return false end
+        end
+    end
+    local ci = C_Item
+    local fn = (type(ci) == "table" and ci.GetItemInfo) or GetItemInfo
+    if type(fn) == "function" then
+        local ok, _, _, _, _, _, _, _, _, _, _, _, _, _, bindType = pcall(fn, itemID)
+        if ok and (bindType == 1 or bindType == 4) then return true end
+    end
+    return false
+end
+
+function PD.ToggleCustomWatchlistQuick(slug, spellID, label)
+    slug = slug or PD.cur
+    if not PD.WatchlistSupported(slug) then return false end
+    local sid = tonumber(spellID)
+    if not sid or sid <= 0 then return false end
+    local rec = getRec()
+    if not (rec and rec.ToggleCustomRecipe) then return false end
+    local added = rec.ToggleCustomRecipe(slug, sid)
+    PD.MarkRecoveryDirty(slug)
+    local nm = (type(label) == "string" and label ~= "") and label or SpellName(sid) or ("#" .. tostring(sid))
+    local msg = added and format(L["已加入自定义易卖清单：%s"], nm) or format(L["已从自定义易卖清单移出：%s"], nm)
+    if UIErrorsFrame and UIErrorsFrame.AddMessage then
+        pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, msg, added and 0.45 or 0.95, added and 0.85 or 0.72, added and 1.0 or 0.42)
+    elseif DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
+        pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, msg, added and 0.45 or 0.95, added and 0.85 or 0.72, added and 1.0 or 0.42)
+    end
+    PD.RequestRender()
+    return added
+end
+
+function PD.WatchlistSupported(slug)
+    slug = slug or PD.cur
+    if not slug or slug == "__index" or PD.FixedOnly(slug) then return false end
+    local p = profEntryOf(slug)
+    if not p then return false end
+    return p.section == "crafting" or slug == "cooking"
 end
 
 function PD.TabsFor(slug)
     if slug == "__index" then return { "overview" } end
     if slug == "crates" then return { "crate", "writ" } end
-    local p = D.pro[slug]
-    local out = { "overview" }
-    if slug == "poisons" and not (p and p.guideTopics and #p.guideTopics > 0) then out = {} end
-    if not p then return out end
-    local TRD = ns.EnsureProfTrainers()[slug]
-    if TRD and TRD.list and #TRD.list > 0 then out[#out + 1] = "trainer" end
-    local MWD = ns.EnsureProfMoonwells and ns.EnsureProfMoonwells()[slug]
-    if MWD and MWD.zones and #MWD.zones > 0 then out[#out + 1] = "moonwell" end
-    local r = RGet(slug)
-    if (slug=="first-aid" and LV and LV[slug] and #(LV[slug].steps or {})>0)
-        or r and ((r.rows and #r.rows > 0) or (r.enchants and #r.enchants > 0)
-              or (r.crafted and #r.crafted > 0)) then
-        out[#out + 1] = "recipe"
+    local p = profEntryOf(slug)
+    if not p then return { "overview" } end
+    local ds = getDS()
+    local ra = getRA()
+    local out = (slug == "poisons") and {} or { "overview" }
+    local ranks = ds and ds.Ranks and ds.Ranks(slug)
+    if type(ranks) == "table" then
+        for _, rk in ipairs(ranks) do
+            if type(rk) == "table" and type(rk.trainers) == "table" and #rk.trainers > 0 then
+                out[#out + 1] = "trainer"
+                break
+            end
+        end
     end
-    if GA and (GA[slug] or (slug == "fishing" and GA.fishing)) then out[#out + 1] = "gather" end
-    if (LV and LV[slug]) or (PD.GATHER_SLUGS and PD.GATHER_SLUGS[slug]) then out[#out + 1] = "leveling" end
+    local mwCfg = getFrom("MoonwellsConfig")
+    local mwd = mwCfg and type(mwCfg.BY_PROFESSION) == "table" and mwCfg.BY_PROFESSION[slug] or nil
+    if mwd and type(mwd.zones) == "table" and #mwd.zones > 0 then
+        out[#out + 1] = "moonwell"
+    end
+    local hasRec = false
+    if slug == "first-aid" and ra and ra.FixedPlan and ra.FixedPlan("first-aid") then
+        hasRec = true
+    elseif ds and ds.EnsureRecipes then
+        local rb = ds.EnsureRecipes(slug)
+        if rb and ((rb.recipes and next(rb.recipes) ~= nil)
+            or (rb.catalogEntries and next(rb.catalogEntries) ~= nil)) then
+            hasRec = true
+        end
+    end
+    if hasRec then out[#out + 1] = "recipe" end
+    if slug == "fishing" then
+        local fg = ds and ds.FishingGuide and ds.FishingGuide()
+        if fg and type(fg.fishingSteps) == "table" and #fg.fishingSteps > 0 then
+            out[#out + 1] = "gather"
+        end
+    else
+        local gg = ds and ds.GatheringGuide and ds.GatheringGuide(slug)
+        if gg and type(gg.bands) == "table" and #gg.bands > 0 then
+            out[#out + 1] = "gather"
+        end
+    end
+    if (PD.GATHER_SLUGS and PD.GATHER_SLUGS[slug])
+        or p.section == "crafting"
+        or slug == "cooking"
+        or slug == "first-aid"
+        or slug == "poisons"
+        or slug == "fishing" then
+        out[#out + 1] = "leveling"
+    end
+    if PD.WatchlistSupported(slug) then
+        out[#out + 1] = "watchlist"
+    end
     return out
 end
 
@@ -6977,9 +7730,10 @@ function PD.PickTabs()
     for _, t in ipairs(tabs) do PD.avail[t] = true end
     if not PD.avail[PD.tab] then PD.tab = tabs[1] or "overview" end
     local shown = 0
-    for _, def in ipairs(DG.PROF_SUBTABS) do
+    for _, def in ipairs(hostConst("PROF_SUBTABS") or PROF_SUBTABS) do
         local bt = PD.subBtns[def.key]
-        local on = PD.avail[def.key] and true or false
+        local on = (bt ~= nil) and PD.avail[def.key] and true or false
+        if bt then
         local txt = def.text
         local sel = (not PD.setOpen) and (def.key == PD.tab)
         local key = (on and "1" or "0") .. "|" .. shown .. "|"
@@ -7003,24 +7757,29 @@ function PD.PickTabs()
                 end
             end
         end
+        end
         if on then shown = shown + 1 end
     end
     PD.subTabEndX = shown * PD.SUB_STEP
     if PD.sub2Btns then
-        local wide = (PD.tab == "overview" and PD.avail.overview and not PD.setOpen) and true or false
-        local idx = 0
+        local wide = (PD.tab == "overview" and PD.avail.overview and not PD.setOpen and PD.HasOverviewSubtabs(PD.cur)) and true or false
+        local hasCD = wide and PD.HasCooldownRecipes(PD.cur)
+        local xOff = 0
         for _, def in ipairs(PD.SUB2_DEF) do
             local bt = PD.sub2Btns[def.key]
+            local show = wide and (def.key == "doc" or (def.key == "mgr" and hasCD))
             local sel = (PD.subTab == def.key)
-                          or (def.key == "watch" and PD.subTab == "mgr")
-            local key = (wide and "1" or "0") .. "|" .. idx .. "|" .. (sel and "1" or "0")
-            if bt.__sub2Key ~= key then
+            local tw = show and PD.ToolSize(def.text) or 0
+            local bw = show and math.max(PD.SUB_W, tonumber(tw) or PD.SUB_W) or 0
+            local key = (show and "1" or "0") .. "|" .. xOff .. "|" .. bw .. "|" .. (sel and "1" or "0") .. "|" .. def.text
+            if bt and bt.__sub2Key ~= key then
                 bt.__sub2Key = key
-                bt:SetShown(wide)
-                if wide then
+                bt:SetShown(show)
+                if show then
+                    bt:SetSize(bw, PD.SUB_H)
                     bt:ClearAllPoints()
                     bt:SetPoint("TOPLEFT", PD.page, "TOPLEFT",
-                                PD.RIGHT_X + idx * PD.SUB_STEP, -PD.SUB2_Y)
+                                PD.RIGHT_X + xOff, -PD.SUB2_Y)
                     bt:SetText(def.text)
                     SetButtonSelected(bt, sel)
                     local sfs = bt:GetFontString()
@@ -7033,7 +7792,7 @@ function PD.PickTabs()
                     end
                 end
             end
-            if wide then idx = idx + 1 end
+            if show then xOff = xOff + bw + 8 end
         end
     end
     if PD.revertBt then
@@ -7051,7 +7810,7 @@ function PD.PickTabs()
         end
         if gon then
             SetButtonSelected(PD.setGear, PD.setOpen and true or false)
-            local gc = PD.setOpen and ns.SET_ICON_ON or ns.SET_ICON_IDLE
+            local gc = PD.setOpen and hostConst("SET_ICON_ON", { 1, 1, 1 }) or hostConst("SET_ICON_IDLE", { 0.55, 0.62, 0.70 })
             PD.setGear.__icon:SetVertexColor(gc[1], gc[2], gc[3])
         end
     end
@@ -7087,10 +7846,9 @@ function PD.PickTabs()
             end
         end
     end
-    local pf = ns.ProfFollow
+    local pf = getFollow()
     if pf and pf.PaintButton and PD.hudBtn then
-        if PD.tab == "leveling" and not PD.setOpen
-           and (not PD.IsGatherRoute() or (ns.ProfGatheringRoutes and ns.ProfGatheringRoutes.HasRoute(PD.cur))) then
+        if PD.tab == "leveling" and not PD.setOpen and PD.SupportsHUD(PD.cur) then
             pcall(pf.PaintButton, PD.hudBtn, PD.cur)
         else
             PD.hudBtn:Hide()
@@ -7178,8 +7936,9 @@ function PD.PaintTool(list, handler, yoff)
                         .. tostring(def.on) .. "|" .. tostring(def.primary) .. "|"
                         .. tostring(def.tone) .. "|" .. text .. "|" .. tostring(def.right)
                         .. "|" .. tostring(def.icon) .. "|" .. tostring(def.glow)
-                        .. "|" .. tostring(def.subRow)
+                        .. "|" .. tostring(def.subRow) .. "|" .. tostring(def.disabled)
             bt.__tipLines = def.tip
+            bt.__disabled = def.disabled and true or nil
             if def.tip and not bt.__tipHooked then
                 bt.__tipHooked = true
                 bt:HookScript("OnEnter", function(self)
@@ -7204,19 +7963,26 @@ function PD.PaintTool(list, handler, yoff)
                 bt:SetText(text)
                 if def.icon then
                     bt:EnableMouse(true)
+                    bt:SetAlpha(1)
                     SetOutline(bt, false, 1, 0.82, 0)
                 elseif def.plain then
                     bt:EnableMouse(false)
+                    bt:SetAlpha(1)
                     SetOutline(bt, false, 1, 0.82, 0)
                     bt:GetFontString():SetTextColor(Unpack(def.color or C_WHITE))
                 else
                     bt:EnableMouse(true)
                     SetOutline(bt, false, 1, 0.82, 0)
-                    local hot = (def.on or def.primary) and true or false
+                    local isDis = def.disabled and true or false
+                    local hot = (not isDis) and ((def.on or def.primary) and true or false) or false
                     SetButtonSelected(bt, hot, "main")
+                    if bt.SetAlpha then bt:SetAlpha(isDis and 0.55 or 1) end
                     local bfs = bt:GetFontString()
                     local cr, cg, cb = Unpack(C_GREY)
-                    if hot then
+                    if isDis then
+                        cr, cg, cb = 0.48, 0.48, 0.48
+                        bfs:SetTextColor(0.48, 0.48, 0.48, 0.85)
+                    elseif hot then
                         cr, cg, cb = 1, 1, 1
                         bfs:SetTextColor(1, 1, 1, 1)
                     elseif def.tone == "blue" then
@@ -7279,10 +8045,10 @@ function PD.PaintTool(list, handler, yoff)
                 ic:SetVertexColor(Unpack(def.iconColor or C_WHITE))
                 ic:Show()
                 bt.__tipLines = def.tip
-                if ns.hui and ns.hui.SetButtonFrameless then ns.hui.SetButtonFrameless(bt, true) end
+                if getHui() and getHui().SetButtonFrameless then getHui().SetButtonFrameless(bt, true) end
             else
                 if bt.__icon then bt.__icon:Hide() end
-                if ns.hui and ns.hui.SetButtonFrameless then ns.hui.SetButtonFrameless(bt, false) end
+                if getHui() and getHui().SetButtonFrameless then getHui().SetButtonFrameless(bt, false) end
             end
             if def.plain then
                 local wz = PD.WarnChip(bt, true)
@@ -7348,7 +8114,8 @@ function PD.PaintTool(list, handler, yoff)
             end
         end
     end
-    local actBase = PD.RIGHT_W - rightTotal
+    local rightEdge = PD.RIGHT_W - (PD.LIST_PAD or 8)
+    local actBase = (rightTotal > 0) and (PD.RIGHT_W - rightTotal) or rightEdge
     PD.actX = actBase
     local actRow, ax, placedCount = 0, actBase, 0
     local function placeAction(btn, want, before)
@@ -7357,10 +8124,10 @@ function PD.PaintTool(list, handler, yoff)
         local bw = (btn:GetWidth() or want) + before
         local try = ax - bw
         if placedCount > 0 or rightTotal > 0 then try = try - PD.TOOL_GAP end
-        while try < (leftEnds[actRow] or 0) + PD.TOOL_GAP
+        while try < (leftEnds[actRow] or 0)
             and ((leftEnds[actRow] or 0) > 0 or placedCount > 0 or (actRow == 0 and rightTotal > 0)) do
             actRow = actRow + 1
-            ax = PD.RIGHT_W
+            ax = rightEdge
             placedCount = 0
             try = ax - bw
         end
@@ -7373,10 +8140,24 @@ function PD.PaintTool(list, handler, yoff)
     local jumpSpace = PD.jumpBtn and PD.jumpBtn:IsShown() and (PD.JUMP_W + PD.TOOL_GAP) or 0
     placeAction(PD.hudBtn, PD.HUD_W, jumpSpace)
     if PD.actDiv then
-        if rightTotal > 0 and ax > 24 then
+        local divRow, divX
+        if rightTotal > 0 then
+            if actRow == 0 then
+                divRow, divX = 0, ax
+            elseif (leftEnds[actRow] or 0) > 0 then
+                divRow, divX = actRow, ax
+            elseif (leftEnds[0] or 0) > 0 then
+                divRow, divX = 0, actBase
+            end
+        end
+        local leftEnd = divRow and leftEnds[divRow] or 0
+        local leftRight = (leftEnd > 0) and (leftEnd - PD.TOOL_GAP) or 0
+        local gap = divX and (divX - leftRight) or 0
+        if divRow and leftEnd > 0 and divX > 24 and gap >= 12 then
+            local dx = (gap >= 16) and (divX - 10) or (leftRight + math.floor(gap / 2))
             PD.actDiv:ClearAllPoints()
-            PD.actDiv:SetPoint("TOPLEFT", PD.page, "TOPLEFT", PD.RIGHT_X + ax - 10,
-                               -(PD.BODY_TOP + yoff + actRow * (PD.TOOL_H + PD.TOOL_GAP)
+            PD.actDiv:SetPoint("TOPLEFT", PD.page, "TOPLEFT", PD.RIGHT_X + dx,
+                               -(PD.BODY_TOP + yoff + divRow * (PD.TOOL_H + PD.TOOL_GAP)
                                  + (PD.TOOL_H - 16) / 2))
             PD.actDiv:Show()
         else
@@ -7392,37 +8173,45 @@ end
 
 function PD.PlaceLvRange()
     local box = PD.lvRangeBox
-    if not box then return end
+    if not box then return 0 end
     if PD.tab ~= "recipe" or PD.setOpen or PD.cur == "__index" then
         box:Hide()
-        return
+        return 0
     end
     local ends = PD.toolEnds or {}
     local row, x = nil, 0
     for r, e in pairs(ends) do
         if (e or 0) > 0 and (row == nil or r > row) then row, x = r, e end
     end
-    if row == nil then box:Hide() return end
+    if row == nil then box:Hide() return 0 end
+    local extraH = 0
+    local lim = PD.RIGHT_W - (PD.SearchReserve() or 0)
+    if x > 0 and (x + PD.LVR_W) > lim then
+        row = row + 1
+        x = 0
+        extraH = PD.TOOL_H + PD.TOOL_GAP
+    end
     box:ClearAllPoints()
     box:SetPoint("TOPLEFT", PD.page, "TOPLEFT", PD.RIGHT_X + x,
                  -(PD.BODY_TOP + row * (PD.TOOL_H + PD.TOOL_GAP)))
     box:Show()
+    return extraH
 end
 
 function PD.UpdateCalculationNotice()
     local notice = PD.__calculationNotice
-    local speed = PD.SettingRaw("computationSpeed")
-    local SR = ns.ProfSolverRun
-    local active = PD.built and PD.page and ns.PageVisible(PD.page)
+    local SR = getSolverRun()
+    local active = PD.built and PD.page and pageVisible(PD.page)
         and PD.tab == "leveling" and not PD.setOpen and PD.cur and PD.cur ~= "__index"
-        and (speed == "fast" or speed == "turbo") and SR and SR.Active and SR.Active(PD.cur)
+        and SR and SR.Active and SR.Active(PD.cur)
     local job = active and active.job
-    if not job or job.finished or job.cancelled or job.invalid or job.status == "stopped" or job.status == "error" then
+    local isRestore = job and (job.restoring or (job.opts and job.opts.routeSkeleton ~= nil))
+    if not job or isRestore or job.finished or job.cancelled or job.invalid or job.status == "stopped" or job.status == "error" then
         if notice then notice:Hide(); notice.slug = nil end
         return false
     end
     if not notice then
-        local hui = ns.hui
+        local hui = getHui()
         local LR = hui and hui.layer
         notice = CreateFrame("Frame", nil, PD.page, "BackdropTemplate")
         notice:SetAllPoints(PD.scroll or PD.page)
@@ -7451,14 +8240,14 @@ function PD.UpdateCalculationNotice()
         local title = MakeFS(panel, 16, headInk, "LEFT")
         title:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -16)
         title:SetWidth(408)
-        title:SetText(L["正在计算，请暂时不要操作"])
+        title:SetText(L["正在计算升级路线…"])
         notice.title = title
         local message = MakeFS(panel, 14, C_TEXT, "LEFT")
         message:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -44)
         message:SetSize(408, 64)
         message:SetWordWrap(true)
         message:SetJustifyV("TOP")
-        message:SetText(L["计算期间可能掉帧或短暂卡顿，路线内容会稍后刷新。计算完成后此提示自动关闭。"])
+        message:SetText(L["正在根据当前价格计算最省钱的升级路线，完成后自动关闭。"])
         notice.message = message
         local status = MakeFS(panel, 14, C_WHITE, "LEFT")
         status:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -116)
@@ -7488,15 +8277,6 @@ function PD.UpdateCalculationNotice()
             PD.StopSolverRoute(slug)
             PD.UpdateCalculationNotice()
             PD.RequestRender()
-        end)
-        notice.smooth = NewButton(panel, L["切回流畅"], 144, 24, 14)
-        notice.smooth:SetPoint("RIGHT", notice.stop, "LEFT", -8, 0)
-        notice.smooth:SetScript("OnClick", function()
-            PD.SetSettingRaw("computationSpeed", "normal")
-            PD.__turboPlanPaint = nil
-            PD.UpdateCalculationNotice()
-            PD.RequestRender()
-            ns.PlaySound(1)
         end)
         PD.__calculationNotice = notice
         PD.page:HookScript("OnHide", function() notice:Hide(); notice.slug = nil end)
@@ -7557,13 +8337,13 @@ function PD.PaintToolBar(frac)
         fill:SetPoint("LEFT", bar, "LEFT", 1, 0)
         fill:SetSize(1, 4)
         local function paintBar()
-            local tk = (ns.hui and ns.hui.layer and ns.hui.layer.L0) or { 0.04, 0.05, 0.06, 1 }
+            local tk = (getHui() and getHui().layer and getHui().layer.L0) or { 0.04, 0.05, 0.06, 1 }
             bg:SetColorTexture(tk[1], tk[2], tk[3], 1)
             local ac = PD.PCAccent()
             fill:SetColorTexture(ac[1], ac[2], ac[3], 1)
         end
         paintBar()
-        if ns.hui and ns.hui.AddRepaint then ns.hui.AddRepaint(bar, paintBar) end
+        if getHui() and getHui().AddRepaint then getHui().AddRepaint(bar, paintBar) end
         PD.__progBar = bar
         PD.__progFill = fill
     end
@@ -7574,34 +8354,6 @@ function PD.PaintToolBar(frac)
     local fillW = math.max(1, math.floor((w - 2) * frac + 0.5))
     PD.__progFill:SetSize(fillW, 4)
     if not PD.__progHolder or not PD.__progHolder:IsShown() then bar:Hide() else bar:Show() end
-end
-
-PD.PROG_MIN_ROWS = 120
-
-function PD.RenderProgressPaint()
-    local p = PD.__renderProg
-    if not p then return end
-    local txt, frac
-    if p.total then
-        txt = format(L["正在整理配方 %d/%d"], p.done, p.total)
-        frac = (p.total > 0) and (p.done / p.total) or 1
-    else
-        txt = L["正在整理配方…"]
-    end
-    if p.shown == txt and p.frac == frac then return end
-    p.shown, p.frac = txt, frac
-    PD.PaintToolProgress(txt, frac)
-end
-
-function PD.RenderProgressStart(total)
-    PD.__renderProg = { total = total, done = 0 }
-    PD.RenderProgressPaint()
-end
-
-function PD.RenderProgressEnd()
-    if not PD.__renderProg then return end
-    PD.__renderProg = nil
-    PD.PaintToolProgress(nil, nil)
 end
 
 function PD.PaintToolStale(text)
@@ -7642,44 +8394,111 @@ function PD.TipTile(tf, lines)
     end)
 end
 
-function PD.ShowGatherRouteMenu(owner)
-    if not (owner and ns.hui and ns.hui.ShowMenu) then return end
-    local smelt = PD.GatherMode("mining") == "smelt"
-    local items = {
-        {
-            text = L["采集路线"],
-            checked = not smelt,
-            color = (not smelt) and { 1, 0.82, 0 } or nil,
-            func = function()
-                ProfDB().gatherMode = "gather"
-                PD.RequestRender()
-            end,
-        },
-        {
-            text = L["熔炼路线"],
-            checked = smelt,
-            color = smelt and { 1, 0.82, 0 } or nil,
-            func = function()
-                ProfDB().gatherMode = "smelt"
-                PD.RequestRender()
-            end,
-        },
-    }
-    ns.hui.ShowMenu(items, { owner = owner, anchor = owner })
+local function gatherProgressText(slug, curLv)
+    if not curLv then return "-" end
+    local ds = getDS()
+    if slug == "fishing" then
+        local guide = ds and ds.FishingGuide and ds.FishingGuide()
+        local steps = guide and guide.fishingSteps or {}
+        for index, step in ipairs(steps) do
+            if curLv >= step.from and (curLv < step.to or (index == #steps and curLv == step.to)) then
+                return format(L["%d - %d"], step.from, step.to)
+            end
+        end
+        return "-"
+    end
+    local gg = ds and ds.GatheringGuide and ds.GatheringGuide(slug)
+    local bands = gg and gg.bands or {}
+    for i, b in ipairs(bands) do
+        local lo = b.minSkill or 1
+        local hi = b.maxSkill
+        if not hi then
+            local nxt = bands[i + 1] and bands[i + 1].minSkill
+            hi = nxt and (nxt - 1) or 300
+            if hi < lo then hi = lo end
+        end
+        if curLv >= lo and curLv <= hi then
+            return (hi > lo) and format(L["%d - %d"], lo, hi) or tostring(lo)
+        end
+    end
+    return "-"
 end
 
-function PD.PaintGatherTiles()
+function PD.PaintMiningGatherTiles()
     local tiles = PD.lvTiles
     if PD.tab ~= "leveling" or PD.setOpen then
-        for _, k in ipairs({ "mode", "scheme", "budget", "excl", "target", "spec" }) do
-            tiles[k].__use = false
-            tiles[k]:Hide()
+        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "ahRec", "budget", "target", "spec" }) do
+            if tiles[k] then
+                tiles[k].__use = false
+                tiles[k]:Hide()
+            end
         end
         if PD.setCard then PD.setCard:Hide() end
         tiles.cost:Hide()
         return 0
     end
-    tiles.excl.__use, tiles.target.__use = false, false
+    if tiles.ahRec then tiles.ahRec.__use = false; tiles.ahRec:Hide() end
+    tiles.target.__use = false; tiles.target:Hide()
+    tiles.spec.__use = false; tiles.spec:Hide(); tiles.spec:SetScript("OnClick", nil)
+    tiles.mode.__use, tiles.scheme.__use, tiles.budget.__use = true, true, true
+    local _learned = PD.ProfLearned()
+    local curLv = _learned and _learned.mining and _learned.mining.cur or nil
+    local prog = gatherProgressText("mining", curLv)
+
+    tiles.mode.label:SetText(L["模式"])
+    tiles.mode.val:SetText(L["采集"])
+    tiles.mode.val:SetTextColor(Unpack(C_WHITE))
+    PD.PaintTileBorder(tiles.mode, { 1, 1, 1, 0.10 })
+    tiles.mode:SetScript("OnClick", function()
+        PD.ShowMiningModeMenu(tiles.mode)
+        playSoundSafe(1)
+    end)
+    PD.TipTile(tiles.mode, {
+        { L["采集路线：按技能区间推荐实地挖矿区域"], 1, 0.82, 0 },
+        { L["点击在采集 / 熔炼之间切换"], 0.7, 0.7, 0.7 },
+    })
+
+    tiles.scheme.label:SetText(L["当前技能"])
+    tiles.scheme.val:SetText(curLv and tostring(curLv) or L["未学"])
+    tiles.scheme.val:SetTextColor(Unpack(C_WHITE))
+    tiles.scheme:SetScript("OnClick", nil)
+    PD.TipTile(tiles.scheme, { { L["读取角色当前的专业技能值"], 0.7, 0.7, 0.7 } })
+    PD.PaintTileBorder(tiles.scheme, { 1, 1, 1, 0.10 })
+
+    tiles.budget.label:SetText(L["路线进度"])
+    tiles.budget.val:SetText(prog)
+    tiles.budget.val:SetTextColor(Unpack(C_WHITE))
+    tiles.budget:SetScript("OnClick", nil)
+    PD.TipTile(tiles.budget, { { L["列表中绿色高亮行 = 推荐当前采集的区间"], 0.7, 0.7, 0.7 } })
+    PD.PaintTileBorder(tiles.budget, { 1, 1, 1, 0.10 })
+
+    tiles.cost.label:SetText(L["路线范围"])
+    tiles.cost.val:SetText("1 - 300")
+    tiles.cost.val:SetTextColor(Unpack(C_WHITE))
+    PD.SetBadge(nil)
+    PD.SetSub(nil)
+    tiles.cost:SetScript("OnEnter", nil)
+    tiles.cost:SetScript("OnLeave", nil)
+    PD.PlaceCards(3)
+    return PD.LV_TILE_H + 8
+end
+
+function PD.PaintGatherTiles()
+    local tiles = PD.lvTiles
+    if PD.tab ~= "leveling" or PD.setOpen then
+        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "ahRec", "budget", "target", "spec" }) do
+            if tiles[k] then
+                tiles[k].__use = false
+                tiles[k]:Hide()
+            end
+        end
+        if PD.setCard then PD.setCard:Hide() end
+        tiles.cost:Hide()
+        return 0
+    end
+    if tiles.ahRec then tiles.ahRec.__use = false end
+    if tiles.budget then tiles.budget.__use = false end
+    tiles.target.__use = false
     tiles.spec.__use = false
     tiles.spec:SetScript("OnClick", nil)
     tiles.mode.__use, tiles.scheme.__use = true, true
@@ -7687,65 +8506,24 @@ function PD.PaintGatherTiles()
     tiles.scheme:SetScript("OnClick", nil)
     local _learned = PD.ProfLearned()
     local curLv = _learned and _learned[PD.cur] and _learned[PD.cur].cur or nil
-    local g = GA and (GA[PD.cur] or (PD.cur == "fishing" and GA.fishing))
-    local prog = "-"
-    if g and #g > 0 and curLv then
-        for i, t in ipairs(g) do
-            local lo, hi
-            if PD.cur == "fishing" then
-                lo = t[2]
-                hi = (g[i + 1] and g[i + 1][2] or lo + 1) - 1
-                if hi < lo then hi = lo end
-            elseif PD.cur == "skinning" then
-                lo, hi = t[1][1], t[1][2]
-            else
-                lo = t[2]
-                hi = (g[i + 1] and g[i + 1][2] or 301) - 1
-                if hi < lo then hi = lo end
-            end
-            if curLv >= lo and curLv <= hi then
-                prog = (hi > lo) and format(L["%d - %d"], lo, hi) or tostring(lo)
-                break
-            end
-        end
-    end
-    if PD.cur == "fishing" and curLv then
-        local guide = ns.ProfFishingRoutes
-        for index, step in ipairs(guide and guide.fishingSteps or {}) do
-            if curLv >= step.from and (curLv < step.to or (index == #guide.fishingSteps and curLv == step.to)) then
-                prog = format(L["%d - %d"], step.from, step.to)
-                break
-            end
-        end
-    end
+    local prog = gatherProgressText(PD.cur, curLv)
     tiles.mode.label:SetText(L["当前技能"])
     tiles.mode.val:SetText(curLv and tostring(curLv) or L["未学"])
+    tiles.mode.val:SetTextColor(Unpack(C_WHITE))
     PD.TipTile(tiles.mode, { { L["读取角色当前的专业技能值"], 0.7, 0.7, 0.7 } })
     PD.PaintTileBorder(tiles.mode, { 1, 1, 1, 0.10 })
     tiles.scheme.label:SetText(L["路线进度"])
-    local smelt = PD.GatherMode("mining") == "smelt"
-    tiles.scheme.val:SetText((PD.cur == "mining") and
-        ((smelt and L["熔炼路线"] or L["采集路线"]) .. " " .. prog) or prog)
-    if PD.cur == "mining" then
-        tiles.scheme:SetScript("OnClick", function()
-            PD.ShowGatherRouteMenu(tiles.scheme)
-            ns.PlaySound(1)
-        end)
-    else
-        tiles.scheme:SetScript("OnClick", nil)
-    end
-    PD.TipTile(tiles.scheme, (PD.cur == "mining") and {
-        { L["点击选择采集路线或熔炼路线"], 0.9, 0.78, 0.35 },
-        { smelt and L["列表中绿色高亮行 = 当前技能可练的熔炼区间"]
-            or L["列表中绿色高亮行 = 推荐当前采集的区间"], 0.7, 0.7, 0.7 },
-    } or { { L["列表中绿色高亮行 = 推荐当前采集的区间"], 0.7, 0.7, 0.7 } })
+    tiles.scheme.val:SetText(prog)
+    tiles.scheme.val:SetTextColor(Unpack(C_WHITE))
+    PD.TipTile(tiles.scheme, { { L["列表中绿色高亮行 = 推荐当前采集的区间"], 0.7, 0.7, 0.7 } })
     PD.PaintTileBorder(tiles.scheme, { 1, 1, 1, 0.10 })
     tiles.cost.label:SetText(L["路线范围"])
     tiles.cost.val:SetText("1 - 300")
     tiles.cost.val:SetTextColor(Unpack(C_WHITE))
     PD.SetBadge(nil)
     PD.SetSub(nil)
-    PD.TipTile(tiles.cost, { { L["静态推荐路线（全程显示）：按资料整理的采集区间推进，不含价格与概率，无需价格插件"], 0.7, 0.7, 0.7 } })
+    tiles.cost:SetScript("OnEnter", nil)
+    tiles.cost:SetScript("OnLeave", nil)
     PD.PlaceCards(2)
     return PD.LV_TILE_H + 8
 end
@@ -7753,17 +8531,25 @@ end
 function PD.PaintLvTiles()
     local tiles = PD.lvTiles
     if not (tiles and tiles.mode) then return 0 end
-    if PD.IsGatherRoute() then return PD.PaintGatherTiles() end
     if PD.tab ~= "leveling" or PD.setOpen then
-        for _, k in ipairs({ "mode", "scheme", "budget", "excl", "target", "spec" }) do
-            tiles[k].__use = false
-            tiles[k]:Hide()
+        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "ahRec", "budget", "target", "spec" }) do
+            if tiles[k] then
+                tiles[k].__use = false
+                tiles[k]:Hide()
+            end
         end
         if PD.setCard then PD.setCard:Hide() end
         tiles.cost:Hide()
         return 0
     end
-    for _, k in ipairs({ "mode", "scheme", "excl", "target" }) do tiles[k].__use = true end
+    if PD.cur == "mining" and PD.GatherMode("mining") ~= "smelt" then
+        return PD.PaintMiningGatherTiles()
+    end
+    if PD.IsGatherRoute() then return PD.PaintGatherTiles() end
+    local isMiningSmelt = (PD.cur == "mining")
+    for _, k in ipairs({ "mode", "scheme", "target" }) do tiles[k].__use = true end
+    if isMiningSmelt then tiles.scheme.__use = false; tiles.scheme:Hide() end
+    if tiles.ahRec then tiles.ahRec.__use = false end
     tiles.spec.__use = false
     tiles.spec:SetScript("OnClick", nil)
     local s = PD.lvSummary or {}
@@ -7771,10 +8557,15 @@ function PD.PaintLvTiles()
     local scanNotice=PD.ScanSnapshotText()
     local fishRoute = PD.CookingFishingMode()
     local v = PD.LvTarget()
-    local auto = PD.Setting("autoRoute")
+    local auto = isMiningSmelt or PD.Setting("autoRoute")
     local warnAuto = s.autoSetting and (not s.ahOK or s.feasible == false)
     local fixedOnly = PD.FixedOnly()
-    if fixedOnly then
+    if isMiningSmelt then
+        tiles.mode:SetScript("OnClick", function()
+            PD.ShowMiningModeMenu(tiles.mode)
+            playSoundSafe(1)
+        end)
+    elseif fixedOnly then
         tiles.mode:SetScript("OnClick", nil)
     else
         tiles.mode:SetScript("OnClick", function()
@@ -7783,15 +8574,34 @@ function PD.PaintLvTiles()
                 return
             end
             local on = not PD.Setting("autoRoute")
-            PD.SetSettingRaw("autoRoute",on)
-            if not on and RA then RA.Invalidate() end
+            PD.SetSettingRaw("autoRoute", on)
+            if not on and (PD.autoPage == "recovery" or PD.autoPage == "exclusions") then
+                if PD.autoPage == "exclusions" then PD.FlushPolicies() end
+                PD.autoPage = "route"
+            end
+            local ra = getRA()
+            if not on and ra and ra.Invalidate then ra.Invalidate() end
             PD.RequestRender()
-            ns.PlaySound(1)
+            playSoundSafe(1)
         end)
     end
     local snapSec, snapDays = PD.SnapshotAge(s)
     local TipOn = PD.TipTile
-    if fixedOnly then
+    if isMiningSmelt then
+        tiles.mode.label:SetText(L["模式"])
+        tiles.mode.val:SetText(L["熔炼"])
+        tiles.mode.val:SetTextColor(Unpack(C_WHITE))
+        PD.PaintTileBorder(tiles.mode, { 1, 1, 1, 0.10 })
+        local modeLines = {
+            { L["熔炼路线：自动按最低成本计算熔炼升级方案"], 1, 0.82, 0 },
+            { L["点击在采集 / 熔炼之间切换"], 0.7, 0.7, 0.7 },
+        }
+        if warnAuto then
+            modeLines[#modeLines + 1] = { L["计算结果尚不完整，请查看路线中的缺价或配方提示。"],
+                                          0.95, 0.75, 0.4 }
+        end
+        TipOn(tiles.mode, modeLines)
+    elseif fixedOnly then
         tiles.mode.label:SetText(L["模式"])
         tiles.mode.val:SetText(L["固定"])
         tiles.mode.val:SetTextColor(Unpack(C_WHITE))
@@ -7814,80 +8624,91 @@ function PD.PaintLvTiles()
         end
         TipOn(tiles.mode, modeLines)
     end
-    local sch = s.scheme or "cheapest"
-    tiles.scheme.label:SetText(L["路线方案"])
-    tiles.scheme.val:SetText(fishRoute and L["钓鱼路线"] or ((RA and RA.SchemeLabel) and RA.SchemeLabel(sch) or L["最省钱"]))
-    if fixedOnly then
+    local sch = isMiningSmelt and "cost" or ((auto and not fishRoute and PD.SettingRaw("autoScheme")) or (auto and s.scheme) or "cost")
+    if sch == "cheapest" then sch = "cost" end
+    if isMiningSmelt then
+        tiles.scheme.__use = false
         tiles.scheme:SetScript("OnClick", nil)
     else
-        tiles.scheme:SetScript("OnClick", function() PD.ShowSchemeMenu(tiles.scheme) end)
-    end
-    tiles.scheme.val:SetTextColor(Unpack(C_WHITE))
-    local schemeDesc = {
-        stable = L["优先提高达标和后续配方解锁概率，降低补做风险，再比较采购成本"],
-        cheapest = L["比较采购、自制与图纸支出；回血模式开启时比较净成本"],
-        matcost = L["只按材料价选配方"],
-        crafts = L["升点率高优先，同分取便宜"],
-        optim = L["按卖店价值选配方，采购仍检查实际报价与库存"],
-    }
-    local schemeLines = {}
-    local sorder = (RA and RA.SchemeOrder and RA.SchemeOrder()) or {}
-    for _, sk in ipairs(sorder) do
-        local curK = (sk == sch)
-        local nm = (RA and RA.SchemeLabel) and RA.SchemeLabel(sk) or sk
-        local head = curK and "|cffffd100" or "|cffffffff"
-        schemeLines[#schemeLines + 1] = {
-            head .. nm .. "|r|cff8f8f8f：|r|cffb3b3b3" .. (schemeDesc[sk] or "") .. "|r",
-            1, 1, 1,
+        tiles.scheme.label:SetText(L["路线方案"])
+        local ra = raMod()
+        tiles.scheme.val:SetText(fishRoute and L["钓鱼路线"]
+            or (not auto and L["固定参考"])
+            or ((ra and ra.SchemeLabel) and ra.SchemeLabel(sch) or L["最低成本"]))
+        if fixedOnly then
+            tiles.scheme:SetScript("OnClick", nil)
+        else
+            tiles.scheme:SetScript("OnClick", function() PD.ShowSchemeMenu(tiles.scheme) end)
+        end
+        tiles.scheme.val:SetTextColor(Unpack((auto or fishRoute) and C_WHITE or C_GREY))
+        local schemeDesc = {
+            cost = L["按材料采购、自制中间品与图纸总支出最低选路"],
+            net = L["扣除剩余产物预计回血收入后，按净花费最低选路"],
         }
+        local schemeLines = {}
+        local sorder = (getRA() and getRA().SchemeOrder and getRA().SchemeOrder()) or {}
+        for _, sk in ipairs(sorder) do
+            local curK = auto and (not fishRoute) and (sk == sch)
+            local nm = (getRA() and getRA().SchemeLabel) and getRA().SchemeLabel(sk) or sk
+            local head = curK and "|cffffd100" or "|cffffffff"
+            schemeLines[#schemeLines + 1] = {
+                head .. nm .. "|r|cff8f8f8f：|r|cffb3b3b3" .. (schemeDesc[sk] or "") .. "|r",
+                1, 1, 1,
+            }
+        end
+        if fishRoute then
+            schemeLines = {
+                {L["1–225 参考烹饪指南；之后优先容易钓取的鱼。"], 1, 0.82, 0},
+                {L["鱼类自行钓取；其他材料比较 NPC 与拍卖行的实际采购费用。"], 0.7, 0.7, 0.7},
+                {L["鱼类不计金币成本；图纸仍按实际采购来源计费。"], 0.7, 0.7, 0.7},
+                {L["点击可切换到其他路线方案"], 0.7, 0.7, 0.7},
+            }
+        else
+            schemeLines[#schemeLines + 1] = { auto and L["点击切换路线方案"] or L["点击选择自动路线方案"], 0.7, 0.7, 0.7 }
+        end
+        TipOn(tiles.scheme, schemeLines)
     end
-    if fishRoute then
-        schemeLines = {
-            {L["1–225 参考烹饪指南；之后优先容易钓取的鱼。"], 1, 0.82, 0},
-            {L["鱼类自行钓取；其他材料比较 NPC 与拍卖行的实际采购费用。"], 0.7, 0.7, 0.7},
-            {L["鱼类不计金币成本；图纸仍按实际采购来源计费。"], 0.7, 0.7, 0.7},
-            {L["点击可切换到其他路线方案"], 0.7, 0.7, 0.7},
-        }
-    else
-        schemeLines[#schemeLines + 1] = { L["点击选择路线方案"], 0.7, 0.7, 0.7 }
-    end
-    TipOn(tiles.scheme, schemeLines)
     tiles.budget.__use = PD.AutoRouteEnabled() and not fishRoute
     if tiles.budget.__use then
-        local bmode = PD.SettingRaw("autoSkillBudget", PD.cur)
-        tiles.budget.label:SetText(L["升点预算"])
-        tiles.budget.val:SetText(PD.GreenBudgetShort(bmode))
+        local rmode = PD.SettingRaw("autoReserveMode", PD.cur)
+        local isSafe = rmode ~= "expected"
+        tiles.budget.label:SetText(L["备料方式"])
+        tiles.budget.val:SetText(PD.ReserveModeShort(rmode))
         tiles.budget.val:SetTextColor(Unpack(C_WHITE))
         PD.PaintTileBorder(tiles.budget, { 1, 1, 1, 0.10 })
-        tiles.budget:SetScript("OnClick", function()
-            local mode = PD.SettingRaw("autoSkillBudget", PD.cur)
-            PD.ChangeRouteSetting("autoSkillBudget",
-                mode == "optimistic" and "balanced"
-                or mode == "pessimistic" and "optimistic"
-                or "pessimistic", PD.cur)
-            ns.PlaySound(1)
+        if tiles.budget.RegisterForClicks then tiles.budget:RegisterForClicks("LeftButtonUp") end
+        tiles.budget:SetScript("OnClick", function(self)
+            PD.ShowReserveMenu(self)
         end)
         TipOn(tiles.budget, {
-            { PD.GreenBudgetLabel(bmode), 1, 0.82, 0 },
-            { L["乐观按平均次数计算。均衡和悲观分别按单点 80% 和 95% 把握计算，悲观还将绿方的估算升点率减半。选方和购物单使用同一份用量。点击切换，再重新计算。"] },
-            { L["开启回血时，选方只按平均会做出的冲点成品估算收益。"] },
-            { PD.GreenBudgetShort("optimistic") .. " / " .. PD.GreenBudgetShort("balanced")
-              .. " / " .. PD.GreenBudgetShort("pessimistic"), 0.7, 0.7, 0.7 },
+            { L["调整购物清单里黄、绿配方的材料购买量，不影响升级路线。"], 0.85, 0.85, 0.85 },
+            { (isSafe and "|cffffd100" or "|cffffffff") .. L["多备余量"] .. "|r|cff8f8f8f：|r|cffb3b3b3"
+                .. L["多买一些备用材料，尽量一次买齐冲完，少跑拍卖行补货。"] .. "|r", 1, 1, 1 },
+            { ((not isSafe) and "|cffffd100" or "|cffffffff") .. L["基础用量"] .. "|r|cff8f8f8f：|r|cffb3b3b3"
+                .. L["只按平均消耗采购，前期花钱更少，运气差时可能需要补买。"] .. "|r", 1, 1, 1 },
+            { L["点击切换备料方式"], 0.7, 0.7, 0.7 },
         })
     else
         tiles.budget:SetScript("OnClick", nil)
     end
-    do
-        local banR, banM = PD.CountBans()
-        local nBan = banR + banM
-        tiles.excl.val:SetText(nBan > 0 and format(L["%d 项"], nBan) or L["无"])
-        tiles.excl.val:SetTextColor(Unpack(nBan > 0 and C_WHITE or C_GREY))
-        PD.PaintTileBorder(tiles.excl, { 1, 1, 1, 0.10 })
-        local lines = { { L["图样 / 材料使用管理"], 1, 0.82, 0 } }
-        if banR > 0 then lines[#lines + 1] = { format(L["已禁用图样：%d"], banR), 0.88, 0.42, 0.38 } end
-        if banM > 0 then lines[#lines + 1] = { format(L["已禁用材料：%d"], banM), 0.88, 0.42, 0.38 } end
-        if nBan == 0 then lines[#lines + 1] = { L["点击管理不使用的图样与材料"], 0.7, 0.7, 0.7 } end
-        TipOn(tiles.excl, lines)
+    if tiles.ahRec then
+        local showAhRec = auto and not fishRoute and not fixedOnly and sch == "net"
+        tiles.ahRec.__use = showAhRec
+        if showAhRec then
+            local ahRecOn = PD.Setting("auctionRecoveryEnabled", PD.cur)
+            local fee = tonumber(PD.SettingRaw("recoveryFeePercent", PD.cur)) or 5
+            tiles.ahRec.label:SetText(L["拍卖行回血"])
+            tiles.ahRec.val:SetText(ahRecOn and L["开启"] or L["关闭"])
+            tiles.ahRec.val:SetTextColor(Unpack(ahRecOn and { 0.42, 0.90, 0.58 } or C_GREY))
+            PD.PaintTileBorder(tiles.ahRec, ahRecOn and { 0.32, 0.78, 0.48, 0.45 } or { 1, 1, 1, 0.10 })
+            TipOn(tiles.ahRec, {
+                { L["拍卖行回血（易卖清单与自选）"], 1, 0.82, 0 },
+                { ahRecOn
+                    and format(L["已开启：本周推荐与自定义易卖产物按拍卖行净价（扣 %d%% 手续费）算回血，其余按卖商人算。"], fee)
+                    or L["已关闭：所有剩余产物统一按卖给商人估算回血。"], 0.85, 0.85, 0.85 },
+                { L["点击一键切换开关；可在顶层「易卖清单」配置清单，在右上角设置齿轮调整手续费。"], 0.7, 0.7, 0.7 },
+            })
+        end
     end
     tiles.cost.label:SetText(s.referenceOnly and L["材料参考价"] or s.useBagMaterials and L["预计额外支出"] or s.partial and L["已计算支出"] or L["预计总花费"])
     local costLines
@@ -7895,23 +8716,24 @@ function PD.PaintLvTiles()
         tiles.cost.val:SetText(PD.PlanCostText(s))
         tiles.cost.val:SetTextColor(Unpack(C_GOLD))
         costLines={{L["固定攻略参考；逐配方资料待补全。"],0.95,0.75,0.4}}
+    elseif s.notCalculated then
+        tiles.cost.val:SetText(L["—"])
+        tiles.cost.val:SetTextColor(Unpack(C_GREY))
+        costLines = { { L["尚未计算升级路线，点击「开始计算」按当前设置与行情生成。"], 0.95, 0.78, 0.42 } }
     elseif s.status == "selection_required" or s.status == "recalculate_required" or s.status == "infeasible" then
         tiles.cost.val:SetText(L["—"])
         tiles.cost.val:SetTextColor(Unpack(C_GREY))
         costLines = {{PD.PlanStatusText(s), 0.95, 0.75, 0.4}}
-    elseif s.scheme == "optim" and s.planVersion~=2 then
-        tiles.cost.val:SetText(RA.MoneyStr(s.total or 0, "copper"))
-        tiles.cost.val:SetTextColor(Unpack(C_GREY))
-        costLines = { { L["乐观计数：花费按商人购买价或卖店价值粗算，不是拍卖行行情"], 0.7, 0.7, 0.7 } }
     elseif s.priced and s.total then
         tiles.cost.val:SetText(PD.PlanCostText(s))
         tiles.cost.val:SetTextColor(Unpack(C_GOLD))
         costLines = {}
         if s.recipes then
             local vendor = s.vendorTotal or 0
+            local ra = getRA()
             if vendor > 0 then
                 costLines[#costLines + 1] = { format(L["配方 %d 种 · %d 次制作 · 商人直售 %s"],
-                    s.recipes, s.crafts or 0, RA.MoneyStr(vendor)) }
+                    s.recipes, s.crafts or 0, (ra and ra.MoneyStr) and ra.MoneyStr(vendor) or tostring(vendor)) }
             else
                 costLines[#costLines + 1] = { format(L["配方 %d 种 · %d 次制作"], s.recipes, s.crafts or 0) }
             end
@@ -7923,16 +8745,20 @@ function PD.PaintLvTiles()
         tiles.cost.val:SetTextColor(Unpack(C_GREY))
         costLines = { { scanNotice or PD.AuctionatorStatusText(), 0.7, 0.7, 0.7 } }
     end
-    if s.greenBudget and not tiles.budget.__use then
-        costLines[#costLines+1]={PD.GreenBudgetLabel(s.greenBudget),0.7,0.85,1}
+    local recMode = PD.RecoveryModeActive(PD.cur, s)
+    if s.routeRiskMode == "quantile" then
+        costLines[#costLines+1]={L["已开启全程优先稳健配方"],0.7,0.85,1}
+    end
+    if s.reserveMode == "safe" and type(s.safePrepTotal) == "number" and s.safePrepTotal > (s.total or 0) then
+        local ra = getRA()
+        costLines[#costLines+1]={format(L["多备余量采购参考：%s"], (ra and ra.MoneyStr) and ra.MoneyStr(s.safePrepTotal, "copper") or tostring(s.safePrepTotal)),0.7,0.85,1}
     end
     if s.useBagMaterials then costLines[#costLines+1]={L["已计入背包材料"],0.55,0.85,0.6} end
     if (s.np or 0) > 0 then
         costLines[#costLines + 1] = { format(L["含无价材料 %d 种：花费为估算下限"], s.np),
                                       0.95, 0.75, 0.4 }
     end
-    local ahState
-    if s.scheme ~= "optim" or s.planVersion==2 then ahState = PD.SnapshotBadgeState(s) end
+    local ahState = PD.SnapshotBadgeState(s)
     if ahState == "missing" or ahState == "disabled" then
         costLines[#costLines + 1] = { PD.AuctionatorStatusText(), 0.95, 0.75, 0.4 }
     elseif ahState == "loading" then
@@ -7941,59 +8767,54 @@ function PD.PaintLvTiles()
         costLines[#costLines + 1] = { PD.ScanSnapshotText(true)
             or L["请打开拍卖行完成一次完整扫描，再重新计算路线。"], 0.95, 0.75, 0.4 }
     end
-    if type(s.recoveryTotal) == "number" and s.recoveryTotal > 0 and PD.RecoveryDisplayOn(s) then
+    if recMode and type(s.recoveryTotal) == "number" and s.recoveryTotal > 0 then
         local net = s.netTotal or ((s.total or 0) - s.recoveryTotal)
         local netTxt = format(L["预计回血 %s · 净成本 %s"],
             PD.RecoveryMoney(s.recoveryTotal), PD.RecoveryMoney(net))
-        if s.recoveryFeePercent then
-            netTxt = netTxt .. format(L["（已扣 %d%% 手续费，剩余产物按全部成交计）"], s.recoveryFeePercent)
+        if s.auctionRecoveryEnabled then
+            netTxt = netTxt .. format(L["（拍卖行易卖清单/自选回血，扣 %d%% 手续费）"], s.recoveryFeePercent or 5)
+        else
+            netTxt = netTxt .. L["（仅按卖店回血计）"]
         end
         costLines[#costLines + 1] = { netTxt, 0.55, 0.85, 0.6 }
-        if s.greenBudget and s.greenBudget~="optimistic" and s.priorityTotal and math.abs(s.priorityTotal-net)>=1 then
-            costLines[#costLines+1]={format(L["选方采用的净成本 %s"],PD.RecoveryMoney(s.priorityTotal)),0.7,0.85,1}
-        end
         if (s.recoveryMissing or 0) > 0 then
             costLines[#costLines + 1] = { format(L["其中 %d 种产物尚未计入回血；请打开拍卖行完成一次完整扫描后重新计算。"], s.recoveryMissing),
                                           0.95, 0.75, 0.4 }
         end
-    elseif type(s.total) == "number" and not s.referenceOnly and not PD.RecoveryDisplayOn(s)
-        and (s.planVersion == 2 or s.auto == false) then
-        local vendorRec = PD.VendorRecoveryOf(s)
-        local vendorNet = (s.purchaseTotal or s.total or 0) - vendorRec
-        costLines[#costLines + 1] = { format(L["按卖店价估算：回收 %s · 净成本 %s"],
-            PD.RecoveryMoney(vendorRec), PD.RecoveryMoney(vendorNet)), 0.55, 0.85, 0.6 }
     end
     if s.auctionDepthComplete==false then
         costLines[#costLines+1]={L["单价按方案估算，未用逐档行情"],0.7,0.7,0.7}
     end
     if s.planVersion == 2 then
-        if s.completeCost == false then costLines[#costLines + 1] = { L["请打开拍卖行完成一次完整扫描，并在购物清单核对材料和图纸费用后开始执行。"], 0.95, 0.75, 0.4 } end
+        if s.completeCost == false then costLines[#costLines + 1] = { L["请打开拍卖行完成一次完整扫描，并在购物清单核对材料和图纸费用后开始追踪。"], 0.95, 0.75, 0.4 } end
     end
     tiles.target.label:SetText(L["目标等级"])
     tiles.target.val:SetText(v >= 300 and L["全程"] or tostring(v))
     tiles.target.val:SetTextColor(Unpack(C_WHITE))
     TipOn(tiles.target, { { L["每专业独立记忆；默认全程（300）。点击修改"], 0.7, 0.7, 0.7 } })
-    local engG = ns.ProfGates
-    if PD.cur == "engineering" and engG and engG.GetChoiceSetting then
-        local engSet = engG.GetChoiceSetting()
+    local engG = getGates()
+    if engG and engG.HasSpecializations and engG.HasSpecializations(PD.cur) then
+        local st = PD.GetProfSpecDisplay(PD.cur)
         tiles.spec.__use = true
         tiles.spec.label:SetText(L["专精"])
-        tiles.spec.val:SetText(engSet == "none" and L["不指定"] or PD.EngChoiceLabel(engSet))
+        tiles.spec.val:SetText(st.shortLabel or L["不指定"])
         tiles.spec.val:SetTextColor(Unpack(C_WHITE))
         tiles.spec:SetScript("OnClick", function()
-            PD.ShowEngChoiceMenu(tiles.spec)
-            ns.PlaySound(1)
+            PD.ShowSpecChoiceMenu(tiles.spec, PD.cur)
+            playSoundSafe(1)
         end)
-        local specTip = { { L["点击指定工程专精；不指定时使用角色已学会的专精配方"], 0.7, 0.7, 0.7 } }
-        local engActual = engG.EngineeringChoice and engG.EngineeringChoice() or "unknown"
-        if engActual == "unknown" then
-            specTip[#specTip + 1] = { L["角色专精状态尚未读取，请登录角色并打开工程学面板后重试。"], 0.95, 0.75, 0.4 }
-        elseif engActual == "conflict" then
-            specTip[#specTip + 1] = { L["当前已同时学会地精与侏儒专精，需先重置其中一支。"], 0.88, 0.42, 0.38 }
-        elseif engSet == "none" and (engActual == "goblin" or engActual == "gnomish") then
-            specTip[#specTip + 1] = { format(L["当前已学工程专精：%s。"], PD.EngChoiceLabel(engActual)), 0.8, 0.9, 0.7 }
-        elseif engSet ~= "none" and engActual ~= "none" and engActual ~= engSet then
-            specTip[#specTip + 1] = { format(L["已学专精与计划不一致：已学%s。"], PD.EngChoiceLabel(engActual)), 0.88, 0.42, 0.38 }
+        local specTip = { { L["点击指定专业专精；不指定时使用角色已学会的专精配方"], 0.7, 0.7, 0.7 } }
+        if st.isSet and st.fullLabel and st.fullLabel ~= st.shortLabel then
+            specTip[#specTip + 1] = { format(L["已选专精计划：%s。"], st.fullLabel), 0.92, 0.86, 0.62 }
+        end
+        if st.actualConflict then
+            specTip[#specTip + 1] = { L["当前已学专精存在冲突，需先重置其中一支。"], 0.88, 0.42, 0.38 }
+        elseif not st.actualLabel and st.anyUnknown then
+            specTip[#specTip + 1] = { L["角色专精状态尚未读取，请登录角色并打开对应专业面板后重试。"], 0.95, 0.75, 0.4 }
+        elseif not st.isSet and st.actualLabel then
+            specTip[#specTip + 1] = { format(L["当前已学专精：%s。"], st.actualLabel), 0.8, 0.9, 0.7 }
+        elseif st.planMismatch and st.actualLabel then
+            specTip[#specTip + 1] = { format(L["已学专精与计划不一致：已学%s。"], st.actualLabel), 0.88, 0.42, 0.38 }
         end
         TipOn(tiles.spec, specTip)
         PD.PaintTileBorder(tiles.spec, { 1, 1, 1, 0.10 })
@@ -8006,12 +8827,12 @@ function PD.PaintLvTiles()
     local snapBadge, br, bg, bb = PD.SnapshotBadgeText(s)
     PD.SetBadge(snapBadge, br, bg, bb)
     local atxt
-    if s.referenceOnly then
+    if s.notCalculated then
+        atxt = L["尚未计算升级路线，点击「开始计算」生成。"]
+    elseif s.referenceOnly then
         atxt=PD.PlanStatusText(s)
     elseif s.planVersion == 2 then
         atxt = PD.PlanStatusText(s)
-    elseif s.scheme == "optim" then
-        atxt = L["乐观计数 · 不依赖价格插件"]
     elseif s.priced and snapDays then
         atxt = PD.MarketLineText(nil, snapDays)
     elseif s.priced and snapSec then
@@ -8047,7 +8868,7 @@ function PD.PaintLvTiles()
         }
         if cost == nil then costLines[#costLines + 1] = { L["请核对制作记录中的费用"], 0.95, 0.75, 0.4 } end
         PD.SetBadge(L["按方案单价估算"], 0.7, 0.7, 0.7)
-    elseif PD.autoPage == "recovery" and s.status ~= "recalculate_required" then
+    elseif recMode and PD.autoPage == "recovery" and s.status ~= "recalculate_required" then
         local rec = tonumber(s.recoveryTotal) or 0
         tiles.cost.label:SetText(L["预计总回血"])
         tiles.cost.val:SetText(PD.RecoveryMoney(rec))
@@ -8061,53 +8882,32 @@ function PD.PaintLvTiles()
         end
         PD.SetBadge(L["按快照售价估算"], 0.7, 0.7, 0.7)
     end
-    if PD.autoPage ~= "log" and s.residualMass and PD.RecoveryDisplayOn(s) then
-        costLines[#costLines + 1] = { L["拍卖产物按七折估值，NPC卖价不打折。"], 0.7, 0.7, 0.7 }
-    end
-    if PD.autoPage ~= "log" and s.recoveryOptimized and s.profitPriorityLimit then
-        costLines[#costLines + 1] = { L["盈利优先每配方最多20次；多余产物仍计入预计回血。"], 0.7, 0.7, 0.7 }
-    end
-    if PD.autoPage ~= "log" and s.recoveryEstimated and PD.RecoveryDisplayOn(s) then
+    if recMode and PD.autoPage ~= "log" and s.recoveryEstimated then
         costLines[#costLines + 1] = { L["回血暂按历史数据估算；重新计算可更新。"], 0.95, 0.75, 0.4 }
     end
-    if ns.IsForever and PD.ScanModeAdvice() then
+    if PD.ScanModeAdvice() then
         costLines[#costLines+1]={PD.AHReplicateFix(),0.7,0.7,0.7}
     end
-    local uniqueLines,seenLines={},{}
-    for _,line in ipairs(costLines) do
-        if not seenLines[line[1]] then uniqueLines[#uniqueLines+1]=line;seenLines[line[1]]=true end
-    end
-    TipOn(tiles.cost, uniqueLines)
-    if fixedOnly then tiles.scheme.__use = false end
+    tiles.cost:SetScript("OnEnter", nil)
+    tiles.cost:SetScript("OnLeave", nil)
+    if fixedOnly or isMiningSmelt then tiles.scheme.__use = false end
     local n = 0
     for _, k in ipairs(PD.chipOrder) do
         if tiles[k].__use then n = n + 1 end
     end
     PD.PlaceCards(n > 0 and n or 1)
-    if PD.autoPage ~= "log" and type(s.total) == "number" and not s.referenceOnly then
-        local recTotal = tonumber(s.recoveryTotal) or 0
-        if PD.autoPage == "recovery" then
-            local recNet = s.netTotal or ((s.total or 0) - recTotal)
-            local netTxt = recNet < 0 and format(L["净赚 %s"], PD.MoneyBrief(-recNet))
-                or format(L["净成本 %s"], PD.MoneyBrief(recNet))
-            PD.SetSub(format(L["成本 %s · %s"], PD.MoneyBrief(s.total or 0), netTxt))
-        elseif PD.RecoveryDisplayOn(s) then
-            if recTotal > 0 then
-                local recNet = s.netTotal or ((s.total or 0) - recTotal)
-                local netTxt = recNet < 0 and format(L["净赚 %s"], PD.MoneyBrief(-recNet))
-                    or format(L["净成本 %s"], PD.MoneyBrief(recNet))
-                PD.SetSub(format(L["回血 %s · %s"], PD.MoneyBrief(recTotal), netTxt))
-            else
-                PD.SetSub(nil)
-            end
-        elseif s.planVersion == 2 or s.auto == false then
-            local vendorRec = PD.VendorRecoveryOf(s)
-            local vendorNet = (s.purchaseTotal or s.total or 0) - vendorRec
-            local netTxt = vendorNet < 0 and format(L["净赚 %s"], PD.MoneyBrief(-vendorNet))
-                or format(L["净成本 %s"], PD.MoneyBrief(vendorNet))
-            PD.SetSub(format(L["卖店 %s · %s"], PD.MoneyBrief(vendorRec), netTxt))
+    if recMode and PD.autoPage ~= "log" and type(s.recoveryTotal) == "number" and s.recoveryTotal > 0 then
+        local recNet = s.netTotal or ((s.total or 0) - s.recoveryTotal)
+        local netTxt
+        if recNet < 0 then
+            netTxt = format(L["净赚 %s"], PD.MoneyBrief(-recNet))
         else
-            PD.SetSub(nil)
+            netTxt = format(L["净成本 %s"], PD.MoneyBrief(recNet))
+        end
+        if PD.autoPage == "recovery" then
+            PD.SetSub(format(L["成本 %s · %s"], PD.MoneyBrief(s.total or 0), netTxt))
+        else
+            PD.SetSub(format(L["回血 %s · %s"], PD.MoneyBrief(s.recoveryTotal), netTxt))
         end
     else
         PD.SetSub(nil)
@@ -8140,6 +8940,23 @@ function PD.Layout(toolH)
     else
         PD.divider:Hide()
     end
+    if PD.sideScroll then
+        if PD.sideFixed and splitW then
+            local gut = PD.lvSplit and PD.OV_GUT or PD.COL_GAP
+            local sideOffX = PD.GRID_X + splitW + math.floor(gut / 2)
+            PD.__sideOffX = sideOffX
+            PD.sideScroll:ClearAllPoints()
+            PD.sideScroll:SetPoint("TOPLEFT", PD.page, "TOPLEFT", PD.RIGHT_X + sideOffX, -top)
+            PD.sideScroll:SetPoint("BOTTOMRIGHT", PD.page, "BOTTOMRIGHT", -PD.CARD_INSET, bot)
+            if PD.side then
+                PD.side:SetWidth(math.max(100, PD.RIGHT_W - sideOffX))
+            end
+        else
+            PD.__sideOffX = 0
+            PD.sideScroll:Hide()
+            if PD.sideTrack then PD.sideTrack:Hide() end
+        end
+    end
 end
 
 PD.SWEEP_AT = { 0.5, 1.5, 4, 9 }
@@ -8148,10 +8965,12 @@ function PD.SweepNames()
     if PD.sweeping or not PD.notReady then return end
     PD.sweeping = true
     local got = false
+    local hb = getHostBridge()
     for _, id in ipairs(PD.notReady) do
-        local _, ok = DG.ItemName(id)
+        local _, ok = hb and hb.ItemName and hb.ItemName(id)
         if ok then got = true; break end
     end
+    PD.notReady = nil
     if got then
         PD.RequestRender()
     end
@@ -8168,59 +8987,10 @@ end
 local C_ALLIANCE = { 0.40, 0.80, 0.94 }
 local C_HORDE = { 1.00, 0.30, 0.25 }
 
-function PD.PushLibraryCards(rows, library)
-    if type(library)~="table" then return end
-    if library.quests and #library.quests>0 then
-        PushHead(rows,L["书籍上交"],1)
-        local cards={}
-        for _,quest in ipairs(library.quests)do
-            local card=PD.GuideReference({kind="quest",id=quest.quest,name=quest.name})
-            if card then
-                local text={format(L["所需书籍：%s"],tostring(quest.booksRequired or "—"))}
-                if quest.requiredLevel then text[#text+1]=L["角色等级"]..": "..tostring(quest.requiredLevel) end
-                local rewards={}
-                for _,ref in ipairs(quest.rewardRefs or {})do
-                    local reward=PD.GuideReference(ref)
-                    if reward then rewards[#rewards+1]=reward.name end
-                end
-                if #rewards==0 then
-                    for _,id in ipairs(quest.rewards or {})do rewards[#rewards+1]=PD.ItemName(id).." (#"..tostring(id)..")" end
-                end
-                if #rewards>0 then
-                    local label=quest.rewardMode=="choose-one" and L["奖励（任选一项）"] or L["奖励（选取方式未公布）"]
-                    text[#text+1]=label..": "..table.concat(rewards," · ")
-                end
-                card.tx=table.concat(text,"\n")
-                cards[#cards+1]=card
-            end
-        end
-        PD.PushCardRow(rows,cards)
-        PushGap(rows,PD.OV_GUT,1)
-    end
-    if library.books and #library.books>0 then
-        PushHead(rows,L["书籍"],1)
-        local cards={}
-        for _,book in ipairs(library.books)do
-            local text={}
-            if book.container and book.container~="" then text[#text+1]=format(L["容器：%s"],book.container) end
-            if book.zone and book.zone~="" then text[#text+1]=book.zone end
-            if book.coordinates and book.coordinates~="" then text[#text+1]=book.coordinates end
-            local url=book.sourceURL or library.sourceURL
-            cards[#cards+1]={name=book.name or "—",tx=table.concat(text,"\n"),
-                it=book.items and #book.items>0 and book.items or nil,
-                tags=url and L["点击查看来源链接"] or nil,
-                tipLines=url and {{L["点击查看来源链接"]},{url}} or nil,
-                act=url and function()PD.ShowGuideSource(url)end or nil}
-        end
-        PD.PushCardRow(rows,cards)
-        PushGap(rows,PD.OV_GUT,1)
-    end
-end
-
 function PD.RowsComprOverview(rows)
-    local EM = ns.ExploreModule
-    local p = ns.ProfData and ns.ProfData.pro and ns.ProfData.pro.comprehension
-    local tiers = p and p.tiers or EM and EM.BM_TIERS
+    local ds = getDS()
+    local comp = ds and ds.Comprehension and ds.Comprehension()
+    local tiers = comp and comp.tiers
     PushGap(rows, 4, 1)
     if tiers and #tiers > 0 then
         PushHead(rows, L["提升技能"], 1)
@@ -8229,34 +8999,44 @@ function PD.RowsComprOverview(rows)
         PushGap(rows, 6, 1)
         local list = {}
         for _, t in ipairs(tiers) do
+            local sc = t.scrollItemIDs or t.unc or {}
+            local tName = (t.tierKey and ds and ds.RawText and ds.RawText("comprehension_tier", t.tierKey))
+                or t.tier or (sc[1] and PD.ItemName(sc[1])) or L["未翻译的卷轴"]
             list[#list + 1] = {
-                name = t.tier or L["未翻译的卷轴"],
-                icon = t.unc and t.unc[1] or nil,
-                it = t.unc and t.unc[1] and { t.unc[1] } or nil,
-                tx = format("%s %s · %s %s", L["可破译于"], tostring(t.req or "—"), L["变灰于"], tostring(t.gray or "—")),
+                name = tName,
+                icon = sc[1],
+                it = sc[1] and { sc[1] } or nil,
+                tx = format("%s %s · %s %s", L["可破译于"], tostring(t.reqSkill or t.req or "—"),
+                    L["变灰于"], tostring(t.greySkill or t.gray or "—")),
             }
         end
         PD.PushCardRow(rows, list)
         PushGap(rows, PD.OV_GUT, 1)
     end
-    local bundle = p and p.bundle or EM and EM.BM_BUNDLE
-    if bundle and #bundle > 0 then
+    local bundle = comp and comp.bundle
+    local drops = bundle and bundle.drops
+    if drops and #drops > 0 then
         local title = L["「一捆卷轴」开出率"]
-        if p and type(p.bundleSamples)=="number" then title=title.." · "..format(L["样本数：%d"],p.bundleSamples) end
+        if type(bundle.sampleCount) == "number" then
+            title = title .. " · " .. format(L["样本数：%d"], bundle.sampleCount)
+        end
         PushHead(rows, title, 1)
         local list = {}
-        for _, b in ipairs(bundle) do
-            list[#list + 1] = {
-                name = PD.ItemName(b[1]),
-                icon = b[1],
-                it = { b[1] },
-                right = type(b[2])=="number" and format("%g%%", b[2]) or "—",
-            }
+        for _, b in ipairs(drops) do
+            local iid = b.itemID or b[1]
+            local pct = b.ratePct or b[2]
+            if iid then
+                list[#list + 1] = {
+                    name = PD.ItemName(iid),
+                    icon = iid,
+                    it = { iid },
+                    right = type(pct) == "number" and format("%g%%", pct) or "—",
+                }
+            end
         end
         PD.PushCardRow(rows, list)
         PushGap(rows, PD.OV_GUT, 1)
     end
-    PD.PushLibraryCards(rows,p and p.library)
 end
 
 local RACE_SLUG = {
@@ -8267,38 +9047,27 @@ local RACE_SLUG = {
 }
 
 function PD.RacialName(rc)
-    local id = tostring(rc and rc[1] or "")
+    local id = tostring(rc and (rc.key or rc[1]) or "")
     local slug = id:match("^racial%s*%-%s*(.-)%s*%-")
     if not slug then return nil end
     local cn = RACE_SLUG[slug:gsub("%-", "")]
     if not cn then return nil end
-    local pro = D.pro[PD.cur]
+    local pro = profEntryOf(PD.cur)
     local pn = pro and pro.name or nil
     if type(pn) == "string" and pn ~= "" then return format("%s · %s", L[cn], pn) end
     return L[cn]
 end
 
 function PD.PerkTagText(pk)
-    local out = {}
-    for _, u in ipairs(pk[8] or {}) do
-        if type(u) == "string" and u ~= "" then out[#out + 1] = u end
-    end
-    if #out == 0 then return nil end
-    return table.concat(out, " · ")
+    local ds = getDS()
+    local note = pk.perkKey and ds and ds.RawText and ds.RawText("perk", pk.perkKey, "note")
+    if type(note) == "string" and note ~= "" then return note end
+    return pk.traitNodeID and ("Node #" .. tostring(pk.traitNodeID)) or nil
 end
 
 function PD.PerkTipLines(pk, lvs, cur)
-    local lines = {}
-    if type(pk[1]) == "string" and pk[1] ~= "" then
-        lines[#lines + 1] = { pk[1], 1, 0.82, 0 }
-    end
-    local head = pk[6] or lvs[cur] or ""
-    if head ~= "" then lines[#lines + 1] = { head } end
-    for _, u in ipairs(pk[8] or {}) do
-        if type(u) == "string" and u ~= "" then lines[#lines + 1] = { u, 0.9, 0.7, 0.4 } end
-    end
-    if #lines == 0 then return nil end
-    return lines
+    local tt = getTT()
+    return tt and tt.PerkTipLines and tt.PerkTipLines(pk, lvs, cur) or nil
 end
 
 function PD.PushCardRow(rows, list, cols, colw)
@@ -8332,29 +9101,61 @@ function PD.PushWideCard(rows, d)
                         pc = d, noHover = true }
 end
 
-function PD.PushPerkCards(rows, p)
+function PD.PushPerkCards(rows, slug)
     PD.perkLv = PD.perkLv or {}
+    local ds = getDS()
+    local perks = ds and ds.LegacyPerks and ds.LegacyPerks() or {}
+    local keys, seen = {}, {}
+    local meta = ds and ds.Profession and ds.Profession(slug)
+    if meta and type(meta.perkKeys) == "table" then
+        for _, k in ipairs(meta.perkKeys) do
+            if type(k) == "string" and k ~= "" and not seen[k] then
+                seen[k] = true
+                keys[#keys + 1] = k
+            end
+        end
+    end
+    local extra = {}
+    for k, pk in pairs(perks) do
+        if not seen[k] and type(pk) == "table" and type(pk.professions) == "table" then
+            for _, ps in ipairs(pk.professions) do
+                if ps == slug then
+                    seen[k] = true
+                    extra[#extra + 1] = k
+                    break
+                end
+            end
+        end
+    end
+    table.sort(extra, function(a, b) return tostring(a) < tostring(b) end)
+    for _, k in ipairs(extra) do
+        keys[#keys + 1] = k
+    end
     local list = {}
-    for _, pid in ipairs(p.perks or {}) do
-        local pk = D.perks[pid]
+    for _, pid in ipairs(keys) do
+        local pk = perks[pid]
         if pk then
-            local maxLv = tonumber(pk[4]) or 1
+            local maxLv = tonumber(pk.maxRank) or 1
             if maxLv < 1 then maxLv = 1 end
-            local lvs = pk[5] or {}
+            local entry = ds and ds.TextEntry and ds.TextEntry("perk", pid)
+            local lvs = (type(entry) == "table" and entry.ranks) or {}
             local cur = PD.perkLv[pid]
             if type(cur) ~= "number" or cur < 1 or cur > maxLv then cur = maxLv end
             PD.perkLv[pid] = cur
+            local pName = (ds and ds.PerkText and ds.PerkText(pid, "name")) or pid
+            local desc = (ds and ds.RawText and (ds.RawText("perk", pid, "description") or ds.RawText("perk", pid, "desc"))) or ""
             list[#list + 1] = {
                 key = pid,
-                name = pk[1] or "?",
-                icon = pk[2],
+                name = pName,
+                icon = pk.icon,
+                iconIsFileID = type(pk.icon) == "number" or (type(pk.icon) == "string" and pk.icon:match("^%d+$") ~= nil),
                 right = format(L["满级 %s"], tostring(maxLv)),
                 maxLv = maxLv,
                 lv = cur,
-                tx = lvs[cur] or pk[6] or "",
+                tx = lvs[cur] or desc,
                 tags = PD.PerkTagText(pk),
                 tipLines = PD.PerkTipLines(pk, lvs, cur),
-                lvText = function(v) return lvs[v] or "" end,
+                lvText = function(v) return lvs[v] or desc end,
             }
         end
     end
@@ -8362,128 +9163,77 @@ function PD.PushPerkCards(rows, p)
 end
 
 function PD.CampTipLines(c)
-    local lines = {}
-    if type(c[2]) == "string" and c[2] ~= "" then
-        lines[#lines + 1] = { c[2], 1, 0.82, 0 }
-    end
-    local function add(label, v)
-        if type(v) == "string" and v ~= "" then
-            lines[#lines + 1] = { label .. "：" .. v }
-        end
-    end
-    add(L["角色"], c[7])
-    add(L["增益"], c[6])
-    add(L["取代"], c[8])
-    add(L["互斥"], c[9])
-    add(L["容量"], c[10])
-    if c.materialsKnown~=false and c[11] and #c[11] > 0 then
-        lines[#lines + 1] = { format(L["材料：%s"], PD.MatText(c[11])), 0.7, 0.7, 0.7 }
-    elseif not c.materialsKnown and type(c.reagentsText)=="string" and c.reagentsText~="" then
-        lines[#lines+1]={format(L["材料：%s"],c.reagentsText),0.7,0.7,0.7}
-    end
-    if c[12] and c[12][1] then
-        lines[#lines + 1] = { format(L["图纸：%s"], DG.ItemName(c[12][1])) }
-    end
-    if #lines == 0 then return nil end
-    return lines
+    local tt = getTT()
+    return tt and tt.CampTipLines and tt.CampTipLines(c) or nil
 end
 
 function PD.CampTagText(c)
-    local t = {}
-    if type(c[6]) == "string" and c[6] ~= "" then t[#t + 1] = c[6] end
-    if type(c[8]) == "string" and c[8] ~= "" then t[#t + 1] = L["取代"] .. " " .. c[8] end
-    if type(c[9]) == "string" and c[9] ~= "" then t[#t + 1] = L["互斥"] .. " " .. c[9] end
-    if type(c[10]) == "string" and c[10] ~= "" then t[#t + 1] = L["容量"] .. " " .. c[10] end
-    if #t == 0 then return nil end
-    return table.concat(t, " · ")
+    local meta = {}
+    local repName = c.replacesCampKey and campNameByKey(c.replacesCampKey)
+    local exName = c.exclusiveSpellID and SpellName(c.exclusiveSpellID)
+    if type(repName) == "string" and repName ~= "" then meta[#meta + 1] = L["取代"] .. " " .. repName end
+    if type(exName) == "string" and exName ~= "" then meta[#meta + 1] = L["互斥"] .. " " .. exName end
+    if c.campfireCapacity and tostring(c.campfireCapacity) ~= "" then
+        meta[#meta + 1] = L["容量"] .. " " .. tostring(c.campfireCapacity)
+    end
+    if c.formulaItemIDs and c.formulaItemIDs[1] then
+        meta[#meta + 1] = format(L["图纸：%s"], PD.ItemName(c.formulaItemIDs[1]))
+    end
+    local lines = {}
+    if #meta > 0 then lines[#lines + 1] = table.concat(meta, " · ") end
+    local stKey = c.stationKey
+    if type(stKey) == "string" and stKey ~= "" and not CAMP_STATION_EXCLUDED[stKey] then
+        local stCnt = PD.CountRecipesByStation(c.profession, stKey)
+        if stCnt > 0 then
+            lines[#lines + 1] = "|cff73d9ff" .. format(L["需要此设施：%d 配方（点击筛选）"], stCnt) .. "|r"
+        end
+    end
+    if #lines == 0 then return nil end
+    return table.concat(lines, "\n")
 end
 
-function PD.PushCampCards(rows, p)
+function PD.PushCampCards(rows, slug)
+    local ds = getDS()
+    local camps = (ds and ds.CampObjectsByProfession and ds.CampObjectsByProfession(slug)) or {}
     local list = {}
-    for _, c in ipairs(p.camp or {}) do
-        local card=PD.GuideReference({kind=c[1] and "item" or "spell",id=c[1] or c.spell,name=c[2],url=c.wowhead}) or {}
-        card.name=c[2] or "?"
-        card.icon=c[3] or card.icon
-        card.right=(c.tier and format(L["档位 %d"],c.tier).." · " or "")..format(L["技能 %d"],c[4] or 0)
-        card.tx=c[5] or ""
-        card.tags=PD.CampTagText(c)
-        card.tipLines=PD.CampTipLines(c)
-        list[#list+1]=card
+    for _, c in ipairs(camps) do
+        local nm = campNameOf(c)
+        local card = PD.GuideReference({
+            kind = c.itemID and "item" or "spell",
+            id = c.itemID or c.spellID,
+            name = nm,
+            url = c.wowheadURL,
+        }) or {}
+        card.name = nm
+        local hasCampIcon = c.icon ~= nil and c.icon ~= ""
+        card.icon = (hasCampIcon and c.icon) or c.itemID or card.icon
+        card.iconIsFileID = hasCampIcon and (type(c.icon) == "number" or (type(c.icon) == "string" and c.icon:match("^%d+$") ~= nil))
+        card.right = ((type(c.tier) == "number" and c.tier > 0) and (format(L["档位 %d"], c.tier) .. " · ") or "") .. format(L["技能 %d"], c.reqSkill or 0)
+        local campBuff = ds and c.campKey and ds.RawText and (ds.RawText("camp", c.campKey, "buff") or ds.RawText("camp", c.campKey, "effect"))
+        local campDesc = ds and c.campKey and ds.RawText and (ds.RawText("camp", c.campKey, "description") or ds.RawText("camp", c.campKey, "desc"))
+        card.tx = (type(campBuff) == "string" and campBuff ~= "" and campBuff) or campDesc or ""
+        card.tags = PD.CampTagText(c)
+        card.tipLines = PD.CampTipLines(c)
+        local stKey = c.stationKey
+        if type(stKey) == "string" and stKey ~= "" and not CAMP_STATION_EXCLUDED[stKey] then
+            local stCnt = PD.CountRecipesByStation(slug, stKey)
+            if stCnt > 0 then
+                local origUrl = c.wowheadURL
+                card.act = function()
+                    if IsShiftKeyDown and IsShiftKeyDown() and origUrl then
+                        PD.ShowGuideSource(origUrl)
+                        return
+                    end
+                    PD.FilterByCampStation(slug, stKey)
+                end
+            end
+        end
+        list[#list + 1] = card
     end
     PD.PushCardRow(rows, list)
 end
 
-function PD.PushCampNavCards(rows, lv)
-    local list = {}
-    if lv.schema == 2 then
-        PushHead(rows, L["军需官"], 1)
-        for _, v in ipairs(lv.campVendors or {}) do
-            local card = PD.GuideReference({kind="npc",id=v.id,name=v.name})
-            if v.map and v.x and v.y then
-                card.right = format("%.1f, %.1f",v.x,v.y)
-                card.tags = L["点击：在地图上标记该 NPC"]
-                card.act = function() PD.MarkMapPoint(v.map,v.x,v.y) end
-            end
-            list[#list+1] = card
-        end
-        PD.PushCardRow(rows,list)
-        return
-    end
-    local anyVendor = false
-    for _, side in ipairs({ "a", "h" }) do
-        if lv.vendor and lv.vendor[side] then anyVendor = true end
-    end
-    PushHead(rows, anyVendor and L["军需官"] or L["营地位置"], 1)
-    for _, side in ipairs({ "a", "h" }) do
-        local fc = (side == "a") and C_ALLIANCE or C_HORDE
-        local camp = lv.camps and lv.camps[side]
-        local vd = lv.vendor and lv.vendor[side]
-        if vd then
-            local loc = tostring(vd[3] or "")
-            if camp then
-                loc = format("%s\n%s · %s", tostring(camp[1] or ""),
-                             PD.CampZoneName(camp[6], tostring(camp[2] or "")),
-                             tostring(camp[3] or ""))
-            end
-            local lines = {
-                { tostring(vd[1] or ""), 1, 0.82, 0 },
-                { format("%.1f, %.1f", vd[5] or 0, vd[6] or 0), 0.75, 0.75, 0.75 },
-            }
-            if camp then
-                lines[#lines + 1] = {
-                    format(L["营地位置 %.1f, %.1f"], camp[4] or 0, camp[5] or 0),
-                    0.75, 0.75, 0.75,
-                }
-            end
-            lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
-            list[#list + 1] = {
-                name = tostring(vd[1]),
-                nameColor = fc,
-                icon = PD.FAC_ICON[side],
-                right = format("%.1f, %.1f", vd[5] or 0, vd[6] or 0),
-                tx = loc,
-                tags = L["点击：在地图上标记该 NPC"],
-                tipLines = lines,
-                act = function() PD.MarkCampPoint(vd[7], vd[5], vd[6]) end,
-            }
-        elseif camp then
-            list[#list + 1] = {
-                name = tostring(camp[3] or "?"),
-                nameColor = fc,
-                icon = PD.FAC_ICON[side],
-                right = format("%.1f, %.1f", camp[4] or 0, camp[5] or 0),
-                tx = format("%s · %s", PD.CampZoneName(camp[6], tostring(camp[2] or "")), tostring(camp[1] or "")),
-                tags = L["点击：在地图上标记此位置"],
-                tipLines = {
-                    { tostring(camp[3] or ""), 1, 0.82, 0 },
-                    { format("%s %.1f, %.1f", tostring(camp[2] or ""), camp[4] or 0, camp[5] or 0), 0.75, 0.75, 0.75 },
-                    { L["点击：在地图上标记此位置"], 1, 0.82, 0 },
-                },
-                act = function() PD.MarkCampPoint(camp[6], camp[4], camp[5]) end,
-            }
-        end
-    end
-    PD.PushCardRow(rows, list)
+function PD.PushCampNavCards()
 end
 
 function PD.ShowGuideSource(url)
@@ -8566,21 +9316,26 @@ function PD.PushGuideTopics(rows, p)
         PD.PushCardRow(rows, references)
         PushGap(rows, PD.OV_GUT, 1)
     end
-    local cert = p.cert
-    if type(cert) == "table" and cert[1] then
+    local ds = getDS()
+    local cert = ds and ds.Certification and ds.Certification(PD.cur)
+    if type(cert) == "table" and cert.itemID then
         PushHead(rows, L["专业认证"], 1)
-        local card = PD.GuideReference({kind="item",id=cert[1],name=cert[2]})
+        local cname = PD.ItemName(cert.itemID)
+        local card = PD.GuideReference({ kind = "item", id = cert.itemID, name = cname })
         if card then
-            card.icon = cert[3] or cert[1]
+            local hasCertIcon = cert.icon ~= nil and cert.icon ~= ""
+            card.icon = (hasCertIcon and cert.icon) or cert.itemID
+            card.iconIsFileID = hasCertIcon and (type(cert.icon) == "number" or (type(cert.icon) == "string" and cert.icon:match("^%d+$") ~= nil))
             local text = {}
-            if cert[4] then text[#text + 1] = format(L["技能要求：%s"], tostring(cert[4])) end
-            if cert[5] then text[#text + 1] = format(L["解锁称号：%s"], tostring(cert[5])) end
+            if cert.reqSkill then text[#text + 1] = format(L["技能要求：%s"], tostring(cert.reqSkill)) end
+            local title = ds.RawText and ds.RawText("certification", PD.cur, "title")
+            if title and title ~= "" then text[#text + 1] = format(L["解锁称号：%s"], tostring(title)) end
             card.tx = table.concat(text, "\n")
             PD.PushWideCard(rows, card)
         end
         PushGap(rows, PD.OV_GUT, 1)
     end
-    if p.unknowns and #p.unknowns > 0 then
+    if p and p.unknowns and #p.unknowns > 0 then
         PushHead(rows, L["尚缺资料"], 1)
         PD.PushWideCard(rows, { flat=true, tx=table.concat(p.unknowns, "\n") })
         PushGap(rows, PD.OV_GUT, 1)
@@ -8616,7 +9371,8 @@ function PD.PushRacialCards(rows, p)
 end
 
 function PD.RowsOverview(rows)
-    local p = D.pro[PD.cur]
+    local ds = getDS()
+    local p = profEntryOf(PD.cur)
     if not p then return end
     PD.pcSpanAll = true
     if PD.cur == "comprehension" then
@@ -8624,54 +9380,32 @@ function PD.RowsOverview(rows)
     else
         PushGap(rows, 4, 1)
 
-    local hasPerks = p.perks and #p.perks > 0
-    if hasPerks then
-        PushHead(rows, L["传承"], 1)
-        PD.PushPerkCards(rows, p)
-        PushGap(rows, PD.OV_GUT, 1)
-    end
-
-    local lv = LV[PD.cur]
-    local hasCampObjs = p.camp and #p.camp > 0
-    local hasCampPts = lv and (lv.camps or lv.vendor or #(lv.campVendors or {}) > 0) and true or false
-    if hasCampObjs then
-        PushHead(rows, L["营地"], 1)
-        PD.PushCampCards(rows, p)
-        PushGap(rows, PD.OV_GUT, 1)
-    end
-    if hasCampPts then
-        PD.PushCampNavCards(rows, lv)
-        PushGap(rows, PD.OV_GUT, 1)
-    end
-    if p.guideTopics == nil and p.steps and #p.steps > 0 then
-        PushHead(rows, p.steps_title or L["怎么开始"], 1)
-        if p.steps_note then PD.PushWideCard(rows, { flat = true, tx = p.steps_note }) end
-        PD.PushStepCards(rows, p)
-        PushGap(rows, PD.OV_GUT, 1)
-    end
-    if p.racials and #p.racials > 0 then
-        PushHead(rows, L["种族相关"], 1)
-        PD.PushRacialCards(rows, p)
-        PushGap(rows, PD.OV_GUT, 1)
-    end
-
-    if PD.cur == "camping" and PD.campView == "bonus" and p.campProfessions==nil then
-        PushHead(rows, L["全部专业的营地物件档位对照"], nil, 16)
-        rows[#rows].noSec = true
-    end
-    end
-    PD.PushGuideTopics(rows, p)
-    if PD.cur=="camping" and type(p.campProfessions)=="table" then
-        PD.wantBonusTable=false
-        for _,slug in ipairs(p.campProfessions)do
-            local profession=D.pro[slug]
-            if profession and profession.camp and #profession.camp>0 then
-                PushHead(rows,profession.name or slug,1)
-                PD.PushCampCards(rows,profession)
-                PushGap(rows,PD.OV_GUT,1)
+        local meta = ds and ds.Profession and ds.Profession(PD.cur)
+        local hasPerks = meta and meta.perkKeys and #meta.perkKeys > 0
+        if not hasPerks and ds and ds.LegacyPerks then
+            for _, pk in pairs(ds.LegacyPerks()) do
+                if type(pk) == "table" and type(pk.professions) == "table" then
+                    for _, ps in ipairs(pk.professions) do
+                        if ps == PD.cur then hasPerks = true; break end
+                    end
+                end
+                if hasPerks then break end
             end
         end
+        if hasPerks then
+            PushHead(rows, L["传承"], 1)
+            PD.PushPerkCards(rows, PD.cur)
+            PushGap(rows, PD.OV_GUT, 1)
+        end
+
+        local camps = ds and ds.CampObjectsByProfession and ds.CampObjectsByProfession(PD.cur)
+        if type(camps) == "table" and #camps > 0 then
+            PushHead(rows, L["营地"], 1)
+            PD.PushCampCards(rows, PD.cur)
+            PushGap(rows, PD.OV_GUT, 1)
+        end
     end
+    PD.PushGuideTopics(rows, p)
 
     local secN = 0
     for _, sp in ipairs(rows) do
@@ -8687,39 +9421,37 @@ end
 
 function PD.SyncSubTab(slug)
     PD.subTabSlug = slug
-    if not slug or slug == "__index" then
+    if not slug or not PD.HasOverviewSubtabs(slug) then
         PD.subTab = "doc"
         return
     end
     local db = ProfDB()
     local mem = type(db.subTab) == "table" and db.subTab[slug] or nil
-    if mem == "watch" or mem == "doc" then
-        PD.subTab = mem
+    if mem == "mgr" and PD.HasCooldownRecipes(slug) then
+        PD.subTab = "mgr"
         return
     end
-    local W = ns.ProfCDWatch
-    local has = false
-    if W and W.Cards then
-        local ok, cards = pcall(W.Cards, slug)
-        if ok and type(cards) == "table" and #cards > 0 then has = true end
+    if type(db.subTab) == "table" and db.subTab[slug] == "watch" then
+        db.subTab[slug] = "doc"
     end
-    PD.subTab = has and "watch" or "doc"
+    PD.subTab = "doc"
 end
 
 function PD.SetSubTab(key)
-    if key ~= "watch" and key ~= "doc" and key ~= "mgr" then return end
+    if key ~= "doc" and key ~= "mgr" then return end
+    if key == "mgr" and not PD.HasCooldownRecipes(PD.cur) then return end
     if PD.subTab == key then return end
     PD.subTab = key
     local db = ProfDB()
     if type(db.subTab) ~= "table" then db.subTab = {} end
-    if PD.cur and PD.cur ~= "__index" and key ~= "mgr" then db.subTab[PD.cur] = key end
-    PD.RequestRender()
-    if ns.PlaySound then ns.PlaySound(1) end
+    if PD.cur and PD.cur ~= "__index" then db.subTab[PD.cur] = key end
+    PD.RequestRender(true)
+    playSoundSafe(1)
 end
 
 function PD.RowsWatchMgr(rows)
     PushGap(rows, 4, 1)
-    local W = ns.ProfCDWatch
+    local W = getCDWatch()
     if not (type(W) == "table" and type(W.Manage) == "function") then
         PushHead(rows, L["冷却管理"], 1)
         PushText(rows, L["专业冷却模块尚未就绪"], 14, C_GREY, 1)
@@ -8732,87 +9464,197 @@ function PD.RowsWatchMgr(rows)
         PushText(rows, L["打开这个页面会自动扫描当前角色的冷却配方。"], 14, C_GREY, 1)
         return
     end
-    local on, todo = 0, 0
+    local todo = 0
     for i = 1, #list do
-        if list[i].on then on = on + 1 end
         if list[i].todo then todo = todo + 1 end
     end
     PushHead(rows, L["冷却管理"], 1, nil,
-             format(L["共 %d 项 · 追踪 %d 项 · 待办 %d 项 · 点卡片上的按钮切换"], #list, on, todo), 242)
+             format(L["共 %d 项 · 地图待办 %d 项 · 冷却就绪时在左侧地图待办提醒"], #list, todo), 112)
     local cards = {}
     for i = 1, #list do
         local it = list[i]
         local spell = it.spell
-        local wantOn, wantTodo = not it.on, not it.todo
+        local wantTodo = not it.todo
+        local charRows = (type(it.rows) == "table" and #it.rows > 0) and it.rows or {
+            { name = L["暂无已学角色"], text = "", empty = true },
+        }
         cards[#cards + 1] = {
-            compact = true,
             icon = it.item,
+            it = it.item and { it.item } or nil,
+            spell = spell,
             name = it.name,
-            on = it.on,
-            btns = {
-                { text = it.on and L["追踪中"] or L["追踪"],
-                  on = it.on,
-                  act = function() ns.ProfCDWatch.SetEnabled(spell, wantOn) end },
-                { text = it.todo and L["待办中"] or L["非待办"],
-                  on = it.todo,
-                  act = function() ns.ProfCDWatch.SetTodo(spell, wantTodo) end },
+            rows = charRows,
+            headerBtn = {
+                text = it.todo and L["待办中"] or L["加入待办"],
+                on = it.todo == true,
+                tip = it.todo
+                    and L["已加入左侧地图待办：本账号任意已学角色冷却就绪时自动提醒。点击关闭。"]
+                    or L["点击加入左侧地图待办：本账号任意已学角色冷却就绪时自动提醒。"],
+                act = function()
+                    local cw = getCDWatch()
+                    if cw and cw.SetTodo then cw.SetTodo(spell, wantTodo) end
+                end,
             },
         }
     end
-    PD.PushCardRow(rows, cards, 4)
+    PD.PushCardRow(rows, cards, 3)
 end
-
-local NOTE_H = 20
-
-function PD.RowsWatch(rows)
-    PushGap(rows, 4, 1)
-    PushHead(rows, L["冷却追踪"], 1)
-    local W = ns.ProfCDWatch
-    if not (type(W) == "table" and type(W.Cards) == "function") then
-        PushText(rows, L["专业冷却模块尚未就绪"], 14, C_GREY, 1, NOTE_H)
-        return
-    end
-    local cards = W.Cards(PD.cur)
-    local hint = false
-    if #cards == 0 then
-        hint = true
-        local known = 0
-        if type(W.Manage) == "function" then known = #W.Manage(PD.cur) end
-        if known > 0 then
-            PushText(rows, L["还没确认角色是否学会这些配方"], 14, C_GREY, 1, NOTE_H)
-            PushText(rows, L["打开一次专业技能窗口（做东西的那个），就能认出每个角色学过哪些。"], 14, C_GREY, 1, NOTE_H)
-        else
-            PushText(rows, L["还没有扫描到带冷却的配方"], 14, C_GREY, 1, NOTE_H)
-            PushText(rows, L["打开这个页面会自动扫描当前角色的冷却配方。"], 14, C_GREY, 1, NOTE_H)
-        end
-    else
-        local list = {}
-        for i = 1, #cards do
-            local c = cards[i]
-            local item = { name = c.name, icon = c.item, rows = c.rows }
-            if type(c.gain) == "number" then
-                item.right = (c.gain >= 0 and "+" or "") .. PD.MoneyBrief(c.gain)
-                item.rightColor = (c.gain >= 0) and C_GOLD or { 0.90, 0.35, 0.35 }
-                item.rightFs = 14
-            else
-                item.right = L["价格待补全"]
-                item.rightFs = 14
-            end
-            list[#list + 1] = item
-        end
-        PD.PushCardRow(rows, list)
-    end
-    if not hint then PushGap(rows, PD.SEC_GAP, 1) end
-    PushText(rows, L["记录只在你登录该角色时更新；离线角色按最后记录时间推算，可能偏差。"], 14, C_GREY, 1, NOTE_H)
-end
-
-local CAMP_AREA_MAP = ns.AreaMap or {}
 
 local function MapIDAlive(mapID)
     if not mapID then return false end
     if not (C_Map and C_Map.GetMapInfo) then return true end
     local ok, mi = pcall(C_Map.GetMapInfo, mapID)
     return ok and mi ~= nil
+end
+
+local function RestoreMainFrameStrata()
+    PD.__mapGuard = nil
+    local hb = getBridge()
+    local mf = hb and hb.MainFrame and hb.MainFrame() or nil
+    if mf and PD.__mapYieldStrata then
+        local prev = PD.__mapYieldStrata
+        PD.__mapYieldStrata = nil
+        if mf.SetFrameStrata then pcall(mf.SetFrameStrata, mf, prev) end
+    end
+end
+
+local function YieldMainFrameForWorldMap()
+    local hb = getBridge()
+    local mf = hb and hb.MainFrame and hb.MainFrame() or nil
+    if not (mf and mf.IsShown and mf:IsShown() and mf.GetFrameStrata and mf.SetFrameStrata) then return end
+    local cur = mf:GetFrameStrata()
+    if cur == "HIGH" or cur == "DIALOG" or cur == "FULLSCREEN" or cur == "FULLSCREEN_DIALOG" or cur == "MEDIUM" then
+        if not PD.__mapYieldStrata then PD.__mapYieldStrata = cur end
+        pcall(mf.SetFrameStrata, mf, "LOW")
+        if WorldMapFrame and WorldMapFrame.HookScript and not PD.__mapYieldHooked then
+            PD.__mapYieldHooked = true
+            pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnHide", function() RestoreMainFrameStrata() end)
+        end
+        if mf.HookScript and not mf.__dfProfMapYieldHide then
+            mf.__dfProfMapYieldHide = true
+            pcall(mf.HookScript, mf, "OnHide", function() RestoreMainFrameStrata() end)
+        end
+    end
+end
+
+local function FocusOpenMapView(mapID, x, y)
+    local api = _G.OpenMapAPI
+    if not (type(api) == "table" and type(api.IsStitched) == "function"
+        and type(api.WorldFromMap) == "function" and type(api.ShowWorld) == "function") then
+        return false
+    end
+    local okS, stitched = pcall(api.IsStitched)
+    if not (okS and stitched) then return false end
+    local nx = (type(x) == "number" and x >= 0 and x <= 100) and (x / 100) or 0.5
+    local ny = (type(y) == "number" and y >= 0 and y <= 100) and (y / 100) or 0.5
+    local okUV, u, v = pcall(api.WorldFromMap, mapID, nx, ny)
+    if not (okUV and type(u) == "number" and type(v) == "number") then
+        return false
+    end
+    local zoom
+    local om = _G.OpenMap
+    local mod = type(om) == "table" and type(om.GetModule) == "function" and om:GetModule("worldmap") or nil
+    if type(mod) == "table" and type(mod.FitZoom) == "function" then
+        local okZ, fz = pcall(mod.FitZoom, mapID)
+        if okZ and type(fz) == "number" and fz > 0 then zoom = fz end
+    end
+    local okShow, moved = pcall(api.ShowWorld, u, v, zoom)
+    return okShow and moved and true or false
+end
+
+local function OpenBlizzWorldMap(mapID)
+    if C_Map and C_Map.OpenWorldMap then
+        pcall(C_Map.OpenWorldMap, mapID)
+    elseif OpenWorldMap then
+        pcall(OpenWorldMap, mapID)
+    elseif WorldMapFrame and WorldMapFrame.SetMapID then
+        if WorldMapFrame.Show then pcall(WorldMapFrame.Show, WorldMapFrame) end
+        pcall(WorldMapFrame.SetMapID, WorldMapFrame, mapID)
+    end
+end
+
+local function EnsureMapGuardHook()
+    if PD.__mapGuardHooked or not (WorldMapFrame and type(hooksecurefunc) == "function") then return end
+    PD.__mapGuardHooked = true
+    -- OpenMap's OnShow timer (0.1s) forces SetMapID back to AWAY_MAP (e.g. Zephras Isle) or
+    -- current dungeon map right after a first-time open; restore our requested target once.
+    pcall(hooksecurefunc, WorldMapFrame, "SetMapID", function(_, newID)
+        local g = PD.__mapGuard
+        if not g then return end
+        local now = type(GetTime) == "function" and GetTime() or 0
+        if now > g.untilT then
+            PD.__mapGuard = nil
+            return
+        end
+        if newID == g.mapID then return end
+        PD.__mapGuard = nil
+        if C_Timer and C_Timer.After then
+            local targetID, tx, ty, seq = g.mapID, g.x, g.y, g.seq
+            C_Timer.After(0, function()
+                if seq ~= PD.__mapOpenSeq then return end
+                if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+                if not (WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()) then return end
+                if WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() ~= targetID then
+                    OpenBlizzWorldMap(targetID)
+                end
+                C_Timer.After(0, function()
+                    if seq ~= PD.__mapOpenSeq then return end
+                    if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+                        FocusOpenMapView(targetID, tx, ty)
+                    end
+                end)
+            end)
+        end
+    end)
+    if WorldMapFrame.HookScript and not PD.__mapYieldHooked then
+        PD.__mapYieldHooked = true
+        pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnHide", function() RestoreMainFrameStrata() end)
+    end
+end
+
+function PD.OpenMapID(mapID, x, y)
+    if not mapID then return end
+    local wasShown = WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() or false
+    PD.__mapOpenSeq = (PD.__mapOpenSeq or 0) + 1
+    local seq = PD.__mapOpenSeq
+    if not wasShown then
+        EnsureMapGuardHook()
+        local now = type(GetTime) == "function" and GetTime() or 0
+        PD.__mapGuard = { mapID = mapID, x = x, y = y, seq = seq, untilT = now + 0.4 }
+    else
+        PD.__mapGuard = nil
+    end
+    OpenBlizzWorldMap(mapID)
+    YieldMainFrameForWorldMap()
+    if wasShown then
+        FocusOpenMapView(mapID, x, y)
+        return
+    end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0.05, function()
+            if seq ~= PD.__mapOpenSeq then return end
+            if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+            if not (WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()) then return end
+            if WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() == mapID then
+                FocusOpenMapView(mapID, x, y)
+            end
+        end)
+        C_Timer.After(0.2, function()
+            if seq ~= PD.__mapOpenSeq then return end
+            if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+            if not (WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()) then return end
+            if WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() ~= mapID then
+                PD.__mapGuard = nil
+                OpenBlizzWorldMap(mapID)
+                C_Timer.After(0, function()
+                    if seq ~= PD.__mapOpenSeq then return end
+                    if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+                        FocusOpenMapView(mapID, x, y)
+                    end
+                end)
+            end
+        end)
+    end
 end
 
 function PD.MarkMapPoint(mapID, x, y)
@@ -8829,15 +9671,13 @@ function PD.MarkMapPoint(mapID, x, y)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    PD.OpenMapID(mapID, x, y)
 end
 
 function PD.MarkCampPoint(areaID, x, y)
-    local mapID = areaID and CAMP_AREA_MAP[areaID] or nil
+    local ds = getDS()
+    local z = areaID and ds and ds.Zone and ds.Zone(areaID)
+    local mapID = z and z.uiMapID or nil
     if not MapIDAlive(mapID) then
         mapID = nil
         if areaID and C_Map and C_Map.GetMapInfoFromAreaID then
@@ -8856,9 +9696,11 @@ function PD.MarkVendorLoc(loc)
         end
         return
     end
+    local ds = getDS()
     local mapID = loc[2]
-    if not MapIDAlive(mapID) then
-        mapID = loc[1] and CAMP_AREA_MAP[loc[1]] or nil
+    if not MapIDAlive(mapID) and loc[1] then
+        local z = ds and ds.Zone and ds.Zone(loc[1])
+        mapID = z and z.uiMapID or nil
     end
     PD.MarkMapPoint(mapID, loc[3], loc[4])
 end
@@ -8876,42 +9718,51 @@ function PD.VendorListOf(src)
         end
     end
     if not f then return all end
-    local out, known = {}, false
+    local out = {}
     for i = 1, #all do
         local v = all[i]
-        if v.side then
-            known = true
-            if v.side == f then out[#out + 1] = v end
+        local side = PD.VendorSideOf and PD.VendorSideOf(v) or (type(v.side) == "string" and string.lower(v.side) or "n")
+        if side == "a" or side == "h" then
+            if side == f then out[#out + 1] = v end
         else
             out[#out + 1] = v
         end
     end
-    if not known then return all end
+    if #out == 0 then return all end
     return out
 end
 
 function PD.VendorName(v)
     if not v then return "?" end
+    local ds = getDS()
     local id = v.id or v.npcID
-    local cn = id and ns.ProfVendorNames and ns.ProfVendorNames[id] or nil
+    local cn = id and ds and ds.RawText and ds.RawText("npc", id)
     if cn and cn ~= "" then return cn end
-    local rec = v.name and ns.ProfDropNpcs and ns.ProfDropNpcs[v.name] or nil
-    if rec and rec[1] and rec[1] ~= "" then return rec[1] end
-    return tostring(v.name or "?")
+    return tostring(v.name or (id and ("#" .. tostring(id))) or "?")
 end
 
 function PD.VendorLocOf(src)
+    local ds = getDS()
     local vs = PD.VendorListOf(src)
     if not vs then return nil end
     for _, v in ipairs(vs) do
-        if v.id and ns.ProfVendors and ns.ProfVendors[v.id] then
-            return ns.ProfVendors[v.id], v.name
+        local id = v.id or v.npcID
+        local npc = id and ds and ds.Npc and ds.Npc(id)
+        local sp = npc and npc.spawns and npc.spawns[1]
+        local aid = sp and (sp.areaID or sp.zoneID) or nil
+        if sp and (sp.uiMapID or aid) then
+            return { aid, sp.uiMapID, sp.x, sp.y }, PD.VendorName(v)
         end
     end
     return nil
 end
 
 function PD.CampZoneName(areaID, fallback)
+    if areaID then
+        local ds = getDS()
+        local zn = ds and ds.RawText and ds.RawText("zone", areaID)
+        if type(zn) == "string" and zn ~= "" then return zn end
+    end
     local f = C_Map and C_Map.GetMapInfoFromAreaID
     if f and areaID then
         local ok, mi = pcall(f, areaID)
@@ -8934,12 +9785,11 @@ function PD.MapName(uiMap, fallback)
 end
 
 function PD.MatIconTex(id, px)
+    local ex = getEX()
+    if ex and type(ex.MatIconTex) == "function" then return ex.MatIconTex(id, px) end
     px = px or 14
-    local ic = PD.ItemIcon(id)
-    if type(ic) == "number" then
-        return format("|T%d:%d:%d|t", ic, px, px)
-    end
-    return format("|TInterface\\Icons\\%s:%d:%d|t", tostring(ic or FALLBACK_ICON), px, px)
+    local ic = PD.NormTexIcon(PD.ItemIcon(id) or FALLBACK_ICON) or FALLBACK_ICON
+    return format("|T%s:%d:%d|t", ic, px, px)
 end
 
 function PD.MatCol(list, fs, budget)
@@ -8980,7 +9830,7 @@ function PD.MatText(list, maxN)
     local t = {}
     for i, m in ipairs(list) do
         if maxN and i > maxN then t[#t + 1] = "…"; break end
-        t[#t + 1] = format("%d×%s%s", m[2] or 1, PD.MatIconTex(m[1]), DG.ItemName(m[1]))
+        t[#t + 1] = format("%d×%s%s", m[2] or 1, PD.MatIconTex(m[1]), tostring(PD.ItemName(m[1]) or ""))
     end
     return table.concat(t, "  ")
 end
@@ -9055,7 +9905,6 @@ end
 function PD.RecipeRowLayout(s)
     if not s then return s end
     s.recipe = true
-    s.ahSearch = true
     s.fs = PD.REC_FS
     s.subFs = PD.REC_SUB_FS
     if not s._matSegs then s._matSegs = PD.RecipeMatSegs(s._mats) end
@@ -9071,7 +9920,7 @@ function PD.MatBlockTex(r, i)
         t = r:CreateTexture(nil, "ARTWORK", nil, 1)
         t:SetSize(PD.REC_MAT_ICON, PD.REC_MAT_ICON)
         t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-        if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(t) end
+        if getHui() and getHui().RoundIcon then getHui().RoundIcon(t) end
         r.mic[i] = t
     end
     return t
@@ -9093,7 +9942,7 @@ function PD.MatBlockCnt(r, i)
     local fs = r.mcx[i]
     if not fs then
         fs = r:CreateFontString(nil, "OVERLAY")
-        fs:SetFont(ns.FONT, PD.REC_MAT_CNT_FS, "THICKOUTLINE")
+        fs:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.REC_MAT_CNT_FS, "THICKOUTLINE")
         fs:SetWordWrap(false)
         fs:SetTextColor(1, 1, 1)
         r.mcx[i] = fs
@@ -9116,7 +9965,7 @@ function PD.ClearRecipeMats(r)
     if type(r.mic) == "table" then
         for _, t in ipairs(r.mic) do
             t:Hide()
-            if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(t, nil) end
+            if getHui() and getHui().SetIconRing then getHui().SetIconRing(t, nil) end
         end
     end
     if type(r.mtx) == "table" then
@@ -9144,8 +9993,8 @@ function PD.RecMatLineH()
             end
         end
         if fs then
-            local flags = (ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE")) or "OUTLINE"
-            fs:SetFont(ns.FONT, PD.REC_MAT_FS, flags)
+            local flags = (getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE")) or "OUTLINE"
+            fs:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.REC_MAT_FS, flags)
             fs:SetText("吸收")
             local got = fs:GetStringHeight()
             if type(got) == "number" and got >= 8 and got <= 32 then h = got end
@@ -9167,8 +10016,8 @@ function PD.RecMatMetrics()
     return lineH, gap, top
 end
 
-PD.SORT_UP, PD.SORT_DN = ns.SORT_UP, ns.SORT_DN
-local SORT_UP, SORT_DN = ns.SORT_UP, ns.SORT_DN
+PD.SORT_UP, PD.SORT_DN = hostConst("SORT_UP"), hostConst("SORT_DN")
+local SORT_UP, SORT_DN = PD.SORT_UP, PD.SORT_DN
 local C_ARR_DIM = { 0.34, 0.36, 0.40 }
 local SORT_W = 11
 local SORT_H = SORT_W / 1.3
@@ -9180,8 +10029,10 @@ function PD.HeadArrow(r, i)
     if not s then
         local up = r:CreateTexture(nil, "ARTWORK")
         local dn = r:CreateTexture(nil, "ARTWORK")
-        up:SetTexture(SORT_UP)
-        dn:SetTexture(SORT_DN)
+        local su = SORT_UP or hostConst("SORT_UP")
+        local sd = SORT_DN or hostConst("SORT_DN")
+        if su then up:SetTexture(su) end
+        if sd then dn:SetTexture(sd) end
         up:SetSize(SORT_W, SORT_H)
         dn:SetSize(SORT_W, SORT_H)
         up:Hide()
@@ -9243,10 +10094,13 @@ function PD.PaintHeadRow(r)
 end
 
 function PD.RegHeadRepaint(r)
-    if not (r and ns.hui and ns.hui.AddRepaint) then return end
+    if not (r and getHui() and getHui().AddRepaint) then return end
     if r.__hdrReg then return end
     r.__hdrReg = true
-    ns.hui.AddRepaint(r, function() PD.PaintHeadRow(r) end)
+    local hui = getHui()
+    if hui and hui.AddRepaint then
+        hui.AddRepaint(r, function() PD.PaintHeadRow(r) end)
+    end
 end
 
 function PD.RestoreHeaderArrows(r)
@@ -9265,6 +10119,9 @@ function PD.HideRowChips(r)
     if not r then return end
     if r.tagChip then r.tagChip:Hide() end
     if r.tagFs then r.tagFs:Hide() end
+    if r.__doneChip then r.__doneChip:Hide() end
+    if r.__wbtn then r.__wbtn:Hide() end
+    if r.__favMark then r.__favMark:Hide() end
     if r.__skchip then r.__skchip:Hide() end
     if r.__scanChip then r.__scanChip:Hide() end
     if r.__pct then r.__pct:Hide() end
@@ -9398,9 +10255,9 @@ function PD.PaintRecipeMats(r, spec)
                     SetIcon(t, PD.ItemIcon(b.id))
                     t:ClearAllPoints()
                     t:SetPoint("TOPLEFT", r, "TOPLEFT", PD.MAT_X + x, y - iconDy)
-                    if ns.hui and ns.hui.SetIconRing then
+                    if getHui() and getHui().SetIconRing then
                         local q = PD.QualCached(b.id)
-                        ns.hui.SetIconRing(t, q and { ns.hui.QColor(q) } or nil)
+                        getHui().SetIconRing(t, q and getHui().QColor and { getHui().QColor(q) } or nil)
                     end
                     t:Show()
                     local cn = PD.MatBlockCnt(r, slot)
@@ -9452,7 +10309,7 @@ function PD.WarnChip(r, plainTip)
         PD.WireTipZone(z, r)
     end
     local tex = z:CreateTexture(nil, "OVERLAY", nil, 2)
-    tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\WarnTri")
+    tex:SetTexture(hostMedia("WarnTri"))
     tex:SetSize(18, 18)
     tex:SetPoint("CENTER", z, "CENTER", 0, 0)
     r.__warn = z
@@ -9462,7 +10319,10 @@ end
 function PD.PctChip(r)
     if r.__pct then return r.__pct end
     local f = CreateFrame("Frame", nil, r)
-    ns.hui.BuildRoundedBG(f, 4, ns.hui.layer.L2, "both", true, 1)
+    local hui = getHui()
+    if hui and hui.BuildRoundedBG and hui.layer then
+        hui.BuildRoundedBG(f, 4, hui.layer.L2, "both", true, 1)
+    end
     local fs = MakeFS(f, 10, C_TEXT, "CENTER")
     fs:SetPoint("LEFT", f, "LEFT", 4, 0)
     fs:SetPoint("RIGHT", f, "RIGHT", -4, 0)
@@ -9478,9 +10338,10 @@ function PD.PaintTag(r, tag)
     local ink = tag.color or { 0.42, 0.94, 0.62 }
     local tfill = chip.__chipFill or chip.__fillPieces
     fs:SetText(tag.text or "")
-    if ns.hui and ns.hui.PaintSolidFill and tfill then
+    local hui = getHui()
+    if hui and hui.PaintSolidFill and hui.ChipSolidBase and tfill then
         fs:SetTextColor(1, 1, 1)
-        ns.hui.PaintSolidFill(tfill, ns.hui.ChipSolidBase(ink))
+        hui.PaintSolidFill(tfill, hui.ChipSolidBase(ink))
         if chip.__chipBorder then
             for _, t in ipairs(chip.__chipBorder) do
                 t:SetVertexColor(ink[1], ink[2], ink[3])
@@ -9490,11 +10351,11 @@ function PD.PaintTag(r, tag)
     else
         fs:SetTextColor(Unpack(ink))
     end
-    local pad = (ns.hui and ns.hui.CHIP_S_PAD) or 5
-    local minw = (ns.hui and ns.hui.CHIP_S_MIN_W) or 24
-    chip:SetSize(math.max(FSW(fs) + pad * 2, minw), ns.hui and ns.hui.ChipH and ns.hui.ChipH(13) or 15)
+    local pad = (hui and hui.CHIP_S_PAD) or 5
+    local minw = (hui and hui.CHIP_S_MIN_W) or 24
+    chip:SetSize(math.max(FSW(fs) + pad * 2, minw), hui and hui.ChipH and hui.ChipH(13) or 15)
     chip:ClearAllPoints()
-    chip:SetPoint("LEFT", r.a, "LEFT", FSW(r.a) + 8, (ns.hui and ns.hui.ChipDY and ns.hui.ChipDY(13)) or -0.8)
+    chip:SetPoint("LEFT", r.a, "LEFT", FSW(r.a) + 8, (hui and hui.ChipDY and hui.ChipDY(13)) or -0.8)
     if r.__spec and r.__spec.kind == "head" and r.__spec.col == 2 then
         chip:ClearAllPoints()
         chip:SetPoint("RIGHT", r, "RIGHT", -6, 0)
@@ -9508,13 +10369,16 @@ end
 function PD.SkillChip(r)
     if r.__skchip then return r.__skchip end
     local f
-    if ns.hui and ns.hui.MakeSolidChip then
-        f = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 2, ns.hui.ChipH(13))
+    local hui = getHui()
+    if hui and hui.MakeSolidChip then
+        f = hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 2, (hui.ChipH and hui.ChipH(13)) or 15)
         f.fs = f.t
     else
         f = CreateFrame("Frame", nil, r)
         f:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
-        ns.hui.BuildRoundedBG(f, 4, ns.hui.layer.L2, "both", true, 1)
+        if hui and hui.BuildRoundedBG and hui.layer then
+            hui.BuildRoundedBG(f, 4, hui.layer.L2, "both", true, 1)
+        end
         local fs = MakeFS(f, 11, C_TEXT, "CENTER")
         fs:SetPoint("LEFT", f, "LEFT", 4, 0)
         fs:SetPoint("RIGHT", f, "RIGHT", -4, 0)
@@ -9530,13 +10394,16 @@ end
 function PD.DoneChip(r)
     if r.__doneChip then return r.__doneChip end
     local f
-    if ns.hui and ns.hui.MakeSolidChip then
-        f = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 2, ns.hui.ChipH(13))
+    local hui = getHui()
+    if hui and hui.MakeSolidChip then
+        f = hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 2, (hui.ChipH and hui.ChipH(13)) or 15)
         f.fs = f.t
     else
         f = CreateFrame("Frame", nil, r)
         f:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
-        ns.hui.BuildRoundedBG(f, 4, ns.hui.layer.L2, "both", true, 1)
+        if hui and hui.BuildRoundedBG and hui.layer then
+            hui.BuildRoundedBG(f, 4, hui.layer.L2, "both", true, 1)
+        end
         local fs = MakeFS(f, 11, C_TEXT, "CENTER")
         fs:SetPoint("LEFT", f, "LEFT", 4, 0)
         fs:SetPoint("RIGHT", f, "RIGHT", -4, 0)
@@ -9552,10 +10419,25 @@ end
 function PD.FavMark(r)
     if r.__favMark then return r.__favMark end
     local b = CreateFrame("Button", nil, r)
+    b:SetFrameLevel((r:GetFrameLevel() or 0) + 3)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     PD.WireTipZone(b, r)
     b.lab = MakeFS(b, 14, C_TEXT, "CENTER")
     b.lab:SetPoint("CENTER", b, "CENTER", 0, 0)
+    b:HookScript("OnEnter", function(self)
+        if self.__act and not self.__fav and self.lab then
+            self.lab:SetTextColor(1, 0.90, 0.45)
+        end
+    end)
+    b:HookScript("OnLeave", function(self)
+        if self.__act and self.lab then
+            if self.__fav then
+                self.lab:SetTextColor(1, 0.82, 0)
+            else
+                self.lab:SetTextColor(0.45, 0.47, 0.50)
+            end
+        end
+    end)
     b:Hide()
     r.__favMark = b
     return b
@@ -9564,12 +10446,15 @@ end
 function PD.SubChip(z)
     if z.__chip then return z.__chip end
     local f
-    if ns.hui and ns.hui.MakeSolidChip then
-        f = ns.hui.MakeSolidChip(z, (z:GetFrameLevel() or 0) + 2, ns.hui.ChipH(13))
+    local hui = getHui()
+    if hui and hui.MakeSolidChip then
+        f = hui.MakeSolidChip(z, (z:GetFrameLevel() or 0) + 2, (hui.ChipH and hui.ChipH(13)) or 15)
         f.fs = f.t
     else
         f = CreateFrame("Frame", nil, z)
-        ns.hui.BuildRoundedBG(f, 4, ns.hui.layer.L2, "both", true, 1)
+        if hui and hui.BuildRoundedBG and hui.layer then
+            hui.BuildRoundedBG(f, 4, hui.layer.L2, "both", true, 1)
+        end
         local fs = MakeFS(f, 11, C_TEXT, "CENTER")
         fs:SetPoint("LEFT", f, "LEFT", 4, 0)
         fs:SetPoint("RIGHT", f, "RIGHT", -4, 0)
@@ -9604,7 +10489,7 @@ function PD.SubLink(r)
     return PD.SubLinkAt(r, 1)
 end
 
-PD.VS_CARD_H, PD.VS_GAP = 96, 8
+PD.VS_CARD_H, PD.VS_GAP = 84, 8
 function PD.VsHeight(w)
     return PD.VS_CARD_H
 end
@@ -9612,37 +10497,56 @@ function PD.VsBlock(r)
     if r.__vs then return r.__vs end
     local base = tonumber(r.GetFrameLevel and r:GetFrameLevel()) or 0
     local cards, zones = {}, {}
+    local hui = getHui()
     for k = 1, 2 do
         local c = CreateFrame("Frame", nil, r)
         c:SetFrameLevel(base + 2)
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        if hui and hui.BuildRoundedBG and hui.layer then
+            local _, border = hui.BuildRoundedBG(c, 6, hui.layer.L2, "both", true, 1)
+            c.__border = border or {}
+        end
         local host = CreateFrame("Frame", nil, c)
         host:SetFrameLevel(base + 3)
         host:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0)
         host:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0)
         local lab = MakeFS(host, 12, C_GREY, "LEFT")
-        lab:SetPoint("TOPLEFT", host, "TOPLEFT", 8, -6)
+        lab:SetPoint("TOPLEFT", host, "TOPLEFT", 8, -9)
         lab:SetWordWrap(false)
-        local ic = host:CreateTexture(nil, "OVERLAY", nil, 2)
-        ic:SetSize(22, 22)
-        ic:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 8, 6)
-        if ns.hui and ns.hui.IconRing then ns.hui.IconRing(ic) end
-        ic:Hide()
-        local nm = MakeFS(host, 12, C_TEXT, "LEFT")
-        nm:SetWordWrap(false)
-        local price = MakeFS(host, 14, C_GOLD, "RIGHT")
-        price:SetPoint("TOPRIGHT", host, "TOPRIGHT", -8, -44)
+        local price = MakeFS(host, 15, C_GOLD, "LEFT")
+        price:SetPoint("TOPLEFT", host, "TOPLEFT", 8, -30)
         price:SetWordWrap(false)
-        c.lab, c.ic, c.nm, c.price, c.host = lab, ic, nm, price, host
-        local bd = CreateFrame("Frame", nil, host)
-        bd:SetFrameLevel(base + 5)
-        ns.hui.BuildRoundedBG(bd, 4, ns.hui.layer.L4, "both", true, 1)
-        local bdFs = MakeFS(bd, 10, { 0.42, 0.94, 0.62 }, "CENTER")
-        bdFs:SetPoint("CENTER", bd, "CENTER", 0, 0)
-        bd:SetSize(32, 14)
-        bd:SetPoint("TOPRIGHT", host, "TOPRIGHT", -6, -24)
-        bd:Hide()
-        c.badge, c.badgeFs = bd, bdFs
+        local div = host:CreateTexture(nil, "ARTWORK")
+        div:SetHeight(1)
+        div:SetColorTexture(1, 1, 1, 0.08)
+        div:SetPoint("TOPLEFT", host, "TOPLEFT", 8, -52)
+        div:SetPoint("TOPRIGHT", host, "TOPRIGHT", -8, -52)
+        local ic = host:CreateTexture(nil, "OVERLAY", nil, 2)
+        ic:SetSize(18, 18)
+        ic:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 8, 7)
+        if hui and hui.IconRing then hui.IconRing(ic) end
+        ic:Hide()
+        local nm = MakeFS(host, 11, C_TEXT, "LEFT")
+        nm:SetWordWrap(false)
+        c.lab, c.ic, c.nm, c.price, c.div, c.host = lab, ic, nm, price, div, host
+        if hui and hui.MakeSolidChip then
+            local chip = hui.MakeSolidChip(host, base + 5, 16)
+            chip:SetPoint("TOPRIGHT", host, "TOPRIGHT", -8, -7)
+            chip:EnableMouse(false)
+            chip:Hide()
+            c.badgeChip = chip
+        else
+            local bd = CreateFrame("Frame", nil, host)
+            bd:SetFrameLevel(base + 5)
+            if hui and hui.BuildRoundedBG and hui.layer then
+                hui.BuildRoundedBG(bd, 4, hui.layer.L4, "both", true, 1)
+            end
+            local bdFs = MakeFS(bd, 10, { 0.42, 0.94, 0.62 }, "CENTER")
+            bdFs:SetPoint("CENTER", bd, "CENTER", 0, 0)
+            bd:SetSize(32, 16)
+            bd:SetPoint("TOPRIGHT", host, "TOPRIGHT", -8, -7)
+            bd:Hide()
+            c.badge, c.badgeFs = bd, bdFs
+        end
         cards[k] = c
         local z = CreateFrame("Button", nil, r)
         z:SetFrameLevel(base + 4)
@@ -9663,18 +10567,21 @@ function PD.WireTipZone(z, r)
         if not self.__noHover then PD.SetRowHover(r, true) end
         if self.__it then PD.hoverRow = self end
         local lines = self.__tipLines
+        if type(lines) == "function" then lines = lines() end
         if lines then
             PD.TipShow(self, lines)
         elseif self.__spell and PD.ShowSpellTip then
             local extra = self.__tipExtra
             if type(extra) == "function" then extra = extra() end
-            if not PD.ShowSpellTip(self, extra) and self.__it and DG.ShowItemTip then
-                DG.ShowItemTip(self, self.__it, extra)
+            local tt = getTT()
+            if not PD.ShowSpellTip(self, extra) and self.__it and tt and tt.ShowItemTip then
+                tt.ShowItemTip(self, self.__it, extra)
             end
-        elseif self.__it and DG.ShowItemTip then
+        elseif self.__it then
             local extra = self.__tipExtra
             if type(extra) == "function" then extra = extra() end
-            DG.ShowItemTip(self, self.__it, extra)
+            local tt = getTT()
+            if tt and tt.ShowItemTip then tt.ShowItemTip(self, self.__it, extra) end
         end
     end)
     z:SetScript("OnLeave", function(self)
@@ -9683,26 +10590,17 @@ function PD.WireTipZone(z, r)
         GameTooltip:Hide()
     end)
     z:SetScript("OnClick", function(self, button)
+        local hb = getHostBridge()
         if button == "LeftButton" and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
             local sp = self.__spell
             if sp and PD.InsertSpellLink(sp) then return end
-            local zid = self.__it and (type(self.__it) == "table" and self.__it[1] or self.__it)
-            if zid and (self.__ahSearch or (r and r.__ahSearch)) then
-                local nm, got = PD.ItemName(zid)
-                if got and PD.AHSearch(nm) then return end
-            end
             if self.__it then
-                DG.ItemShiftClick(self, button)
+                if hb and hb.ItemShiftClick then hb.ItemShiftClick(self, button) end
                 return
             end
-            if r and r.__it and r.__ahSearch then
-                local rid = type(r.__it) == "table" and r.__it[1] or r.__it
-                local rnm, rgot = PD.ItemName(rid)
-                if rgot and PD.AHSearch(rnm) then return end
-            end
             if r and r.__spell and PD.InsertSpellLink(r.__spell) then return end
-            if r and r.__it and DG.InsertItemLink then
-                DG.InsertItemLink(r.__it[1])
+            if r and r.__it and hb and hb.InsertItemLink then
+                hb.InsertItemLink(r.__it[1])
                 return
             end
         end
@@ -9716,11 +10614,17 @@ function PD.WireTipZone(z, r)
                 return
             end
         end
-        DG.ItemShiftClick(self, button)
+        if hb and hb.ItemShiftClick then hb.ItemShiftClick(self, button) end
     end)
     z:SetScript("OnMouseWheel", function(self, delta)
         PD.HideVendorPick()
-        DG.WheelScroll(PD.scroll, PD.child, delta)
+        local hb = getHostBridge()
+        if r and r.GetParent and r:GetParent() == PD.side and PD.sideScroll and PD.side then
+            if hb and hb.WheelScroll then hb.WheelScroll(PD.sideScroll, PD.side, delta) end
+            if PD.UpdateSideVScroll then PD.UpdateSideVScroll() end
+            return
+        end
+        if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
     end)
 end
 
@@ -9729,13 +10633,16 @@ function PD.ExCard(r, k)
     local c = r.__ex[k]
     if c then return c end
     local base = tonumber(r.GetFrameLevel and r:GetFrameLevel()) or 0
+    local hui = getHui()
     c = CreateFrame("Frame", nil, r)
     c:SetFrameLevel(base + 2)
-    ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+    if hui and hui.BuildRoundedBG and hui.layer then
+        hui.BuildRoundedBG(c, 6, hui.layer.L2, "both", true, 1)
+    end
     local ic = c:CreateTexture(nil, "ARTWORK", nil, 2)
     ic:SetSize(24, 24)
     ic:SetPoint("LEFT", c, "LEFT", 8, 0)
-    if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(ic) end
+    if hui and hui.RoundIcon then hui.RoundIcon(ic) end
     local nm = MakeFS(c, 14, C_TEXT, "LEFT")
     nm:SetWordWrap(false)
     nm:SetPoint("TOPLEFT", c, "TOPLEFT", 38, -6)
@@ -9818,7 +10725,15 @@ function PD.QualCached(id)
     if id == nil then return nil end
     local v = _qCache[id]
     if v == nil then
-        v = DG.QualOf(id)
+        local hb = getHostBridge()
+        if hb and hb.ItemQuality then
+            v = hb.ItemQuality(id)
+        end
+        if v == nil then
+            local ds = getDS()
+            local it = ds and ds.Item and ds.Item(id)
+            v = it and it.quality or nil
+        end
         if v ~= nil then _qCache[id] = v end
     end
     return v
@@ -9835,7 +10750,8 @@ function PD.PaintMatSegs(r, segs, color, budget)
         local scol = col
         if segs[i].id then
             local q = PD.QualCached(segs[i].id)
-            if q then scol = { DG.QColor(q) } end
+            local hb = getHostBridge()
+            if q and hb and hb.QColor then scol = { hb.QColor(q) } end
         end
         fs:SetTextColor(Unpack(scol))
         fs:SetText(segs[i].text or "")
@@ -10040,12 +10956,13 @@ function PD.PaintCard(r, card)
     end
     local x = PD.LV_RNG_X or 6
     local w = math.max(PD.TextW(card.text or "", 11) + 2 * PD.CARD_PAD,
-        (ns.hui and ns.hui.CHIP_S_MIN_W) or 24)
+        (getHui() and getHui().CHIP_S_MIN_W) or 24)
     local ink = PD.CARD_INK[card.kind] or PD.CARD_INK.trainer
     local col = PD.CARD_COL[card.kind] or PD.CARD_COL.trainer
-    local solid = ns.hui and ns.hui.PaintSolidFill and bg.__pieces and bg.__pieces.__huiBaseCap ~= nil
+    local hui = getHui()
+    local solid = hui and hui.PaintSolidFill and hui.ChipSolidBase and bg.__pieces and bg.__pieces.__huiBaseCap ~= nil
     tx:ClearAllPoints()
-    tx:SetPoint("CENTER", r, "LEFT", x + w / 2, PD.SB_DY + (solid and ((ns.hui and ns.hui.ChipLabelDY and ns.hui.ChipLabelDY(11)) or 0.5) or 0))
+    tx:SetPoint("CENTER", r, "LEFT", x + w / 2, PD.SB_DY + (solid and ((hui and hui.ChipLabelDY and hui.ChipLabelDY(11)) or 0.5) or 0))
     if solid then
         tx:SetTextColor(1, 1, 1)
     else
@@ -10053,13 +10970,13 @@ function PD.PaintCard(r, card)
     end
     tx:SetText(card.text or "")
     tx:Show()
-    local chH = (ns.hui and ns.hui.ChipH and ns.hui.ChipH(13)) or (tx:GetStringHeight() or 12)
+    local chH = (hui and hui.ChipH and hui.ChipH(13)) or (tx:GetStringHeight() or 12)
     local half = chH / 2
     bg:ClearAllPoints()
     bg:SetPoint("TOPLEFT", r, "LEFT", x, PD.SB_DY + half)
     bg:SetPoint("BOTTOMRIGHT", r, "LEFT", x + w, PD.SB_DY - half)
     if solid then
-        ns.hui.PaintSolidFill(bg.__pieces, ns.hui.ChipSolidBase(ink))
+        hui.PaintSolidFill(bg.__pieces, hui.ChipSolidBase(ink))
         if bg.__border then
             for _, tex in ipairs(bg.__border) do
                 tex:SetVertexColor(ink[1], ink[2], ink[3])
@@ -10073,7 +10990,7 @@ function PD.PaintCard(r, card)
         end
     end
     bg:Show()
-    z.__tipLines = card.lines
+    z.__tipLines = (type(card.lines) == "table" and #card.lines > 0) and card.lines or nil
     z.__act = card.act
     z.__it = card.fid and { card.fid } or nil
     z:ClearAllPoints()
@@ -10084,11 +11001,11 @@ end
 
 local TRAINER_CARD = {
     kind = "trainer", text = L["训练师"],
-    lines = { { L["需前往训练师处学习并支付学习费用；已学会的配方无需重复付费。"], 0.81, 0.85, 0.89 } },
+    lines = {},
 }
 local AUTO_SKILL_CARD = {
-    kind="auto",text=L["初始技能"],
-    lines={{L["达到对应专业技能后自动习得，无需另购图纸或支付配方学习费。"],0.7,0.7,0.7}},
+    kind = "auto", text = L["初始技能"],
+    lines = {},
 }
 
 PD.LEARNING_GAP_LABELS={
@@ -10135,8 +11052,8 @@ function PD.CardFixW()
 end
 
 function PD.RecipeLearningView(recipe, frozen)
-    local E=ns.ProfEconomy
-    if not (recipe and ns.IsForever and E and E.SelectLearningRoute) then return end
+    local E = getEco()
+    if not (recipe and E and E.SelectLearningRoute) then return end
     local route,quote
     if frozen then route,quote=recipe.selectedLearningRoute,recipe.learningQuote end
     if not route and frozen and PD.autoSnapshotSlug==recipe.profession then
@@ -10152,34 +11069,407 @@ function PD.RecipeLearningView(recipe, frozen)
     if route then return {allowed=true,status="allowed",route=route,quote=quote,frozen=true} end
     local skill=tonumber(recipe.learn)
     local state=skill and {skill={[recipe.profession]=skill}} or nil
-    local pricing={allowBindOnPickupFormulas=PD.Setting("autoAllowBindOnPickupFormulas",recipe.profession),
+    local pricing={allowLimitedFormulas=PD.Setting("autoBuyLimitedFormulas",recipe.profession),
+        allowDropFormulas=PD.Setting("autoAllowDropFormulas",recipe.profession),
         allowCurrencyFormulas=PD.Setting("autoAllowCurrencyFormulas",recipe.profession),
-        allowLimitedFormulas=PD.Setting("autoBuyLimitedFormulas",recipe.profession)}
+        excludeQuestRecipes=PD.Setting("autoExcludeQuestRecipes",recipe.profession),
+        excludeQuestTrainers=PD.Setting("autoExcludeQuestTrainers",recipe.profession),
+        excludeQuestVendors=PD.Setting("autoExcludeQuestVendors",recipe.profession),
+        excludeInstanceVendors=PD.Setting("autoExcludeInstanceVendors",recipe.profession),
+        excludeInstanceTrainers=PD.Setting("autoExcludeInstanceTrainers",recipe.profession)}
     local allowed,reason,detail=E.SelectLearningRoute(recipe,nil,state,nil,nil,pricing)
     local view={allowed=allowed,reason=reason,status=detail and detail.status,
         route=detail and detail.route,quote=detail and detail.quote,detail=detail}
     return view
 end
 
-function PD.LearningOriginCard(recipe,view)
-    local E=ns.ProfEconomy
-    local info=recipe.learningInfo or E.GetLearningInfo and E.GetLearningInfo(recipe.profession,recipe.spell)
-    local route,item
-    for _,candidate in ipairs(info and info.routes or {})do
-        if candidate.kind=="trainer" and candidate.status=="confirmed"then route=candidate;break end
-        if candidate.kind=="item" and (not item or candidate.teachingItemID==recipe.formula)then item=candidate end
+function PD.FactionTag(fac)
+    local f = normalizeFaction(fac)
+    if f == "A" then return "[" .. L["联盟"] .. "]" end
+    if f == "H" then return "[" .. L["部落"] .. "]" end
+    if f == "N" then return "[" .. L["中立"] .. "]" end
+    return nil
+end
+
+PD._STANDING_LABELS = {
+    [1] = "仇恨",
+    [2] = "敌对",
+    [3] = "冷淡",
+    [4] = "中立",
+    [5] = "友善",
+    [6] = "尊敬",
+    [7] = "崇敬",
+    [8] = "崇拜",
+}
+
+function PD.StandingName(standing)
+    local n = tonumber(standing)
+    local key = n and PD._STANDING_LABELS[n]
+    return key and L[key] or tostring(standing or "")
+end
+
+function PD.ZoneTypeTag(areaID)
+    if type(areaID) ~= "number" or areaID <= 0 then return nil end
+    local ds = getDS()
+    local z = ds and ds.Zone and ds.Zone(areaID)
+    local zt = z and z.zoneType
+    if zt == "raid" then return L["团本"] end
+    if zt == "dungeon" then return L["地下城"] end
+    if zt == "pvp" or zt == "arena" then return L["战场"] end
+    if zt == "world" then return L["大世界"] end
+    return nil
+end
+
+function PD.NpcAreaIDs(npc)
+    local out, seen = {}, {}
+    if type(npc) ~= "table" then return out end
+    for _, sp in ipairs(npc.spawns or {}) do
+        local aid = type(sp) == "table" and (sp.areaID or sp.zoneID) or nil
+        if type(aid) == "number" and aid > 0 and not seen[aid] then
+            seen[aid] = true
+            out[#out + 1] = aid
+        end
     end
-    route=route or item or view.route
-    if route and route.kind=="trainer" or recipe.trainerObserved then
-        if not recipe.trainerObserved and route and route.acquisition and route.acquisition.kind=="skillGrant"then
-            return {kind=AUTO_SKILL_CARD.kind,text=AUTO_SKILL_CARD.text,lines={AUTO_SKILL_CARD.lines[1]}}
+    for _, aid in ipairs(npc.areaIDs or {}) do
+        if type(aid) == "number" and aid > 0 and not seen[aid] then
+            seen[aid] = true
+            out[#out + 1] = aid
+        end
+    end
+    return out
+end
+
+function PD.NpcZoneLabel(npcID)
+    if type(npcID) ~= "number" or npcID <= 0 then return nil end
+    local ds = getDS()
+    local npc = ds and ds.Npc and ds.Npc(npcID)
+    if type(npc) ~= "table" then return nil end
+    local aids = PD.NpcAreaIDs(npc)
+    local aid = aids[1]
+    if not aid then return nil end
+    local zn = ds and ds.RawText and ds.RawText("zone", aid)
+    if not zn or zn == "" then return nil end
+    local zt = PD.ZoneTypeTag(aid)
+    if zt and zt ~= L["大世界"] then
+        return "[" .. zt .. "·" .. tostring(zn) .. "]"
+    end
+    return tostring(zn)
+end
+
+PD.__instNpcMemo = setmetatable({}, { __mode = "k" })
+function PD.IsInstanceNpc(npcID)
+    if type(npcID) ~= "number" or npcID <= 0 then return false end
+    local ds = getDS()
+    if not (ds and ds.Npc and ds.Zone) then return false end
+    local npc = ds.Npc(npcID)
+    if type(npc) ~= "table" then return false end
+    local memo = PD.__instNpcMemo
+    local cached = memo[npc]
+    if cached ~= nil then return cached end
+    for _, aid in ipairs(PD.NpcAreaIDs(npc)) do
+        local z = ds.Zone(aid)
+        if type(z) == "table" and (z.zoneType == "dungeon" or z.zoneType == "raid") then
+            memo[npc] = true
+            return true
+        end
+    end
+    memo[npc] = false
+    return false
+end
+
+function PD.ConditionsHaveQuestGate(conds)
+    if type(conds) ~= "table" then return false end
+    for _, c in ipairs(conds) do
+        if type(c) == "table" then
+            if c.kind == "questGroup" or c.kind == "quest" then return true end
+            if type(c.textKey) == "string" and c.textKey:sub(1, 18) == "cond:quest_unlock:" then
+                return true
+            end
+            if PD.ConditionsHaveQuestGate(c.any)
+                or PD.ConditionsHaveQuestGate(c.all)
+                or PD.ConditionsHaveQuestGate(c.conditions) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function PD.RecipeHasQuestUnlock(r)
+    local ds = getDS()
+    local spell = type(r) == "table" and (r.spellID or r.spell or r[1]) or nil
+    if type(spell) ~= "number" or not (ds and ds.LearningRoutes) then return false end
+    local lr = ds.LearningRoutes(spell)
+    local routes = (type(lr) == "table" and lr.routes) or lr
+    if type(routes) ~= "table" then return false end
+    for _, rt in ipairs(routes) do
+        if type(rt) == "table" then
+            if rt.kind == "quest" then return true end
+            if type(rt.questIDs) == "table" and #rt.questIDs > 0 then return true end
+            if PD.ConditionsHaveQuestGate(rt.conditions) then return true end
+            if rt.kind == "trainer" then
+                for _, tr in ipairs(rt.trainers or {}) do
+                    local nid = type(tr) == "table" and tr.npcID or tr
+                    if type(tr) == "table" and PD.ConditionsHaveQuestGate(tr.conditions) then return true end
+                    local npc = type(nid) == "number" and ds.Npc and ds.Npc(nid) or nil
+                    if npc and PD.ConditionsHaveQuestGate(npc.accessConditions) then return true end
+                end
+            elseif rt.kind == "item" and type(rt.teachingItemID) == "number" then
+                local vo = ds.VendorOffers and ds.VendorOffers(rt.teachingItemID)
+                local offers = (type(vo) == "table" and vo.offers) or vo
+                for _, o in ipairs(type(offers) == "table" and offers or {}) do
+                    if type(o) == "table" then
+                        if PD.ConditionsHaveQuestGate(o.conditions) then return true end
+                        local npc = type(o.npcID) == "number" and ds.Npc and ds.Npc(o.npcID) or nil
+                        if npc and PD.ConditionsHaveQuestGate(npc.accessConditions) then return true end
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+function PD.RecipeHasInstanceVendor(r)
+    local ds = getDS()
+    local spell = type(r) == "table" and (r.spellID or r.spell or r[1]) or nil
+    if type(spell) ~= "number" or not (ds and ds.LearningRoutes) then return false end
+    local lr = ds.LearningRoutes(spell)
+    local routes = (type(lr) == "table" and lr.routes) or lr
+    if type(routes) ~= "table" then return false end
+    for _, rt in ipairs(routes) do
+        if type(rt) == "table" and rt.kind == "item" and type(rt.teachingItemID) == "number" then
+            local vo = ds.VendorOffers and ds.VendorOffers(rt.teachingItemID)
+            local offers = (type(vo) == "table" and vo.offers) or vo
+            for _, o in ipairs(type(offers) == "table" and offers or {}) do
+                if type(o) == "table" and PD.IsInstanceNpc(o.npcID) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+function PD.RecipeHasInstanceTrainer(r)
+    local ds = getDS()
+    local spell = type(r) == "table" and (r.spellID or r.spell or r[1]) or nil
+    if type(spell) ~= "number" or not (ds and ds.LearningRoutes) then return false end
+    local lr = ds.LearningRoutes(spell)
+    local routes = (type(lr) == "table" and lr.routes) or lr
+    if type(routes) ~= "table" then return false end
+    for _, rt in ipairs(routes) do
+        if type(rt) == "table" and rt.kind == "trainer" then
+            for _, tr in ipairs(rt.trainers or {}) do
+                local nid = type(tr) == "table" and tr.npcID or tr
+                if PD.IsInstanceNpc(nid) then return true end
+            end
+            for _, nid in ipairs(rt.trainerIDs or rt.npcIDs or {}) do
+                if PD.IsInstanceNpc(nid) then return true end
+            end
+        end
+    end
+    return false
+end
+
+function PD.NpcClassTag(cls)
+    local c = tonumber(cls)
+    if c == 3 then return L["首领"] end
+    if c == 2 then return L["稀有精英"] end
+    if c == 1 then return L["精英"] end
+    if c == 4 then return L["稀有"] end
+    return L["小怪"]
+end
+
+function PD.QuestLines(questIDs)
+    local out = {}
+    if type(questIDs) ~= "table" or #questIDs == 0 then return out end
+    local ds = getDS()
+    local seen = {}
+    for _, qid in ipairs(questIDs) do
+        local id = type(qid) == "table" and (qid.questID or qid.id) or tonumber(qid)
+        if id and id > 0 and not seen[id] then
+            seen[id] = true
+            local q = ds and ds.Quest and ds.Quest(id)
+            local qName = (ds and ds.RawText and ds.RawText("quest", id)) or ("#" .. tostring(id))
+            local parts = { format(L["任务：%s"], qName) }
+            local ftag = q and PD.FactionTag(q.faction)
+            if ftag then parts[#parts + 1] = ftag end
+            local zn = q and q.areaID and ds and ds.RawText and ds.RawText("zone", q.areaID)
+            if type(zn) == "string" and zn ~= "" then
+                local zt = PD.ZoneTypeTag(q.areaID)
+                parts[#parts + 1] = zt and ("[" .. zt .. "·" .. zn .. "]") or zn
+            end
+            if q and type(q.minLevel) == "number" and q.minLevel > 0 then
+                parts[#parts + 1] = format(L["需 %d 级"], q.minLevel)
+            end
+            out[#out + 1] = { table.concat(parts, " · "), 0.78, 0.88, 0.98 }
+            if q and type(q.startNpcIDs) == "table" and #q.startNpcIDs > 0 then
+                local nms = {}
+                for _, nid in ipairs(q.startNpcIDs) do
+                    local nn = ds and ds.RawText and ds.RawText("npc", nid)
+                    if type(nn) == "string" and nn ~= "" then nms[#nms + 1] = nn end
+                end
+                if #nms > 0 then
+                    out[#out + 1] = { "  " .. format(L["接取 NPC：%s"], table.concat(nms, " / ")), 0.72, 0.76, 0.82 }
+                end
+            end
+            if q and type(q.endNpcIDs) == "table" and #q.endNpcIDs > 0 then
+                local nms = {}
+                for _, nid in ipairs(q.endNpcIDs) do
+                    local nn = ds and ds.RawText and ds.RawText("npc", nid)
+                    if type(nn) == "string" and nn ~= "" then nms[#nms + 1] = nn end
+                end
+                if #nms > 0 then
+                    out[#out + 1] = { "  " .. format(L["交付 NPC：%s"], table.concat(nms, " / ")), 0.72, 0.76, 0.82 }
+                end
+            end
+        end
+    end
+    return out
+end
+
+function PD.QuestShortText(questIDs)
+    if type(questIDs) ~= "table" or #questIDs == 0 then return nil end
+    local ds = getDS()
+    local first = questIDs[1]
+    local id = type(first) == "table" and (first.questID or first.id) or tonumber(first)
+    if not (id and id > 0) then return nil end
+    local q = ds and ds.Quest and ds.Quest(id)
+    local qName = (ds and ds.RawText and ds.RawText("quest", id)) or ("#" .. tostring(id))
+    local zn = q and q.areaID and ds and ds.RawText and ds.RawText("zone", q.areaID)
+    local res = qName
+    if type(zn) == "string" and zn ~= "" then res = res .. "(" .. zn .. ")" end
+    if #questIDs > 1 then res = res .. format(L[" 等 %d 个"], #questIDs) end
+    return res
+end
+
+PD._EXTRA_SOURCE_LABELS = {
+    contained_in_object = "宝箱/容器",
+    contained_in_item = "开自物品",
+    fished = "钓鱼",
+    mined = "采矿",
+    gathered = "采药",
+    skinned = "剥皮",
+    pickpocketed = "偷窃",
+    disenchant = "分解",
+}
+
+function PD.ExtraSourceLines(extras)
+    local out = {}
+    if type(extras) ~= "table" or #extras == 0 then return out end
+    local seen = {}
+    for i = 1, math.min(#extras, 6) do
+        local e = extras[i]
+        if type(e) == "table" then
+            local kindLab = L[PD._EXTRA_SOURCE_LABELS[e.sourceKind] or "特殊来源"]
+            local target = e.targetName or (e.targetID and ("#" .. tostring(e.targetID))) or ""
+            local zn = e.zone or ""
+            local zt = e.areaID and PD.ZoneTypeTag(e.areaID)
+            local locPart = ""
+            if zt and zn ~= "" then locPart = "[" .. zt .. "·" .. zn .. "]"
+            elseif zn ~= "" then locPart = zn end
+            local parts = { kindLab .. "：" .. target }
+            if locPart ~= "" then parts[#parts + 1] = locPart end
+            if type(e.dropRatePct) == "number" and e.dropRatePct > 0 then
+                parts[#parts + 1] = format("%.1f%%", e.dropRatePct)
+            end
+            local line = table.concat(parts, " · ")
+            if not seen[line] then
+                seen[line] = true
+                out[#out + 1] = { line, 0.78, 0.84, 0.90 }
+            end
+        end
+    end
+    return out
+end
+
+function PD.ExtraSrcShortText(extras)
+    if type(extras) ~= "table" or #extras == 0 then return nil, nil end
+    local e = extras[1]
+    if type(e) ~= "table" then return nil, nil end
+    local kindLab = L[PD._EXTRA_SOURCE_LABELS[e.sourceKind] or "特殊来源"]
+    local target = e.targetName or (e.targetID and ("#" .. tostring(e.targetID))) or ""
+    local zn = e.zone or ""
+    local val = target
+    if zn ~= "" then val = val .. "(" .. zn .. ")" end
+    return L["图纸"] .. "·" .. kindLab .. ":", val
+end
+
+function PD.ConditionSummaryLines(conditions)
+    local out, seen = {}, {}
+    if type(conditions) ~= "table" or #conditions == 0 then return out end
+    local ds = getDS()
+    local function add(text, r, g, b)
+        if type(text) == "string" and text ~= "" and not seen[text] then
+            seen[text] = true
+            out[#out + 1] = { text, r or 0.95, g or 0.80, b or 0.45 }
+        end
+    end
+    for _, c in ipairs(conditions) do
+        if type(c) == "table" then
+            if c.kind == "reputation" and c.factionID then
+                local fname = (ds and ds.RawText and ds.RawText("faction", c.factionID))
+                    or (ds and ds.FactionName and ds.FactionName(c.factionID))
+                    or ("#" .. tostring(c.factionID))
+                local stName = PD.StandingName(c.minStanding or 5)
+                add(format(L["声望要求：%s · %s"], fname, stName), 0.55, 0.88, 0.62)
+            elseif c.kind == "faction" and c.side then
+                local ft = PD.FactionTag(c.side)
+                if ft then add(format(L["阵营要求：%s"], ft), 0.75, 0.82, 0.95) end
+            elseif c.kind == "ability" and c.spellID then
+                local sname = SpellName(c.spellID) or ("#" .. tostring(c.spellID))
+                add(format(L["需要专精/技能：%s"], sname), 0.88, 0.78, 0.50)
+            elseif c.kind == "hasItem" and c.itemID then
+                local iname = PD.ItemName(c.itemID) or ("#" .. tostring(c.itemID))
+                local cnt = tonumber(c.count) or 1
+                add(cnt > 1 and format(L["需要物品：%s ×%d"], iname, cnt) or format(L["需要物品：%s"], iname), 0.82, 0.82, 0.86)
+            elseif c.kind == "level" and c.min then
+                add(format(L["需要等级：%d"], c.min), 0.75, 0.75, 0.78)
+            end
+        end
+    end
+    return out
+end
+
+function PD.LearningOriginCard(recipe,view)
+    local E=getEco()
+    local ds = getDS()
+    local info=recipe.learningInfo or (E and E.GetLearningInfo and E.GetLearningInfo(recipe.profession,recipe.spell))
+    local autoRoute,trainerRoute,itemRoute,questRoute
+    for _,candidate in ipairs(info and info.routes or {})do
+        if candidate.kind=="autoGrant" and candidate.status=="confirmed" and not autoRoute then
+            autoRoute=candidate
+        elseif candidate.kind=="trainer" and candidate.status=="confirmed" and not trainerRoute then
+            trainerRoute=candidate
+        elseif candidate.kind=="item" and (not itemRoute or candidate.teachingItemID==recipe.formula) then
+            itemRoute=candidate
+        elseif candidate.kind=="quest" and not questRoute then
+            questRoute=candidate
+        end
+    end
+    local route=autoRoute or trainerRoute or itemRoute or questRoute or (view and view.route)
+    if route and route.kind=="autoGrant" then
+        return {kind=AUTO_SKILL_CARD.kind,text=AUTO_SKILL_CARD.text,lines={}}
+    end
+    if (route and route.kind=="trainer") or recipe.trainerObserved then
+        if not recipe.trainerObserved and route and route.acquisition and route.acquisition.kind=="skillGrant" then
+            return {kind=AUTO_SKILL_CARD.kind,text=AUTO_SKILL_CARD.text,lines={}}
         end
         return PD.TrainerCard(recipe.spell)
+    end
+    if route and route.kind=="quest" then
+        local qids = route.questIDs or (route.acquisition and route.acquisition.quests) or {}
+        local qlines = PD.QuestLines(qids)
+        for _, cl in ipairs(PD.ConditionSummaryLines(route.conditions)) do qlines[#qlines + 1] = cl end
+        if #qlines == 0 then qlines[1] = { L["完成对应任务习得"], 0.78, 0.88, 0.98 } end
+        return { kind = "quest", text = L["任务习得"], quests = qids, lines = qlines }
     end
     local fid=route and route.teachingItemID or recipe.formula or recipe.formulaID
     if not fid then return end
     local acquisition=route and route.acquisition or {}
-    local src={vendors={},drops={}};local byID={}
+    local routeConds = route and route.conditions
+    local src={vendors={},drops={},quests={},extraSources={}};local byID={}
     local function vendors(list)
         for _,value in ipairs(list or {})do
             local id=value.id or value.npcID
@@ -10187,7 +11477,7 @@ function PD.LearningOriginCard(recipe,view)
                 local row=byID[id]
                 if not row then row={id=id};byID[id]=row;src.vendors[#src.vendors+1]=row end
                 for key,v in pairs(value)do if row[key]==nil then row[key]=v end end
-                local vName=ns.ProfVendorNames and ns.ProfVendorNames[id]
+                local vName = ds and ds.RawText and ds.RawText("npc", id)
                 row.name=vName or row.name or "#"..id
                 row.cur=row.cur or row.currencyID;row.amt=row.amt or row.currencyAmount
             end
@@ -10195,16 +11485,23 @@ function PD.LearningOriginCard(recipe,view)
     end
     local native=recipe.formula==fid and recipe.source or {}
     vendors(native and native.vendors)
-    local merge=ns.ProfSourceMerge
+    local merge=getMerge()
     local reference=merge and merge.SourceOf and merge.SourceOf(fid)
     vendors(reference and (reference.vendors or reference.v))
     vendors(acquisition.vendors)
     src.drops=native and native.drops or {}
     if #src.drops==0 and reference then src.drops=reference.drops or reference.d or {} end
-    src.quests=acquisition.quests or native and native.quests or reference and (reference.quests or reference.q)
+    src.extraSources = (reference and reference.extraSources) or (native and native.extraSources) or {}
+    local rawQuests = (route and route.questIDs) or acquisition.quests or (native and native.quests) or (questRoute and questRoute.questIDs) or {}
+    if type(rawQuests) == "table" and #rawQuests > 0 then src.quests = rawQuests end
+    local craftSpells = ds and ds.CraftIndex and ds.CraftIndex(fid)
+    local hasCraft = type(craftSpells) == "table" and #craftSpells > 0
     local count=acquisition.dropSourceCount or #src.drops
     src.worldDrop=native and native.worldDrop or reference and reference.worldDrop or acquisition.worldDrop
-    local hasDrop=count>0 or src.worldDrop==true;local hasVendor=#src.vendors>0
+    local hasDrop=count>0 or src.worldDrop==true
+    local hasVendor=#src.vendors>0
+    local hasQuest=#src.quests>0
+    local hasExtra=#src.extraSources>0
     local currency,gold=false,false
     for _,vendor in ipairs(src.vendors)do
         local exchange=(vendor.cur or 0)>0 or vendor.hasExtendedCost==true
@@ -10213,103 +11510,146 @@ function PD.LearningOriginCard(recipe,view)
         gold=gold or not exchange and (vendor.price or 0)>0
     end
     local kind=hasVendor and (currency and not gold and "currency" or hasDrop and "both" or "vendor")
-        or hasDrop and "drop" or src.quests and #src.quests>0 and "quest" or "unknown"
+        or hasDrop and "drop"
+        or hasQuest and "quest"
+        or hasExtra and "extra"
+        or hasCraft and "crafted"
+        or "unknown"
     local text=kind=="currency" and L["图纸|兑换"] or kind=="both" and L["图纸|商人掉落"]
         or kind=="vendor" and L["图纸|商人"] or kind=="drop" and L["图纸|掉落"]
-        or kind=="quest" and L["图纸|任务"] or L["图纸|未知"]
-    if kind=="unknown" and view.quote and view.quote.usable then
+        or kind=="quest" and L["图纸|任务"]
+        or kind=="extra" and L["图纸|容器"]
+        or kind=="crafted" and L["图纸|制造"]
+        or L["图纸|未知"]
+    if kind=="unknown" and view and view.quote and view.quote.usable then
         if view.quote.source=="ah"then kind,text="ah",L["图纸|拍卖行"]
         elseif view.quote.source=="owned"then kind,text="owned",L["已拥有图纸"]end
     end
-    local lines={{format(L["图纸：%s"],DG.ItemName(fid)),1,0.82,0.35}}
-    if hasVendor then for _,line in ipairs(PD.VendorLines(src,fid))do lines[#lines+1]=line end end
-    if count>0 then lines[#lines+1]={format(L["掉落 %d 处"],count),0.75,0.75,0.75}end
-    for _,q in ipairs(src.quests or {})do
-        lines[#lines+1]={format(L["任务奖励：《%s》"],q.name or format("#%d",q.id or 0)),0.85,0.82,0.35}
+    local lines={{format(L["图纸：%s"],tostring(PD.ItemName(fid) or "")),1,0.82,0.35}}
+    if hasVendor then
+        for _,line in ipairs(PD.VendorLines(src,fid,routeConds))do lines[#lines+1]=line end
+    end
+    if hasDrop then
+        local dlines = PD.DropLines(src)
+        if #dlines > 0 then
+            for _, line in ipairs(dlines) do lines[#lines + 1] = line end
+        elseif count > 0 then
+            lines[#lines + 1] = { format(L["掉落 %d 处"], count), 0.75, 0.75, 0.75 }
+        end
+    end
+    if hasQuest then
+        for _, line in ipairs(PD.QuestLines(src.quests)) do lines[#lines + 1] = line end
+    end
+    if hasExtra then
+        for _, line in ipairs(PD.ExtraSourceLines(src.extraSources)) do lines[#lines + 1] = line end
+    end
+    if hasCraft then
+        local csid = craftSpells[1]
+        local cprof = ds and ds.RecipeProfession and ds.RecipeProfession(csid)
+        local cpName = cprof and ds.ProfessionName and ds.ProfessionName(cprof) or ""
+        local csName = SpellName(csid) or ("#" .. tostring(csid))
+        lines[#lines + 1] = { format(L["专业制造：%s（%s）"], csName, cpName), 0.78, 0.88, 0.78 }
+    end
+    if not hasVendor and routeConds then
+        for _, cl in ipairs(PD.ConditionSummaryLines(routeConds)) do lines[#lines + 1] = cl end
     end
     local ah=PD.FormulaAuctionLine(fid);if ah then lines[#lines+1]=ah end
-    return {kind=kind,text=text,fid=fid,source=src,lines=lines,act=hasVendor and PD.VendorAct(src) or nil}
+    local act = (hasVendor and PD.VendorAct(src)) or (hasDrop and PD.DropAct(src)) or nil
+    return {kind=kind,text=text,fid=fid,source=src,quests=src.quests,extraSources=src.extraSources,
+        craftSpells=craftSpells,routeConds=routeConds,lines=lines,act=act}
 end
 
 function PD.RecipeLearningCard(recipe, frozen)
-    if recipe and (recipe.legacyPoisonGuide or recipe.profession=="poisons") then return end
     local view=PD.RecipeLearningView(recipe,frozen)
     if not view then return end
     if not view.frozen then
         local origin=PD.LearningOriginCard(recipe,view)
         if origin then
-            if not view.allowed then
-                origin.lines[#origin.lines+1]={view.reason=="clientUnavailable" and L["未实装"]
-                    or view.reason=="learningDataMissing" and L["资料待补"]
-                    or L["条件未满足"],0.95,0.75,0.4}
-                if view.reason=="learningDataMissing"then
-                    origin.lines[#origin.lines+1]={PD.LearningGapText({spell=recipe.spell,
-                        missingReasons=view.detail and view.detail.missingReasons}),0.95,0.75,0.4}
-                end
-            elseif view.status=="learned"then
-                origin.lines[#origin.lines+1]={L["已学会，无需再次购买图纸或支付学习费用。"],0.7,0.7,0.7}
-            elseif view.quote and not view.quote.usable then
-                origin.lines[#origin.lines+1]={L["尚无可核实的金币采购报价；已知来源保留供查阅。"],0.95,0.75,0.4}
-            end
             return origin
         end
     end
     if not view.allowed then
-        local reason,detail=view.reason,view.detail
+        local reason=view.reason
         if reason=="clientUnavailable" then
-            return {kind="unknown",text=L["未实装"],lines={{L["此记录仅供查阅，不参与自动路线。"],0.95,0.75,0.4}}}
+            return {kind="unknown",text=L["未实装"],lines={}}
         end
-        local diagnostic=RA.LearningDiagnostic and RA.LearningDiagnostic(reason,recipe,detail)
-            or {spell=recipe.spell,missingReasons=detail and detail.missingReasons}
-        local text=reason=="learningDataMissing" and L["资料待补"] or L["条件未满足"]
-        local why=reason=="learningDataMissing" and PD.LearningGapText(diagnostic)
-            or ns.ProfEconomy.DiagnosticText and ns.ProfEconomy.DiagnosticText(reason) or reason
-        return {kind="unknown",text=text,lines={{why,0.95,0.75,0.4},
-            {L["保留供查阅；取得已确认学习路径后才用于自动路线。"],0.7,0.7,0.7}}}
+        local E = getEco()
+        local info = recipe.learningInfo or (E and E.GetLearningInfo and E.GetLearningInfo(recipe.profession, recipe.spell))
+        local missingRoutes = not (type(info) == "table" and type(info.routes) == "table" and #info.routes > 0)
+        if reason=="learningDataMissing" or missingRoutes then
+            return {kind="unknown",text=L["资料待补"],lines={}}
+        end
+        local why=(E and E.DiagnosticText and E.DiagnosticText(reason)) or nil
+        return {kind="unknown",text=L["条件未满足"],lines=why and {{why,0.95,0.75,0.4}} or {}}
     end
     if view.status=="learned" then
-        return {kind="auto",text=L["已学会"],lines={{L["已学会，无需再次购买图纸或支付学习费用。"],0.7,0.7,0.7}}}
+        return {kind="auto",text=L["已学会"],lines={}}
     end
     local route,quote=view.route,view.quote
+    if route and route.kind=="autoGrant" then
+        return AUTO_SKILL_CARD
+    end
     if route and route.kind=="trainer" then
         return (quote and quote.automatic or route.acquisition and route.acquisition.kind=="skillGrant")
             and AUTO_SKILL_CARD or PD.TrainerCard(recipe.spell)
     end
+    if route and route.kind=="quest" then
+        local qids = route.questIDs or (route.acquisition and route.acquisition.quests) or {}
+        local qlines = PD.QuestLines(qids)
+        for _, cl in ipairs(PD.ConditionSummaryLines(route.conditions)) do qlines[#qlines + 1] = cl end
+        if #qlines == 0 then qlines[1] = { L["完成对应任务习得"], 0.78, 0.88, 0.98 } end
+        return { kind = "quest", text = L["任务习得"], quests = qids, lines = qlines }
+    end
     local fid=route and (route.teachingItemID or route.itemID)
     if not fid then
-        return {kind="unknown",text=L["资料待补"],lines={{L["学习来源尚未确认"],0.95,0.75,0.4}}}
+        return {kind="unknown",text=L["资料待补"],lines={}}
     end
     local source=quote and quote.source
+    local merge=getMerge()
+    local refSrc = merge and merge.SourceOf and merge.SourceOf(fid)
     local src={}
-    if source=="vendor" then
+    if source=="vendor" or source=="acquire" then
         src.vendors={}
-        local offers=quote.vendorOffers or (quote.offer and {quote.offer}) or {}
+        local offers = (source=="vendor" and (quote.vendorOffers or (quote.offer and {quote.offer})))
+            or (source=="acquire" and quote.acquisitionOffers)
+            or {}
+        local seenNpc = {}
         for _,offer in ipairs(offers) do
             local npc=offer.npcID or offer.id
-            local original
-            for _,v in ipairs(recipe.source and recipe.source.vendors or {}) do
-                if (v.id or v.npcID)==npc then original=v;break end
+            if type(npc)=="number" and npc>0 and not seenNpc[npc] then
+                seenNpc[npc] = true
+                local original
+                for _,v in ipairs((refSrc and refSrc.vendors) or (recipe.source and recipe.source.vendors) or {}) do
+                    if (v.id or v.npcID)==npc then original=v;break end
+                end
+                src.vendors[#src.vendors+1]=original or offer
             end
-            src.vendors[#src.vendors+1]=original or offer
         end
+        if #src.vendors == 0 and refSrc and refSrc.vendors and #refSrc.vendors > 0 then
+            src.vendors = refSrc.vendors
+        end
+        if refSrc and refSrc.drops and #refSrc.drops > 0 then src.drops = refSrc.drops end
     end
-    local lines={{format(L["图纸：%s"],DG.ItemName(fid)),1,0.82,0.35}}
+    local lines={{format(L["图纸：%s"],tostring(PD.ItemName(fid) or "")),1,0.82,0.35}}
     if source=="vendor" then
-        for _,line in ipairs(PD.VendorLines(src,fid)) do lines[#lines+1]=line end
+        for _,line in ipairs(PD.VendorLines(src,fid,route and route.conditions)) do lines[#lines+1]=line end
     elseif source=="ah" then
         local line=PD.FormulaAuctionLine(fid);if line then lines[#lines+1]=line end
     elseif source=="acquire" then
-        lines[#lines+1]={L["需要先取得并学习图纸；已知金币计入预算，其他获取或兑换成本尚未折算。"],0.95,0.75,0.4}
-        for _,offer in ipairs(quote.acquisitionOffers or {}) do
-            lines[#lines+1]={PD.FormulaCostText(offer),0.95,0.75,0.4}
+        if src.vendors and #src.vendors > 0 then
+            for _,line in ipairs(PD.VendorLines(src,fid,route and route.conditions)) do lines[#lines+1]=line end
+        end
+        if src.drops and #src.drops > 0 then
+            for _,line in ipairs(PD.DropLines(src)) do lines[#lines+1]=line end
         end
     end
     local kind=source=="vendor" and "vendor" or source=="owned" and "owned" or source=="ah" and "ah"
         or source=="acquire" and "acquire" or "unknown"
     local text=kind=="vendor" and L["图纸|商人"] or kind=="owned" and L["已拥有图纸"]
         or kind=="ah" and L["图纸|拍卖行"] or kind=="acquire" and PD.PurchaseSource(quote) or L["图纸|未知"]
-    return {kind=kind,text=text,fid=fid,source=src,lines=lines,
-        act=kind=="vendor" and PD.VendorAct(src) or nil}
+    local act = (src.vendors and #src.vendors > 0 and PD.VendorAct(src))
+        or (src.drops and #src.drops > 0 and PD.DropAct(src)) or nil
+    return {kind=kind,text=text,fid=fid,source=src,routeConds=route and route.conditions,lines=lines,act=act}
 end
 
 function PD.CardOf(rec, ri, resolved, profession, frozen)
@@ -10319,9 +11659,8 @@ function PD.CardOf(rec, ri, resolved, profession, frozen)
         if card then return card end
         return (ri and ri.trainer) and TRAINER_CARD or nil
     end
-    local economy=ns.ProfEconomy
-    if (profession or PD.cur)=="poisons" then economy,resolved=nil,nil
-    else resolved=resolved or (rec.spell and rec) end
+    local economy=getEco()
+    resolved=resolved or (rec.spell and rec)
     if not resolved and economy and economy.FindRecipe then
         resolved=economy.FindRecipe(profession or PD.cur,rec[1])
     end
@@ -10335,7 +11674,7 @@ function PD.CardOf(rec, ri, resolved, profession, frozen)
     local src = resolved and resolved.source or rec.source or rec[14]
     local hasDrop = src and src.drops and #src.drops > 0
     local hasVendor = src and src.vendors and #src.vendors > 0
-    local lines = { { format(L["图纸：%s"], DG.ItemName(fid)), 1, 0.82, 0.35 } }
+    local lines = { { format(L["图纸：%s"], tostring(PD.ItemName(fid) or "")), 1, 0.82, 0.35 } }
     if hasDrop then
         lines[#lines + 1] = { format(L["掉落 %d 处"], #src.drops), 0.75, 0.75, 0.75 }
         local dl = PD.DropLines(src)
@@ -10362,17 +11701,17 @@ function PD.RowBlk(r, j)
     b = {}
     b.ic = r:CreateTexture(nil, "ARTWORK")
     b.ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(b.ic) end
+    if getHui() and getHui().RoundIcon then getHui().RoundIcon(b.ic) end
     b.ic:SetSize(PD.TBL_ICON, PD.TBL_ICON)
     b.nm = MakeFS(r, 12, C_TEXT, "LEFT")
     b.ct = MakeFS(r, PD.TBL_MAT_CNT_FS, C_GOLD, "LEFT")
-    b.ct:SetFont(ns.FONT, PD.TBL_MAT_CNT_FS, "THICKOUTLINE")
+    b.ct:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.TBL_MAT_CNT_FS, "THICKOUTLINE")
     b.ct:SetShadowColor(0, 0, 0, 1)
     b.ct:SetShadowOffset(1, -1)
     b.nm:SetWordWrap(false)
     b.ct:SetWordWrap(false)
     b.tag = MakeFS(r, 12, C_TEXT, "CENTER")
-    b.tag:SetFont(ns.FONT, 12, "THICKOUTLINE")
+    b.tag:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 12, "THICKOUTLINE")
     b.tag:SetPoint("TOP", b.ic, "TOP", 0, -1)
     b.tag:SetShadowColor(0, 0, 0, 1)
     b.tag:SetShadowOffset(1, -1)
@@ -10389,7 +11728,7 @@ function PD.ClearMats(r)
     for j = 1, #r.blk do
         local b = r.blk[j]
         b.ic:Hide()
-        if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(b.ic, nil) end
+        if getHui() and getHui().SetIconRing then getHui().SetIconRing(b.ic, nil) end
         b.nm:Hide()
         b.ct:Hide()
         if b.tag then b.tag:Hide() end
@@ -10399,6 +11738,7 @@ end
 
 function PD.WipeRow(r, keepShown)
     if not r then return end
+    if r.__wiped and not keepShown then return end
     r.__spec = nil
     PD.ClearMats(r); PD.ClearMatSegs(r)
     PD.ClearRecipeMats(r)
@@ -10423,11 +11763,11 @@ function PD.WipeRow(r, keepShown)
     if r.foldArrD then r.foldArrD:Hide() end
     if r.foldArrU then r.foldArrU:Hide() end
     if r.icon then r.icon:Hide() end
-    if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, nil) end
+    if getHui() and getHui().SetIconRing then getHui().SetIconRing(r.icon, nil) end
     if r.gic then
         for _, g in ipairs(r.gic) do
             g:Hide()
-            if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(g, nil) end
+            if getHui() and getHui().SetIconRing then getHui().SetIconRing(g, nil) end
         end
     end
     local iz = r.__iconZone; if iz then iz:Hide() end
@@ -10443,6 +11783,9 @@ function PD.WipeRow(r, keepShown)
     if r.sep then r.sep:Hide() end
     if r.tagFs then r.tagFs:Hide() end
     if r.tagBg then r.tagBg:Hide() end
+    if r.__doneChip then r.__doneChip:Hide() end
+    if r.__wbtn then r.__wbtn.__act = nil; r.__wbtn.__tipLines = nil; r.__wbtn:Hide() end
+    if r.__favMark then r.__favMark.__act = nil; r.__favMark.__fav = nil; r.__favMark:Hide() end
     if r.dv then r.dv:SetText(""); r.dv:Hide() end
     if r.__sbBg then PD.HideSkillBar(r) end
     if r.__cardZone then PD.PaintCard(r, nil) end
@@ -10462,10 +11805,14 @@ function PD.WipeRow(r, keepShown)
     r.__it = nil
     r.__spell = nil
     r.__act = nil
+    r.__rightAct = nil
     r.__routePolicy = nil
     r.__tipTitle = nil
     r.__tipExtra = nil
-    if not keepShown then r:Hide() end
+    if not keepShown then
+        r:Hide()
+        r.__wiped = true
+    end
 end
 
 function PD.PackMats(list, budget)
@@ -10494,7 +11841,7 @@ function PD.PaintMats(r, blocks, cut, grey, rightX)
         local b = PD.RowBlk(r, n + 1)
         b.ic:Hide()
         if b.tag then b.tag:Hide() end
-        if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(b.ic, nil) end
+        if getHui() and getHui().SetIconRing then getHui().SetIconRing(b.ic, nil) end
         b.ct:SetText("")
         b.ct:Hide()
         b.nm:SetTextColor(Unpack(grey and C_DIM or C_TEXT))
@@ -10508,11 +11855,11 @@ function PD.PaintMats(r, blocks, cut, grey, rightX)
     for k = n, 1, -1 do
         local blk = blocks[k]
         local b = PD.RowBlk(r, k)
-        SetIcon(b.ic, DG.ItemIcon(blk.id))
+        SetIcon(b.ic, PD.ItemIcon(blk.id))
         b.ic:SetDesaturated(grey and true or false)
-        if ns.hui and ns.hui.SetIconRing then
+        if getHui() and getHui().SetIconRing then
             local bq = PD.QualCached(blk.id)
-            ns.hui.SetIconRing(b.ic, bq and { ns.hui.QColor(bq) } or nil)
+            getHui().SetIconRing(b.ic, bq and getHui().QColor and { getHui().QColor(bq) } or nil)
         end
         b.ic:ClearAllPoints()
         b.ic:SetPoint("RIGHT", r, "RIGHT", -(W - right), 0)
@@ -10535,15 +11882,14 @@ function PD.PaintMats(r, blocks, cut, grey, rightX)
         local b = r.blk[k]
         b.ic:Hide(); b.nm:Hide(); b.ct:Hide(); b.zone:Hide()
         if b.tag then b.tag:Hide() end
-        if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(b.ic, nil) end
+        if getHui() and getHui().SetIconRing then getHui().SetIconRing(b.ic, nil) end
     end
 end
 
 function PD.LevelSrc(rec, profession, resolved, frozen)
     if not rec then return nil, nil, nil end
-    local E=ns.ProfEconomy
-    if (profession or PD.cur)=="poisons" then resolved=nil
-    else resolved=resolved or rec.spell and rec or E and E.FindRecipe and E.FindRecipe(profession or PD.cur,rec[1]) end
+    local E=getEco()
+    resolved=resolved or (rec.spell and rec) or (E and E.FindRecipe and E.FindRecipe(profession or PD.cur, rec[1] or rec.spellID))
     local card=resolved and PD.RecipeLearningCard(resolved,frozen==true)
     if card then
         local text=card.kind=="trainer" and card.text==L["训练师"] and L["训练师"] or card.text
@@ -10558,7 +11904,7 @@ function PD.LevelSrc(rec, profession, resolved, frozen)
     local f = rec[13]
     local fid = f and f[1]
     if type(fid) ~= "number" then return L["训练师"], nil, nil end
-    local SM = ns.ProfSourceMerge
+    local SM = getMerge()
     local raw = (SM and SM.SourceOf) and SM.SourceOf(fid) or nil
     local view = raw or (type(src) == "table" and src or nil)
     local kind = (SM and SM.Primary) and SM.Primary(view) or nil
@@ -10568,7 +11914,7 @@ function PD.LevelSrc(rec, profession, resolved, frozen)
     end
     local drops = view and (view.drops or view.d) or nil
     local nDrop = (type(drops) == "table") and #drops or 0
-    local name = DG.ItemName(fid)
+    local name = tostring(PD.ItemName(fid) or "")
     if kind == "vendor" then
         local detail
         if nDrop > 0 then detail = format(L["%s · 掉落 %d 处"], name, nDrop) end
@@ -10627,7 +11973,7 @@ end
 
 function PD.FormulaOffersByNpc(fid)
     if not fid then return nil end
-    local S = ns.ProfSupply
+    local S = getSupply()
     local list = S and S.DisplayList and S.DisplayList(fid) or nil
     if type(list) ~= "table" then return nil end
     local map = {}
@@ -10645,11 +11991,12 @@ function PD.FormulaOffersByNpc(fid)
     return map
 end
 
-function PD.VendorLines(s, fid)
+function PD.VendorLines(s, fid, routeConds)
     local out = {}
     if not (s and s.vendors and #s.vendors > 0) then return out end
     local vs = PD.VendorListOf(s)
     if #vs == 0 then return out end
+    local ds = getDS()
     local offers = PD.FormulaOffersByNpc(fid)
     local seen = {}
     for i = 1, #vs do
@@ -10657,18 +12004,41 @@ function PD.VendorLines(s, fid)
         local id = v and (v.id or v.npcID)
         if v and (v.name or v.zone) and not (id and seen[id]) then
             if id then seen[id] = true end
+            local npc = id and ds and ds.Npc and ds.Npc(id)
+            local ftag = PD.FactionTag(v.faction or (npc and npc.faction))
             local nm = format(L["商人：%s"], PD.VendorName(v))
-            if v.zone and v.zone ~= "" then nm = nm .. " · " .. tostring(v.zone) end
-            local o = offers and offers[v.id or v.npcID]
+            if ftag then nm = nm .. " " .. ftag end
+            local zn = v.zone
+            local areaID = v.areaID or v.area
+            if (not zn or zn == "") and npc then
+                if npc.spawns and npc.spawns[1] then
+                    areaID = npc.spawns[1].areaID or areaID
+                elseif npc.areaIDs and npc.areaIDs[1] then
+                    areaID = npc.areaIDs[1] or areaID
+                end
+                zn = areaID and ds and ds.RawText and ds.RawText("zone", areaID)
+            end
+            if zn and zn ~= "" then
+                local zt = areaID and PD.ZoneTypeTag(areaID)
+                nm = nm .. " · " .. (zt and zt ~= L["大世界"] and ("[" .. zt .. "·" .. tostring(zn) .. "]") or tostring(zn))
+            end
+            local o = offers and offers[id]
             if not o and ((v.price or 0) > 0 or (v.cur or v.currencyID or 0) > 0 or v.hasExtendedCost
                 or #(v.currencies or {})>0 or #(v.costItems or {})>0) then
                 o = { price = v.price or 0, currencyID = v.cur or v.currencyID or 0,
                       currencyAmount = v.amt or v.currencyAmount or 0, quantity = v.quantity or 1,
-                      currencies=v.currencies,costItems=v.costItems }
+                      maxStock = v.maxStock or v.stock,
+                      currencies=v.currencies,costItems=v.costItems,conditions=v.conditions }
             end
-            if o then nm = nm .. " · " .. PD.FormulaCostText(o) end
-            out[#out + 1] = { nm, 0.75, 0.75, 0.75 }
-            PD.PurchaseConditionLines(out,id,fid,o or v)
+            if o then
+                nm = nm .. " · " .. PD.FormulaCostText(o)
+                local ms = o.maxStock ~= nil and o.maxStock or o.stock
+                if type(ms) == "number" and ms >= 0 then
+                    nm = nm .. " · " .. format(L["限量 ×%d"], ms)
+                end
+            end
+            out[#out + 1] = { nm, 0.78, 0.78, 0.78 }
+            PD.PurchaseConditionLines(out, id, fid, o or v, routeConds)
         end
     end
     local ents = PD.VendorEntries(s)
@@ -10694,26 +12064,34 @@ function PD.FormulaCostText(offer)
             parts[#parts+1]=PD.FormulaCostText({currencyID=cost.id,currencyAmount=cost.count})
         end
     elseif curID > 0 then
-        local names = ns.ProfSourcesMeta and ns.ProfSourcesMeta.currencyNames
-        local name, icon = names and names[curID]
+        local ds = getDS()
+        local name = ds and ds.RawText and ds.RawText("currency", curID)
+        local icon
         if C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
             local ok, info = pcall(C_CurrencyInfo.GetCurrencyInfo, curID)
-            if ok and type(info) == "table" then name, icon = name or info.name, info.iconFileID end
+            if ok and type(info) == "table" then
+                name = name or info.name
+                if type(info.iconFileID) == "number" and info.iconFileID > 0 then
+                    icon = info.iconFileID
+                end
+            end
         end
-        if not name and not (ns.ProfSourcesMeta and ns.ProfSourcesMeta.schemaVersion == 2) then
-            local inm = DG.ItemName(curID)
-            if inm then name, icon = inm, DG.ItemIcon and DG.ItemIcon(curID) end
+        if not icon then
+            local curMeta = ds and ds.Currency and ds.Currency(curID)
+            icon = curMeta and curMeta.icon
         end
         if not name then name = format(L["通货 #%d"], curID) end
         local amt = tonumber(offer.currencyAmount) or 0
-        parts[#parts + 1] = (icon and format("|T%s:14:14|t", icon) or "") .. name .. " ×" .. tostring(amt)
+        local texIcon = PD.NormTexIcon(icon)
+        parts[#parts + 1] = (texIcon and format("|T%s:14:14|t", texIcon) or "") .. name .. " ×" .. tostring(amt)
     end
     for _,cost in ipairs(offer.costItems or {})do
-        parts[#parts+1]=(DG.ItemName(cost.id) or ("item #"..tostring(cost.id))).." ×"..tostring(cost.count)
+        parts[#parts+1]=(PD.ItemName(cost.id) or ("item #"..tostring(cost.id))).." ×"..tostring(cost.count)
     end
-    if (tonumber(offer.price) or 0)>0 then parts[#parts+1]=RA.MoneyStr(offer.price,"copper")end
+    local ra = getRA()
+    if (tonumber(offer.price) or 0)>0 then parts[#parts+1]=(ra and ra.MoneyStr) and ra.MoneyStr(offer.price,"copper") or tostring(offer.price) end
     if #parts == 0 then
-        if offer.price == 0 and offer.priceVerified then parts[1] = RA.MoneyStr(0,"copper")
+        if offer.price == 0 and offer.priceVerified then parts[1] = (ra and ra.MoneyStr) and ra.MoneyStr(0,"copper") or "0"
         else return L["请核对价格"] end
     end
     local qty = tonumber(offer.quantity) or 0
@@ -10724,7 +12102,7 @@ end
 
 function PD.FormulaAuctionLine(fid)
     if not fid then return nil end
-    local RAmod = ns.ProfRouteAuto
+    local RAmod = getRA()
     local p = RAmod and RAmod.AHPriceOf and RAmod.AHPriceOf(fid)
     if type(p) ~= "number" or p <= 0 then return nil end
     return { format(L["拍卖行：%s"], RAmod.MoneyStr(p, "copper")), 0.72, 0.72, 0.88 }
@@ -10732,23 +12110,20 @@ end
 
 function PD.VendorEntries(s)
     local out = {}
+    local ds = getDS()
     local vs = PD.VendorListOf(s)
     for i = 1, #vs do
         local v = vs[i]
-        local loc = v.id and ns.ProfVendors and ns.ProfVendors[v.id] or nil
-        if not loc and v.id then
-            local ls = ns.EnsureProfNPCLocs()[v.id]
-            if type(ls) == "table" then loc = ls[1] end
-        end
-        if not loc and v.name then
-            local rec = ns.ProfDropNpcs and ns.ProfDropNpcs[v.name] or nil
-            if rec and rec[2] and type(rec[3]) == "number" and type(rec[4]) == "number" then
-                loc = { nil, rec[2], rec[3], rec[4] }
-            end
-        end
+        local vid = v.id or v.npcID
+        local npc = vid and ds and ds.Npc and ds.Npc(vid)
+        local sp = npc and npc.spawns and npc.spawns[1]
+        local aid = sp and (sp.areaID or sp.zoneID) or nil
+        local loc = sp and (sp.uiMapID or aid) and { aid, sp.uiMapID, sp.x, sp.y } or nil
         if loc then
             local zone = v.zone
-            if not zone or zone == "" then zone = PD.MapName(loc[2], PD.CampZoneName(loc[1], "")) end
+            if not zone or zone == "" then
+                zone = (loc[2] and PD.MapName(loc[2], PD.CampZoneName(loc[1], ""))) or PD.CampZoneName(loc[1], "")
+            end
             out[#out + 1] = { loc = loc, name = PD.VendorName(v), zone = zone }
         end
     end
@@ -10770,46 +12145,59 @@ function PD.VendorAct(s)
 end
 
 PD.TEACH_SHOW = 10
-PD.TEACH_LOCALE = nil
 PD.TEACH_CACHE = {}
 
-function PD.TeachLocaleIdx()
-    local idx = PD.TEACH_LOCALE
-    if idx then return idx end
-    local loc = (type(DF_Locale) == "function") and DF_Locale() or "zhCN"
-    idx = (loc == "enUS") and 1 or (loc == "zhTW") and 3 or 2
-    PD.TEACH_LOCALE = idx
-    return idx
-end
-
-function PD.TeachName(rec)
-    if type(rec) ~= "table" then return "?" end
-    local nm = rec[PD.TeachLocaleIdx()]
-    if (not nm) or nm == "" then nm = rec[1] end
-    return (nm and nm ~= "") and nm or "?"
-end
-
 function PD.TeachRoster(spell)
-    local all = ns.ProfTeach
-    local t = spell and all and all[spell]
-    if not t then return nil end
-    local cnt = tonumber(t[1]) or 0
-    if cnt <= 0 then return nil end
-    local db, out = ns.ProfTeachNpc, {}
-    for i = 2, #t do
-        local rec = db and db[t[i]]
-        if rec then
-            local mp = tonumber(rec[4])
-            local loc = (mp and mp > 0) and { nil, mp, rec[5], rec[6] } or nil
-            out[#out + 1] = {
-                npcID = t[i],
-                name = PD.TeachName(rec),
-                loc = loc,
-                zone = loc and (PD.MapName(mp, "") or "") or "",
-            }
+    local ds = getDS()
+    local lr = spell and ds and ds.LearningRoutes and ds.LearningRoutes(tonumber(spell) or spell)
+    local routes = type(lr) == "table" and lr.routes or lr
+    if type(routes) ~= "table" then return nil end
+    local ids, seen = {}, {}
+    for _, rt in ipairs(routes) do
+        if type(rt) == "table" and rt.kind == "trainer" then
+            if type(rt.npcID) == "number" and not seen[rt.npcID] then
+                seen[rt.npcID] = true
+                ids[#ids + 1] = rt.npcID
+            end
+            for _, nid in ipairs(rt.npcIDs or {}) do
+                if type(nid) == "number" and not seen[nid] then
+                    seen[nid] = true
+                    ids[#ids + 1] = nid
+                end
+            end
+            for _, tr in ipairs(rt.trainers or {}) do
+                local nid = type(tr) == "table" and tr.npcID or tr
+                if type(nid) == "number" and not seen[nid] then
+                    seen[nid] = true
+                    ids[#ids + 1] = nid
+                end
+            end
         end
     end
-    return cnt, out
+    if #ids == 0 then return nil end
+    local out = {}
+    for _, nid in ipairs(ids) do
+        local npc = ds.Npc and ds.Npc(nid)
+        local sp = npc and npc.spawns and npc.spawns[1]
+        local mp = sp and sp.uiMapID
+        local aid = (sp and (sp.areaID or sp.zoneID)) or (npc and npc.areaIDs and npc.areaIDs[1]) or nil
+        local loc = (sp and (mp or aid) and sp.x and sp.y) and { aid, mp, sp.x, sp.y } or nil
+        local zn = (aid and ds.RawText and ds.RawText("zone", aid))
+            or (mp and PD.MapName(mp, "")) or ""
+        if zn ~= "" and aid then
+            local zt = PD.ZoneTypeTag(aid)
+            if zt and zt ~= L["大世界"] then
+                zn = "[" .. zt .. "·" .. tostring(zn) .. "]"
+            end
+        end
+        out[#out + 1] = {
+            npcID = nid,
+            name = (ds.NpcName and ds.NpcName(nid)) or ("#" .. tostring(nid)),
+            loc = loc,
+            zone = zn,
+        }
+    end
+    return #ids, out
 end
 
 function PD.TeachInfo(spell)
@@ -10824,7 +12212,9 @@ function PD.TeachInfo(spell)
     local out = {}
     if cnt and cnt <= PD.TEACH_SHOW then
         for i = 1, #(list or {}) do
-            if list[i].loc then out[#out + 1] = list[i] end
+            if list[i].loc or (list[i].zone and list[i].zone ~= "") then
+                out[#out + 1] = list[i]
+            end
         end
     end
     if (not cnt) or #out == 0 then
@@ -10845,9 +12235,10 @@ end
 function PD.TeachLines(spell, plain)
     local cnt, list = PD.TeachInfo(spell)
     if not cnt then return nil end
-    local out = {}
+    local out, locCnt = {}, 0
     for i = 1, #list do
         local e = list[i]
+        if e.loc then locCnt = locCnt + 1 end
         local nm = format(L["训练师：%s"], e.name)
         if e.zone ~= "" then nm = nm .. " · " .. e.zone end
         out[#out + 1] = { nm, 0.75, 0.75, 0.75 }
@@ -10858,8 +12249,8 @@ function PD.TeachLines(spell, plain)
             if access then out[#out+1]={"  "..access,0.81,0.85,0.89} end
         end
     end
-    if not plain then
-        out[#out + 1] = { #list == 1 and L["点击：在地图上标记该 NPC"]
+    if not plain and locCnt > 0 then
+        out[#out + 1] = { locCnt == 1 and L["点击：在地图上标记该 NPC"]
             or L["点击：选择要标记的 NPC"], 1, 0.82, 0 }
     end
     return out
@@ -10869,17 +12260,23 @@ function PD.TeachAct(spell)
     return function(zone)
         local cnt, list = PD.TeachInfo(spell)
         if not (list and #list > 0) then return end
-        if #list == 1 then
+        local pinned = {}
+        for i = 1, #list do
+            if list[i].loc then pinned[#pinned + 1] = list[i] end
+        end
+        if #pinned == 0 then
+            PD.MarkVendorLoc(nil)
+        elseif #pinned == 1 then
             PD.HideVendorPick()
-            PD.MarkVendorLoc(list[1].loc)
+            PD.MarkVendorLoc(pinned[1].loc)
         else
-            PD.VendorPickToggle(zone, list, L["选择要标记的训练师"])
+            PD.VendorPickToggle(zone, pinned, L["选择要标记的训练师"])
         end
     end
 end
 
 function PD.TrainerCard(spell)
-    local lines = { { TRAINER_CARD.lines[1][1], 0.81, 0.85, 0.89 } }
+    local lines = {}
     local extra = PD.TeachLines(spell)
     if extra then
         for i = 1, #extra do lines[#lines + 1] = extra[i] end
@@ -10892,13 +12289,19 @@ end
 
 function PD.DropName(dd)
     if not dd then return "?" end
-    local rec = dd.npc and ns.ProfDropNpcs and ns.ProfDropNpcs[dd.npc] or nil
-    if rec and rec[1] and rec[1] ~= "" then return rec[1] end
-    return tostring(dd.npc or "?")
+    local ds = getDS()
+    local id = dd.npcID or dd.id
+    local nm = id and ds and ds.RawText and ds.RawText("npc", id)
+    if nm and nm ~= "" then return nm end
+    return tostring(dd.npc or (id and ("#" .. tostring(id))) or "?")
 end
 
 function PD.DropZone(dd, uiMap)
     if dd and dd.zone and dd.zone ~= "" then return dd.zone end
+    local ds = getDS()
+    local aid = dd and (dd.areaID or dd.zoneID) or nil
+    local zn = aid and ds and ds.RawText and ds.RawText("zone", aid)
+    if zn and zn ~= "" then return zn end
     local z = uiMap and PD.MapName(uiMap, nil) or nil
     return z or ""
 end
@@ -10906,20 +12309,19 @@ end
 function PD.DropEntries(s)
     local out, seen = {}, {}
     if not (s and s.drops) then return out end
+    local ds = getDS()
     for _, dd in ipairs(s.drops) do
-        local rec = dd.npc and ns.ProfDropNpcs and ns.ProfDropNpcs[dd.npc] or nil
-        local ui, x, y = rec and rec[2], rec and rec[3], rec and rec[4]
-        if not ui then
-            local locs = dd.id and ns.EnsureProfNPCLocs()[dd.id] or nil
-            local l0 = locs and locs[1]
-            if l0 then ui, x, y = l0[2] or l0[1], l0[3], l0[4] end
-        end
+        local nid = dd.npcID or dd.id
+        local npc = nid and ds and ds.Npc and ds.Npc(nid)
+        local sp = npc and npc.spawns and npc.spawns[1]
+        local ui = sp and sp.uiMapID
+        local x, y = sp and sp.x, sp and sp.y
         if ui and type(x) == "number" and type(y) == "number" and x > 0 and y > 0 then
-            local key = tostring(dd.npc or "?") .. "|" .. tostring(ui)
+            local key = tostring(nid or dd.npc or "?") .. "|" .. tostring(ui)
             if not seen[key] then
                 seen[key] = true
                 out[#out + 1] = {
-                    loc = { nil, ui, x, y },
+                    loc = { sp.areaID or sp.zoneID, ui, x, y },
                     name = PD.DropName(dd),
                     zone = PD.DropZone(dd, ui),
                 }
@@ -10944,31 +12346,91 @@ function PD.DropAct(s)
     end
 end
 
+function PD.DropSrcLine(s)
+    if not (s and type(s.drops) == "table") then return nil end
+    if #s.drops == 0 then
+        if s.worldDrop then
+            return L["图纸·掉落:"], L["[大世界] 世界掉落"], L["[大世界] 世界掉落"]
+        end
+        return nil
+    end
+    local dd = s.drops[1]
+    local ds = getDS()
+    local nid = dd.npcID or dd.id
+    local npc = nid and ds and ds.Npc and ds.Npc(nid)
+    local cls = dd.classification ~= nil and dd.classification or (npc and npc.classification)
+    local clsTag = PD.NpcClassTag(cls)
+    local aid = dd.areaID or dd.area
+    if not aid and npc and npc.spawns and npc.spawns[1] then aid = npc.spawns[1].areaID end
+    local zt = aid and PD.ZoneTypeTag(aid)
+    local zn = PD.DropZone(dd, nil)
+    local loc = ""
+    if zt and zn ~= "" then loc = "[" .. zt .. "·" .. zn .. "] "
+    elseif zn ~= "" then loc = "[" .. zn .. "] "
+    elseif zt then loc = "[" .. zt .. "] " end
+    local nm = PD.DropName(dd)
+    local summary = loc .. clsTag .. "·" .. nm
+    if dd.chance then
+        local pct = dd.chance
+        if pct > 0 and pct <= 1 then pct = pct * 100 end
+        if pct >= 1 then
+            summary = summary .. format(" %.0f%%", pct)
+        elseif pct > 0 then
+            summary = summary .. format(" %.1f%%", pct)
+        end
+    end
+    local pre = L["图纸·掉落"]
+    if #s.drops > 1 then pre = pre .. format(L["(%d处)"], #s.drops) end
+    pre = pre .. ":"
+    return pre, summary, summary
+end
+
 function PD.DropLines(s)
     local out, seen = {}, {}
-    if not (s and s.drops and #s.drops > 0) then return out end
+    if not s then return out end
+    if not (s.drops and #s.drops > 0) then
+        if s.worldDrop then
+            out[#out + 1] = { L["掉落：[大世界] 世界随机掉落"], 0.75, 0.75, 0.75 }
+        end
+        return out
+    end
+    local ds = getDS()
     local ents = PD.DropEntries(s)
     local located = {}
     for i = 1, #ents do located[ents[i].name] = true end
     for i = 1, math.min(#s.drops, 8) do
         local dd = s.drops[i]
-        if dd and (dd.npc or dd.zone) then
+        if dd and (dd.npc or dd.npcID or dd.id or dd.zone) then
             local nm = PD.DropName(dd)
-            local key = nm .. "|" .. tostring(dd.zone or "")
+            local nid = dd.npcID or dd.id
+            local npc = nid and ds and ds.Npc and ds.Npc(nid)
+            local cls = dd.classification ~= nil and dd.classification or (npc and npc.classification)
+            local clsTag = PD.NpcClassTag(cls)
+            local aid = dd.areaID or dd.area
+            if not aid and npc and npc.spawns and npc.spawns[1] then aid = npc.spawns[1].areaID end
+            local zn = PD.DropZone(dd, nil)
+            local zt = aid and PD.ZoneTypeTag(aid)
+            local key = nm .. "|" .. tostring(zn or "")
             if not seen[key] then
                 seen[key] = true
-                local line = format(L["掉落：%s"], nm)
-                local zn = PD.DropZone(dd, nil)
-                if zn ~= "" then line = line .. " · " .. zn end
+                local loc = ""
+                if zt and zn ~= "" then loc = "[" .. zt .. "·" .. zn .. "] "
+                elseif zn ~= "" then loc = "[" .. zn .. "] "
+                elseif zt then loc = "[" .. zt .. "] " end
+                local line = L["掉落："] .. loc .. clsTag .. "·" .. nm
                 if dd.chance then
                     local pct = dd.chance
                     if pct > 0 and pct <= 1 then pct = pct * 100 end
-                    pct = math.floor(pct + 0.5)
-                    if pct > 100 then pct = 100 end
-                    line = line .. format(L[" · %d%%"], pct)
+                    if pct >= 1 then
+                        line = line .. format(L[" · %d%%"], math.min(100, math.floor(pct + 0.5)))
+                    elseif pct > 0 then
+                        line = line .. format(" · %.2f%%", pct)
+                    end
                 end
-                if not located[nm] then line = line .. " · " .. L["暂无坐标"] end
-                out[#out + 1] = { line, 0.75, 0.75, 0.75 }
+                if not located[nm] and zt ~= L["团本"] and zt ~= L["地下城"] then
+                    line = line .. " · " .. L["暂无坐标"]
+                end
+                out[#out + 1] = { line, 0.78, 0.78, 0.78 }
             end
         end
     end
@@ -11023,7 +12485,7 @@ function PD.VendorPickToggle(zone, ents, title)
         pick:Hide()
         return
     end
-    if not (ns.hui and ns.hui.layer and ns.hui.BuildRoundedBG) then
+    if not (getHui() and getHui().layer and getHui().BuildRoundedBG) then
         PD.MarkVendorLoc(ents[1].loc)
         return
     end
@@ -11038,16 +12500,20 @@ function PD.VendorPickToggle(zone, ents, title)
         shield:SetScript("OnMouseDown", function() PD.HideVendorPick() end)
         shield:SetScript("OnMouseWheel", function(self, delta)
             PD.HideVendorPick()
-            DG.WheelScroll(PD.scroll, PD.child, delta)
+            local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
         end)
         pick.__shield = shield
-        ns.hui.BuildRoundedBG(pick, 6, ns.hui.layer.L3, "both", true, 1)
+        local hui = getHui()
+        if hui and hui.BuildRoundedBG and hui.layer then
+            hui.BuildRoundedBG(pick, 6, hui.layer.L3, "both", true, 1)
+        end
         pick.title = MakeFS(pick, 11, C_GOLD, "LEFT")
         pick.title:SetPoint("TOPLEFT", pick, "TOPLEFT", PICK_PAD + 4, -PICK_PAD)
         pick.__rows = {}
         PD.vendorPick = pick
     end
     local rows = pick.__rows
+    local hui = getHui()
     for k = 1, #ents do
         local e = ents[k]
         local r = rows[k]
@@ -11058,8 +12524,8 @@ function PD.VendorPickToggle(zone, ents, title)
             r.txt:SetWordWrap(false)
             r.txt:SetPoint("LEFT", r, "LEFT", 6, 0)
             r.txt:SetPoint("RIGHT", r, "RIGHT", -6, 0)
-            if ns.hui.BuildCapsule then
-                r.__hov = ns.hui.BuildCapsule(r, 4, ns.hui.layer.L5, 0, 2)
+            if hui and hui.BuildCapsule and hui.layer then
+                r.__hov = hui.BuildCapsule(r, 4, hui.layer.L5, 0, 2)
                 for _, ht in ipairs(r.__hov) do ht:Hide() end
             end
             r:SetScript("OnEnter", function(self)
@@ -11105,29 +12571,88 @@ function PD.VendorPickToggle(zone, ents, title)
     pick:Show()
 end
 
-function PD.RecipeData(row, kind, slug)
-    if (slug or PD.cur)=="poisons" then
-        return {profession="poisons",spell=row[1],item=row[2],count=row[3],mats=row[12],
-            orange=row.orange,learn=row[7],yellow=row[8],green=row[9],grey=row[10],legacyPoisonGuide=true}
+local function reagentsToMats(reagents)
+    if type(reagents) ~= "table" then return {} end
+    local mats = {}
+    for i = 1, #reagents do
+        local m = reagents[i]
+        if type(m) == "table" then
+            local iid = m.itemID or m[1]
+            local cnt = m.count or m[2] or 1
+            if type(iid) == "number" then
+                mats[#mats + 1] = { iid, cnt }
+            end
+        end
     end
-    local E = ns.ProfEconomy
+    return mats
+end
+
+local function isV2Recipe(row)
+    return type(row) == "table" and type(row.spellID) == "number"
+end
+
+local function v2ToCompatRow(rec)
+    return {
+        rec.spellID,
+        rec.outputItemID,
+        rec.outputCountMin or 1,
+        rec.categoryKey or "",
+        "",
+        "",
+        rec.learnedAt,
+        rec.yellow,
+        rec.green,
+        rec.grey,
+        rec.isNew,
+        reagentsToMats(rec.reagents),
+    }
+end
+
+function PD.RecipeData(row, kind, slug)
+    local curSlug = slug or PD.cur
+    local E = getEco()
     if E and E.Normalize then
-        local resolved = E.Normalize(row, slug or PD.cur, kind or "rows")
+        local resolved = E.Normalize(row, curSlug, kind or "rows")
         if resolved then
-            if E.AttachLearningInfo then E.AttachLearningInfo(resolved,E.Known and E.Known(resolved.spell)) end
+            if E.AttachLearningInfo then E.AttachLearningInfo(resolved, E.Known and E.Known(resolved.spell)) end
+            if isV2Recipe(row) and row.availability ~= "live" then
+                resolved.clientUnavailable = true
+            end
             return resolved
         end
     end
+    if isV2Recipe(row) then
+        local mats = reagentsToMats(row.reagents)
+        local r = {
+            profession = row.profession or curSlug,
+            spell = row.spellID,
+            item = row.outputItemID,
+            count = row.outputCountMin or 1,
+            outputMin = row.outputCountMin,
+            outputMax = row.outputCountMax,
+            mats = mats,
+            orange = row.orange,
+            learn = row.learnedAt,
+            yellow = row.yellow,
+            green = row.green,
+            grey = row.grey,
+            availability = row.availability,
+            clientUnavailable = (row.availability ~= nil and row.availability ~= "live") or nil,
+        }
+        if E and E.ResolveRecipe then return E.ResolveRecipe(r, curSlug) end
+        r.dataSource = "catalogue"
+        return r
+    end
     local r
     if kind == "enchants" then
-        r = {spell=row[14], item=row[15], count=1, mats=row[9], learn=row[5], yellow=row[6], green=row[7], grey=row[8]}
+        r = { spell = row[14], item = row[15], count = 1, mats = row[9], learn = row[5], yellow = row[6], green = row[7], grey = row[8] }
     elseif kind == "crafted" then
-        r = {spell=row[1], item=row[2], count=row[3], mats=row[8], learn=row[4], yellow=row[5], green=row[6], grey=row[7]}
+        r = { spell = row[1], item = row[2], count = row[3], mats = row[8], learn = row[4], yellow = row[5], green = row[6], grey = row[7] }
     else
-        r = {spell=row[1], item=row[2], count=row[3], mats=row[12], learn=row[7], yellow=row[8], green=row[9], grey=row[10]}
+        r = { spell = row[1], item = row[2], count = row[3], mats = row[12], learn = row[7], yellow = row[8], green = row[9], grey = row[10] }
     end
     r.orange = row.orange
-    if E and E.ResolveRecipe then return E.ResolveRecipe(r, slug or PD.cur) end
+    if E and E.ResolveRecipe then return E.ResolveRecipe(r, curSlug) end
     r.dataSource = "catalogue"
     r.clientPending = type(r.mats) ~= "table" or (r.item and not r.count)
     return r
@@ -11144,39 +12669,23 @@ function PD.RecipeOutputText(r)
 end
 
 function PD.RecipeSourceLines(lines, r)
-    lines = lines or {}
-    if r and r.legacyPoisonGuide then return lines end
-    if r and r.clientUnavailable then
-        lines[#lines + 1] = {L["未实装"], 0.95, 0.75, 0.4}
-        lines[#lines + 1] = {L["此记录仅供查阅，不参与自动路线。"], 0.95, 0.75, 0.4}
-    end
-    local output = PD.RecipeOutputText(r)
-    if output then lines[#lines + 1] = {output, 0.65, 0.75, 0.85} end
-    local economy=ns.ProfEconomy
-    if r and ns.IsForever and ns.ProfLearningSources and economy and economy.RouteRecipeEligibility then
-        local allowed,reason,detail=economy.RouteRecipeEligibility(r)
-        if not allowed then
-            local text=economy.DiagnosticText and economy.DiagnosticText(reason) or reason
-            lines[#lines+1]={text,0.95,0.75,0.4}
-            if reason=="learningDataMissing" or reason=="learningRequirementsUnknown" then
-                local diagnostic=RA.LearningDiagnostic and RA.LearningDiagnostic(reason,r,detail)
-                    or {spell=r.spell,item=r.formula,missingReasons=detail and detail.missingReasons}
-                lines[#lines+1]={PD.LearningGapText(diagnostic),0.95,0.75,0.4}
-                lines[#lines+1]={L["保留供查阅；取得已确认学习路径后才用于自动路线。"],0.7,0.7,0.7}
-            end
-        end
-    end
-    return lines
+    local tt = getTT()
+    return tt and tt.RecipeSourceLines and tt.RecipeSourceLines(lines, r) or (lines or {})
 end
 
 function PD.RecipeVisible(spell, slug)
-    if ns.ProfRecipeNIP and ns.ProfRecipeNIP[spell] then
-        return PD.moneyKey == PD.SRC_NIP_KEY
+    local ds = getDS()
+    local rec = type(spell) == "number" and ds and ds.Recipe and ds.Recipe(spell)
+    if rec then
+        if rec.availability ~= "live" then
+            return PD.moneyKey == PD.SRC_NIP_KEY
+        end
+        return true
     end
-    if (slug or PD.cur)=="poisons" then return true end
-    local E = ns.ProfEconomy
+    if (slug or PD.cur) == "poisons" then return true end
+    local E = getEco()
     if E and E.ResolveRecipe then
-        local resolved = E.ResolveRecipe({spell=spell}, slug or PD.cur)
+        local resolved = E.ResolveRecipe({ spell = spell }, slug or PD.cur)
         return not resolved.clientUnavailable
     end
     return true
@@ -11205,8 +12714,9 @@ function PD.SpellName(id)
         if m == false then return nil end
         return m
     end
-    local nm
-    if C_Spell and C_Spell.GetSpellInfo then
+    local ds = getDS()
+    local nm = ds and ds.RawText and ds.RawText("spell", id)
+    if not nm and C_Spell and C_Spell.GetSpellInfo then
         local ok, info = pcall(C_Spell.GetSpellInfo, id)
         if ok and type(info) == "table" and type(info.name) == "string" and info.name ~= "" then
             nm = info.name
@@ -11291,20 +12801,6 @@ function PD.InsertSpellLink(id)
     return false
 end
 
-function PD.AHWindowShown()
-    local f = _G.AuctionHouseFrame
-    if f and type(f.IsShown) == "function" and f:IsShown() then return true end
-    local b = _G.AuctionFrame
-    if b and type(b.IsShown) == "function" and b:IsShown() then return true end
-    return false
-end
-
-function PD.AHSearch(name)
-    if type(name) ~= "string" or name == "" then return false end
-    if DG and type(DG.AHSearchName) == "function" then return DG.AHSearchName(name) end
-    return false
-end
-
 function PD.JoinTop(list, n, sep)
     local u = PD.UniqList(list)
     if #u == 0 then return "" end
@@ -11318,36 +12814,69 @@ function PD.RecipeColors(orange, yellow, green, grey)
     if orange or yellow or green or grey then return { orange, yellow, green, grey } end
 end
 
-function PD.EnchantSpec(en)
-    local resolved = PD.RecipeData(en, "enchants")
-    local meta = ns.ProfRecipeMeta and ns.ProfRecipeMeta[resolved.spell]
-    local original = en
-    en = {}; for key, value in pairs(original) do en[key] = value end
-    en[9] = resolved.mats
-    if resolved.item then en[15] = resolved.item end
-    en[5], en[6], en[7], en[8] = resolved.learn, resolved.yellow, resolved.green, resolved.grey
-    local colors = PD.RecipeColors(resolved.orange or resolved.learn, resolved.yellow, resolved.green, resolved.grey)
-    local clientPending = resolved.clientPending
-    local matCol, _, _, matSg = PD.MatCol(en[9], PD.MAT_FS, PD.MAT_W)
-    local costStr, total, unpriced, ah
-    if en[9] and #en[9] > 0 then
-        total, unpriced = RA.MatListCost(en[9])
-        if total <= 0 or unpriced >= #en[9] then
-            costStr = "—"
-        else
-            costStr = (unpriced > 0 and "≈" or "") .. RA.MoneyStr(total, "copper")
+local ENCH_SLOT_LABELS = {
+    chest = L["胸甲"], bracer = L["护腕"], cloak = L["披风"],
+    boots = L["靴子"], gloves = L["手套"], weapon = L["武器"],
+    twohand = L["双手武器"], shield = L["盾牌"], offhand = L["副手"],
+    ring = L["戒指"], wand = L["魔杖"], rod = L["附魔棒"],
+    other = L["其他"],
+}
+
+local function formatEnchantStats(stats)
+    if type(stats) ~= "table" then return "" end
+    local out = {}
+    if type(stats.stat) == "string" and stats.stat ~= "" then
+        local val = stats.value or stats.base_points
+        out[#out + 1] = val and (tostring(stats.stat) .. "+" .. tostring(val)) or tostring(stats.stat)
+    elseif type(stats.base_points) == "number" and stats.base_points ~= 0 then
+        out[#out + 1] = "+" .. tostring(stats.base_points)
+    end
+    for i = 1, #stats do
+        local s = stats[i]
+        if type(s) == "table" and s.stat then
+            out[#out + 1] = tostring(s.stat) .. (s.value and ("+" .. tostring(s.value)) or "")
+        elseif type(s) == "string" and s ~= "" then
+            out[#out + 1] = s
         end
     end
-    local ahStr
-    if en[15] then
-        ah = RA.AHPriceOf and RA.AHPriceOf(en[15])
-        ahStr = ah and RA.MoneyStr(ah, "copper") or "—"
-    else
-        ahStr = "—"
+    return table.concat(out, " · ")
+end
+
+function PD.EnchantSpec(en)
+    local isV2 = isV2Recipe(en)
+    local spell = isV2 and en.spellID or en[14]
+    local resolved = PD.RecipeData(en, "enchants")
+    local mats = resolved.mats or (isV2 and reagentsToMats(en.reagents) or en[9]) or {}
+    local ra = getRA()
+    local ds = getDS()
+    local orange = resolved.orange or resolved.learn
+    local colors = PD.RecipeColors(orange, resolved.yellow, resolved.green, resolved.grey)
+    local clientPending = resolved.clientPending
+    local matCol, _, _, matSg = PD.MatCol(mats, PD.MAT_FS, PD.MAT_W)
+    local costStr, total, unpriced, ah
+    if mats and #mats > 0 and ra and ra.MatListCost then
+        total, unpriced = ra.MatListCost(mats)
+        if total <= 0 or unpriced >= #mats then
+            costStr = "—"
+        else
+            costStr = (unpriced > 0 and "≈" or "") .. ra.MoneyStr(total, "copper")
+        end
     end
+    local outItem = resolved.item or (isV2 and en.outputItemID) or (not isV2 and en[15])
+    local ahStr = "—"
+    if outItem and ra and ra.AHPriceOf then
+        ah = ra.AHPriceOf(outItem)
+        ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
+    end
+    local slotKey = isV2 and ((type(en.enchantSlot) == "string" and en.enchantSlot ~= "") and en.enchantSlot or "other") or nil
+    local slotRaw = slotKey and ds and ds.RawText and ds.RawText("category", slotKey)
+    local slotLabel = (slotKey and ((type(slotRaw) == "string" and slotRaw ~= "" and slotRaw) or ENCH_SLOT_LABELS[slotKey] or slotKey))
+        or tostring((not isV2 and en[3]) or "")
+    local spellEffectRaw = isV2 and spell and ds and type(ds.SpellEffect) == "function" and ds.SpellEffect(spell) or nil
+    local effectTx = (type(spellEffectRaw) == "string" and spellEffectRaw ~= "" and spellEffectRaw)
+        or (isV2 and formatEnchantStats(en.stats))
+        or tostring((not isV2 and en[4]) or "")
     local effectShort = ""
-    local effectTx = tostring(en[4] or "")
-    local catTx = tostring(en[3] or "")
     if effectTx ~= "" then
         local cand = effectTx
         if PD.TextW(effectTx, PD.REC_SUB_FS) > PD.REC_EFFECT_MAXW then
@@ -11356,74 +12885,75 @@ function PD.EnchantSpec(en)
         if cand ~= "" then cand = cand:gsub("%s*%+%s*", "+") end
         if cand ~= ""
            and PD.TextW(cand, PD.REC_SUB_FS) <= PD.REC_EFFECT_MAXW
-           and PD.TextW(table.concat(PD.UniqList({ catTx, cand }), " · "),
+           and PD.TextW(table.concat(PD.UniqList({ slotLabel, cand }), " · "),
                         PD.REC_SUB_FS) <= PD.REC_SUB_MAXW then
             effectShort = cand
         end
     end
-    local spec
-    if en[13] and #en[13] > 0 then
-        local t = {}
-        for _, b in ipairs(en[13]) do t[#t + 1] = b[3] or "" end
-        t = PD.UniqList(t)
-        if #t > 0 then spec = table.concat(t, " / ") end
-    end
-    local vsEn = (en[10] and PD.VendorListOf(en[10])) or {}
+    local learningCard = PD.RecipeLearningCard(resolved, false)
+    local src = learningCard and learningCard.source
+    local vsEn = (src and PD.VendorListOf(src)) or {}
     local hasVendor = #vsEn > 0
-    local drEn = (en[10] and en[10].drops) or {}
+    local drEn = (src and src.drops) or {}
     local acqEn = hasVendor and L["商人售卖"] or L["世界掉落"]
-    local base = en[10] and (L["图纸"] .. " · " .. acqEn) or L["训练师"]
-    local learningCard=PD.RecipeLearningCard(resolved,false)
+    local base = src and (L["图纸"] .. " · " .. acqEn) or L["训练师"]
     if learningCard then
-        en[10]=learningCard.source;vsEn=PD.VendorListOf(en[10]);hasVendor=#vsEn>0
-        drEn=en[10] and en[10].drops or {};base=learningCard.text
+        base = learningCard.text
     end
-    local learningItem=learningCard and learningCard.fid or (not learningCard and type(en[15])=="number" and en[15] or nil)
+    local learningItem = (learningCard and learningCard.fid) or (not isV2 and type(en[15]) == "number" and en[15]) or nil
     local dpre, dval, dact, vlines, dname, dcost
     if hasVendor then
-        dpre, dval, dname, dcost = PD.VendorSrcLine(en[10], learningItem)
-        dact = PD.VendorAct(en[10])
-        vlines = PD.VendorLines(en[10],learningItem)
+        dpre, dval, dname, dcost = PD.VendorSrcLine(src, learningItem)
+        dact = PD.VendorAct(src)
+        vlines = (learningCard and learningCard.lines) or PD.VendorLines(src, learningItem, learningCard and learningCard.routeConds)
+    elseif learningCard and learningCard.kind == "drop" then
+        dpre, dval, dname = PD.DropSrcLine(src)
+        dact = PD.DropAct(src)
+        vlines = learningCard.lines or PD.DropLines(src)
     elseif #drEn > 0 then
-        dpre = base
-        dval = format(L["掉落 %d 处"], #drEn)
-        dact = PD.DropAct(en[10])
-        vlines = PD.DropLines(en[10])
+        dpre, dval, dname = PD.DropSrcLine(src)
+        dact = PD.DropAct(src)
+        vlines = PD.DropLines(src)
+    elseif learningCard and learningCard.kind == "quest" then
+        local qtxt = PD.QuestShortText(learningCard.quests)
+        if qtxt then
+            dpre, dval, dname = (learningItem and (L["图纸·任务"] .. ":") or (L["任务"] .. ":")), qtxt, qtxt
+        end
+        vlines = learningCard.lines
+    elseif learningCard and learningCard.kind == "extra" then
+        local epre, eval = PD.ExtraSrcShortText(learningCard.extraSources)
+        if epre and eval then
+            dpre, dval, dname = epre, eval, eval
+        end
+        vlines = learningCard.lines
+    elseif learningCard and (learningCard.kind == "crafted" or learningCard.kind == "auto") then
+        vlines = learningCard.lines
     end
-    local lines = PD.RecipeSourceLines({ { en[1] or "" } }, resolved)
-    PD.RecipeGuideLines(lines, meta, resolved)
-    if en[4] and en[4] ~= "" then lines[#lines + 1] = { en[4] } end
-    if learningCard then for _,line in ipairs(learningCard.lines)do lines[#lines+1]=line end else
-    if en[10] then lines[#lines + 1] = { PD.SourceText(en[10]) or "", 0.7, 0.7, 0.7 } end
-    local extraTx = en[10] and PD.SourceExtraText(en[10]) or nil
-    if extraTx then lines[#lines + 1] = { extraTx, 0.7, 0.7, 0.7 } end
-    if hasVendor and #drEn > 0 then
-        local zoneTx = PD.DropZoneText(en[10], 3)
-        if zoneTx then lines[#lines + 1] = { format(L["大多在 %s"], zoneTx), 0.7, 0.7, 0.7 } end
+    local enchStation = isV2 and PD.StationLabel(en.stationKey, en.profession or PD.cur, true) or nil
+    local titleName = (isV2 and (SpellName(spell) or ("#" .. tostring(spell)))) or en[2] or en[1] or "?"
+    local lines = PD.RecipeSourceLines({ { titleName } }, resolved)
+    if effectTx ~= "" then lines[#lines + 1] = { effectTx } end
+    if not dval then
+        if learningCard then
+            for _, line in ipairs(learningCard.lines) do lines[#lines + 1] = line end
+        elseif vlines then
+            for _, ln in ipairs(vlines) do lines[#lines + 1] = ln end
+        end
     end
-    if vlines then
-        for _, ln in ipairs(vlines) do lines[#lines + 1] = ln end
-    end
-    local ahLine = (type(en[15]) == "number") and PD.FormulaAuctionLine(en[15]) or nil
-    if ahLine then lines[#lines + 1] = ahLine end
-    end
-    if en[9] and #en[9] > 0 then
-        lines[#lines + 1] = { format(L["材料：%s"], PD.MatText(en[9])), 0.7, 0.7, 0.7 }
-    end
-    if spec then lines[#lines + 1] = { format(L["适用：%s"], spec), 0.6, 0.9, 0.6 } end
     return {
-        kind = "row", is_new = en[11], _mats = en[9], spell = tonumber(resolved.spell),
-        disp = PD.SpellTitle(resolved.spell),
-        icon = SpellIcon(en[14]),
-        qItem = (type(en[15]) == "number") and en[15] or nil,
-        text = en[2] or en[1] or "?",
-        sub = table.concat(PD.UniqList({ tostring(en[3] or ""), effectShort }), " · "),
+        kind = "row", is_new = isV2 and en.isNew or en[11], _mats = mats, spell = tonumber(spell),
+        it = outItem and { outItem } or nil,
+        disp = PD.SpellTitle(spell),
+        icon = (not outItem) and SpellIcon(spell) or nil,
+        qItem = learningItem or outItem,
+        text = titleName,
+        sub = table.concat(PD.UniqList({ slotLabel, effectShort, enchStation }), " · "),
         mats = clientPending and L["客户端数据待读取"] or matCol,
         matSegs = matSg,
-        right = not colors and format(L["学 %s"], tostring(en[5] or "—")) or nil,
+        right = not colors and format(L["学 %s"], tostring(resolved.learn or "—")) or nil,
         right2 = clientPending and L["客户端数据待读取"] or (resolved.clientUnavailable and L["未实装"]) or ((not dval) and base or nil),
         right2Fs = PD.SRC_FS,
-        src = en[10],
+        src = src,
         dpre = dpre,
         dval = dval,
         dname = dname,
@@ -11435,16 +12965,13 @@ function PD.EnchantSpec(en)
         pct = PD.AhPct(ah, total),
         ahVal = ah,
         costVal = total,
-        diffVal = tonumber(en[5]),
+        diffVal = tonumber(resolved.learn),
         gapVal = (ah and total) and (ah - total) or nil,
         sbdiff = colors,
         tipExtra = function()
-            local extra = {}
-            if type(en[15]) == "number" then
-                extra = PD.RecipeSourceLines(PD.PriceTipLines(en[15], en[9],
-                    { recipe=true, matDetail=PD.MatPriceOn(), patternCost=PD.PatternVendorCost(resolved) }), resolved)
-            end
-            return PD.RecipeGuideLines(extra, meta, resolved)
+            local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn() })
+            tipLines = PD.RecipeSourceLines(tipLines, resolved)
+            return tipLines
         end,
         lines = lines,
         act = dact,
@@ -11456,9 +12983,10 @@ function PD.SearchReserve()
     return 0
 end
 
-function PD.SearchHit(s)
-    local q = PD.searchQ
+function PD.SearchHit(s, qOverride)
+    local q = (qOverride ~= nil) and qOverride or PD.searchQ
     if not q or q == "" then return true end
+    q = string.lower(tostring(q))
     local name = tostring(s.text or "")
     if name ~= "" and string.find(string.lower(name), q, 1, true) then return true end
     local disp = s.disp or (s.spell and PD.SpellTitle(s.spell))
@@ -11492,22 +13020,69 @@ function PD.FinishSpecMats(s)
     return s
 end
 
-function PD.FitRecipeCols(list, maxW)
+function PD.PrepareRecipeCols()
     PD.RECIPE_NAME_W = PD.REC_NAME_W
     PD.MAT_X = 172
     PD.MAT_W = PD.MAT_ROW_W - (6 + PD.DiffBarW() + PD.REC_GAP_W + PD.REC_AH_W + PD.REC_COST_W) - PD.MAT_X - 8
     PD.SyncRows()
-    for _, s in ipairs(list) do
-        s.recipeCols=true
-        if s.text and s.text ~= "" then
-            s._fullText = s._fullText or s.text
-            s.tipTitle = s.tipTitle or s._fullText
-            s.text = PD.Fit(s._fullText, PD.REC_FS,
-                math.max(1, PD.MAT_X - 8 - PD.RECIPE_PADL))
-        end
-        PD.RecipeRowLayout(s)
-        PD.SrcLineFit(s)
+end
+
+function PD.FitOneRecipeSpec(s)
+    if type(s) ~= "table" then return s end
+    s.recipeCols = true
+    if s.text and s.text ~= "" then
+        s._fullText = s._fullText or s.text
+        s.tipTitle = s.tipTitle or s._fullText
+        s.text = PD.Fit(s._fullText, PD.REC_FS,
+            math.max(1, PD.MAT_X - 8 - PD.RECIPE_PADL))
     end
+    PD.RecipeRowLayout(s)
+    PD.SrcLineFit(s)
+    return s
+end
+
+function PD.FitRecipeCols(list, maxW)
+    PD.PrepareRecipeCols()
+    for _, s in ipairs(list) do
+        if not s._lazyKind then
+            PD.FitOneRecipeSpec(s)
+        end
+    end
+end
+
+function PD.MaterializeRecipeSpec(spec)
+    if type(spec) ~= "table" or not spec._lazyKind then return spec end
+    local kind = spec._lazyKind
+    local raw = spec._lazyRaw
+    local slug = spec._lazySlug
+    local recMap = spec._lazyRecipes
+    spec._lazyKind = nil
+    spec._lazyRaw = nil
+    spec._lazySlug = nil
+    spec._lazyRecipes = nil
+    local prevCur = PD.cur
+    if slug then PD.cur = slug end
+    local full
+    if kind == "recipe" then
+        full = PD.RecipeSpec(raw)
+    elseif kind == "enchant" then
+        full = PD.EnchantSpec(raw)
+    elseif kind == "favor" then
+        full = PD.FavorSpec(raw, recMap)
+    elseif kind == "scroll" then
+        full = PD.ScrollSpec(raw)
+    end
+    PD.cur = prevCur
+    if type(full) ~= "table" then return spec end
+    PD.FitOneRecipeSpec(full)
+    local keepGX, keepGW, keepGTop, keepGH = spec.__gx, spec.__gw, spec.__gtop, spec.__gh
+    local keepFixed, keepZ, keepCol, keepSec, keepLast = spec.__fixed, spec.z, spec.col, spec.sec, spec._lastInSec
+    for k, v in pairs(full) do
+        spec[k] = v
+    end
+    spec.__gx, spec.__gw, spec.__gtop, spec.__gh = keepGX, keepGW, keepGTop, keepGH
+    spec.__fixed, spec.z, spec.col, spec.sec, spec._lastInSec = keepFixed, keepZ, keepCol, keepSec, keepLast
+    return spec
 end
 
 function PD.BoundRecipeColumns(r,spec,padL)
@@ -11594,9 +13169,7 @@ end
 
 function PD.VendorSideOf(o)
     if type(o) ~= "table" then return "n" end
-    local t = ns.ProfVendorSide
-    local s = type(t) == "table" and t[o.npcID] or nil
-    if type(s) ~= "string" or s == "" then s = o.side end
+    local s = o.side or o.faction
     if type(s) ~= "string" then return "n" end
     s = string.lower(s)
     if s == "a" or s == "h" then return s end
@@ -11605,8 +13178,6 @@ end
 
 function PD.CurrencyOf(curID)
     if type(curID) ~= "number" or curID <= 0 then return nil end
-    local names = ns.ProfSourcesMeta and ns.ProfSourcesMeta.currencyNames
-    if names and names[curID] then return names[curID] end
     local cache = PD.__curCache
     if not cache then cache = {} PD.__curCache = cache end
     local hit = cache[curID]
@@ -11614,19 +13185,27 @@ function PD.CurrencyOf(curID)
         if hit == false then return nil end
         return hit[1], hit[2]
     end
+    local ds = getDS()
+    local dnm = ds and ds.RawText and ds.RawText("currency", curID)
+    local dcur = ds and ds.Currency and ds.Currency(curID)
+    local dic = dcur and dcur.icon
     local r = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo and C_CurrencyInfo.GetCurrencyInfo(curID)
-    local nm = type(r) == "table" and r.name or nil
+    local nm = (type(dnm) == "string" and dnm ~= "" and dnm) or (type(r) == "table" and r.name) or nil
     if type(nm) ~= "string" or nm == "" then
         cache[curID] = false
         return nil
     end
-    local icon = type(r.iconFileID) == "number" and r.iconFileID > 0 and r.iconFileID or nil
+    local icon = (type(r) == "table" and type(r.iconFileID) == "number" and r.iconFileID > 0 and r.iconFileID)
+        or PD.NormTexIcon(dic)
     cache[curID] = { nm, icon }
     return nm, icon
 end
 
 function PD.VendorItemName(itemID)
     if type(itemID) ~= "number" or itemID <= 0 then return nil end
+    local ds = getDS()
+    local raw = ds and ds.RawText and ds.RawText("item", itemID)
+    if type(raw) == "string" and raw ~= "" then return raw end
     if C_Item and C_Item.GetItemNameByID then
         local ok, v = pcall(C_Item.GetItemNameByID, itemID)
         if ok and type(v) == "string" and v ~= "" then return v end
@@ -11635,190 +13214,168 @@ function PD.VendorItemName(itemID)
         local ok, v = pcall(C_Item.GetItemInfo, itemID)
         if ok and type(v) == "string" and v ~= "" then return v end
     end
-    local tbl = ns.ProfItemNames
-    local nm = type(tbl) == "table" and tbl[itemID] or nil
-    if type(nm) == "string" and nm ~= "" then return nm end
+    return nil
+end
+
+local function teachingItemForCrafted(itemID)
+    local ds = getDS()
+    local spells = ds and ds.CraftIndex and ds.CraftIndex(itemID)
+    if type(spells) == "table" and ds.LearningRoutes then
+        for _, sid in ipairs(spells) do
+            local lr = ds.LearningRoutes(sid)
+            local routes = (type(lr) == "table" and lr.routes) or lr
+            for _, rt in ipairs(routes or {}) do
+                if type(rt) == "table" and rt.kind == "item" and type(rt.teachingItemID) == "number" then
+                    return rt.teachingItemID
+                end
+            end
+        end
+    end
     return nil
 end
 
 function PD.VendorOffersOf(itemID)
     if type(itemID) ~= "number" then return nil end
-    if ns.ProfSourcesMeta and ns.ProfSourcesMeta.schemaVersion == 2 then
-        local list = ns.ProfSupply.DisplayList(itemID)
+    local supply = getSupply()
+    if supply and supply.DisplayList then
+        local list = supply.DisplayList(itemID)
         if list and #list > 0 then return list end
-        local fid = ns.ProfMakeSrc and ns.ProfMakeSrc[itemID]
-        return fid and ns.ProfSupply.DisplayList(fid) or nil
-    end
-    local out, seen = {}, {}
-    local function add(entry)
-        local npcID=entry.npcID
-        if type(npcID)~="number" then return end
-        local existing=seen[npcID]
-        if existing then
-            for key,value in pairs(entry) do if existing[key]==nil then existing[key]=value end end
-            if existing.unlimited or existing.limited~=nil then existing.stockUnknown=nil end
-        else seen[npcID]=entry;out[#out+1]=entry end
-    end
-    local supply=ns.ProfSupply
-    if supply and supply.Ensure then supply.Ensure() end
-    local function normalized(offers)
-        for _,offer in ipairs(offers or {}) do
-            add({npcID=offer.npcID,name=offer.name,area=offer.areaID,side=offer.faction,
-                price=offer.price,pack=offer.quantity or offer.bundleSize,
-                cur=offer.currencyID and offer.currencyID>0 and offer.currencyID or nil,
-                amt=offer.currencyAmount,unlimited=offer.unlimited,limited=offer.limited,
-                maxStock=offer.maxStock,stockUnknown=offer.stockUnknown})
+        local fid = teachingItemForCrafted(itemID)
+        if fid then
+            local flist = supply.DisplayList(fid)
+            if flist and #flist > 0 then return flist end
         end
     end
-    normalized(ns.ProfVendorOffers and ns.ProfVendorOffers[itemID])
-    if supply and supply.DisplayList and ns.EnsureProfFormulaOffers then
-        normalized(supply.DisplayList(itemID))
+    local ds = getDS()
+    local vo = ds and ds.VendorOffers and ds.VendorOffers(itemID)
+    local offers = (type(vo) == "table" and vo.offers) or vo
+    if (not offers or #offers == 0) then
+        local fid = teachingItemForCrafted(itemID)
+        if fid and ds and ds.VendorOffers then
+            vo = ds.VendorOffers(fid)
+            offers = (type(vo) == "table" and vo.offers) or vo
+        end
     end
-    local sources=ns.EnsureProfSources and ns.EnsureProfSources() or {}
-    local src = sources[itemID]
-    local vs = type(src) == "table" and src.v or nil
-    if type(vs) ~= "table" or #vs == 0 then
-        local fid = ns.ProfMakeSrc and ns.ProfMakeSrc[itemID]
-        local psrc = fid and sources[fid] or nil
-        vs = type(psrc) == "table" and psrc.v or nil
-    end
-    if type(vs) == "table" then
-        for i = 1, #vs do
-            local v = vs[i]
-            if type(v) == "table" and type(v.id) == "number" then
-                local stock=v.stock
-                add({npcID=v.id,name=v.name,area=v.area,side=v.side,price=v.price,
-                    cur=v.cur,amt=v.amt,pack=v.pack,stock=stock,
-                    unlimited=stock==-1 or nil,
-                    limited=type(stock)=="number" and stock>=0 and stock or nil,
-                    stockUnknown=stock==nil or nil})
+    if type(offers) == "table" and #offers > 0 then
+        local out = {}
+        for _, offer in ipairs(offers) do
+            if type(offer) == "table" then
+                out[#out + 1] = {
+                    npcID = offer.npcID,
+                    name = (offer.npcID and ds.RawText and ds.RawText("npc", offer.npcID)) or offer.name,
+                    area = offer.areaID,
+                    side = offer.faction or offer.side,
+                    price = offer.price,
+                    pack = offer.quantity or offer.bundleSize,
+                    cur = offer.currencyID and offer.currencyID > 0 and offer.currencyID or nil,
+                    amt = offer.currencyAmount,
+                    unlimited = offer.unlimited,
+                    limited = offer.limited,
+                    maxStock = offer.maxStock,
+                    stockUnknown = offer.stockUnknown,
+                    conditions = offer.conditions,
+                    currencies = offer.currencies,
+                    costItems = offer.costItems,
+                    paymentOption = offer.paymentOption,
+                    priceVerified = offer.priceVerified,
+                }
             end
         end
+        if #out > 0 then return out end
     end
-    if #out == 0 then return nil end
-    return out
+    return nil
 end
 
 ns.ProfSourceAccessUIDataSchema=1
 ns.ProfSourcePurchaseUIDataSchema=1
-function PD.PurchaseConditionLines(lines,npc,itemID,offer)
-    local variants=offer.options or {offer}
-    local seen={}
-    for _,variant in ipairs(variants) do
-        local prefix=#variants>1 and (PD.FormulaCostText(variant).." · ") or ""
-        local function add(text)
-            if text and not seen[prefix..text] then lines[#lines+1]={prefix..text,0.75,0.75,0.75};seen[prefix..text]=true end
+if type(gns) == "table" and gns ~= ns then
+    gns.ProfSourceAccessUIDataSchema = 1
+    gns.ProfSourcePurchaseUIDataSchema = 1
+end
+function PD.PurchaseConditionLines(lines, npc, itemID, offer, extraConds)
+    local variants = (type(offer) == "table" and offer.options) or { offer or {} }
+    local ds = getDS()
+    local npcObj = npc and ds and ds.Npc and ds.Npc(npc)
+    local accessConds = npcObj and npcObj.accessConditions
+    local seen = {}
+    for _, variant in ipairs(variants) do
+        local prefix = #variants > 1 and (PD.FormulaCostText(variant) .. " · ") or ""
+        local function add(text, r, g, b)
+            if type(text) == "string" and text ~= "" and not seen[prefix .. text] then
+                lines[#lines + 1] = { "  " .. prefix .. text, r or 0.78, g or 0.82, b or 0.88 }
+                seen[prefix .. text] = true
+            end
         end
-        add(PD.SourceQuestText("vendor",npc,itemID,variant.conditions))
-        add(PD.SourceAccessText("vendor",npc,itemID,variant.conditions))
-        for _,text in ipairs(variant.purchaseRequirementTexts or {}) do add(text) end
+        local merged = {}
+        for _, srcList in ipairs({ variant.conditions, accessConds, extraConds }) do
+            if type(srcList) == "table" then
+                for _, c in ipairs(srcList) do merged[#merged + 1] = c end
+            end
+        end
+        for _, cl in ipairs(PD.ConditionSummaryLines(merged)) do
+            add(cl[1], cl[2], cl[3], cl[4])
+        end
+        add(PD.SourceQuestText("vendor", npc, itemID, merged))
+        add(PD.SourceAccessText("vendor", npc, itemID, merged))
+        for _, text in ipairs(variant.purchaseRequirementTexts or {}) do add(text) end
     end
 end
 
-function PD.SourceAccessText(kind,npc,itemID,conditions)
-    local data=ns.ProfSourceQuestUnlocks
-    local rules=data and data.rules and data.rules[kind]
-    local targets=rules and rules[npc]
-    local items={}
-    for _,key in ipairs(itemID and itemID~=0 and {0,itemID} or {0}) do
-        local rule=targets and targets[key]
-        if rule and rule.requiredItemID then items[rule.requiredItemID]=true end
+function PD.SourceAccessText(kind, npc, itemID, conditions)
+    local items = {}
+    for _, condition in ipairs(conditions or {}) do
+        if condition.kind == "sourceItem" and condition.value then
+            items[condition.value] = true
+        end
     end
-    for _,condition in ipairs(conditions or {}) do if condition.kind=="sourceItem" then items[condition.value]=true end end
-    local ids,names={},{}
-    for id in pairs(items) do ids[#ids+1]=id end;table.sort(ids)
-    for _,id in ipairs(ids) do names[#names+1]=ns.ProfItemNames and ns.ProfItemNames[id] or "item #"..id end
-    if #names>0 then return format(L["交谈所需物品：%s"],table.concat(names,", ")) end
+    local ids, names = {}, {}
+    for id in pairs(items) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        names[#names + 1] = PD.ItemName(id)
+    end
+    if #names > 0 then return format(L["交谈所需物品：%s"], table.concat(names, ", ")) end
 end
 
-function PD.SourceQuestText(kind,npc,itemID,conditions)
-    local db=ns.VendorPriceDB
-    if not db then return end
-    local required=db.SourceRequiresQuest(kind,npc,itemID)
-    for _,condition in ipairs(conditions or {}) do if condition.kind=="questGroup" then required=true end end
-    if not required then return end
-    local state=db.SourceQuestState(kind,npc,itemID,nil,conditions)
-    if state==true then return L["任务解锁：已完成"] end
-    if state==false then return L["任务解锁：未完成"] end
-    return L["任务解锁：状态未知"]
+function PD.SourceQuestText(kind, npc, itemID, conditions)
+    local cond = getCond()
+    local ds = getDS()
+    local hasQuest = false
+    local qNames, qSeen = {}, {}
+    for _, c in ipairs(conditions or {}) do
+        if c.kind == "questGroup" or c.kind == "quest" then
+            hasQuest = true
+            for _, grp in ipairs(c.groups or {}) do
+                if type(grp) == "table" then
+                    for _, qid in ipairs(grp) do
+                        if type(qid) == "number" and qid > 0 and not qSeen[qid] then
+                            qSeen[qid] = true
+                            local qn = ds and ds.RawText and ds.RawText("quest", qid)
+                            if type(qn) == "string" and qn ~= "" then qNames[#qNames + 1] = qn end
+                        end
+                    end
+                end
+            end
+            if type(c.questID) == "number" and c.questID > 0 and not qSeen[c.questID] then
+                qSeen[c.questID] = true
+                local qn = ds and ds.RawText and ds.RawText("quest", c.questID)
+                if type(qn) == "string" and qn ~= "" then qNames[#qNames + 1] = qn end
+            end
+        end
+    end
+    if not hasQuest then return end
+    local suffix = #qNames > 0 and ("（" .. table.concat(qNames, " / ") .. "）") or ""
+    if cond and cond.Evaluate then
+        local ok = cond.Evaluate(conditions)
+        if ok == true then return L["任务解锁：已完成"] .. suffix end
+        if ok == false then return L["任务解锁：未完成"] .. suffix end
+    end
+    return L["任务解锁：状态未知"] .. suffix
 end
 
 function PD.VendorBlockLines(lines, itemID)
-    local C_NM, C_MT, C_PR = { 0.92, 0.94, 0.98 }, { 0.63, 0.65, 0.70 }, { 0.55, 0.85, 0.60 }
-    local list = PD.VendorOffersOf(itemID)
-    if not list then
-        lines[#lines + 1] = { format(L["商人：%s"], "—"), Unpack(C_MT) }
-        return
-    end
-    local mine = PD.MyVendorSide()
-    if mine then
-        local keep, other = {}, 0
-        for i = 1, #list do
-            local s = PD.VendorSideOf(list[i])
-            if s == "n" or s == mine then
-                keep[#keep + 1] = list[i]
-            else
-                other = other + 1
-            end
-        end
-        list = keep
-        if #list == 0 then
-            lines[#lines + 1] = { format(L["商人：%s"], other > 0 and L["对方阵营专属"] or "—"), Unpack(C_MT) }
-            return
-        end
-    end
-    local shown = ns.ProfSourcesMeta and ns.ProfSourcesMeta.schemaVersion == 2 and #list or math.min(#list, PD.VENDOR_SHOW_MAX or 2)
-    for i = 1, shown do
-        local o = list[i]
-        local nm = PD.VendorName(o)
-        if type(nm) ~= "string" or nm == "" or nm == "?" then nm = L["位置未收录的商人"] end
-        lines[#lines + 1] = { format(L["商人：%s"], nm), Unpack(C_NM) }
-        PD.PurchaseConditionLines(lines,o.npcID or o.id,o.itemID or itemID,o)
-        local zone = o.area and PD.CampZoneName(o.area) or nil
-        local stbl = ns.ProfVendorSide
-        local side = (type(stbl) == "table" and stbl[o.npcID]) or o.side
-        local head = PD.VendorSideText(side)
-        if type(zone) == "string" and zone ~= "" then head = head .. " · " .. zone end
-        lines[#lines + 1] = { head, Unpack(C_MT) }
-        local stock=PD.FormulaStockText(o)
-        if stock then lines[#lines+1]={stock,Unpack(C_MT)} end
-        local ptxt, isCur
-        if o.paymentOption ~= nil then
-            ptxt, isCur = PD.FormulaCostText(o), true
-        elseif o.cur and o.amt then
-            local cnm, cicon = PD.CurrencyOf(o.cur)
-            if cnm then
-                isCur = true
-                ptxt = tostring(o.amt)
-                if cicon then
-                    ptxt = ptxt .. " |T" .. cicon .. ":12:12:0:0:64:64:4:60:4:60|t"
-                end
-                ptxt = ptxt .. " " .. cnm
-            else
-                local iname = PD.VendorItemName(o.cur)
-                if iname then ptxt = iname .. " ×" .. tostring(o.amt) end
-            end
-        end
-        if not ptxt and type(o.price) == "number" and o.price > 0 then
-            ptxt = RA.MoneyStr(o.price, "copper")
-        end
-        if ptxt then
-            if not isCur and type(o.pack) == "number" and o.pack > 1 then
-                ptxt = ptxt .. " · " .. format(L["每组 %d 件"], o.pack)
-            end
-            lines[#lines + 1] = { format(L["价格：%s"], ptxt), Unpack(C_PR) }
-        end
-    end
-    if #list > shown then
-        local names = {}
-        for i = shown + 1, math.min(#list, shown + 3) do
-            local nm = PD.VendorName(list[i])
-            if type(nm) == "string" and nm ~= "" and nm ~= "?" then names[#names + 1] = nm end
-        end
-        local txt = format(L["另有 %d 处"], #list - shown)
-        if #names > 0 then txt = txt .. " · " .. table.concat(names, "、") end
-        lines[#lines + 1] = { txt, Unpack(C_MT) }
-    end
+    local tt = getTT()
+    if tt and tt.VendorBlockLines then return tt.VendorBlockLines(lines, itemID) end
 end
 
 function PD.DropPctText(pct)
@@ -11830,32 +13387,32 @@ function PD.DropPctText(pct)
 end
 
 function PD.DropNPCText(e)
-    local t = ns.ProfDropNames
-    local nm = type(t) == "table" and type(e.id) == "number" and t[e.id] or nil
+    local ds = getDS()
+    local nid = e.npcID or e.id
+    local nm = type(nid) == "number" and ds and ds.RawText and ds.RawText("npc", nid) or nil
     if type(nm) ~= "string" or nm == "" then nm = e.npc end
     if type(nm) ~= "string" or nm == "" then nm = L["未知怪物"] end
     return nm
 end
 
 function PD.DropRowsOf(itemID)
-    local srcs = ns.EnsureProfSources()
-    local e = srcs[itemID]
-    local d = type(e) == "table" and e.d or nil
+    local ds = getDS()
+    local d = ds and ds.Drops and ds.Drops(itemID)
     if type(d) ~= "table" or #d == 0 then
-        local fid = ns.ProfMakeSrc and ns.ProfMakeSrc[itemID]
-        local fe = fid and srcs[fid]
-        d = type(fe) == "table" and fe.d or nil
+        local fid = teachingItemForCrafted(itemID)
+        d = fid and ds and ds.Drops and ds.Drops(fid) or nil
     end
     if type(d) ~= "table" or #d == 0 then return nil end
     local out, seen = {}, {}
     for i = 1, #d do
         local dd = d[i]
-        if type(dd) == "table" and (dd.npc or dd.area) then
+        if type(dd) == "table" and (dd.npcID or dd.npc or dd.areaID or dd.zoneID or dd.area) then
             local nm = PD.DropNPCText(dd)
-            local key = nm .. "|" .. tostring(dd.area or "")
+            local area = dd.areaID or dd.zoneID or dd.area
+            local key = nm .. "|" .. tostring(area or "")
             if not seen[key] then
                 seen[key] = true
-                out[#out + 1] = { name = nm, area = dd.area, pct = dd.pct }
+                out[#out + 1] = { name = nm, area = area, pct = dd.dropRatePct or dd.ratePct or dd.pct }
             end
         end
     end
@@ -11865,323 +13422,99 @@ function PD.DropRowsOf(itemID)
 end
 
 function PD.DropBlockLines(lines, itemID)
-    local C_DR = { 0.72, 0.72, 0.76 }
-    local list = PD.DropRowsOf(itemID)
-    if not list then return end
-    local shown = math.min(#list, PD.DROP_SHOW_MAX or 2)
-    for i = 1, shown do
-        local o = list[i]
-        local txt = format(L["掉落：%s"], o.name)
-        local zone = o.area and PD.CampZoneName(o.area) or nil
-        if type(zone) == "string" and zone ~= "" then txt = txt .. " · " .. zone end
-        local pt = PD.DropPctText(o.pct)
-        if pt then txt = txt .. " · " .. pt end
-        lines[#lines + 1] = { txt, Unpack(C_DR) }
-    end
-    if #list > shown then
-        lines[#lines + 1] = { format(L["…等 %d 处"], #list - shown), Unpack(C_DR) }
-    end
+    local tt = getTT()
+    if tt and tt.DropBlockLines then return tt.DropBlockLines(lines, itemID) end
 end
 
 function PD.MatPriceOn()
-    local cfg = ns.TipCfg and ns.TipCfg()
-    if type(cfg) ~= "table" then return true end
-    return cfg.matPrice ~= false
+    local ex = getEX()
+    if ex and type(ex.MatPriceOn) == "function" then return ex.MatPriceOn() end
+    return true
 end
-
-local patternIdx
 
 function PD.PatternIndex()
-    if patternIdx then return patternIdx end
-    patternIdx = {}
-    if ns.EnsureProfRecipes then pcall(ns.EnsureProfRecipes) end
-    for _, d in pairs(ns.ProfRecipes or {}) do
-        for _, r in ipairs((type(d) == "table" and d.rows) or {}) do
-            local f = r[13]
-            local fid = (type(f) == "table") and f[1] or f
-            if type(fid) == "number" and not patternIdx[fid] then
-                local e = { r = r, pid = fid }
-                patternIdx[fid] = e
-                local out = r[2]
-                if type(out) == "number" and out ~= fid and not patternIdx[out] then
-                    patternIdx[out] = e
-                end
-            end
-        end
-    end
-    return patternIdx
+    local ex = getEX()
+    return ex and ex.PatternIndex and ex.PatternIndex() or {}
 end
 
-do
-    local writNeedSet
-    local writItemSet
-    local crateNeedSet
+function PD.WritTurnInOf(id)
+    local ex = getEX()
+    if ex and ex.WritTurnInOf then return ex.WritTurnInOf(id) end
+    return nil
+end
 
-    local function WritTargets()
-        if writNeedSet then return writNeedSet end
-        writNeedSet = {}
-        local CD = ns.CratesData
-        for _, w in ipairs((CD and CD.writs) or {}) do
-            if type(w) == "table" and type(w.target) == "number" then
-                writNeedSet[w.target] = true
-            end
-        end
-        return writNeedSet
-    end
+function PD.WritZoneOf(targetId)
+    local ex = getEX()
+    if ex and ex.WritZoneOf then return ex.WritZoneOf(targetId) end
+    return nil
+end
 
-    local function WritItems()
-        if writItemSet then return writItemSet end
-        writItemSet = {}
-        local CD = ns.CratesData
-        for _, w in ipairs((CD and CD.writs) or {}) do
-            if type(w) == "table" and type(w.item) == "number" and type(w.target) == "number" then
-                writItemSet[w.item] = w.target
-            end
-        end
-        return writItemSet
-    end
+function PD.ZoneNameOf(zone)
+    local ex = getEX()
+    if ex and ex.ZoneNameOf then return ex.ZoneNameOf(zone) end
+    return nil
+end
 
-    local function CrateMats()
-        if crateNeedSet then return crateNeedSet end
-        crateNeedSet = {}
-        local CD = ns.CratesData
-        for _, c in ipairs((CD and CD.crates) or {}) do
-            if type(c) == "table" and type(c.opts) == "table" then
-                for _, o in ipairs(c.opts) do
-                    if type(o) == "table" and type(o[1]) == "number" then
-                        crateNeedSet[o[1]] = true
-                    end
-                end
-            end
-        end
-        return crateNeedSet
-    end
+function PD.WritNeedOf(id, title)
+    local ex = getEX()
+    if ex and ex.WritNeedOf then return ex.WritNeedOf(id, title) end
+    return nil
+end
 
-    local writZoneIdx, zoneNames
+function PD.WritNeedLines(id, title)
+    local tt = getTT()
+    return tt and tt.WritNeedLines and tt.WritNeedLines(id, title) or nil
+end
 
-    local function WritZones()
-        if writZoneIdx then return writZoneIdx end
-        writZoneIdx = {}
-        local Z = ns.WritZone
-        local CD = ns.CratesData
-        if type(Z) == "table" then
-            for _, w in ipairs((CD and CD.writs) or {}) do
-                if type(w) == "table" and type(w.target) == "number" then
-                    local z = w.item and Z[w.item]
-                    if type(z) == "number" and not writZoneIdx[w.target] then
-                        writZoneIdx[w.target] = z
-                    end
-                end
-            end
-        end
-        return writZoneIdx
-    end
+function PD.CrateNeedOf(id, title)
+    local ex = getEX()
+    if ex and ex.CrateNeedOf then return ex.CrateNeedOf(id, title) end
+    return nil
+end
 
-    function PD.WritZoneOf(targetId)
-        if type(targetId) ~= "number" then return nil end
-        return WritZones()[targetId]
-    end
-
-    function PD.ZoneNameOf(zone)
-        if type(zone) ~= "number" then return nil end
-        zoneNames = zoneNames or {}
-        local nm = zoneNames[zone]
-        if nm == nil then
-            local mi = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(zone)
-            if type(mi) == "table" and type(mi.name) == "string" and mi.name ~= "" then
-                nm = mi.name
-            else
-                nm = false
-            end
-            zoneNames[zone] = nm
-        end
-        if nm == false then return nil end
-        return nm
-    end
-
-    function PD.WritDoneToday(questId)
-        if type(questId) ~= "number" then return nil end
-        if C_QuestLog and type(C_QuestLog.IsQuestFlaggedCompleted) == "function" then
-            local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, questId)
-            if ok then return done and true or nil end
-        end
-        if type(IsQuestFlaggedCompleted) == "function" then
-            local ok, done = pcall(IsQuestFlaggedCompleted, questId)
-            if ok then return done and true or nil end
-        end
-        return nil
-    end
-
-    function PD.WritNeedOf(id, title)
-        if type(id) ~= "number" then return nil end
-        local set = WritTargets()
-        if set[id] then return id, false end
-        local wi = WritItems()[id]
-        if wi then return wi, true end
-        local e = PD.PatternIndex()[id]
-        if not e then return nil end
-        if id ~= e.pid then
-            local pname = PD.ItemName(e.pid)
-            if not title or not pname or title ~= pname then return nil end
-        end
-        local prod = e.r and e.r[2]
-        if type(prod) == "number" and prod ~= id and set[prod] then return prod, false end
-        return nil
-    end
-
-    function PD.WritNeedLines(id, title)
-        local tid, isItem = PD.WritNeedOf(id, title)
-        if not tid then return nil end
-        local nm = PD.ZoneNameOf(PD.WritZoneOf(tid))
-        if isItem then
-            if not nm then return nil end
-            return { { L["上交地点"] .. ": " .. nm, 1, 0.82, 0.4 } }
-        end
-        local txt = L["需求"] .. ": " .. L["工匠文书"]
-        if nm then txt = txt .. " | " .. nm end
-        return { { txt, 1, 0.82, 0.4 } }
-    end
-
-    function PD.CrateNeedOf(id, title)
-        if type(id) ~= "number" then return nil end
-        local set = CrateMats()
-        if set[id] then return id end
-        local e = PD.PatternIndex()[id]
-        if not e then return nil end
-        if id ~= e.pid then
-            local pname = PD.ItemName(e.pid)
-            if not title or not pname or title ~= pname then return nil end
-        end
-        local prod = e.r and e.r[2]
-        if type(prod) == "number" and prod ~= id and set[prod] then return prod end
-        return nil
-    end
-
-    function PD.CrateNeedLines(id, title)
-        if not PD.CrateNeedOf(id, title) then return nil end
-        return { { L["需求"] .. ": " .. L["板条箱"], 1, 0.82, 0.4 } }
-    end
+function PD.CrateNeedLines(id, title)
+    local tt = getTT()
+    return tt and tt.CrateNeedLines and tt.CrateNeedLines(id, title) or nil
 end
 
 function PD.MatsCostText(mats)
-    if not (mats and #mats > 0) then return "—" end
-    local total, unpriced = RA.MatListCost(mats)
-    unpriced = unpriced or 0
-    if not total or total <= 0 or unpriced >= #mats then return "—" end
-    return (unpriced > 0 and "≈" or "") .. RA.MoneyStr(total, "copper")
+    local tt = getTT()
+    return tt and tt.MatsCostText and tt.MatsCostText(mats) or "—"
 end
 
 function PD.MatsCostTextC(mats)
-    if not (mats and #mats > 0) then return "—" end
-    local total, unpriced = RA.MatListCost(mats)
-    unpriced = unpriced or 0
-    if not total or total <= 0 or unpriced >= #mats then return "—" end
-    return (unpriced > 0 and "≈" or "") .. RA.MoneyStrTip(total)
+    local tt = getTT()
+    return tt and tt.MatsCostTextC and tt.MatsCostTextC(mats) or "—"
 end
 
 function PD.PatternTipLines(id, title)
-    if type(id) ~= "number" then return nil end
-    local e = PD.PatternIndex()[id]
-    if not e then return nil end
-    if id ~= e.pid then
-        local pname = PD.ItemName(e.pid)
-        if not title or not pname or title ~= pname then return nil end
-    end
-    local mats = e.r[12]
-    if not (mats and #mats > 0) then return nil end
-    return PD.MatPriceLines(mats, PD.MatsCostTextC(mats), e.r[2])
+    local tt = getTT()
+    return tt and tt.PatternTipLines and tt.PatternTipLines(id, title) or nil
 end
 
-local productIdx
-
 function PD.ProductIndex()
-    if productIdx then return productIdx end
-    productIdx = {}
-    if ns.EnsureProfRecipes then pcall(ns.EnsureProfRecipes) end
-    for _, slug in ipairs(ns.ProfRecipeKeys or {}) do
-        local d = ns.ProfRecipes and ns.ProfRecipes[slug]
-        for _, r in ipairs((type(d) == "table" and d.rows) or {}) do
-            local pid = r[2]
-            if type(pid) == "number" and not r.nip and not productIdx[pid] then
-                productIdx[pid] = { r = r, slug = slug }
-            end
-        end
-    end
-    return productIdx
+    local ex = getEX()
+    return ex and ex.ProductIndex and ex.ProductIndex() or {}
 end
 
 function PD.ProductCraftTitle(id)
-    if type(id) ~= "number" then return nil end
-    local e = PD.ProductIndex()[id]
-    if not e then return nil end
-    local p = D.pro and D.pro[e.slug]
-    local nm = tostring(p and p.name or e.slug)
-    local sk = e.r[7]
-    if type(sk) == "number" and sk > 0 then
-        return format(L["专业制造（%s%d）"], nm, sk)
-    end
-    return format(L["专业制造（%s）"], nm)
+    local ex = getEX()
+    return ex and ex.ProductCraftTitle and ex.ProductCraftTitle(id) or nil
 end
 
 function PD.ProfKnows(id)
-    if type(id) ~= "number" then return false end
-    local e = PD.ProductIndex()[id]
-    if not e then return false end
-    return PD.ProfLearned()[e.slug] and true or false
+    local ex = getEX()
+    return ex and ex.ProfKnows and ex.ProfKnows(id) or false
 end
 
 function PD.ProductTipLines(id, title)
-    if type(id) ~= "number" then return nil end
-    local e = PD.ProductIndex()[id]
-    if not e then return nil end
-    local mats = e.r[12]
-    if not (type(mats) == "table" and #mats > 0) then return nil end
-    local nm = PD.ItemName(id)
-    if title and nm and title ~= nm then return nil end
-    local cfg = ns.TipCfg and ns.TipCfg()
-    local lines = {}
-    if not (type(cfg) == "table" and cfg.src) then
-        lines[#lines + 1] = { PD.ProductCraftTitle(id), 1, 0.82, 0 }
-    end
-    local mp = PD.MatPriceLines(mats, PD.MatsCostTextC(mats), id)
-    for i = 1, #mp do lines[#lines + 1] = mp[i] end
-    return lines
+    local tt = getTT()
+    return tt and tt.ProductTipLines and tt.ProductTipLines(id, title) or nil
 end
 
 function PD.MatPriceLines(mats, costTxt, productID)
-    local lines = {}
-    if not (mats and #mats > 0) then return lines end
-    PD.PrimeNames(mats)
-    local MAX = 8
-    local showN = math.min(#mats, MAX)
-    for i = 1, showN do
-        local m = mats[i]
-        local n = m[2] or 1
-        local p = RA.MatPriceOf and RA.MatPriceOf(m[1]) or nil
-        local sub = p and RA.MoneyStrTip(p * n) or "—"
-        lines[#lines + 1] = { format("%s ×%d", tostring(PD.ItemName(m[1]) or "?"), n),
-                              1, 1, 1, nil, nil, sub, 1, 1, 1 }
-    end
-    if #mats > showN then
-        lines[#lines + 1] = { format("… +%d", #mats - showN), 0.6, 0.6, 0.6 }
-    end
-    lines[#lines + 1] = { L["制造总成本"], 1, 1, 1, nil, nil,
-                          costTxt or "—", 1, 1, 1 }
-    if productID then
-        local ah = RA.AHPriceOf and RA.AHPriceOf(productID) or nil
-        local sell = RA.NPCSellPriceOf and RA.NPCSellPriceOf(productID) or nil
-        lines[#lines + 1] = { L["卖商人价格"], 1, 1, 1, nil, nil,
-                              sell and RA.MoneyStrTip(sell) or "—", 1, 1, 1 }
-        lines[#lines + 1] = { L["拍卖行价格"], 1, 1, 1, nil, nil,
-                              ah and RA.MoneyStrTip(ah) or "—", 1, 1, 1 }
-        local costVal = RA.MatListCost and select(1, RA.MatListCost(mats)) or nil
-        if ah and costVal and costVal > 0 then
-            local net = math.floor(ah * 0.95) - costVal
-            lines[#lines + 1] = { L["收益（扣除5%）"], 1, 1, 1, nil, nil,
-                                  RA.MoneyStrTip(net), 1, 1, 1 }
-        end
-    end
-    return lines
+    local tt = getTT()
+    return tt and tt.MatPriceLines and tt.MatPriceLines(mats, costTxt, productID) or {}
 end
 
 function PD.PatternVendorCost(resolved)
@@ -12194,78 +13527,8 @@ function PD.PatternVendorCost(resolved)
 end
 
 function PD.PriceTipLines(itemID, mats, opts)
-    local lines = {}
-    if not itemID then return lines end
-    PD.PrimeNames(mats)
-    local ah = RA.AHPriceOf and RA.AHPriceOf(itemID) or nil
-    local sell = RA.NPCSellPriceOf and RA.NPCSellPriceOf(itemID) or nil
-    local cost, unpriced, nMats
-    if mats and #mats > 0 then
-        cost, unpriced = RA.MatListCost(mats)
-        nMats = #mats
-    end
-    local costTxt, approx = "—", false
-    if cost and nMats then
-        if cost <= 0 or unpriced >= nMats then
-            costTxt = "—"
-        else
-            approx = unpriced > 0
-            costTxt = (approx and "≈" or "") .. RA.MoneyStr(cost, "copper")
-        end
-    end
-    local o = type(opts) == "table" and opts or nil
-    if o and o.recipe then
-        lines[#lines + 1] = { L["材料成本"], 1, 1, 1, false, nil, costTxt, 1, 1, 1 }
-        if o.matDetail and nMats then
-            local showN = math.min(nMats, 8)
-            for i = 1, showN do
-                local m = mats[i]
-                local n = m[2] or 1
-                local p = RA.MatPriceOf and RA.MatPriceOf(m[1]) or nil
-                lines[#lines + 1] = { format("  %s ×%d", tostring(PD.ItemName(m[1]) or "?"), n),
-                                      0.85, 0.85, 0.85, false, nil,
-                                      (p and RA.MoneyStrTip(p * n)) or "—", 0.9, 0.9, 0.9 }
-            end
-            if nMats > showN then
-                lines[#lines + 1] = { format("  … +%d", nMats - showN), 0.6, 0.6, 0.6 }
-            end
-        end
-        if type(o.patternCost) == "string" and o.patternCost ~= "" then
-            lines[#lines + 1] = { L["NPC 配方价格"], 0.92, 0.94, 0.98, false, nil,
-                                  o.patternCost, 1, 1, 1 }
-        end
-        lines[#lines + 1] = { format(L["卖店: %s"], sell and RA.MoneyStr(sell, "copper") or "—") }
-    else
-        lines[#lines + 1] = { format(L["拍卖: %s"], ah and RA.MoneyStr(ah, "copper") or "—") }
-        PD.VendorBlockLines(lines, itemID)
-        PD.DropBlockLines(lines, itemID)
-        lines[#lines + 1] = { format(L["卖店: %s"], sell and RA.MoneyStr(sell, "copper") or "—") }
-        if o and o.matDetail and nMats then
-            local mp = PD.MatPriceLines(mats, PD.MatsCostTextC(mats))
-            for i = 1, #mp do lines[#lines + 1] = mp[i] end
-        else
-            lines[#lines + 1] = { format(L["成本: %s"], costTxt) }
-        end
-    end
-    if ah and cost and nMats and cost > 0 then
-        local pre = approx and "≈" or ""
-        local diff = ah - cost
-        local net = math.floor(ah * 0.95) - cost
-        local l4 = format(L["差价: %s"], pre .. (diff > 0 and "+" or "") .. RA.MoneyStr(diff, "copper"))
-        local l5 = format(L["净赚（扣 5%% 拍卖费）: %s"],
-                          pre .. (net > 0 and "+" or "") .. RA.MoneyStr(net, "copper"))
-        if diff < 0 then
-            lines[#lines + 1] = { l4, unpack(TIP_RED) }
-        else
-            lines[#lines + 1] = { l4 }
-        end
-        if net < 0 then
-            lines[#lines + 1] = { l5, unpack(TIP_RED) }
-        else
-            lines[#lines + 1] = { l5 }
-        end
-    end
-    return lines
+    local tt = getTT()
+    return tt and tt.PriceTipLines and tt.PriceTipLines(itemID, mats, opts) or {}
 end
 
 local AH_PCT_RED = { 1, 0.32, 0.28 }
@@ -12278,235 +13541,162 @@ function PD.AhPct(ah, cost)
     return { text = tostring(v) .. "%", color = AH_PCT_GREEN }
 end
 
-PD.KIT_STAT_PATS = {
-    { "Stamina value by (%d+)", "耐力" },
-    { "Spell Power value by (%d+)", "法术强度" },
-    { "Attack Power value by (%d+)", "攻击强度" },
-    { "Defense Skill by (%d+)", "防御技能" },
-    { "[Aa]rmor value by (%d+)", "护甲" },
-    { "defense value.-by (%d+)", "防御技能" },
-    { "耐力提高(%d+)点", "耐力" },
-    { "法术强度提高(%d+)点", "法术强度" },
-    { "攻击强度提高(%d+)点", "攻击强度" },
-    { "防御技能提高(%d+)点", "防御技能" },
-    { "防御值提高(%d+)点", "防御技能" },
-    { "防御提高(%d+)点", "防御技能" },
-    { "护甲值提高(%d+)点", "护甲" },
-    { "护甲提高(%d+)点", "护甲" },
-}
-PD.__kitEff = {}
-function PD.KitEffectOf(itemID)
-    if type(itemID) ~= "number" then return nil end
-    local cached = PD.__kitEff[itemID]
-    if cached ~= nil then
-        if cached == false then return nil end
-        return cached
-    end
-    if type(C_TooltipInfo) ~= "table" or type(C_TooltipInfo.GetItemByID) ~= "function" then
-        PD.__kitEff[itemID] = false
-        return nil
-    end
-    local ok, data = pcall(C_TooltipInfo.GetItemByID, itemID)
-    local text, pending, count = nil, false, 0
-    if ok and type(data) == "table" and type(data.lines) == "table" then
-        count = #data.lines
-        local useLine
-        for i = 1, count do
-            local ln = data.lines[i]
-            local t = type(ln) == "table" and ln.leftText or nil
-            if type(t) == "string" then
-                if t:find("正在获取") or t:find("Loading item") then
-                    pending = true
-                elseif t:find("^使用：") or t:find("^Use:") then
-                    useLine = useLine or t
-                elseif (not useLine) and (t:find("永久性") or t:find("Permanently")) then
-                    useLine = t
-                end
-            end
-        end
-        text = useLine
-    end
-    if text then
-        PD.__kitEff[itemID] = text
-        return text
-    end
-    if pending or count <= 1 then
-        if DG and DG.RequestItem then DG.RequestItem(itemID) end
-        return nil
-    end
-    PD.__kitEff[itemID] = false
-    return nil
-end
-function PD.KitSub(sub, desc, itemID)
-    if not sub or not sub:find("^永久附着") then return sub end
-    if (type(desc) ~= "string" or desc == "") and itemID then desc = PD.KitEffectOf(itemID) end
-    local found = {}
-    if desc and desc ~= "" then
-        for _, it in ipairs(PD.KIT_STAT_PATS) do
-            local v = desc:match(it[1])
-            if v then
-                found[#found + 1] = { pos = desc:find(it[1]), txt = L[it[2]] .. "+" .. v }
-            end
-        end
-    end
-    if #found == 0 then return sub end
-    table.sort(found, function(a, b) return a.pos < b.pos end)
-    local parts = {}
-    local lv = sub:match("，(%d+)%s*[级級]")
-    if lv then parts[#parts + 1] = format(L["要求%d级"], tonumber(lv)) end
-    for _, f in ipairs(found) do parts[#parts + 1] = f.txt end
-    return table.concat(parts, " ")
+local function stationLabel(stationKey, slug, withTier)
+    return PD.StationLabel(stationKey, slug, withTier)
 end
 
-function PD.RecipeGuideLines(lines, meta, recipe)
-    if recipe then lines[#lines + 1] = { format(L["学 %s"], tostring(recipe.learn or "—")) } end
-    if meta and meta.requiresMaterialsUnknownSchema == 1 then
-        lines[#lines + 1] = { L["材料用量：来源未公布，暂不用于升级计算"], 0.95, 0.75, 0.4 }
+local function recipeSpecLabel(r)
+    local req = type(r) == "table" and tonumber(r.requiredAbilityID) or 0
+    if not req or req <= 0 then return nil end
+    local G = getGates()
+    local lbl = (G and G.AbilityLabel and G.AbilityLabel(req)) or SpellName(req)
+    if type(lbl) == "string" and lbl ~= "" then return lbl end
+    return nil
+end
+
+local function recipeSubText(r, station)
+    local spec = recipeSpecLabel(r)
+    if station and station ~= "" and spec then
+        return station .. " · " .. spec
     end
-    if meta and meta.requiresThresholdUnknownSchema == 1 then
-        lines[#lines + 1] = { L["技能门槛：来源未公布，暂不用于升级计算"], 0.95, 0.75, 0.4 }
-    end
-    local evidence = meta and meta.fieldEvidence
-    for _, field in ipairs({"station", "tools"}) do
-        local source = evidence and evidence[field]
-        if source and source.status == "notPublished" then
-            local label = field == "station" and L["制作场地：%s"] or L["所需工具：%s"]
-            lines[#lines + 1] = { format(label, L["来源未公布"]), 0.95, 0.75, 0.4 }
-            if source.sourceURL then lines[#lines + 1] = { source.sourceURL, 0.55, 0.75, 0.9 } end
-        end
-    end
-    for _, source in ipairs(meta and meta.guideSources or {}) do
-        local text = source.sourceText
-        if source.sourceUnknown then
-            lines[#lines + 1] = { L["指南尚未注明获取来源。"], 0.95, 0.75, 0.4 }
-        elseif type(text) == "string" and text ~= "" then
-            lines[#lines + 1] = { format(L["指南来源：%s"], text), 0.7, 0.7, 0.7 }
-        end
-        local minimum = source.minimumSkillText or source.minimumSkill
-        if minimum ~= nil then
-            lines[#lines + 1] = { format(L["指南最低技能：%s"], tostring(minimum)), 0.7, 0.7, 0.7 }
-        end
-        for _, ref in ipairs(source.refs or {}) do
-            local card = PD.GuideReference(ref)
-            if card then lines[#lines + 1] = { card.name .. " · " .. ref.kind .. " #" .. ref.id, 0.7, 0.7, 0.7 } end
-        end
-        if source.sourceURL then lines[#lines + 1] = { source.sourceURL, 0.55, 0.75, 0.9 } end
-    end
-    return lines
+    return (station and station ~= "" and station) or spec or ""
 end
 
 function PD.RecipeSpec(r)
-    local catalogue = r
-    if ns.ProfSourceMerge then ns.ProfSourceMerge.Fill(catalogue) end
-    local meta = ns.ProfRecipeMeta and ns.ProfRecipeMeta[r[1]]
-    local guideMeta = meta
-    local runtime = ns.ProfRecipeRuntime and ns.ProfRecipeRuntime[r[1]]
-    if PD.cur=="poisons" then meta,runtime=nil,nil end
+    local isV2 = isV2Recipe(r)
+    local spell = isV2 and r.spellID or r[1]
     local resolved = PD.RecipeData(r, "rows")
-    r = {}
-    for key, value in pairs(catalogue) do r[key] = value end
-    r[2], r[3], r[12] = resolved.item, resolved.count, resolved.mats
-    r[7], r[8], r[9], r[10] = resolved.learn, resolved.yellow, resolved.green, resolved.grey
-    local colors = PD.RecipeColors(resolved.orange or resolved.learn, resolved.yellow, resolved.green, resolved.grey)
+    local mats = resolved.mats or (isV2 and reagentsToMats(r.reagents) or r[12]) or {}
+    local outItem = resolved.item or (isV2 and r.outputItemID) or (not isV2 and r[2])
+    local orange = resolved.orange or resolved.learn
+    local colors = PD.RecipeColors(orange, resolved.yellow, resolved.green, resolved.grey)
     local clientPending = resolved.clientPending
-    local station = meta and (meta.stationNames and meta.stationNames[ns.DF_REAL_LOCALE and ns.DF_REAL_LOCALE() or "zhCN"] or meta.stationName or ({ forge = L["熔炉"], blackForge = L["黑铁熔炉"], moltenFoundry = L["熔火铸造厂"] })[meta.station])
-    local vs = (r[14] and PD.VendorListOf(r[14])) or {}
+    local station = isV2 and stationLabel(r.stationKey, r.profession or PD.cur, true) or nil
+    local specLabel = isV2 and recipeSpecLabel(r) or nil
+    local subText = isV2 and recipeSubText(r, station) or (station or "")
+    local ra = getRA()
+    local learningCard = PD.RecipeLearningCard(resolved, false)
+    local src = learningCard and learningCard.source
+    local fid = learningCard and learningCard.fid
+    local vs = (src and PD.VendorListOf(src)) or {}
     local hasVendor = #vs > 0
-    local dr14 = r[14]
-    local hasDrop = type(dr14 and dr14.drops) == "table" and #dr14.drops > 0
-    local hasQuest = type(dr14 and dr14.quests) == "table" and #dr14.quests > 0
-    local acq = hasVendor and L["商人售卖"] or hasQuest and L["任务奖励"]
-        or (resolved.legacyPoisonGuide and L["来源未知"] or L["世界掉落"])
+    local acq = hasVendor and L["商人售卖"] or (resolved.legacyPoisonGuide and L["来源未知"] or L["世界掉落"])
     local base
     if clientPending then
         base = L["客户端数据待读取"]
     elseif resolved.clientUnavailable then
         base = L["未实装"]
-    elseif r[13] then
-        if not (hasVendor or hasDrop or hasQuest) and PD.LearnListed(r[1]) then
-            base = L["训练师"]
-        else
-            base = L["图纸"] .. " · " .. acq
-        end
+    elseif fid then
+        base = L["图纸"] .. " · " .. acq
     else
         base = resolved.legacyPoisonGuide and L["来源未知"] or L["训练师"]
     end
-    local learningCard=PD.RecipeLearningCard(resolved,false)
     if learningCard then
-        r[13]=learningCard.fid and {learningCard.fid} or nil
-        r[14]=learningCard.source
-        vs=PD.VendorListOf(r[14]);hasVendor=#vs>0
-        base=learningCard.text
+        base = learningCard.text
     end
     if learningCard and learningCard.kind == "drop" and not hasVendor then
-        local fid = type(r[13]) == "table" and r[13][1] or nil
-        local price = fid and RA.AHPriceOf and RA.AHPriceOf(fid)
+        local price = fid and ra and ra.AHPriceOf and ra.AHPriceOf(fid)
         if type(price) == "number" and price > 0 then
-            base = base .. " · " .. format(L["拍卖行：%s"], RA.MoneyStr(price, "copper"))
+            base = base .. " · " .. format(L["拍卖行：%s"], ra.MoneyStr(price, "copper"))
         end
     end
     local dpre, dval, dname, dcost, dlines, dact, dtip
     if hasVendor then
-        dpre, dval, dname, dcost = PD.VendorSrcLine(r[14], (type(r[13]) == "table") and r[13][1] or nil)
-    elseif (not r[13]) and base == L["训练师"] then
-        local sid = resolved.spell or r[1]
-        local tval = PD.TeachVal(sid)
+        dpre, dval, dname, dcost = PD.VendorSrcLine(src, fid)
+        dact = PD.VendorAct(src)
+        dlines = (learningCard and learningCard.lines) or PD.VendorLines(src, fid, learningCard and learningCard.routeConds)
+        dtip = dlines
+    elseif learningCard and learningCard.kind == "drop" then
+        dpre, dval, dname = PD.DropSrcLine(src)
+        dact = PD.DropAct(src)
+        dlines = learningCard.lines or PD.DropLines(src)
+        dtip = dlines
+    elseif learningCard and learningCard.kind == "quest" then
+        local qtxt = PD.QuestShortText(learningCard.quests)
+        if qtxt then
+            dpre, dval, dname = (fid and (L["图纸·任务"] .. ":") or (L["任务"] .. ":")), qtxt, qtxt
+        end
+        dlines = learningCard.lines
+        dtip = dlines
+    elseif learningCard and learningCard.kind == "extra" then
+        local epre, eval = PD.ExtraSrcShortText(learningCard.extraSources)
+        if epre and eval then
+            dpre, dval, dname = epre, eval, eval
+        end
+        dlines = learningCard.lines
+        dtip = dlines
+    elseif learningCard and (learningCard.kind == "crafted" or learningCard.kind == "auto") then
+        dlines = learningCard.lines
+        dtip = dlines
+    elseif (not fid) and base == L["训练师"] then
+        local tval = PD.TeachVal(spell)
         if tval then
             dpre, dval = L["训练师"] .. ":", tval
-            dlines, dact = PD.TeachLines(sid), PD.TeachAct(sid)
-            dtip = PD.TeachLines(sid, true)
+            dlines = function() return PD.TeachLines(spell) end
+            dact = PD.TeachAct(spell)
+            dtip = function() return PD.TeachLines(spell, true) end
         end
     end
     local costStr, total, unpriced, ah
-    if r[12] and #r[12] > 0 then
-        total, unpriced = RA.MatListCost(r[12])
-        if total <= 0 or unpriced >= #r[12] then
+    if mats and #mats > 0 and ra and ra.MatListCost then
+        total, unpriced = ra.MatListCost(mats)
+        if total <= 0 or unpriced >= #mats then
             costStr = "—"
         else
-            costStr = (unpriced > 0 and "≈" or "") .. RA.MoneyStr(total, "copper")
+            costStr = (unpriced > 0 and "≈" or "") .. ra.MoneyStr(total, "copper")
         end
     end
     local ahStr
-    if r[2] and RA.AHPriceOf then
-        ah = RA.AHPriceOf(r[2])
-        ahStr = ah and RA.MoneyStr(ah, "copper") or "—"
+    if outItem and ra and ra.AHPriceOf then
+        ah = ra.AHPriceOf(outItem)
+        ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
     local gapStr, gapColor
-    if ah and total and total > 0 then
+    if ah and total and total > 0 and ra and ra.MoneyStr then
         local diff = ah - total
-        gapStr = ((unpriced and unpriced > 0) and "≈" or "") .. (diff < 0 and "-" or "+") .. RA.MoneyStr(math.abs(diff), "copper")
+        gapStr = ((unpriced and unpriced > 0) and "≈" or "") .. (diff < 0 and "-" or "+") .. ra.MoneyStr(math.abs(diff), "copper")
         if diff > 0 then gapColor = AH_PCT_RED elseif diff < 0 then gapColor = AH_PCT_GREEN else gapColor = { 0.75, 0.75, 0.75 } end
     end
+    local rowName = outItem and PD.ItemName(outItem) or SpellName(spell)
+    local wlCanQuick = PD.WatchlistSupported(PD.cur)
+        and (not isV2 or r.availability == nil or r.availability == "live")
+        and type(outItem) == "number" and outItem > 0
+        and tonumber(spell) and tonumber(spell) > 0
+        and not PD.IsRecoveryItemBound(outItem)
+    local wlSlug, wlSpell, wlLabel = PD.cur, tonumber(spell), rowName
     return {
-        kind = "row", is_new = r[11], it = { r[2] }, qItem = r[2], row = r, _mats = r[12],
-        spell = tonumber(resolved.spell),
-        text = PD.ItemName(r[2]),
+        kind = "row", is_new = isV2 and r.isNew or r[11], it = outItem and { outItem } or nil,
+        qItem = outItem, row = r, _mats = mats,
+        spell = tonumber(spell),
+        icon = (not outItem) and SpellIcon(spell) or nil,
+        text = rowName,
         tipExtra = function()
-            local lines = PD.RecipeSourceLines(PD.PriceTipLines(r[2], r[12],
-                { recipe = true, matDetail = PD.MatPriceOn(),
-                  patternCost = PD.PatternVendorCost(resolved) }), resolved)
-            if station then lines[#lines + 1] = { format(L["制作场地：%s"], station), 0.7, 0.7, 0.7 } end
-            PD.RecipeGuideLines(lines, guideMeta, resolved)
-            if clientPending then lines[#lines + 1] = { L["请打开对应专业或商人面板读取数据"], 0.95, 0.75, 0.4 } end
-            if meta and meta.outputConflict and resolved.outputConflict and not (runtime and runtime.count) then
-                lines[#lines + 1] = { L["参考产量存在冲突；当前按目录值显示，客户端读取后覆盖。"], 0.95, 0.75, 0.4 }
-                lines[#lines + 1] = { format(L["目录产量 %d · 法术详情产量 %d"], meta.listedCount, meta.detailCount), 0.7, 0.7, 0.7 }
-            elseif runtime and runtime.count and not resolved.variableOutput then
-                lines[#lines + 1] = { format(L["客户端每次产量：%d"], runtime.count), 0.55, 0.85, 0.6 }
+            local lines = PD.PriceTipLines(outItem, mats,
+                { recipe = true, matDetail = PD.MatPriceOn() })
+            lines = PD.RecipeSourceLines(lines, resolved)
+            if specLabel then lines[#lines + 1] = { format(L["需要专精：%s"], specLabel), 0.88, 0.78, 0.50 } end
+            if not dval and dtip then
+                local dt = type(dtip) == "function" and dtip() or dtip
+                for i = 1, #(dt or {}) do lines[#lines + 1] = dt[i] end
             end
-            if meta and meta.availabilityUnknown and not resolved.clientAvailable then lines[#lines + 1] = { L["学习方式尚未确认；已学习后才参与计算。"], 0.95, 0.75, 0.4 } end
-            if dtip then
-                for i = 1, #dtip do lines[#lines + 1] = dtip[i] end
+            if wlCanQuick then
+                local recMod = getRec()
+                local inCustom = recMod and recMod.IsCustomRecipe and recMod.IsCustomRecipe(wlSlug, wlSpell)
+                if inCustom then
+                    lines[#lines + 1] = { L["已在自定义易卖清单 · 右键移出"], 0.45, 0.80, 1.0 }
+                else
+                    lines[#lines + 1] = { L["右键加入自定义易卖清单"], 0.65, 0.75, 0.85 }
+                end
             end
             return lines
         end,
-        sub = station or PD.KitSub(tostring(r[5] or ""), r[6], r[2]),
+        sub = subText,
         mats = clientPending and L["客户端数据待读取"] or nil,
-        right = not colors and format(L["学 %s"], tostring(r[7] or "—")) or nil,
+        right = not colors and format(L["学 %s"], tostring(resolved.learn or "—")) or nil,
         right2 = (not dval) and base or nil,
         right2Fs = PD.SRC_FS,
-        src = r[14],
-        vlines = hasVendor and PD.VendorLines(r[14], type(r[13]) == "table" and r[13][1] or nil) or dlines,
+        src = src,
+        vlines = dlines,
         dact = dact,
         dpre = dpre,
         dval = dval,
@@ -12517,174 +13707,115 @@ function PD.RecipeSpec(r)
         pct = PD.AhPct(ah, total),
         ahVal = ah,
         costVal = total,
-        diffVal = tonumber(r[7]),
+        diffVal = tonumber(resolved.learn),
         gapVal = (ah and total) and (ah - total) or nil,
         gapStr = gapStr,
         gapColor = gapColor,
         sbdiff = colors,
         mkLines = function()
             local lines = {}
-            local eff = (type(r[6]) == "string" and r[6] ~= "") and r[6] or PD.KitEffectOf(r[2])
-            if eff then lines[#lines + 1] = { eff } end
-            local mt = PD.MatText(r[12])
+            local mt = PD.MatText(mats)
             lines[#lines + 1] = { format(L["材料：%s"], mt ~= "" and mt or L["无"]) }
-            lines[#lines + 1] = { format(L["技能：学 %s · %s"], tostring(r[7] or "—"),
-                                         PD.TierText(r[8], r[9], r[10])) }
-            if r[15] and #r[15] > 0 then
-                lines[#lines + 1] = { format(L["改版前材料：%s"], PD.MatText(r[15])), 0.9, 0.7, 0.4 }
-            end
+            lines[#lines + 1] = { format(L["技能：学 %s · %s"], tostring(resolved.learn or "—"),
+                                         PD.TierText(resolved.yellow, resolved.green, resolved.grey)) }
             if hasVendor then
-                local fid = type(r[13]) == "table" and r[13][1] or nil
-                for _, ln in ipairs(PD.VendorLines(r[14], fid)) do lines[#lines + 1] = ln end
+                for _, ln in ipairs(PD.VendorLines(src, fid)) do lines[#lines + 1] = ln end
                 local ahLine = PD.FormulaAuctionLine(fid)
                 if ahLine then lines[#lines + 1] = ahLine end
             end
-            if r[16] and r[16] ~= "" then
-                lines[#lines + 1] = { format(L["套装：%s"], r[16]), 0.64, 0.21, 0.93 }
-            end
-            if r[17] and r[17] ~= "" then
-                lines[#lines + 1] = { format(L["护甲类型：%s"], r[17]), 0.7, 0.7, 0.7 }
-            end
             return lines
         end,
-        act = hasVendor and PD.VendorAct(r[14]) or nil,
+        act = hasVendor and PD.VendorAct(src) or nil,
+        rightAct = wlCanQuick and function()
+            PD.ToggleCustomWatchlistQuick(wlSlug, wlSpell, wlLabel)
+        end or nil,
     }
 end
 
 function PD.CraftedSpec(c)
-    local resolved = PD.RecipeData(c, "crafted")
-    local meta = ns.ProfRecipeMeta and ns.ProfRecipeMeta[resolved.spell]
-    local original = c
-    c = {}; for key, value in pairs(original) do c[key] = value end
-    c[8], c[3], c[2] = resolved.mats, resolved.count, resolved.item
-    c[4], c[5], c[6], c[7] = resolved.learn, resolved.yellow, resolved.green, resolved.grey
-    local colors = PD.RecipeColors(resolved.orange or resolved.learn, resolved.yellow, resolved.green, resolved.grey)
-    local clientPending = resolved.clientPending
-    local mats = PD.MatText(c[8])
-    local matCol, _, _, matSg = PD.MatCol(c[8], PD.MAT_FS, PD.MAT_W)
-    local fid = tonumber(c[9])
-    local base = nil
-    if fid then
-        base = L["图纸"]
-    else
-        local LV = ns.ProfLeveling and ns.ProfLeveling[PD.cur]
-        local ri = LV and LV.rinfo and LV.rinfo[c[1]]
-        if ri and ri.trainer then
-            base = L["训练师"]
-        else
-            local learn = LV and LV.learn
-            if learn then
-                for _, id in ipairs(learn) do
-                    if id == c[1] then base = L["训练师"] break end
-                end
-            end
-        end
-    end
-    local learningCard=PD.RecipeLearningCard(resolved,false)
-    if learningCard then base=learningCard.text;fid=learningCard.fid end
-    local sourceLines={{format(L["材料：%s"],clientPending and L["客户端数据待读取"] or (mats~="" and mats or L["无"]))}}
-    PD.RecipeGuideLines(sourceLines, meta, resolved)
-    if learningCard then for _,line in ipairs(learningCard.lines)do sourceLines[#sourceLines+1]=line end
-    elseif fid then sourceLines[#sourceLines+1]={format(L["图纸：%s"],DG.ItemName(fid)),1,0.82,0.35}end
-    local costStr, total, unpriced, ah
-    if c[8] and #c[8] > 0 then
-        total, unpriced = RA.MatListCost(c[8])
-        if total <= 0 or unpriced >= #c[8] then
-            costStr = "—"
-        else
-            costStr = (unpriced > 0 and "≈" or "") .. RA.MoneyStr(total, "copper")
-        end
-    end
-    local ahStr
-    if c[2] and RA.AHPriceOf then
-        ah = RA.AHPriceOf(c[2])
-        ahStr = ah and RA.MoneyStr(ah, "copper") or "—"
-    end
-    return {
-        kind = "row", is_new = c[10], it = { c[2] }, qItem = c[2], _mats = c[8], craft = c,
-        spell = tonumber(resolved.spell),
-        text = DG.ItemName(c[2]),
-        sub = "",
-        mats = clientPending and L["客户端数据待读取"] or matCol,
-        matSegs = matSg,
-        right = not colors and format(L["学 %s"], tostring(c[4] or "—")) or nil,
-        right2 = clientPending and L["客户端数据待读取"] or (resolved.clientUnavailable and L["未实装"]) or base,
-        src = learningCard and learningCard.source,
-        vlines = learningCard and learningCard.lines,
-        act = learningCard and learningCard.act,
-        right2Fs = PD.SRC_FS,
-        costStr = costStr,
-        ahStr = ahStr,
-        pct = PD.AhPct(ah, total),
-        ahVal = ah,
-        costVal = total,
-        diffVal = tonumber(c[4]),
-        gapVal = (ah and total) and (ah - total) or nil,
-        sbdiff = colors,
-        tipExtra = function() return PD.RecipeGuideLines(PD.RecipeSourceLines(PD.PriceTipLines(c[2], c[8],
-            { recipe = true, matDetail = PD.MatPriceOn(),
-              patternCost = PD.PatternVendorCost(resolved) }), resolved), meta, resolved) end,
-        lines = sourceLines,
-    }
+    return PD.RecipeSpec(c)
 end
 
-function PD.FavorSpec(f, d)
-    local out = f[5] and DG.ItemName(f[5])
-    local reward = (out and out ~= "" and out) or f[4] or ""
+function PD.FavorSpec(f, recipes)
+    local itemID = f.itemID or f[1]
+    local outID = f.outputItemID or f[5] or itemID
+    local reqSkill = f.reqSkill or f[2] or "—"
+    local costAmt = f.currencyAmount or f[3] or "—"
+    local outNm = outID and PD.ItemName(outID)
+    local reward = (outNm and outNm ~= "" and outNm) or f[4] or ""
     local mats = nil
-    if d and d.rows then
-        local want = f[5] or f[1]
-        for _, r in ipairs(d.rows) do
-            if r[2] == want then
-                if r[12] and #r[12] > 0 then mats = r[12] end
+    if type(recipes) == "table" then
+        for _, rec in pairs(recipes) do
+            if type(rec) == "table" and rec.outputItemID == outID and rec.reagents and #rec.reagents > 0 then
+                mats = reagentsToMats(rec.reagents)
                 break
             end
         end
     end
-    if (not mats) and d and d.crafted then
-        local want = f[5] or f[1]
-        for _, c in ipairs(d.crafted) do
-            if c[8] and #c[8] > 0 and (c[2] == want or c[9] == tostring(f[1])) then
-                mats = c[8]
-                break
-            end
-        end
-    end
+    local ra = getRA()
     local costStr
-    if mats then
-        local total, unpriced = RA.MatListCost(mats)
+    if mats and ra and ra.MatListCost then
+        local total, unpriced = ra.MatListCost(mats)
         if total <= 0 or unpriced >= #mats then
             costStr = "—"
         else
-            costStr = (unpriced > 0 and "≈" or "") .. RA.MoneyStr(total, "copper")
+            costStr = (unpriced > 0 and "≈" or "") .. ra.MoneyStr(total, "copper")
         end
     end
     local ahStr
-    if RA.AHPriceOf then
-        local ah = RA.AHPriceOf(f[5] or f[1])
-        ahStr = ah and RA.MoneyStr(ah, "copper") or "—"
+    if ra and ra.AHPriceOf and outID then
+        local ah = ra.AHPriceOf(outID)
+        ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
     return {
-        kind = "row", it = { f[1] }, qItem = f[1], _mats = mats, spell = tonumber(f[1]),
-        text = DG.ItemName(f[1]),
-        right = format(L["技能 %s"], tostring(f[2])),
-        right2 = format(L["商人青睐 %s"], tostring(f[3])),
+        kind = "row", is_new = f.isNew, it = { itemID }, qItem = itemID, _mats = mats,
+        text = PD.ItemName(itemID),
+        right = format(L["技能 %s"], tostring(reqSkill)),
+        right2 = format(L["商人青睐 %s"], tostring(costAmt)),
         costStr = costStr,
         ahStr = ahStr,
-        tipExtra = function() return PD.PriceTipLines(f[1], mats) end,
-        lines = { { format(L["交出：%s"], DG.ItemName(f[1])) },
-                  { (reward ~= "" and format(L["换得：%s"], reward))
-                    or format(L["换得：%s"], tostring(f[4])), 1, 0.82, 0 },
-                  { format(L["所需：技能 %s · 商人青睐 %s"], tostring(f[2]), tostring(f[3])),
-                    0.7, 0.7, 0.7 } },
+        tipExtra = function() return PD.PriceTipLines(itemID, mats, { recipe = true, matDetail = PD.MatPriceOn() }) end,
+        lines = {
+            { format(L["交出：%s"], PD.ItemName(itemID)) },
+            { format(L["换得：%s"], reward ~= "" and reward or tostring(outID)), 1, 0.82, 0 },
+            { format(L["所需：技能 %s · 商人青睐 %s"], tostring(reqSkill), tostring(costAmt)), 0.7, 0.7, 0.7 },
+        },
+    }
+end
+
+function PD.ScrollSpec(ce)
+    local itemID = ce.itemID
+    local ds = getDS()
+    local req = ce.reqSkill
+    local grey = ce.greySkill
+        local tierName = ce.categoryKey and ds and ds.RawText and ds.RawText("comprehension_tier", ce.categoryKey)
+        if not tierName or tierName == "" then
+            local lv = type(ce.categoryKey) == "string" and ce.categoryKey:match("^tier_(%d+)$")
+            tierName = lv and format(L["%s 级理解"], lv) or (ce.categoryKey or "")
+        end
+    return {
+        kind = "row", isScroll = true, entryKey = ce.entryKey, is_new = ce.isNew,
+        it = itemID and { itemID } or nil, qItem = itemID,
+        text = itemID and PD.ItemName(itemID) or (ce.entryKey or "?"),
+        sub = tierName,
+        right = format("%s %s · %s %s", L["可破译于"], tostring(req or "—"), L["变灰于"], tostring(grey or "—")),
+        diffVal = tonumber(req),
+        lines = {
+            { itemID and PD.ItemName(itemID) or (ce.entryKey or "?") },
+            { format("%s %s · %s %s", L["可破译于"], tostring(req or "—"), L["变灰于"], tostring(grey or "—")), 0.7, 0.7, 0.7 },
+        },
     }
 end
 
 PD.FAVOR_CURID = 3402
+PD.COST_ITEM_PREFIX = "__item:"
 PD.NO_SELL_KEY = "__none"
 PD.DD_TYPE = "__ddtype"
 PD.DD_MONEY = "__ddmoney"
+PD.DD_SPEC = "__ddspec"
 PD.DD_QUALITY = "__ddquality"
+PD.SPEC_NONE_KEY = "__nospec"
+PD.SPEC_ANY_KEY = "__anyspec"
 PD.DD_WRIT_ZONE = "__ddwritzone"
 
 PD.__curOfFid = {}
@@ -12697,31 +13828,44 @@ function PD.CurKeysOfFid(fid)
         if hit == false then return nil end
         return hit
     end
-    if ns.ProfSourcesMeta and ns.ProfSourcesMeta.schemaVersion == 2 then
-        local ks = {}
-        for _, offer in ipairs(ns.ProfSupply.DisplayList(fid) or {}) do
-            for _, cost in ipairs(offer.currencies or {}) do ks[cost.id] = true end
-            if not offer.hasExtendedCost and offer.priceVerified then ks[0] = true end
-        end
-        m[fid] = next(ks) and ks or false
-        return next(ks) and ks or nil
-    end
-    local flat = ns.EnsureProfFormulaOffers()[fid]
-    local ks
-    if type(flat) == "table" then
-        ks = {}
-        for j = 1, #flat, 8 do
-            local cid = tonumber(flat[j + 6]) or 0
-            if cid > 0 then
-                ks[cid] = true
-            elseif (tonumber(flat[j + 1]) or 0) > 0 then
-                ks[0] = true
+    local ds = getDS()
+    local vo = ds and ds.VendorOffers and ds.VendorOffers(fid)
+    local offers = (type(vo) == "table" and vo.offers) or vo
+    local ks = {}
+    if type(offers) == "table" then
+        for i = 1, #offers do
+            local offer = offers[i]
+            if type(offer) == "table" then
+                local curList = type(offer.currencies) == "table" and offer.currencies or nil
+                local hasCur = false
+                if curList and #curList > 0 then
+                    for j = 1, #curList do
+                        local cost = curList[j]
+                        local cid = type(cost) == "table" and (cost.currencyID or cost.id) or nil
+                        if type(cid) == "number" and cid > 0 then ks[cid] = true; hasCur = true end
+                    end
+                elseif type(offer.currencyID) == "number" and offer.currencyID > 0 then
+                    ks[offer.currencyID] = true
+                    hasCur = true
+                end
+                local ciList = type(offer.costItems) == "table" and offer.costItems or nil
+                local hasCi = false
+                if ciList and #ciList > 0 then
+                    for j = 1, #ciList do
+                        local ci = ciList[j]
+                        local ciid = type(ci) == "table" and (ci.itemID or ci.id) or nil
+                        if type(ciid) == "number" and ciid > 0 then ks[PD.COST_ITEM_PREFIX .. ciid] = true; hasCi = true end
+                    end
+                end
+                local hasExt = hasCur or hasCi or offer.hasExtendedCost == true
+                if not hasExt and offer.priceVerified == true then
+                    ks[0] = true
+                end
             end
         end
-        if next(ks) == nil then ks = nil end
     end
-    m[fid] = ks or false
-    return ks
+    m[fid] = next(ks) and ks or false
+    return next(ks) and ks or nil
 end
 
 PD.SRC_TRAINER_KEY = "__srctrainer"
@@ -12729,263 +13873,198 @@ PD.SRC_DROP_KEY = "__srcdrop"
 PD.SRC_NIP_KEY = "__srcnip"
 PD.SRC_UNKNOWN_KEY = "__srcunk"
 PD.SRC_VENDOR_KEY = "__srcvendor"
-PD.SRC_QUEST_KEY = "__srcquest"
+PD.SRC_QUEST_UNLOCK_KEY = "__srcquestunlock"
+PD.SRC_INSTANCE_VENDOR_KEY = "__srcinstvendor"
+PD.SRC_INSTANCE_TRAINER_KEY = "__srcinsttrainer"
 
-PD.__learnSets = {}
-function PD.LearnListed(spell)
-    if type(spell) ~= "number" then return false end
-    local sets = PD.__learnSets
-    local slug = PD.cur
-    local set = sets[slug]
-    if set == nil then
-        set = {}
-        local LV = ns.ProfLeveling
-        local lst = type(LV) == "table" and LV[slug] and LV[slug].learn or nil
-        if type(lst) == "table" then
-            for i = 1, #lst do local s = lst[i] if type(s) == "number" then set[s] = true end end
+local function v2SrcInfo(rec)
+    local ds = getDS()
+    local spell = rec.spellID
+    local lr = spell and ds and ds.LearningRoutes and ds.LearningRoutes(spell)
+    local routes = (type(lr) == "table" and lr.routes) or lr
+    local fids, hasTrainer, hasAuto, hasQuest = {}, false, false, false
+    for _, rt in ipairs(routes or {}) do
+        if type(rt) == "table" then
+            if rt.kind == "item" and type(rt.teachingItemID) == "number" then
+                fids[#fids + 1] = rt.teachingItemID
+                if type(rt.questIDs) == "table" and #rt.questIDs > 0 then hasQuest = true end
+            elseif rt.kind == "trainer" then
+                hasTrainer = true
+            elseif rt.kind == "autoGrant" then
+                hasAuto = true
+            elseif rt.kind == "quest" then
+                hasQuest = true
+            end
         end
-        sets[slug] = set
     end
-    return set[spell] == true
+    if #fids == 0 then
+        if hasAuto or hasTrainer then return "trainer", nil end
+        if hasQuest then return "quest", nil end
+        return nil, nil
+    end
+    local SM = getMerge()
+    for _, candFid in ipairs(fids) do
+        local view = SM and SM.SourceOf and SM.SourceOf(candFid)
+        local kind = SM and SM.Primary and SM.Primary(view)
+        if not kind then
+            local vo = ds.VendorOffers and ds.VendorOffers(candFid)
+            local offers = (type(vo) == "table" and vo.offers) or vo
+            if type(offers) == "table" and #offers > 0 then kind = "vendor"
+            elseif ds.Drops and #(ds.Drops(candFid) or {}) > 0 then kind = "drop"
+            elseif ds.CraftIndex and #(ds.CraftIndex(candFid) or {}) > 0 then kind = "crafted" end
+        end
+        if kind then return kind, candFid end
+    end
+    if hasAuto or hasTrainer then return "trainer", fids[1] end
+    if hasQuest then return "quest", fids[1] end
+    return nil, fids[1]
 end
 
 function PD.SrcKindOf(r)
+    if isV2Recipe(r) then return v2SrcInfo(r) end
     local f = r and r[13]
     local fid = (type(f) == "table") and f[1] or nil
     if type(fid) ~= "number" then return "trainer", nil end
-    local SM = ns.ProfSourceMerge
+    local SM = getMerge()
     local view = (SM and SM.SourceOf and SM.SourceOf(fid)) or r[14]
     return (SM and SM.Primary and SM.Primary(view)) or nil, fid
 end
 
 function PD.SrcBucketOf(r)
     if not r then return nil end
-    if r.nip then return PD.SRC_NIP_KEY end
+    if (isV2Recipe(r) and r.availability ~= "live") or r.nip then return PD.SRC_NIP_KEY end
     local kind = PD.SrcKindOf(r)
     if kind == "trainer" then return PD.SRC_TRAINER_KEY end
-    if kind == "quest" then return PD.SRC_QUEST_KEY end
-    if kind == nil then
-        if PD.LearnListed(r[1]) then return PD.SRC_TRAINER_KEY end
-        return PD.SRC_UNKNOWN_KEY
-    end
+    if kind == nil then return PD.SRC_UNKNOWN_KEY end
     if kind == "drop" then return PD.SRC_DROP_KEY end
+    if kind == "vendor" and isV2Recipe(r) then return PD.SRC_VENDOR_KEY end
     return nil
 end
 
 function PD.EnchBucketOf(e)
-    if not e then return nil end
-    if e.nip then return PD.SRC_NIP_KEY end
-    if not ((e[10] ~= nil) or (type(e[16]) == "number")) then return PD.SRC_TRAINER_KEY end
-    local SM = ns.ProfSourceMerge
-    local kind = (e[10] and SM and SM.Primary) and SM.Primary(e[10]) or nil
-    if not kind and e[10] and #(PD.VendorListOf(e[10]) or {}) > 0 then kind = "vendor" end
-    if kind == "drop" then return PD.SRC_DROP_KEY end
-    if kind == "vendor" then return PD.SRC_VENDOR_KEY end
-    if kind == "quest" then return PD.SRC_QUEST_KEY end
-    if kind == nil then return PD.SRC_UNKNOWN_KEY end
-    return nil
+    return PD.SrcBucketOf(e)
 end
 
 function PD.EnchCurHit(e, mk)
-    if not e then return false end
-    if mk == nil then return true end
-    if mk == PD.SRC_TRAINER_KEY or mk == PD.SRC_DROP_KEY
-        or mk == PD.SRC_NIP_KEY or mk == PD.SRC_UNKNOWN_KEY
-        or mk == PD.SRC_VENDOR_KEY or mk == PD.SRC_QUEST_KEY then
-        return PD.EnchBucketOf(e) == mk
-    end
-    local ks = PD.CurKeysOfFid(type(e[16]) == "number" and e[16] or nil)
-    return (ks and ks[mk]) and true or false
+    return PD.RowCurHit(e, mk)
 end
 
-function PD.RowCurHit(r)
-    local mk = PD.moneyKey
+function PD.RowCurHit(r, mk)
+    mk = mk or PD.moneyKey
     if mk == nil then return true end
+    if mk == PD.SRC_QUEST_UNLOCK_KEY then return PD.RecipeHasQuestUnlock(r) end
+    if mk == PD.SRC_INSTANCE_VENDOR_KEY then return PD.RecipeHasInstanceVendor(r) end
+    if mk == PD.SRC_INSTANCE_TRAINER_KEY then return PD.RecipeHasInstanceTrainer(r) end
     if mk == PD.SRC_TRAINER_KEY or mk == PD.SRC_DROP_KEY
         or mk == PD.SRC_NIP_KEY or mk == PD.SRC_UNKNOWN_KEY
-        or mk == PD.SRC_QUEST_KEY then
+        or mk == PD.SRC_VENDOR_KEY then
         return PD.SrcBucketOf(r) == mk
     end
-    local ks = PD.CurKeysOfFid(r[13] and r[13][1])
+    local _, fid = PD.SrcKindOf(r)
+    local ks = PD.CurKeysOfFid(fid)
     if mk == PD.NO_SELL_KEY then return ks == nil end
     return (ks and ks[mk]) and true or false
-end
-
-PD.__itemQual = {}
-PD.__qualWant = {}
-
-function PD.ItemQual(id)
-    id = tonumber(id)
-    if not id or id <= 0 then return nil end
-    local m = PD.__itemQual[id]
-    if m ~= nil then return m or nil end
-    local q = nil
-    if C_Item and C_Item.GetItemInfo then
-        local ok, _, _, qual = pcall(C_Item.GetItemInfo, id)
-        if ok and type(qual) == "number" then q = qual end
-    end
-    if not q and type(GetItemInfo) == "function" then
-        local ok, _, _, qual = pcall(GetItemInfo, id)
-        if ok and type(qual) == "number" then q = qual end
-    end
-    if not q then
-        PD.EnsureTipNameRefresh()
-        if C_Item and C_Item.RequestLoadItemDataByID then
-            pcall(C_Item.RequestLoadItemDataByID, id)
-        end
-        PD.__qualWant[id] = true
-    end
-    PD.__itemQual[id] = q or false
-    return q
-end
-
-function PD.QualName(q)
-    local d = _G["ITEM_QUALITY" .. tostring(q) .. "_DESC"]
-    if type(d) == "string" and d ~= "" then return d end
-    return format("#%d", q)
-end
-
-function PD.QualColor(q)
-    local c = type(ITEM_QUALITY_COLORS) == "table" and ITEM_QUALITY_COLORS[q]
-    if type(c) == "table" then
-        if type(c.color) == "table" then return { c.color.r, c.color.g, c.color.b } end
-        if type(c.r) == "number" then return { c.r, c.g, c.b } end
-    end
-    return { 1, 1, 1 }
-end
-
-function PD.QualityHit(id)
-    if PD.qualityKey == nil then return true end
-    return PD.ItemQual(id) == PD.qualityKey
-end
-
-function PD.RecipeQualItems(d)
-    local items = {}
-    if not (d and d.rows and #d.rows > 0) then return items end
-    local cnt = {}
-    for _, r in ipairs(d.rows) do
-        local q = PD.ItemQual(r[2])
-        if q then cnt[q] = (cnt[q] or 0) + 1 end
-    end
-    local ids = {}
-    for k in pairs(cnt) do ids[#ids + 1] = k end
-    if #ids == 0 then return items end
-    table.sort(ids)
-    items[#items + 1] = { v = nil, text = L["不限"] }
-    for _, q in ipairs(ids) do
-        items[#items + 1] = { v = q, text = format("%s %d", PD.QualName(q), cnt[q]),
-                              swatch = PD.QualColor(q) }
-    end
-    return items
 end
 
 PD.__curCntMemo = {}
 
 function PD.CurCounts(d)
     local m = PD.__curCntMemo
-    local rev = 0
-    local E = ns.ProfEconomy
-    if E and E.ClientStore then
-        local okS, store = pcall(E.ClientStore)
-        if okS and type(store) == "table" then rev = tonumber(store.clientInputRevision) or 0 end
-    end
-    local sig = tostring(PD.qualityKey) .. "|" .. tostring(PD.lvLo) .. "|" .. tostring(PD.lvHi) .. "|" .. tostring(rev)
-    local pool = m[d]
-    if not pool then pool = {} m[d] = pool end
-    local c = pool[sig]
+    local c = m[d]
     if c then return c end
     c = {}
-    local nipSet = ns.ProfRecipeNIP
-    local function baseVis(spell)
-        local ok, v = pcall(PD.RecipeVisible, spell)
-        if ok then return v end
-        return true
-    end
-    for _, r in ipairs(d.rows or {}) do
-        if PD.QualityHit(r[2]) and PD.LvRowHit(r) then
-            local isNip = nipSet and nipSet[r[1]]
-            local base
-            if not isNip then base = baseVis(r[1]) end
-            local sk = PD.SrcBucketOf(r)
-            if sk and ((sk == PD.SRC_NIP_KEY) or (not r.nip)) then
-                local okb
-                if isNip then okb = (sk == PD.SRC_NIP_KEY) else okb = base end
-                if okb then c[sk] = (c[sk] or 0) + 1 end
-            end
-            if not r.nip then
-                local ks = PD.CurKeysOfFid(r[13] and r[13][1])
-                if ks then
-                    for k in pairs(ks) do
-                        local okb
-                        if isNip then okb = (k == PD.SRC_NIP_KEY) else okb = base end
-                        if okb then c[k] = (c[k] or 0) + 1 end
-                    end
-                end
-            end
-        end
-    end
-    if not (d.rows and #d.rows > 0) then
-        for _, e in ipairs(d.enchants or {}) do
-            if PD.LvStartHit(e[5]) then
-                local isNip = nipSet and nipSet[e[14]]
-                local base
-                if not isNip then base = baseVis(e[14]) end
-                local ek = PD.EnchBucketOf(e)
-                if ek then
-                    local okb
-                    if isNip then okb = (ek == PD.SRC_NIP_KEY) else okb = base end
-                    if okb then c[ek] = (c[ek] or 0) + 1 end
-                end
-                local ks = PD.CurKeysOfFid(type(e[16]) == "number" and e[16] or nil)
-                if ks then
-                    for k in pairs(ks) do
-                        local okb
-                        if isNip then okb = (k == PD.SRC_NIP_KEY) else okb = base end
-                        if okb then c[k] = (c[k] or 0) + 1 end
-                    end
-                end
-            end
-        end
-    end
-    for _, row in ipairs(d.crafted or {}) do
-        local fid = tonumber(row[9])
-        if PD.QualityHit(row[2]) and PD.LvStartHit(row[4]) then
-            local isNip = nipSet and nipSet[row[1]]
-            local base
-            if not isNip then base = baseVis(row[1]) end
+    local ds = getDS()
+    for _, r in pairs(d.recipes or {}) do
+        if type(r) == "table" and r.availability == "live" then
+            local kind, fid = v2SrcInfo(r)
             local ks = PD.CurKeysOfFid(fid)
             if ks then
-                for k in pairs(ks) do
-                    local okb
-                    if isNip then okb = (k == PD.SRC_NIP_KEY) else okb = base end
-                    if okb then c[k] = (c[k] or 0) + 1 end
+                for k in pairs(ks) do c[k] = (c[k] or 0) + 1 end
+            end
+            local sk
+            if kind == "trainer" then sk = PD.SRC_TRAINER_KEY
+            elseif kind == nil then sk = PD.SRC_UNKNOWN_KEY
+            elseif kind == "drop" then sk = PD.SRC_DROP_KEY
+            elseif kind == "vendor" then sk = PD.SRC_VENDOR_KEY end
+            if sk then c[sk] = (c[sk] or 0) + 1 end
+            local lr = r.spellID and ds and ds.LearningRoutes and ds.LearningRoutes(r.spellID)
+            local routes = (type(lr) == "table" and lr.routes) or lr
+            if type(routes) == "table" then
+                local hasQuest, hasInstVendor, hasInstTrainer = false, false, false
+                for i = 1, #routes do
+                    local rt = routes[i]
+                    if type(rt) == "table" then
+                        if not hasQuest then
+                            if rt.kind == "quest" or (type(rt.questIDs) == "table" and #rt.questIDs > 0) or PD.ConditionsHaveQuestGate(rt.conditions) then
+                                hasQuest = true
+                            end
+                        end
+                        if rt.kind == "trainer" then
+                            for _, tr in ipairs(rt.trainers or {}) do
+                                local nid = type(tr) == "table" and tr.npcID or tr
+                                if not hasQuest then
+                                    if type(tr) == "table" and PD.ConditionsHaveQuestGate(tr.conditions) then hasQuest = true end
+                                    local npc = type(nid) == "number" and ds.Npc and ds.Npc(nid) or nil
+                                    if npc and PD.ConditionsHaveQuestGate(npc.accessConditions) then hasQuest = true end
+                                end
+                                if not hasInstTrainer and PD.IsInstanceNpc(nid) then hasInstTrainer = true end
+                            end
+                            if not hasInstTrainer then
+                                for _, nid in ipairs(rt.trainerIDs or rt.npcIDs or {}) do
+                                    if PD.IsInstanceNpc(nid) then hasInstTrainer = true; break end
+                                end
+                            end
+                        elseif rt.kind == "item" and type(rt.teachingItemID) == "number" then
+                            local vo = ds.VendorOffers and ds.VendorOffers(rt.teachingItemID)
+                            local offers = (type(vo) == "table" and vo.offers) or vo
+                            for _, o in ipairs(type(offers) == "table" and offers or {}) do
+                                if type(o) == "table" then
+                                    if not hasQuest then
+                                        if PD.ConditionsHaveQuestGate(o.conditions) then hasQuest = true end
+                                        local npc = type(o.npcID) == "number" and ds.Npc and ds.Npc(o.npcID) or nil
+                                        if npc and PD.ConditionsHaveQuestGate(npc.accessConditions) then hasQuest = true end
+                                    end
+                                    if not hasInstVendor and PD.IsInstanceNpc(o.npcID) then hasInstVendor = true end
+                                end
+                            end
+                        end
+                    end
                 end
-            end
-            local bucket = PD.SrcBucketOf({nip=row.nip,[13]=fid and {fid}})
-            if bucket then
-                local okb
-                if isNip then okb = (bucket == PD.SRC_NIP_KEY) else okb = base end
-                if okb then c[bucket] = (c[bucket] or 0) + 1 end
+                if hasQuest then c[PD.SRC_QUEST_UNLOCK_KEY] = (c[PD.SRC_QUEST_UNLOCK_KEY] or 0) + 1 end
+                if hasInstVendor then c[PD.SRC_INSTANCE_VENDOR_KEY] = (c[PD.SRC_INSTANCE_VENDOR_KEY] or 0) + 1 end
+                if hasInstTrainer then c[PD.SRC_INSTANCE_TRAINER_KEY] = (c[PD.SRC_INSTANCE_TRAINER_KEY] or 0) + 1 end
             end
         end
     end
-    if d.favor and #d.favor > 0 then
-        local fn = 0
-        for _, f in ipairs(d.favor) do
-            if PD.QualityHit(f[1]) and PD.LvStartHit(f[2]) then fn = fn + 1 end
+    for _, ce in pairs(d.catalogEntries or {}) do
+        if type(ce) == "table" and ce.availability == "live" and ce.entryKind == "favor_exchange" then
+            c[PD.FAVOR_CURID] = (c[PD.FAVOR_CURID] or 0) + 1
         end
-        if fn > 0 then c[PD.FAVOR_CURID] = (c[PD.FAVOR_CURID] or 0) + fn end
     end
-    pool[sig] = c
+    m[d] = c
     return c
 end
 
 PD.__curName = {}
+PD.__curCache = nil
 
 function PD.CurName(id)
     local m = PD.__curName
     local hit = m[id]
     if hit and hit[3] then return hit[1], hit[2] end
+    if type(id) == "string" and id:sub(1, #PD.COST_ITEM_PREFIX) == PD.COST_ITEM_PREFIX then
+        local itemID = tonumber(id:sub(#PD.COST_ITEM_PREFIX + 1))
+        if itemID then
+            local nm = PD.VendorItemName(itemID)
+            if nm and nm ~= "" then
+                m[id] = { nm, nil, true }
+                return nm, nil
+            end
+            local fb = (hit and hit[1]) or format("#%d", itemID)
+            m[id] = { fb, nil }
+            return fb, nil
+        end
+    end
     local nm, ic = PD.CurrencyOf(id)
     if not nm and id ~= PD.FAVOR_CURID then nm = PD.VendorItemName(id) end
     if nm and nm ~= "" then
@@ -13002,37 +14081,53 @@ function PD.CurName(id)
     return fb, ic
 end
 
-local function RecipeCounts(list, spellIndex, groupIndex, kind)
-    local n, groups = 0, {}
-    if kind == "enchant" then
-        local nip = ns.ProfRecipeNIP
-        for _, e in ipairs(list or {}) do
-            local spell = e[spellIndex]
-            local vis
-            if nip and nip[spell] then
-                vis = false
+PD.__sortedRecMemo = setmetatable({}, { __mode = "k" })
+local function sortedRecipesOf(d)
+    if type(d) ~= "table" then return {}, {} end
+    local memo = PD.__sortedRecMemo
+    local hit = memo[d]
+    if hit then return hit[1], hit[2] end
+    local items, enchants = {}, {}
+    for sid, r in pairs(d.recipes or {}) do
+        if type(sid) == "number" and type(r) == "table" and r.availability == "live" then
+            if r.outputKind == "enchant" then
+                enchants[#enchants + 1] = r
             else
-                local ok, v = pcall(PD.RecipeVisible, spell)
-                vis = ok and v or true
-            end
-            if vis and PD.LvStartHit(e[5]) then
-                n = n + 1
-                local key = tostring(e[groupIndex] or "")
-                if key == "" then key = L["其他"] end
-                groups[key] = (groups[key] or 0) + 1
+                items[#items + 1] = r
             end
         end
-        return n, groups
     end
-    for _, r in ipairs(list or {}) do
-        if (not r.nip) and not (ns.ProfRecipeNIP and ns.ProfRecipeNIP[r[spellIndex]]) then
-            n = n + 1
-            local key = tostring(r[groupIndex] or "")
-            if key == "" then key = L["其他"] end
-            groups[key] = (groups[key] or 0) + 1
+    local function cmp(a, b)
+        local la, lb = a.learnedAt or 0, b.learnedAt or 0
+        if la ~= lb then return la < lb end
+        return (a.spellID or 0) < (b.spellID or 0)
+    end
+    table.sort(items, cmp)
+    table.sort(enchants, cmp)
+    memo[d] = { items, enchants }
+    return items, enchants
+end
+
+PD.__sortedCatMemo = setmetatable({}, { __mode = "k" })
+local function sortedCatalogOf(d, kind)
+    if type(d) ~= "table" then return {} end
+    local memo = PD.__sortedCatMemo
+    local byKind = memo[d]
+    if byKind and byKind[kind] then return byKind[kind] end
+    local out = {}
+    for _, ce in pairs(d.catalogEntries or {}) do
+        if type(ce) == "table" and ce.availability == "live" and ce.entryKind == kind then
+            out[#out + 1] = ce
         end
     end
-    return n, groups
+    table.sort(out, function(a, b)
+        local la, lb = a.reqSkill or 0, b.reqSkill or 0
+        if la ~= lb then return la < lb end
+        return tostring(a.entryKey or "") < tostring(b.entryKey or "")
+    end)
+    if not byKind then byKind = {}; memo[d] = byKind end
+    byKind[kind] = out
+    return out
 end
 
 PD.__writTargets = nil
@@ -13040,8 +14135,11 @@ PD.__writTargets = nil
 function PD.WritTargetMap()
     if PD.__writTargets == nil then
         local m = {}
-        for _, w in ipairs(CD.writs or {}) do
-            if w.target then m[w.target] = true end
+        local ds = getDS()
+        for _, w in pairs((ds and ds.Writs and ds.Writs()) or {}) do
+            if type(w) == "table" and type(w.targetItemID) == "number" then
+                m[w.targetItemID] = true
+            end
         end
         PD.__writTargets = m
     end
@@ -13050,55 +14148,118 @@ end
 
 function PD.RowKeyOK(r, fk)
     if not fk then return true end
+    if type(fk) == "string" and fk:sub(1, #STATION_KEY_PREFIX) == STATION_KEY_PREFIX then
+        return r.stationKey == fk:sub(#STATION_KEY_PREFIX + 1)
+    end
     if fk == "__writ" then
         local t = PD.WritTargetMap()
-        return t[r[2]] and true or false
+        return r.outputItemID and t[r.outputItemID] and true or false
     end
-    return r[4] == fk
+    local cat = r.categoryKey or ""
+    if cat == "" then cat = "__other" end
+    return cat == fk
 end
 
 function PD.RecipeTypeItems(d)
     local items = {}
     if not d then return items end
-    local rowsN, rowGroups = RecipeCounts(d.rows, 1, 4)
-    local enchN, enchantGroups = RecipeCounts(d.enchants, 14, 3, "enchant")
-    if rowsN > 0 then
-        items[#items + 1] = { v = "all", text = format(L["全部 %d"], rowsN) }
-        for _, g in ipairs(d.groups or {}) do
-            local count = rowGroups[tostring(g[1])] or 0
-            if count > 0 then items[#items + 1] = { v = g[1], text = format("%s %d", g[2] or g[1], count) } end
+    local ds = getDS()
+    local rows, enchants = sortedRecipesOf(d)
+    local scrolls = sortedCatalogOf(d, "scroll")
+    local rowGroups, enchGroups, scrollGroups, scrollMinSkill = {}, {}, {}, {}
+    for _, r in ipairs(rows) do
+        local gk = (type(r.categoryKey) == "string" and r.categoryKey ~= "") and r.categoryKey or "__other"
+        rowGroups[gk] = (rowGroups[gk] or 0) + 1
+    end
+    for _, e in ipairs(enchants) do
+        local sk = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+        enchGroups[sk] = (enchGroups[sk] or 0) + 1
+    end
+    for _, sc in ipairs(scrolls) do
+        local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
+        scrollGroups[tk] = (scrollGroups[tk] or 0) + 1
+        local lv = tonumber(sc.reqSkill) or 9999
+        if not scrollMinSkill[tk] or lv < scrollMinSkill[tk] then
+            scrollMinSkill[tk] = lv
         end
     end
-    if enchN > 0 then
-        if rowsN > 0 then
-            items[#items + 1] = { v = "__enchant", text = format(L["附魔 %d"], enchN) }
+    local total = #rows + #enchants + #scrolls
+    if total > 0 then
+        items[#items + 1] = { v = "all", text = format(L["全部 %d"], total) }
+    end
+    local emitted = {}
+    if #rows > 0 then
+        local meta = ds and ds.Profession and ds.Profession(PD.cur)
+        local seen = {}
+        for _, cat in ipairs((meta and meta.categories) or {}) do
+            local cnt = rowGroups[cat.key] or 0
+            if cnt > 0 then
+                seen[cat.key] = true
+                local label = (ds.CategoryName and ds.CategoryName(cat.key)) or cat.key
+                items[#items + 1] = { v = cat.key, text = format("%s %d", label, cnt) }
+                emitted[cat.key] = #items
+            end
+        end
+        local extraKeys = {}
+        for gk in pairs(rowGroups) do
+            if not seen[gk] and gk ~= "__other" then extraKeys[#extraKeys + 1] = gk end
+        end
+        table.sort(extraKeys)
+        for _, gk in ipairs(extraKeys) do
+            local label = (ds and ds.CategoryName and ds.CategoryName(gk)) or gk
+            items[#items + 1] = { v = gk, text = format("%s %d", label, rowGroups[gk]) }
+            emitted[gk] = #items
+        end
+        local hasOtherRowGroup = false
+        for gk in pairs(rowGroups) do
+            if gk ~= "__other" then hasOtherRowGroup = true; break end
+        end
+        if rowGroups.__other and rowGroups.__other > 0 and (hasOtherRowGroup or #enchants > 0 or #scrolls > 0) then
+            local otherCnt = rowGroups.__other + (scrollGroups.__other or 0)
+            items[#items + 1] = { v = "__other", text = format("%s %d", L["其他"], otherCnt) }
+            emitted.__other = #items
+        end
+    end
+    if #enchants > 0 then
+        if #rows > 0 then
+            items[#items + 1] = { v = "__enchant", text = format(L["附魔 %d"], #enchants) }
         else
-            local gc, og, seen = enchantGroups, {}, {}
-            for _, e in ipairs(d.enchants) do
-                local g = tostring(e[3] or "")
-                if g == "" then g = L["其他"] end
-                if gc[g] and not seen[g] then
-                    seen[g] = true
-                    og[#og + 1] = g
-                end
-            end
-            items[#items + 1] = { v = "all", text = format(L["全部 %d"], enchN) }
-            for _, g in ipairs(og) do
-                items[#items + 1] = { v = g, text = format("%s %d", g, gc[g]) }
+            local order = {}
+            for sk in pairs(enchGroups) do order[#order + 1] = sk end
+            table.sort(order)
+            for _, sk in ipairs(order) do
+                local raw = ds and ds.RawText and ds.RawText("category", sk)
+                local label = (type(raw) == "string" and raw ~= "" and raw) or ENCH_SLOT_LABELS[sk] or sk
+                items[#items + 1] = { v = sk, text = format("%s %d", label, enchGroups[sk]) }
             end
         end
     end
-    local craftedN = RecipeCounts(d.crafted, 1, 4)
-    if craftedN > 0 then
-        items[#items + 1] = { v = "__crafted", text = format(L["可制造 %d"], craftedN) }
+    if #scrolls > 0 then
+        local order = {}
+        for tk in pairs(scrollGroups) do order[#order + 1] = tk end
+        table.sort(order, function(a, b)
+            local la, lb = scrollMinSkill[a] or 9999, scrollMinSkill[b] or 9999
+            if la ~= lb then return la < lb end
+            return a < b
+        end)
+        for _, tk in ipairs(order) do
+            if not emitted[tk] then
+                local label = (tk == "__other" and L["其他"])
+                    or (ds and ds.RawText and ds.RawText("comprehension_tier", tk))
+                    or tk
+                items[#items + 1] = { v = tk, text = format("%s %d", label, scrollGroups[tk]) }
+            elseif tk ~= "__other" then
+                local idx = emitted[tk]
+                local label = (ds and ds.CategoryName and ds.CategoryName(tk)) or tk
+                items[idx] = { v = tk, text = format("%s %d", label, (rowGroups[tk] or 0) + scrollGroups[tk]) }
+            end
+        end
     end
-    if rowsN > 0 then
+    if #rows > 0 then
         local wt = PD.WritTargetMap()
         local wn = 0
-        for _, r in ipairs(d.rows or {}) do
-            if (not r.nip) and not (ns.ProfRecipeNIP and ns.ProfRecipeNIP[r[1]]) and wt[r[2]] then
-                wn = wn + 1
-            end
+        for _, r in ipairs(rows) do
+            if r.outputItemID and wt[r.outputItemID] then wn = wn + 1 end
         end
         if wn > 0 then items[#items + 1] = { v = "__writ", text = format(L["工匠文书 %d"], wn) } end
     end
@@ -13107,6 +14268,29 @@ function PD.RecipeTypeItems(d)
         local rest = #items - keep
         for i = #items, keep + 1, -1 do table.remove(items, i) end
         items[#items + 1] = { v = "__rest", text = format(L["其他 %d"], rest) }
+    end
+    -- 在普通分类后追加本专业营地专属制造台筛选项（不受 PD.TOOL_MAX 截断）
+    local campStations = (ds and ds.CampStationsByProfession and ds.CampStationsByProfession(PD.cur)) or {}
+    if #campStations > 0 then
+        local stCounts = {}
+        for _, r in ipairs(rows) do
+            if type(r.stationKey) == "string" and r.stationKey ~= "" then
+                stCounts[r.stationKey] = (stCounts[r.stationKey] or 0) + 1
+            end
+        end
+        for _, e in ipairs(enchants) do
+            if type(e.stationKey) == "string" and e.stationKey ~= "" then
+                stCounts[e.stationKey] = (stCounts[e.stationKey] or 0) + 1
+            end
+        end
+        for _, camp in ipairs(campStations) do
+            local sk = camp.stationKey
+            local cnt = (type(sk) == "string" and not CAMP_STATION_EXCLUDED[sk]) and (stCounts[sk] or 0) or 0
+            if cnt > 0 then
+                local lbl = PD.StationLabel(sk, PD.cur, false) or sk
+                items[#items + 1] = { v = STATION_KEY_PREFIX .. sk, text = format(L["营地·%s %d"], lbl, cnt) }
+            end
+        end
     end
     return items
 end
@@ -13139,8 +14323,12 @@ function PD.RecipeCurItems(d)
             nm = L["来源未知"]
         elseif id == PD.SRC_VENDOR_KEY then
             nm = L["商人售卖"]
-        elseif id == PD.SRC_QUEST_KEY then
-            nm = L["任务奖励"]
+        elseif id == PD.SRC_QUEST_UNLOCK_KEY then
+            nm = L["任务解锁"]
+        elseif id == PD.SRC_INSTANCE_VENDOR_KEY then
+            nm = L["副本商人"]
+        elseif id == PD.SRC_INSTANCE_TRAINER_KEY then
+            nm = L["副本训练师"]
         else
             nm = PD.CurName(id)
         end
@@ -13190,30 +14378,230 @@ end
 
 function PD.RecipeMenu(items, owner, cur, pick)
     if type(items) ~= "table" or #items == 0 then return end
-    if not (ns.hui and ns.hui.ShowMenu) then return end
+    local hui = getHui()
+    if not (hui and hui.ShowMenu) then return end
     local list = {}
     for i = 1, #items do
         local it = items[i]
         local sel = (it.v == cur) and true or false
-        local row = { text = it.text, checked = sel,
+        local row = { text = it.text,
                       func = function() pick(it.v) end }
         if sel then
+            row.checked = true
             row.color = { 1, 0.82, 0 }
-        else
+        elseif it.swatch then
+            row.swatch = it.swatch
             if it.color then row.color = it.color end
-            if it.swatch then row.swatch = it.swatch end
+        else
+            row.checked = false
+            if it.color then row.color = it.color end
         end
         list[#list + 1] = row
     end
-    ns.hui.ShowMenu(list, { owner = owner, anchor = owner })
+    hui.ShowMenu(list, { owner = owner, anchor = owner })
+end
+
+do
+PD.__itemQual = {}
+PD.__qualWant = {}
+
+local QUAL_FALLBACK_KEYS = {
+    [0] = "粗糙",
+    [1] = "普通",
+    [2] = "优秀",
+    [3] = "精良",
+    [4] = "史诗",
+    [5] = "传说",
+}
+
+function PD.ItemQual(id)
+    id = tonumber(id)
+    if not id or id <= 0 then return nil end
+    local m = PD.__itemQual[id]
+    if m ~= nil then return m or nil end
+    local q = nil
+    local ds = getDS()
+    if ds and type(ds.Item) == "function" then
+        local it = ds.Item(id)
+        if type(it) == "table" and type(it.quality) == "number" then
+            q = it.quality
+        end
+    end
+    if not q and C_Item and C_Item.GetItemInfo then
+        local ok, _, _, qual = pcall(C_Item.GetItemInfo, id)
+        if ok and type(qual) == "number" then q = qual end
+    end
+    if not q and type(GetItemInfo) == "function" then
+        local ok, _, _, qual = pcall(GetItemInfo, id)
+        if ok and type(qual) == "number" then q = qual end
+    end
+    if not q then
+        PD.EnsureTipNameRefresh()
+        if C_Item and C_Item.RequestLoadItemDataByID then
+            pcall(C_Item.RequestLoadItemDataByID, id)
+        end
+        PD.__qualWant[id] = true
+    end
+    PD.__itemQual[id] = q or false
+    return q
+end
+
+function PD.QualName(q)
+    local d = _G["ITEM_QUALITY" .. tostring(q) .. "_DESC"]
+    if type(d) == "string" and d ~= "" then return d end
+    local k = QUAL_FALLBACK_KEYS[q]
+    if k then return L[k] end
+    return format("#%d", tonumber(q) or 0)
+end
+
+function PD.QualColor(q)
+    local c = type(ITEM_QUALITY_COLORS) == "table" and ITEM_QUALITY_COLORS[q]
+    if type(c) == "table" then
+        if type(c.color) == "table" then return { c.color.r, c.color.g, c.color.b } end
+        if type(c.r) == "number" then return { c.r, c.g, c.b } end
+    end
+    local hui = getHui()
+    if hui and type(hui.QColor) == "function" then
+        local r, g, b = hui.QColor(q)
+        if type(r) == "number" and type(g) == "number" and type(b) == "number" then
+            return { r, g, b }
+        end
+    end
+    local hb = getHostBridge()
+    if hb and type(hb.QColor) == "function" then
+        local r, g, b = hb.QColor(q)
+        if type(r) == "number" and type(g) == "number" and type(b) == "number" then
+            return { r, g, b }
+        end
+    end
+    return { 1, 1, 1 }
+end
+
+function PD.QualityHit(id)
+    if PD.qualityKey == nil then return true end
+    return PD.ItemQual(id) == PD.qualityKey
+end
+
+function PD.RecipeQualItems(d)
+    local items = {}
+    if not d then return items end
+    local rows = sortedRecipesOf(d)
+    local cnt = {}
+    if #rows > 0 then
+        for _, r in ipairs(rows) do
+            local q = PD.ItemQual(r.outputItemID)
+            if q ~= nil then cnt[q] = (cnt[q] or 0) + 1 end
+        end
+    else
+        local scrolls = sortedCatalogOf(d, "scroll")
+        for _, sc in ipairs(scrolls) do
+            local q = PD.ItemQual(sc.itemID)
+            if q ~= nil then cnt[q] = (cnt[q] or 0) + 1 end
+        end
+    end
+    local ids = {}
+    for k in pairs(cnt) do ids[#ids + 1] = k end
+    if #ids == 0 then return items end
+    table.sort(ids)
+    items[#items + 1] = { v = nil, text = L["不限"] }
+    for _, q in ipairs(ids) do
+        items[#items + 1] = {
+            v = q,
+            text = format("%s %d", PD.QualName(q), cnt[q]),
+            swatch = PD.QualColor(q),
+        }
+    end
+    return items
+end
+end
+
+function PD.RowSpecHit(r, sk)
+    if sk == nil then sk = PD.specKey end
+    if sk == nil then return true end
+    local req = type(r) == "table" and tonumber(r.requiredAbilityID) or 0
+    if not req or req <= 0 then req = 0 end
+    if sk == PD.SPEC_NONE_KEY then return req == 0 end
+    if sk == PD.SPEC_ANY_KEY then return req > 0 end
+    return req == sk
+end
+
+function PD.RecipeSpecItems(d)
+    local items = {}
+    if not d then return items end
+    local rows, enchants = sortedRecipesOf(d)
+    local counts, noSpecCnt, anySpecCnt = {}, 0, 0
+    local function tally(list)
+        for _, r in ipairs(list) do
+            local req = tonumber(r.requiredAbilityID) or 0
+            if req > 0 then
+                counts[req] = (counts[req] or 0) + 1
+                anySpecCnt = anySpecCnt + 1
+            else
+                noSpecCnt = noSpecCnt + 1
+            end
+        end
+    end
+    tally(rows)
+    tally(enchants)
+    if anySpecCnt == 0 then return items end
+    items[#items + 1] = { v = nil, text = L["不限"] }
+    if noSpecCnt > 0 then
+        items[#items + 1] = { v = PD.SPEC_NONE_KEY, text = format("%s %d", L["无专精要求"], noSpecCnt) }
+    end
+    items[#items + 1] = { v = PD.SPEC_ANY_KEY, text = format("%s %d", L["仅专精配方"], anySpecCnt) }
+    local G = getGates()
+    local specs = (G and type(G.SpecsForProfession) == "function" and G.SpecsForProfession(PD.cur)) or {}
+    if PD.cur == "blacksmithing" and #specs > 1 then
+        local reordered, ws = {}, nil
+        for _, sp in ipairs(specs) do
+            if sp.specKey == "weaponsmith" then
+                ws = sp
+            elseif sp.specKey == "armorsmith" then
+                table.insert(reordered, 1, sp)
+            else
+                if ws then
+                    reordered[#reordered + 1] = ws
+                    ws = nil
+                end
+                reordered[#reordered + 1] = sp
+            end
+        end
+        if ws then reordered[#reordered + 1] = ws end
+        specs = reordered
+    end
+    local seen = {}
+    for _, sp in ipairs(specs) do
+        local aid = sp.abilitySpellID
+        local cnt = aid and counts[aid] or 0
+        if cnt > 0 then
+            seen[aid] = true
+            local lbl = (G and G.AbilityLabel and G.AbilityLabel(aid)) or SpellName(aid) or tostring(aid)
+            items[#items + 1] = { v = aid, text = format("%s %d", tostring(lbl), cnt) }
+        end
+    end
+    local extra = {}
+    for aid in pairs(counts) do
+        if not seen[aid] then extra[#extra + 1] = aid end
+    end
+    table.sort(extra)
+    for _, aid in ipairs(extra) do
+        local lbl = (G and G.AbilityLabel and G.AbilityLabel(aid)) or SpellName(aid) or tostring(aid)
+        items[#items + 1] = { v = aid, text = format("%s %d", tostring(lbl), counts[aid]) }
+    end
+    return items
 end
 
 function PD.RecipeTool(d)
     if not d then return {}, nil end
     local tItems = PD.RecipeTypeItems(d)
     local cItems = PD.RecipeCurItems(d)
+    local sItems = PD.RecipeSpecItems(d)
     local qItems = PD.RecipeQualItems(d)
-    local showType = #tItems > 2
+    local showType = (#tItems > 2) or (
+        #tItems == 2
+        and type(tItems[2].v) == "string"
+        and tItems[2].v:sub(1, #STATION_KEY_PREFIX) == STATION_KEY_PREFIX
+    )
     if PD.moneyKey ~= nil then
         PD.toolKey = "all"
     elseif PD.toolKey == nil then
@@ -13226,21 +14614,29 @@ function PD.RecipeTool(d)
         if not ok then PD.toolKey = "all" end
     end
     if not showType then PD.toolKey = "all" end
-    if PD.qualityKey ~= nil then
+    if #sItems <= 1 then
+        PD.specKey = nil
+    elseif PD.specKey ~= nil then
+        local ok = false
+        for i = 1, #sItems do
+            if sItems[i].v == PD.specKey then ok = true end
+        end
+        if not ok then PD.specKey = nil end
+    end
+    if #qItems <= 2 then
+        PD.qualityKey = nil
+    elseif PD.qualityKey ~= nil then
         local okq = false
         for i = 1, #qItems do
             if qItems[i].v == PD.qualityKey then okq = true break end
         end
         if not okq then PD.qualityKey = nil end
     end
-    local total
-    if d.rows and #d.rows > 0 then
-        total = RecipeCounts(d.rows, 1, 4)
-    else
-        total = RecipeCounts(d.enchants, 14, 3, "enchant")
-    end
+    local rows, enchants = sortedRecipesOf(d)
+    local scrolls = sortedCatalogOf(d, "scroll")
+    local total = #rows + #enchants + #scrolls
     local tool = {}
-    local allOn = (PD.moneyKey == nil and PD.toolKey == "all" and PD.qualityKey == nil) or false
+    local allOn = (PD.moneyKey == nil and PD.toolKey == "all" and PD.specKey == nil and PD.qualityKey == nil) or false
     tool[#tool + 1] = { key = "all", text = format(L["全部 %d"], total), on = allOn }
     if showType then
         local txt = L["类型"]
@@ -13262,6 +14658,16 @@ function PD.RecipeTool(d)
         local def = { key = PD.DD_MONEY, text = PD.RecipeChipText(txt, L["货币"]), on = mOn, dd = true }
         tool[#tool + 1] = def
     end
+    if #sItems > 1 then
+        local txt = L["专精"]
+        if PD.specKey ~= nil then
+            local cur = PD.RecipeItemText(sItems, PD.specKey)
+            if cur then txt = cur end
+        end
+        local sOn = (PD.specKey ~= nil)
+        local def = { key = PD.DD_SPEC, text = PD.RecipeChipText(txt, L["专精"]), on = sOn, dd = true }
+        tool[#tool + 1] = def
+    end
     if #qItems > 2 then
         local txt = L["品质"]
         if PD.qualityKey ~= nil then
@@ -13278,8 +14684,8 @@ function PD.RecipeTool(d)
                 PD.toolKey = v
                 PD.moneyKey = nil
                 if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-                ns.PlaySound(1)
-                PD.RequestRender()
+                playSoundSafe(1)
+                PD.RequestRender(true)
             end)
             return
         end
@@ -13288,8 +14694,17 @@ function PD.RecipeTool(d)
                 PD.moneyKey = v
                 PD.toolKey = "all"
                 if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-                ns.PlaySound(1)
-                PD.RequestRender()
+                playSoundSafe(1)
+                PD.RequestRender(true)
+            end)
+            return
+        end
+        if k == PD.DD_SPEC then
+            PD.RecipeMenu(sItems, PD.RecipeChip(PD.DD_SPEC), PD.specKey, function(v)
+                PD.specKey = v
+                if PD.scroll then PD.scroll:SetVerticalScroll(0) end
+                playSoundSafe(1)
+                PD.RequestRender(true)
             end)
             return
         end
@@ -13297,108 +14712,159 @@ function PD.RecipeTool(d)
             PD.RecipeMenu(qItems, PD.RecipeChip(PD.DD_QUALITY), PD.qualityKey, function(v)
                 PD.qualityKey = v
                 if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-                ns.PlaySound(1)
-                PD.RequestRender()
+                playSoundSafe(1)
+                PD.RequestRender(true)
             end)
             return
         end
         PD.toolKey = k
         PD.moneyKey = nil
+        PD.specKey = nil
+        PD.qualityKey = nil
         if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-        PD.RequestRender()
+        PD.RequestRender(true)
     end
 end
 
 function PD.RecipeList(limit, q)
-    local d = RGet(PD.cur)
+    local ds = getDS()
+    local d = ds and ds.Recipes and ds.Recipes(PD.cur)
     local out = {}
     if not d then return out end
     local key = PD.toolKey
     local cap = limit or PD.ROW_CAP
     if cap < 1 then return out end
-    local showNip = (PD.moneyKey == PD.SRC_NIP_KEY)
+    local rows, enchants = sortedRecipesOf(d)
+    local scrolls = sortedCatalogOf(d, "scroll")
+    local favors = sortedCatalogOf(d, "favor_exchange")
+    local allowNoSpecCatalog = (PD.specKey == nil or PD.specKey == PD.SPEC_NONE_KEY)
+    local allowEnch = (PD.qualityKey == nil)
     if PD.moneyKey ~= nil then
-        for _, r in ipairs(d.rows or {}) do
-            if (showNip or not r.nip) and PD.RowCurHit(r) and PD.QualityHit(r[2]) and PD.RawHit(r, q) then
+        for _, r in ipairs(rows) do
+            if PD.RowCurHit(r) and PD.RawHit(r, q) then
                 out[#out + 1] = PD.RecipeSpec(r)
                 if #out >= cap then return out end
             end
         end
-        if not (d.rows and #d.rows > 0) then
-            for _, e in ipairs(d.enchants or {}) do
-                if PD.EnchCurHit(e, PD.moneyKey) and PD.RecipeVisible(e[14]) and PD.LvStartHit(e[5]) then
-                    out[#out + 1] = PD.EnchantSpec(e)
+        if allowEnch then
+            for _, e in ipairs(enchants) do
+                if PD.EnchCurHit(e, PD.moneyKey) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    local sp = PD.EnchantSpec(e)
+                    if PD.SearchHit(sp, q) then out[#out + 1] = sp end
                     if #out >= cap then return out end
                 end
             end
         end
-        for _, c in ipairs(d.crafted or {}) do
-            local fid = tonumber(c[9])
-            if PD.RowCurHit({nip=c.nip,[13]=fid and {fid}}) and PD.QualityHit(c[2]) and PD.RecipeVisible(c[1]) and PD.LvStartHit(c[4]) then
-                local spec = PD.CraftedSpec(c)
-                if PD.SearchHit(spec) then out[#out+1] = spec end
+        if PD.moneyKey == PD.FAVOR_CURID and allowNoSpecCatalog then
+            for _, f in ipairs(favors) do
+                if #out < cap then
+                    local sp = PD.FavorSpec(f, d.recipes)
+                    if PD.QualityHit(f.outputItemID or f.itemID) and PD.LvStartHit(f.reqSkill) and PD.SearchHit(sp, q) then out[#out + 1] = sp end
+                end
+            end
+        end
+        return out
+    end
+    if type(key) == "string" and key:sub(1, #STATION_KEY_PREFIX) == STATION_KEY_PREFIX then
+        local wantSt = key:sub(#STATION_KEY_PREFIX + 1)
+        for _, r in ipairs(rows) do
+            if r.stationKey == wantSt and PD.RawHit(r, q) then
+                out[#out + 1] = PD.RecipeSpec(r)
                 if #out >= cap then return out end
             end
         end
-        if PD.moneyKey == PD.FAVOR_CURID then
-            for _, f in ipairs(d.favor or {}) do
-                if #out < cap then
-                    local sp = PD.FavorSpec(f, d)
-                    if PD.QualityHit(f[1]) and PD.LvStartHit(f[2]) and PD.SearchHit(sp) then out[#out + 1] = sp end
+        if allowEnch then
+            for _, e in ipairs(enchants) do
+                if e.stationKey == wantSt and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    local sp = PD.EnchantSpec(e)
+                    if (not q) or PD.SearchHit(sp, q) then
+                        out[#out + 1] = sp
+                        if #out >= cap then return out end
+                    end
                 end
             end
         end
         return out
     end
     if key == "__enchant" then
-        for _, e in ipairs(d.enchants or {}) do
-            if PD.EnchCurHit(e, PD.moneyKey) and PD.RecipeVisible(e[14]) and PD.LvStartHit(e[5]) then out[#out + 1] = PD.EnchantSpec(e) end
-            if #out >= cap then break end
-        end
-        return out
-    end
-    if d.enchants and #d.enchants > 0 and not (d.rows and #d.rows > 0)
-       and key ~= "__crafted" and key ~= "__rest" then
-        local want
-        if key ~= "all" then want = tostring(key) end
-        for _, e in ipairs(d.enchants or {}) do
-            local g = tostring(e[3] or "")
-            if g == "" then g = L["其他"] end
-            if ((not want) or g == want) and PD.EnchCurHit(e, PD.moneyKey) and PD.RecipeVisible(e[14])
-               and PD.LvStartHit(e[5]) then
-                out[#out + 1] = PD.EnchantSpec(e)
-                if #out >= cap then break end
+        if allowEnch then
+            for _, e in ipairs(enchants) do
+                if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    local sp = PD.EnchantSpec(e)
+                    if PD.SearchHit(sp, q) then
+                        out[#out + 1] = sp
+                        if #out >= cap then break end
+                    end
+                end
             end
         end
         return out
     end
-    if key == "__crafted" then
-        for _, c in ipairs(d.crafted or {}) do
-            if PD.QualityHit(c[2]) and PD.RecipeVisible(c[1]) and PD.LvStartHit(c[4]) then out[#out + 1] = PD.CraftedSpec(c) end
-            if #out >= cap then break end
+    if #enchants > 0 and #rows == 0 and key ~= "__rest" then
+        local want = (key and key ~= "all") and tostring(key) or nil
+        local hasSlot, hasScroll = false, false
+        if want then
+            for _, e in ipairs(enchants) do
+                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                if g == want then hasSlot = true; break end
+            end
+            for _, sc in ipairs(scrolls) do
+                local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
+                if tk == want then hasScroll = true; break end
+            end
+            if not hasSlot and not hasScroll then want = nil end
         end
-        return out
+        if allowEnch and ((not want) or hasSlot) then
+            for _, e in ipairs(enchants) do
+                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                if ((not want) or g == want) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    local sp = PD.EnchantSpec(e)
+                    if PD.SearchHit(sp, q) then
+                        out[#out + 1] = sp
+                        if #out >= cap then return out end
+                    end
+                end
+            end
+        end
+        if #scrolls == 0 then return out end
     end
-    local fk = PD.EffKeyFilter(d)
+    local fk = PD.EffKeyFilter(d, rows, scrolls)
     local __ri = 0
     local __tGate = debugprofilestop and debugprofilestop() or 0
-    for _, r in ipairs(d.rows or {}) do
+    for _, r in ipairs(rows) do
         __ri = __ri + 1
-        if (not r.nip) and PD.RowKeyOK(r, fk) and PD.QualityHit(r[2]) then
-            if PD.RawHit(r, q) then
-                out[#out + 1] = PD.RecipeSpec(r)
-                if #out >= cap then break end
-            end
+        if PD.RowKeyOK(r, fk) and PD.RawHit(r, q) then
+            out[#out + 1] = PD.RecipeSpec(r)
+            if #out >= cap then return out end
         end
         if coroutine.running and coroutine.running()
            and debugprofilestop and (debugprofilestop() - __tGate) >= 3 then
             __tGate = debugprofilestop()
-            local rp = PD.__renderProg
-            if rp then
-                rp.done = __ri
-                PD.RenderProgressPaint()
-            end
             coroutine.yield()
+        end
+    end
+    if allowEnch and #enchants > 0 and (not fk) and #out < cap then
+        for _, e in ipairs(enchants) do
+            if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                local sp = PD.EnchantSpec(e)
+                if (not q) or PD.SearchHit(sp, q) then
+                    out[#out + 1] = sp
+                    if #out >= cap then break end
+                end
+            end
+        end
+    end
+    if #scrolls > 0 and allowNoSpecCatalog and #out < cap then
+        local want = (fk and fk ~= "all" and fk ~= "__rest") and tostring(fk) or nil
+        for _, sc in ipairs(scrolls) do
+            local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
+            if ((not want) or tk == want) and PD.QualityHit(sc.itemID) and PD.LvStartHit(sc.reqSkill) then
+                local sp = PD.ScrollSpec(sc)
+                if PD.SearchHit(sp, q) then
+                    out[#out + 1] = sp
+                    if #out >= cap then break end
+                end
+            end
         end
     end
     return out
@@ -13419,24 +14885,30 @@ end
 
 function PD.LvRowHit(r)
     if not PD.LvRangeOn() then return true end
-    return PD.LvStartHit(r[7] or r[8] or r[10])
+    return PD.LvStartHit(r.learnedAt or r.orange or r.green)
 end
 
 function PD.RawHit(r, q)
-    if not PD.RecipeVisible(r[1]) then return false end
+    if not PD.RecipeVisible(r.spellID) then return false end
+    if not PD.RowSpecHit(r) then return false end
+    if not PD.QualityHit(r.outputItemID) then return false end
     if not PD.LvRowHit(r) then return false end
     if not q or q == "" then return true end
-    local nm = PD.ItemName(r[2])
+    local nm = r.outputItemID and PD.ItemName(r.outputItemID) or SpellName(r.spellID)
     if nm and nm ~= "" and string.find(string.lower(tostring(nm)), q, 1, true) then
         return true
     end
-    local title = PD.SpellTitle(r[1])
+    local title = PD.SpellTitle(r.spellID)
     if title and title ~= "" and string.find(string.lower(title), q, 1, true) then return true end
-    local sub = tostring(r[5] or "")
-    if sub ~= "" and string.find(string.lower(sub), q, 1, true) then return true end
-    local resolved = PD.RecipeData(r, "rows")
-    for _, m in ipairs(resolved.mats or {}) do
-        local mn = PD.ItemName(m[1])
+    local st = stationLabel(r.stationKey, r.profession or PD.cur, true) or ""
+    if st ~= "" and string.find(string.lower(st), q, 1, true) then return true end
+    local stBase = stationLabel(r.stationKey, r.profession or PD.cur, false) or ""
+    if stBase ~= "" and stBase ~= st and string.find(string.lower(stBase), q, 1, true) then return true end
+    local spLbl = recipeSpecLabel(r) or ""
+    if spLbl ~= "" and string.find(string.lower(spLbl), q, 1, true) then return true end
+    for _, m in ipairs(r.reagents or {}) do
+        local iid = m.itemID or m[1]
+        local mn = iid and PD.ItemName(iid)
         if mn and mn ~= "" and string.find(string.lower(tostring(mn)), q, 1, true) then
             return true
         end
@@ -13444,58 +14916,153 @@ function PD.RawHit(r, q)
     return false
 end
 
-function PD.EffKeyFilter(d)
+function PD.EffKeyFilter(d, rows, scrolls, enchants)
     local key = PD.toolKey
-    if not key or key == "all" then return nil end
-    if key == "__writ" then
-        local t = PD.WritTargetMap()
-        for _, r in ipairs(d.rows or {}) do
-            if t[r[2]] then return key end
+    if not key or key == "all" or key == "__rest" then return nil end
+    if not rows then rows = sortedRecipesOf(d) end
+    if not scrolls then scrolls = sortedCatalogOf(d, "scroll") end
+    if type(key) == "string" and key:sub(1, #STATION_KEY_PREFIX) == STATION_KEY_PREFIX then
+        local wantSt = key:sub(#STATION_KEY_PREFIX + 1)
+        for _, r in ipairs(rows) do
+            if r.stationKey == wantSt then return key end
+        end
+        for _, e in ipairs(enchants or {}) do
+            if e.stationKey == wantSt then return key end
         end
         return nil
     end
-    for _, r in ipairs(d.rows or {}) do
-        if r[4] == key then return key end
+    if key == "__writ" then
+        local t = PD.WritTargetMap()
+        for _, r in ipairs(rows) do
+            if r.outputItemID and t[r.outputItemID] then return key end
+        end
+        return nil
+    end
+    for _, r in ipairs(rows) do
+        local cat = (type(r.categoryKey) == "string" and r.categoryKey ~= "") and r.categoryKey or "__other"
+        if cat == key then return key end
+    end
+    for _, sc in ipairs(scrolls) do
+        local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
+        if tk == key then return key end
+    end
+    if enchants then
+        for _, e in ipairs(enchants) do
+            local sk = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+            if sk == key then return key end
+        end
     end
     return nil
 end
 
 function PD.ScanRecipe()
-    local d = RGet(PD.cur)
+    local ds = getDS()
+    local d = ds and ds.Recipes and ds.Recipes(PD.cur)
     if not d then return 0, 0 end
     local key = PD.toolKey
-    if key == "__enchant" or key == "__crafted" then
+    if key == "__enchant" then
         return nil
     end
-    if not (d.rows and #d.rows > 0) then return nil end
+    local rows, enchants = sortedRecipesOf(d)
+    local scrolls = sortedCatalogOf(d, "scroll")
+    local favors = sortedCatalogOf(d, "favor_exchange")
+    if #rows == 0 and #enchants == 0 and #scrolls == 0 then return nil end
+    if #rows == 0 and #scrolls == 0 and not (type(key) == "string" and key:sub(1, #STATION_KEY_PREFIX) == STATION_KEY_PREFIX) then
+        return nil
+    end
     local q = (PD.searchQ and PD.searchQ ~= "") and PD.searchQ or nil
-    local showNip = (PD.moneyKey == PD.SRC_NIP_KEY)
+    local allowNoSpecCatalog = (PD.specKey == nil or PD.specKey == PD.SPEC_NONE_KEY)
+    local allowEnch = (PD.qualityKey == nil)
     if PD.moneyKey ~= nil then
         local cn = 0
-        for _, r in ipairs(d.rows or {}) do
-            if (showNip or not r.nip) and PD.RowCurHit(r) and PD.QualityHit(r[2]) and PD.RawHit(r, q) then cn = cn + 1 end
+        for _, r in ipairs(rows) do
+            if PD.RowCurHit(r) and PD.RawHit(r, q) then cn = cn + 1 end
         end
-        if PD.moneyKey == PD.FAVOR_CURID then
-            for _, f in ipairs(d.favor or {}) do
-                if PD.QualityHit(f[1]) and PD.LvStartHit(f[2]) and PD.SearchHit(PD.FavorSpec(f, d)) then cn = cn + 1 end
+        if allowEnch then
+            for _, e in ipairs(enchants) do
+                if PD.EnchCurHit(e, PD.moneyKey) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    if not q or PD.SearchHit(PD.EnchantSpec(e), q) then cn = cn + 1 end
+                end
+            end
+        end
+        if PD.moneyKey == PD.FAVOR_CURID and allowNoSpecCatalog then
+            for _, f in ipairs(favors) do
+                if PD.QualityHit(f.outputItemID or f.itemID) and PD.LvStartHit(f.reqSkill) and PD.SearchHit(PD.FavorSpec(f, d.recipes), q) then cn = cn + 1 end
             end
         end
         return cn, nil
     end
-    local fk = PD.EffKeyFilter(d)
-
-    local n, maxW = 0, 0
-    local cap = PD.capNow or PD.ROW_CAP
-    for _, r in ipairs(d.rows or {}) do
-        if (not r.nip) and PD.RowKeyOK(r, fk) and PD.QualityHit(r[2]) then
-            if PD.RawHit(r, q) then
+    if type(key) == "string" and key:sub(1, #STATION_KEY_PREFIX) == STATION_KEY_PREFIX then
+        local wantSt = key:sub(#STATION_KEY_PREFIX + 1)
+        local n, maxW = 0, 0
+        local cap = PD.capNow or PD.ROW_CAP
+        for _, r in ipairs(rows) do
+            if r.stationKey == wantSt and PD.RawHit(r, q) then
                 n = n + 1
                 if n <= cap then
-                    local nm = PD.ItemName(r[2])
+                    local nm = r.outputItemID and PD.ItemName(r.outputItemID) or SpellName(r.spellID)
                     local w = (nm and nm ~= "" and PD.TextW(nm, 13)) or 0
-                    local sw = PD.TextW(PD.KitSub(tostring(r[5] or ""), r[6], r[2]), 11) + (r[11] and PD.RECIPE_BADGE_W or 0)
+                    local st = recipeSubText(r, stationLabel(r.stationKey, r.profession or PD.cur, true))
+                    local sw = (st ~= "" and PD.TextW(st, 11) or 0) + (r.isNew and PD.RECIPE_BADGE_W or 0)
                     if sw > w then w = sw end
                     if w > maxW then maxW = w end
+                end
+            end
+        end
+        if allowEnch then
+            for _, e in ipairs(enchants) do
+                if e.stationKey == wantSt and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    local sp = PD.EnchantSpec(e)
+                    if (not q) or PD.SearchHit(sp, q) then
+                        n = n + 1
+                        if n <= cap then
+                            local w = (sp.text and sp.text ~= "" and PD.TextW(sp.text, 13)) or 0
+                            local sw = (sp.sub and sp.sub ~= "" and PD.TextW(sp.sub, 11) or 0) + (e.isNew and PD.RECIPE_BADGE_W or 0)
+                            if sw > w then w = sw end
+                            if w > maxW then maxW = w end
+                        end
+                    end
+                end
+            end
+        end
+        return n, maxW
+    end
+    if #enchants > 0 and #rows == 0 and key ~= "__rest" then
+        return nil
+    end
+    local fk = PD.EffKeyFilter(d, rows, scrolls)
+    if allowEnch and #enchants > 0 and not fk then
+        return nil
+    end
+    local n, maxW = 0, 0
+    local cap = PD.capNow or PD.ROW_CAP
+    for _, r in ipairs(rows) do
+        if PD.RowKeyOK(r, fk) and PD.RawHit(r, q) then
+            n = n + 1
+            if n <= cap then
+                local nm = r.outputItemID and PD.ItemName(r.outputItemID) or SpellName(r.spellID)
+                local w = (nm and nm ~= "" and PD.TextW(nm, 13)) or 0
+                local st = recipeSubText(r, stationLabel(r.stationKey, r.profession or PD.cur, true))
+                local sw = (st ~= "" and PD.TextW(st, 11) or 0) + (r.isNew and PD.RECIPE_BADGE_W or 0)
+                if sw > w then w = sw end
+                if w > maxW then maxW = w end
+            end
+        end
+    end
+    if #scrolls > 0 and allowNoSpecCatalog then
+        local want = (fk and fk ~= "all" and fk ~= "__rest") and tostring(fk) or nil
+        for _, sc in ipairs(scrolls) do
+            local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
+            if ((not want) or tk == want) and PD.QualityHit(sc.itemID) and PD.LvStartHit(sc.reqSkill) then
+                local sp = PD.ScrollSpec(sc)
+                if not q or PD.SearchHit(sp, q) then
+                    n = n + 1
+                    if n <= cap then
+                        local w = (sp.text and sp.text ~= "" and PD.TextW(sp.text, 13)) or 0
+                        local sw = (sp.sub and sp.sub ~= "" and PD.TextW(sp.sub, 11) or 0) + (sc.isNew and PD.RECIPE_BADGE_W or 0)
+                        if sw > w then w = sw end
+                        if w > maxW then maxW = w end
+                    end
                 end
             end
         end
@@ -13503,99 +15070,290 @@ function PD.ScanRecipe()
     return n, maxW
 end
 
-function PD.RecipeFullCount(d)
-    if not d then return 0 end
-    local key = PD.toolKey
-    local n = 0
-    if PD.moneyKey ~= nil then
-        for _, e in ipairs(d.enchants or {}) do
-            if PD.EnchCurHit(e, PD.moneyKey) and PD.RecipeVisible(e[14]) and PD.LvStartHit(e[5]) then n = n + 1 end
-        end
-        for _, c in ipairs(d.crafted or {}) do
-            local fid = tonumber(c[9])
-            if PD.RowCurHit({nip=c.nip,[13]=fid and {fid}}) and PD.QualityHit(c[2])
-               and PD.RecipeVisible(c[1]) and PD.LvStartHit(c[4]) then n = n + 1 end
-        end
-        if PD.moneyKey == PD.FAVOR_CURID then
-            for _, f in ipairs(d.favor or {}) do
-                if PD.QualityHit(f[1]) and PD.LvStartHit(f[2]) then n = n + 1 end
+function PD._MakeLazyRecipeStub(kind, raw, slug, recMap)
+    local outItem, spell
+    if kind == "recipe" or kind == "enchant" then
+        spell = raw.spellID
+        outItem = raw.outputItemID
+    elseif kind == "favor" then
+        outItem = raw.itemID or raw[1]
+    elseif kind == "scroll" then
+        outItem = raw.itemID
+    end
+    return {
+        kind = "row",
+        recipe = true,
+        recipeCols = true,
+        h = PD.REC_ROW_H,
+        spell = tonumber(spell),
+        it = outItem and { outItem } or nil,
+        qItem = outItem,
+        row = (kind == "recipe") and raw or nil,
+        _lazyKind = kind,
+        _lazyRaw = raw,
+        _lazySlug = slug,
+        _lazyRecipes = (kind == "favor") and recMap or nil,
+    }
+end
+
+function PD._ComputeLazySortKey(s, sortKind, ra)
+    if not s._lazyKind then
+        local kf = ({ ah = "ahVal", cost = "costVal", diff = "diffVal", gap = "gapVal" })[sortKind]
+        return kf and s[kf] or nil
+    end
+    local raw = s._lazyRaw
+    local kind = s._lazyKind
+    if sortKind == "diff" then
+        if kind == "scroll" then return tonumber(raw.reqSkill) end
+        return tonumber(raw.learnedAt)
+    end
+    if not ra then return nil end
+    local outItem = raw.outputItemID
+    if kind == "favor" then outItem = raw.outputItemID or raw[5] or raw.itemID or raw[1] end
+    if kind == "scroll" then return nil end
+    local ah
+    if (sortKind == "ah" or sortKind == "gap") and outItem and ra.AHPriceOf then
+        ah = ra.AHPriceOf(outItem)
+        if sortKind == "ah" then return ah end
+    end
+    if sortKind == "cost" or sortKind == "gap" then
+        local regs = raw.reagents
+        if kind == "favor" and type(s._lazyRecipes) == "table" and outItem then
+            for _, rec in pairs(s._lazyRecipes) do
+                if type(rec) == "table" and rec.outputItemID == outItem and rec.reagents and #rec.reagents > 0 then
+                    regs = rec.reagents
+                    break
+                end
             end
         end
-        return n
+        local total
+        if type(regs) == "table" and #regs > 0 and ra.MatPriceOf then
+            total = 0
+            for i = 1, #regs do
+                local m = regs[i]
+                local iid = type(m) == "table" and (m.itemID or m[1]) or nil
+                local cnt = type(m) == "table" and (m.count or m[2] or 1) or 1
+                local p = iid and ra.MatPriceOf(iid) or nil
+                if p and cnt >= 0 then total = total + p * cnt end
+            end
+        end
+        if sortKind == "cost" then return total end
+        return (ah and total) and (ah - total) or nil
     end
+    return nil
+end
+
+function PD._BuildLazyRecipeList(d, cap, q)
+    local out = {}
+    local realN = 0
+    if not d or cap < 1 then return out, 0 end
+    local key = PD.toolKey
+    local slug = PD.cur
+    local hasQ = (type(q) == "string" and q ~= "")
+    local rows, enchants = sortedRecipesOf(d)
+    local scrolls = sortedCatalogOf(d, "scroll")
+    local favors = sortedCatalogOf(d, "favor_exchange")
+    local allowNoSpecCatalog = (PD.specKey == nil or PD.specKey == PD.SPEC_NONE_KEY)
+    local allowEnch = (PD.qualityKey == nil)
+
+    local function pushStub(kind, raw, recMap)
+        realN = realN + 1
+        if #out < cap then
+            out[#out + 1] = PD._MakeLazyRecipeStub(kind, raw, slug, recMap)
+        end
+    end
+
+    local function pushSpec(sp)
+        realN = realN + 1
+        if #out < cap then
+            out[#out + 1] = sp
+        end
+    end
+
+    if PD.moneyKey ~= nil then
+        for _, r in ipairs(rows) do
+            if PD.RowCurHit(r) and PD.RawHit(r, q) then
+                pushStub("recipe", r)
+            end
+        end
+        if allowEnch then
+            for _, e in ipairs(enchants) do
+                if PD.EnchCurHit(e, PD.moneyKey) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    if not hasQ then
+                        pushStub("enchant", e)
+                    else
+                        local sp = PD.EnchantSpec(e)
+                        if PD.SearchHit(sp, q) then pushSpec(sp) end
+                    end
+                end
+            end
+        end
+        if PD.moneyKey == PD.FAVOR_CURID and allowNoSpecCatalog then
+            for _, f in ipairs(favors) do
+                if PD.QualityHit(f.outputItemID or f.itemID) and PD.LvStartHit(f.reqSkill) then
+                    if not hasQ then
+                        pushStub("favor", f, d.recipes)
+                    else
+                        local sp = PD.FavorSpec(f, d.recipes)
+                        if PD.SearchHit(sp, q) then pushSpec(sp) end
+                    end
+                end
+            end
+        end
+        return out, realN
+    end
+
+    if type(key) == "string" and key:sub(1, #STATION_KEY_PREFIX) == STATION_KEY_PREFIX then
+        local wantSt = key:sub(#STATION_KEY_PREFIX + 1)
+        for _, r in ipairs(rows) do
+            if r.stationKey == wantSt and PD.RawHit(r, q) then
+                pushStub("recipe", r)
+            end
+        end
+        if allowEnch then
+            for _, e in ipairs(enchants) do
+                if e.stationKey == wantSt and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    if not hasQ then
+                        pushStub("enchant", e)
+                    else
+                        local sp = PD.EnchantSpec(e)
+                        if PD.SearchHit(sp, q) then pushSpec(sp) end
+                    end
+                end
+            end
+        end
+        return out, realN
+    end
+
     if key == "__enchant" then
-        for _, e in ipairs(d.enchants or {}) do
-            if PD.EnchCurHit(e, nil) and PD.RecipeVisible(e[14]) and PD.LvStartHit(e[5]) then n = n + 1 end
+        if allowEnch then
+            for _, e in ipairs(enchants) do
+                if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    if not hasQ then
+                        pushStub("enchant", e)
+                    else
+                        local sp = PD.EnchantSpec(e)
+                        if PD.SearchHit(sp, q) then pushSpec(sp) end
+                    end
+                end
+            end
         end
-        return n
+        return out, realN
     end
-    if d.enchants and #d.enchants > 0 and not (d.rows and #d.rows > 0)
-       and key ~= "__crafted" and key ~= "__rest" then
-        local want
-        if key ~= "all" then want = tostring(key) end
-        for _, e in ipairs(d.enchants or {}) do
-            local g = tostring(e[3] or "")
-            if g == "" then g = L["其他"] end
-            if ((not want) or g == want) and PD.EnchCurHit(e, nil) and PD.RecipeVisible(e[14])
-               and PD.LvStartHit(e[5]) then n = n + 1 end
+
+    if #enchants > 0 and #rows == 0 and key ~= "__rest" then
+        local want = (key and key ~= "all") and tostring(key) or nil
+        local hasSlot, hasScroll = false, false
+        if want then
+            for _, e in ipairs(enchants) do
+                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                if g == want then hasSlot = true; break end
+            end
+            for _, sc in ipairs(scrolls) do
+                local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
+                if tk == want then hasScroll = true; break end
+            end
+            if not hasSlot and not hasScroll then want = nil end
         end
-        return n
-    end
-    if key == "__crafted" then
-        for _, c in ipairs(d.crafted or {}) do
-            if PD.QualityHit(c[2]) and PD.RecipeVisible(c[1]) and PD.LvStartHit(c[4]) then n = n + 1 end
+        if allowEnch and ((not want) or hasSlot) then
+            for _, e in ipairs(enchants) do
+                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                if ((not want) or g == want) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                    if not hasQ then
+                        pushStub("enchant", e)
+                    else
+                        local sp = PD.EnchantSpec(e)
+                        if PD.SearchHit(sp, q) then pushSpec(sp) end
+                    end
+                end
+            end
         end
-        return n
+        if #scrolls == 0 then return out, realN end
     end
-    return n
+
+    local fk = PD.EffKeyFilter(d, rows, scrolls)
+    for _, r in ipairs(rows) do
+        if PD.RowKeyOK(r, fk) and PD.RawHit(r, q) then
+            pushStub("recipe", r)
+        end
+    end
+    if allowEnch and #enchants > 0 and (not fk) then
+        for _, e in ipairs(enchants) do
+            if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                if not hasQ then
+                    pushStub("enchant", e)
+                else
+                    local sp = PD.EnchantSpec(e)
+                    if PD.SearchHit(sp, q) then pushSpec(sp) end
+                end
+            end
+        end
+    end
+    if #scrolls > 0 and allowNoSpecCatalog then
+        local want = (fk and fk ~= "all" and fk ~= "__rest") and tostring(fk) or nil
+        for _, sc in ipairs(scrolls) do
+            local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
+            if ((not want) or tk == want) and PD.QualityHit(sc.itemID) and PD.LvStartHit(sc.reqSkill) then
+                if not hasQ then
+                    pushStub("scroll", sc)
+                else
+                    local sp = PD.ScrollSpec(sc)
+                    if PD.SearchHit(sp, q) then pushSpec(sp) end
+                end
+            end
+        end
+    end
+    return out, realN
 end
 
 function PD.RowsRecipe(rows)
-    local d = RGet(PD.cur)
-    if not d and PD.cur=="first-aid" then
-        PushText(rows,L["固定攻略参考；逐配方资料待补全。"],12,C_GOLD)
-        local seen,finish,query={},{},string.lower(PD.searchQ or "")
-        for _,step in ipairs(LV[PD.cur] and LV[PD.cur].steps or {})do finish[step[3]]=step[2] end
-        for _,step in ipairs(LV[PD.cur] and LV[PD.cur].steps or {})do
-            local spell=step[3]
-            if not seen[spell]then
-                seen[spell]=true
-                local name=SpellName(spell)
-                if query=="" or string.lower(name.." "..spell):find(query,1,true)then
-                    rows[#rows+1]={kind="row",h=PD.ROW_H,spell=spell,icon=SpellIcon(spell),text=name,
-                        right=format(L["攻略区间 %d–%d"],step[1],finish[spell]),
-                        right2=ns.ProfEconomy and ns.ProfEconomy.Known(spell) and L["已学会"] or L["配方资料待补全"],
-                        lines={{name.." (#"..spell..")"},{L["固定攻略参考；逐配方资料待补全。"]}}}
+    local ds = getDS()
+    local d = ds and ds.Recipes and ds.Recipes(PD.cur)
+    local ra = getRA()
+    local hasRecipes = d and ((d.recipes and next(d.recipes) ~= nil) or (d.catalogEntries and next(d.catalogEntries) ~= nil))
+    if not hasRecipes and PD.cur == "first-aid" then
+        PushText(rows, L["固定攻略参考；逐配方资料待补全。"], 12, C_GOLD)
+        local plan = ra and ra.FixedPlan and ra.FixedPlan("first-aid")
+        local steps = plan and plan.steps or {}
+        local seen, finish, query = {}, {}, string.lower(PD.searchQ or "")
+        for _, step in ipairs(steps) do
+            local sid = step.spell or step[3]
+            local hi = step.to or step[2]
+            if sid and hi then finish[sid] = hi end
+        end
+        local eco = getEco()
+        for _, step in ipairs(steps) do
+            local spell = step.spell or step[3]
+            local lo = step.from or step[1]
+            if spell and not seen[spell] then
+                seen[spell] = true
+                local name = SpellName(spell)
+                if query == "" or string.lower(name .. " " .. spell):find(query, 1, true) then
+                    rows[#rows + 1] = {
+                        kind = "row", h = PD.ROW_H, spell = spell, icon = SpellIcon(spell), text = name,
+                        right = format(L["攻略区间 %d–%d"], lo or 0, finish[spell] or 0),
+                        right2 = (eco and eco.Known and eco.Known(spell)) and L["已学会"] or L["配方资料待补全"],
+                        lines = { { name .. " (#" .. spell .. ")" }, { L["固定攻略参考；逐配方资料待补全。"] } },
+                    }
                 end
             end
         end
         return
     end
-    if not d then return end
+    if not hasRecipes then return end
     local cap = PD.capNow or PD.ROW_CAP
-    if not PD.__quietRender and (d.rows and #d.rows or 0) >= PD.PROG_MIN_ROWS then
-        PD.RenderProgressStart(nil)
-    end
-    local realN, maxW = PD.ScanRecipe()
-    local fullN
-    if not realN and not (d.rows and #d.rows > 0) and not (PD.searchQ and PD.searchQ ~= "") then
-        fullN = PD.RecipeFullCount(d)
-    end
-    PD.__recipeTotal = fullN or realN
-    local list
-    if realN then
-        if PD.__renderProg then PD.__renderProg.total = #(d.rows or {}) end
-        list = PD.RecipeList(math.min(realN, cap), PD.searchQ)
-    else
-        list = PD.SearchFilter(PD.RecipeList(cap))
-        realN, maxW = #list, nil
-    end
+    PD.PrepareRecipeCols()
+    local list, realN = PD._BuildLazyRecipeList(d, cap, PD.searchQ)
     if PD.recipeSort then
-        local kf = ({ ah = "ahVal", cost = "costVal", diff = "diffVal", gap = "gapVal" })[PD.recipeSort]
-        if kf then
+        local sortKind = PD.recipeSort
+        if sortKind == "ah" or sortKind == "cost" or sortKind == "diff" or sortKind == "gap" then
+            local sortVals = {}
+            for i = 1, #list do
+                sortVals[list[i]] = PD._ComputeLazySortKey(list[i], sortKind, ra)
+            end
             local desc = PD.recipeSortDesc
             table.sort(list, function(a, b)
-                local ka, kb = a[kf], b[kf]
+                local ka, kb = sortVals[a], sortVals[b]
                 if ka and kb then
                     if desc then return ka > kb end
                     return ka < kb
@@ -13605,7 +15363,7 @@ function PD.RowsRecipe(rows)
             end)
         end
     end
-    PD.FitRecipeCols(list, maxW)
+    PD.FitRecipeCols(list)
     if realN == 0 and PD.searchQ and PD.searchQ ~= "" then
         PushGap(rows)
         PushText(rows, format(L["没有名称或材料匹配「%s」的配方 —— 换个关键词再试试。"],
@@ -13618,13 +15376,13 @@ function PD.RowsRecipe(rows)
         return
     end
     if realN == 0 and (not PD.searchQ or PD.searchQ == "")
-       and (PD.toolKey ~= "all" or PD.moneyKey ~= nil or PD.qualityKey ~= nil) then
+       and (PD.toolKey ~= "all" or PD.moneyKey ~= nil or PD.specKey ~= nil or PD.qualityKey ~= nil) then
         PushGap(rows)
-        PushText(rows, L["当前筛选没有配方 —— 换一个类型、货币或品质，或点「全部」。"], 12, C_GOLD)
+        PushText(rows, L["当前筛选没有配方 —— 换一个类型、货币、专精或品质，或点「全部」。"], 12, C_GOLD)
         return
     end
     local trunc = 0
-    if realN > PD.RECIPE_CAP then trunc = realN - PD.RECIPE_CAP end
+    if realN > cap then trunc = realN - cap end
     if realN > 0 then
         rows[#rows + 1] = { kind = "rechead", h = 26, col = 1, noTip = true, noHover = true }
     end
@@ -13639,97 +15397,236 @@ end
 
 function PD.ZoneText(list, maxN)
     if not list or #list == 0 then return L["无数据"] end
+    local hb = getHostBridge()
     local t = {}
     for i, z in ipairs(list) do
         if maxN and i > maxN then t[#t + 1] = "…"; break end
-        t[#t + 1] = format("%s(%d)", DG.ZoneName(z[1]), z[2] or 0)
+        local zn = (hb and hb.ZoneName and hb.ZoneName(z[1])) or zoneNameFn(z[1])
+        t[#t + 1] = format("%s(%d)", tostring(zn or ""), z[2] or 0)
     end
     return table.concat(t, "  ")
 end
 
-DG.FISH_FIELD_LABEL = {
+PD.FISH_FIELD_LABEL = {
     L["所需技能"], L["技能加成"], L["持续（分钟）"], L["等级"],
     L["学会后解锁"], L["标注新增"], L["可作为钓具"], L["需求"],
 }
-DG.FISH_GROUPS = {
+PD.FISH_GROUPS = {
     { key = "spells", text = L["钓鱼法术"] },
     { key = "lures",  text = L["鱼饵"] },
     { key = "food",   text = L["钓鱼食物"] },
     { key = "items",  text = L["钓鱼物品"] },
     { key = "titles", text = L["钓鱼称号"] },
 }
+do
+    local hb = getHostBridge()
+    if hb and type(hb.PublishDGContract) == "function" then
+        hb.PublishDGContract("FISH_FIELD_LABEL", PD.FISH_FIELD_LABEL)
+        hb.PublishDGContract("FISH_GROUPS", PD.FISH_GROUPS)
+    end
+end
+
+local function areaMapIDOf(area)
+    if not area then return nil end
+    if area.uiMapID or area.mapID then return area.uiMapID or area.mapID end
+    local zid = area.areaID or area.zoneID
+    local ds = getDS()
+    local z = zid and ds and ds.Zone and ds.Zone(zid)
+    return z and z.uiMapID or nil
+end
 
 function PD.RowsFishing(rows)
-    local p = D.pro.fishing
-    local zones = GA and GA.fishing
-    if zones and #zones > 0 then
-        PushHead(rows, format(L["可钓区域（%d 处）"], #zones))
-        for _, z in ipairs(zones) do
+    local ds = getDS()
+    local fg = ds and ds.FishingGuide and ds.FishingGuide()
+    local steps = fg and fg.fishingSteps or {}
+    if #steps > 0 then
+        PushHead(rows, format(L["可钓区域（%d 档）"], #steps))
+        for _, st in ipairs(steps) do
+            local znames = {}
+            for _, ar in ipairs(st.areas or {}) do
+                if ar.areaID then znames[#znames + 1] = PD.FishingAreaName(ar) end
+            end
             rows[#rows + 1] = {
-                kind = "row", h = PD.ROW_H1, text = DG.ZoneName(z[1]),
-                right = format(L["技能 %s"], tostring(z[2])),
+                kind = "row", h = PD.ROW_H1,
+                text = #znames > 0 and table.concat(PD.UniqList(znames), "、") or format(L["%d – %d"], st.from or 0, st.to or 0),
+                right = format(L["技能 %s"], tostring(st.from or 0)),
             }
         end
         PushGap(rows)
     end
-
-    if p and p.ranks and #p.ranks > 0 then
+    local ranks = ds and ds.Ranks and ds.Ranks("fishing") or {}
+    if #ranks > 0 then
         PushHead(rows, L["技能等级（怎么把上限提上去）"])
-        for _, rk in ipairs(p.ranks) do
-            local note = rk[3] or ""
-            local book = rk[4]
-            if book then note = note:gsub("{book}", (DG.ItemName(book))) end
+        for _, rk in ipairs(ranks) do
+            local rkName = (ds.RawText and ds.RawText("rank", rk.rankKey)) or TR_RANK_DEFAULT[rk.rankKey] or rk.rankKey or "?"
+            local book = rk.teachingItemID
+            local note = rk.reqSkill and format(L["进阶 %d · 上限 %d"], rk.reqSkill, rk.skillCap or 0)
+                or format(L["上限 %d"], rk.skillCap or 0)
             rows[#rows + 1] = {
                 kind = "row", h = PD.ROW_H1,
                 it = book and { book } or nil,
-                text = rk[1] or "?", right = format(L["技能 %s"], tostring(rk[2])),
-                lines = { { rk[1] or "" }, { note } },
+                text = rkName, right = format(L["技能 %s"], tostring(rk.reqSkill or 0)),
+                lines = { { rkName }, { note } },
             }
-            if note ~= "" then PushText(rows, "· " .. note, 11, C_GREY) end
         end
         PushGap(rows)
     end
-
-    if not (p and p.fishing) then return end
-    for _, grp in ipairs(DG.FISH_GROUPS) do
-        local list = p.fishing[grp.key]
-        if list and #list > 0 then
-            PushHead(rows, format(L["%s（%d 条）"], grp.text, #list))
-            local isSpell = (grp.key == "spells")
-            local isTitle = (grp.key == "titles")
-            for _, e in ipairs(list) do
-                local id, icon, sub = e[1], e[3], e[5]
-                local nm
-                if isSpell then
-                    nm = SpellName(id)
-                elseif not isTitle then
-                    nm = DG.ItemName(id)
-                end
-                if type(nm) ~= "string" or nm == "" then nm = e[2] end
-                local lines = {}
-                if e[4] and e[4] ~= "" then lines[#lines + 1] = { e[4] } end
-                if sub and sub ~= "" then lines[#lines + 1] = { sub, 0.7, 0.7, 0.7 } end
-                for i = 6, 13 do
-                    local v = e[i]
-                    if v ~= nil and v ~= false and v ~= 0 and v ~= "" then
-                        if type(v) == "table" then
-                            v = format(L["%d 项"], #v)
-                        end
-                        if v ~= "" then
-                            lines[#lines + 1] = { format("%s：%s",
-                                DG.FISH_FIELD_LABEL[i - 5], tostring(v)), 0.6, 0.9, 0.6 }
+    local fishMap = fg and fg.fish
+    if type(fishMap) == "table" and next(fishMap) ~= nil then
+        PD.fishDetailOpen = PD.fishDetailOpen or {}
+        local fishItems = {}
+        for fid, info in pairs(fishMap) do
+            if type(fid) == "number" and type(info) == "table" then
+                local rawAreas = info.areas or {}
+                local cleanAreas = {}
+                for _, ar in ipairs(rawAreas) do
+                    if type(ar) == "table" and ar.areaID then
+                        if ar.minSkill ~= nil or ar.dropRatePct == nil or ar.dropRatePct >= 0.5 then
+                            cleanAreas[#cleanAreas + 1] = ar
                         end
                     end
                 end
-                rows[#rows + 1] = {
-                    kind = "row", is_new = e[11],
-                    it = (id and not isSpell and not isTitle) and { id } or nil,
-                    icon = (icon ~= "" and icon) or nil,
-                    text = nm or (id and format(L["法术 #%d"], id)) or "?",
-                    sub = sub or "", right = (e[6] and format(L["技能 %s"], tostring(e[6]))) or "",
-                    right2 = e[9] and format(L["等级 %s"], tostring(e[9])) or "",
-                    lines = lines,
+                if #cleanAreas == 0 then
+                    for _, ar in ipairs(rawAreas) do
+                        if type(ar) == "table" and ar.areaID then
+                            cleanAreas[#cleanAreas + 1] = ar
+                        end
+                    end
+                end
+                table.sort(cleanAreas, function(a, b)
+                    local sa, sb = a.minSkill or 999, b.minSkill or 999
+                    if sa ~= sb then return sa < sb end
+                    local da, db = a.dropRatePct or 0, b.dropRatePct or 0
+                    if da ~= db then return da > db end
+                    return (a.areaID or 0) < (b.areaID or 0)
+                end)
+                local minSk, noGet
+                for _, ar in ipairs(cleanAreas) do
+                    if type(ar.minSkill) == "number" and (not minSk or ar.minSkill < minSk) then
+                        minSk = ar.minSkill
+                        noGet = ar.noGetaway or ar.avoidGetaway
+                    elseif type(ar.minSkill) == "number" and ar.minSkill == minSk and not noGet then
+                        noGet = ar.noGetaway or ar.avoidGetaway
+                    end
+                end
+                fishItems[#fishItems + 1] = {
+                    fid = fid,
+                    info = info,
+                    areas = cleanAreas,
+                    minSk = minSk,
+                    noGet = noGet,
                 }
+            end
+        end
+        table.sort(fishItems, function(a, b)
+            local sa, sb = a.minSk or 999, b.minSk or 999
+            if sa ~= sb then return sa < sb end
+            return a.fid < b.fid
+        end)
+        if #fishItems > 0 then
+            PushHead(rows, format(L["可钓鱼类（%d 种）"], #fishItems))
+            for _, item in ipairs(fishItems) do
+                local fid = item.fid
+                local info = item.info
+                local areas = item.areas
+                local notes = {}
+                if info.pool then notes[#notes + 1] = L["鱼点"] end
+                if info.season then notes[#notes + 1] = L["季节限定"] end
+                if info.night then notes[#notes + 1] = L["夜间"] end
+                if type(info.note) == "string" and info.note ~= "" then notes[#notes + 1] = L[info.note] or info.note end
+                local nm = PD.ItemName(fid)
+                local titleText = #notes > 0 and (nm .. " · " .. table.concat(notes, " · ")) or nm
+                local skillText
+                if item.minSk and item.noGet then
+                    skillText = format(L["钓鱼 %d（不脱钩 %d）"], item.minSk, item.noGet)
+                elseif item.minSk then
+                    skillText = format(L["钓鱼 %d"], item.minSk)
+                else
+                    skillText = L["钓鱼等级未知"]
+                end
+                local isOpen = (#areas > 1) and (PD.fishDetailOpen[fid] == true) or false
+                local preview = {}
+                for i = 1, math.min(#areas, 4) do
+                    local ar = areas[i]
+                    local zn = PD.FishingAreaName(ar)
+                    preview[#preview + 1] = ar.minSkill and format("%s(%d)", zn, ar.minSkill) or zn
+                end
+                local subText
+                if #areas == 0 then
+                    subText = L["暂无可钓地点"]
+                else
+                    subText = table.concat(preview, "、")
+                    if isOpen then
+                        subText = subText .. " · " .. L["收起地点"]
+                    elseif #areas > 4 then
+                        subText = subText .. format(L[" 等 %d 处（点击展开）"], #areas)
+                    elseif #areas > 1 then
+                        subText = subText .. " · " .. L["点击展开地点"]
+                    end
+                end
+                local tipLines = { { nm, 1, 0.82, 0 } }
+                if #notes > 0 then tipLines[#tipLines + 1] = { table.concat(notes, " · "), 0.75, 0.85, 1 } end
+                tipLines[#tipLines + 1] = { skillText, 0.95, 0.85, 0.45 }
+                for _, ar in ipairs(areas) do
+                    local det = PD.FishingAreaDetail(ar)
+                    if type(ar.dropRatePct) == "number" then
+                        local pct = format(L["钓率 %.1f%%"], ar.dropRatePct)
+                        det = det ~= "" and (det .. " · " .. pct) or pct
+                    end
+                    local line = det ~= "" and (PD.FishingAreaName(ar) .. " — " .. det) or PD.FishingAreaName(ar)
+                    tipLines[#tipLines + 1] = { line, 0.8, 0.9, 0.95 }
+                end
+                local actFn
+                if #areas == 1 then
+                    local soleArea = areas[1]
+                    if areaMapIDOf(soleArea) then
+                        actFn = function() PD.ShowFishingArea(soleArea) end
+                    end
+                elseif #areas > 1 then
+                    local toggleFid = fid
+                    actFn = function()
+                        if PD.fishDetailOpen[toggleFid] then
+                            PD.fishDetailOpen[toggleFid] = nil
+                        else
+                            PD.fishDetailOpen[toggleFid] = true
+                        end
+                        PD.RequestRender()
+                    end
+                end
+                rows[#rows + 1] = {
+                    kind = "row", h = PD.ROW_H, it = { fid },
+                    text = titleText,
+                    sub = subText,
+                    right = skillText,
+                    lines = tipLines,
+                    linesFirst = true,
+                    act = actFn,
+                }
+                if isOpen then
+                    for _, ar in ipairs(areas) do
+                        local selected = ar
+                        local mapID = areaMapIDOf(selected)
+                        local det = PD.FishingAreaDetail(selected)
+                        if type(selected.dropRatePct) == "number" then
+                            local pct = format(L["钓率 %.1f%%"], selected.dropRatePct)
+                            det = det ~= "" and (det .. " · " .. pct) or pct
+                        end
+                        rows[#rows + 1] = {
+                            kind = "row",
+                            h = det ~= "" and PD.ROW_H or PD.ROW_H1,
+                            text = "    " .. PD.FishingAreaName(selected),
+                            nameColor = { 0.42, 0.84, 0.95 },
+                            sub = det,
+                            right = mapID and L["点击地图"] or nil,
+                            lines = {
+                                { PD.FishingAreaName(selected) },
+                                { det ~= "" and det or L["钓鱼等级未知"], 0.7, 0.7, 0.7 },
+                                { L["钓鱼加成包含鱼竿、鱼饵和装备；达到不脱钩技能更稳定。"], 0.7, 0.7, 0.7 },
+                            },
+                            act = mapID and function() PD.ShowFishingArea(selected) end or nil,
+                        }
+                    end
+                end
             end
             PushGap(rows)
         end
@@ -13745,8 +15642,14 @@ end
 
 function PD.FishingAreaName(area)
     if not area then return L["无数据"] end
+    local ds = getDS()
+    local zid = area.areaID or area.zoneID
     local name = area.name
-    if not name and area.zoneID and DG.ZoneName then name = DG.ZoneName(area.zoneID) end
+    if (not name or name == "") and zid and ds and ds.RawText then name = ds.RawText("zone", zid) end
+    if (not name or name == "") and zid then
+        local hb = getHostBridge()
+        if hb and hb.ZoneName then name = hb.ZoneName(zid) end
+    end
     name = name and (L[name] or name) or L["无数据"]
     return name
 end
@@ -13762,18 +15665,12 @@ function PD.FishingAreaDetail(area, extra)
 end
 
 function PD.ShowFishingArea(area)
-    if not area then return end
-    local mapID = area.mapID or (ns.AreaMap and ns.AreaMap[area.zoneID])
+    local mapID = areaMapIDOf(area)
     if not mapID then return end
     if type(area.x) == "number" and type(area.y) == "number" then
         PD.MarkMapPoint(mapID, area.x, area.y)
-    elseif C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    elseif WorldMapFrame and WorldMapFrame.SetMapID then
-        if WorldMapFrame.Show then pcall(WorldMapFrame.Show, WorldMapFrame) end
-        pcall(WorldMapFrame.SetMapID, WorldMapFrame, mapID)
+    else
+        PD.OpenMapID(mapID)
     end
 end
 
@@ -13781,19 +15678,16 @@ function PD.RowsFishAreas(rows, fish, areas, col, tkey)
     local names, combined, seen, notes, ids = {}, {}, {}, {}, {}
     local function addArea(area, note)
         if type(area) ~= "table" then return end
-        local key = tostring(area.zoneID or area.mapID or area.name) .. ":" .. tostring(area.name or "")
-        if note and area.zoneID and not notes[area.zoneID] then notes[area.zoneID] = note end
+        local zid = area.areaID or area.zoneID
+        local key = tostring(zid or area.uiMapID or area.mapID or area.name) .. ":" .. tostring(area.name or "")
+        if note and zid and not notes[zid] then notes[zid] = note end
         if not seen[key] then seen[key] = true; combined[#combined + 1] = area end
     end
     for _, entry in ipairs(fish or {}) do
-        local id = entry.id or entry[1]
+        local id = entry.itemID or entry.id or entry[1]
         if id then
             ids[#ids + 1] = tostring(id)
-            local nm, known = DG.ItemName(id)
-            if not known then
-                PD.__itemNamePending = true
-                if DG.RequestItem then DG.RequestItem(id) end
-            end
+            local nm = PD.ItemName(id)
             names[#names + 1] = format("%s ×%s", nm, tostring(entry.count or entry.need or entry[2] or 0))
         end
         for _, area in ipairs(entry.areas or {}) do addArea(area, entry.note) end
@@ -13820,8 +15714,9 @@ function PD.RowsFishAreas(rows, fish, areas, col, tkey)
     if open then
         for _, area in ipairs(combined) do
             local selected = area
-            local mapID = selected.mapID or (ns.AreaMap and ns.AreaMap[selected.zoneID])
-            local detail = PD.FishingAreaDetail(selected, notes[selected.zoneID])
+            local mapID = areaMapIDOf(selected)
+            local zid = selected.areaID or selected.zoneID
+            local detail = PD.FishingAreaDetail(selected, zid and notes[zid] or nil)
             rows[#rows + 1] = {
                 kind = "row", h = detail ~= "" and PD.ROW_H or PD.ROW_H1, fs = 14, col = col,
                 text = format(L["钓鱼区域：%s"], PD.FishingAreaName(selected)), sub = detail,
@@ -13835,21 +15730,24 @@ function PD.RowsFishAreas(rows, fish, areas, col, tkey)
 end
 
 function PD.OnItemData()
-    if not (PD.built and ns.PageVisible(PD.page)) then return end
+    if not (PD.built and pageVisible(PD.page)) then return end
     if not PD.__itemNamePending then return end
     if PD.__nameRepaint then return end
     PD.__nameRepaint = true
-    C_Timer.After(0.25, function()
-        PD.__nameRepaint = nil
-        if PD.__itemNamePending and ns.PageVisible(PD.page) then
-            PD.__itemNamePending = nil
-            PD.RequestRender()
-        end
-    end)
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.25, function()
+            PD.__nameRepaint = nil
+            if PD.__itemNamePending and pageVisible(PD.page) then
+                PD.__itemNamePending = nil
+                PD.RequestRender()
+            end
+        end)
+    end
 end
 
 function PD.RowsFishingLevelRoute(rows, curLv)
-    local guide = ns.ProfFishingRoutes
+    local ds = getDS()
+    local guide = ds and ds.FishingGuide and ds.FishingGuide()
     local steps = guide and guide.fishingSteps
     if not steps or #steps == 0 then return false end
     PushHead(rows, L["钓鱼升级路线（优先推荐水域）"])
@@ -13862,12 +15760,7 @@ function PD.RowsFishingLevelRoute(rows, curLv)
         local active = curLv and curLv >= lo and (curLv < hi or (index == #steps and curLv == hi))
         local fish = {}
         for _, id in ipairs(step.fishIDs or {}) do
-            local nm, known = DG.ItemName(id)
-            if not known then
-                PD.__itemNamePending = true
-                if DG.RequestItem then DG.RequestItem(id) end
-            end
-            fish[#fish + 1] = nm
+            fish[#fish + 1] = PD.ItemName(id)
         end
         rows[#rows + 1] = {
             kind = "row", h = PD.ROW_H, text = format(L["%d – %d"], lo, hi),
@@ -13885,62 +15778,31 @@ end
 
 function PD.RowsGatherRoute(rows)
     local slug = PD.cur
-    local g = GA and (GA[slug] or (slug == "fishing" and GA.fishing))
-    if not g or #g == 0 then return end
     local _learned = PD.ProfLearned()
     local curLv = _learned and _learned[slug] and _learned[slug].cur or nil
-    local GR_GREEN = { 0.4, 0.9, 0.45 }
-
     if PD.GatherMode(slug) == "smelt" then
         PD.RowsLeveling(rows)
         return
     end
     if slug == "fishing" then
-        if PD.RowsFishingLevelRoute(rows, curLv) then return end
-        PushHead(rows, format(L["钓鱼升级路线（%d 处水域）"], #g))
-        PushText(rows, L["成功钓获鱼类可提升技能；技能越高，通常需要更多次成功钓获。"], 11, C_GREY)
-        PushGap(rows)
-        local bands = {}
-        for _, ed in ipairs(g) do
-            local b = bands[#bands]
-            if b and b[1] == ed[2] then b[2][#b[2] + 1] = ed[1]
-            else bands[#bands + 1] = { ed[2], { ed[1] } } end
-        end
-        for bi, band in ipairs(bands) do
-            local nxt = bands[bi + 1]
-            local active = curLv and curLv >= band[1] and (not nxt or curLv < nxt[1])
-            local names = {}
-            for _, zid in ipairs(band[2]) do
-                names[#names + 1] = DG.ZoneName(zid) or format("#%d", zid)
-            end
-            rows[#rows + 1] = {
-                kind = "row", h = PD.ROW_H1,
-                text = format(L["技能 %d 起"], band[1]),
-                sub = PD.JoinTop(names, PD.REC_LIST_TOP, "、"),
-                nameColor = active and { 0.4, 0.9, 0.45 } or nil,
-                lines = { { table.concat(PD.UniqList(names), "、"), 0.7, 0.7, 0.7 },
-                          { active and L["◆ 推荐当前就练这一档"] or
-                    (nxt and format(L["练到 %d 换下一档"], nxt[1]) or L["练满为止"]),
-                    0.62, 0.62, 0.62 } },
-            }
-        end
+        PD.RowsFishingLevelRoute(rows, curLv)
         return
     end
-
 end
 
 local GC_SKIN_SKILL = { [1] = { 1, 9 }, [11] = { 10, 100 }, [21] = { 105, 150 }, [31] = { 155, 200 }, [41] = { 205, 250 }, [51] = { 255, 300 } }
-local GC_HERB_GRP = { { 1, 50 }, { 50, 100 }, { 100, 150 }, { 150, 205 }, { 205, 230 }, { 230, 270 }, { 270, 300 } }
-local GC_MINE_GRP = { { 1, 65 }, { 65, 125 }, { 125, 175 }, { 175, 245 }, { 245, 300 } }
 
 local function GCPlaceList(zones)
-    local ZL = ns.ExploreZoneLv
+    local ds = getDS()
     local out = {}
     for _, z in ipairs(zones or {}) do
+        local aid = z.areaID or z[1]
+        local zm = aid and ds and ds.Zone and ds.Zone(aid)
+        local lv = (zm and zm.minLevel and zm.maxLevel) and format("%d-%d", zm.minLevel, zm.maxLevel) or nil
         out[#out + 1] = {
-            zone = z[1],
-            name = DG.ZoneName(z[1]) or format("#%d", z[1]),
-            lv = ZL and ZL[z[1]] or nil,
+            zone = aid,
+            name = (aid and ds and ds.ZoneName and ds.ZoneName(aid)) or format("#%s", tostring(aid)),
+            lv = lv,
         }
     end
     return out
@@ -13948,37 +15810,35 @@ end
 
 local function GCItemName(id)
     if not id then return format(L["物品 #%d"], 0) end
-    local nm, got = DG.ItemName(id)
+    local nm = PD.ItemName(id)
     if type(nm) ~= "string" or nm == "" then nm = format(L["物品 #%d"], id) end
-    if not got then
-        PD.__itemNamePending = true
-        if DG.RequestItem then DG.RequestItem(id) end
-    end
     return nm
 end
 
 function PD.GatherCards(rows)
     local slug = PD.cur
-    local g = GA and GA[slug]
-    if not g then return {} end
+    local ds = getDS()
+    local g = ds and ds.GatheringGuide and ds.GatheringGuide(slug)
+    local bands = g and g.bands
+    if not bands or #bands == 0 then return {} end
     local out = {}
-    for i, t in ipairs(g) do
-        local ids, zones, lvText
-        if slug == "skinning" then
-            ids, zones = t[2], t[3]
-            lvText = format(L["等级 %s - %s"], tostring(t[1][1]), tostring(t[1][2]))
+    for i, b in ipairs(bands) do
+        local ids = b.itemIDs or {}
+        local zones = b.zones or {}
+        local lvText
+        if slug == "skinning" and (b.mobLevelMin or b.mobLevelMax) then
+            lvText = format(L["等级 %s - %s"], tostring(b.mobLevelMin or 1), tostring(b.mobLevelMax or "?"))
         else
-            ids, zones = t[1], t[3]
-            lvText = format(L["等级 %d"], t[2] or 0)
+            lvText = format(L["等级 %d"], b.minSkill or 0)
         end
         local subs = {}
-        if ids and ids[2] then subs[1] = ids[2] end
-        if ids and ids[3] then subs[2] = ids[3] end
+        if ids[2] then subs[1] = ids[2] end
+        if ids[3] then subs[2] = ids[3] end
         out[#out + 1] = {
             key = "g" .. i,
-            main = ids and ids[1] or nil,
+            main = ids[1],
             subs = subs,
-            name = GCItemName(ids and ids[1]),
+            name = GCItemName(ids[1]),
             lvText = lvText,
             places = GCPlaceList(zones),
             fold = (slug == "herbalism") and true or nil,
@@ -13989,90 +15849,97 @@ end
 
 function PD.GatherRouteCards(rows)
     local slug = PD.cur
-    local gmode = PD.GatherMode(slug)
-    if gmode == "smelt" then return false end
-    if slug == "fishing" then return false end
-    local g = GA and GA[slug]
-    if not g or #g == 0 then return false end
+    if PD.GatherMode(slug) == "smelt" or slug == "fishing" then return false end
+    local ds = getDS()
+    local g = ds and ds.GatheringGuide and ds.GatheringGuide(slug)
+    local bands = g and g.bands
+    if not bands or #bands == 0 then return false end
     local _learned = PD.ProfLearned()
     local curLv = _learned and _learned[slug] and _learned[slug].cur or nil
     local idSkill = {}
     if slug ~= "skinning" then
-        for _, t in ipairs(g) do
-            for _, id in ipairs(t[1] or {}) do
-                local s = t[2]
+        for _, b in ipairs(bands) do
+            for _, id in ipairs(b.itemIDs or {}) do
+                local s = b.minSkill
                 if s and (not idSkill[id] or s < idSkill[id]) then idSkill[id] = s end
             end
         end
     end
-    local function GrSameSeg(a, b)
-        if #a ~= #b then return false end
-        for k = 1, #a do if a[k] ~= b[k] then return false end end
-        return true
-    end
-    local gi = 1
+    local routeBands = bands
     if slug == "herbalism" or slug == "mining" then
+        local GC_HERB_GRP = { { 1, 50 }, { 50, 100 }, { 100, 150 }, { 150, 205 }, { 205, 230 }, { 230, 270 }, { 270, 300 } }
+        local GC_MINE_GRP = { { 1, 65 }, { 65, 125 }, { 125, 175 }, { 175, 245 }, { 245, 300 } }
         local grp = (slug == "herbalism") and GC_HERB_GRP or GC_MINE_GRP
-        local function GrpOf(s)
-            local cur
+        local function grpOf(s)
+            local cur = grp[1]
             for _, rg in ipairs(grp) do
                 if rg[1] <= s then cur = rg else break end
             end
-            return cur or grp[1]
+            return cur
         end
         local merged = {}
-        for _, t in ipairs(g) do
+        for _, b in ipairs(bands) do
+            local rg = grpOf(b.minSkill or 1)
             local last = merged[#merged]
-            if last and last[5] == GrpOf(t[2]) then
-                local seen = {}
-                for _, id in ipairs(last[1]) do seen[id] = true end
-                for _, id in ipairs(t[1]) do
-                    if not seen[id] then last[1][#last[1] + 1] = id end
+            if last and last._grp == rg then
+                local seenId = {}
+                for _, id in ipairs(last.itemIDs) do seenId[id] = true end
+                for _, id in ipairs(b.itemIDs or {}) do
+                    if not seenId[id] then
+                        seenId[id] = true
+                        last.itemIDs[#last.itemIDs + 1] = id
+                    end
                 end
-                local zs, zl = {}, {}
-                for _, z in ipairs(last[3]) do zs[z[1]] = math.max(zs[z[1]] or 0, z[2]) end
-                for _, z in ipairs(t[3]) do zs[z[1]] = math.max(zs[z[1]] or 0, z[2]) end
-                for zid, cnt in pairs(zs) do zl[#zl + 1] = { zid, cnt } end
-                table.sort(zl, function(a, b) return a[2] > b[2] end)
+                local zcnt = {}
+                for _, z in ipairs(last.zones) do
+                    local aid = z.areaID or z[1]
+                    if aid then zcnt[aid] = math.max(zcnt[aid] or 0, z.count or z[2] or 0) end
+                end
+                for _, z in ipairs(b.zones or {}) do
+                    local aid = z.areaID or z[1]
+                    if aid then zcnt[aid] = math.max(zcnt[aid] or 0, z.count or z[2] or 0) end
+                end
+                local zl = {}
+                for aid, cnt in pairs(zcnt) do zl[#zl + 1] = { areaID = aid, count = cnt } end
+                table.sort(zl, function(a, b2)
+                    if a.count ~= b2.count then return a.count > b2.count end
+                    return a.areaID < b2.areaID
+                end)
                 for k = #zl, 7, -1 do zl[k] = nil end
-                last[3] = zl
-                last[4] = true
+                last.zones = zl
             else
-                local ids={};for k,id in ipairs(t[1]) do ids[k]=id end
-                merged[#merged + 1] = { ids, t[2], t[3], nil, GrpOf(t[2]) }
+                local ids = {}
+                for k, id in ipairs(b.itemIDs or {}) do ids[k] = id end
+                local zs = {}
+                for k, z in ipairs(b.zones or {}) do zs[k] = z end
+                merged[#merged + 1] = {
+                    minSkill = rg[1],
+                    maxSkill = rg[2],
+                    itemIDs = ids,
+                    zones = zs,
+                    _grp = rg,
+                }
             end
         end
-        g = merged
+        routeBands = merged
     end
     local out = {}
-    while gi <= #g do
-        local t = g[gi]
-        local lo, hi, ids, zones
+    for bi, b in ipairs(routeBands) do
+        local lo, hi
         if slug == "skinning" then
-            local rng = GC_SKIN_SKILL[t[1][1]] or { t[1][1], t[1][2] }
-            lo, hi, ids, zones = rng[1], rng[2], t[2], t[3]
+            local rng = GC_SKIN_SKILL[b.mobLevelMin or 1]
+            lo = b.minSkill or (rng and rng[1]) or 1
+            hi = b.maxSkill or (rng and rng[2]) or 300
         else
-            lo, ids, zones = t[2], t[1], t[3]
-            if t[5] then
-                lo, hi = t[5][1], t[5][2]
-            else
-                hi = (g[gi + 1] and g[gi + 1][2] or 301) - 1
+            lo = b.minSkill or 1
+            hi = b.maxSkill
+            if not hi then
+                local nxt = routeBands[bi + 1] and routeBands[bi + 1].minSkill
+                hi = nxt and (nxt - 1) or 300
                 if hi < lo then hi = lo end
             end
         end
-        while not t[5] and g[gi + 1] do
-            local nx = g[gi + 1]
-            if not (GrSameSeg(ids, (slug == "skinning") and nx[2] or nx[1])
-                    and PD.ZoneText(zones) == PD.ZoneText(nx[3])) then break end
-            if slug == "skinning" then
-                if nx[1][1] ~= t[1][2] + 1 then break end
-                hi = (GC_SKIN_SKILL[nx[1][1]] or { nil, nx[1][2] })[2]
-            else
-                hi = (g[gi + 2] and g[gi + 2][2] or 301) - 1
-                if hi < lo then hi = lo end
-            end
-            gi = gi + 1
-        end
+        local ids = b.itemIDs or {}
         local active = curLv and curLv >= lo and curLv <= hi
         local icons, dims = {}, {}
         for k = 1, math.min(#ids, 4) do
@@ -14083,14 +15950,13 @@ function PD.GatherRouteCards(rows)
         end
         out[#out + 1] = {
             kind = "route",
-            key = "r" .. #out,
+            key = "r" .. bi,
             name = (hi > lo) and format(L["%d - %d"], lo, hi) or tostring(lo),
             icons = icons,
             dims = dims,
-            places = GCPlaceList(zones),
+            places = GCPlaceList(b.zones),
             active = active or nil,
         }
-        gi = gi + 1
     end
     return out
 end
@@ -14118,79 +15984,27 @@ local function ClipFixedSteps(steps, target)
 end
 
 function PD.FixedActivityList(slug, target)
-    local result = {}
-    for _, activity in ipairs(LV[slug] and LV[slug].referenceActivities or {}) do
-        local low, high = tonumber(activity.from), tonumber(activity.to)
-        if low and high and low < high and (not target or low < target) then
-            local value = {}
-            for key, field in pairs(activity) do value[key] = field end
-            value.from, value.to = low, target and math.min(high, target) or high
-            result[#result + 1] = value
-        end
-    end
-    table.sort(result, function(a,b) return a.from < b.from end)
-    return result
+    return {}
 end
 
 function PD.FixedActivitySummary(summary, slug, target, current)
-    if not summary then return summary end
-    local pending = {}
-    for _, activity in ipairs(PD.FixedActivityList(slug, target)) do
-        if current == nil or current < activity.to then pending[#pending + 1] = activity end
-    end
-    if #pending == 0 then return summary end
-    local result = {}
-    for key, value in pairs(summary) do result[key] = value end
-    result.manualActivities, result.manualActivityPending = pending, true
-    result.feasible, result.targetReached, result.status = false, false, "manual_activity"
-    return result
+    return summary
 end
 
 function PD.PushFixedActivitiesThrough(rows, activities, nextIndex, beforeSkill, current)
-    while activities[nextIndex] and (beforeSkill == nil or activities[nextIndex].from <= beforeSkill) do
-        local activity = activities[nextIndex]
-        local complete = current ~= nil and current >= activity.to
-        local text = activity.text or ""
-        local url = activity.sourceURL
-        local card = {
-            name = format("%d–%d · %s", activity.from, activity.to, L["手动步骤"]),
-            tx = text, right = complete and L["已完成该技能阶段"] or nil,
-            tags = url and L["点击查看来源链接"] or nil,
-            tipLines = {{text,0.85,0.85,0.85}},
-            act = url and function() PD.ShowGuideSource(url) end or nil,
-        }
-        PD.PushWideCard(rows, card)
-        nextIndex = nextIndex + 1
-    end
-    return nextIndex
+    return nextIndex or 1
 end
 
 local function FixedShopData(target)
-    local learned = PD.ProfLearned()
-    local current = learned and learned[PD.cur] and learned[PD.cur].cur
-    local function finish(summary)
-        return PD.FixedActivitySummary(summary, PD.cur, target, current)
+    local ra = getRA()
+    if ra and ra.FixedPlan then
+        local learned = PD.ProfLearned and PD.ProfLearned() or {}
+        local opts = PD.BuildLvOpts(PD.cur, learned[PD.cur] and learned[PD.cur].cur)
+        opts.target = target
+        local summary = ra.FixedPlan(PD.cur, opts)
+        if summary then return summary end
     end
-    if RA and RA.FixedPlan then
-        local opts=PD.BuildLvOpts(PD.cur)
-        opts.target=target
-        local summary=RA.FixedPlan(PD.cur,opts)
-        if summary then return finish(summary) end
-    end
-    local lv = LV[PD.cur]
-    local steps, clipped = ClipFixedSteps(lv.steps or {}, target)
-    if RA and RA.SummarizeSteps then
-        local sum = RA.SummarizeSteps(steps, PD.cur,
-                                      { target = target })
-        if sum then
-            sum.mode = "fixed"
-            sum.target = target
-            sum.clipped = clipped
-            return finish(sum)
-        end
-    end
-    return finish({ mode = "fixed", target = target, mats = {}, clientPending = true,
-             steps = lv.steps or {}, priced = false })
+    return { mode = "fixed", target = target, mats = {}, steps = {}, priced = false }
 end
 
 local function CountUnpriced(sum)
@@ -14209,7 +16023,7 @@ function PD.MaterialKindCount(entries)
 end
 
 function PD.MarketLineText(sec, days)
-    local src = PD.AHSourceName() or AH_AU
+    local src = PD.AHSourceName() or AH_NATIVE
     if days then
         if (tonumber(days) or 0) <= 0 then return format(L["行情 %s · 今天"], src) end
         return format(L["行情 %s · %d 天前"], src, days)
@@ -14226,7 +16040,7 @@ function PD.MarketLineText(sec, days)
 end
 
 function PD.PlanStatusParts(plan)
-    if not plan then return L["正在计算升级路线…"] end
+    if not plan then return L["尚未计算升级路线，点击「开始计算」生成。"] end
     if plan.manualActivityPending then return L["先完成指南中的手动步骤，再按当前技能重新查看路线。"] end
     if plan.bagInventoryUnknown then return L["背包材料读取失败，请稍后重新计算。"] end
     local hasProgress=PD.PlanHasSteps(plan) or (tonumber(plan.plannedTo) or 0)>(tonumber(plan.start) or 1)
@@ -14247,24 +16061,26 @@ function PD.PlanStatusParts(plan)
                 return message
             end
         end
+        local eco = getEco()
         for _,diagnostic in ipairs(diagnostics) do
             if (diagnostic.code=="auctionSupplyLimited" or diagnostic.code=="materialUnavailable")
-                and ns.ProfEconomy and ns.ProfEconomy.DiagnosticText then
-                return ns.ProfEconomy.DiagnosticText(diagnostic)
+                and eco and eco.DiagnosticText then
+                return eco.DiagnosticText(diagnostic)
             end
         end
     end
     if plan.status=="recalculate_required" then
+        local eco = getEco()
         for _,diagnostic in ipairs(plan.diagnostics or {}) do
             if diagnostic.code=="historyUnreadable" then
-                local xp=ns.ProfExecution
-                return xp and xp.GetActive(plan.slug or PD.cur) and L["执行计划缺失或无法读取；请结束追踪后重新计算。"]
+                local xp=getExec()
+                return xp and xp.GetActive and xp.GetActive(plan.slug or PD.cur) and L["执行计划缺失或无法读取；请结束追踪后重新计算。"]
                     or L["已保存路线无法读取，请重新计算。"]
             end
             local scanText=PD.ReplicateScanMessage(diagnostic.code)
             if scanText then return scanText end
-            if (diagnostic.code=="learningPolicyChanged" or diagnostic.code=="secondaryDisabled") and ns.ProfEconomy and ns.ProfEconomy.DiagnosticText then
-                return ns.ProfEconomy.DiagnosticText(diagnostic)
+            if (diagnostic.code=="learningPolicyChanged" or diagnostic.code=="secondaryDisabled") and eco and eco.DiagnosticText then
+                return eco.DiagnosticText(diagnostic)
             end
         end
     end
@@ -14279,7 +16095,7 @@ function PD.PlanStatusParts(plan)
     end
     if plan.scheme == "fishing" and not plan.partial and plan.status == "complete" then return L["纯钓鱼路线已生成"] end
     if plan.inputModelOptimal and plan.catalogueCoverageComplete == false then return L["已知输入模型内最优；配方覆盖未确认"] end
-    if plan.optimal and plan.supplyComplete ~= false then return L["当前价格与期望模型内最优"] end
+    if plan.optimal and plan.supplyComplete ~= false then return L["已按当前价格找到最优路线"] end
     if plan.partial then
         return format(L["已计算至%d"], plan.plannedTo or plan.start or 1), L["后续路线待补全"]
     end
@@ -14294,6 +16110,9 @@ function PD.PlanStatusParts(plan)
         if (plan.expanded or 0)==0 then return L["路线已生成，尚未进行降本搜索。"] end
         return L["路线已生成，成本尚未证明最优。"]
     end
+    if plan.restoring and plan.status == "searching" then
+        return L["正在恢复已保存路线…"]
+    end
     local status = {
         searching = L["后台优化中"], paused = L["优化已停止"],
         stopped = L["优化已停止"], infeasible = L["当前限制下没有可行路线"],
@@ -14301,8 +16120,9 @@ function PD.PlanStatusParts(plan)
         error = L["计算发生错误，请重新计算。"], interrupted = L["优化已中断；执行计划已保存，可重新计算。"],
         selection_required = L["请选择搭配的主专业"],
         recalculate_required = L["搭配专业已更改，点击重新计算应用。"],
+        not_calculated = L["尚未计算升级路线，点击「开始计算」生成。"],
     }
-    return status[plan.status] or L["正在计算升级路线…"]
+    return status[plan.status] or L["尚未计算升级路线，点击「开始计算」生成。"]
 end
 
 function PD.PlanStatusText(plan)
@@ -14314,15 +16134,8 @@ end
 function PD.PlanProgressText(plan)
     plan = plan and (plan.searchState or plan)
     if plan and not plan.running and plan.status ~= "searching" then return nil end
-    if not plan or plan.expanded == nil then return nil end
-    if (plan.expanded or 0) <= 0 then return nil end
-    if plan.initialTotal == nil then return format(L["仍在优化 · 已比较 %d 种组合"], plan.expanded or 0) end
-    local savings = plan.savings
-    if savings == nil and plan.initialTotal and plan.total then
-        savings = math.max(0, plan.initialTotal - plan.total)
-    end
-    if (savings or 0) <= 0 then return format(L["仍在优化 · 已比较 %d 种组合"], plan.expanded or 0) end
-    return format(L["仍在优化 · 已比较 %d 种组合 · 省 %s"], plan.expanded or 0, RA.MoneyStr(savings or 0))
+    if plan and plan.restoring then return L["正在恢复已保存路线…"] end
+    return L["正在计算升级路线…"]
 end
 
 function PD.PlanCacheText(plan)
@@ -14332,7 +16145,7 @@ function PD.PlanCacheText(plan)
     if plan and plan.staleReason=="procurement-policy" then return L["采购规则已更新，请重新计算路线。"] end
     if plan and plan.staleReason=="supply" then
         if not PD.RouteSupplyNeedsRescan(plan) then return L["拍卖行库存已更新，点击重新计算即可使用。"] end
-        local bridge=ns.AuctionBridge
+        local bridge=getBridge()
         if bridge and bridge.FullScanSnapshotStatus then
             local warning=PD.ReplicateScanWarning()
             if warning then return warning end
@@ -14340,6 +16153,7 @@ function PD.PlanCacheText(plan)
         end
         return L["请打开拍卖行完成一次完整扫描，再重新计算路线。"]
     end
+    if plan and plan.staleReason=="prices" then return L["拍卖行行情已更新，点击重新计算即可使用。"] end
     if plan and plan.stale then return L["路线输入已更新，点击重新计算。"] end
 end
 
@@ -14358,7 +16172,8 @@ function PD.PlanSupplyParts(plan)
     local shortages=plan and plan.auctionSupplyShortages
     if shortages and #shortages>0 then
         local d=shortages[1]
-        local detail=ns.ProfEconomy and ns.ProfEconomy.DiagnosticText(d)
+        local eco = getEco()
+        local detail=eco and eco.DiagnosticText and eco.DiagnosticText(d)
         return format(L["有 %d 种物品在扫描记录中数量不够；请打开拍卖行完成一次完整扫描后重新计算，并检查购物清单。"],#shortages),detail
     end
     local names, seen, count = {}, {}, 0
@@ -14444,27 +16259,21 @@ function PD.AuctionSupplyLines(entry)
         if text then add(text) end
         if tonumber(entry.availableCount) then
             add(format(L["数量观测：%s"], PD.AuctionObservationText(entry.supplyObservedAt)))
-            if entry.supplyMethod=="easyauction-db" then
-                add(L["数量来源：EasyAuction 完整扫描"])
-            elseif entry.supplyMethod=="auctionator-full-scan" and entry.supplyOwnerExcluded==true then
-                add(L["数量来源：Auctionator 完整扫描（已排除本人拍卖）"])
+            if entry.supplyMethod=="native-replicate-scan" and entry.supplyOwnerExcluded==true then
+                add(L["数量来源：自建拍卖行完整扫描（已排除本人拍卖）"])
             elseif entry.supplySource == "client-auction-results" then
-                add(L["数量来源：客户端拍卖结果"])
-            elseif entry.supplySource == "auctionator-update" then
-                add(L["数量来源：Auctionator 最近更新（扫描汇总估计）"])
+                add(L["数量来源：自建拍卖行完整扫描"])
             else
-                add(L["请打开拍卖行完成一次完整扫描，再重新计算路线。"])
+                add(L["请打开拍卖行点击「扫描行情」，再重新计算路线。"])
             end
             if entry.supplyComplete == true then
                 add(L["扫描范围：完整结果"])
-            elseif entry.supplyComplete == false and entry.supplySource ~= "auctionator-update" then
+            elseif entry.supplyComplete == false then
                 add(L["扫描范围：部分结果，仅代表已读取数量"])
             else
-                add(L["请打开拍卖行完成一次完整扫描，再重新计算路线。"])
+                add(L["请打开拍卖行点击「扫描行情」，再重新计算路线。"])
             end
-            if entry.supplyMethod=="easyauction-db" then
-                add(L["统计含本人挂单"])
-            elseif entry.supplyOwnerExcluded==true then add(L["已排除本人拍卖"]) end
+            if entry.supplyOwnerExcluded==true then add(L["已排除本人拍卖"]) end
             local stamp = tonumber(entry.supplyObservedAt)
             local now = type(time) == "function" and time() or nil
             if stamp and now and now - stamp > PD.SNAP_STALE_SEC then
@@ -14472,7 +16281,8 @@ function PD.AuctionSupplyLines(entry)
             end
             add(L["最近观测数量不保证当前仍在售，也不保证全部可按最低价格购买。"])
             if type(entry.supplyObservedPrice) == "number" then
-                add(format(L["数量观测时加权平均单价：%s"], RA.MoneyStr(entry.supplyObservedPrice, "copper")))
+                local ra = raMod()
+                add(format(L["数量观测时加权平均单价：%s"], ra and ra.MoneyStr and ra.MoneyStr(entry.supplyObservedPrice, "copper") or tostring(entry.supplyObservedPrice)))
             end
         elseif entry.supplyObserved ~= true or tonumber(entry.availableCount)==nil then
             add(L["请打开拍卖行完成一次完整扫描，再重新计算路线。"], true)
@@ -14508,26 +16318,9 @@ function PD.CopyRecoverySummary(src)
     s.recoveryOptimized = src.recoveryOptimized
     s.recoveryAssumesAllSold = src.recoveryAssumesAllSold
     s.recoveryEstimated = src.recoveryEstimated
-    s.residualMass = src.residualMass
-    s.profitPriorityLimit = src.profitPriorityLimit
     s.recoveryFeePercent = src.recoverySnapshot and src.recoverySnapshot.feePercent or nil
     s.saleOutputs = src.saleOutputs
     s.purchaseTotal = src.purchaseTotal or src.total
-    s.recoveryEnabled = src.recoveryEnabled
-end
-
-function PD.RecoveryDisplayOn(s)
-    return PD.Setting("recoveryEnabled", s and s.slug or nil) and true or false
-end
-
-function PD.VendorRecoveryOf(s)
-    local total = 0
-    for _, e in ipairs(s and s.saleOutputs or {}) do
-        local n = tonumber(e.count) or 0
-        local npc = tonumber(e.npcUnit)
-        if n > 0 and npc and npc > 0 then total = total + n * npc end
-    end
-    return total
 end
 
 function PD.RecoverySummaryText(src)
@@ -14549,7 +16342,7 @@ function PD.StepRecoveryText(st)
     return format(L["本步回血 %s · 净 %s"], PD.RecoveryMoney(rec), PD.RecoveryMoney(net))
 end
 
-function PD.StepCostLines(st)
+function PD.StepCostLines(st, showRecovery)
     if type(st) ~= "table" then return nil end
     local lines = {}
     if type(st.productionCost) == "number" then
@@ -14561,27 +16354,29 @@ function PD.StepCostLines(st)
     if type(st.attributedCost) == "number" then
         lines[#lines + 1] = { format(L["最终归属成本：%s"], PD.RecoveryMoney(st.attributedCost)), 0.85, 0.85, 0.85 }
     end
-    if (st.recoveryTotal or 0) > 0 then
-        lines[#lines + 1] = { format(L["自身剩余产物预计回血：%s"], PD.RecoveryMoney(st.recoveryTotal)), 0.55, 0.85, 0.6 }
-    end
-    if (st.transferredCost or 0) > 0 then
-        lines[#lines + 1] = { L["已投入下游的中间产物不重复计算销售收入。"], 0.7, 0.7, 0.7 }
-    end
-    if type(st.saleCount) == "number" and st.saleCount > 0 then
-        lines[#lines + 1] = { format(L["最终可出售 %d 件：制材自然余量 %d；额外升级产物 %d。"],
-            st.saleCount, st.naturalRemainder or 0, st.levelingRemainder or 0), 0.75, 0.75, 0.75 }
-    end
-    local outs = st.recoveryOutputs
-    if type(outs) == "table" then
-        for _, o in ipairs(outs) do
-            local n = tonumber(o.count) or 0
-            if n > 0 then
-                local channel = o.missing and L["售价缺失，未计回血"]
-                    or (o.source == "ah" and L["推荐拍卖（扣手续费）"] or L["推荐卖给 NPC"])
-                lines[#lines + 1] = { format(L["%s ×%d · %s · 净单价 %s · 预计回血 %s"],
-                    DG.ItemName(o.id) or ("#" .. tostring(o.id)), n, channel,
-                    o.missing and L["请核对价格"] or PD.RecoveryMoney(o.unit or 0),
-                    o.missing and L["请核对价格"] or PD.RecoveryMoney(o.revenue or 0)), 0.7, 0.7, 0.7 }
+    if showRecovery then
+        if (st.recoveryTotal or 0) > 0 then
+            lines[#lines + 1] = { format(L["自身剩余产物预计回血：%s"], PD.RecoveryMoney(st.recoveryTotal)), 0.55, 0.85, 0.6 }
+        end
+        if (st.transferredCost or 0) > 0 then
+            lines[#lines + 1] = { L["已投入下游的中间产物不重复计算销售收入。"], 0.7, 0.7, 0.7 }
+        end
+        if type(st.saleCount) == "number" and st.saleCount > 0 then
+            lines[#lines + 1] = { format(L["最终可出售 %d 件：制材自然余量 %d；额外升级产物 %d。"],
+                st.saleCount, st.naturalRemainder or 0, st.levelingRemainder or 0), 0.75, 0.75, 0.75 }
+        end
+        local outs = st.recoveryOutputs
+        if type(outs) == "table" then
+            for _, o in ipairs(outs) do
+                local n = tonumber(o.count) or 0
+                if n > 0 then
+                    local channel = o.missing and L["售价缺失，未计回血"]
+                        or (o.source == "ah" and L["推荐拍卖（扣手续费）"] or L["推荐卖给 NPC"])
+                    lines[#lines + 1] = { format(L["%s ×%d · %s · 净单价 %s · 预计回血 %s"],
+                        tostring(PD.ItemName(o.id) or ("#" .. tostring(o.id))), n, channel,
+                        o.missing and L["请核对价格"] or PD.RecoveryMoney(o.unit or 0),
+                        o.missing and L["请核对价格"] or PD.RecoveryMoney(o.revenue or 0)), 0.7, 0.7, 0.7 }
+                end
             end
         end
     end
@@ -14590,15 +16385,16 @@ function PD.StepCostLines(st)
 end
 
 function PD.PlanCostText(plan)
+    local ra = raMod()
     if plan.referenceOnly then
         if not plan.referenceShopping then return L["配方资料待补全"] end
         if not plan.referenceQuoted then return L["请扫描拍卖行"] end
-        return L["材料参考价"].." "..(plan.referenceCostComplete and "" or "≥")..RA.MoneyStr(plan.matTotal or 0,"copper")
+        return L["材料参考价"].." "..(plan.referenceCostComplete and "" or "≥")..(ra and ra.MoneyStr and ra.MoneyStr(plan.matTotal or 0,"copper") or tostring(plan.matTotal or 0))
     end
     if PD.PlanLearningBlocked(plan) and (plan.total or 0)==0 then return L["路线尚未完整，费用待确认"] end
     if plan.completeCost==false and (plan.total or 0)==0 then return L["请扫描拍卖行"] end
     local floor = (plan.completeCost==false) or ((plan.np or 0) > 0)
-    return (floor and "≥" or "")..RA.MoneyStr(plan.total or 0,"copper")
+    return (floor and "≥" or "")..(ra and ra.MoneyStr and ra.MoneyStr(plan.total or 0,"copper") or tostring(plan.total or 0))
 end
 
 function PD.CopyPlanSummary(plan)
@@ -14609,10 +16405,10 @@ function PD.CopyPlanSummary(plan)
                            "revision", "partial", "plannedTo", "targetReached", "alreadyAtTarget", "start", "target",
                            "expanded", "improvements", "initialTotal", "savings", "searchComplete", "budgetLimited",
                            "inputModelOptimal", "catalogueCoverageComplete", "quoteComplete", "searchTermination", "searchState",
-                           "costSearchPerformed", "costSearchStatus", "greenBudget", "greenLevelCrafts", "priorityTotal", "useBagMaterials", "bagInventoryChanged", "bagInventoryUnknown",
+                           "costSearchPerformed", "costSearchStatus", "routeRiskMode", "reserveMode", "safeTotal", "safeNetTotal", "safePrepTotal", "auctionRecoveryEnabled", "priorityTotal", "useBagMaterials", "bagInventoryChanged", "bagInventoryUnknown",
                            "bagInventory", "bagInventoryStamp", "bagInventoryFingerprint", "bagInventoryVersion", "bagMaterialQuotes", "seedInventory", "seedAllocations",
-                           "stale", "staleReason", "cached", "settingsChanged", "referencePrices", "pricePending", "referenceRoute",
-                           "considerAuctionSupply", "allowBindOnPickupFormulas", "allowCurrencyFormulas", "auctionSupplyUnknown", "auctionSupplyObserved", "supplyComplete", "auctionSupplyShortages", "purchaseVerified", "auctionDepthRevision", "auctionDepthComplete", "auctionDepthInputs", "auctionDepthFallbackItems", "pricingPolicyStale",
+                           "stale", "staleReason", "cached", "restoring", "settingsChanged", "referencePrices", "pricePending", "referenceRoute",
+                           "considerAuctionSupply", "allowBindOnPickupFormulas", "allowCurrencyFormulas", "auctionSupplyUnknown", "auctionSupplyObserved", "supplyComplete", "auctionSupplyShortages", "purchaseVerified", "auctionDepthRevision", "auctionDepthComplete", "auctionDepthInputs", "auctionDepthFallbackItems", "vendorDiscountSig", "pricingPolicyStale",
                            "formulasTotal", "formulaTotal", "formulaComplete", "formulaBlocked", "procurementPolicyVersion",
                            "learningGaps","learningCoverageComplete","learningBlocked","learningBlockReason",
                            "blockingLearningGaps","blockingDiagnostics","diagnostics",
@@ -14632,39 +16428,12 @@ function PD.StepRecipe(st)
         return live
     end
     local slug = st.profession or PD.cur
-    local data = RGet(slug)
-    for _, rec in ipairs(data and data.rows or {}) do
-        if rec[1] == st[3] then
-            local resolved = PD.RecipeData(rec, "rows", slug)
-            local live = {}
-            for key, value in pairs(rec) do live[key] = value end
-            live[12], live[3], live[2] = resolved.mats, resolved.count, resolved.item
-            live[7], live[8], live[9], live[10] = resolved.learn, resolved.yellow, resolved.green, resolved.grey
-            live.clientPending, live.dataSource = resolved.clientPending, resolved.dataSource
-            live.outputMin, live.outputMax, live.variableOutput = resolved.outputMin, resolved.outputMax, resolved.variableOutput
-            live.outputBasis = resolved.outputBasis
-            return live
-        end
-    end
-    for _, kind in ipairs({"crafted", "enchants"}) do
-        for _, rec in ipairs(data and data[kind] or {}) do
-            if (kind == "enchants" and rec[14] or rec[1]) == st[3] then
-                local resolved = PD.RecipeData(rec, kind, slug)
-                resolved.makes = resolved.item
-                return resolved
-            end
-        end
-    end
-    local leveling = LV and LV[slug]
-    local rec = leveling and leveling.rinfo and leveling.rinfo[st[3]]
+    local ds = getDS()
+    local rec = st[3] and ds and ds.Recipe and ds.Recipe(st[3])
     if rec then
-        local live = {}
-        for key, value in pairs(rec) do live[key] = value end
-        live.spell, live.item, live.count = st[3], live.makes, live.count or 1
-        local E = ns.ProfEconomy
-        if E and E.ResolveRecipe then live = E.ResolveRecipe(live, slug) end
-        live.makes = live.item
-        return live
+        local resolved = PD.RecipeData(rec, rec.outputKind == "enchant" and "enchants" or "rows", slug)
+        resolved.makes = resolved.item
+        return resolved
     end
 end
 function PD.StepIsMaterial(st)
@@ -14687,13 +16456,16 @@ function PD.StepRole(st)
 end
 
 function PD.StepRange(st)
-    local current = st and tonumber(st.displayFrom) or st and tonumber(st[1])
-    local target = st and tonumber(st.displayTo) or st and tonumber(st.goalSkill)
-    if not target then target = st and tonumber(st[2]) end
-    if current == nil or target == nil then
-        return format(L["%s – %s"], tostring(st and st[1]), tostring(st and st[2]))
+    if not st then return "" end
+    if st.displaySkill ~= nil then
+        return tostring(math.floor(tonumber(st.displaySkill) + 0.5))
     end
-    if current == target then return tostring(current) end
+    local current = tonumber(st[1])
+    local target = tonumber(st.goalSkill) or tonumber(st[2])
+    if current == nil or target == nil then
+        return format(L["%s – %s"], tostring(st[1]), tostring(st[2]))
+    end
+    if current == target then return tostring(math.floor(current + 0.5)) end
     return format(L["%d – %d"], math.floor(current + 0.5), math.floor(target + 0.5))
 end
 
@@ -14719,14 +16491,14 @@ function PD.StepName(st)
 end
 
 function PD.PolicyMode(profession, spell)
-    local E = ns.ProfEconomy
+    local E = getEco()
     local policies = E and E.GetPolicies and E.GetPolicies(PD.cur, true) or {}
     local pro = policies[profession]
     return type(pro) == "table" and (pro[spell] or pro[tostring(spell)]) or policies[profession .. ":" .. spell]
 end
 
 function PD.ChangeRecipePolicy(profession, spell, forceBan, apply)
-    local E = ns.ProfEconomy
+    local E = getEco()
     if not (E and E.SetPolicy) then return end
     local mode = PD.PolicyMode(profession, spell)
     local nextMode
@@ -14734,35 +16506,27 @@ function PD.ChangeRecipePolicy(profession, spell, forceBan, apply)
     elseif mode == "ban" then nextMode = nil end
     E.SetPolicy(PD.cur, profession, spell, nextMode, true)
     PD.policyDirty = PD.policyDirty or {}
-    if apply then
-        PD.policyDirty[PD.cur] = nil
-        if E.ApplyPolicies then E.ApplyPolicies(PD.cur) end
-        PD.LvRecalc()
-    else
-        PD.policyDirty[PD.cur] = true
-    end
-    PD.RequestRender()
+    PD.policyDirty[PD.cur] = true
+    PD.MarkRouteStale(PD.cur, "settings")
 end
 
 function PD.FlushPolicies()
-    local E = ns.ProfEconomy
+    -- 仅手动点击「开始计算 / 重新计算」时应用排除并重算，切页签或关闭排除抽屉不自动触发计算
     if PD.policyDirty and PD.policyDirty[PD.cur] then
-        PD.policyDirty[PD.cur] = nil
-        if E and E.ApplyPolicies then E.ApplyPolicies(PD.cur) end
-        PD.LvRecalc()
+        PD.MarkRouteStale(PD.cur, "settings")
     end
 end
 
 function PD.CountBans()
-    local E = ns.ProfEconomy
+    local E = getEco()
     local n = 0
     if E and E.GetPolicies then
         for key, mode in pairs(E.GetPolicies(PD.cur, true)) do
             local profession,spell
             if type(key)=="string" then profession,spell=key:match("^([^:]+):(%d+)$")
             elseif type(key)=="number" then profession,spell=PD.cur,key end
-            if mode == "ban" and (not ns.IsForever or profession and spell
-                and PD.RecipeExclusionEligible(profession,tonumber(spell))) then n = n + 1 end
+            if mode == "ban" and profession and spell
+                and PD.RecipeExclusionEligible(profession, tonumber(spell)) then n = n + 1 end
         end
     end
     local mdb = ProfDB().matBan
@@ -14773,17 +16537,17 @@ function PD.CountBans()
     return n, m
 end
 
-function PD.RecipeExclusionEligible(profession,spell)
-    local E=ns.ProfEconomy
-    if not (ns.IsForever and E and E.FindRecipe and E.SelectLearningRoute) then return true end
-    local recipe=E.FindRecipe(profession,spell)
+function PD.RecipeExclusionEligible(profession, spell)
+    local E = getEco()
+    if not (E and E.FindRecipe and E.SelectLearningRoute) then return true end
+    local recipe = E.FindRecipe(profession, spell)
     if not recipe or recipe.clientUnavailable then return false end
-    local view=PD.RecipeLearningView(recipe,false)
-    return view and view.allowed==true and view.status~="unknown" or false
+    local view = PD.RecipeLearningView(recipe, false)
+    return view and view.allowed == true and view.status ~= "unknown" or false
 end
 
 function PD.ExclusionEntries()
-    local E = ns.ProfEconomy
+    local E = getEco()
     local recipe, material, seen, meta = {}, {}, {}, {}
     local steps = PD.autoSnapshotSlug == PD.cur and PD.autoSnapshot and PD.autoSnapshot.steps or {}
     for _, st in ipairs(steps) do
@@ -14842,16 +16606,14 @@ end
 
 local function MatRecipesUsing(itemId)
     local out = {}
-    local rr = RGet(PD.cur)
-    if rr and rr.rows then
-        for _, r in ipairs(rr.rows) do
-            local mats = r[12] or r[8]
-            if (not r.nip) and type(mats) == "table" then
-                for _, m in ipairs(mats) do
-                    if type(m) == "table" and (m[1] == itemId or m.id == itemId) then
-                        out[#out + 1] = r[1]
-                        break
-                    end
+    local ds = getDS()
+    local rr = ds and ds.Recipes and ds.Recipes(PD.cur)
+    for spellID, r in pairs((rr and rr.recipes) or {}) do
+        if type(r) == "table" and r.availability == "live" then
+            for _, m in ipairs(r.reagents or {}) do
+                if type(m) == "table" and (m.itemID == itemId or m[1] == itemId) then
+                    out[#out + 1] = spellID
+                    break
                 end
             end
         end
@@ -14860,7 +16622,7 @@ local function MatRecipesUsing(itemId)
 end
 
 local function SetMatBan(itemId, ban)
-    local E = ns.ProfEconomy
+    local E = getEco()
     if not (E and E.SetPolicy) then return end
     local map = MatBanMap()
     local spells = MatRecipesUsing(itemId)
@@ -14886,6 +16648,7 @@ local function SetMatBan(itemId, ban)
     end
     PD.policyDirty = PD.policyDirty or {}
     PD.policyDirty[PD.cur] = true
+    PD.MarkRouteStale(PD.cur, "settings")
 end
 
 function PD.RowsExclusions(rows)
@@ -14929,17 +16692,18 @@ function PD.RowsExclusions(rows)
                 want(id)
                 local src = PD.PurchaseSource(e)
                 local banned = MatBanMap()[id] and true or false
-                local tips = { { DG.ItemName(id), 1, 0.82, 0.4 },
+                local tips = { { PD.ItemName(id), 1, 0.82, 0.4 },
                                { format(L["需要：%d"], e.need or n) } }
                 if e.unpriced then
                     tips[#tips + 1] = { PD.UnpriceWhy(e, id), 0.95, 0.75, 0.4 }
                 else
-                    tips[#tips + 1] = { format(L["约 %s"], RA.MoneyStr(e.cost, "copper")), 1, 0.82, 0 }
+                    local ra = raMod()
+                    tips[#tips + 1] = { format(L["约 %s"], ra and ra.MoneyStr and ra.MoneyStr(e.cost, "copper") or tostring(e.cost or 0)), 1, 0.82, 0 }
                 end
                 tips[#tips + 1] = { src, 0.7, 0.7, 0.7 }
                 tips[#tips + 1] = { L["禁止使用：不用任何需要该材料的配方。"], 0.7, 0.7, 0.7 }
                 cards[#cards + 1] = {
-                    name = DG.ItemName(id),
+                    name = PD.ItemName(id),
                     it = id,
                     src = src .. " · " .. format("×%d", n),
                     modeText = banned and L["禁止"] or L["允许"],
@@ -14977,32 +16741,30 @@ function PD.RowsExclusions(rows)
         PushText(rows, L["先计算一条路线，再点击路线配方设置排除。"], 14, C_GREY)
         return
     end
+    local ds = getDS()
     local function recipeInfo(profession, spell)
-        local rr = RGet(profession)
-        if rr and rr.rows then
-            for _, r in ipairs(rr.rows) do
-                if r[1] == spell then return r end
-            end
+        if ds and ds.Recipe then
+            local rec = ds.Recipe(spell)
+            if rec then return rec end
         end
-        local lv = LV and LV[profession]
-        return lv and lv.rinfo and lv.rinfo[spell] or nil
+        if ds and ds.Recipes then
+            local b = ds.Recipes(profession)
+            return b and b.recipes and b.recipes[spell] or nil
+        end
+        return nil
     end
     local function spellItem(rec)
         if not rec then return nil end
-        if rec[2] then return rec[2] end
-        if rec.makes or rec.item then return rec.makes or rec.item end
-        return nil
+        return rec.outputItemID or rec[2] or rec.makes or rec.item
     end
     local infos = {}
     for _, entry in ipairs(recipeList) do
         local profession, spell = entry[1], entry[2]
-        if PD.RecipeExclusionEligible(profession,spell) then
-        local rec = recipeInfo(profession, spell)
-        local ri = nil
-        if rec and (rec.mats or rec.learn) then ri = rec; rec = nil end
-        local learn = (ri and ri.learn) or (rec and rec[7]) or nil
-        infos[#infos + 1] = { profession = profession, spell = spell, reason = entry[3],
-                              rec = rec, ri = ri, learn = tonumber(learn) }
+        if PD.RecipeExclusionEligible(profession, spell) then
+            local rec = recipeInfo(profession, spell)
+            local learn = rec and (rec.learnedAt or rec.learn or rec[7]) or nil
+            infos[#infos + 1] = { profession = profession, spell = spell, reason = entry[3],
+                                  rec = rec, learn = tonumber(learn) }
         end
     end
     table.sort(infos, function(a, b)
@@ -15013,18 +16775,16 @@ function PD.RowsExclusions(rows)
     for _, info in ipairs(infos) do
         local profession, spell = info.profession, info.spell
         local mode = PD.PolicyMode(profession, spell)
-        local rec, ri = info.rec, info.ri
-        local item = spellItem(rec) or spellItem(ri)
+        local rec = info.rec
+        local item = spellItem(rec)
         want(item)
         local src, srcDetail
         if profession ~= PD.cur then
-            local pro = D.pro[profession]
+            local pro = profEntryOf(profession)
             src = (pro and pro.name or profession) .. " · "
                   .. (info.reason == "secondary" and L["联合升级"] or L["制作材料"])
         elseif rec then
-            src, srcDetail = PD.LevelSrc(rec)
-        elseif ri then
-            src = ri.trainer and L["训练师"] or nil
+            src, srcDetail = PD.LevelSrc(v2ToCompatRow(rec), profession, rec)
         end
         if rec and rec.clientPending then src, srcDetail = L["客户端数据待读取"], nil end
         local cardTips = { { SpellName(spell), 1, 0.82, 0.4 },
@@ -15056,7 +16816,7 @@ end
 
 function PD.RoutePairContext(slug)
     slug=slug or PD.cur
-    local E = ns.ProfEconomy
+    local E = getEco()
     if not (E and E.RouteContext) then return nil end
     local learned = PD.ProfLearned and PD.ProfLearned() or {}
     local current = learned[slug] and learned[slug].cur
@@ -15068,22 +16828,45 @@ function PD.RoutePairContext(slug)
     return E.RouteContext(slug, opts, E.Professions and E.Professions() or nil)
 end
 
-function PD.SpecQuestGoal(slug)
-    local G = ns.ProfGates
-    if not (G and G.SpecializationContext) then return nil end
+function PD.SpecQuestGoals(slug)
+    local G = getGates()
+    if not (G and G.SpecializationContext) then return {}, nil end
     local slot = slug or PD.cur
-    if slot ~= "engineering" then return nil end
+    if not (G.HasSpecializations and G.HasSpecializations(slot)) then return {}, nil end
     local target = (PD.LvTarget and PD.LvTarget()) or 0
     local ok, ctx = pcall(G.SpecializationContext, { profession = slot, target = target })
-    if not ok or type(ctx) ~= "table" then return nil end
-    local goal = ctx.goals and ctx.goals[1]
-    if goal and goal.level == nil and type(ctx.level) == "number" then goal.level = ctx.level end
-    return goal, ctx
+    if not ok or type(ctx) ~= "table" then return {}, nil end
+    local goals = {}
+    for _, goal in ipairs(ctx.goals or {}) do
+        if type(goal) == "table" then
+            if goal.level == nil and type(ctx.level) == "number" then goal.level = ctx.level end
+            if ctx.abilities and goal.abilityID and ctx.abilities[goal.abilityID] == true then
+                goal.abilityKnown = true
+            end
+            goals[#goals + 1] = goal
+        end
+    end
+    return goals, ctx
+end
+
+function PD.SpecQuestGoal(slug)
+    local goals, ctx = PD.SpecQuestGoals(slug)
+    return goals[1], ctx
 end
 
 function PD.SpecQuestBranch(goal)
-    if goal and goal.choice == "goblin" then return L["地精工程学"] end
-    return L["侏儒工程学"]
+    local G = getGates()
+    if type(goal) == "table" then
+        local aid = tonumber(goal.abilityID or goal.abilitySpellID)
+        if aid and aid > 0 and G and type(G.AbilityLabel) == "function" then
+            local lbl = G.AbilityLabel(aid)
+            if type(lbl) == "string" and lbl ~= "" then return lbl end
+        end
+        if type(goal.choice) == "string" and goal.choice ~= "" and goal.choice ~= "none" then
+            return PD.SpecChoiceLabel(goal.choice, goal.exclusiveGroup or goal.profession)
+        end
+    end
+    return L["专精"]
 end
 
 function PD.SpecQuestWhere(goal)
@@ -15102,6 +16885,7 @@ end
 
 function PD.SpecQuestState(goal)
     local p = (goal and goal.questProgress) or {}
+    if goal and goal.abilityKnown and not p.completed then return L["已学会"], 0.45, 0.92, 0.55 end
     if p.completed then return L["任务已完成"], 0.62, 0.62, 0.62 end
     if p.readyForTurnIn then return L["任务可交付"], 0.45, 0.92, 0.55 end
     if p.inLog then return L["任务已接取"], 0.98, 0.82, 0.42 end
@@ -15117,47 +16901,57 @@ function PD.SpecQuestLines(goal)
     out[#out + 1] = { format(L["接取地点：%s"], PD.SpecQuestWhere(goal)), 0.75, 0.75, 0.75 }
     local mats = {}
     for _, input in ipairs(goal.inputs or {}) do
-        local nm = DG.ItemName(input[1]) or ("#" .. tostring(input[1]))
+        local nm = PD.ItemName(input[1]) or ("#" .. tostring(input[1]))
         mats[#mats + 1] = format("%s ×%d", nm, input[2] or 1)
     end
     if #mats > 0 then
         out[#out + 1] = { format(L["需要材料：%s"], table.concat(mats, "、")), 0.75, 0.75, 0.75 }
     end
-    local prerequisites=ns.ProfGates and ns.ProfGates.PrerequisiteText(goal) or ""
+    local G = getGates()
+    local prerequisites=(G and G.PrerequisiteText and G.PrerequisiteText(goal)) or ""
     if prerequisites~="" then
         out[#out + 1]={format(L["先完成前置任务并与导师对话：%s"],prerequisites),0.7,0.7,0.7}
     end
     local state, r, g, b = PD.SpecQuestState(goal)
     out[#out + 1] = { state, r, g, b }
     if goal.blockedReason == "specializationLevelRequired" then
-        out[#out + 1] = { format(L["专业点数达到 %d 后才能接取（当前 %d）。"],
-            goal.minSkill or 0, goal.level or 0), 0.98, 0.62, 0.4 }
+        out[#out + 1] = { format(L["角色等级达到 %d 后才能接取（当前 %d）。"],
+            goal.minLevel or 0, goal.level or 0), 0.98, 0.62, 0.4 }
     elseif goal.blockedReason == "specializationQuestAlreadyCompleted" then
         out[#out + 1] = { L["本分支入门任务已完成，但专精能力尚未学会。"], 0.98, 0.62, 0.4 }
     elseif goal.blockedReason == "specializationQuestDisabled" then
         out[#out + 1] = { L["该任务当前不可用。"], 0.98, 0.62, 0.4 }
-    elseif not (goal.questProgress and (goal.questProgress.completed or goal.questProgress.inLog)) then
+    elseif not (goal.abilityKnown or (goal.questProgress and (goal.questProgress.completed or goal.questProgress.inLog))) then
         out[#out + 1] = { L["先在对应导师处完成前置任务，再接取本任务。"], 0.7, 0.7, 0.7 }
     end
     return out
 end
 
 function PD.RowsSpecQuest(rows)
-    local goal = PD.SpecQuestGoal(PD.cur)
-    if not goal then return end
-    local branch = PD.SpecQuestBranch(goal)
-    local state, r, g, b = PD.SpecQuestState(goal)
-    local primary = goal.questName and goal.questName ~= ""
-                    and ("《" .. tostring(goal.questName) .. "》") or branch
-    rows[#rows + 1] = {
-        kind = "row", h = PD.ROW_H, col = 1,
-        text = format(L["专精入门任务：%s"], primary),
-        sub = PD.SpecQuestWhere(goal),
-        lines = PD.SpecQuestLines(goal),
-        right = state,
-        rightColor = { r, g, b },
-        act = function() PD.MarkMapPoint(goal.mapID, goal.x, goal.y) end,
-    }
+    local goals = PD.SpecQuestGoals(PD.cur)
+    if type(goals) ~= "table" or #goals == 0 then return end
+    for _, goal in ipairs(goals) do
+        local branch = PD.SpecQuestBranch(goal)
+        local state, r, g, b = PD.SpecQuestState(goal)
+        local qn = (type(goal.questName) == "string" and goal.questName ~= "") and goal.questName or nil
+        local primary
+        if qn and qn ~= branch then
+            primary = branch .. " · 《" .. qn .. "》"
+        elseif qn then
+            primary = "《" .. qn .. "》"
+        else
+            primary = branch
+        end
+        rows[#rows + 1] = {
+            kind = "row", h = PD.ROW_H, col = 1,
+            text = format(L["专精入门任务：%s"], primary),
+            sub = PD.SpecQuestWhere(goal),
+            lines = PD.SpecQuestLines(goal),
+            right = state,
+            rightColor = { r, g, b },
+            act = function() PD.MarkMapPoint(goal.mapID, goal.x, goal.y) end,
+        }
+    end
     PushGap(rows, 4)
 end
 
@@ -15168,7 +16962,7 @@ function PD.RowsRoutePartner(rows, context)
         for index = first, #rows do rows[index].span = true end
     end
     if not context.requiresPartner then spanRows(); return end
-    local E, target = ns.ProfEconomy, PD.cur
+    local E, target = getEco(), PD.cur
     local learned = PD.ProfLearned and PD.ProfLearned() or {}
     local function skillText(slug)
         local actual = learned[slug]
@@ -15178,7 +16972,7 @@ function PD.RowsRoutePartner(rows, context)
         return L["未学 · 从 1 开始"]
     end
     local selected = context.partnerValid and context.partner or nil
-    local pro = selected and D.pro[selected]
+    local pro = selected and profEntryOf(selected)
     rows[#rows + 1] = {
         kind = "row", h = PD.ROW_H, col = 1,
         text = selected and format(L["搭配专业：%s"], pro and pro.name or selected)
@@ -15190,6 +16984,7 @@ function PD.RowsRoutePartner(rows, context)
             if PD.partnerPicker == target then PD.partnerPicker = nil
             else PD.partnerPicker = target end
             PD.exclusionsOpen = false
+    if PD.autoPage == "exclusions" then PD.autoPage = "route" end
             PD.FlushPolicies()
             PD.RequestRender()
         end,
@@ -15197,7 +16992,7 @@ function PD.RowsRoutePartner(rows, context)
     if not selected or PD.partnerPicker == target then
         PushText(rows, L["仅使用目标专业和所选专业计算；选择后点击「重新计算」。"], 14, C_GREY)
         for _, slug in ipairs(E and E.PartnerCandidates and E.PartnerCandidates(target) or {}) do
-            local candidate, partner = D.pro[slug], slug
+            local candidate, partner = profEntryOf(slug), slug
             rows[#rows + 1] = {
                 kind = "row", h = PD.ROW_H, col = 1,
                 text = candidate and candidate.name or partner,
@@ -15209,10 +17004,9 @@ function PD.RowsRoutePartner(rows, context)
                     PD.partnerUIRevision = (PD.partnerUIRevision or 0) + 1
                     PD.partnerPicker = nil
                     PD.exclusionsOpen = false
+    if PD.autoPage == "exclusions" then PD.autoPage = "route" end
                     PD.solverSig = nil
-                    PD.autoSnapshot = nil
-                    PD.FlushPolicies()
-                    PD.RequestRender()
+                    PD.MarkRouteStale(target, "settings")
                 end,
             }
         end
@@ -15230,8 +17024,7 @@ function PD.PlanDiagnostics(emit, plan)
         formulaUnavailable=true, auctionSupplyLimited=true,
         levelGap=true, clientDataPending=true, outputConflict=true,
         characterLevelRequired=true, characterRaceRequired=true, characterClassRequired=true, poisonRogueRequired=true,
-        reputationRequired=true,questRequired=true,learningDataMissing=true,
-        batchDependency=true, batchSkillGap=true}
+        reputationRequired=true,questRequired=true,learningDataMissing=true}
     local function add(diagnostic, blocking)
         local key = type(diagnostic) == "table" and diagnostic.code or tostring(diagnostic)
         if not key then return end
@@ -15269,7 +17062,7 @@ function PD.PlanDiagnostics(emit, plan)
         if shown >= 5 then break end
         local group = groups[key]
         local diagnostic = group.diagnostic
-        local E = ns.ProfEconomy
+        local E = getEco()
         local message = E and E.DiagnosticText and E.DiagnosticText(diagnostic)
                      or (type(diagnostic) == "string" and diagnostic or (type(diagnostic) == "table" and diagnostic.message))
         if message then
@@ -15289,35 +17082,38 @@ function PD.PlanDiagnostics(emit, plan)
 end
 
 function PD.SolverText()
-    local SR = ns.ProfSolverRun
-    if PD.tab ~= "leveling" or PD.setOpen or not SR or not SR.Running(PD.cur) then
+    local SR = getSolverRun()
+    if PD.tab ~= "leveling" or PD.setOpen or not SR or not SR.Running or not SR.Running(PD.cur) then
         PD.solverFrac = nil
         return nil
     end
     local st = SR.State(PD.cur)
     PD.solverFrac = st.fraction or 0
+    if st.restoring then
+        return L["正在恢复已保存路线…"]
+    end
     if st.phase == "seed" then
         return format(L["正在推演 %d/%d"], st.seedSkill or 1, st.target or PD.LV_DEF)
     elseif st.phase == "search" then
         local pct = math.min(100, math.floor((st.cpuUsed or 0) * 100 / math.max(1, st.cpuLimitMs or 8000) + 0.5))
         return format(L["正在优化 %d%%"], pct)
     elseif st.phase == "finalizing" then
-        if st.batchSearch then return format(L["正在合并制作步骤：已检查 %d 种安排，当前 %d 步"],st.batchSearch.states or 0,st.batchSearch.bestSegments or 0) end
         return format(L["正在整理计算结果 %d%%"],math.max(0,math.min(99,math.floor((st.finalizeProgress or 0)*100))))
     end
     return L["正在准备数据"]
 end
 
 function PD.WindowShown()
-    local mf = _G.DungeonsForever_MainFrame
+    local hb = getHostBridge()
+    local mf = hb and hb.MainFrame and hb.MainFrame() or nil
     return (mf and mf.IsShown and mf:IsShown()) and true or false
 end
 
 function PD.StopSolverRoute(slug)
-    local SR = ns.ProfSolverRun
+    local SR = getSolverRun()
     local aborting = (SR and SR.Running and SR.Running(slug) and not PD.solverDone) and true or false
     if aborting then PD.autoExact = nil end
-    if SR then SR.Stop(slug) end
+    if SR and SR.Stop then SR.Stop(slug) end
     PD.solverRunSerial = (PD.solverRunSerial or 0) + 1
     PD.solverSlug = nil
     PD.solverKey = nil
@@ -15352,7 +17148,7 @@ function PD.SolverFallbackText()
 end
 
 function PD.StartSolverRoute(opts, key)
-    local SR = ns.ProfSolverRun
+    local SR = getSolverRun()
     if not SR or not opts then return end
     if opts.cpuLimitMs == nil then opts.cpuLimitMs = 8000 end
     local slug = PD.cur
@@ -15423,8 +17219,9 @@ function PD.StartSolverRoute(opts, key)
                 PD.exactFailed[requestKey or ""] = true
                 PD.autoExact = false
                 PD.solverFallbackWhy = PD.SolverFallbackReason(j)
-                if RA and RA.Get and PD.WindowShown() then
-                    local r2 = RA.Get(slug, opts)
+                local ra = raMod()
+                if ra and ra.Get and PD.WindowShown() then
+                    local r2 = ra.Get(slug, opts)
                     if r2 and (not r2.slug or r2.slug == slug) then
                         PD.autoSnapshot = r2
                         PD.autoSnapshotSlug = slug
@@ -15439,7 +17236,7 @@ function PD.StartSolverRoute(opts, key)
 end
 
 function PD.PlanRes(slug, opts)
-    local R2 = RA
+    local R2 = raMod()
     if R2 and R2.Peek then
         local hit = R2.Peek(slug, opts)
         if hit then
@@ -15463,14 +17260,17 @@ end
 
 function PD.AutoRouteEnabled(slug)
     slug = slug or PD.cur
-    if not slug or PD.FixedOnly(slug) or PD.IsGatherRoute(slug) then return false end
+    if not slug or PD.FixedOnly(slug) then return false end
+    if slug == "mining" then return PD.GatherMode("mining") == "smelt" end
+    if PD.IsGatherRoute(slug) then return false end
     if PD.CookingFishingMode(slug) or PD.Setting("autoRoute",slug) then return true end
     local context = PD.RoutePairContext(slug)
     return context and context.requiresPartner or false
 end
 
 function PD.BuildLvOpts(slug, current)
-    if RA and RA.OptionsFor then return RA.OptionsFor(slug, current) end
+    local ra = raMod()
+    if ra and ra.OptionsFor then return ra.OptionsFor(slug, current) end
     local fish = PD.CookingFishingMode(slug)
     local pair = (not fish) and PD.RoutePairContext(slug) or nil
     local lv = tonumber(current)
@@ -15479,33 +17279,43 @@ function PD.BuildLvOpts(slug, current)
         onlyAH = PD.Setting("autoOnlyAH",slug),
         useBagMaterials = PD.BagMaterialsAvailable(slug) and PD.Setting("autoUseBagMaterials",slug),
         considerAuctionSupply = PD.Setting("autoConsiderAuctionSupply",slug),
-        allowBindOnPickupFormulas = PD.Setting("autoAllowBindOnPickupFormulas",slug),
-        allowCurrencyFormulas = PD.Setting("autoAllowCurrencyFormulas",slug),
         allowLimitedFormulas = PD.Setting("autoBuyLimitedFormulas",slug),
+        allowDropFormulas = PD.Setting("autoAllowDropFormulas",slug),
+        allowCurrencyFormulas = PD.Setting("autoAllowCurrencyFormulas",slug),
+        excludeQuestRecipes = PD.Setting("autoExcludeQuestRecipes",slug),
+        excludeQuestTrainers = PD.Setting("autoExcludeQuestTrainers",slug),
+        excludeQuestVendors = PD.Setting("autoExcludeQuestVendors",slug),
+        excludeInstanceVendors = PD.Setting("autoExcludeInstanceVendors",slug),
+        excludeInstanceTrainers = PD.Setting("autoExcludeInstanceTrainers",slug),
         target = PD.LvTarget(slug),
         scheme = PD.FixedOnly(slug) and "fixed" or fish and "fishing" or PD.SettingRaw("autoScheme",slug),
         allowSecondaryLeveling = PD.Setting("autoSecondaryLeveling",slug),
         secondaryProfession = pair and pair.partner or nil,
-        executionInventory = ns.ProfExecution and ns.ProfExecution.GetContinuation
-            and ns.ProfExecution.GetContinuation(slug) or nil,
+        executionInventory = (function()
+            local xp = getExec()
+            return xp and xp.GetContinuation and xp.GetContinuation(slug) or nil
+        end)(),
     }
 end
 
 function PD.PlanKeyOf(slug, opts)
     slug = slug or PD.cur
-    if not (RA and RA.PlanSig) then return nil end
-    return tostring(slug) .. "@" .. RA.PlanSig(slug, opts or {})
+    local ra = raMod()
+    if not (ra and ra.PlanSig) then return nil end
+    return tostring(slug) .. "@" .. ra.PlanSig(slug, opts or {})
 end
 
 function PD.HasPlanPrev(slug)
-    return RA and RA.HasPlanPrev and RA.HasPlanPrev(slug or PD.cur) or false
+    local ra = raMod()
+    return ra and ra.HasPlanPrev and ra.HasPlanPrev(slug or PD.cur) or false
 end
 
 function PD.RevertPlan()
     local slug = PD.cur
     local learned = PD.ProfLearned and PD.ProfLearned(true) or {}
     local opts = PD.BuildLvOpts(slug, learned[slug] and learned[slug].cur)
-    local e = RA and RA.RevertPlan and RA.RevertPlan(slug, opts)
+    local ra = raMod()
+    local e = ra and ra.RevertPlan and ra.RevertPlan(slug, opts)
     if not e then return false end
     PD.solverPaintRes, PD.solverFrac = nil, nil
     PD.autoSnapshot, PD.autoSnapshotSlug = e, slug
@@ -15527,19 +17337,47 @@ function PD.ClearPlanCache(slug)
     PD.solverPaintRes, PD.solverFrac = nil, nil
 end
 
+function PD.HasExistingRoute(slug)
+    slug = slug or PD.cur
+    if not slug or slug == "__index" then return false end
+    local wantAuto = PD.AutoRouteEnabled(slug)
+    local function usablePlan(p)
+        if type(p) ~= "table" then return false end
+        if wantAuto and p.mode == "fixed" then return false end
+        if p.status == "recalculate_required" or p.status == "selection_required"
+           or p.status == "searching" or p.status == "infeasible" then
+            return false
+        end
+        return PD.PlanHasSteps(p) or PD.PlanNoUpgradeNeeded(p)
+    end
+    local xp = getExec()
+    if xp and xp.GetPlan then
+        local ok, frozen = pcall(xp.GetPlan, slug)
+        if ok and usablePlan(frozen) then return true end
+    end
+    local ra = raMod()
+    if ra and ra.Peek and usablePlan(ra.Peek(slug)) then return true end
+    if PD.autoSnapshotSlug == slug and usablePlan(PD.autoSnapshot) then return true end
+    return false
+end
+
 function PD.RecalcNeeded()
     local slug = PD.cur
     if not slug or slug == "__index" or PD.FixedOnly(slug) then return false end
     if PD.IsGatherRoute(slug) then return false end
-    local SR = ns.ProfSolverRun
-    if SR and SR.Running and SR.Running(PD.cur) then return false end
-    if not PD.Setting("autoRoute") and not PD.autoSnapshot then return false end
+    if not PD.AutoRouteEnabled(slug) then return false end
+    local SR = getSolverRun()
+    if SR and SR.Running and SR.Running(slug) then return false end
+    local ra = raMod()
+    if ra and ra.HasWork and ra.HasWork(slug) then return false end
+    if not PD.HasExistingRoute(slug) then return true end
+    if PD.policyDirty and PD.policyDirty[slug] then return true end
     local learned = PD.ProfLearned and PD.ProfLearned(true) or {}
     local key = PD.PlanKeyOf(slug, PD.BuildLvOpts(slug, learned[slug] and learned[slug].cur))
     if not key then return false end
     if PD.autoSnapshotSlug ~= slug or not PD.autoSnapshot then return true end
     if PD.autoKey and PD.autoKey ~= key then return true end
-    return PD.autoSnapshot.stale == true
+    return PD.autoSnapshot.stale == true or PD.autoSnapshot.settingsChanged == true
 end
 
 local GLOW_PERIOD = 2.2
@@ -15551,7 +17389,7 @@ local GLOW_BG_HI = 0.86
 local function GlowCapPaint(bt, k)
     local cap = bt.__huiCap
     if not cap or not cap[1] then return end
-    local layer = ns.hui and ns.hui.layer
+    local layer = getHui() and getHui().layer
     local base = (layer and layer.L2) or { 0x16 / 255, 0x1A / 255, 0x22 / 255 }
     local acc = (layer and layer.ACCENT) or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
     local cr = base[1] + (acc[1] - base[1]) * k
@@ -15584,7 +17422,9 @@ local function GlowCapPaint(bt, k)
             local r1 = tr + (br - tr) * y1
             local g1 = tg + (bg - tg) * y1
             local b1 = tb + (bb - tb) * y1
-            tex:SetGradient("VERTICAL", CreateColor(r1, g1, b1), CreateColor(r0, g0, b0))
+            if type(CreateColor) == "function" then
+                tex:SetGradient("VERTICAL", CreateColor(r1, g1, b1), CreateColor(r0, g0, b0))
+            end
             tex:SetAlpha(1)
         end
     end
@@ -15592,7 +17432,7 @@ end
 
 function PD.GlowBorder(bt, on)
     if not bt then return end
-    local hui = ns.hui
+    local hui = getHui()
     local acc = (hui and hui.ACCENT) or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
     local dr = acc[1]
     local dg = acc[2]
@@ -15650,19 +17490,17 @@ function PD.GlowBorder(bt, on)
 end
 
 function PD.LvRecalc()
-    if not PD.cur or PD.cur == "__index" or PD.FixedOnly() then return end
+    if not PD.cur or PD.cur == "__index" then return end
     if PD.IsGatherRoute() then return end
-    PD.ClearPlanCache()
-    if RA then
-        if RA.Recalculate then
-            local learned = PD.ProfLearned and PD.ProfLearned() or {}
-            local lv = learned[PD.cur] and learned[PD.cur].cur
-            RA.Recalculate(PD.cur, RA.OptionsFor and RA.OptionsFor(PD.cur, lv) or nil)
-        elseif RA.Invalidate then
-            RA.Invalidate()
-        end
+    local ra = raMod()
+    if not PD.AutoRouteEnabled() then
+        PD.ClearPlanCache()
+        if ra and ra.ResetPrices then ra.ResetPrices() end
+        if ra and ra.Invalidate then ra.Invalidate("prices") end
+        if PD.RequestRender then PD.RequestRender() end
+        return
     end
-    if PD.RequestRender then PD.RequestRender() end
+    PD.MarkRouteStale(PD.cur, "settings")
 end
 
 function PD.UnpriceHours(age)
@@ -15692,13 +17530,14 @@ function PD.UnpriceMatsText(entry)
     local mats = entry and entry.unpricedMats
     if not mats or #mats == 0 then return nil end
     local sep = L["、"] or "、"
+    local hb = getHostBridge()
     local names, shown = {}, 0
     for i = 1, #mats do
         if shown >= 3 then break end
         local id = mats[i]
-        local nm, ok = DG.ItemName(id)
+        local nm, ok = hb and hb.ItemName and hb.ItemName(id)
         if not ok then
-            if DG.RequestItem then DG.RequestItem(id) end
+            if hb and hb.RequestItem then hb.RequestItem(id) end
             nm = format(L["物品 %d"], id)
         end
         names[#names + 1] = nm
@@ -15716,7 +17555,7 @@ function PD.UnpriceWhy(entry, itemID)
     end
     local code = entry and (entry.unpricedReason or entry.reason)
     local id = itemID or (entry and (entry.id or entry.unpricedMat))
-    local who = (id and DG.ItemName(id)) or "?"
+    local who = (id and PD.ItemName(id)) or "?"
     if code == "stale" then
         return format(L["%s 的报价已过期；请打开拍卖行完成一次完整扫描，再重新计算路线。"], tostring(who))
     elseif code == "noquote" then
@@ -15751,7 +17590,7 @@ end
 
 local function TrackRunOf(slug)
     if slug=="poisons" then return nil end
-    local T = ns.ProfExecution
+    local T = getExec()
     if not T then return nil end
     local run = T.GetRun(slug)
     if run and run.status == "active" then return run, T.GetPlan(slug) end
@@ -15795,7 +17634,7 @@ function PD.UpdateJumpButton()
     if not button then return false end
     local idx
     if PD.tab == "leveling" and not PD.setOpen and not PD.IsGatherRoute()
-       and not PD.exclusionsOpen and (PD.autoPage == nil or PD.autoPage == "route")
+       and (PD.autoPage == nil or PD.autoPage == "route")
        and PD.hudBtn and PD.hudBtn:IsShown() then
         idx = PD.CurrentSegRow()
     end
@@ -15818,77 +17657,30 @@ function PD.JumpToSeg(idx)
 end
 
 local function TrackStepsFor(slug, steps)
-    local T = ns.ProfExecution
+    local T = getExec()
     if not T then return nil end
     local run, plan = TrackRunOf(slug)
-    if not plan then return nil end
-    local mine = plan.executionSteps or plan.steps
-    if type(mine) ~= "table" or type(steps) ~= "table" or #steps == 0 or #mine == 0 then return nil end
-    if steps[1].segmentIDs then
-        local progress=T.GetProgressAll(slug)
-        if not progress then return nil end
-        local ledger=plan.executionSteps or mine
-        local byID={}
-        for index,segment in ipairs(ledger) do
-            if not segment.segmentID then return nil end
-            byID[segment.segmentID]=index
+    local mine = plan and plan.steps
+    if type(mine) ~= "table" or type(steps) ~= "table" or #steps == 0 or #mine ~= #steps then return nil end
+    if mine == steps then return run, T.GetProgressAll(slug) end
+    for i = 1, #steps do
+        local a, b = steps[i], mine[i]
+        if a[3] ~= b[3] or (a.profession or slug) ~= (b.profession or slug)
+            or (a.segmentID and a.segmentID ~= b.segmentID) then
+            return nil
         end
-        local grouped={run=run,finished=progress.finished,current=#steps+1,steps={}}
-        local assigned={}
-        for index,group in ipairs(steps) do
-            local sum={casts=0,actualOutputs=0,remainingCrafts=0,complete=true}
-            if not group.segmentIDs or #group.segmentIDs==0 then return nil end
-            for _,id in ipairs(group.segmentIDs) do
-                local executionIndex=byID[id]
-                local part=executionIndex and progress.steps[executionIndex]
-                if not part or assigned[id] then return nil end
-                assigned[id]=true
-                sum.casts=sum.casts+(part.casts or 0)
-                sum.actualOutputs=sum.actualOutputs+(part.actualOutputs or 0)
-                sum.remainingCrafts=sum.remainingCrafts+(part.remainingCrafts or 0)
-                sum.complete=sum.complete and part.complete==true
-                if executionIndex==progress.current then grouped.current=index end
-            end
-            grouped.steps[index]=sum
-        end
-        for _,segment in ipairs(ledger) do if not assigned[segment.segmentID] then return nil end end
-        return run,grouped
     end
-    if #mine == #steps then
-        local same = true
-        for i = 1, #steps do
-            if steps[i][3] ~= mine[i][3] or (steps[i].profession or slug) ~= (mine[i].profession or slug)
-                or steps[i].segmentID and steps[i].segmentID ~= mine[i].segmentID then same = false break end
-        end
-        if same then return run, T.GetProgressAll(slug) end
-    end
-    return nil
+    return run, T.GetProgressAll(slug)
 end
 
 function PD.CraftLogCost(slug)
-    local T = ns.ProfExecution
+    local T = getExec()
     slug = slug or PD.cur
     local run = T and (T.GetRun(slug) or T.GetHistory(slug)[1])
     if not run then return 0, 0, 0 end
-    if run.compact then
-        local unknown = false
-        local total, casts, planned = 0, 0, 0
-        for _, st in ipairs(run.compact.steps or {}) do
-            local made = tonumber(st[5]) or 0
-            local want = tonumber(st[4]) or 0
-            local cost = tonumber(st[6])
-            if made > 0 and (cost == nil or st[7] or want <= 0) then unknown = true end
-            cost = cost or 0
-            if want > 0 and made > 0 and cost > 0 then total = total + cost * made / want end
-            casts = casts + made
-            planned = planned + want
-        end
-        if unknown then return nil, casts, planned end
-        return math.floor(total + 0.5), casts, planned
-    end
     local plan = T.GetPlan(slug,run.planID)
     if not plan then return nil, 0, 0 end
-    local steps = plan.executionSteps or plan.steps
+    local steps = plan.steps
     local unknown = false
     local total, casts, planned = 0, 0, 0
     for i = 1, #steps do
@@ -15908,7 +17700,7 @@ function PD.CraftLogCost(slug)
 end
 
 function PD.RowsCraftLog(rows)
-    local T = ns.ProfExecution
+    local T = getExec()
     PushHead(rows, L["制作记录"])
     local headIdx = #rows
     PushGap(rows, 4)
@@ -15924,7 +17716,7 @@ function PD.RowsCraftLog(rows)
         end
         PushText(rows, L["本角色还没有任何制作记录。"], 14, C_TEXT)
         PushGap(rows, 4)
-        PushText(rows, L["在「路线」页点「开始执行」或打开升级 HUD 后，这里会记录每一步实际做了几次、产出多少。"], 14, C_GREY)
+        PushText(rows, L["在「路线」页点「开始追踪」或打开升级 HUD 后，这里会记录每一步实际做了几次、产出多少。"], 14, C_GREY)
         return
     end
     local stText, stColor
@@ -16038,57 +17830,8 @@ function PD.RowsRankReminder(rows, target)
 end
 
 function PD.RankReminderTip()
-    local ranks = ns.ProfRanks
-    local rank = ranks and ranks.NextStep(PD.cur, PD.LvTarget())
-    if not (rank and rank.due) then return nil end
-    local tip = { { ranks.Title(rank), 1, 1, 1 } }
-    for _, line in ipairs(ranks.Lines(rank)) do tip[#tip + 1] = { line, 0.88, 0.88, 0.88 } end
-    for _, line in ipairs(ranks.Lines(rank, 3)) do tip[#tip + 1] = { line, 0.7, 0.7, 0.7 } end
-    return tip
-end
-
-function PD.ReserveWarningLines(reserve)
-    local lines = {}
-    if not reserve or reserve.mode == "off" or reserve.complete and reserve.coverageComplete then return lines end
-    local groups, unpriced = {}, {}
-    local kinds = {quote="quote", supply="supply", variable_output="yield",
-        skill="skill", grey="skill", budget="quantity", provenance="materials", dependency="materials"}
-    for _, d in ipairs(reserve.diagnostics or {}) do
-        if d.code == "quote" and d.itemID then unpriced[d.itemID] = true end
-    end
-    for _, d in ipairs(reserve.diagnostics or {}) do
-        if not (d.code == "supply" and unpriced[d.itemID]) then
-            local kind = kinds[d.code] or "quantity"
-            groups[kind] = groups[kind] or {}
-            groups[kind][d.itemID or 0] = true
-        end
-    end
-    local messages = {
-        quote = L["备用材料 %s 需要更新报价；请打开拍卖行完成一次完整扫描后重新计算。"],
-        supply = L["备用材料货源不足：%s；请查看购物清单，补充货源后重新计算。"],
-        yield = L["产量不固定，备用可能不足：%s；请在制作时按实际缺口补料。"],
-        skill = L["部分步骤无法准备足够的升级备用：%s；请检查配方技能范围后重新计算。"],
-        quantity = L["备用数量未算完整：%s；请重新计算，制作时留意材料缺口。"],
-        materials = L["备用材料需求未算全：%s；请重新计算，并在制作时按实际缺口补料。"],
-    }
-    for _, kind in ipairs({"quote", "supply", "yield", "skill", "quantity", "materials"}) do
-        if groups[kind] then
-            local ids, names = {}, {}
-            for id in pairs(groups[kind]) do if id ~= 0 then ids[#ids + 1] = id end end
-            table.sort(ids)
-            for i = 1, math.min(3, #ids) do
-                local name, loaded = PD.ItemName(ids[i])
-                names[#names + 1] = loaded ~= false and name and name ~= "" and name or ("#" .. ids[i])
-            end
-            local text = #names > 0 and table.concat(names, " / ") or L["部分配方或材料"]
-            if #ids > #names then text = format(L["%s 等 %d 种物品"], text, #ids) end
-            lines[#lines + 1] = format(messages[kind], text)
-        end
-    end
-    if #lines == 0 then
-        lines[1] = L["备用计划不完整；请检查购物清单，制作时按实际缺口补料。"]
-    end
-    return lines
+    local tt = getTT()
+    return tt and tt.RankReminderTip and tt.RankReminderTip(PD.cur, PD.LvTarget()) or nil
 end
 
 PD.HISTORY_MAX = 5
@@ -16111,7 +17854,7 @@ function PD.RouteHistorySig(plan)
     return table.concat({ tostring(steps), tostring(total and math.floor(total + 0.5) or -1),
         tostring(plan.completeCost ~= false), tostring(plan.scheme or ""),
         tostring(plan.start or 0), tostring(plan.target or 0), tostring(plan.useBagMaterials==true),
-        tostring(plan.bagInventoryFingerprint or ""), tostring(plan.greenBudget or "optimistic") }, "|")
+        tostring(plan.bagInventoryFingerprint or ""), tostring(plan.routeRiskMode or "expected"), tostring(plan.auctionRecoveryEnabled == true) }, "|")
 end
 
 function PD.RecordRouteHistory(plan, slug)
@@ -16128,12 +17871,13 @@ function PD.RecordRouteHistory(plan, slug)
     local bucket = prof.routeHistory[slug]
     if type(bucket) ~= "table" then bucket = {}; prof.routeHistory[slug] = bucket end
     local sig = PD.RouteHistorySig(plan)
+    local ra = raMod()
     if bucket[1] and bucket[1].sig == sig then
         if bucket[1].start == nil then bucket[1].start = tonumber(plan.start) end
         if bucket[1].target == nil then bucket[1].target = tonumber(plan.target) end
         PD.KeepHistoryPlan(slug, sig, plan)
-        if bucket[1].skel == nil and RA and RA.SkeletonOf then
-            bucket[1].skel = RA.SkeletonOf(plan)
+        if bucket[1].skel == nil and ra and ra.SkeletonOf then
+            bucket[1].skel = ra.SkeletonOf(plan)
         end
         return
     end
@@ -16148,7 +17892,7 @@ function PD.RecordRouteHistory(plan, slug)
         start = tonumber(plan.start),
         target = tonumber(plan.target),
         sig = sig,
-        skel = RA and RA.SkeletonOf and RA.SkeletonOf(plan) or nil,
+        skel = ra and ra.SkeletonOf and ra.SkeletonOf(plan) or nil,
     })
     while #bucket > PD.HISTORY_MAX do table.remove(bucket) end
     PD.KeepHistoryPlan(slug, sig, plan)
@@ -16160,8 +17904,9 @@ function PD.KeepHistoryPlan(slug, sig, plan)
     PD.histPlans = PD.histPlans or {}
     local box = PD.histPlans[slug]
     if type(box) == "table" and box[sig] then return end
-    if not (RA and RA.SnapshotPlan) then return end
-    local snap = RA.SnapshotPlan(plan)
+    local ra = raMod()
+    if not (ra and ra.SnapshotPlan) then return end
+    local snap = ra.SnapshotPlan(plan)
     if not snap then return end
     if type(box) ~= "table" then box = {}; PD.histPlans[slug] = box end
     box[sig] = snap
@@ -16182,17 +17927,18 @@ end
 function PD.RestoreHistoryPlan(entry)
     local slug = PD.histOpenSlug or PD.cur
     if not slug then return nil end
+    local ra = raMod()
     local snap = PD.HistoryPlanOf(slug, entry)
     if not snap then
         local skel = type(entry) == "table" and entry.skel or nil
-        if type(skel) == "table" and RA and RA.RebuildFromSkel then
-            local ok, res = pcall(RA.RebuildFromSkel, slug, skel)
+        if type(skel) == "table" and ra and ra.RebuildFromSkel then
+            local ok, res = pcall(ra.RebuildFromSkel, slug, skel)
             if ok and res then return res, "pending" end
         end
         return nil, "expired"
     end
-    if not (RA and RA.RestorePlan) then return nil, "unsupported" end
-    local res = RA.RestorePlan(slug, snap)
+    if not (ra and ra.RestorePlan) then return nil, "unsupported" end
+    local res = ra.RestorePlan(slug, snap)
     if not res then return nil, "failed" end
     PD.solverPaintRes, PD.solverFrac = nil, nil
     PD.autoSnapshot, PD.autoSnapshotSlug = res, slug
@@ -16213,7 +17959,9 @@ function PD.RouteHistoryTime(stamp)
 end
 
 function PD.RouteHistoryCost(entry)
-    local text = RA.MoneyStr(tonumber(entry.total) or 0, "copper")
+    local ra = raMod()
+    local val = tonumber(entry.total) or 0
+    local text = (ra and ra.MoneyStr and ra.MoneyStr(val, "copper")) or tostring(val)
     if entry.complete == false then text = "≥" .. text end
     return text
 end
@@ -16281,7 +18029,7 @@ function PD.BuildRouteHistoryPopup()
         fs:SetPoint(side, f, side, h[3], -PD.HIST_HEAD_Y)
         fs:SetText(h[1])
     end
-    local HOVER = ns.hui and ns.hui.layer and ns.hui.layer.L5 or { 0.22, 0.25, 0.31 }
+    local HOVER = getHui() and getHui().layer and getHui().layer.L5 or { 0.22, 0.25, 0.31 }
     f.rows = {}
     for i = 1, PD.HISTORY_MAX do
         local bt = CreateFrame("Button", nil, f)
@@ -16344,8 +18092,9 @@ function PD.BuildRouteHistoryPopup()
     empty:SetText(L["还没有历史记录；点「重新计算」后会自动保存最近 5 次的时间、起始与目标等级、步数与总花费。"])
     empty:Hide()
     f.empty = empty
-    if ns.hui and ns.hui.SkinPopup then
-        ns.hui.SkinPopup(f, 8, "both", ns.hui.layer.L0)
+    local hui = getHui()
+    if hui and hui.SkinPopup and hui.layer then
+        hui.SkinPopup(f, 8, "both", hui.layer.L0)
     end
     f:SetScript("OnHide", function()
         if PD.histClick then PD.histClick:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
@@ -16377,7 +18126,7 @@ function PD.BuildRouteHistoryPopup()
         for i = 1, #UISpecialFrames do
             if UISpecialFrames[i] == "DungeonsForeverRouteHistory" then listed = true break end
         end
-        if not listed then tinsert(UISpecialFrames, "DungeonsForeverRouteHistory") end
+        if not listed then table.insert(UISpecialFrames, "DungeonsForeverRouteHistory") end
     end
     PD.histPopup = f
     return f
@@ -16387,7 +18136,7 @@ function PD.HistTrace(msg)
     PD.histTrace = PD.histTrace or {}
     local t = PD.histTrace
     t[#t + 1] = (GetTime and string.format("%.1f ", GetTime()) or "") .. tostring(msg)
-    while #t > 14 do tremove(t, 1) end
+    while #t > 14 do table.remove(t, 1) end
 end
 
 function PD.HideRouteHistory()
@@ -16446,12 +18195,15 @@ function PD.RowsLeveling(rows)
         PD.RowsCraftLog(rows)
         return
     end
+    if PD.autoPage == "recovery" and not PD.RecoveryModeActive(PD.cur) then
+        PD.autoPage = "route"
+    end
     if unreadable then
         PushText(rows, L["执行计划缺失或无法读取；请结束追踪后重新计算。"], 14, C_GREY)
         return
     end
-    local lv = LV[PD.cur]
-    if not lv then PD.lvSummary = nil; PD.lvRouteHead = nil; PD.warnNotes = nil return end
+    local p = profEntryOf(PD.cur)
+    if not p then PD.lvSummary = nil; PD.lvRouteHead = nil; PD.warnNotes = nil return end
     PD.lvRouteHead = nil
     local notes = {slug = PD.cur, warnings = {}}
     local warningSeen = {}
@@ -16469,7 +18221,7 @@ function PD.RowsLeveling(rows)
     PD.warnNotes = notes
     local scanWarning,_,scanFix=PD.ReplicateScanWarning()
     local scanAdvice=PD.ScanModeAdvice()
-    if scanWarning then
+    if scanWarning and PD.autoPage ~= "exclusions" then
         warningSeen[scanWarning]=true
         PushText(rows,PD.ScanHeadline() or scanWarning,14,{0.98,0.6,0.46},1)
         if scanFix then
@@ -16536,7 +18288,8 @@ function PD.RowsLeveling(rows)
     local scheme = fishRoute and "fishing" or PD.SettingRaw("autoScheme")
     local pairContext = (not fishRoute) and PD.RoutePairContext() or nil
     local needPartner = (pairContext and pairContext.requiresPartner) and true or false
-    local autoOn = PD.AutoRouteEnabled() and (needPartner or PD.WindowShown()) and RA and true or false
+    local ra = raMod()
+    local autoOn = PD.AutoRouteEnabled() and (needPartner or PD.WindowShown()) and ra and true or false
     local target = PD.LvTarget()
     if PD.autoPage == nil or PD.autoPage == "route" then
         PD.RowsRankReminder(rows, target)
@@ -16556,16 +18309,18 @@ function PD.RowsLeveling(rows)
         opts.target = target
         PD.lvOpts = opts
         planKey = PD.PlanKeyOf(PD.cur, opts)
-        res=RA.Get(PD.cur,opts)
+        res = ra.Get and ra.Get(PD.cur, opts) or nil
         if res and res.slug and res.slug~=PD.cur then res=nil end
         if res and res.planVersion==2 then res.exact=true end
-        if res and res.planVersion ~= 2 and not res.priced and scheme ~= "optim" then res = nil end
+        if res and res.planVersion ~= 2 and not res.priced then res = nil end
     end
     local auto = (autoOn and res) and true or false
     if res then
         PD.autoSnapshot, PD.autoSnapshotSlug = res, PD.cur
         PD.autoKey = planKey
         PD.autoExact = res.exact == true
+    elseif autoOn and PD.autoSnapshotSlug == PD.cur then
+        PD.autoSnapshot, PD.autoSnapshotSlug, PD.autoKey = nil, nil, nil
     end
     PD.RowsRoutePartner(rows, pairContext)
     PD.RowsSpecQuest(rows)
@@ -16574,16 +18329,10 @@ function PD.RowsLeveling(rows)
         PD.CopyPlanSummary(res)
         return
     end
-    if res and (res.status == "selection_required" or res.status == "recalculate_required") then
-        PD.lvSummary = {target = target, auto = true, autoSetting = true, scheme = scheme, ahOK = true}
-        PD.CopyPlanSummary(res)
-        local statusText = PD.PlanStatusText(res)
-        if statusText ~= scanWarning then
-            PushText(rows, statusText, 14, {0.95, 0.75, 0.4})
-        end
-        return
+    if PD.autoPage == "exclusions" and (not autoOn or fishRoute or PD.FixedOnly()) then
+        PD.autoPage = "route"
     end
-    if PD.exclusionsOpen and autoOn then
+    if PD.autoPage == "exclusions" and autoOn and not fishRoute then
         PD.lvSummary = {target = target, auto = autoOn, autoSetting = fishRoute or PD.Setting("autoRoute"), total = res and res.total,
                         scheme = auto and res.scheme or nil,
                         priced = auto or false,
@@ -16594,18 +18343,46 @@ function PD.RowsLeveling(rows)
         PD.RowsExclusions(rows)
         return
     end
-    if autoOn and (scheme == "cheapest" or fishRoute) and not PD.PlanHasSteps(res) then
-        PD.lvSummary = {target = target, auto = true, autoSetting = true, scheme = scheme, ahOK = true,
-                        total = res and res.total, priced = res and res.total ~= nil}
+    if res and (res.status == "selection_required" or res.status == "recalculate_required") then
+        PD.lvSummary = {target = target, auto = true, autoSetting = true, scheme = scheme, ahOK = true}
         PD.CopyPlanSummary(res)
-        PushHead(rows, res and PD.PlanStatusText(res) or L["正在计算升级路线…"])
-        if PD.PlanNoUpgradeNeeded(res) then
-            PushText(rows,L["如需查看全程路线，可在设置中关闭「从当前技能开始计算」。"],14,C_GREY)
+        if PD.autoPage == "recovery" and PD.RecoveryModeActive(PD.cur) then
+            PD.RowsRecoveryDetail(rows, res)
+            return
         end
-        local progress = PD.PlanProgressText(res)
-        if progress then PushText(rows, progress, 14, C_GREY) end
-        PD.lvRouteHead = { progress = (RA.HasWork and RA.HasWork(PD.cur)) and L["正在计算升级路线…"] or nil }
-        if res then PD.PlanDiagnostics(note, res) end
+        local statusText = PD.PlanStatusText(res)
+        if statusText ~= scanWarning then
+            PushText(rows, statusText, 14, {0.95, 0.75, 0.4})
+        end
+        if res.status == "recalculate_required" and not scanWarning then
+            PushText(rows, L["点击右上角「开始计算」按钮，按当前设置与拍卖行行情生成升级路线。"], 14, C_GREY)
+        end
+        return
+    end
+    if autoOn and not PD.PlanHasSteps(res) then
+        local notCalc = (res == nil) and not (ra and ra.HasWork and ra.HasWork(PD.cur))
+        PD.lvSummary = {target = target, auto = true, autoSetting = true, scheme = scheme, ahOK = true,
+                        total = res and res.total, priced = res and res.total ~= nil,
+                        notCalculated = notCalc or nil}
+        PD.CopyPlanSummary(res)
+        if PD.autoPage == "recovery" and PD.RecoveryModeActive(PD.cur) then
+            PD.RowsRecoveryDetail(rows, res)
+            return
+        end
+        if notCalc then
+            PushHead(rows, L["尚未计算升级路线"])
+            PushText(rows, L["点击右上角「开始计算」按钮，按当前设置与拍卖行行情生成升级路线。"], 14, C_GREY)
+        else
+            PushHead(rows, res and PD.PlanStatusText(res) or L["正在计算升级路线…"])
+            if PD.PlanNoUpgradeNeeded(res) then
+                PushText(rows,L["如需查看全程路线，可在设置中关闭「从当前技能开始」。"],14,C_GREY)
+            end
+            local progress = PD.PlanProgressText(res)
+            if progress then PushText(rows, progress, 14, C_GREY) end
+            local busyText = (res and res.restoring) and L["正在恢复已保存路线…"] or L["正在计算升级路线…"]
+            PD.lvRouteHead = { progress = (ra and ra.HasWork and ra.HasWork(PD.cur)) and busyText or nil }
+            if res then PD.PlanDiagnostics(note, res) end
+        end
         return
     end
 
@@ -16619,58 +18396,53 @@ function PD.RowsLeveling(rows)
             target = target, auto = auto,
             scheme = auto and res.scheme or nil,
             autoSetting = fishRoute or PD.Setting("autoRoute"),
-            ahOK = fishRoute or ((RA and RA.Available()) and true or false),
+            ahOK = fishRoute or ((ra and ra.Available and ra.Available()) and true or false),
             priced = (data.priced and true) or false,
             total = data.total, snapshotAge = data.snapshotAge,
             snapshotDays = data.snapshotDays,
+            recipes = #(data.steps or {}),
+            crafts = data.crafts or 0,
+            vendorTotal = data.vendorTotal,
             matsN = PD.MaterialKindCount(data.mats), np = CountUnpriced(data),
         }
+        if PD.RecoveryModeActive(PD.cur, data) then
+            PD.CopyRecoverySummary(data)
+        end
         PD.CopyPlanSummary(data)
         PD.lvShopData = data
         PD.RowsAutoShop(rows, data)
         return
     end
 
+    local ds = getDS()
+    local rr = ds and ds.Recipes and ds.Recipes(PD.cur)
     local recOf = {}
-    local rr = RGet(PD.cur)
-    if rr and rr.rows then
-        for _, r in ipairs(rr.rows) do recOf[r[1]] = r end
-    end
-    local rin = lv.rinfo
-    for spell, ri in pairs(rin or {}) do
-        if not recOf[spell] then recOf[spell] = ri end
-    end
-    local recRaw = { [PD.cur] = recOf }
-    local function RawRow(slug, spell)
-        local m = recRaw[slug]
-        if not m then
-            m = {}
-            local d = RGet(slug)
-            for _, r in ipairs(d and d.rows or {}) do m[r[1]] = r end
-            recRaw[slug] = m
+    for spell, r in pairs((rr and rr.recipes) or {}) do
+        if type(r) == "table" and r.availability == "live" then
+            recOf[spell] = v2ToCompatRow(r)
         end
-        local r = m[spell]
-        if r and (r.mats or r.learn) then return nil end
-        return r
+    end
+    local function RawRow()
+        return nil
     end
 
     local steps, clipped
+    local fixedSum
     if auto then
         steps = res.steps
     else
-        steps, clipped = ClipFixedSteps(lv.steps or {}, target)
+        fixedSum = FixedShopData(target)
+        steps = fixedSum and fixedSum.steps or {}
     end
-    local fixedSum = (not auto) and FixedShopData(target) or nil
     if fixedSum then
-        steps=fixedSum.steps or steps
-        fixedSum.mode="fixed";fixedSum.target=target
-        fixedSum.start=steps[1] and steps[1][1] or 1
-        PD.autoSnapshot,PD.autoSnapshotSlug=fixedSum,PD.cur
-        if fixedSum.feasible==false and not scanWarning then
-            warning(fixedSum.manualActivityPending and L["先完成指南中的手动步骤，再按当前技能重新查看路线。"]
-                or fixedSum.referenceShopping and L["请打开拍卖行完成一次完整扫描，并在购物清单核对材料和图纸费用后开始执行。"]
-                or PD.FixedOnly() and L["固定路线中有配方资料或学习条件未确认，请在游戏中核对。"]
-                or L["固定攻略包含不可执行步骤，请切换自动规划或先满足学习条件。"],0.95,0.75,0.4)
+        steps = fixedSum.steps or steps
+        fixedSum.mode = "fixed"
+        fixedSum.target = target
+        fixedSum.start = steps[1] and steps[1][1] or 1
+        PD.autoSnapshot, PD.autoSnapshotSlug = fixedSum, PD.cur
+        if fixedSum.feasible == false and not scanWarning then
+            warning(PD.FixedOnly() and L["固定路线中有配方资料或学习条件未确认，请在游戏中核对。"]
+                or L["固定攻略包含不可执行步骤，请切换自动规划或先满足学习条件。"], 0.95, 0.75, 0.4)
         end
     end
     PD.RecordRouteHistory(auto and res or fixedSum, PD.cur)
@@ -16680,37 +18452,29 @@ function PD.RowsLeveling(rows)
         target = target, auto = auto,
         scheme = auto and res.scheme or nil,
         autoSetting = fishRoute or PD.Setting("autoRoute"),
-        ahOK = fishRoute or ((RA and RA.Available()) and true or false),
+        ahOK = fishRoute or ((ra and ra.Available and ra.Available()) and true or false),
         priced = auto or ((fixedSum and fixedSum.priced) and true or false),
         total = auto and res.total or (fixedSum and fixedSum.total),
         snapshotAge = auto and res.snapshotAge or (fixedSum and fixedSum.snapshotAge),
         snapshotDays = auto and res.snapshotDays or (fixedSum and fixedSum.snapshotDays),
-        recipes = auto and #res.steps or nil,
-        crafts = auto and (res.crafts or 0) or nil,
+        recipes = auto and #res.steps or (fixedSum and #(fixedSum.steps or {})) or nil,
+        crafts = auto and (res.crafts or 0) or (fixedSum and (fixedSum.crafts or 0)) or nil,
         vendorTotal = auto and res.vendorTotal or (fixedSum and fixedSum.vendorTotal),
         referencePrices = auto and res.referencePrices or (fixedSum and fixedSum.referencePrices),
         matsN = (not auto) and fixedSum and PD.MaterialKindCount(fixedSum.mats) or nil,
         np = auto and CountUnpriced(res) or (fixedSum and CountUnpriced(fixedSum)) or 0,
     }
-    PD.CopyRecoverySummary(auto and res or fixedSum)
-    if fixedSum and fixedSum.referenceOnly then PD.CopyPlanSummary(fixedSum) end
-    if PD.autoPage == "recovery" then
+    local recMode = PD.RecoveryModeActive(PD.cur, auto and res or nil)
+    if recMode then
+        PD.CopyRecoverySummary(auto and res or fixedSum)
+    end
+    PD.CopyPlanSummary(auto and res or fixedSum)
+    if PD.autoPage == "recovery" and PD.RecoveryModeActive(PD.cur) then
         PD.RowsRecoveryDetail(rows, auto and res or fixedSum)
         return
     end
-    PD.CopyPlanSummary(auto and res or fixedSum)
     local shownSum = auto and res or fixedSum
     notes.plan = shownSum
-    if shownSum and shownSum.scheme=="stable" and shownSum.stability then
-        local risk=shownSum.stability
-        note(format(L["模型估计：无需补做达标 %.1f%%；后续配方技能门槛通过 %.1f%%"],100*risk.completionProbability,100*risk.unlockProbability),0.72,0.82,0.9)
-        if risk.completionProbability<1-1e-9 then
-            warning(format(L["无法沿用已备配方补足技能的风险 %.1f%%；补做需另备材料。"],100*risk.unrepairableProbability),0.95,0.75,0.4)
-        end
-    end
-    if shownSum and shownSum.reserve and shownSum.reserve.mode~="off" then
-        for _, text in ipairs(PD.ReserveWarningLines(shownSum.reserve)) do warning(text) end
-    end
     if shownSum and (shownSum.specBlocked or 0) > 0 and not (shownSum.blockedSteps and #shownSum.blockedSteps > 0) then
         note(format(L["已按本角色专精过滤 %d 个无法学习的配方"], shownSum.specBlocked), 0.72, 0.72, 0.72)
     end
@@ -16734,10 +18498,14 @@ function PD.RowsLeveling(rows)
         end
     end
     do
-        local G = ns.ProfGates
-        local goal = G and G.SpecGoal(PD.cur, target)
-        if goal and not PD.SpecQuestGoal(PD.cur) then
-            warning(format(L["工程学 200 级起需先完成地精/侏儒专精任务：%s（%s）"],
+        local G = getGates()
+        local goals = (G and type(G.SpecGoals) == "function" and G.SpecGoals(PD.cur, target)) or {}
+        if #goals > 0 and #(PD.SpecQuestGoals(PD.cur) or {}) == 0 then
+            local goal = goals[1]
+            local prof = profEntryOf(PD.cur)
+            local pname = (prof and prof.name) or PD.cur
+            warning(format(L["%s %d 级起需先完成%s专精任务：%s（%s）"],
+                tostring(pname), tonumber(goal.minSkill) or 200, PD.SpecQuestBranch(goal),
                 tostring(goal.questName or ""), tostring(goal.zone or "")), 0.95, 0.75, 0.4)
         end
     end
@@ -16747,37 +18515,8 @@ function PD.RowsLeveling(rows)
     local costW = PD.TextW(L["成本"], PD.LV_FS)
     local stepW = PD.TextW(L["步骤"], PD.LV_FS)
     local cardNeed = 0
-    local rngAdj = {}
-    do
-        local all = steps or {}
-        for _, si in ipairs(all) do
-            local a, b = si[1], si[2]
-            if type(a) == "number" and type(b) == "number" and a < b then
-                local lo, hi = a, b
-                for priorIndex, sj in ipairs(all) do
-                    if sj == si then break end
-                    if sj.role ~= "material" and not (sj.reason == "material" and sj.leveling ~= true) then
-                        local p = tonumber(sj[1])
-                        local q = tonumber(sj.goalSkill) or tonumber(sj[2])
-                        if p and q and q <= hi and q >= lo then
-                            lo = math.max(lo, q)
-                        end
-                    end
-                end
-                if lo <= hi then rngAdj[si] = { lo, hi } end
-            end
-        end
-    end
-    local function rngText(st)
-        local adj = rngAdj[st]
-        if st.displayFrom~=nil or st.displayTo~=nil then return PD.StepRange(st) end
-        if not adj then return PD.StepRange(st) end
-        if adj[2] > adj[1] then return format("%d - %d", adj[1], adj[2]) end
-        return PD.StepRange(st)
-    end
     for index, st in ipairs(steps or {}) do
         local rec = PD.StepRecipe(st) or recOf[st[3]]
-        if not rec and rin then rec = rin[st[3]] end
         local riM
         if rec and (rec.mats or rec.learn) then riM = rec; rec = nil end
         local yellow = (rec and tonumber(rec[8])) or (riM and tonumber(riM.yellow))
@@ -16791,7 +18530,7 @@ function PD.RowsLeveling(rows)
                 whyLong[st]=L["固定攻略参考；逐配方资料待补全。"]
             elseif st.unpricedFallback then
                 if st.cost and st.cost > 0 then
-                    cost = "≥" .. RA.MoneyStr(st.cost)
+                    cost = "≥" .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
                 else
                     cost = L["请扫描拍卖行"]
                 end
@@ -16799,7 +18538,7 @@ function PD.RowsLeveling(rows)
                 whyLong[st] = PD.UnpriceWhy(st)
             elseif st.unpriced or st.cost == nil then
                 if st.cost and st.cost > 0 then
-                    cost = "≥" .. RA.MoneyStr(st.cost)
+                    cost = "≥" .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
                 else
                     cost = L["请核对价格"]
                 end
@@ -16811,15 +18550,15 @@ function PD.RowsLeveling(rows)
                 local shown, consumeOnly = production or spend, false
                 if production then
                     costBasisOf[st] = L["本步显示所耗材料和学习费用的预算，包含上游自制成本。路线总预算按采购计划汇总，中间产物不重复计费。"]
-                    whyLong[st] = format(L["分配到本步的采购预算：%s"], RA.MoneyStr(spend))
-                elseif not (res and res.useBagMaterials) and RA.StepConsumeCost then
-                    local cc = RA.StepConsumeCost(st)
+                    whyLong[st] = format(L["分配到本步的采购预算：%s"], ra and ra.MoneyStr and ra.MoneyStr(spend) or tostring(spend))
+                elseif not (res and res.useBagMaterials) and ra and ra.StepConsumeCost then
+                    local cc = ra.StepConsumeCost(st)
                     if cc and cc > 0 then shown, consumeOnly = cc, true end
                 end
-                cost = (st.est and "≈" or "") .. RA.MoneyStr(shown)
+                cost = (st.est and "≈" or "") .. (ra and ra.MoneyStr and ra.MoneyStr(shown) or tostring(shown))
                 if consumeOnly then
                     whyLong[st] = spend > 0
-                        and format(L["本步显示消耗材料的价值；本步实际新增采购支出 %s。"], RA.MoneyStr(spend))
+                        and format(L["本步显示消耗材料的价值；本步实际新增采购支出 %s。"], ra and ra.MoneyStr and ra.MoneyStr(spend) or tostring(spend))
                         or L["本步显示消耗材料的价值；采购已在前面步骤一次性完成，本步没有新增支出。"]
                 end
             end
@@ -16836,13 +18575,13 @@ function PD.RowsLeveling(rows)
             count, sub = format("%d/%d", tp.casts, st[4] or 0), nil
         end
         cntOf[st], costOf[st], cntSubOf[st] = count, cost, sub
-        rngW = math.max(rngW, PD.TextW(rngText(st), PD.LV_FS))
+        rngW = math.max(rngW, PD.TextW(PD.StepRange(st), PD.LV_FS))
         cntW = math.max(cntW, PD.TextW(count, PD.LV_FS),
                         sub and PD.TextW(sub, PD.LV_CNT_SUB_FS) or 0)
         costW = math.max(costW, PD.TextW(cost, PD.LV_FS))
         stepW = math.max(stepW, PD.TextW(tostring(st.stepIndex or st.index or index), PD.LV_FS))
         local cd = PD.CardOf(RawRow(st.profession or PD.cur, st[3]) or rec,
-                             riM or (rin and rin[st[3]] or nil),st.recipe,st.profession or PD.cur)
+                             riM,st.recipe,st.profession or PD.cur)
         if cd then
             local lines = {}
             for k = 1, #cd.lines do lines[k] = cd.lines[k] end
@@ -16853,25 +18592,28 @@ function PD.RowsLeveling(rows)
             cardNeed = math.max(cardNeed, PD.TextW(cd.text, 11) + 2 * PD.CARD_PAD)
         end
         if PD.StepIsMaterial(st) then
-            roleChipOf[st] = { text = L["中间产物"], bg = DG.Q_BADGE_MID_BG }
+            roleChipOf[st] = { text = L["中间产物"], bg = hostConst("Q_BADGE_MID_BG") }
             if cd then
                 cd.lines[#cd.lines + 1] = { PD.StepRole(st), 0.62, 0.80, 0.95 }
             end
         end
         if st.tool and st.toolItem then
             local owned = PD.ToolOwned(st.toolItem)
-            chipOf[st] = owned and { text = L["已拥有"], bg = DG.Q_BADGE_SHARE_BG }
-                or st.toolBop and { text = L["BoP 制作"], bg = DG.Q_BADGE_PRE_BG }
+            chipOf[st] = owned and { text = L["已拥有"], bg = hostConst("Q_BADGE_SHARE_BG") }
+                or st.toolBop and { text = L["BoP 制作"], bg = hostConst("Q_BADGE_PRE_BG") }
             if cd then
                 cd.lines[#cd.lines + 1] = {
-                    owned and L["工具：已在背包或银行中，无需再次制作。"]
+                    owned and L["工具：已在背包中，无需再次制作。"]
                     or st.toolBop and L["工具：拾取绑定，无法购买，须自行制作。"]
                     or L["工具：可购买或制作，制成后保留使用，不会消耗。"],
                     0.58, 0.86, 1 }
             end
         end
-        local output = PD.RecipeOutputText(riM or rec)
-        if output and cd then cd.lines[#cd.lines + 1] = {output, 0.65, 0.75, 0.85} end
+        local varRec = riM or rec
+        local vLo, vHi = varRec and tonumber(varRec.outputMin), varRec and tonumber(varRec.outputMax)
+        if varRec and varRec.variableOutput and vLo and vHi and vLo > 0 and vHi > vLo and cd then
+            cd.lines[#cd.lines + 1] = { format(L["每次产量：%d–%d"], vLo, vHi), 0.78, 0.88, 0.96 }
+        end
         if cd and st.kind == "specialization_quest" then
             cd.lines[#cd.lines+1] = {L["专精任务：找训练师开启该专精后继续。"]}
         elseif cd and (st.checkpoint or st[3] == 0) then
@@ -16930,18 +18672,10 @@ function PD.RowsLeveling(rows)
                 warning(w[1], w[2], w[3], w[4])
             end
             local progress
-            if res.planVersion == 2 then
-                if RA.HasWork and RA.HasWork(PD.cur) then
-                    progress = PD.SolverText() or PD.PlanProgressText(res) or L["正在计算升级路线…"]
-                elseif (res.status == "complete" or res.optimal) and res.expanded then
-                    progress = res.expanded==0 and L["路线已生成，尚未进行降本搜索。"]
-                        or format(L["优化结束：已比较 %d 种组合"], res.expanded)
-                else
-                    progress = PD.PlanStatusText(res)
-                end
+            if res.planVersion == 2 and ra and ra.HasWork and ra.HasWork(PD.cur) then
+                progress = PD.SolverText() or PD.PlanProgressText(res) or L["正在计算升级路线…"]
             end
-            if activePlan==res and progress then progress=format(L["已保存路线 · %s"],progress) end
-            PD.lvRouteHead = { progress = progress }
+            PD.lvRouteHead = progress and { progress = progress } or nil
             if PD.solverFallback and not (res and res.exact) then
                 PushText(rows, PD.SolverFallbackText(), 14, { 0.95, 0.75, 0.4 })
                 PushGap(rows, 2)
@@ -16959,9 +18693,6 @@ function PD.RowsLeveling(rows)
             PushGap(rows, 4)
         else
             local warn = {}
-            if PD.cur == "mining" then
-                note(L["固定路线的制作次数来自参考指南；材料和产量优先读取客户端，缺失时使用参考资料。"])
-            end
             if fixedSum and not fixedSum.priced and not fixedSum.referenceOnly then
                 warn[#warn + 1] = { L["请打开拍卖行完成一次完整扫描，再重新计算路线。"], 0.95, 0.75, 0.4, warning = true }
             elseif fixedSum then
@@ -16991,8 +18722,6 @@ function PD.RowsLeveling(rows)
             if rec and (rec.mats or rec.learn) then
                 ri = rec
                 rec = nil
-            elseif not rec then
-                ri = rin and rin[st[3]] or nil
             end
             local mats = (rec and rec[12]) or (ri and ri.mats) or {}
             local blocks, _, cut = PD.PackMats(mats, PD.LV_MAT_W)
@@ -17001,16 +18730,13 @@ function PD.RowsLeveling(rows)
                     if producedBefore[b.id] then
                         b.tag = L["产物"]
                     else
-                        local seed = res and res.seedInventory or {}
-                        local XPe = ns.ProfExecution
-                        local live = XPe and XPe.BagCount and (XPe.BagCount(b.id) or 0) or nil
-                        local bagMode=res and res.useBagMaterials
-                        local have = live or (not bagMode and tonumber(seed[b.id])) or 0
-                        if type(GetItemCount) == "function" and have <= 0 and not bagMode then
-                            local ok, n = pcall(GetItemCount, b.id)
-                            if ok and type(n) == "number" then have = n end
-                            local ok2, n2 = pcall(GetItemCount, b.id, true)
-                            if ok2 and type(n2) == "number" and n2 > have then have = n2 end
+                        local bagMode = res and res.useBagMaterials
+                        local have = 0
+                        if bagMode then
+                            local seed = res and res.seedInventory or {}
+                            local XPe = getExec()
+                            local live = XPe and XPe.BagCount and XPe.BagCount(b.id) or nil
+                            have = live or tonumber(seed[b.id]) or 0
                         end
                         if have > 0 then b.tag = L["库存"] end
                     end
@@ -17018,14 +18744,11 @@ function PD.RowsLeveling(rows)
             end
             local nm = PD.StepName(st)
             local src
-            if rec or ns.IsForever and st.recipe then
-                src=PD.LevelSrc(rec or ri,st.profession or PD.cur,st.recipe,true)
-            end
-            if not src and not rec and ri then
-                src = ri.trainer and L["训练师"] or nil
+            if rec or st.recipe then
+                src = PD.LevelSrc(rec, st.profession or PD.cur, st.recipe, true)
             end
             if st.profession and st.profession ~= PD.cur then
-                local pro = D.pro[st.profession]
+                local pro = profEntryOf(st.profession)
                 src = (pro and pro.name or st.profession) .. " · " .. (st.reason == "secondary" and L["联合升级"] or L["制作材料"])
             elseif st.reason == "material" then src = L["制作材料"] end
             if st.kind == "specialization_quest" then src = L["专精任务"]
@@ -17033,10 +18756,8 @@ function PD.RowsLeveling(rows)
             elseif st.checkpoint or st[3] == 0 then src = L["不预先计入尚未采到的矿石"] end
             if (rec and rec.clientPending) or (ri and ri.clientPending) then src = L["客户端数据待读取"] end
             if shownSum and shownSum.referenceOnly and not rec and not ri then src=L["配方资料待补全"] end
-            local rangeStep = st
-            if st.displayFrom~=nil then rangeStep={ [1]=st.displayFrom,[2]=st.displayTo,goalSkill=st.displayTo } end
-            local segLo = tonumber(rangeStep[1])
-            local segHi = tonumber(rangeStep.goalSkill) or tonumber(rangeStep[2])
+            local segLo = tonumber(st.displaySkill) or tonumber(st[1])
+            local segHi = tonumber(st.displaySkill) or tonumber(st.goalSkill) or tonumber(st[2])
             local stepLv = _learned and _learned[st.profession or PD.cur]
             local actualLv = stepLv and stepLv.cur or curLv
             local over = (actualLv ~= nil and segHi ~= nil and segHi < actualLv) or nil
@@ -17052,13 +18773,13 @@ function PD.RowsLeveling(rows)
                      or ((ri and ri.makes) and { ri.makes } or nil),
                 icon = ((not rec) and ri and not ri.makes or shownSum and shownSum.referenceOnly and not rec and not ri) and SpellIcon(st[3]) or nil,
                 tipExtra = (rec and rec[2])
-                           and function() return PD.PriceTipLines(rec[2], rec[12]) end
+                           and function() return PD.PriceTipLines(rec[2], rec[12], { skipSources = true, leveling = true }) end
                            or ((ri and ri.makes and ri.mats)
-                               and function() return PD.PriceTipLines(ri.makes, ri.mats) end
+                               and function() return PD.PriceTipLines(ri.makes, ri.mats, { skipSources = true, leveling = true }) end
                                or nil),
                 noTip = true,
                 stepIndex = st.stepIndex or st.index or index,
-                rng = rngText(st),
+                rng = PD.StepRange(st),
                 text = FitName(nm),
                 src = src,
                 cnt = cntOf[st] or format(L["~%s 次制作"], tostring(st[4])),
@@ -17081,12 +18802,11 @@ function PD.RowsLeveling(rows)
                 act = auto and st[3] ~= 0 and function(_, button)
                     local profession = st.profession or PD.cur
                     if button == "RightButton" then PD.ChangeRecipePolicy(profession, st[3], true)
-                    else PD.exclusionsOpen = true; PD.RequestRender() end
+                    else PD.autoPage = "exclusions"; PD.RequestRender() end
                 end or nil,
             }
-            local recText = PD.StepRecoveryText(st)
-            local costLines = PD.StepCostLines(st)
-            if recText or costLines then
+            local recText = recMode and PD.StepRecoveryText(st) or nil
+            if recText then
                 local baseTip = rows[#rows].tipExtra
                 rows[#rows].tipExtra = function()
                     local lines = {}
@@ -17094,8 +18814,7 @@ function PD.RowsLeveling(rows)
                         local extra = baseTip()
                         for _, line in ipairs(extra or {}) do lines[#lines + 1] = line end
                     end
-                    if recText then lines[#lines + 1] = { recText, 0.55, 0.85, 0.6 } end
-                    for _, line in ipairs(costLines or {}) do lines[#lines + 1] = line end
+                    lines[#lines + 1] = { recText, 0.55, 0.85, 0.6 }
                     return lines
                 end
             end
@@ -17138,7 +18857,7 @@ function PD.FormulaStockText(entry)
 end
 
 function PD.ToolOwned(itemID)
-    local G = ns.ProfGates
+    local G = getGates()
     return (G and G.ToolOwned and G.ToolOwned(itemID)) or false
 end
 
@@ -17164,10 +18883,10 @@ function PD.FormulaBlockedText(entry)
     if reason == "formulaAuctionSupplyUnknown" then
         local warning=PD.ReplicateScanWarning()
         if warning then return warning end
-        if ns.AuctionBridge and ns.AuctionBridge.FullScanSnapshotStatus then
+        local AB = getBridge()
+        if AB and AB.FullScanSnapshotStatus then
             return L["本次完整扫描未能核实此图纸的库存，请重新扫描或核对购买来源。"]
         end
-        local AB = ns.AuctionBridge
         local enabled = AB
             and AB.ReplicateScanEnabled
             and AB.ReplicateScanEnabled()
@@ -17181,9 +18900,9 @@ function PD.FormulaBlockedText(entry)
     if reason=="learningDataMissing" or reason=="learningRequirementsUnknown" then
         return L["资料待补"].."："..PD.LearningGapText({spell=entry.spell,item=entry.id,missingReasons=entry.missingReasons})
     elseif reason=="formulaLimited" or reason=="limitedFormulaDisabled" then
-        return L["限量NPC采购已关闭；可开启「允许NPC限量销售图纸」，或使用有价格且近期在售数量至少1张的拍卖行图纸。"]
+        return L["限量商人图纸未开启；可在设置中开启「允许限量商人图纸」，或使用拍卖行图纸。"]
     end
-    local E=ns.ProfEconomy
+    local E=getEco()
     local text=E and E.DiagnosticText and E.DiagnosticText(reason)
     return text and text~=reason and text or L["此图纸尚未取得且没有可靠购买来源；固定路线仅供参考。"]
 end
@@ -17208,8 +18927,9 @@ function PD.RowsFormulaShop(rows, data, foldKey, represented)
         PushText(rows, L["没有需要购买的图纸。"], 14, C_GREY, 1)
         return
     end
+    local ra = raMod()
     local function money(value)
-        return type(value) == "number" and RA.MoneyStr(value, "copper") or L["请核对价格"]
+        return type(value) == "number" and (ra and ra.MoneyStr and ra.MoneyStr(value, "copper") or tostring(value)) or L["请核对价格"]
     end
     for _, entry in ipairs(formulas) do
         local parent=rows
@@ -17237,7 +18957,8 @@ function PD.RowsFormulaShop(rows, data, foldKey, represented)
             if entry.costComplete==false then PushText(rows,L["请打开训练师页面核对学习费用。"],11,C_GREY,1) end
         else
         local id, count = entry.id, entry.count or 1
-        if entry.recipe and ns.ProfSourceMerge then ns.ProfSourceMerge.Fill(entry.recipe) end
+        local sm = getMerge()
+    if entry.recipe and sm and sm.Fill then sm.Fill(entry.recipe) end
         local src = {}
         for key,value in pairs(entry.sources or (entry.recipe and entry.recipe.source) or {}) do src[key]=value end
         if #(src.vendors or {})==0 and #(entry.vendorOffers or {})>0 then
@@ -17288,40 +19009,35 @@ function PD.RowsFormulaShop(rows, data, foldKey, represented)
         end
         local priceLine = format(L["拍卖行：%s · NPC：%s"], money(entry.ahPrice), money(entry.vendorPrice))
         local stock = PD.FormulaStockText(entry)
-        local lines = {{priceLine}, {format(L["需要：%d"], count)}}
+        local lines = {{priceLine}}
         if #vendors>0 and #drops>0 then
             for _,line in ipairs(PD.DropLines(src)) do lines[#lines+1]=line end
         end
         for _, line in ipairs(PD.AuctionSupplyLines(entry)) do lines[#lines + 1] = line end
-        if stock then lines[#lines + 1] = {stock, 0.95, 0.75, 0.4} end
-        if entry.limited then lines[#lines + 1] = {L["限量商人报价仅作参考，不能保证到访时有货。"], 0.95, 0.75, 0.4} end
+        if stock and not stockInline and entry.limited then lines[#lines + 1] = {stock, 0.95, 0.75, 0.4} end
         local blockedText=PD.FormulaBlockedText(entry)
         if blockedText then lines[#lines + 1] = {blockedText, 1, 0.5, 0.4} end
         if entry.source=="acquire" then
-            lines[#lines+1]={L["需要先取得并学习图纸；已知金币计入预算，其他获取或兑换成本尚未折算。"],0.95,0.75,0.4}
             for _,offer in ipairs(entry.acquisitionOffers or {}) do
                 lines[#lines+1]={PD.FormulaCostText(offer),0.95,0.75,0.4}
             end
         end
-        for _, offer in ipairs(entry.vendorOffers or {}) do
-            local quantity = offer.quantity or offer.bundleSize or 1
-            local unit = offer.unit or (type(offer.price) == "number" and offer.price / quantity)
-            local name = offer.name or offer.npcName
-            if not name then
-                for _, vendor in ipairs(PD.VendorListOf(src)) do
-                    if vendor.id == offer.npcID then name = vendor.name; break end
-                end
+        if #vendors == 0 then
+            for _, offer in ipairs(entry.vendorOffers or {}) do
+                local quantity = offer.quantity or offer.bundleSize or 1
+                local unit = offer.unit or (type(offer.price) == "number" and offer.price / quantity)
+                local name = offer.name or offer.npcName
+                name = name or (offer.npcID and format(L["商人 NPC #%d"], offer.npcID)) or L["商人"]
+                local stockUnknown=offer.stockUnknown==true or offer.stockStatus=="unknown"
+                local limited=not stockUnknown and (offer.limited or offer.unlimited==false or offer.stockStatus=="limited"
+                    or type(offer.stock)=="number" and offer.stock>=0)
+                local stockText = offer.unlimited and L["不限量"]
+                    or (limited and L["限量刷新"] or L["请向商人确认现货"])
+                local exchange=(offer.currencyID or 0)>0 or offer.hasExtendedCost
+                    or #(offer.currencies or {})>0 or #(offer.costItems or {})>0
+                local priceText = exchange and PD.FormulaCostText(offer) or money(unit)
+                lines[#lines + 1] = {format(L["%s：%s · %s"], name, priceText, stockText), 0.82, 0.85, 0.90}
             end
-            name = name or (offer.npcID and format(L["商人 NPC #%d"], offer.npcID)) or L["商人"]
-            local stockUnknown=offer.stockUnknown==true or offer.stockStatus=="unknown"
-            local limited=not stockUnknown and (offer.limited or offer.unlimited==false or offer.stockStatus=="limited"
-                or type(offer.stock)=="number" and offer.stock>=0)
-            local stockText = offer.unlimited and L["固定售卖（不限量）"]
-                or (limited and L["限量刷新"] or L["请向商人确认现货"])
-            local exchange=(offer.currencyID or 0)>0 or offer.hasExtendedCost
-                or #(offer.currencies or {})>0 or #(offer.costItems or {})>0
-            local priceText = exchange and PD.FormulaCostText(offer) or money(unit)
-            lines[#lines + 1] = {format(L["%s：%s · %s"], name, priceText, stockText), 0.7, 0.7, 0.7}
         end
         local selected = PD.PurchaseSourceKind(entry)
         local tagKind = (selected == "vendor" or selected == "npc") and "vendor"
@@ -17331,7 +19047,11 @@ function PD.RowsFormulaShop(rows, data, foldKey, represented)
         if selected=="acquire" then tag=PD.PurchaseSource(entry) end
         if tagKind=="none" and blockedText then
             if entry.reason=="limitedFormulaDisabled" or entry.reason=="formulaLimited"
-                or entry.reason=="bindOnPickupFormulaDisabled" or entry.reason=="currencyFormulaDisabled" then
+                or entry.reason=="bindOnPickupFormulaDisabled" or entry.reason=="dropFormulaDisabled"
+                or entry.reason=="currencyFormulaDisabled"
+                or entry.reason=="questRecipeExcluded" or entry.reason=="questTrainerExcluded"
+                or entry.reason=="questVendorExcluded"
+                or entry.reason=="instanceVendorExcluded" or entry.reason=="instanceTrainerExcluded" then
                 tag=L["采购受设置限制"]
             elseif entry.reason=="learningDataMissing" or entry.reason=="learningRequirementsUnknown" then
                 tag=L["资料待补"]
@@ -17342,7 +19062,7 @@ function PD.RowsFormulaShop(rows, data, foldKey, represented)
             ((type(entry.cost)=="number" and entry.cost>0 and (money(entry.cost).." · ") or "")
                 ..L["获取或兑换总成本未确认"])
         rows[#rows + 1] = {kind = "row", h = PD.ROW_H, col = 1, it = id and {id} or nil,
-            text = PD.Fit(id and DG.ItemName(id) or L["未知图纸"], 13, (PD.splitLW or PD.COL_LW) - 130),
+            text = PD.Fit(id and PD.ItemName(id) or L["未知图纸"], 13, (PD.splitLW or PD.COL_LW) - 130),
             chip = chipText and {text = chipText} or nil,
             links = links,
             tag = {text = tag, color = PD.TAG_INK[tagKind]}, right = format("×%d", count),
@@ -17384,6 +19104,7 @@ end
 function PD.TripGroups(data)
     local seen, order, ah, other = {}, {}, {}, {}
     local unassigned = { items = {}, total = 0 }
+    if type(data) ~= "table" then return order, ah, other, unassigned end
     for _, e in ipairs(data.mats or {}) do
         local id = e.id or e[1]
         local n = e.count or e[2] or 0
@@ -17429,37 +19150,47 @@ local function TripMapName(loc)
         local ok, mi = pcall(C_Map.GetMapInfo, mid)
         if ok and type(mi) == "table" and mi.name and mi.name ~= "" then return mi.name end
     end
+    local ds = getDS()
+    local zn = loc[1] and ds and ds.RawText and ds.RawText("zone", loc[1])
+    if type(zn) == "string" and zn ~= "" then return zn end
     return PD.CampZoneName(loc[1], "")
 end
 
 function PD.PushTripGroups(rows, data)
     local groups, ah, other, unassigned = PD.TripGroups(data)
+    local ra = raMod()
     local money, unpriced = unassigned.total, unassigned.unpriced
     for _, g in ipairs(groups) do
         money = money + (g.total or 0)
         unpriced = unpriced or g.unpriced
     end
-    PushHead(rows, format(L["材料（%d 种）· 按商人采购"], PD.MaterialKindCount(data.mats)), 1)
-    local totalText = unpriced and L["请核对价格"] or RA.MoneyStr(money, "copper")
+    PushHead(rows, format(L["材料（%d 种）· 按商人采购"], PD.MaterialKindCount(type(data) == "table" and data.mats or {})), 1)
+    local totalText = unpriced and L["请核对价格"] or (ra and ra.MoneyStr and ra.MoneyStr(money, "copper") or tostring(money or 0))
     rows[#rows].right = #unassigned.items > 0
         and format(L["NPC采购合计：%s"], totalText)
         or format(L["%d 位商人 · %s"], #groups, totalText)
     PushText(rows, L["按本路线选定的货源分组；点击商人条目在地图上定位。"], 11, C_GREY, 1)
+    local ds = getDS()
     for _, g in ipairs(groups) do
-        local name = (ns.ProfVendorNames and ns.ProfVendorNames[g.npcID]) or L["位置未收录的商人"]
-        local loc = ns.ProfVendors and ns.ProfVendors[g.npcID]
+        local npc = g.npcID and ds and ds.Npc and ds.Npc(g.npcID)
+        local name = (g.npcID and ds and ds.RawText and ds.RawText("npc", g.npcID))
+            or (npc and npc.name)
+            or (g.npcID and format(L["商人 NPC #%d"], g.npcID))
+            or L["位置未收录的商人"]
+        local sp = npc and npc.spawns and npc.spawns[1]
+        local aid = sp and (sp.areaID or sp.zoneID) or nil
+        local loc = sp and (sp.uiMapID or aid) and { aid, sp.uiMapID, sp.x, sp.y } or nil
         local hasLoc = type(loc) == "table"
         PushHead(rows, name, 1)
         rows[#rows].right = hasLoc and format("%s %.1f, %.1f", TripMapName(loc), loc[3] or 0, loc[4] or 0)
                                or L["位置未收录"]
         rows[#rows].suffix = format(L["%d 种 · %s"], PD.MaterialKindCount(g.items),
-            g.unpriced and L["请核对价格"] or RA.MoneyStr(g.total or 0, "copper"))
+            g.unpriced and L["请核对价格"] or (ra and ra.MoneyStr and ra.MoneyStr(g.total or 0, "copper") or tostring(g.total or 0)))
         if hasLoc then
             local locH = loc
             rows[#rows].act = function() PD.MarkVendorLoc(locH) end
         end
         for _, it in ipairs(g.items) do
-            local cnt = it.n or 0
             local extra = {}
             if it.bundleSize and it.bundleSize > 1 then
                 extra[1] = { format(L["每组 %d 件"], it.bundleSize), 0.7, 0.7, 0.7 }
@@ -17470,7 +19201,7 @@ function PD.PushTripGroups(rows, data)
     if #unassigned.items > 0 then
         PushHead(rows, L["NPC采购（未指定商人）"], 1)
         rows[#rows].right = format(L["%d 种 · %s"], PD.MaterialKindCount(unassigned.items),
-            unassigned.unpriced and L["请核对价格"] or RA.MoneyStr(unassigned.total, "copper"))
+            unassigned.unpriced and L["请核对价格"] or (ra and ra.MoneyStr and ra.MoneyStr(unassigned.total, "copper") or tostring(unassigned.total or 0)))
         for _, entry in ipairs(unassigned.items) do PD.ShopMatRow(rows, entry, data, true) end
     end
     if #ah > 0 then
@@ -17480,7 +19211,7 @@ function PD.PushTripGroups(rows, data)
             else ahMoney = ahMoney + e.cost end
         end
         PushHead(rows, format(L["拍卖行（%d 种）"], PD.MaterialKindCount(ah)), 1)
-        rows[#rows].right = ahUnpriced and L["请扫描拍卖行"] or RA.MoneyStr(ahMoney, "copper")
+        rows[#rows].right = ahUnpriced and L["请扫描拍卖行"] or (ra and ra.MoneyStr and ra.MoneyStr(ahMoney, "copper") or tostring(ahMoney or 0))
         for _, e in ipairs(ah) do
             local before = #rows
             PD.ShopMatRow(rows, e, data, true,
@@ -17499,7 +19230,7 @@ end
 function PD.ShopMatSeg(data, id)
     local fa = (data.firstAt or {})[id]
     if not fa then return nil end
-    for _, st in ipairs(data.executionSteps or data.steps or {}) do
+    for _, st in ipairs(data.steps or {}) do
         if st[1] <= fa and fa <= st[2] then return st end
     end
     return nil
@@ -17517,10 +19248,11 @@ function PD.ShopMatRow(rows, e, data, priced, extraTip, final)
     local seg = PD.ShopMatSeg(data, id)
     local sub
     if seg then sub = format(L["首用于 %d–%d 段"], seg[1], seg[2]) end
+    local ra = raMod()
     local right, right2
     if priced and not unpriced then
-        right = format(L[e.averageQuote and "×%d · 均价 %s" or "×%d · %s"], n or 0, RA.MoneyStr(unit, "copper"))
-        right2 = RA.MoneyStr(cost, "copper")
+        right = format(L[e.averageQuote and "×%d · 均价 %s" or "×%d · %s"], n or 0, ra and ra.MoneyStr and ra.MoneyStr(unit, "copper") or tostring(unit or 0))
+        right2 = ra and ra.MoneyStr and ra.MoneyStr(cost, "copper") or tostring(cost or 0)
     else
         right = format("×%d", n or 0)
         right2 = unpriced and PD.UnpriceShort(e) or nil
@@ -17528,7 +19260,7 @@ function PD.ShopMatRow(rows, e, data, priced, extraTip, final)
     local tip = { { format(L["本行采购：%d 件"], n or 0) },
                   unpriced
                       and { PD.UnpriceWhy(e, id), 0.95, 0.75, 0.4 }
-                      or { format(L["约 %s"], RA.MoneyStr(cost, "copper")), 1, 0.82, 0 },
+                      or { format(L["约 %s"], ra and ra.MoneyStr and ra.MoneyStr(cost, "copper") or tostring(cost or 0)), 1, 0.82, 0 },
                   { sub or "", 0.7, 0.7, 0.7 } }
     for _, line in ipairs(PD.AuctionSupplyLines(e)) do tip[#tip + 1] = line end
     if used and used > 0 then
@@ -17558,12 +19290,16 @@ function PD.ShopMatRow(rows, e, data, priced, extraTip, final)
         local priceHint = PD.PurchasePriceHint(e)
         if priceHint then tip[#tip + 1] = { priceHint, 0.95, 0.75, 0.4 } end
     end
-    local vendorLoc = (source == "vendor" or source == "npc")
-        and e.npcID and ns.ProfVendors and ns.ProfVendors[e.npcID]
+    local ds = getDS()
+    local sp = (source == "vendor" or source == "npc")
+        and e.npcID and ds and ds.Npc and ds.Npc(e.npcID)
+    sp = sp and sp.spawns and sp.spawns[1] or nil
+    local vAid = sp and (sp.areaID or sp.zoneID) or nil
+    local vendorLoc = sp and (sp.uiMapID or vAid) and { vAid, sp.uiMapID, sp.x, sp.y } or nil
     rows[#rows + 1] = {
         kind = "row", h = PD.ROW_H2, col = 1, it = { id },
         fs = PD.ROW2_FS, bFs = PD.ROW2_SUB_FS, iconPx = PD.ROW2_ICON,
-        text = PD.Fit(DG.ItemName(id), PD.ROW2_FS, lw - 130),
+        text = PD.Fit(PD.ItemName(id), PD.ROW2_FS, lw - 130),
         sub = sub,
         tag = { text = e.tool and L["工具"] or e.spec and L["专精任务"] or PD.PurchaseSource(e),
                 color = PD.TagInkOf(e) },
@@ -17581,24 +19317,461 @@ function PD.ShopMatRow(rows, e, data, priced, extraTip, final)
     end
 end
 
+local function RecoveryPricePair(itemID, fee)
+    local rec = getRec()
+    local ra = raMod()
+    local npc = rec and rec.NPCSellPriceOf and rec.NPCSellPriceOf(itemID) or nil
+    local ahGross = ra and ra.AHPriceOf and ra.AHPriceOf(itemID) or nil
+    local ahNet = (type(ahGross) == "number" and ahGross > 0)
+        and math.floor(ahGross * (100 - (tonumber(fee) or 5)) / 100 + 1e-9)
+        or nil
+    return npc, ahGross, ahNet
+end
+
+local function RecoveryItemBound(itemID)
+    return PD.IsRecoveryItemBound(itemID)
+end
+
+local function CollectWatchlistRecipes(slug)
+    local ds = getDS()
+    local rr = ds and ds.Recipes and ds.Recipes(slug)
+    local profRecipes = {}
+    local profItems = {}
+    for spellID, r in pairs((rr and rr.recipes) or {}) do
+        if type(r) == "table" and r.availability == "live" then
+            local itemID = r.outputItemID or r.item or r[2]
+            if type(itemID) == "number" and itemID > 0 and not RecoveryItemBound(itemID) then
+                local learn = tonumber(r.learnedAt or r.orange or r.learn or r[7]) or 999
+                local entry = {
+                    spell = spellID,
+                    item = itemID,
+                    learn = learn,
+                    recipeName = SpellName(spellID),
+                    itemName = PD.ItemName(itemID),
+                }
+                profRecipes[#profRecipes + 1] = entry
+                profItems[itemID] = profItems[itemID] or {}
+                profItems[itemID][#profItems[itemID] + 1] = entry
+            end
+        end
+    end
+    return profRecipes, profItems, rr
+end
+
+function PD.WatchlistStats(slug)
+    slug = slug or PD.cur
+    local ds = getDS()
+    local rec = getRec()
+    local marketCode = rec and rec.ResolveMarketCode and rec.ResolveMarketCode(nil, nil) or nil
+    local weeklyMap = (ds and marketCode and ds.MarketWatchlist and ds.MarketWatchlist(marketCode)) or {}
+    local customMap = (rec and rec.GetCustomRecipes and rec.GetCustomRecipes(slug)) or {}
+    local excludedMap = (rec and rec.GetExcludedItems and rec.GetExcludedItems(slug)) or {}
+    local _, profItems = CollectWatchlistRecipes(slug)
+    local weeklyN, customN, excludedN = 0, 0, 0
+    for iid in pairs(weeklyMap) do
+        local numId = tonumber(iid)
+        if numId and profItems[numId] then
+            weeklyN = weeklyN + 1
+            if excludedMap[numId] then excludedN = excludedN + 1 end
+        end
+    end
+    for _ in pairs(customMap) do customN = customN + 1 end
+    return weeklyN, customN, excludedN, marketCode, weeklyMap, customMap, excludedMap
+end
+
+function PD.WatchlistTool()
+    local slug = PD.cur
+    local weeklyN, customN, excludedN = PD.WatchlistStats(slug)
+    local onCustom = PD.wlSub == "custom"
+    local picking = onCustom and PD.wlPicking == true
+    local list = {
+        { key = "wl_sub_weekly", text = format(L["本周推荐 (%d)"], weeklyN), on = not onCustom },
+        { key = "wl_sub_custom", text = format(L["自定义易卖 (%d)"], customN), on = onCustom },
+    }
+    if not onCustom then
+        if excludedN > 0 then
+            list[#list + 1] = { key = "wl_reset_excluded", align = "right", text = L["恢复默认"],
+                tip = { { L["恢复默认"], 1, 0.82, 0 },
+                        { L["仅解除本周推荐中的已屏蔽项，不会清空你的自定义易卖清单。"], 0.85, 0.85, 0.85 } } }
+        end
+    elseif picking then
+        list[#list + 1] = { key = "wl_pick_done", align = "right", primary = true, text = L["完成返回"] }
+    else
+        if customN > 0 then
+            list[#list + 1] = { key = "wl_clear_custom", align = "right", text = L["清空自选"],
+                tip = { { L["清空自选"], 1, 0.82, 0 },
+                        { L["仅清空当前专业的自定义易卖项，不影响本周推荐的启用/屏蔽设置。"], 0.85, 0.85, 0.85 } } }
+        end
+        list[#list + 1] = { key = "wl_pick_open", align = "right", primary = true, text = L["+ 添加配方"],
+            tip = { { L["+ 添加配方"], 1, 0.82, 0 },
+                    { L["从当前专业可交易配方中搜索并勾选加入自定义易卖清单。"], 0.85, 0.85, 0.85 } } }
+    end
+    return list, function(k)
+        if k == "wl_sub_weekly" then
+            PD.wlSub = "weekly"
+            PD.wlPicking = false
+        elseif k == "wl_sub_custom" then
+            PD.wlSub = "custom"
+        elseif k == "wl_pick_open" then
+            PD.wlSub = "custom"
+            PD.wlPicking = true
+        elseif k == "wl_pick_done" then
+            PD.wlPicking = false
+        elseif k == "wl_flt_all" then
+            PD.wlFilter = "all"
+        elseif k == "wl_flt_route" then
+            PD.wlFilter = "route"
+        elseif k == "wl_flt_profit" then
+            PD.wlFilter = "profit"
+        elseif k == "wl_reset_excluded" then
+            local rec = getRec()
+            if rec and rec.ResetExcludedItems then rec.ResetExcludedItems(PD.cur) end
+            PD.MarkRecoveryDirty(PD.cur)
+        elseif k == "wl_clear_custom" then
+            local rec = getRec()
+            if rec and rec.ClearCustomRecipes then rec.ClearCustomRecipes(PD.cur) end
+            PD.MarkRecoveryDirty(PD.cur)
+        end
+        PD.RequestRender()
+        playSoundSafe(1)
+    end
+end
+
+function PD.RowsWatchlist(rows)
+    local ds = getDS()
+    local rec = getRec()
+    local ra = raMod()
+    local slug = PD.cur
+    local lw = PD.GRID_W or PD.RIGHT_W
+    local fee = tonumber(PD.SettingRaw("recoveryFeePercent", slug)) or 5
+    local ahRecOn = PD.Setting("auctionRecoveryEnabled", slug)
+    local updatedAt = ds and ds.MarketWatchlistUpdatedAt and ds.MarketWatchlistUpdatedAt() or nil
+    local profRecipes, profItems, rr = CollectWatchlistRecipes(slug)
+    local marketCode = rec and rec.ResolveMarketCode and rec.ResolveMarketCode(nil, nil) or nil
+    local marketLabel = (rec and rec.MarketCodeLabel and rec.MarketCodeLabel(marketCode)) or L["当前市场"]
+    local weeklyMap = (ds and marketCode and ds.MarketWatchlist and ds.MarketWatchlist(marketCode)) or {}
+    local customMap = (rec and rec.GetCustomRecipes and rec.GetCustomRecipes(slug)) or {}
+    local excludedMap = (rec and rec.GetExcludedItems and rec.GetExcludedItems(slug)) or {}
+    local q = string.lower(tostring(PD.searchQ or ""))
+
+    local function fmtM(v)
+        if type(v) ~= "number" then return L["—"] end
+        return (ra and ra.MoneyStr and ra.MoneyStr(v, "copper")) or tostring(v)
+    end
+    local function fmtBrief(v)
+        if type(v) ~= "number" then return L["—"] end
+        return PD.MoneyBrief(v)
+    end
+
+    if PD.wlSub ~= "custom" then
+        local gradeRank = { S = 1, A = 2, B = 3, C = 4, D = 5 }
+        local weeklyList = {}
+        for iid, meta in pairs(weeklyMap) do
+            local numId = tonumber(iid)
+            if numId and profItems[numId] then
+                local nm = PD.ItemName(numId)
+                local matchQ = (q == "") or string.find(string.lower(tostring(nm or "")), q, 1, true) ~= nil
+                if matchQ then
+                    local m = type(meta) == "table" and meta or { status = "recommended" }
+                    local npc, _, ahNet = RecoveryPricePair(numId, fee)
+                    weeklyList[#weeklyList + 1] = {
+                        item = numId,
+                        name = nm,
+                        status = m.status or "recommended",
+                        grade = m.grade,
+                        avgDailySold = tonumber(m.avgDailySold),
+                        npc = npc,
+                        ahNet = ahNet,
+                    }
+                end
+            end
+        end
+        table.sort(weeklyList, function(a, b)
+            local ga = gradeRank[a.grade or ""] or 9
+            local gb = gradeRank[b.grade or ""] or 9
+            if ga ~= gb then return ga < gb end
+            local sa = a.avgDailySold or -1
+            local sb = b.avgDailySold or -1
+            if sa ~= sb then return sa > sb end
+            return a.item < b.item
+        end)
+
+        PushHead(rows, format(L["本周推荐易卖清单（%d）"], #weeklyList))
+        rows[#rows].noHover = true
+        PushText(rows, updatedAt
+            and format(L["当前市场：%s · 清单更新于 %s · 点击任意条目可单独屏蔽或恢复"], marketLabel, updatedAt)
+            or format(L["当前市场：%s · 暂未生成本周清单"], marketLabel),
+            12, C_GREY)
+        if not ahRecOn then
+            PushText(rows, L["提示：升级页「回血净花费」方案下开启「拍卖行回血」并重新计算后，本清单将生效。"], 12, { 0.95, 0.78, 0.42 })
+        end
+        PushGap(rows, 4)
+
+        if #weeklyList == 0 then
+            if q ~= "" then
+                PushText(rows, L["没有匹配的本周推荐物品，可清空搜索词重试。"], 13, C_GREY)
+            elseif next(weeklyMap) == nil then
+                PushText(rows, format(L["本周推荐易卖清单暂未生成数据。数据表生成后将按「%s」自动展示易卖产物；您可先切到「自定义易卖」自行添加。"], marketLabel), 13, C_GREY)
+            else
+                PushText(rows, format(L["本周「%s」推荐易卖清单中暂无当前专业产物，可切到「自定义易卖」自行添加。"], marketLabel), 13, C_GREY)
+            end
+            return
+        end
+
+        for _, w in ipairs(weeklyList) do
+            local isExcluded = excludedMap[w.item] == true
+            local parts = {}
+            if w.grade then parts[#parts + 1] = format(L["评级 %s"], w.grade) end
+            if w.avgDailySold and w.avgDailySold > 0 then
+                parts[#parts + 1] = format(L["日均 ~%.1f 件"], w.avgDailySold)
+            end
+            parts[#parts + 1] = format(L["卖店 %s · 拍卖 %s"], fmtBrief(w.npc), fmtBrief(w.ahNet))
+            local subText = table.concat(parts, " · ")
+            local itemID = w.item
+            local tipLines = {
+                { w.name, 1, 0.82, 0 },
+                { format(L["所属市场：%s%s"], marketLabel, updatedAt and (" · 更新于 " .. updatedAt) or ""), 0.7, 0.7, 0.7 },
+                { format(L["卖店价：%s · 拍卖行净价（扣 %d%%）：%s"], fmtM(w.npc), fee, fmtM(w.ahNet)), 0.8, 0.9, 0.8 },
+                { isExcluded and L["当前已屏蔽：该物品改按卖商人算；点击恢复参与拍卖行回血。"]
+                    or L["当前已启用：开启拍卖行回血后将按拍卖行净价估算；点击可单独屏蔽。"],
+                  isExcluded and 0.95 or 0.7, isExcluded and 0.65 or 0.7, isExcluded and 0.55 or 0.7 },
+            }
+            rows[#rows + 1] = {
+                kind = "row", h = PD.ROW_H2, col = 1,
+                it = { itemID },
+                fs = PD.ROW2_FS, bFs = PD.ROW2_SUB_FS, iconPx = PD.ROW2_ICON,
+                text = PD.Fit(w.name, PD.ROW2_FS, lw - 130),
+                sub = subText,
+                tag = isExcluded
+                    and { text = L["已屏蔽"], color = { 0.92, 0.48, 0.45 } }
+                    or { text = L["已启用"], color = { 0.42, 0.90, 0.58 } },
+                lines = tipLines,
+                act = function()
+                    if rec and rec.ToggleExcludedItem then
+                        rec.ToggleExcludedItem(slug, itemID)
+                        PD.MarkRecoveryDirty(slug)
+                        playSoundSafe(1)
+                    end
+                end,
+            }
+        end
+        return
+    end
+
+    if PD.wlPicking then
+        local routeSpells = {}
+        local plan = (ra and ra.Peek and ra.Peek(slug)) or (PD.autoSnapshotSlug == slug and PD.autoSnapshot) or nil
+        for _, st in ipairs((plan and plan.steps) or {}) do
+            if type(st[3]) == "number" and st[3] > 0 then routeSpells[st[3]] = true end
+        end
+        local flt = PD.wlFilter or "all"
+        local filtered = {}
+        for _, e in ipairs(profRecipes) do
+            local npc, _, ahNet = RecoveryPricePair(e.item, fee)
+            e.npc, e.ahNet = npc, ahNet
+            local matchFlt = true
+            if flt == "route" then
+                matchFlt = routeSpells[e.spell] == true
+            elseif flt == "profit" then
+                matchFlt = (type(ahNet) == "number" and ahNet > (tonumber(npc) or 0))
+            end
+            local matchQ = (q == "")
+                or string.find(string.lower(tostring(e.recipeName or "")), q, 1, true) ~= nil
+                or string.find(string.lower(tostring(e.itemName or "")), q, 1, true) ~= nil
+            if matchFlt and matchQ then
+                filtered[#filtered + 1] = e
+            end
+        end
+        table.sort(filtered, function(a, b)
+            local ca = customMap[a.spell] and 1 or 0
+            local cb = customMap[b.spell] and 1 or 0
+            if ca ~= cb then return ca > cb end
+            if a.learn ~= b.learn then return a.learn < b.learn end
+            return a.spell < b.spell
+        end)
+
+        PushHead(rows, format(L["选择添加到自定义易卖（%d）"], #filtered))
+        rows[#rows].noHover = true
+        rows[#rows].segs = {
+            { key = "wl_flt_all", text = L["全部"], on = flt == "all" },
+            { key = "wl_flt_route", text = L["路线"], on = flt == "route" },
+            { key = "wl_flt_profit", text = L["高于卖店"], on = flt == "profit" },
+        }
+        PushText(rows, L["点击任意配方即刻加入或移出自定义易卖清单，可连续多选；选完点右上角「完成返回」。"], 12, C_GREY)
+        PushGap(rows, 4)
+
+        if #filtered == 0 then
+            PushText(rows, (q ~= "") and L["没有匹配的配方，可清空搜索词重试。"]
+                or (flt == "route" and L["当前路线暂无可交易产物，可切到「全部」查看。"])
+                or (flt == "profit" and L["暂无拍卖行净价高于卖店的配方，请先完整扫描拍卖行或查看「全部」。"])
+                or L["当前专业没有可拍卖产物配方。"], 13, C_GREY)
+            return
+        end
+
+        local cap = math.min(#filtered, 150)
+        for i = 1, cap do
+            local e = filtered[i]
+            local isCustom = customMap[e.spell] == true
+            local inWeekly = weeklyMap[e.item] ~= nil
+            local priceSub = format(L["卖店 %s · 拍卖 %s"], fmtBrief(e.npc), fmtBrief(e.ahNet))
+            if inWeekly then
+                priceSub = priceSub .. " · " .. L["亦在本周推荐"]
+            end
+            local spellID = e.spell
+            rows[#rows + 1] = {
+                kind = "row", h = PD.ROW_H2, col = 1,
+                it = { e.item },
+                fs = PD.ROW2_FS, bFs = PD.ROW2_SUB_FS, iconPx = PD.ROW2_ICON,
+                text = PD.Fit(e.recipeName, PD.ROW2_FS, lw - 130),
+                sub = priceSub,
+                tag = isCustom
+                    and { text = L["已添加"], color = { 0.45, 0.78, 1.0 } }
+                    or { text = L["添加"], color = C_GREY },
+                lines = {
+                    { e.recipeName, 1, 0.82, 0 },
+                    { format(L["产物：%s"], tostring(e.itemName or ("#" .. tostring(e.item)))), 0.85, 0.85, 0.85 },
+                    { format(L["卖店价：%s · 拍卖行净价（扣 %d%%）：%s"], fmtM(e.npc), fee, fmtM(e.ahNet)), 0.8, 0.9, 0.8 },
+                    { isCustom and L["点击从自定义易卖清单中移出（需点「重新计算」生效）"]
+                        or L["点击加入自定义易卖清单（需点「重新计算」生效）"], 0.7, 0.7, 0.7 },
+                },
+                act = function()
+                    if rec and rec.ToggleCustomRecipe then
+                        rec.ToggleCustomRecipe(slug, spellID)
+                        PD.MarkRecoveryDirty(slug)
+                        playSoundSafe(1)
+                    end
+                end,
+            }
+        end
+        if #filtered > cap then
+            PushText(rows, format(L["共 %d 条，仅展示前 %d 条；可在上方搜索框输入关键词筛选。"], #filtered, cap), 12, C_GREY)
+        end
+        return
+    end
+
+    local customList = {}
+    for sid in pairs(customMap) do
+        local r = rr and rr.recipes and rr.recipes[sid] or nil
+        local iid = r and (r.outputItemID or r.item or r[2]) or nil
+        local rName = SpellName(sid)
+        local iName = iid and PD.ItemName(iid) or nil
+        local matchQ = (q == "")
+            or string.find(string.lower(tostring(rName or "")), q, 1, true) ~= nil
+            or string.find(string.lower(tostring(iName or "")), q, 1, true) ~= nil
+        if matchQ then
+            local npc, ahNet
+            if iid then
+                npc, _, ahNet = RecoveryPricePair(iid, fee)
+            end
+            customList[#customList + 1] = {
+                spell = sid,
+                item = iid,
+                name = rName,
+                itemName = iName,
+                npc = npc,
+                ahNet = ahNet,
+                inWeekly = iid and weeklyMap[iid] ~= nil or false,
+            }
+        end
+    end
+    table.sort(customList, function(a, b) return a.spell < b.spell end)
+
+    PushHead(rows, format(L["我的自定义易卖清单（%d）"], #customList))
+    rows[#rows].noHover = true
+    PushText(rows, L["仅显示你自己添加的条目；可在右上角点「+ 添加配方」，或在「配方」「出售列表」中右键任意可交易产物一键加入。"], 12, C_GREY)
+    if not ahRecOn then
+        PushText(rows, L["提示：升级页「回血净花费」方案下开启「拍卖行回血」并重新计算后，本清单将生效。"], 12, { 0.95, 0.78, 0.42 })
+    end
+    PushGap(rows, 4)
+
+    if #customList == 0 then
+        if q ~= "" then
+            PushText(rows, L["没有匹配的自定义易卖项，可清空搜索词重试。"], 13, C_GREY)
+        else
+            PushText(rows, L["当前专业还没有自定义易卖项。"], 13, C_GREY)
+            PushGap(rows, 4)
+            rows[#rows + 1] = {
+                kind = "row", h = 34, col = 1, fs = 14,
+                text = L["+ 添加配方到自定义易卖清单"],
+                color = { 0.45, 0.80, 1.0 },
+                right = L["点击选品"],
+                rightColor = C_GREY,
+                act = function()
+                    PD.wlSub = "custom"
+                    PD.wlPicking = true
+                    PD.RequestRender()
+                end,
+            }
+        end
+        return
+    end
+
+    for _, c in ipairs(customList) do
+        local sid = c.spell
+        local subText = format(L["卖店 %s · 拍卖 %s"], fmtBrief(c.npc), fmtBrief(c.ahNet))
+        if c.inWeekly then
+            subText = subText .. " · " .. L["亦在本周推荐"]
+        end
+        rows[#rows + 1] = {
+            kind = "row", h = PD.ROW_H2, col = 1,
+            it = c.item and { c.item } or nil,
+            fs = PD.ROW2_FS, bFs = PD.ROW2_SUB_FS, iconPx = PD.ROW2_ICON,
+            text = PD.Fit(c.name, PD.ROW2_FS, lw - 130),
+            sub = subText,
+            tag = { text = L["移出"], color = { 0.92, 0.58, 0.45 } },
+            lines = {
+                { c.name, 1, 0.82, 0 },
+                { format(L["卖店价：%s · 拍卖行净价（扣 %d%%）：%s"], fmtM(c.npc), fee, fmtM(c.ahNet)), 0.8, 0.9, 0.8 },
+                { L["点击从自定义易卖清单中移出（需点「重新计算」生效）"], 0.7, 0.7, 0.7 },
+            },
+            act = function()
+                if rec and rec.SetCustomRecipe then
+                    rec.SetCustomRecipe(slug, sid, false)
+                    PD.MarkRecoveryDirty(slug)
+                    playSoundSafe(1)
+                end
+            end,
+        }
+    end
+end
+
 function PD.RowsRecoveryDetail(rows, src)
-    local lw = PD.COL_LW
+    local slug = PD.cur
+    local lw = PD.GRID_W or PD.COL_LW
+    local feeSetting = tonumber(PD.SettingRaw("recoveryFeePercent", slug)) or 5
+    local ahRecSetting = PD.Setting("auctionRecoveryEnabled", slug)
+    local wlSupported = PD.WatchlistSupported(slug)
+
+    PushHead(rows, L["出售列表"])
+    rows[#rows].noHover = true
+    if wlSupported then
+        rows[#rows].segs = {
+            { key = "goto_watchlist", text = L["管理易卖清单"] },
+        }
+    end
+
+    local planMatchesNet = (type(src) == "table" and src.scheme == "net" and PD.PlanHasSteps(src))
+    if not planMatchesNet then
+        PushText(rows, L["当前尚未按「回血净花费」方案生成路线；请点击右上角「重新计算」生成出售列表。"], 13, { 0.95, 0.78, 0.42 })
+        if wlSupported then
+            PushText(rows, L["可先点上方「管理易卖清单」配置本周推荐或自定义易卖项，并在顶部「拍卖行回血」切换开关。"], 12, C_GREY)
+        end
+        return
+    end
+
     local outs = (src and src.saleOutputs) or {}
     PD.recDetailSrc = src
     local rec = tonumber(src and src.recoveryTotal) or 0
-    local fee = src and src.recoverySnapshot and src.recoverySnapshot.feePercent or nil
+    local fee = (src and src.recoverySnapshot and src.recoverySnapshot.feePercent) or feeSetting
     local net = src and (tonumber(src.netTotal) or ((src.purchaseTotal or src.total or 0) - rec)) or 0
-    PushHead(rows, L["预计回血明细"], 1)
-    rows[#rows].segs = { { key = "rec_fee", text = format(L["手续费 %d%%"], fee or 5) } }
+    local planAhRec = src and src.auctionRecoveryEnabled == true
     PushText(rows, format(L["预计回血 %s · 净成本 %s"], PD.RecoveryMoney(rec), PD.RecoveryMoney(net)), 16, C_GOLD, 1)
-    if fee then
-        if src.recoveryAssumesAllSold then
-            PushText(rows, format(L["按 %d%% 手续费折算，剩余产物假设全部成交"], fee), 12, C_GREY, 1)
-        else
-            PushText(rows, format(L["按 %d%% 手续费折算，未采用拍卖行估值的产物按卖店价计"], fee), 12, C_GREY, 1)
-        end
+    if planAhRec then
+        PushText(rows, format(L["按「本周推荐易卖清单 + 自定义易卖」估价（拍卖行扣 %d%% 手续费），其余产物按卖商人计。"], fee or 5), 12, C_GREY, 1)
+    elseif ahRecSetting then
+        PushText(rows, L["当前结果仍为纯卖店估价；已开启「拍卖行回血」，请点击「重新计算」应用易卖清单。"], 12, { 0.95, 0.78, 0.42 }, 1)
     else
-        PushText(rows, L["请设置回血手续费，当前按卖店价估算"], 12, C_GREY, 1)
+        PushText(rows, L["本次路线按全部剩余产物卖给商人计算回血；如需按拍卖行估价，请在顶部开启「拍卖行回血」后重算。"], 12, C_GREY, 1)
     end
     if src and src.recoveryEstimated then
         PushText(rows, L["回血暂按历史数据估算；请打开拍卖行完成一次完整扫描，再重新计算路线。"], 12, {0.95, 0.75, 0.4}, 1)
@@ -17622,6 +19795,31 @@ function PD.RowsRecoveryDetail(rows, src)
         PushText(rows, L["当前路线没有可出售的剩余产物。"], 12, C_GREY, 1)
         return
     end
+
+    -- Build itemID -> spellID map (prefer recipes used in current route steps) for right-click quick custom add
+    local itemToSpell = {}
+    if wlSupported then
+        local ds = getDS()
+        local rr = ds and ds.Recipes and ds.Recipes(slug)
+        local rmap = rr and rr.recipes or {}
+        for _, st in ipairs(src.steps or {}) do
+            local sid = tonumber(st[3])
+            local r = sid and rmap[sid]
+            local iid = r and (r.outputItemID or r.item or r[2])
+            if type(iid) == "number" and iid > 0 and not itemToSpell[iid] then
+                itemToSpell[iid] = sid
+            end
+        end
+        for sid, r in pairs(rmap) do
+            if type(r) == "table" and r.availability == "live" then
+                local iid = r.outputItemID or r.item or r[2]
+                if type(iid) == "number" and iid > 0 and not itemToSpell[iid] then
+                    itemToSpell[iid] = sid
+                end
+            end
+        end
+    end
+
     local sell, unknown = {}, {}
     for _, o in ipairs(outs) do
         local unit = tonumber(o.unit) or 0
@@ -17636,6 +19834,7 @@ function PD.RowsRecoveryDetail(rows, src)
         if ra ~= rb then return ra > rb end
         return (tonumber(b.count) or 0) > (tonumber(a.count) or 0)
     end)
+    local recMod = getRec()
     if #sell > 0 then
         PushGap(rows, 8, 1)
         PushHead(rows, format(L["可出售（%d 种）"], #sell), 1)
@@ -17646,27 +19845,51 @@ function PD.RowsRecoveryDetail(rows, src)
                 local n = tonumber(o.count) or 0
                 local revenue = tonumber(o.revenue) or 0
                 local ah = o.source == "ah"
-                rows[#rows + 1] = {
-                    kind = "row", h = PD.ROW_H2, col = 1, it = { o.id },
-                    fs = PD.ROW2_FS, bFs = PD.ROW2_SUB_FS, iconPx = PD.ROW2_ICON,
-                    text = PD.Fit(DG.ItemName(o.id), PD.ROW2_FS, lw - 150),
-                    sub = format(L["×%d · 单价 %s"], n, RA.MoneyStr(unit, "copper")),
-                    tag = { text = ah and L["拍卖行"] or L["卖店"],
-                            color = ah and PD.TAG_INK.ah or PD.TAG_INK.shop },
-                    right = RA.MoneyStr(revenue, "copper"),
-                    lines = {
-                        { format(L["%d 件 · 单价 %s"], n, RA.MoneyStr(unit, "copper")) },
-                        ah and { L["按拍卖行净价估算（已扣手续费）"], 0.42, 0.94, 0.62 }
-                           or { L["按卖店价估算"], 0.7, 0.7, 0.7 },
-                        { format(L["收入 %s"], RA.MoneyStr(revenue, "copper")), 1, 0.82, 0 },
-                    },
+                local ra = raMod()
+                local unitStr = ra and ra.MoneyStr and ra.MoneyStr(unit, "copper") or tostring(unit)
+                local revStr = ra and ra.MoneyStr and ra.MoneyStr(revenue, "copper") or tostring(revenue)
+                local tagText = ah and (o.eligibilitySource == "custom" and L["拍卖·自选"] or L["拍卖·推荐"]) or L["卖店"]
+                local reasonLine
+                if ah then
+                    reasonLine = o.eligibilitySource == "custom"
+                        and { L["来源：玩家自定义易卖清单（按拍卖行净价估算，已扣手续费）"], 0.45, 0.80, 1.0 }
+                        or { L["来源：本周推荐易卖清单（按拍卖行净价估算，已扣手续费）"], 0.42, 0.94, 0.62 }
+                elseif planAhRec then
+                    reasonLine = { L["未在易卖/自选清单内（或拍卖净价不高于卖店），按卖商人价估算"], 0.7, 0.7, 0.7 }
+                else
+                    reasonLine = { L["未开启拍卖行回血，按卖商人价估算"], 0.7, 0.7, 0.7 }
+                end
+                local itemName = PD.ItemName(o.id)
+                local quickSpell = wlSupported and not RecoveryItemBound(o.id) and itemToSpell[o.id] or nil
+                local tipLines = {
+                    { format(L["%d 件 · 单价 %s"], n, unitStr) },
+                    reasonLine,
+                    { format(L["收入 %s"], revStr), 1, 0.82, 0 },
                 }
                 if ah and tonumber(o.quantity) then
-                    local tipLines = rows[#rows].lines
                     table.insert(tipLines, #tipLines,
                         { format(o.supplyEstimated and L["历史观测数量：%d（仅用于回血估算）"]
                             or L["本次扫描在售数量：%d（仅用于回血估算）"], tonumber(o.quantity)), 0.7, 0.7, 0.7 })
                 end
+                if quickSpell then
+                    local inCustom = recMod and recMod.IsCustomRecipe and recMod.IsCustomRecipe(slug, quickSpell)
+                    tipLines[#tipLines + 1] = inCustom
+                        and { L["已在自定义易卖清单 · 右键移出"], 0.45, 0.80, 1.0 }
+                        or { L["右键加入自定义易卖清单"], 0.65, 0.75, 0.85 }
+                end
+                rows[#rows + 1] = {
+                    kind = "row", h = PD.ROW_H2, col = 1, it = { o.id },
+                    fs = PD.ROW2_FS, bFs = PD.ROW2_SUB_FS, iconPx = PD.ROW2_ICON,
+                    text = PD.Fit(itemName, PD.ROW2_FS, lw - 170),
+                    sub = format(L["×%d · 单价 %s"], n, unitStr),
+                    tag = { text = tagText,
+                            color = ah and PD.TAG_INK.ah or PD.TAG_INK.shop },
+                    right = revStr,
+                    lines = tipLines,
+                    rightAct = quickSpell and function()
+                        PD.ToggleCustomWatchlistQuick(slug, quickSpell, itemName)
+                    end or nil,
+                }
             end
         end
     end
@@ -17680,7 +19903,7 @@ function PD.RowsRecoveryDetail(rows, src)
                 rows[#rows + 1] = {
                     kind = "row", h = PD.ROW_H2, col = 1, it = { o.id },
                     fs = PD.ROW2_FS, bFs = PD.ROW2_SUB_FS, iconPx = PD.ROW2_ICON,
-                    text = PD.Fit(DG.ItemName(o.id), PD.ROW2_FS, lw - 150),
+                    text = PD.Fit(PD.ItemName(o.id), PD.ROW2_FS, lw - 170),
                     sub = format(L["×%d"], n),
                     tag = { text = L["请扫描拍卖行"], color = PD.TAG_INK.unknown },
                     right = L["—"],
@@ -17694,12 +19917,11 @@ function PD.RowsRecoveryDetail(rows, src)
     end
 end
 
-function PD.RowsReserveShopping(rows,data)
-    local follow=ns.ProfFollow
+function PD.RowsFollowShopping(rows, data)
+    local follow = getFollow()
     if not follow or not follow.ShoppingForPlan then return end
-    local list=follow.ShoppingForPlan(PD.cur,data)
-    local reserve=data.reserve and data.reserve.mode~="off"
-    PushHead(rows,L[reserve and "当前采购（含备用，背包只扣一次）" or "当前采购（已扣背包）"],1)
+    local list = follow.ShoppingForPlan(PD.cur, data)
+    PushHead(rows, L["当前采购（已扣背包）"], 1)
     if not PD.shopGroup then
         rows[#rows].foldKey = "shop_mats"
         if PD.FoldOn("shop_mats") then return end
@@ -17761,8 +19983,7 @@ function PD.RowsReserveShopping(rows,data)
             represented[entry.id]=represented[entry.id] or {}
             represented[entry.id][#represented[entry.id]+1]=row
             local have=entry.haveKnown and tostring(entry.have) or L["请检查背包"]
-            local summary=reserve and format(L["基础 %d · 备用 %d · 背包 %s"],entry.baseNeed or entry.need,
-                entry.reserveNeed or 0,have) or format(L["需求 %d · 背包 %s"],entry.need,have)
+            local summary=format(L["需求 %d · 背包 %s"],entry.need,have)
             row.sub=row.sub or summary
             row.lines[#row.lines+1]={summary,.7,.7,.7}
             local detail=follow.ShoppingSourceText(entry)
@@ -17772,7 +19993,7 @@ function PD.RowsReserveShopping(rows,data)
                 row.right,row.right2=entry.inventoryUnknown and L["请检查背包"] or L["请扫描拍卖行"],L["请核对价格"]
                 row.purchaseCount,row.purchaseCost=nil,nil
                 if entry.requiresRecalculation then row.right,row.right2=L["重新计算"],nil end
-                row.lines={{summary,.7,.7,.7},{detail or (entry.inventoryUnknown and (data.useBagMaterials and L["请检查背包"] or L["请打开背包和银行确认数量"]) or L["请扫描拍卖行"]),.95,.75,.4}}
+                row.lines={{summary,.7,.7,.7},{detail or (entry.inventoryUnknown and L["请检查背包"] or L["请扫描拍卖行"]),.95,.75,.4}}
             end
         end
     end
@@ -17782,7 +20003,7 @@ function PD.RowsReserveShopping(rows,data)
             local summary=format(L["需求 %d · 背包 %s"],entry.need,tostring(entry.have))
             rows[#rows+1]={kind="row",h=PD.ROW_H2,col=1,it={entry.id},
                 fs=PD.ROW2_FS,bFs=PD.ROW2_SUB_FS,iconPx=PD.ROW2_ICON,
-                text=PD.Fit(DG.ItemName(entry.id),PD.ROW2_FS,(PD.splitLW or PD.COL_LW)-130),
+                text=PD.Fit(PD.ItemName(entry.id),PD.ROW2_FS,(PD.splitLW or PD.COL_LW)-130),
                 sub=summary,right=L["已备齐"],tag={text=L["库存"],color=C_GREY},
                 lines={{summary,.7,.7,.7},{L["已计入背包材料"],.55,.85,.6}}}
             represented[entry.id]=represented[entry.id] or {}
@@ -17819,8 +20040,7 @@ function PD.RowsAutoShop(rows, data)
         PushText(rows,L["固定攻略参考；逐配方资料待补全。"],12,C_GOLD,1)
         if not data.referenceShopping then return end
     end
-    if #mats == 0 and #(data.fishMaterials or {}) == 0 and #(data.formulas or {})==0
-        and not (data.reserve and #data.reserve.mats>0)
+    if #mats == 0 and #(data.fishMaterials or {}) == 0 and #(data.formulas or {}) == 0
         and not (data.useBagMaterials and next(data.seedInventory or {})) then
         PushText(rows, L["没有需要准备的材料。"], 12, C_GREY, 1)
     end
@@ -17833,21 +20053,21 @@ function PD.RowsAutoShop(rows, data)
             PushGap(rows, 4, 1)
         end
     end
-    local follow=ns.ProfFollow
-    local sup=follow and follow.Following and follow.Following(PD.cur)
+    local follow = getFollow()
+    local sup = follow and follow.Following and follow.Following(PD.cur)
         and follow.SupplementNeeds and follow.SupplementNeeds(PD.cur)
     if sup then
         local parts = {}
         for i = 1, math.min(3, #sup.items) do
             local it = sup.items[i]
-            local nm = DG.ItemName(it.id)
+            local nm = PD.ItemName(it.id)
             parts[#parts + 1] = format("%s ×%d", nm or ("#" .. tostring(it.id)), it.lack)
         end
         PushText(rows, format(L["当前制作步骤背包还缺：%s"], table.concat(parts, "、")), 12, { 0.95, 0.75, 0.4 }, 1)
     end
     local represented
-    if follow and follow.ShoppingForPlan and (data.planVersion==2 or data.reserve and data.reserve.mode~="off") then
-        represented=PD.RowsReserveShopping(rows,data)
+    if follow and follow.ShoppingForPlan and data.planVersion == 2 then
+        represented = PD.RowsFollowShopping(rows, data)
     elseif PD.shopGroup then
         if #mats > 0 then PD.PushTripGroups(rows, data) end
     else
@@ -17874,29 +20094,22 @@ function PD.RowsAutoShop(rows, data)
     else
         PushText(rows, PD.AuctionatorStatusText(), 14, C_GREY, 2)
     end
-    if data.reserve and data.reserve.mode~="off" then
-        local reserve=data.reserve
-        PushText(rows,format(L["备用材料预算：%s"],reserve.total and RA.MoneyStr(reserve.total,"copper") or L["请核对价格"]),14,C_GOLD,2)
-        if type(total)=="number" and reserve.total then
-            PushText(rows,format(L["基础加备用预算：%s"],RA.MoneyStr(total+reserve.total,"copper")),14,C_GREY,2)
-        end
-        for _, text in ipairs(PD.ReserveWarningLines(reserve)) do PushText(rows,text,12,C_GOLD,2) end
-    end
-    PushText(rows, format(L[data.reserve and data.reserve.mode~="off" and "基础路线：共 %d 种材料 · 合计 %d 件"
-        or "共 %d 种材料 · 合计 %d 件"], PD.MaterialKindCount(mats), totalN), 14, C_GREY, 2)
+    PushText(rows, format(L["共 %d 种材料 · 合计 %d 件"], PD.MaterialKindCount(mats), totalN), 14, C_GREY, 2)
     if #(data.fishMaterials or {}) > 0 then
         local totalFish = 0
         for _, fish in ipairs(data.fishMaterials) do totalFish = totalFish + (fish.count or fish.need or 0) end
         PushText(rows, format(L["另需自行钓取 %d 种鱼 · 合计 %d 条"], #data.fishMaterials, totalFish), 14, C_GREY, 2)
     end
+    local ra = raMod()
     if #(data.formulas or {}) > 0 then
         local training=false
         for _,entry in ipairs(data.formulas) do if entry.source=="trainer" then training=true;break end end
         PushText(rows, format(training and L["另需 %d 项配方学习"] or L["另需 %d 种未学图纸"], #data.formulas), 14, C_GREY, 2)
         local formulaTotal = data.formulasTotal or data.formulaTotal
         if type(formulaTotal) == "number" then
-            local amount=data.formulaComplete==false and (formulaTotal==0 and L["请核对价格"] or ("≥"..RA.MoneyStr(formulaTotal,"copper")))
-                or RA.MoneyStr(formulaTotal,"copper")
+            local fStr = ra and ra.MoneyStr and ra.MoneyStr(formulaTotal, "copper") or tostring(formulaTotal)
+            local amount=data.formulaComplete==false and (formulaTotal==0 and L["请核对价格"] or ("≥"..fStr))
+                or fStr
             PushText(rows, format(training and L["学习支出：%s"] or L["图纸支出：%s"], amount), 14, C_GREY, 2)
         end
         if data.formulaComplete == false or data.formulaBlocked then
@@ -17917,18 +20130,11 @@ function PD.RowsAutoShop(rows, data)
     local atxt
     if data.planVersion == 2 then
         atxt = PD.PlanStatusText(data)
-    elseif vendorOnly then
-    elseif ns.IsForever then
-        atxt=PD.ScanSnapshotText() or L["请扫描拍卖行"]
-    elseif snapDays then
-        atxt = PD.PriceStampDaysText(snapDays)
-    elseif snapSec then
-        atxt = PD.PriceStampText(snapSec)
     else
-        atxt = L["请扫描拍卖行"]
+        atxt = PD.ScanSnapshotText() or L["请扫描拍卖行"]
     end
     if atxt then note(atxt) end
-    if ns.IsForever and data.planVersion==2 then note(PD.ScanSnapshotText()) end
+    if data.planVersion == 2 then note(PD.ScanSnapshotText()) end
     local progress = PD.PlanProgressText(data)
     if progress then note(progress) end
     local supply = PD.PlanSupplyText(data)
@@ -17938,12 +20144,12 @@ function PD.RowsAutoShop(rows, data)
     if priced then
         rows[#rows + 1] = { kind = "row", h = PD.ROW_H1, col = 2, fs = 14,
                             text = L["拍卖行购入"],
-                            right = RA.MoneyStr(ahTotal, "copper") }
+                            right = ra and ra.MoneyStr and ra.MoneyStr(ahTotal, "copper") or tostring(ahTotal) }
         rows[#rows + 1] = { kind = "row", h = PD.ROW_H1, col = 2, fs = 14,
                             text = L["商人直售购入"],
-                            right = RA.MoneyStr(vendorTotal, "copper") }
+                            right = ra and ra.MoneyStr and ra.MoneyStr(vendorTotal, "copper") or tostring(vendorTotal) }
         if completeCost == false then
-            note(L["请打开拍卖行完成一次完整扫描，并在购物清单核对材料和图纸费用后开始执行。"], 0.95, 0.75, 0.4)
+            note(L["请打开拍卖行完成一次完整扫描，并在购物清单核对材料和图纸费用后开始追踪。"], 0.95, 0.75, 0.4)
         end
         local np = CountUnpriced(data)
         if np > 0 then
@@ -17966,27 +20172,33 @@ function PD.RowsAutoShop(rows, data)
     end
     PD.secCount = goldSec
 
-    if priced then
+    if priced and PD.RecoveryModeActive(PD.cur, data) then
+        local recTotal = tonumber(data.recoveryTotal)
+        local useRealRec = recTotal ~= nil
+        local shownRec = useRealRec and recTotal or (data.productAH or 0)
+        local ahRecOn = data.auctionRecoveryEnabled == true
         PushGap(rows, PD.SEC_GAP + 2 * PD.SEC_PAD - 2, 2)
-        PushHead(rows, L["产物收益"], 2)
+        PushHead(rows, L["产物回血"], 2)
         rows[#rows + 1] = { kind = "row", h = PD.ROW_H1, col = 2,
-                            text = L["产物丢拍卖行收益"],
-                            right = RA.MoneyStr(data.productAH or 0, "copper") }
-        rows[#rows + 1] = { kind = "row", h = PD.ROW_H1, col = 2,
-                            text = L["直接卖给NPC收益"],
-                            right = RA.MoneyStr(data.productNPC or 0, "copper") }
-        local net = (total or 0) - (data.productAH or 0)
+                            text = ahRecOn and L["预计回血（拍卖行+卖店）"] or L["预计回血（全部卖商人）"],
+                            right = ra and ra.MoneyStr and ra.MoneyStr(shownRec, "copper") or tostring(shownRec) }
+        if ahRecOn then
+            rows[#rows + 1] = { kind = "row", h = PD.ROW_H1, col = 2,
+                                text = L["直接卖商人保底"],
+                                right = ra and ra.MoneyStr and ra.MoneyStr(data.productNPC or 0, "copper") or tostring(data.productNPC or 0) }
+        end
+        local net = useRealRec and (tonumber(data.netTotal) or ((total or 0) - shownRec)) or ((total or 0) - shownRec)
         if net >= 0 then
             rows[#rows + 1] = { kind = "row", h = PD.ROW_H1, col = 2,
-                                text = L["净花费（产物丢拍卖行）"],
-                                right = RA.MoneyStr(net, "copper") }
+                                text = L["预计净花费"],
+                                right = ra and ra.MoneyStr and ra.MoneyStr(net, "copper") or tostring(net) }
         else
             rows[#rows + 1] = { kind = "row", h = PD.ROW_H1, col = 2,
-                                text = L["净花费（产物丢拍卖行）"],
-                                right = format(L["净赚 %s"], RA.MoneyStr(-net, "copper")) }
+                                text = L["预计净花费"],
+                                right = format(L["净赚 %s"], ra and ra.MoneyStr and ra.MoneyStr(-net, "copper") or tostring(-net)) }
         end
-        if data.productPartial then
-            PushText(rows, L["部分产物无拍卖行价格：收益为估算下限"], 11,
+        if (data.recoveryMissing or 0) > 0 or (not useRealRec and data.productPartial) then
+            PushText(rows, L["部分产物暂缺价格：回血为估算下限"], 11,
                      { 0.95, 0.75, 0.4 }, 2)
         end
         PushGap(rows, 2, 2)
@@ -18026,7 +20238,7 @@ function PD.RouteSupplyItems(plan)
 end
 
 function PD.RouteSupplyNeedsRescan(plan)
-    local bridge=ns.AuctionBridge
+    local bridge=getBridge()
     local ids=PD.RouteSupplyItems(plan)
     for _,id in ipairs(ids) do
         if not (bridge and bridge.GetAuctionSupply and bridge.GetAuctionSupply(id)) then return true end
@@ -18034,18 +20246,78 @@ function PD.RouteSupplyNeedsRescan(plan)
     return false
 end
 
+function PD.TrackingStartState(slug)
+    slug = slug or PD.cur
+    local T = getExec()
+    if not T or slug == "poisons" or PD.IsGatherRoute(slug) then
+        return false, nil, nil
+    end
+    if T.IsCombatPaused and T.IsCombatPaused() then
+        return false, L["战斗中暂停追踪，脱战后自动恢复。"], nil
+    end
+    local res = (PD.autoSnapshotSlug == slug) and PD.autoSnapshot or nil
+    if res and res.manualActivityPending then
+        return false, L["先完成指南中的手动步骤，再按当前技能重新查看路线。"], res
+    end
+    local computing = res and (res.status == "searching" or res.finalizing)
+    if computing then
+        return false, ((res and res.restoring) and L["正在恢复已保存路线…"] or L["正在计算升级路线…"]), res
+    end
+    local hasSteps = (res
+        and res.feasible ~= false
+        and res.status ~= "selection_required"
+        and res.status ~= "recalculate_required"
+        and #(res.steps or {}) > 0) and true or false
+    if not hasSteps then
+        local noRouteMsg = (PD.AutoRouteEnabled(slug) and not PD.HasExistingRoute(slug))
+            and L["尚未计算路线，点击「开始计算」"]
+            or L["当前没有可追踪的路线：请先点「重新计算」生成升级路线。"]
+        return false, noRouteMsg, res
+    end
+    local scanWarn, scanBlocked = PD.ReplicateScanWarning()
+    if scanBlocked and scanWarn then
+        return false, scanWarn, res
+    end
+    return true, nil, res
+end
+
 function PD.LevelTool()
     local routeSlug = PD.cur
     local fishRoute = PD.CookingFishingMode and PD.CookingFishingMode() or false
+    local recMode = PD.RecoveryModeActive(routeSlug)
+    local showExcl = PD.AutoRouteEnabled(routeSlug) and not PD.FixedOnly(routeSlug) and not fishRoute
+    if not recMode and PD.autoPage == "recovery" then
+        PD.autoPage = "route"
+    end
+    if not showExcl and PD.autoPage == "exclusions" then
+        PD.autoPage = "route"
+    end
     local onLog = PD.autoPage == "log"
-    local onRec = PD.autoPage == "recovery"
+    local onRec = recMode and PD.autoPage == "recovery" or false
+    local onExcl = showExcl and PD.autoPage == "exclusions" or false
     local list = {
-        { key = "page_route", text = L["路线"],     on = PD.autoPage ~= "shop" and not onLog and not onRec },
+        { key = "page_route", text = L["路线"],     on = PD.autoPage ~= "shop" and not onLog and not onRec and not onExcl },
         { key = "page_shop",  text = L["购物清单"], on = PD.autoPage == "shop" },
         { key = "page_log",   text = L["制作记录"], on = onLog },
-        { key = "page_rec",   text = L["回血"],     on = onRec },
     }
-    if not onLog and not onRec and PD.autoPage ~= "shop" then
+    if recMode then
+        list[#list + 1] = { key = "page_rec", text = L["出售列表"], on = onRec }
+    end
+    if showExcl then
+        local banR, banM = PD.CountBans()
+        local nBan = banR + banM
+        local exclTip = { { L["图样 / 材料使用管理"], 1, 0.82, 0 } }
+        if banR > 0 then exclTip[#exclTip + 1] = { format(L["已禁用图样：%d"], banR), 0.88, 0.42, 0.38 } end
+        if banM > 0 then exclTip[#exclTip + 1] = { format(L["已禁用材料：%d"], banM), 0.88, 0.42, 0.38 } end
+        if nBan == 0 then exclTip[#exclTip + 1] = { L["管理不使用的图样与材料"], 0.7, 0.7, 0.7 } end
+        list[#list + 1] = {
+            key = "page_excl",
+            text = nBan > 0 and format(L["排除 (%d)"], nBan) or L["排除"],
+            on = onExcl,
+            tip = exclTip,
+        }
+    end
+    if not onLog and not onRec and not onExcl and PD.autoPage ~= "shop" then
         local snap = (PD.autoSnapshotSlug == PD.cur) and PD.autoSnapshot or nil
         local notes = PD.warnNotes
         if not (notes and notes.slug == PD.cur and notes.plan == snap and PD.PlanHasSteps(snap))
@@ -18061,17 +20333,17 @@ function PD.LevelTool()
         if notes and #notes > 0 then list[1].tip = notes end
         if #tip > 0 then
             list[#list + 1] = { key = "supply_warn",
-                                icon = "Interface\\AddOns\\DungeonsForever\\Media\\Prof\\WarnTri",
+                                icon = hostMedia("WarnTri"),
                                 iconColor = { 1, 1, 1 }, tip = tip }
         end
         local rankTip = PD.RankReminderTip()
         if rankTip then
             list[#list + 1] = { key = "rank_warn",
-                                icon = "Interface\\AddOns\\DungeonsForever\\Media\\Prof\\WarnTri",
+                                icon = hostMedia("WarnTri"),
                                 iconColor = { 1, 1, 1 }, tip = rankTip }
         end
     end
-    if not PD.FixedOnly() then
+    if not PD.FixedOnly() and PD.cur ~= "mining" then
         if fishRoute or PD.Setting("autoRoute") then
             local pairContext = not fishRoute and PD.RoutePairContext() or nil
             if pairContext and pairContext.requiresPartner then
@@ -18079,14 +20351,12 @@ function PD.LevelTool()
                                    text = L["搭配专业"], on = PD.partnerPicker == PD.cur}
             end
         end
-        if PD.cur == "mining" then
-            list[#list + 1] = {key = "gather_mode", align = "left", text = L["采集路线"]}
-        end
     end
-    if ns.ProfExecution then
+    local xp = getExec()
+    if xp and PD.cur ~= "poisons" and not PD.IsGatherRoute() then
         local trackRun, trackPlan = TrackRunOf(PD.cur)
         if trackRun then
-            local total = trackPlan and #(trackPlan.executionSteps or trackPlan.steps) or 0
+            local total = trackPlan and #(trackPlan.steps or {}) or 0
             local cur = math.min(trackRun.currentIndex or 1, total)
             list[#list + 1] = { key = "track", align = "right", on = true, tone = "blue",
                                 text = trackPlan and format(L["追踪 %d/%d"], cur, total) or L["结束追踪"], tip = {
@@ -18097,78 +20367,118 @@ function PD.LevelTool()
                                     { L["关闭 HUD 只隐藏窗口，不会结束追踪。"], 0.85, 0.85, 0.85 },
                                 } }
         else
-            list[#list + 1] = { key = "track", align = "right", tone = "blue", text = L["开始执行"], tip = {
-                { L["开始执行"], 1, 0.82, 0 },
+            local ready, reasonText = PD.TrackingStartState(PD.cur)
+            local tip = {
+                { L["开始追踪"], 1, 0.82, 0 },
                 { L["固定当前路线，记录制作与产出，更新步骤进度和材料缺口。"] },
-                { L["连续 48 小时无制作（含离线）自动结束；战斗中暂停，脱战后恢复。"], 0.85, 0.85, 0.85 },
-                { L["不再升级时，请再次点击此按钮结束追踪；制作记录保留。"], 0.85, 0.85, 0.85 },
-            } }
+            }
+            if not ready and reasonText then
+                tip[#tip + 1] = { reasonText, 0.98, 0.60, 0.46 }
+            else
+                tip[#tip + 1] = { L["连续 48 小时无制作（含离线）自动结束；战斗中暂停，脱战后恢复。"], 0.85, 0.85, 0.85 }
+                tip[#tip + 1] = { L["不再升级时，请再次点击此按钮结束追踪；制作记录保留。"], 0.85, 0.85, 0.85 }
+            end
+            list[#list + 1] = {
+                key = "track",
+                align = "right",
+                tone = "blue",
+                disabled = not ready,
+                text = L["开始追踪"],
+                tip = tip,
+            }
         end
     end
     if not PD.FixedOnly() then
-        local automatic = PD.AutoRouteEnabled()
-        local need = PD.RecalcNeeded()
         local hist = { key = "route_history", align = "right",
                        text = L["历史路线"], on = (PD.histOpenSlug == PD.cur),
                        tip = { { L["历史路线"], 1, 0.82, 0 },
                            { format(L["最近 %d 次计算的时间、起始与目标等级、步数与总花费。"], PD.HISTORY_MAX), 0.85, 0.85, 0.85 } } }
         list[#list + 1] = hist
-        local rec = { key = "recalc", align = "right", primary = true, glow = need,
-                      text = automatic and L["重新计算"] or L["刷新费用"] }
-        if automatic and PD.policyDirty and PD.policyDirty[PD.cur] then
-            rec.text = L["重新计算（应用排除）"]
+    end
+    do
+        local automatic = PD.AutoRouteEnabled()
+        local hasRoute = automatic and PD.HasExistingRoute(routeSlug) or false
+        local need = PD.RecalcNeeded()
+        local recText
+        if not automatic then
+            recText = L["刷新费用"]
+        elseif not hasRoute then
+            recText = L["开始计算"]
+        elseif PD.policyDirty and PD.policyDirty[PD.cur] then
+            recText = L["重新计算（应用排除）"]
+        else
+            recText = L["重新计算"]
         end
+        local rec = { key = "recalc", align = "right", primary = need, glow = need, text = recText }
         if not automatic then
             rec.tip = { { rec.text, 1, 0.82, 0 },
                 { L["按最新报价刷新固定参考路线的采购费用，配方顺序不变。"], 0.85, 0.85, 0.85 } }
+        elseif not hasRoute then
+            rec.tip = { { rec.text, 1, 0.82, 0 },
+                { L["按当前设置与拍卖行行情计算升级路线。"], 0.85, 0.85, 0.85 } }
         elseif need then
-            local why = L["按当前价格与设置重新计算，后台计算预算为 8 秒；结果不保证最优。"]
-            rec.tip = { { rec.text, 1, 0.82, 0 }, { why, 0.85, 0.85, 0.85 } }
+            rec.tip = { { rec.text, 1, 0.82, 0 },
+                { L["设置、排除或拍卖行行情已变化，点击重新计算更新路线。"], 0.85, 0.85, 0.85 } }
+        else
+            rec.tip = { { rec.text, 1, 0.82, 0 },
+                { L["手动按当前价格与设置重新计算升级路线。"], 0.85, 0.85, 0.85 } }
         end
         list[#list + 1] = rec
     end
     return list, function(k)
         if k == "page_route" then
+            if PD.autoPage == "exclusions" then PD.FlushPolicies() end
             PD.autoPage = "route"
             PD.exclusionsOpen = false
-            PD.FlushPolicies()
         elseif k == "page_shop" then
+            if PD.autoPage == "exclusions" then PD.FlushPolicies() end
             PD.autoPage = "shop"
             PD.exclusionsOpen = false
-            PD.FlushPolicies()
         elseif k == "page_log" then
+            if PD.autoPage == "exclusions" then PD.FlushPolicies() end
             PD.autoPage = "log"
             PD.exclusionsOpen = false
-            PD.FlushPolicies()
         elseif k == "page_rec" then
+            if PD.autoPage == "exclusions" then PD.FlushPolicies() end
             PD.autoPage = "recovery"
             PD.exclusionsOpen = false
-            PD.FlushPolicies()
+        elseif k == "page_excl" then
+            PD.autoPage = "exclusions"
+            PD.partnerPicker = nil
+        elseif k == "goto_watchlist" then
+            if PD.WatchlistSupported(PD.cur) then
+                PD.wlPicking = false
+                PD.SetTab("watchlist")
+                return
+            end
         elseif k == "eng_spec" then
-            PD.ShowEngChoiceMenu(PD.RecipeChip("eng_spec"))
+            PD.ShowSpecChoiceMenu(PD.RecipeChip("eng_spec"), PD.cur)
         elseif k == "supply_warn" then
+            if PD.autoPage == "exclusions" then PD.FlushPolicies() end
             PD.autoPage = "shop"
             PD.exclusionsOpen = false
-            PD.FlushPolicies()
-        elseif k == "rec_fee" then
-            PD.ShowRecoveryFeeInput()
         elseif k == "shop_group" then
             PD.shopGroup = not PD.shopGroup
             PD.RequestRender()
         elseif k == "import_list" then
-            local pf = ns.ProfFollow
-            local name = (D.pro and D.pro[PD.cur] and D.pro[PD.cur].name) or PD.cur
+            local pf = getFollow()
+            local p = profEntryOf(PD.cur)
+            local name = (p and p.name) or PD.cur
             if pf and pf.ImportShoppingList then pcall(pf.ImportShoppingList, PD.cur, name) end
-            ns.PlaySound(1)
+            playSoundSafe(1)
         elseif k == "route_history" then
             PD.ToggleRouteHistory()
         elseif k == "recalc" then
             if PD.cur ~= routeSlug then return end
             PD.DoRecalc(routeSlug)
         elseif k == "exclusions" then
-            PD.exclusionsOpen = not PD.exclusionsOpen
-            PD.partnerPicker = nil
-            if not PD.exclusionsOpen then PD.FlushPolicies() end
+            if PD.autoPage == "exclusions" then
+                PD.FlushPolicies()
+                PD.autoPage = "route"
+            else
+                PD.autoPage = "exclusions"
+                PD.partnerPicker = nil
+            end
         elseif k == "ex_sub_recipe" then
             PD.exSub = "recipe"
         elseif k == "ex_sub_material" then
@@ -18176,58 +20486,45 @@ function PD.LevelTool()
         elseif k == "partner" then
             if PD.partnerPicker == PD.cur then PD.partnerPicker = nil
             else PD.partnerPicker = PD.cur end
+            if PD.autoPage == "exclusions" then PD.autoPage = "route" end
             PD.exclusionsOpen = false
             PD.FlushPolicies()
         elseif k == "restore_all" then
-            local E = ns.ProfEconomy
+            local E = getEco()
             if E and E.ResetPolicies then E.ResetPolicies(PD.cur) end
             PD.policyDirty = PD.policyDirty or {}; PD.policyDirty[PD.cur] = true
             PD.exReg = nil
             local mdb = ProfDB()
             if mdb.matBan then mdb.matBan[PD.cur] = nil end
+            PD.MarkRouteStale(PD.cur, "settings")
         elseif k == "stop_search" then
-            if RA and RA.Cancel then RA.Cancel(PD.cur) end
-        elseif k == "gather_mode" then
-            ProfDB().gatherMode = "gather"
-            PD.exclusionsOpen = false
-            PD.FlushPolicies()
+            local ra = raMod()
+            if ra and ra.Cancel then ra.Cancel(PD.cur) end
         elseif k == "track" then
-            local T = ns.ProfExecution
+            local T = getExec()
             if T and T.GetActive and T.GetActive(PD.cur) then
-                local follow = ns.ProfFollow
-                if follow and follow.SuspendAutoTrack then
-                    follow.SuspendAutoTrack(PD.cur)
-                end
-
-                if RA and RA.EndExecution then
-                    RA.EndExecution(PD.cur)
+                local follow = getFollow()
+                if follow and follow.RequestEndTracking then
+                    follow.RequestEndTracking(PD.cur)
                 else
-                    T.End(PD.cur, "cancel")
+                    if follow and follow.SuspendAutoTrack then
+                        follow.SuspendAutoTrack(PD.cur)
+                    end
+                    local ra = raMod()
+                    if ra and ra.EndExecution then
+                        ra.EndExecution(PD.cur)
+                    elseif T.End then
+                        T.End(PD.cur, "cancel")
+                    end
+                    PD.autoSnapshotSlug = nil
                 end
-
-                PD.autoSnapshotSlug = nil
             else
-                local res = PD.autoSnapshot
-                local computing = res and (res.status == "searching" or res.finalizing)
-
-                local ready = (T and res
-                    and not computing
-                    and res.feasible ~= false
-                    and res.status ~= "selection_required"
-                    and res.status ~= "recalculate_required"
-                    and PD.autoSnapshotSlug == PD.cur
-                    and #(res.executionSteps or res.steps or {}) > 0) and true or false
-
-                local bound,reason
-                if ready then bound,reason=T.StartNew(PD.cur,res) end
-
+                local ready, reasonText, res = PD.TrackingStartState(PD.cur)
+                local bound, reason
+                if ready and T and T.StartNew then bound, reason = T.StartNew(PD.cur, res) end
                 if not bound then
-                    local msg = res and res.manualActivityPending
-                        and L["先完成指南中的手动步骤，再按当前技能重新查看路线。"]
-                        or PD.ReplicateScanMessage(reason) or PD.ReplicateScanWarning()
-                        or T and T.IsCombatPaused and T.IsCombatPaused()
-                        and L["战斗中暂停追踪，脱战后自动恢复。"] or computing
-                        and L["正在计算升级路线…"]
+                    local msg = PD.ReplicateScanMessage(reason) or reasonText
+                        or PD.ReplicateScanWarning()
                         or L["当前没有可追踪的路线：请先点「重新计算」生成升级路线。"]
                     if UIErrorsFrame and UIErrorsFrame.AddMessage then
                         pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, msg, 1, 0.82, 0.4)
@@ -18242,24 +20539,29 @@ function PD.LevelTool()
 end
 
 function PD.PurgeProfCaches()
-    local prof = ns.ProfessionDB and ns.ProfessionDB(false) or nil
+    PD.__warmedSlugs = {}
+    PD.__writSelState = nil
+    PD.__crateSelState = nil
+    local dbMod = getDBMod()
+    local prof = (dbMod and dbMod.Ensure and dbMod.Ensure()) or ProfDB()
     if type(prof) ~= "table" then return false end
     prof.routeCache = nil
     prof.routeHistory = nil
     local economy = type(prof.economy) == "table" and prof.economy or nil
     if economy then
-        local me = ns.ProfEconomy and ns.ProfEconomy.CharacterKey and ns.ProfEconomy.CharacterKey() or nil
+        local E = getEco()
+        local me = E and E.CharacterKey and E.CharacterKey() or nil
         for key in pairs(economy) do
             if key ~= me then economy[key] = nil end
         end
     end
-    local XP = ns.ProfExecution
+    local XP = getExec()
     if XP and XP.PruneAll then pcall(XP.PruneAll, 1) end
     return true
 end
 
 function PD.ClearScanData()
-    local bridge = ns.AuctionBridge
+    local bridge = getBridge()
     local cleared = false
     if bridge and bridge.ClearSavedScans then
         cleared = bridge.ClearSavedScans() and true or false
@@ -18267,7 +20569,7 @@ function PD.ClearScanData()
     PD.autoSnapshot = nil
     PD.autoSnapshotSlug = nil
     PD.PurgeProfCaches()
-    if PD.built and ns.PageVisible(PD.page) then PD.RequestRender() end
+    if PD.built and pageVisible(PD.page) then PD.RequestRender() end
     return cleared
 end
 
@@ -18287,78 +20589,309 @@ PD.SET_ROW_H = 24
 PD.SET_MORE = ">"
 PD.SET_GRP_COLOR = { 0.60, 0.66, 0.76 }
 PD.SET_GROUPS = {
-    { L["显示"], { "greyPassed", "hlCurrent" }, 1 },
-    { L["路线"], { "autoRoute", "autoFromCurrent", "autoStartSkill", "autoSecondaryLeveling", "computationSpeed" }, 1 },
-    { L["采购与配方"], { "autoUseBagMaterials", "reserveMode", "autoOnlyAH", "autoConsiderAuctionSupply", "autoBuyLimitedFormulas", "autoAllowBindOnPickupFormulas", "autoAllowCurrencyFormulas" }, 2 },
-    { L["收益与工具"], { "recoveryEnabled", "recoveryFee", "autoResidualMass", "autoCraftTools" }, 2 },
-    { L["扫描数据"], { "clearScanData" }, 1 },
+    { L["路线计算"], { "autoFromCurrent", "autoStartSkill", "autoUseBagMaterials", "autoRouteRiskMode", "autoCraftTools", "autoSecondaryLeveling" }, 1 },
+    { L["界面显示"], { "greyPassed", "hlCurrent" }, 1 },
+    { L["数据维护"], { "clearScanData" }, 1 },
+    { L["材料与配方来源"], { "autoOnlyAH", "autoBuyLimitedFormulas", "autoAllowDropFormulas", "autoAllowCurrencyFormulas", "allowQuestSources", "allowInstanceVendors", "allowInstanceTrainers" }, 2 },
+    { L["回血设置"], { "auctionRecoveryEnabled", "recoveryFee" }, 2 },
 }
+
+PD.MINING_SMELT_SET_GROUPS = {
+    { L["路线计算"], { "autoFromCurrent", "autoStartSkill", "autoUseBagMaterials", "autoRouteRiskMode", "autoOnlyAH" }, 1 },
+    { L["界面显示"], { "greyPassed", "hlCurrent" }, 2 },
+    { L["数据维护"], { "clearScanData" }, 2 },
+}
+
+function PD.SettingsResetSpecs(slug)
+    slug = slug or PD.cur
+    local fixedOnly = PD.FixedOnly(slug)
+    local gatherRoute = PD.IsGatherRoute(slug)
+    local miningSmelt = PD.IsMiningSmelt(slug)
+    local fishRoute = PD.CookingFishingMode(slug)
+    local autoRouteOn = PD.AutoRouteEnabled(slug) and not fixedOnly
+    local recModeOn = PD.RecoveryModeActive(slug)
+    local specs = {
+        { k = "greyPassed", route = false },
+        { k = "hlCurrent", route = false },
+    }
+    if miningSmelt then
+        local fromCurrent = PD.Setting("autoFromCurrent", slug)
+        specs[#specs + 1] = { k = "autoFromCurrent", route = true }
+        specs[#specs + 1] = { k = "autoStartSkill", route = true, num = true, visible = not fromCurrent }
+        if PD.BagMaterialsAvailable(slug) then
+            specs[#specs + 1] = { k = "autoUseBagMaterials", route = true }
+        end
+        specs[#specs + 1] = { k = "autoRouteRiskMode", route = true, raw = true }
+        specs[#specs + 1] = { k = "autoOnlyAH", route = true }
+        return specs, true
+    end
+    if autoRouteOn and not fixedOnly and not gatherRoute then
+        local fromCurrent = PD.Setting("autoFromCurrent", slug)
+        specs[#specs + 1] = { k = "autoFromCurrent", route = true }
+        specs[#specs + 1] = { k = "autoStartSkill", route = true, num = true, visible = not fromCurrent }
+        if PD.BagMaterialsAvailable(slug) then
+            specs[#specs + 1] = { k = "autoUseBagMaterials", route = true }
+        end
+        if not fishRoute then
+            specs[#specs + 1] = { k = "autoRouteRiskMode", route = true, raw = true }
+        end
+        specs[#specs + 1] = { k = "autoCraftTools", route = true }
+        if not fishRoute then
+            specs[#specs + 1] = { k = "autoSecondaryLeveling", route = true }
+        end
+        specs[#specs + 1] = { k = "autoOnlyAH", route = true }
+        specs[#specs + 1] = { k = "autoBuyLimitedFormulas", route = true }
+        specs[#specs + 1] = { k = "autoAllowDropFormulas", route = true }
+        specs[#specs + 1] = { k = "autoAllowCurrencyFormulas", route = true }
+        specs[#specs + 1] = { k = "autoExcludeQuestRecipes", route = true }
+        specs[#specs + 1] = { k = "autoExcludeQuestTrainers", route = true }
+        specs[#specs + 1] = { k = "autoExcludeQuestVendors", route = true }
+        specs[#specs + 1] = { k = "autoExcludeInstanceVendors", route = true }
+        specs[#specs + 1] = { k = "autoExcludeInstanceTrainers", route = true }
+    end
+    if recModeOn and not fixedOnly and not gatherRoute then
+        local ahRecOn = PD.Setting("auctionRecoveryEnabled", slug)
+        specs[#specs + 1] = { k = "auctionRecoveryEnabled", route = true }
+        specs[#specs + 1] = { k = "recoveryFeePercent", route = true, num = true, visible = ahRecOn }
+    end
+    return specs, autoRouteOn and not fixedOnly and not gatherRoute
+end
+
+local function settingDiffers(spec, slug)
+    local def = PD.SettingDefault(spec.k, slug)
+    if spec.num then
+        local cur = tonumber(PD.SettingRaw(spec.k, slug))
+        local want = tonumber(def)
+        if cur == nil then cur = want end
+        return cur ~= want, want
+    elseif spec.raw then
+        return PD.SettingRaw(spec.k, slug) ~= def, def
+    else
+        local want = def and true or false
+        return PD.Setting(spec.k, slug) ~= want, want
+    end
+end
+
+function PD.HasCustomLevelingSettings(slug)
+    slug = slug or PD.cur
+    local specs = PD.SettingsResetSpecs(slug)
+    for _, spec in ipairs(specs) do
+        if spec.visible ~= false then
+            local diff = settingDiffers(spec, slug)
+            if diff then return true end
+        end
+    end
+    return false
+end
+
+function PD.ResetLevelingSettings(slug)
+    slug = slug or PD.cur
+    local specs, autoActive = PD.SettingsResetSpecs(slug)
+    if autoActive and type(PD.setEdits) == "table" then
+        local defStart = tonumber(PD.SettingDefault("autoStartSkill", slug)) or 1
+        for _, eb in ipairs(PD.setEdits) do
+            if eb and eb.HasFocus and eb:HasFocus() then
+                if eb.SetText then eb:SetText(tostring(defStart)) end
+                if eb.ClearFocus then eb:ClearFocus() end
+            end
+        end
+    end
+    if feeForm and feeForm.IsShown and feeForm:IsShown() then
+        feeForm:Hide()
+    end
+    local displayChanged, routeChanged = false, false
+    for _, spec in ipairs(specs) do
+        local diff, want = settingDiffers(spec, slug)
+        if diff then
+            PD.SetSettingRaw(spec.k, want, slug)
+            if spec.route then
+                if spec.visible ~= false then routeChanged = true end
+            else
+                displayChanged = true
+            end
+        end
+    end
+    if routeChanged then
+        PD.MarkRouteStale(slug, "settings")
+    elseif displayChanged then
+        PD.RequestRender()
+    end
+    return displayChanged or routeChanged, routeChanged
+end
+
+local function EnsureSetResetBtn()
+    if PD.setResetBtn then return PD.setResetBtn end
+    if not (PD.child and type(CreateFrame) == "function") then return nil end
+    local label = L["默认设置"]
+    local w = select(1, PD.ToolSize(label))
+    local bt = NewButton(PD.child, label, w, PD.TOOL_H, 14)
+    if not bt or type(bt.SetPoint) ~= "function" then return nil end
+    SetButtonSelected(bt, false)
+    if bt.SetMotionScriptsWhileDisabled then bt:SetMotionScriptsWhileDisabled(true) end
+    bt:SetScript("OnClick", function()
+        PD.ResetLevelingSettings(PD.cur)
+        playSoundSafe(1)
+    end)
+    bt:HookScript("OnEnter", function(self)
+        PD.TipShow(self, self.__tip)
+    end)
+    bt:HookScript("OnLeave", function()
+        if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
+    end)
+    bt:Hide()
+    PD.setResetBtn = bt
+    return bt
+end
 
 function PD.RowsSettings(rows)
     PD.noZebra = true
     PD.gridSepOn = true
+    local fixedOnly = PD.FixedOnly()
+    local gatherRoute = PD.IsGatherRoute()
+    local miningSmelt = PD.IsMiningSmelt()
+    local fishRoute = PD.CookingFishingMode()
+    local autoRouteOn = PD.AutoRouteEnabled() and not fixedOnly
+    local recModeOn = PD.RecoveryModeActive()
     PushHead(rows, L["升级页设置"])
+    rows[#rows].resetBtn = true
     PushGap(rows, 6)
-    PushText(rows, L["这里的开关只作用于「升级」页签里的制作路线（升级路线表），不影响其他页签。"], 14, C_GREY)
+    if not autoRouteOn and not fixedOnly and not gatherRoute then
+        PushText(rows, L["当前为固定参考模式；切换顶部「模式」为「自动」后，可调整选路与配方来源设置。"], 14, C_GREY)
+    else
+        PushText(rows, L["这里的开关只作用于当前专业「升级」页的路线与显示，不影响其他页签。"], 14, C_GREY)
+    end
+    local function markRouteDirty()
+        local ra = raMod()
+        if ra and ra.Invalidate then ra.Invalidate() end
+    end
     local defs = {
         { k = "greyPassed", name = L["已过段落灰显"],
-          desc = L["上限低于当前技能的段落（如 42 级时的 1~15）整行灰显"],
-          d1 = L["开启后：段名、出处、数量文字变暗，配方与材料图标去饱和，不再作为下一个要关注的制作目标；"],
-          d2 = L["关闭后：所有段落恢复常规配色，不做灰显处理。"] },
+          desc = L["当前技能已经超过的步骤整行变暗，方便聚焦后面要做的步骤。"],
+          d1 = L["开启：已过步骤文字变暗、图标去色。"],
+          d2 = L["关闭：所有步骤保持正常亮度。"] },
         { k = "hlCurrent", name = L["当前段落高亮"],
-          desc = L["上下限跨着当前技能的段落（如下一个要练的 15~58）加一圈主题色外框"],
-          d1 = L["开启后：下一个要练的段落四周显示一圈主题绿描边，一眼定位当前制作路线；外框只是描边，不影响行内容与点击。"],
-          d2 = L["关闭后：不显示外框，该段落样式与其他行一致。"] },
-        { k = "autoRoute", name = L["自动计算路线（材料采购）"],
-          desc = L["关闭显示固定参考路线；开启比较商人、拍卖行和自制材料。"],
-          d1 = L["可选择使用背包材料，按零成本参与路线计算；不包含银行。"],
-          d2 = L["路线与购物清单在「升级」页签顶部的按钮切换。"] },
-        { k = "autoUseBagMaterials", name = L["使用背包材料（按零成本）"],
-          desc = L["按当前背包材料减少额外采购并选择路线，不包含银行。"],
-          d1 = L["已有材料按实际数量使用，缺口继续比较商人、拍卖行与自制费用。"],
-          d2 = L["切换或背包材料变化后，点击重新计算更新路线。"] },
-        { k = "autoOnlyAH", name = L["只使用拍卖行可购材料的配方"],
-          desc = L["材料在拍卖行/商人都查不到价格时，该配方不参与计算（商人直售材料不受限）"],
-          d1 = L["开启：路线更可靠，但可能出现无配方可用的缺口区间。"],
-          d2 = L["关闭：可先查看路线；请打开拍卖行完成一次完整扫描后重新计算费用。"] },
-        { k = "autoBuyLimitedFormulas", name = L["允许NPC限量销售图纸"],
-          desc = L["允许限量商人报价与拍卖行报价比较，选择更便宜的购买渠道。"],
-          d1 = L["默认关闭；关闭时仍可使用有价格且近期在售数量至少1张的拍卖行图纸。"],
-          d2 = L["开启后可能选择限量商人，到访时可能无货；非金币拾取绑定来源仍需对应许可。"] },
-        { k = "autoAllowBindOnPickupFormulas", name = L["允许非金币获取的拾取绑定图纸"],
-          desc = L["允许掉落、任务、通货或物品兑换取得的拾取绑定图纸参与路线。"],
-          d1 = L["默认关闭；开启包含通货兑换。纯金币NPC购买和合格拍卖行报价不受此开关限制。"],
-          d2 = L["获取和兑换需求单独列出，不把未知成本当作0金币；开始制作前需实际取得并学习图纸。"] },
-        { k = "autoAllowCurrencyFormulas", name = L["允许通货兑换图纸"],
-          desc = L["总开关关闭时，单独允许通货或物品兑换的拾取绑定图纸。"],
-          d1 = L["默认关闭；任一开关开启即可规划兑换。合格拍卖行报价不受此开关限制。"],
-          d2 = L["金币加通货或物品也属于兑换；仅此项开启不放行掉落或任务，限量NPC仍受限量开关约束。"] },
-        { k = "autoFromCurrent", name = L["从当前技能开始计算"],
-          desc = L["开启 = 只算当前技能到 300 的路线；关闭 = 从 1 全量重算整条路线（预估全程花费）"],
-          d1 = L["开启：适合练级中途打开手册直接照着做。"],
-          d2 = L["关闭：查看从零开始的最优路线与总花费。"] },
-        { k = "autoSecondaryLeveling", name = L["允许联合升级另一主专业"],
-          desc = L["允许另一主专业参与材料制作和升级，以降低总支出。"],
-          d1 = L["默认关闭：只规划当前专业，其他专业制作的材料改为采购。"],
-          d2 = L["开启后计入另一专业所需的材料费用，最高 300；查看未学专业时需先选择搭配主专业。"] },
-        { k = "recoveryEnabled", name = L["回血模式"],
-          desc = L["把「搓完卖掉能收回多少」计入路线决策，比较采购支出减去剩余产物预计收入。"],
-          d1 = L["开启：「最省钱」计入预计回血，盈利优先每配方最多20次；其他方案保留原目标。"],
-          d2 = L["关闭：只看采购支出；剩余产物按卖店价折算，路线卡第三行显示净成本。"] },
-        { k = "autoResidualMass", name = L["产物按大量上架折价"],
-          desc = L["路线比较时配方产物折算的收益：按拍卖行全价（默认）或七折模拟大量上架。"],
-          d1 = L["七折仅影响拍卖产物估值；手续费照常计算，NPC卖价不打折。"],
-          d2 = L["回血模式下，盈利优先每配方最多20次；之后仍可为升级或材料继续制作。"] },
+          desc = L["给当前正在做的步骤加一圈绿色边框，一眼定位进度。"],
+          d1 = L["开启：当前步骤显示主题绿描边外框。"],
+          d2 = L["关闭：不显示高亮外框。"] },
+        { k = "autoFromCurrent", name = L["从当前技能开始"],
+          desc = L["决定自动路线是从角色当前技能接着算，还是从指定起点算全程。"],
+          d1 = L["开启：从当前技能算到目标等级，适合边练边看。"],
+          d2 = L["关闭：从下方自定义起始点数（默认 1）算全程，适合预估总花费。"] },
+        { k = "autoUseBagMaterials", name = L["使用背包已有材料"],
+          desc = L["优先消耗背包里现成的材料，减少额外购买（不包含银行）。"],
+          d1 = L["开启：背包已有材料按零支出参与选路与采购，缺口再去比价购买。"],
+          d2 = L["关闭：按全部材料都需要购买来计算路线与花费。"] },
+        { k = "autoRouteRiskMode", name = L["全程优先稳健配方"],
+          desc = L["控制选路时有多倾向于避开不一定涨点的黄、绿配方。"],
+          d1 = L["关闭（默认）：以更省钱为主，只在后期高价段避开看脸的黄、绿配方。"],
+          d2 = L["开启：全程尽量少选黄、绿配方，宁可多花一点金币也追求稳妥升点。"],
+          togGet = function()
+              return PD.SettingRaw("autoRouteRiskMode", PD.cur) == "quantile"
+          end,
+          togSet = function()
+              local nextOn = PD.SettingRaw("autoRouteRiskMode", PD.cur) ~= "quantile"
+              PD.ChangeRouteSetting("autoRouteRiskMode", nextOn and "quantile" or "expected", PD.cur)
+              markRouteDirty()
+              return nextOn
+          end },
         { k = "autoCraftTools", name = L["自动备齐专业工具"],
-          desc = L["自动备齐升级所需的专业工具，已有工具不重复准备。"],
-          d1 = L["开启：每种必需工具至少备齐一件；比较购买和制作，购买进入购物清单，制作进入升级路线。"],
-          d2 = L["关闭：不额外安排工具准备；工具配方仍可作为普通升级配方参与计算。"] },
+          desc = L["自动把升级必需但尚未拥有的工具（如铁匠锤、符文棒）纳入采购或制作。"],
+          d1 = L["开启：已有工具不重复准备，缺少的工具自动比较购买与自制。"],
+          d2 = L["关闭：不额外安排工具准备。"] },
+        { k = "autoSecondaryLeveling", name = L["联合升级另一主专业"],
+          desc = L["允许另一主专业一起自制中间材料并同步升级，以降低总支出。"],
+          d1 = L["关闭（默认）：只规划当前专业，其他专业产物直接购买。"],
+          d2 = L["开启：计入另一主专业所需的材料与费用，最高 300 级。"] },
+        { k = "autoOnlyAH", name = L["跳过无报价材料"],
+          desc = L["材料在商人和拍卖行都查不到价格时，是否跳过对应配方。"],
+          d1 = L["开启（默认）：跳过缺价配方，算出的路线花费更准确。"],
+          d2 = L["关闭：缺价配方也可排入路线，但总花费仅供参考。"] },
+        { k = "autoBuyLimitedFormulas", name = L["允许限量商人图纸"],
+          desc = L["允许路线选用限量刷新的 NPC 图纸参与比价。"],
+          d1 = L["关闭（默认）：不依赖限量商人；拍卖行有货时仍可正常选用。"],
+          d2 = L["开启：可能推荐限量商人出售的图纸，但到场时可能已被别人买空。"] },
+        { k = "autoAllowDropFormulas", name = L["允许掉落拾取绑定图纸"],
+          desc = L["允许通过怪物掉落、宝箱等非购买方式获得的拾取绑定图纸参与路线。"],
+          d1 = L["关闭（默认）：不选用需要自己刷的拾取绑定图纸。"],
+          d2 = L["开启：允许纳入路线，并在购物清单里单独提醒获取方式。"] },
+        { k = "autoAllowCurrencyFormulas", name = L["允许通货兑换图纸"],
+          desc = L["允许需要用声望币、物品等通货兑换的图纸参与路线。"],
+          d1 = L["关闭（默认）：不选用通货兑换图纸（拍卖行可买的图纸不受限）。"],
+          d2 = L["开启：允许将通货兑换图纸纳入路线。"] },
+        { k = "allowQuestSources", name = L["允许任务配方与任务NPC"],
+          desc = L["允许需要完成前置任务才能获取的配方、训练师或商人参与路线。"],
+          d1 = L["关闭（默认）：避开任务配方及需任务解锁的训练师和商人；已学会或背包已有的配方仍正常可用。"],
+          d2 = L["开启：允许任务奖励配方与任务解锁 NPC 参与选路。"],
+          togGet = function()
+              return not (PD.Setting("autoExcludeQuestRecipes", PD.cur)
+                  and PD.Setting("autoExcludeQuestTrainers", PD.cur)
+                  and PD.Setting("autoExcludeQuestVendors", PD.cur))
+          end,
+          togSet = function()
+              local curAllow = not (PD.Setting("autoExcludeQuestRecipes", PD.cur)
+                  and PD.Setting("autoExcludeQuestTrainers", PD.cur)
+                  and PD.Setting("autoExcludeQuestVendors", PD.cur))
+              local nextAllow = not curAllow
+              local ex = not nextAllow
+              PD.SetSettingRaw("autoExcludeQuestRecipes", ex, PD.cur)
+              PD.SetSettingRaw("autoExcludeQuestTrainers", ex, PD.cur)
+              PD.ChangeRouteSetting("autoExcludeQuestVendors", ex, PD.cur)
+              markRouteDirty()
+              return nextAllow
+          end },
+        { k = "allowInstanceVendors", name = L["允许副本内商人"],
+          desc = L["允许路线向地下城或团队副本内的图纸商人购买图纸。"],
+          d1 = L["关闭（默认）：避开副本内商人；若拍卖行或野外商人有货仍正常选用。"],
+          d2 = L["开启：允许去黑石深渊、厄运之槌等副本内商人处采购图纸。"],
+          togGet = function()
+              return not PD.Setting("autoExcludeInstanceVendors", PD.cur)
+          end,
+          togSet = function()
+              local nextAllow = PD.Setting("autoExcludeInstanceVendors", PD.cur)
+              PD.ChangeRouteSetting("autoExcludeInstanceVendors", not nextAllow, PD.cur)
+              markRouteDirty()
+              return nextAllow
+          end },
+        { k = "allowInstanceTrainers", name = L["允许副本内训练师"],
+          desc = L["允许路线向地下城或团队副本内的训练师学习配方（如奥达曼安诺拉）。"],
+          d1 = L["关闭（默认）：避开副本内训练师的配方；不影响 225 级大师上限指引。"],
+          d2 = L["开启：允许采用副本内训练师配方（附魔专业默认开启，因 225 级必去奥达曼）。"],
+          togGet = function()
+              return not PD.Setting("autoExcludeInstanceTrainers", PD.cur)
+          end,
+          togSet = function()
+              local nextAllow = PD.Setting("autoExcludeInstanceTrainers", PD.cur)
+              PD.ChangeRouteSetting("autoExcludeInstanceTrainers", not nextAllow, PD.cur)
+              markRouteDirty()
+              return nextAllow
+          end },
+        { k = "auctionRecoveryEnabled", name = L["拍卖行回血（易卖清单与自选）"],
+          desc = L["决定回血模式里剩余产物是全部卖商人，还是对易卖物品按拍卖行估价。"],
+          d1 = L["关闭（默认）：所有剩余产物统一按卖给商人价格算回血。"],
+          d2 = L["开启：易卖白名单产物与玩家自选回血配方按拍卖行净价算回血，其余仍按卖商人算。"] },
     }
     local byKey = {}
     for _, d in ipairs(defs) do byKey[d.k] = d end
+    local MINING_SMELT_ALLOWED = {
+        greyPassed = true,
+        hlCurrent = true,
+        autoFromCurrent = true,
+        autoUseBagMaterials = true,
+        autoRouteRiskMode = true,
+        autoOnlyAH = true,
+    }
     local function allowed(k)
-        if k=="autoUseBagMaterials" then return PD.BagMaterialsAvailable() end
-        if PD.FixedOnly() then return k == "greyPassed" or k == "hlCurrent" end
+        if k == "greyPassed" or k == "hlCurrent" then return true end
+        if fixedOnly or gatherRoute then return false end
+        if miningSmelt then
+            if not MINING_SMELT_ALLOWED[k] then return false end
+            if k == "autoUseBagMaterials" then return PD.BagMaterialsAvailable() end
+            return true
+        end
+        if k == "auctionRecoveryEnabled" then return recModeOn end
+        if not autoRouteOn then return false end
+        if k == "autoUseBagMaterials" then return PD.BagMaterialsAvailable() end
+        if fishRoute and (k == "autoRouteRiskMode" or k == "autoSecondaryLeveling") then return false end
         return true
     end
     local fee = tonumber(PD.SettingRaw("recoveryFeePercent")) or 5
@@ -18373,75 +20906,53 @@ function PD.RowsSettings(rows)
         rows[#rows + 1] = { kind = "gap", h = h, col = col, fcol = col, noSpan = true }
     end
     local function pushToggle(d, col)
+        local togKey = nil
+        if not d.togGet then togKey = d.k end
         rows[#rows + 1] = {
             kind = "row", h = PD.SET_ROW_H, col = col, fcol = col, fs = 14,
             text = d.name,
-            togKey = d.k,
+            togKey = togKey,
+            togGet = d.togGet,
+            togSet = d.togSet,
             help = { { d.name }, { d.desc, 0.7, 0.7, 0.7 }, { d.d1, 0.7, 0.7, 0.7 }, { d.d2, 0.7, 0.7, 0.7 } },
         }
     end
     local function pushFee(col)
         rows[#rows + 1] = {
             kind = "row", h = PD.SET_ROW_H, col = col, fcol = col, fs = 14,
-            text = L["回血手续费"],
+            text = L["拍卖行手续费"],
             right = format("%d%%  %s", fee, PD.SET_MORE),
             act = function(row) PD.ShowRecoveryFeeMenu(row) end,
-            help = { { L["回血手续费"], 1, 1, 1 },
-                     { L["拍卖行卖出时扣掉的佣金比例，只影响预计回血与净成本，不影响采购价。"], 0.7, 0.7, 0.7 },
-                     { format(L["当前 %d%%；点这一行选择或自定义。"], fee), 0.7, 0.7, 0.7 },
-                     { L["默认 5%，常用 0 / 5 / 10 / 15 / 20，也可输入 0–25 之间的整数。"], 0.7, 0.7, 0.7 } },
+            help = { { L["拍卖行手续费"], 1, 1, 1 },
+                     { L["开启拍卖行回血后，卖出产物时扣除的佣金比例；只影响回血与净成本，不影响采购价。"], 0.7, 0.7, 0.7 },
+                     { format(L["当前 %d%%；点击选择常用比例或自定义（0–25%%）。"], fee), 0.7, 0.7, 0.7 } },
         }
     end
-    for _, grp in ipairs(PD.SET_GROUPS) do
+    for _, grp in ipairs(miningSmelt and PD.MINING_SMELT_SET_GROUPS or PD.SET_GROUPS) do
         local gcol = (grp[3] == 2) and 2 or 1
         local items = {}
         for _, key in ipairs(grp[2]) do
             local kk = key
             if kk == "recoveryFee" then
-                items[#items + 1] = pushFee
-            elseif kk=="computationSpeed" and not PD.FixedOnly() then
-                items[#items + 1] = function(col)
-                    rows[#rows + 1] = { kind = "row", h = PD.SET_ROW_H, col = col, fcol = col, fs = 14,
-                        text = L["计算速度"], right = PD.ComputationSpeedLabel(),
-                        act = PD.CycleComputationSpeed, help = { { L["计算速度"] },
-                            { L["点击切换：流畅 / 快速（默认） / 极速。"], 0.7, 0.7, 0.7 },
-                            { L["默认快速；如遇卡顿，可在提示框中点击「切回流畅」。"], 0.7, 0.7, 0.7 },
-                            { L["快速每帧投入更多时间；极速进一步加速，可能明显掉帧或短暂卡顿。"], 0.7, 0.7, 0.7 },
-                            { L["全部专业共用；切换立即作用于进行中的计算，保留当前结果和制作进度。"], 0.7, 0.7, 0.7 } } }
+                if recModeOn and PD.Setting("auctionRecoveryEnabled") then
+                    items[#items + 1] = pushFee
                 end
-            elseif kk=="reserveMode" and not PD.FixedOnly() then
+            elseif kk=="autoStartSkill" and autoRouteOn and not PD.Setting("autoFromCurrent") then
                 items[#items+1]=function(col)
                     rows[#rows+1]={kind="row",h=PD.SET_ROW_H,col=col,fcol=col,fs=14,
-                        text=L["备料余量"],right=ns.ProfReserve and ns.ProfReserve.Label(PD.SettingRaw("autoReserveMode")) or L["适量备用"],
-                        act=PD.CycleReserveMode,help={{L["备料余量"]},
-                            {L["点击切换：不准备余量 / 适量备用 / 充足备用。"],.7,.7,.7},
-                            {L["制作后不一定涨技能，多备一些材料，减少中途缺料来回采购。"],.7,.7,.7},
-                            {L["默认适量备用；充足备用会预留更多材料，所需预算可能更高。"],.7,.7,.7},
-                            {L["切换后立即更新路线和购物清单，保留已完成的制作进度。"],.7,.7,.7},
-                            {L["不准备余量只保留基础用量；固定攻略不额外备料。"],.7,.7,.7}}}
+                        text=L["起始技能点数"],editKey="autoStartSkill",
+                        help={{L["起始技能点数"]},
+                            {L["关闭「从当前技能开始」后生效：路线从这里输入的点数开始算，而不是 1。"],.7,.7,.7},
+                            {L["输入 1–300 之间的整数，默认 1。"],.7,.7,.7}}}
                 end
-            elseif kk=="autoStartSkill" and not PD.Setting("autoFromCurrent") and not PD.FixedOnly() then
-                items[#items+1]=function(col)
-                    rows[#rows+1]={kind="row",h=PD.SET_ROW_H,col=col,fcol=col,fs=14,
-                        text=L["自定义起始技能点数开始计算"],editKey="autoStartSkill",
-                        help={{L["自定义起始技能点数开始计算"]},
-                            {L["「从当前技能开始计算」关闭时生效：路线从该点数开始计算，而不是 1。"],.7,.7,.7},
-                            {L["1–300 之间的整数，默认 1；上方开关打开时此设置不生效。"],.7,.7,.7}}}
-                end
-            elseif kk=="clearScanData" and not PD.FixedOnly() then
+            elseif kk=="clearScanData" and not fixedOnly and not gatherRoute then
                 items[#items+1]=function(col)
                     rows[#rows+1]={kind="row",h=PD.SET_ROW_H,col=col,fcol=col,fs=14,
                         text=L["清理缓存与扫描数据"],right=L["清空"],rightColor={0.98,0.62,0.5},
                         act=PD.AskClearScanData,
                         help={{L["清理缓存与扫描数据"]},
-                            {L["删除本插件复制的行情扫描数据，同时清理旧版本路线缓存、其他角色的配方数据、已归档的路线执行记录与历史方案。"],.7,.7,.7},
-                            {L["清空后本插件的扫描状态回到「无记录」；装有行情插件时，界面仍会显示它的行情。"],.7,.7,.7},
-                            {L["清理后「升级」页的历史记录与历史路线会清空；进行中的路线与制作进度不受影响。"],.7,.7,.7},
-                            {L["需要到拍卖行重新完整扫描一次，才能按最新价格计算路线。"],.7,.7,.7},
-                            {L["只清本插件复制的那份数据；拍卖行插件自己保存的数据不受影响。"],.7,.7,.7},
-                            {L["摘要模式下，本插件不监听或保存扫描数据；仍可使用 2 天内的完整扫描快照计算。"],.7,.7,.7},
-                            {L["完整扫描快照保留 2 天，过期后自动删除；重载或切换扫描模式不会延长有效期。"],.7,.7,.7},
-                            {L["存档体积在下次重载或退出游戏后更新。"],.7,.7,.7}}}
+                            {L["清空本插件保存的拍卖行副本、旧路线缓存与历史路线；进行中的追踪不受影响。"],.7,.7,.7},
+                            {L["不会删除拍卖行插件自己保存的数据；清空后重新扫描一次拍卖行即可更新价格。"],.7,.7,.7}}}
                 end
             elseif byKey[kk] and allowed(kk) then
                 local d = byKey[kk]
@@ -18463,20 +20974,66 @@ end
 function PD.PlaceSettingsToggles(rows)
     local n = math.min(#(rows or {}), PD.ROW_CAP)
     local ti, hi, ei = 0, 0, 0
+    local resetShown = false
     for i = 1, n do
         local spec = rows[i]
         local rr = PD.rows[i]
         if PD.setOpen and rr then
             rr.a:SetWidth(0)
-            if spec.togKey then rr.a:SetWordWrap(false) end
-            if spec.togKey then
+            if spec.togKey or spec.togGet then rr.a:SetWordWrap(false) end
+            if spec.resetBtn then
+                local bt = EnsureSetResetBtn()
+                if bt then
+                    local label = L["默认设置"]
+                    if bt.__lbl ~= label then
+                        bt.__lbl = label
+                        local w = select(1, PD.ToolSize(label))
+                        bt:SetSize(w, PD.TOOL_H)
+                        bt:SetText(label)
+                    end
+                    local _, autoActive = PD.SettingsResetSpecs(PD.cur)
+                    local miningSmelt = PD.IsMiningSmelt(PD.cur)
+                    local modified = PD.HasCustomLevelingSettings(PD.cur)
+                    if bt.SetEnabled then bt:SetEnabled(modified) end
+                    local tip = {
+                        { label, 1, 0.82, 0 },
+                        { miningSmelt
+                            and L["将采矿熔炼「升级」页的路线计算与界面显示设置恢复为默认配置。"]
+                            or (autoActive
+                            and L["将当前专业「升级」页的路线计算、配方来源、回血与界面显示设置恢复为默认配置。"]
+                            or L["将「升级」页的界面显示开关恢复为默认配置。"]), 0.85, 0.85, 0.85 },
+                    }
+                    if miningSmelt then
+                        tip[#tip + 1] = { L["不影响模式、备料方式、目标等级、排除项与扫描数据。"], 0.7, 0.7, 0.7 }
+                    elseif autoActive then
+                        tip[#tip + 1] = { L["不影响模式、路线方案、目标等级、专精、排除项、易卖清单与扫描数据。"], 0.7, 0.7, 0.7 }
+                    end
+                    if not modified then
+                        tip[#tip + 1] = { L["当前已全部为默认设置。"], 0.55, 0.85, 0.6 }
+                    end
+                    bt.__tip = tip
+                    bt:ClearAllPoints()
+                    bt:SetPoint("RIGHT", rr, "RIGHT", -8, 0)
+                    bt:SetFrameLevel((rr:GetFrameLevel() or 0) + 10)
+                    bt:Show()
+                    resetShown = true
+                end
+            end
+            if spec.togKey or spec.togGet then
                 ti = ti + 1
                 local tg = PD.setToggles[ti]
                 tg:ClearAllPoints()
                 tg:SetPoint("RIGHT", rr, "RIGHT", -8, 0)
                 tg:SetFrameLevel((rr:GetFrameLevel() or 0) + 10)
-                tg:SetChecked(PD.Setting(spec.togKey))
+                local checked
+                if type(spec.togGet) == "function" then
+                    checked = spec.togGet() and true or false
+                else
+                    checked = PD.Setting(spec.togKey)
+                end
+                tg:SetChecked(checked)
                 tg.__key = spec.togKey
+                tg.__onToggle = spec.togSet
                 tg:Show()
             end
             if spec.editKey then
@@ -18508,6 +21065,7 @@ function PD.PlaceSettingsToggles(rows)
     for j = ti + 1, #PD.setToggles do PD.setToggles[j]:Hide() end
     for j = ei + 1, #PD.setEdits do PD.setEdits[j]:Hide() end
     for j = hi + 1, #PD.setHelps do PD.setHelps[j]:Hide() end
+    if not resetShown and PD.setResetBtn then PD.setResetBtn:Hide() end
 end
 
 PD.CRATE_SPLIT = 0.60
@@ -18529,18 +21087,27 @@ function PD.CrateColumns(writ)
     if writ then cols[#cols + 1] = { fs = "d", value = "right2", text = two(L["制造总价"]), zone = "hsCraft", act = "craftAct", on = "craftOn", arrow = 3 } end
     cols[#cols + 1] = { fs = "e", value = "rightUnit", text = two(writ and L["每点声望"] or L["每点青睐"]), zone = "hsGap", act = "unitAct", on = "unitOn", arrow = 4 }
     cols[#cols + 1] = { favCol = true, text = L["收藏"] }
-    local FLOOR = { rightOwn = 76, right = 76, right2 = 76, rightUnit = 60 }
-    if not PD.crateMeasure then PD.crateMeasure = MakeFS(UIParent, 12, C_GREY, "RIGHT"); PD.crateMeasure:Hide() end
+    local FLOOR = { rightOwn = 80, right = 80, right2 = 80, rightUnit = 58 }
+    if not PD.crateMeasure and UIParent then
+        PD.crateMeasure = MakeFS(UIParent, 12, C_GREY, "RIGHT")
+        if PD.crateMeasure and PD.crateMeasure.Hide then PD.crateMeasure:Hide() end
+    end
     local measure = PD.crateMeasure
-    measure:SetFont(ns.FONT, 12, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
-    measure:SetWidth(0)
-    measure:SetWordWrap(false)
+    if measure and measure.SetFont then
+        measure:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 12, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
+        measure:SetWidth(0)
+        measure:SetWordWrap(false)
+    end
     local right = 6
     for i = #cols, 1, -1 do
         local c = cols[i]
         local mtext = (c.text:gsub("\n.+$", ""))
-        measure:SetText(mtext)
-        c.textW = math.ceil(FSW(measure, PD.TextW(mtext, 12)))
+        if measure and measure.SetText then
+            measure:SetText(mtext)
+            c.textW = math.ceil(FSW(measure, PD.TextW(mtext, 12)))
+        else
+            c.textW = math.ceil(PD.TextW(mtext, 12))
+        end
         c.w = c.favCol and math.max(44, c.textW + 20) or math.max(FLOOR[c.value] or 88, c.textW + 24)
         c.r = right
         right = right + c.w
@@ -18548,7 +21115,7 @@ function PD.CrateColumns(writ)
     cols.nameR = right + 6
     local avail = PD.GRID_W - PD.OV_GUT
     PD.splitLW = math.max(math.floor(avail * PD.CRATE_SPLIT), math.min(avail - 180, cols.nameR + 132))
-    PD.splitRW = avail - PD.splitLW
+    PD.splitRW = avail - PD.splitLW - 8
     return cols
 end
 function PD.ShortItemName(name)
@@ -18581,14 +21148,24 @@ function PD.ShortItemName(name)
     end
     return name
 end
+PD.__crateLineHCache = {}
 function PD.CrateRowHeight(text, cols, extraSub)
     local fs = PD.crateMeasure
-    fs:SetFont(ns.FONT, 13, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
-    fs:SetWidth(math.max(1, PD.splitLW - cols.nameR - 32))
-    fs:SetWordWrap(false)
-    fs:SetNonSpaceWrap(true)
-    fs:SetText(text)
-    local h = math.max(44, math.ceil(fs:GetStringHeight() or 0) + 24)
+    if not (fs and fs.SetFont) then return extraSub and 56 or 44 end
+    local fontPath = getFont() or "Fonts\\FRIZQT__.TTF"
+    local cache = PD.__crateLineHCache
+    local lineH = cache[fontPath]
+    if not lineH then
+        fs:SetFont(fontPath, 13, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
+        fs:SetWidth(0)
+        fs:SetWordWrap(false)
+        fs:SetNonSpaceWrap(true)
+        fs:SetText((type(text) == "string" and text ~= "") and text or "Ag")
+        lineH = math.ceil(fs:GetStringHeight() or 0)
+        if lineH <= 0 then lineH = 14 end
+        cache[fontPath] = lineH
+    end
+    local h = math.max(44, lineH + 24)
     if extraSub then h = math.max(56, h + 16) end
     return h
 end
@@ -18611,10 +21188,10 @@ function PD.PaintCrateColumns(r, spec, h, padL)
         local topPad = 4
         local gapAB = 2
         local gapB2 = 2
-        r.b:SetFont(ns.FONT, 11, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+        r.b:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 11, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
         local b2 = r.b2
         if spec.sub2 then
-            b2:SetFont(ns.FONT, 11, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+            b2:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 11, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
             b2:SetText(spec.sub2)
             b2:SetTextColor(Unpack(C_GREY))
             b2:SetWidth(nameW)
@@ -18653,12 +21230,13 @@ function PD.PaintCrateColumns(r, spec, h, padL)
         end
         if spec.doneToday then
             local chip = PD.DoneChip(r)
+            local hui = getHui()
             local ink = { 0.25, 0.85, 0.25 }
             local cfill = chip.__chipFill or chip.__fillPieces
             chip.fs:SetText(spec.doneToday)
-            if ns.hui and ns.hui.PaintSolidFill and cfill then
+            if hui and hui.PaintSolidFill and cfill and hui.ChipSolidBase then
                 chip.fs:SetTextColor(1, 1, 1)
-                ns.hui.PaintSolidFill(cfill, ns.hui.ChipSolidBase(ink))
+                hui.PaintSolidFill(cfill, hui.ChipSolidBase(ink))
                 if chip.__chipBorder then
                     for _, t in ipairs(chip.__chipBorder) do
                         t:SetVertexColor(ink[1], ink[2], ink[3])
@@ -18668,16 +21246,18 @@ function PD.PaintCrateColumns(r, spec, h, padL)
             else
                 chip.fs:SetTextColor(Unpack(ink))
             end
-            local pad = (ns.hui and ns.hui.CHIP_S_PAD) or 5
-            local minw = (ns.hui and ns.hui.CHIP_S_MIN_W) or 24
-            chip:SetSize(math.max(FSW(chip.fs) + pad * 2, minw), ns.hui and ns.hui.ChipH and ns.hui.ChipH(13) or 15)
-            local chipW = chip:GetWidth() or 0
+            local pad = (hui and hui.CHIP_S_PAD) or 5
+            local minw = (hui and hui.CHIP_S_MIN_W) or 24
+            local chipW = math.max(FSW(chip.fs, PD.TextW(spec.doneToday, 11)) + pad * 2, minw)
+            local chipH = (hui and hui.ChipH and hui.ChipH(13)) or 15
+            chip:SetSize(chipW, chipH)
             local fitW = nameW - chipW - 12
             if fitW > 40 then
                 r.a:SetText(PD.Fit(spec.text or r.a:GetText() or "", afs or 13, fitW))
             end
+            local aW = math.min(FSW(r.a, PD.TextW(r.a:GetText() or "", afs or 13)), fitW > 40 and fitW or nameW)
             chip:ClearAllPoints()
-            chip:SetPoint("LEFT", r.a, "LEFT", FSW(r.a) + 8, (ns.hui and ns.hui.ChipDY and ns.hui.ChipDY(13)) or -0.8)
+            chip:SetPoint("LEFT", r.a, "LEFT", aW + 8, (hui and hui.ChipDY and hui.ChipDY(13)) or -0.8)
             chip:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
             chip:Show()
         end
@@ -18688,16 +21268,20 @@ function PD.PaintCrateColumns(r, spec, h, padL)
         end
     end
     r.b:SetWordWrap(false)
+    local fontPath = getFont() or "Fonts\\FRIZQT__.TTF"
+    local fontFlags = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
     for _, c in ipairs(spec.priceCols) do
         if c.favCol then
             local fm = PD.FavMark(r)
-            fm.lab:SetFont(ns.FONT, head and 12 or 28, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+            fm.lab:SetFont(fontPath, head and 12 or 24, fontFlags)
             if head then
                 fm.lab:SetText(c.text or "")
                 fm.lab:SetTextColor(Unpack(C_GREY))
+                fm.__fav = nil
                 fm.__act = nil
             else
                 fm.lab:SetText("★")
+                fm.__fav = spec.fav and true or false
                 if spec.fav then
                     fm.lab:SetTextColor(1, 0.82, 0)
                 else
@@ -18708,21 +21292,20 @@ function PD.PaintCrateColumns(r, spec, h, padL)
             fm.__tipLines = nil
             fm.__it = nil
             fm.__spell = nil
-            fm.__ahSearch = nil
             fm:ClearAllPoints()
             fm:SetPoint("CENTER", r, "RIGHT", -(c.r + c.w / 2), 0)
             fm:SetSize(c.w, h or 30)
             fm:Show()
         else
             local fs = r[c.fs]
-            fs:SetFont(ns.FONT, 12, ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE") or "OUTLINE")
+            fs:SetFont(fontPath, 12, fontFlags)
             fs:SetText(head and c.text or spec[c.value] or "")
             fs:SetTextColor(Unpack(head and C_GREY or c.value == "rightOwn" and C_TEXT or C_GOLD))
             fs:SetJustifyH("RIGHT")
             fs:SetWordWrap(head and true or false)
             fs:ClearAllPoints()
             fs:SetPoint("RIGHT", r, "RIGHT", -c.r, 0)
-            fs:SetWidth(head and (c.textW + 2) or (c.w - 12))
+            fs:SetWidth(head and (c.textW + 2) or (c.w - 4))
             if head then
                 local up, dn = PD.HeadArrow(r, c.arrow)
                 PD.PaintHeadArrow(up, dn, spec[c.on], false)
@@ -18747,57 +21330,392 @@ PD.plunderSort = "cost"
 PD.recipeSort = nil
 PD.recipeSortDesc = false
 
-local PLUNDER_CATS = {
-    ingot = L["锭与石材"], herb = L["草药"], leather = L["皮革"],
-    enchant = L["附魔材料"], potion = L["药水与药剂"], food = L["食物"],
-    bandage = L["绷带"], device = L["炸弹与装置"], gear = L["武器与护甲"],
-    other = L["其他"], mismatch = L["数据不一致"],
+local CC = {}
+do
+local PLUNDER_CAT_LABELS = {
+    ingot = L["锭与石材"],
+    herb = L["草药"],
+    leather = L["皮革"],
+    enchant = L["附魔"],
+    potion = L["药水与药剂"],
+    food = L["食物"],
+    bandage = L["绷带"],
+    device = L["炸弹与装置"],
+    gear = L["武器与护甲"],
+    other = L["其他"],
 }
 
-local CRATE_TIERS = { L["学徒"], L["熟练"], L["专家"], L["工匠"] }
+local function getPlunderCatLabel(cat)
+    if type(cat) ~= "string" or cat == "" then return "" end
+    local ds = getDS()
+    local raw = ds and ds.RawText and ds.RawText("category", cat)
+    if type(raw) == "string" and raw ~= "" then return raw end
+    local uc = getUICfg()
+    local cats = uc and uc.COMMERCE_LABELS and uc.COMMERCE_LABELS.PLUNDER_CATS
+    if type(cats) == "table" then
+        for i = 1, #cats do
+            if cats[i] == cat and PLUNDER_CAT_LABELS[cat] then
+                return PLUNDER_CAT_LABELS[cat]
+            end
+        end
+    end
+    return PLUNDER_CAT_LABELS[cat] or cat
+end
+
+local function crateTiers()
+    local uc = getUICfg()
+    local raw = uc and uc.COMMERCE_LABELS and uc.COMMERCE_LABELS.CRATE_TIERS
+    if type(raw) == "table" and #raw > 0 then
+        local out = {}
+        for i = 1, #raw do out[i] = L[raw[i]] or raw[i] end
+        return out
+    end
+    return { L["学徒"], L["熟练"], L["专家"], L["工匠"] }
+end
+
 local CRATE_GREEN = { 0.25, 0.85, 0.25 }
+local CRATE_SHORT_COLOR = { 0.95, 0.65, 0.30 }
+CC.GREEN = CRATE_GREEN
 
 local function CrateOptCost(itemId, qty)
-    local p = RA.AHPriceOf and RA.AHPriceOf(itemId) or nil
+    local ra = getRA()
+    if ra and ra.KnownQtyCost then
+        local cost, info = ra.KnownQtyCost(itemId, qty or 1)
+        return cost, info
+    end
+    local p = ra and ra.AHPriceOf and ra.AHPriceOf(itemId) or nil
     if not p then return nil end
     return p * (qty or 1)
 end
+CC.CrateOptCost = CrateOptCost
+
+local function ShortageTag(info)
+    if type(info) == "table" and info.shortage then
+        return {
+            text = format(L["缺货（仅有 %d/%d）"], math.floor(info.available or 0), math.floor(info.required or 0)),
+            color = CRATE_SHORT_COLOR,
+        }
+    end
+    return nil
+end
 
 local function CrateSnapText()
-    if ns.IsForever then return PD.ScanSnapshotText() or L["请扫描拍卖行"] end
-    if not (RA.HasPriceData and RA.HasPriceData()) then
-        return PD.AuctionatorStatusText()
-    end
-    local sec = RA.SnapshotAge and RA.SnapshotAge() or nil
-    if not sec then return L["请扫描拍卖行"] end
-    if sec >= 48 * 3600 then
-        return L["请打开拍卖行完成一次完整扫描，再重新计算路线。"]
-    end
-    return PD.PriceStampText(sec)
+    return PD.ScanSnapshotText() or L["请扫描拍卖行"]
 end
 
 local function CrateMetaRow(rows, label, val, valOk, fs)
+    local ra = getRA()
     rows[#rows + 1] = {
         kind = "row", col = 2, h = PD.ROW_H1, fs = fs,
         text = label,
-        right = valOk and RA.MoneyStr(val) or "—",
+        right = (valOk and ra and ra.MoneyStr) and ra.MoneyStr(val) or "—",
         rightColor = valOk and C_TEXT or C_GREY,
     }
 end
 
+CC._cratesMemo = setmetatable({}, { __mode = "k" })
+local function sortedCratesList()
+    local ds = getDS()
+    local raw = ds and ds.Crates and ds.Crates()
+    if type(raw) ~= "table" then return {} end
+    local hit = CC._cratesMemo[raw]
+    if hit then return hit end
+    local list = {}
+    for _, c in pairs(raw) do
+        if type(c) == "table" and type(c.itemID) == "number" then
+            list[#list + 1] = c
+        end
+    end
+    table.sort(list, function(a, b)
+        local ta, tb = a.tier or 0, b.tier or 0
+        if ta ~= tb then return ta < tb end
+        return (a.itemID or 0) < (b.itemID or 0)
+    end)
+    CC._cratesMemo[raw] = list
+    return list
+end
+
+CC._writsMemo = setmetatable({}, { __mode = "k" })
+local function sortedWritsList()
+    local ds = getDS()
+    local raw = ds and ds.Writs and ds.Writs()
+    if type(raw) ~= "table" then return {} end
+    local hit = CC._writsMemo[raw]
+    if hit then return hit end
+    local list = {}
+    for _, w in pairs(raw) do
+        if type(w) == "table" then
+            list[#list + 1] = w
+        end
+    end
+    table.sort(list, function(a, b)
+        return (a.questID or a.targetItemID or 0) < (b.questID or b.targetItemID or 0)
+    end)
+    CC._writsMemo[raw] = list
+    return list
+end
+
+CC._plunderMemo = setmetatable({}, { __mode = "k" })
+local function sortedPlunderList()
+    local ds = getDS()
+    local raw = ds and ds.PlunderGoods and ds.PlunderGoods()
+    if type(raw) ~= "table" then return {} end
+    local hit = CC._plunderMemo[raw]
+    if hit then return hit end
+    local list = {}
+    for _, g in pairs(raw) do
+        if type(g) == "table" and type(g.itemID) == "number" then
+            list[#list + 1] = g
+        end
+    end
+    table.sort(list, function(a, b)
+        return (a.itemID or 0) < (b.itemID or 0)
+    end)
+    CC._plunderMemo[raw] = list
+    return list
+end
+
+function CC.PaintFixedSideDetail(detailRows, secCount, secPadL)
+    if not (PD.sideFixed and PD.side) then return false end
+    local y0 = (secCount and secCount > 0) and PD.SEC_PAD or 0
+    local y2 = y0
+    local bb, bgold = {}, {}
+    local lw = PD.splitLW or PD.COL_LW
+    local rw = PD.splitRW or PD.COL_RW
+    local xBase = PD.GRID_X + lw + PD.OV_GUT
+    local n = #detailRows
+    local sideSpecs = {}
+    for i = 1, n do
+        local spec = detailRows[i]
+        local h = PD.RowHeight(spec)
+        if spec.sec then
+            local nxt
+            for j = i + 1, n do
+                local s2 = detailRows[j]
+                if s2.kind ~= "gap" then nxt = s2 break end
+            end
+            spec._lastInSec = not (nxt and nxt.sec == spec.sec)
+        end
+        if spec.kind == "gap" then
+            y2 = y2 + h
+        else
+            local top = y2
+            local w = rw
+            if spec.sec and spec.sec > 0 and not PD.noSecCard then
+                w = w - PD.SEC_IN
+            end
+            if spec.kind == "exgrid" then
+                w = w - 14
+            elseif spec.wpad then
+                w = w - spec.wpad
+            end
+            spec.z = nil
+            spec.__fixed = true
+            spec.__gx, spec.__gw, spec.__gtop, spec.__gh = xBase, w, top, h
+            sideSpecs[#sideSpecs + 1] = spec
+            if spec.sec then
+                local b = bb[spec.sec]
+                if spec.goldSec then bgold[spec.sec] = true end
+                if not b then
+                    bb[spec.sec] = { x0 = xBase, y0 = top, x1 = xBase + w, y1 = top + h }
+                else
+                    b.x0 = math.min(b.x0, xBase)
+                    b.y0 = math.min(b.y0, top)
+                    b.x1 = math.max(b.x1, xBase + w)
+                    b.y1 = math.max(b.y1, top + h)
+                end
+            end
+            y2 = top + h + 2
+        end
+    end
+    PD.PaintSide(sideSpecs)
+    if PD.sideCards then
+        for i = 1, #PD.sideCards do PD.sideCards[i]:Hide() end
+    end
+    if PD.sidePlainCards then
+        for i = 1, #PD.sidePlainCards do PD.sidePlainCards[i]:Hide() end
+    end
+    if secCount and secCount > 0 and not PD.noSecCard then
+        local ciP, ciS = 0, 0
+        local padL = secPadL or PD.SEC_PAD_X
+        local ox = PD.__sideOffX or 0
+        for s = 1, secCount do
+            local b = bb[s]
+            if b then
+                local pool, idx
+                if bgold[s] then
+                    ciS = ciS + 1; idx = ciS; pool = PD.sideCards
+                else
+                    ciP = ciP + 1; idx = ciP; pool = PD.sidePlainCards
+                end
+                local c = pool and pool[idx]
+                if c then
+                    c:ClearAllPoints()
+                    c:SetPoint("TOPLEFT", PD.side, "TOPLEFT",
+                               b.x0 - padL - ox, -(b.y0 - PD.SEC_PAD))
+                    c:SetSize((b.x1 - b.x0) + padL + PD.SEC_PAD_X,
+                              (b.y1 - b.y0) + 2 * PD.SEC_PAD)
+                    c:Show()
+                end
+            end
+        end
+    end
+    PD.side:SetHeight(math.max(y2 + PD.SEC_PAD + 10, 10))
+    if PD.sideScroll then
+        local sKey = tostring(PD.__pageKey) .. "|" .. tostring(PD.writSel) .. "|" .. tostring(PD.crateSel)
+        PD.__sideScrollKey = sKey
+        PD.sideScroll:SetVerticalScroll(0)
+    end
+    if PD.UpdateSideVScroll then PD.UpdateSideVScroll() end
+    PD.RequestRows(detailRows)
+    return true
+end
+
+function CC.BuildCrateDetailRows(rows, sc)
+    if not sc then return end
+    local ra = getRA()
+    PD.secPadL = 0
+    local secH = #rows + 1
+    rows[#rows + 1] = {
+        kind = "head", col = 2, h = 28, fs = 16,
+        it = { sc.itemID },
+        text = PD.ItemName(sc.itemID),
+    }
+    local favTxt = sc.rewardAmount and format(L["青睐 +%d"], sc.rewardAmount) or L["青睐未验证"]
+    PushText(rows, favTxt .. format(L[" · 需等级 %d"], sc.minLevel or 0), 12, C_GREY, 2)
+    MarkSec(rows, secH, #rows, 1)
+    PushGap(rows, PD.SEC_GAP + 2 * PD.SEC_PAD - 2, 2)
+    local secO = #rows + 1
+    PushHead(rows, L["凑法（任满其一）"], 2)
+    local opts, cheapest, cheapestOpt, optCostMap, optInfoMap = {}, nil, nil, {}, {}
+    for _, o in ipairs(sc.options or {}) do opts[#opts + 1] = o end
+    for _, o in ipairs(opts) do
+        local v, oinfo = CrateOptCost(o.itemID, o.count)
+        optCostMap[o] = v
+        optInfoMap[o] = oinfo
+        if v and (not cheapest or v < cheapest) then cheapest, cheapestOpt = v, o end
+    end
+    table.sort(opts, function(a, b)
+        local ca, cb = optCostMap[a], optCostMap[b]
+        if ca and cb then return ca < cb end
+        if ca or cb then return ca ~= nil end
+        return (a.itemID or 0) < (b.itemID or 0)
+    end)
+    for _, o in ipairs(opts) do
+        local v, oinfo = optCostMap[o], optInfoMap[o]
+        local isBest = cheapestOpt and o.itemID == cheapestOpt.itemID and o.count == cheapestOpt.count
+        local tag = isBest and { text = L["最省"], color = CRATE_GREEN } or ShortageTag(oinfo)
+        rows[#rows + 1] = {
+            kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
+            it = { o.itemID }, qItem = o.itemID,
+            text = PD.ItemName(o.itemID) .. " ×" .. (o.count or 1),
+            tag = tag,
+            right = (v and ra and ra.MoneyStr) and ra.MoneyStr(v) or "—",
+            rightColor = isBest and CRATE_GREEN or (v and C_TEXT or C_GREY),
+            tipExtra = function() return PD.PriceTipLines(o.itemID) end,
+        }
+    end
+    MarkSec(rows, secO, #rows, 2)
+    local own, ownInfo = CrateOptCost(sc.itemID, 1)
+    if not cheapestOpt and opts[1] then cheapestOpt = opts[1] end
+    PushGap(rows, PD.SEC_GAP + 2 * PD.SEC_PAD - 2, 2)
+    local secS = #rows + 1
+    PushHead(rows, L["总结"], 2)
+    if ownInfo and ownInfo.shortage then
+        rows[#rows + 1] = {
+            kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
+            text = L["自身成本"],
+            tag = ShortageTag(ownInfo),
+            right = "—",
+            rightColor = C_GREY,
+        }
+    else
+        CrateMetaRow(rows, L["自身成本"], own, own, 14)
+    end
+    rows[#rows + 1] = {
+        kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
+        text = cheapestOpt and format(L["购买 %s"],
+                 PD.MatIconTex(cheapestOpt.itemID, 14) .. " " .. PD.ItemName(cheapestOpt.itemID)
+                 .. " ×" .. (cheapestOpt.count or 1)) or "—",
+        tag = (not cheapest) and cheapestOpt and ShortageTag(optInfoMap[cheapestOpt]) or nil,
+        right = (cheapest and ra and ra.MoneyStr) and ra.MoneyStr(cheapest) or "—",
+        rightColor = cheapest and CRATE_GREEN or C_GREY,
+        tipExtra = cheapestOpt and function() return PD.PriceTipLines(cheapestOpt.itemID) end or nil,
+    }
+    local total = (own and cheapest) and (own + cheapest) or nil
+    CrateMetaRow(rows, L["合计"], total, total, 14)
+    if total and (sc.rewardAmount or 0) > 0 then
+        CrateMetaRow(rows, L["每点青睐"], total / sc.rewardAmount, true, 14)
+    end
+    MarkSec(rows, secS, #rows, 3)
+    PushGap(rows, 8, 2)
+    local plan = PD.CrateBuyPlan and PD.CrateBuyPlan(sc) or { items = {} }
+    local tipLines = { { format(L["板条箱 ×1 · %s"], L["最省凑法"]), 0.85, 0.85, 0.85 } }
+    for _, e in ipairs(plan.items or {}) do
+        tipLines[#tipLines + 1] = { format("%s ×%d", PD.ItemName(e[1]), e[2] or 1), 0.95, 0.8, 0.4 }
+    end
+    if plan.cost and ra and ra.MoneyStr then
+        tipLines[#tipLines + 1] = { format(L["预计花费 %s"], ra.MoneyStr(plan.cost)), 0.42, 0.94, 0.62 }
+    end
+    rows[#rows + 1] = {
+        kind = "writbtn", col = 2, h = 30,
+        text = L["一键导入拍卖行"],
+        act = function(_, button)
+            if button ~= "LeftButton" then return end
+            playSoundSafe(1)
+            if PD.CrateImportOne then PD.CrateImportOne(sc) end
+        end,
+        tipLines = tipLines,
+    }
+    PD.hasSecs = true
+    PD.secCount = 3
+    PushGap(rows, 6, 2)
+    PushText(rows, CrateSnapText(), 11, C_GREY, 2)
+end
+
+function PD.SelectCrate(itemID)
+    if PD.crateSel == itemID then return end
+    local oldKey = PD.crateSel
+    PD.crateSel = itemID
+    local st = PD.__crateSelState
+    if st and PD.built and PD.page and PD.sideFixed and PD.side
+       and PD.cur == "crates" and PD.tab == "crate" and not PD.setOpen
+       and PD.curRows == st.rows and st.byKey[itemID] then
+        local oldIdx = oldKey and st.rowIdx[oldKey]
+        if oldIdx and PD.curRows[oldIdx] then
+            PD.curRows[oldIdx].cur = false
+            local rr = PD.rows and PD.rows[oldIdx]
+            if rr and rr.__spec == PD.curRows[oldIdx] then PD.RowBorder(rr, false) end
+        end
+        local newIdx = st.rowIdx[itemID]
+        if newIdx and PD.curRows[newIdx] then
+            PD.curRows[newIdx].cur = true
+            local rr = PD.rows and PD.rows[newIdx]
+            if rr and rr.__spec == PD.curRows[newIdx] then PD.RowBorder(rr, true) end
+        end
+        local detailRows = {}
+        CC.BuildCrateDetailRows(detailRows, st.byKey[itemID])
+        CC.PaintFixedSideDetail(detailRows, 3, 0)
+        return
+    end
+    PD.RequestRender(true)
+end
+
 function PD.CrateRows(rows)
-    local list = CD.crates or {}
+    local list = sortedCratesList()
+    local tiers = crateTiers()
+    local ra = getRA()
     local q = PD.CrateQuery()
     if q then
         local f = {}
         for _, c in ipairs(list) do
-            local hit = PD.CrateNameHit(c.id, q)
+            local hit = PD.CrateNameHit(c.itemID, q)
             if not hit then
-                hit = string.find(string.lower(CRATE_TIERS[c.tier] or ""), q, 1, true) and true or false
+                hit = string.find(string.lower(tiers[c.tier] or ""), q, 1, true) and true or false
             end
             if not hit then
-                for _, o in ipairs(c.opts or {}) do
-                    if PD.CrateNameHit(o[1], q) or PD.CrateProfProduct(o[1]) then hit = true break end
+                for _, o in ipairs(c.options or {}) do
+                    if PD.CrateNameHit(o.itemID, q) or PD.CrateProfProduct(o.itemID) then hit = true break end
                 end
             end
             if hit then f[#f + 1] = c end
@@ -18805,24 +21723,34 @@ function PD.CrateRows(rows)
         list = f
         local valid
         for _, c in ipairs(list) do
-            if c.id == PD.crateSel then valid = true break end
+            if c.itemID == PD.crateSel then valid = true break end
         end
-        if not valid then PD.crateSel = list[1] and list[1].id end
+        if not valid then PD.crateSel = list[1] and list[1].itemID end
     end
     local cols = PD.CrateColumns(false)
-    if not PD.crateSel and list[1] then PD.crateSel = list[1].id end
+    if not PD.crateSel and list[1] then PD.crateSel = list[1].itemID end
     local sel = PD.crateSel
-    local owns, bests, units = {}, {}, {}
+    local owns, bests, units, tags = {}, {}, {}, {}
     for i, c in ipairs(list) do
-        local own = RA.AHPriceOf and RA.AHPriceOf(c.id) or nil
-        local mat
-        for _, o in ipairs(c.opts or {}) do
-            local v = CrateOptCost(o[1], o[2])
-            if v and (not mat or v < mat) then mat = v end
+        local own, ownInfo = CrateOptCost(c.itemID, 1)
+        local mat, bestShortInfo
+        for _, o in ipairs(c.options or {}) do
+            local v, oinfo = CrateOptCost(o.itemID, o.count)
+            if v then
+                if not mat or v < mat then mat = v end
+            elseif oinfo and oinfo.shortage and not bestShortInfo then
+                bestShortInfo = oinfo
+            end
         end
         owns[i] = own
         bests[i] = (own and mat) and (own + mat) or nil
-        units[i] = (bests[i] and (c.favor or 0) > 0) and (bests[i] / c.favor) or nil
+        local fav = c.rewardAmount or 0
+        units[i] = (bests[i] and fav > 0) and (bests[i] / fav) or nil
+        if ownInfo and ownInfo.shortage then
+            tags[i] = ShortageTag(ownInfo)
+        elseif not mat and bestShortInfo then
+            tags[i] = ShortageTag(bestShortInfo)
+        end
     end
     local mode = PD.crateSort
     local order = {}
@@ -18835,7 +21763,7 @@ function PD.CrateRows(rows)
                 if ca and cb then return ca < cb end
                 return ca ~= nil
             end
-            return (list[a].id or 0) < (list[b].id or 0)
+            return (list[a].itemID or 0) < (list[b].itemID or 0)
         end)
     end
     rows[#rows + 1] = { kind = "colhead", col = 1, h = 36, priceCols = cols,
@@ -18844,296 +21772,236 @@ function PD.CrateRows(rows)
                         unitText = L["每点青睐"], unitOn = (mode == "favor"),
                         unitAct = function()
                             PD.crateSort = (mode ~= "favor") and "favor" or nil
-                            PD.RequestRender()
+                            PD.RequestRender(true)
                         end,
                         act = function()
                             PD.crateSort = (mode ~= "total") and "total" or nil
-                            PD.RequestRender()
+                            PD.RequestRender(true)
                         end,
                         ownAct = function()
                             PD.crateSort = (mode ~= "own") and "own" or nil
-                            PD.RequestRender()
+                            PD.RequestRender(true)
                         end }
     if q and #list == 0 then
+        PD.__crateSelState = nil
         PushText(rows, L["没有匹配的条目"], 12, C_GREY, 1)
         return
     end
+    local byKey, rowIdx = {}, {}
     for _, i in ipairs(order) do
         local c = list[i]
-        local name = PD.ItemName(c.id)
-        local fav = PD.WritFav(c.id)
-        rows[#rows + 1] = {
-            kind = "row", col = 1, h = PD.CrateRowHeight(PD.ShortItemName(name), cols), priceCols = cols,
-            it = { c.id }, qItem = c.id,
-            ahSearch = true,
-            text = PD.ShortItemName(name),
-            sub = CRATE_TIERS[c.tier] or "?",
-            right = bests[i] and RA.MoneyStrS(bests[i]) or "",
-            rightOwn = owns[i] and RA.MoneyStrS(owns[i]) or "",
-            rightUnit = units[i] and RA.MoneyStrS(units[i] < 100 and math.floor(units[i] + 0.5) or math.floor(units[i] / 100 + 0.5) * 100) or "—",
+        local name = PD.ItemName(c.itemID)
+        local disp = PD.ShortItemName(name)
+        local rIdx = #rows + 1
+        local fav = PD.WritFav(c.itemID)
+        byKey[c.itemID] = c
+        rowIdx[c.itemID] = rIdx
+        local spec = {
+            kind = "row", col = 1, h = PD.CrateRowHeight(disp, cols), priceCols = cols,
+            it = { c.itemID }, qItem = c.itemID,
+            text = disp,
+            sub = tiers[c.tier] or "?",
+            tag = tags[i],
+            right = (bests[i] and ra and ra.MoneyStr) and ra.MoneyStr(bests[i]) or "—",
+            rightOwn = (owns[i] and ra and ra.MoneyStr) and ra.MoneyStr(owns[i]) or "—",
+            rightUnit = (units[i] and ra and ra.MoneyStr) and ra.MoneyStr(units[i]) or "—",
             rightOwnColor = C_TEXT,
             fav = fav,
-            favAct = function(_, button)
-                if button ~= "LeftButton" then return end
-                PD.WritFavFlip(c.id)
-            end,
-            cur = (c.id == sel),
+            cur = (c.itemID == sel),
             act = function()
-                if PD.crateSel ~= c.id then PD.crateSel = c.id; PD.RequestRender() end
+                if PD.crateSel ~= c.itemID then PD.SelectCrate(c.itemID) end
             end,
         }
-    end
-    local sc
-    for _, c in ipairs(list) do if c.id == sel then sc = c break end end
-    if not sc then return end
-    PD.secPadL = 0
-    local secH = #rows + 1
-    rows[#rows + 1] = {
-        kind = "head", col = 2, h = 28, fs = 16,
-        it = { sc.id },
-        ahSearch = true,
-        text = PD.ItemName(sc.id),
-    }
-    local favTxt = sc.favor and format(L["青睐 +%d"], sc.favor) or L["青睐未验证"]
-    PushText(rows, favTxt .. format(L[" · 需等级 %d"], sc.level or 0), 12, C_GREY, 2)
-    for _, reward in ipairs(sc.rewards or {}) do
-        PushText(rows, ("quest #"..tostring(reward.quest)..": "..PD.FormulaCostText(reward)),12,C_GREY,2)
-    end
-    MarkSec(rows, secH, #rows, 1)
-    PushGap(rows, PD.SEC_GAP + 2 * PD.SEC_PAD - 2, 2)
-    local secO = #rows + 1
-    PushHead(rows, L["凑法（任满其一）"], 2)
-    local opts, cheapest, cheapestOpt = {}, nil, nil
-    for _, o in ipairs(sc.opts or {}) do opts[#opts + 1] = o end
-    for _, o in ipairs(opts) do
-        local v = CrateOptCost(o[1], o[2])
-        if v and (not cheapest or v < cheapest) then cheapest, cheapestOpt = v, o end
-    end
-    table.sort(opts, function(a, b)
-        local ca, cb = CrateOptCost(a[1], a[2]), CrateOptCost(b[1], b[2])
-        if ca and cb then return ca < cb end
-        if ca or cb then return ca ~= nil end
-        return a[1] < b[1]
-    end)
-    for _, o in ipairs(opts) do
-        local v = CrateOptCost(o[1], o[2])
-        local isBest = cheapestOpt and o[1] == cheapestOpt[1] and o[2] == cheapestOpt[2]
-        rows[#rows + 1] = {
-            kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
-            it = { o[1] }, qItem = o[1],
-            ahSearch = true,
-            text = PD.ItemName(o[1]) .. " ×" .. (o[2] or 1),
-            tag = isBest and { text = L["最省"], color = CRATE_GREEN } or nil,
-            right = v and RA.MoneyStr(v) or "—",
-            rightColor = isBest and CRATE_GREEN or (v and C_TEXT or C_GREY),
-            tipExtra = function() return PD.PriceTipLines(o[1]) end,
-        }
-    end
-    MarkSec(rows, secO, #rows, 2)
-    local own = RA.AHPriceOf and RA.AHPriceOf(sc.id) or nil
-    if not cheapestOpt and opts[1] then cheapestOpt = opts[1] end
-    PushGap(rows, PD.SEC_GAP + 2 * PD.SEC_PAD - 2, 2)
-    local secS = #rows + 1
-    PushHead(rows, L["总结"], 2)
-    CrateMetaRow(rows, L["自身成本"], own, own, 14)
-    rows[#rows + 1] = {
-        kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
-        it = cheapestOpt and { cheapestOpt[1] } or nil,
-        ahSearch = true,
-        text = cheapestOpt and format(L["购买 %s"],
-                 PD.MatIconTex(cheapestOpt[1], 14) .. " " .. PD.ItemName(cheapestOpt[1])
-                 .. " ×" .. (cheapestOpt[2] or 1)) or "—",
-        right = cheapest and RA.MoneyStr(cheapest) or "—",
-        rightColor = cheapest and CRATE_GREEN or C_GREY,
-        tipExtra = cheapestOpt and function() return PD.PriceTipLines(cheapestOpt[1]) end or nil,
-    }
-    local total = (own and cheapest) and (own + cheapest) or nil
-    CrateMetaRow(rows, L["合计"], total, total, 14)
-    if total and (sc.favor or 0) > 0 then
-        CrateMetaRow(rows, L["每点青睐"], total / sc.favor, true, 14)
-    end
-    MarkSec(rows, secS, #rows, 3)
-    PushGap(rows, 8, 2)
-    local plan = PD.CrateBuyPlan(sc)
-    local tipLines = { { format(L["板条箱 ×1 · %s"], L["最省凑法"]), 0.85, 0.85, 0.85 } }
-    for _, e in ipairs(plan.items) do
-        tipLines[#tipLines + 1] = { format("%s ×%d", PD.ItemName(e[1]), e[2] or 1), 0.95, 0.8, 0.4 }
-    end
-    if plan.cost then
-        tipLines[#tipLines + 1] = { format(L["预计花费 %s"], RA.MoneyStr(plan.cost)), 0.42, 0.94, 0.62 }
-    end
-    rows[#rows + 1] = {
-        kind = "writbtn", col = 2, h = 30,
-        text = L["一键导入拍卖行"],
-        act = function(_, button)
+        spec.favAct = function(btn, button)
             if button ~= "LeftButton" then return end
-            PD.CrateImportOne(sc)
-        end,
-        tipLines = tipLines,
-    }
-    PD.hasSecs = true
-    PD.secCount = 3
-    PushText(rows, CrateSnapText(), 11, C_GREY, 2)
+            PD.WritFavFlip(c.itemID, btn and btn.GetParent and btn:GetParent() or nil, spec)
+        end
+        rows[rIdx] = spec
+    end
+    PD.__crateSelState = { rows = rows, byKey = byKey, rowIdx = rowIdx }
+    local sc = sel and byKey[sel] or nil
+    if not sc then return end
+    CC.BuildCrateDetailRows(rows, sc)
 end
 
-local function CraftMapSlug(map, slug)
-    local d = R[slug]
-    if type(d) ~= "table" or type(d.rows) ~= "table" then return end
-    for _, rec in ipairs(d.rows) do
-        local resolved = PD.RecipeData(rec, "rows", slug)
-        local iid = resolved.item
-        if not resolved.clientUnavailable and type(iid) == "number" and resolved.count and type(resolved.mats) == "table" and #resolved.mats > 0
-           and (not map[iid] or map[iid].slug ~= slug and not (map[iid].alternatives and map[iid].alternatives[slug])) then
-            local live = {}
-            for k, v in pairs(rec) do live[k] = v end
-            live[2], live[3], live[12] = iid, resolved.count, resolved.mats
-            local entry = { rec = live, slug = slug }
-            if map[iid] then
-                map[iid].alternatives = map[iid].alternatives or {}
-                map[iid].alternatives[slug] = entry
-            else map[iid] = entry end
-        end
-    end
-end
-
-local function CraftAllMap()
-    if PD.craftAllFull and PD.craftAll then return PD.craftAll end
-    if not R then RGet(nil) end
-    local map = PD.craftAll or {}
-    PD.craftAll = map
-    for slug in pairs(R) do CraftMapSlug(map, slug) end
-    local rest = {}
-    for _, slug in ipairs(ns.ProfRecipeKeys or {}) do
-        if rawget(R, slug) == nil then rest[#rest + 1] = slug end
-    end
-    if #rest == 0 then
-        PD.craftAllFull = true
-        return map
-    end
-    if not (C_Timer and C_Timer.After) then
-        for i = 1, #rest do
-            local _ = R[rest[i]]
-            CraftMapSlug(map, rest[i])
-        end
-        PD.craftAllFull = true
-        return map
-    end
-    if not PD.craftAllPend then
-        PD.craftAllPend = true
-        local function step()
-            local nextSlug
-            for _, slug in ipairs(ns.ProfRecipeKeys or {}) do
-                if rawget(R, slug) == nil then nextSlug = slug; break end
+local function CraftInfoForItem(itemID, learnedFilter)
+    local ds = getDS()
+    local spells = type(itemID) == "number" and ds and ds.CraftIndex and ds.CraftIndex(itemID)
+    if type(spells) ~= "table" or #spells == 0 then return nil end
+    local fallback
+    for _, sid in ipairs(spells) do
+        local slug = ds.RecipeProfession and ds.RecipeProfession(sid)
+        if not learnedFilter or (slug and learnedFilter[slug]) then
+            local rec = ds.Recipe and ds.Recipe(sid)
+            if type(rec) == "table" and rec.availability == "live" then
+                local entry = {
+                    rec = v2ToCompatRow(rec),
+                    recipe = rec,
+                    slug = slug,
+                }
+                if not fallback then fallback = entry end
+                local ra = getRA()
+                if ra and ra.SpellKnown and ra.SpellKnown(sid) then
+                    return entry
+                end
             end
-            if not nextSlug then
-                PD.craftAllPend = nil
-                PD.craftAllFull = true
-                if PD.built and ns.PageVisible(PD.page) then PD.RequestRender() end
-                return
-            end
-            local _ = R[nextSlug]
-            local m = PD.craftAll
-            if m then CraftMapSlug(m, nextSlug) end
-            C_Timer.After(0, step)
         end
-        C_Timer.After(0, step)
     end
-    return map
+    return fallback
 end
+CC.CraftInfo = CraftInfoForItem
 
 local function WritBadge(cinfo, learned)
     if not cinfo then return nil end
-    if RA.SpellKnown and RA.SpellKnown(cinfo.rec[1]) then
+    local ra = getRA()
+    if ra and ra.SpellKnown and ra.SpellKnown(cinfo.rec[1]) then
         return { text = L["已学"], color = { 1, 0.82, 0 } }
     end
     if learned[cinfo.slug] then
         return { text = L["本专业"], color = { 0.62, 0.86, 1.00 } }
     end
-    local p = D.pro and D.pro[cinfo.slug]
+    local p = profEntryOf(cinfo.slug)
     return { text = p and p.name or cinfo.slug, color = { 0.55, 0.57, 0.62 } }
+end
+
+function PD.WritDoneToday(questId)
+    if type(questId) ~= "number" then return nil end
+    if C_QuestLog and type(C_QuestLog.IsQuestFlaggedCompleted) == "function" then
+        local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, questId)
+        if ok then return done and true or nil end
+    end
+    if type(IsQuestFlaggedCompleted) == "function" then
+        local ok, done = pcall(IsQuestFlaggedCompleted, questId)
+        if ok then return done and true or nil end
+    end
+    return nil
 end
 
 function PD.WritFav(item)
     if type(item) ~= "number" then return nil end
-    local db = ns.ProfDB().prof
+    local db = ProfDB()
     return type(db.writFav) == "table" and db.writFav[item] and true or nil
 end
 
-function PD.WritFavFlip(item)
-    if type(item) ~= "number" then return end
-    local db = ns.ProfDB().prof
+function PD.WritFavFlip(item, rowRef, specRef)
+    if type(item) ~= "number" then return nil end
+    local db = ProfDB()
     if type(db.writFav) ~= "table" then db.writFav = {} end
-    if db.writFav[item] then db.writFav[item] = nil else db.writFav[item] = true end
-    if ns.PlaySound then ns.PlaySound(1) end
-    PD.RequestRender()
+    local nowOn
+    if db.writFav[item] then
+        db.writFav[item] = nil
+        nowOn = nil
+    else
+        db.writFav[item] = true
+        nowOn = true
+    end
+    playSoundSafe(1)
+    if type(specRef) == "table" then
+        specRef.fav = nowOn
+        local fm = rowRef and rowRef.__favMark
+        if fm then
+            fm.__fav = nowOn and true or false
+            if fm.lab then
+                if nowOn then
+                    fm.lab:SetTextColor(1, 0.82, 0)
+                else
+                    fm.lab:SetTextColor(0.45, 0.47, 0.50)
+                end
+            end
+        end
+        return nowOn
+    end
+    PD.RequestRender(true)
+    return nowOn
 end
 
 do
 local function WritSay(msg)
-    local frame = DEFAULT_CHAT_FRAME
-    if frame and frame.AddMessage then frame:AddMessage("|cffffd100" .. msg .. "|r") end
+    local frame = _G.DEFAULT_CHAT_FRAME
+    if type(frame) == "table" and type(frame.AddMessage) == "function" then
+        frame:AddMessage("|cffffd100" .. tostring(msg) .. "|r")
+    end
 end
 
 local function WritBuyPlan(w)
-    local plan = { mode = "buy", items = { { w.item or w.target, 1 } } }
-    local qty = w.qty or 1
-    local cinfo = CraftAllMap()[w.target]
-    local rec = cinfo and cinfo.rec or nil
-    local known = rec and RA.SpellKnown and RA.SpellKnown(rec[1]) or nil
-    local buyCost
-    if RA.AHPriceOf then
-        local p = RA.AHPriceOf(w.target)
-        if p then buyCost = p * qty end
+    local plan = { mode = "buy", items = {} }
+    if type(w) ~= "table" then return plan end
+    local wid = w.writItemID
+    if type(wid) == "number" then
+        plan.items[#plan.items + 1] = { wid, 1 }
     end
+    local own = type(wid) == "number" and CrateOptCost(wid, 1) or nil
+    local qty = w.qty or 1
+    local targetID = w.targetItemID
+    local ra = getRA()
+    local cinfo = type(targetID) == "number" and CraftInfoForItem(targetID) or nil
+    local rec = cinfo and cinfo.rec or nil
+    local known = rec and ra and ra.SpellKnown and ra.SpellKnown(rec[1]) or nil
+    local buyCost = type(targetID) == "number" and CrateOptCost(targetID, qty) or nil
     if known and rec and type(rec[12]) == "table" and #rec[12] > 0 then
-        local sum, allPriced = 0, true
+        local batches = math.ceil(qty / (rec[3] or 1))
+        local craftCost, allPriced = 0, true
         for _, m in ipairs(rec[12]) do
-            local p = RA.AHPriceOf and RA.AHPriceOf(m[1]) or nil
-            if p then sum = sum + p * (m[2] or 1) else allPriced = false end
-        end
-        if allPriced then
-            local batches = math.ceil(qty / (rec[3] or 1))
-            local craftCost = math.floor(sum * batches + 0.5)
-            if not buyCost or craftCost < buyCost then
-                plan.mode = "craft"
-                plan.cost = craftCost
-                for _, m in ipairs(rec[12]) do
-                    plan.items[#plan.items + 1] = { m[1], (m[2] or 1) * batches }
-                end
-                return plan
+            local mc = CrateOptCost(m[1], (m[2] or 1) * batches)
+            if mc then
+                craftCost = craftCost + mc
+            else
+                allPriced = false
             end
+        end
+        if allPriced and (not buyCost or craftCost < buyCost) then
+            plan.mode = "craft"
+            plan.cost = (own and (own + craftCost)) or craftCost
+            for _, m in ipairs(rec[12]) do
+                plan.items[#plan.items + 1] = { m[1], (m[2] or 1) * batches }
+            end
+            return plan
         end
     end
     plan.mode = "buy"
-    plan.cost = buyCost
-    plan.items[#plan.items + 1] = { w.target, qty }
+    plan.cost = (own and buyCost and (own + buyCost)) or buyCost
+    if type(targetID) == "number" then
+        plan.items[#plan.items + 1] = { targetID, qty }
+    end
     return plan
 end
 PD.WritBuyPlan = WritBuyPlan
 
 local function CrateBuyPlan(c)
-    local plan = { mode = "opt", items = { { c.id, 1 } } }
+    local plan = { mode = "opt", items = {} }
+    if type(c) ~= "table" then return plan end
+    if type(c.itemID) == "number" then
+        plan.items[#plan.items + 1] = { c.itemID, 1 }
+    end
+    local own = type(c.itemID) == "number" and CrateOptCost(c.itemID, 1) or nil
     local best, bestCost
-    for _, o in ipairs(c.opts or {}) do
-        local v = CrateOptCost(o[1], o[2])
+    for _, o in ipairs(c.options or {}) do
+        local v = CrateOptCost(o.itemID, o.count)
         if v and (not bestCost or v < bestCost) then best, bestCost = o, v end
     end
-    if not best then best = c.opts and c.opts[1] or nil end
-    if best then plan.items[#plan.items + 1] = { best[1], best[2] or 1 } end
-    plan.cost = bestCost
+    if not best then best = c.options and c.options[1] or nil end
+    if best and type(best.itemID) == "number" then
+        plan.items[#plan.items + 1] = { best.itemID, best.count or 1 }
+    end
+    plan.cost = (own and bestCost and (own + bestCost)) or bestCost
     return plan
 end
 PD.CrateBuyPlan = CrateBuyPlan
 
 local function FavBuyPlans()
-    local db = ns.ProfDB().prof
+    local db = ProfDB()
     local fav = type(db.writFav) == "table" and db.writFav or {}
     local plans = {}
-    for _, x in ipairs((CD and CD.writs) or {}) do
-        if type(x) == "table" and type(x.item) == "number" and fav[x.item] then plans[#plans + 1] = WritBuyPlan(x) end
+    for _, x in ipairs(sortedWritsList()) do
+        local wid = x.writItemID or x.targetItemID
+        if type(wid) == "number" and fav[wid] then
+            plans[#plans + 1] = WritBuyPlan(x)
+        end
     end
-    for _, c in ipairs((CD and CD.crates) or {}) do
-        if type(c) == "table" and type(c.id) == "number" and fav[c.id] then plans[#plans + 1] = CrateBuyPlan(c) end
+    for _, c in ipairs(sortedCratesList()) do
+        if type(c.itemID) == "number" and fav[c.itemID] then
+            plans[#plans + 1] = CrateBuyPlan(c)
+        end
     end
     return plans
 end
@@ -19141,16 +22009,20 @@ end
 local importTries = 0
 local function ImportPlans(plans)
     local merged, missing = {}, 0
-    for _, plan in ipairs(plans) do
-        for _, e in ipairs(plan.items) do
+    local hb = getHostBridge()
+    for _, plan in ipairs(plans or {}) do
+        for _, e in ipairs(plan.items or {}) do
             local nm, got = PD.ItemName(e[1])
             if not got then
                 missing = missing + 1
-                if DG.RequestItem then DG.RequestItem(e[1]) end
+                if hb and hb.RequestItem then hb.RequestItem(e[1]) end
+                if C_Item and C_Item.RequestLoadItemDataByID then
+                    pcall(C_Item.RequestLoadItemDataByID, e[1])
+                end
             else
                 local slot
                 for _, it in ipairs(merged) do
-                    if it.id == e[1] then slot = it break end
+                    if it.id == e[1] then slot = it; break end
                 end
                 if slot then
                     slot.need = (slot.need or 0) + (e[2] or 1)
@@ -19172,9 +22044,9 @@ local function ImportPlans(plans)
         WritSay(L["暂时没有客户端数据"])
         return
     end
-    local AB = ns.AuctionBridge
-    if AB and AB.DoImport then
-        AB.DoImport(L["收藏"], merged)
+    local se = getFrom("ProfShoppingExport") or getFrom("AuctionBridge")
+    if se and se.DoImport then
+        se.DoImport(L["收藏"], merged)
     end
 end
 
@@ -19191,34 +22063,34 @@ PD.CrateImportOne = function(c) ImportPlans({ CrateBuyPlan(c) }) end
 end
 
 local function WritOwnList(list)
-    local craftMap = CraftAllMap()
     local learned = PD.ProfLearned()
     local filtered, ownMap = {}, {}
     for _, w in ipairs(list) do
-        local craft = craftMap[w.target]
-        if craft and not learned[craft.slug] then
-            local match
-            for slug, entry in pairs(craft.alternatives or {}) do
-                if learned[slug] then match = entry; break end
-            end
-            craft = match
+        local craft = w.targetItemID and CraftInfoForItem(w.targetItemID, learned)
+        if craft then
+            filtered[#filtered + 1] = w
+            ownMap[w.targetItemID] = craft
         end
-        if craft then filtered[#filtered + 1] = w; ownMap[w.target] = craft end
     end
     return filtered, ownMap
 end
 
 function PD.WritZoneItems()
-    local list = CD.writs or {}
+    local list = sortedWritsList()
     if PD.Setting("writOwnProfessionsOnly") then list = WritOwnList(list) end
     local counts, order = {}, {}
     for _, w in ipairs(list) do
-        local z = PD.WritZoneOf(w.target)
+        local key = w.questID or w.writItemID or w.targetItemID
+        local z = key and PD.WritZoneOf(key)
         if z then
             if not counts[z] then counts[z] = 0; order[#order + 1] = z end
             counts[z] = counts[z] + 1
         end
     end
+    table.sort(order, function(a, b)
+        if counts[a] ~= counts[b] then return counts[a] > counts[b] end
+        return (PD.ZoneNameOf(a) or tostring(a)) < (PD.ZoneNameOf(b) or tostring(b))
+    end)
     local items = { { text = format(L["全部地点 %d"], #list) } }
     for _, z in ipairs(order) do
         items[#items + 1] = { v = z, text = format("%s %d", PD.ZoneNameOf(z) or tostring(z), counts[z]) }
@@ -19240,7 +22112,8 @@ function PD.WritTool()
     end
     local ztxt = L["全部地点"]
     if PD.writZone then ztxt = PD.RecipeItemText(zItems, PD.writZone) or L["全部地点"] end
-    local room = math.min(PD.TOOL_MAX_W, PD.RIGHT_W - (PD.LIST_PAD + PD.SEARCH_W + 16) - x2)
+    local favW = (PD.favBtn and PD.favBtn.GetWidth and PD.favBtn:GetWidth()) or 148
+    local room = math.min(PD.TOOL_MAX_W, math.max(76, PD.RIGHT_W - (PD.LIST_PAD + PD.SEARCH_EB_W + favW + 24) - x2))
     return {
         { key = "writ_professions", text = L["仅显示本角色专业"], on = PD.Setting("writOwnProfessionsOnly"),
           subRow = x1,
@@ -19252,8 +22125,8 @@ function PD.WritTool()
             PD.RecipeMenu(zItems, PD.RecipeChip(PD.DD_WRIT_ZONE), PD.writZone, function(v)
                 PD.writZone = v
                 if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-                ns.PlaySound(1)
-                PD.RequestRender()
+                playSoundSafe(1)
+                PD.RequestRender(true)
             end)
             return
         end
@@ -19261,18 +22134,15 @@ function PD.WritTool()
         PD.SetSettingRaw("writOwnProfessionsOnly", not PD.Setting("writOwnProfessionsOnly"))
         PD.__scrollV = 0
         if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-        PD.RequestRender()
+        PD.RequestRender(true)
     end
 end
 
 local function CrateProfPrepare(q)
-    if not (D.pro and D.order) then
-        PD.__crateProfProducts = nil
-        return
-    end
+    local ds = getDS()
     local hit
-    for _, slug in ipairs(D.order) do
-        local p = D.pro[slug]
+    for _, slug in ipairs(getProfCfg().ORDER or {}) do
+        local p = profEntryOf(slug)
         local nm = p and string.lower(tostring(p.name or "")) or ""
         if (nm ~= "" and string.find(nm, q, 1, true))
             or string.find(string.lower(slug), q, 1, true) then
@@ -19282,23 +22152,31 @@ local function CrateProfPrepare(q)
     end
     if not hit then
         PD.__crateProfProducts = nil
-        PD.__crateProfQ, PD.__crateProfN, PD.__crateProfFull = nil, 0, nil
+        PD.__crateProfQ = nil
         return
     end
-    local map = CraftAllMap()
-    local n = 0
-    for _ in pairs(map) do n = n + 1 end
-    if PD.__crateProfProducts and PD.__crateProfQ == q and PD.__crateProfN == n
-        and PD.__crateProfFull == PD.craftAllFull then return end
+    if PD.__crateProfProducts and PD.__crateProfQ == q then return end
     local items = {}
-    for iid, ci in pairs(map) do
-        if hit[ci.slug] then items[iid] = true end
-        for alt in pairs(ci.alternatives or {}) do
-            if hit[alt] then items[iid] = true break end
+    local function checkItem(iid)
+        if type(iid) ~= "number" or items[iid] then return end
+        local spells = ds and ds.CraftIndex and ds.CraftIndex(iid)
+        if type(spells) == "table" then
+            for _, sid in ipairs(spells) do
+                local slug = ds.RecipeProfession and ds.RecipeProfession(sid)
+                if slug and hit[slug] then items[iid] = true; break end
+            end
+        end
+    end
+    for _, w in pairs((ds and ds.Writs and ds.Writs()) or {}) do
+        if type(w) == "table" then checkItem(w.targetItemID) end
+    end
+    for _, c in pairs((ds and ds.Crates and ds.Crates()) or {}) do
+        if type(c) == "table" then
+            for _, o in ipairs(c.options or {}) do checkItem(o.itemID) end
         end
     end
     PD.__crateProfProducts = items
-    PD.__crateProfQ, PD.__crateProfN, PD.__crateProfFull = q, n, PD.craftAllFull
+    PD.__crateProfQ = q
 end
 
 function PD.CrateQuery()
@@ -19322,22 +22200,275 @@ function PD.CrateProfProduct(id)
     return (set and set[id]) and true or false
 end
 
+function CC.BuildWritDetailRows(rows, sw, craftMap, learned)
+    if not sw then return end
+    local ra = getRA()
+    local wid = sw.writItemID or sw.targetItemID
+    local wu, wuInfo
+    if wid then wu, wuInfo = CrateOptCost(wid, 1) end
+    local buyQty = sw.qty or 1
+    local buyAll, buyInfo
+    if sw.targetItemID then buyAll, buyInfo = CrateOptCost(sw.targetItemID, buyQty) end
+    local cinfo = sw.targetItemID and craftMap and craftMap[sw.targetItemID]
+    local craft = cinfo and cinfo.rec or nil
+    local craftOnceSum, craftOnceOk, craftCost, allPriced, craftShortInfo
+    if craft then
+        craftOnceSum, craftOnceOk = 0, true
+        craftCost, allPriced = 0, true
+        local batches = math.ceil(buyQty / (craft[3] or 1))
+        for _, m in ipairs(craft[12] or {}) do
+            local onceCost = CrateOptCost(m[1], m[2] or 1)
+            if onceCost then craftOnceSum = craftOnceSum + onceCost else craftOnceOk = false end
+            local batchCost, minfo = CrateOptCost(m[1], batches * (m[2] or 1))
+            if batchCost then
+                craftCost = craftCost + batchCost
+            else
+                allPriced = false
+                if minfo and minfo.shortage and not craftShortInfo then craftShortInfo = minfo end
+            end
+        end
+        if not craftOnceOk then craftOnceSum = nil end
+        if not allPriced then craftCost = nil end
+    end
+    local secH = #rows + 1
+    rows[#rows + 1] = {
+        kind = "head", col = 2, h = 28, fs = 16,
+        it = { wid },
+        text = PD.ItemName(wid),
+        tag = cinfo and WritBadge(cinfo, learned) or nil,
+    }
+    PushText(rows, format(L["声望 +%d · 需等级 %d"], sw.repReward or 0, sw.minLevel or 0), 12, C_GREY, 2)
+    local turnIn = PD.WritTurnInOf(sw.questID or sw.writItemID or sw.targetItemID)
+    if turnIn then
+        local locLabel = turnIn.zoneName or ""
+        if turnIn.npcName then
+            locLabel = (locLabel ~= "") and (locLabel .. " · " .. turnIn.npcName) or turnIn.npcName
+        end
+        local hasCoord = type(turnIn.x) == "number" and type(turnIn.y) == "number"
+        local mapID = turnIn.uiMapID
+        local actFn, tipLines
+        if hasCoord and mapID then
+            tipLines = {
+                { locLabel, 1, 0.82, 0.4 },
+                { L["点击在世界地图上标记交付位置"], 0.78, 0.86, 0.96 },
+            }
+            actFn = function() PD.MarkMapPoint(mapID, turnIn.x, turnIn.y) end
+        elseif mapID then
+            tipLines = {
+                { locLabel, 1, 0.82, 0.4 },
+                { L["点击打开世界地图"], 0.78, 0.86, 0.96 },
+            }
+            actFn = function() PD.OpenMapID(mapID) end
+        end
+        local rowW = math.max(120, (PD.splitRW or PD.COL_RW) - (PD.SEC_IN or 0) - 12)
+        rows[#rows + 1] = {
+            kind = "row", col = 2, h = PD.ROW_H1, fs = 13,
+            text = PD.Fit(L["交付地点"] .. ": " .. locLabel, 13, rowW),
+            lines = tipLines,
+            act = actFn,
+        }
+    else
+        PushText(rows, L["交付地点"] .. ": " .. L["暂未收录"], 12, C_GREY, 2)
+    end
+    MarkSec(rows, secH, #rows, 1)
+    PushGap(rows, PD.SEC_GAP + 2, 2)
+    local buyPriceText = (buyAll and ra and ra.MoneyStr) and ra.MoneyStr(buyAll)
+        or (buyInfo and buyInfo.shortage and format(L["缺货（仅有 %d/%d）"], buyInfo.available or 0, buyInfo.required or buyQty))
+        or "—"
+    local craftPriceText = (craftCost and ra and ra.MoneyStr) and ra.MoneyStr(craftCost)
+        or (craftShortInfo and format(L["缺货（仅有 %d/%d）"], craftShortInfo.available or 0, craftShortInfo.required or 0))
+        or "—"
+    local cards = {
+        { lab = L["直接买齐"], it = sw.targetItemID, priceOk = buyAll and true or false,
+          name = format(L["%s ×%d"], PD.ItemName(sw.targetItemID), buyQty),
+          price = buyPriceText,
+          tipExtra = function() return PD.PriceTipLines(sw.targetItemID) end },
+        nil,
+    }
+    if craft then
+        local yn = craft[3] or 1
+        cards[2] = {
+            lab = L["自己制造"], it = craft[2], priceOk = craftCost and true or false,
+            name = yn > 1 and format(L["%s ×%d"], PD.ItemName(craft[2]), yn) or PD.ItemName(craft[2]),
+            price = craftPriceText,
+            tipExtra = function() return PD.PriceTipLines(craft[2]) end,
+        }
+    else
+        cards[2] = { lab = L["自己制造"], name = L["未登记配方"], dim = true }
+    end
+    if craftCost and buyAll then
+        if craftCost < buyAll then
+            cards[2].win = true
+        elseif craftCost > buyAll then
+            cards[1].win = true
+        end
+    end
+    rows[#rows + 1] = { kind = "vs", col = 2, h = PD.VsHeight(PD.splitRW), vw = PD.splitRW, cards = cards }
+    if craft and #(craft[12] or {}) > 0 then
+        PushGap(rows, PD.SEC_GAP + 2, 2)
+        local secA = #rows + 1
+        rows[#rows + 1] = { kind = "head", col = 2,
+                            text = L["自己制造材料明细"], right = L["制造一次"] }
+        local batches = math.ceil(buyQty / (craft[3] or 1))
+        for _, m in ipairs(craft[12]) do
+            local onceCost = CrateOptCost(m[1], m[2] or 1)
+            local _, batchInfo = CrateOptCost(m[1], batches * (m[2] or 1))
+            rows[#rows + 1] = {
+                kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
+                it = { m[1] }, qItem = m[1],
+                text = PD.ItemName(m[1]) .. " ×" .. (m[2] or 1),
+                tag = ShortageTag(batchInfo),
+                right = (onceCost and ra and ra.MoneyStr) and ra.MoneyStr(onceCost) or "—",
+                rightColor = onceCost and C_TEXT or C_GREY,
+                tipExtra = function() return PD.PriceTipLines(m[1]) end,
+            }
+        end
+        CrateMetaRow(rows, L["制造一次的成本"], craftOnceSum, craftOnceOk, 14)
+        CrateMetaRow(rows, L["制造上交所需物的成本"], craftCost, allPriced, 14)
+        MarkSec(rows, secA, #rows, 2)
+    end
+    local buyTotal = (wu and buyAll) and (wu + buyAll) or nil
+    local craftTotal = (wu and craftCost) and (wu + craftCost) or nil
+    local lowest
+    if buyTotal and craftTotal then
+        lowest = math.min(buyTotal, craftTotal)
+    else
+        lowest = buyTotal or craftTotal
+    end
+    local cheapest = (buyTotal and craftTotal and craftTotal < buyTotal) and "craft"
+                    or (buyTotal and craftTotal and buyTotal < craftTotal) and "buy" or nil
+    local rep = sw.repReward or 0
+    local repUnit = (lowest and rep > 0) and (lowest / rep) or nil
+    PushGap(rows, PD.SEC_GAP + 2 * PD.SEC_PAD - 2, 2)
+    local secB = #rows + 1
+    PushHead(rows, L["成本汇总"], 2)
+    if wuInfo and wuInfo.shortage then
+        rows[#rows + 1] = {
+            kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
+            text = L["文书自身成本"],
+            tag = ShortageTag(wuInfo),
+            right = "—",
+            rightColor = C_GREY,
+        }
+    else
+        CrateMetaRow(rows, L["文书自身成本"], wu, wu, 14)
+    end
+    rows[#rows + 1] = {
+        kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
+        text = L["直接买齐总成本"],
+        right = (buyTotal and ra and ra.MoneyStr) and ra.MoneyStr(buyTotal) or "—",
+        rightColor = buyTotal and (cheapest == "buy" and { 0.42, 0.94, 0.62 } or C_TEXT) or C_GREY,
+    }
+    rows[#rows + 1] = {
+        kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
+        text = L["自己制造总成本"],
+        right = (craftTotal and ra and ra.MoneyStr) and ra.MoneyStr(craftTotal) or "—",
+        rightColor = craftTotal and (cheapest == "craft" and { 0.42, 0.94, 0.62 } or C_TEXT) or C_GREY,
+    }
+    MarkSec(rows, secB, #rows, 3)
+    PushGap(rows, PD.SEC_GAP + 2 * PD.SEC_PAD - 2, 2)
+    local secC = #rows + 1
+    PushHead(rows, L["总结"], 2)
+    if cheapest == "buy" then
+        rows[#rows + 1] = {
+            kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
+            text = L["直接买便宜"],
+            right = (ra and ra.MoneyStr) and ra.MoneyStr(craftTotal - buyTotal) or "—",
+            rightColor = { 0.42, 0.94, 0.62 },
+        }
+    elseif cheapest == "craft" then
+        rows[#rows + 1] = {
+            kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
+            text = L["自己造省"],
+            right = (ra and ra.MoneyStr) and ra.MoneyStr(buyTotal - craftTotal) or "—",
+            rightColor = { 0.42, 0.94, 0.62 },
+        }
+    end
+    CrateMetaRow(rows, L["每点声望"], repUnit, repUnit, 14)
+    MarkSec(rows, secC, #rows, 4)
+    PushGap(rows, 8, 2)
+    local plan = PD.WritBuyPlan and PD.WritBuyPlan(sw) or { mode = "buy", items = {} }
+    local planDesc
+    if plan.mode == "craft" then
+        local matCount = math.max(0, #(plan.items or {}) - (sw.writItemID and 1 or 0))
+        planDesc = format(L["买材料 %d 种"], matCount)
+    else
+        planDesc = format(L["买成品 ×%d"], sw.qty or 1)
+    end
+    local tipLines = { { format(L["文书 ×1 · %s"], planDesc), 0.85, 0.85, 0.85 } }
+    for _, e in ipairs(plan.items or {}) do
+        tipLines[#tipLines + 1] = { format("%s ×%d", PD.ItemName(e[1]), e[2] or 1), 0.95, 0.8, 0.4 }
+    end
+    if plan.cost and ra and ra.MoneyStr then
+        tipLines[#tipLines + 1] = { format(L["预计花费 %s"], ra.MoneyStr(plan.cost)), 0.42, 0.94, 0.62 }
+    end
+    rows[#rows + 1] = {
+        kind = "writbtn", col = 2, h = 30,
+        text = L["一键导入拍卖行"],
+        act = function(_, button)
+            if button ~= "LeftButton" then return end
+            playSoundSafe(1)
+            if PD.WritImportOne then PD.WritImportOne(sw) end
+        end,
+        tipLines = tipLines,
+    }
+    PD.hasSecs = true
+    PD.secCount = 4
+    PushGap(rows, 6, 2)
+    PushText(rows, CrateSnapText(), 11, C_GREY, 2)
+end
+
+function PD.SelectWrit(key)
+    if PD.writSel == key then return end
+    local oldKey = PD.writSel
+    PD.writSel = key
+    local st = PD.__writSelState
+    if st and PD.built and PD.page and PD.sideFixed and PD.side
+       and PD.cur == "crates" and PD.tab == "writ" and not PD.setOpen
+       and PD.curRows == st.rows and st.byKey[key] then
+        local oldIdx = oldKey and st.rowIdx[oldKey]
+        if oldIdx and PD.curRows[oldIdx] then
+            PD.curRows[oldIdx].cur = false
+            local rr = PD.rows and PD.rows[oldIdx]
+            if rr and rr.__spec == PD.curRows[oldIdx] then PD.RowBorder(rr, false) end
+        end
+        local newIdx = st.rowIdx[key]
+        if newIdx and PD.curRows[newIdx] then
+            PD.curRows[newIdx].cur = true
+            local rr = PD.rows and PD.rows[newIdx]
+            if rr and rr.__spec == PD.curRows[newIdx] then PD.RowBorder(rr, true) end
+        end
+        local detailRows = {}
+        CC.BuildWritDetailRows(detailRows, st.byKey[key], st.craftMap, st.learned)
+        CC.PaintFixedSideDetail(detailRows, 4, 0)
+        return
+    end
+    PD.RequestRender(true)
+end
+
 function PD.WritRows(rows)
     PD.secPadL = 0
-    local list = CD.writs or {}
+    local list = sortedWritsList()
     local cols = PD.CrateColumns(true)
     local order, owns, priced, craftT, pcts, units = {}, {}, {}, {}, {}, {}
-    local craftMap = CraftAllMap()
+    local craftMap = {}
     local learned = PD.ProfLearned()
     local ownOnly = PD.Setting("writOwnProfessionsOnly")
     if ownOnly then
         list, craftMap = WritOwnList(list)
+    else
+        for _, w in ipairs(list) do
+            if w.targetItemID and not craftMap[w.targetItemID] then
+                craftMap[w.targetItemID] = CraftInfoForItem(w.targetItemID)
+            end
+        end
     end
     local zoneKey = PD.writZone
     if zoneKey then
         local f = {}
         for _, w in ipairs(list) do
-            if PD.WritZoneOf(w.target) == zoneKey then f[#f + 1] = w end
+            local key = w.questID or w.writItemID or w.targetItemID
+            if key and PD.WritZoneOf(key) == zoneKey then f[#f + 1] = w end
         end
         list = f
     end
@@ -19348,46 +22479,69 @@ function PD.WritRows(rows)
         for _, w in ipairs(list) do
             local hit
             if byProf then
-                hit = PD.CrateProfProduct(w.target)
+                hit = PD.CrateProfProduct(w.targetItemID)
             else
-                hit = PD.CrateNameHit(w.item or w.target, q)
-                if not hit and w.item and w.target and w.item ~= w.target then
-                    hit = PD.CrateNameHit(w.target, q)
+                hit = PD.CrateNameHit(w.writItemID or w.targetItemID, q)
+                if not hit and w.writItemID and w.targetItemID and w.writItemID ~= w.targetItemID then
+                    hit = PD.CrateNameHit(w.targetItemID, q)
                 end
                 if not hit then
-                    local ci = craftMap[w.target]
+                    local ci = craftMap[w.targetItemID]
                     for _, m in ipairs(ci and ci.rec and ci.rec[12] or {}) do
                         if PD.CrateNameHit(m[1], q) then hit = true break end
                     end
                 end
             end
             if not hit then
-                local zn = PD.ZoneNameOf(PD.WritZoneOf(w.target))
+                local key = w.questID or w.writItemID or w.targetItemID
+                local info = key and PD.WritTurnInOf(key)
+                local zn = (info and info.zoneName) or (key and PD.ZoneNameOf(PD.WritZoneOf(key)))
                 if zn and string.find(string.lower(zn), q, 1, true) then hit = true end
+                if not hit and info and info.npcName and string.find(string.lower(info.npcName), q, 1, true) then
+                    hit = true
+                end
             end
             if hit then f[#f + 1] = w end
         end
         list = f
     end
+    local ra = getRA()
+    local rowShortTags = {}
     for i = 1, #list do
         order[i] = i
-        local wid = list[i].item or list[i].target
-        local own = RA.AHPriceOf and RA.AHPriceOf(wid) or nil
-        local mu = RA.AHPriceOf and RA.AHPriceOf(list[i].target) or nil
+        local w = list[i]
+        local wid = w.writItemID or w.targetItemID
+        local own, ownInfo
+        if wid then own, ownInfo = CrateOptCost(wid, 1) end
+        local buyNeed = w.qty or 1
+        local buyCost, buyInfo
+        if w.targetItemID then buyCost, buyInfo = CrateOptCost(w.targetItemID, buyNeed) end
         owns[i] = own
-        priced[i] = (own and mu) and (own + mu * (list[i].qty or 1)) or nil
-        local ci = craftMap[list[i].target]
-        local csum, ok
+        priced[i] = (own and buyCost) and (own + buyCost) or nil
+        local ci = w.targetItemID and craftMap[w.targetItemID]
+        local csum, ok, craftShortInfo
         if ci and ci.rec then
             csum, ok = 0, true
-            for _, m in ipairs(ci.rec[12]) do
-                local p = RA.AHPriceOf and RA.AHPriceOf(m[1]) or nil
-                if p then csum = csum + p * (m[2] or 1) else ok = false end
+            local batches = math.ceil(buyNeed / (ci.rec[3] or 1))
+            for _, m in ipairs(ci.rec[12] or {}) do
+                local mc, minfo = CrateOptCost(m[1], batches * (m[2] or 1))
+                if mc then
+                    csum = csum + mc
+                else
+                    ok = false
+                    if minfo and minfo.shortage and not craftShortInfo then craftShortInfo = minfo end
+                end
             end
         end
-        craftT[i] = (own and ok) and (own + math.floor(csum * math.ceil((list[i].qty or 1) / (ci.rec[3] or 1)) + 0.5)) or nil
+        craftT[i] = (own and ok) and (own + csum) or nil
         local lowest = priced[i] and craftT[i] and math.min(priced[i], craftT[i]) or priced[i] or craftT[i]
-        units[i] = (lowest and (list[i].rep or 0) > 0) and (lowest / list[i].rep) or nil
+        local rep = w.repReward or 0
+        units[i] = (lowest and rep > 0) and (lowest / rep) or nil
+        if ownInfo and ownInfo.shortage then
+            rowShortTags[i] = ShortageTag(ownInfo)
+        elseif not lowest then
+            rowShortTags[i] = ShortageTag(buyInfo) or ShortageTag(craftShortInfo)
+        end
         if craftT[i] and priced[i] and priced[i] > 0 then
             local d = math.floor((craftT[i] - priced[i]) / priced[i] * 100 + 0.5)
             if d > 0 then
@@ -19410,20 +22564,20 @@ function PD.WritRows(rows)
                 if ca and cb then return ca < cb end
                 return ca ~= nil
             end
-            return (wa.target or 0) < (wb.target or 0)
+            return (wa.targetItemID or 0) < (wb.targetItemID or 0)
         end
-        if (wa.rep or 0) ~= (wb.rep or 0) then return (wa.rep or 0) > (wb.rep or 0) end
+        if (wa.repReward or 0) ~= (wb.repReward or 0) then return (wa.repReward or 0) > (wb.repReward or 0) end
         local ca, cb = priced[a], priced[b]
         if ca and cb then return ca < cb end
         if ca or cb then return ca ~= nil end
-        return (wa.target or 0) < (wb.target or 0)
+        return (wa.targetItemID or 0) < (wb.targetItemID or 0)
     end)
     local sel
     for _, i in ipairs(order) do
-        local key = list[i].quest or list[i].target
+        local key = list[i].questID or list[i].targetItemID
         if key == PD.writSel then sel = key; break end
     end
-    if not sel and list[order[1]] then sel = list[order[1]].quest or list[order[1]].target end
+    if not sel and list[order[1]] then sel = list[order[1]].questID or list[order[1]].targetItemID end
     PD.writSel = sel
     rows[#rows + 1] = { kind = "colhead", col = 1, h = 36, priceCols = cols,
                         text = L["名称"], right = L["拍卖总价"], craftRight = L["制造总价"],
@@ -19432,243 +22586,102 @@ function PD.WritRows(rows)
                         unitText = L["每点声望"], unitOn = (mode == "rep"),
                         unitAct = function()
                             PD.writSort = (mode ~= "rep") and "rep" or nil
-                            PD.RequestRender()
+                            PD.RequestRender(true)
                         end,
                         act = function()
                             PD.writSort = (mode ~= "total") and "total" or nil
-                            PD.RequestRender()
+                            PD.RequestRender(true)
                         end,
                         craftAct = function()
                             PD.writSort = (mode ~= "craft") and "craft" or nil
-                            PD.RequestRender()
+                            PD.RequestRender(true)
                         end,
                         ownAct = function()
                             PD.writSort = (mode ~= "own") and "own" or nil
-                            PD.RequestRender()
+                            PD.RequestRender(true)
                         end }
     if q and #order == 0 then
+        PD.__writSelState = nil
         PushText(rows, L["没有匹配的条目"], 12, C_GREY, 1)
         return
     end
     if zoneKey and #order == 0 then
+        PD.__writSelState = nil
         PushText(rows, L["没有匹配的条目"], 12, C_GREY, 1)
         return
     end
     if ownOnly and #order == 0 then
-        PushText(rows, not PD.craftAllFull and L["正在读取专业配方…"] or L["没有符合本角色专业的工匠文书。"], 12, C_GREY, 1)
+        PD.__writSelState = nil
+        PushText(rows, L["没有符合本角色专业的工匠文书。"], 12, C_GREY, 1)
         return
     end
+    local byKey, rowIdx = {}, {}
     for _, i in ipairs(order) do
         local w = list[i]
-        local wid = w.item or w.target
-        local craft = craftMap[w.target]
-        local tag = craft and WritBadge(craft, learned) or nil
+        local wid = w.writItemID or w.targetItemID
+        local craft = w.targetItemID and craftMap[w.targetItemID]
+        local tag = rowShortTags[i] or (craft and WritBadge(craft, learned))
         local name = PD.ItemName(wid)
         local disp = PD.ShortItemName(name)
-        local zone = PD.ZoneNameOf(PD.WritZoneOf(w.target))
-        local doneToday = w.quest and PD.WritDoneToday(w.quest) and L["今日已完成"] or nil
+        local wkey = w.questID or w.writItemID or w.targetItemID
+        local selKey = w.questID or w.targetItemID
+        local zone = wkey and PD.ZoneNameOf(PD.WritZoneOf(wkey))
+        local doneToday = w.questID and PD.WritDoneToday(w.questID) and L["今日已完成"] or nil
         local fav = PD.WritFav(wid)
-        rows[#rows + 1] = {
+        local rIdx = #rows + 1
+        byKey[selKey] = w
+        rowIdx[selKey] = rIdx
+        local spec = {
             kind = "row", col = 1, h = PD.CrateRowHeight(disp, cols, zone ~= nil), priceCols = cols,
             it = { wid }, qItem = wid,
-            ahSearch = true,
             text = disp,
-            sub = format(L["声望 +%d"], w.rep or 0),
+            sub = format(L["声望 +%d"], w.repReward or 0),
             sub2 = zone and format(L["地点: %s"], zone) or nil,
             tag = tag,
             doneToday = doneToday,
             fav = fav,
-            favAct = function(_, button)
-                if button ~= "LeftButton" then return end
-                PD.WritFavFlip(wid)
-            end,
-            right = priced[i] and RA.MoneyStrS(priced[i]) or "",
-            right2 = craftT[i] and RA.MoneyStrS(craftT[i]) or "",
+            right = (priced[i] and ra and ra.MoneyStr) and ra.MoneyStr(priced[i]) or "—",
+            right2 = (craftT[i] and ra and ra.MoneyStr) and ra.MoneyStr(craftT[i]) or "—",
             right2Color = C_GOLD,
             pct = pcts[i],
-            rightOwn = owns[i] and RA.MoneyStrS(owns[i]) or "",
-            rightUnit = units[i] and RA.MoneyStrS(units[i] < 100 and math.floor(units[i] + 0.5) or math.floor(units[i] / 100 + 0.5) * 100) or "—",
+            rightOwn = (owns[i] and ra and ra.MoneyStr) and ra.MoneyStr(owns[i]) or "—",
+            rightUnit = (units[i] and ra and ra.MoneyStr) and ra.MoneyStr(units[i]) or "—",
             rightOwnColor = C_TEXT,
-            cur = ((w.quest or w.target) == sel),
+            cur = (selKey == sel),
             act = function()
-                local key = w.quest or w.target
-                if sel ~= key then PD.writSel = key; PD.RequestRender() end
+                if PD.writSel ~= selKey then PD.SelectWrit(selKey) end
             end,
         }
-    end
-    local sw
-    for _, i in ipairs(order) do
-        local w = list[i]
-        if (w.quest or w.target) == sel then sw = w break end
-    end
-    if not sw then return end
-    local wid = sw.item or sw.target
-    local wu = RA.AHPriceOf and RA.AHPriceOf(wid) or nil
-    local u = RA.AHPriceOf and RA.AHPriceOf(sw.target) or nil
-    local buyAll = u and u * (sw.qty or 1) or nil
-    local cinfo = craftMap[sw.target]
-    local craft = cinfo and cinfo.rec or nil
-    local craftSum, allPriced, craftCost
-    if craft then
-        craftSum, allPriced = 0, true
-        for _, m in ipairs(craft[12]) do
-            local p = RA.AHPriceOf and RA.AHPriceOf(m[1]) or nil
-            if p then craftSum = craftSum + p * (m[2] or 1) else allPriced = false end
-        end
-        craftCost = allPriced and math.floor(craftSum * math.ceil((sw.qty or 1) / (craft[3] or 1)) + 0.5) or nil
-    end
-    local secH = #rows + 1
-    rows[#rows + 1] = {
-        kind = "head", col = 2, h = 28, fs = 16,
-        it = { wid },
-        ahSearch = true,
-        text = PD.ItemName(wid),
-        tag = cinfo and WritBadge(cinfo, learned) or nil,
-    }
-    PushText(rows, format(L["声望 +%d · 需等级 %d"], sw.rep or 0, sw.level or 0), 12, C_GREY, 2)
-    MarkSec(rows, secH, #rows, 1)
-    PushGap(rows, PD.SEC_GAP + 2, 2)
-    local cards = {
-        { lab = L["直接买齐"], it = sw.target, priceOk = buyAll and true or false,
-          ahSearch = true,
-          name = format(L["%s ×%d"], PD.ItemName(sw.target), sw.qty or 1),
-          price = buyAll and RA.MoneyStr(buyAll) or "—",
-          tipExtra = function() return PD.PriceTipLines(sw.target) end },
-        nil,
-    }
-    if craft then
-        local yn = craft[3] or 1
-        cards[2] = {
-            lab = L["自己制造"], it = craft[2], priceOk = craftCost and true or false,
-            ahSearch = true,
-            name = yn > 1 and format(L["%s ×%d"], PD.ItemName(craft[2]), yn) or PD.ItemName(craft[2]),
-            price = craftCost and RA.MoneyStr(craftCost) or "—",
-            tipExtra = function() return PD.PriceTipLines(craft[2]) end,
-        }
-    else
-        cards[2] = { lab = L["自己制造"], name = L["未登记配方"], dim = true }
-    end
-    if craftCost and buyAll then
-        if craftCost < buyAll then
-            cards[2].win = true
-        elseif craftCost > buyAll then
-            cards[1].win = true
-        end
-    end
-    rows[#rows + 1] = { kind = "vs", col = 2, h = PD.VsHeight(PD.splitRW), vw = PD.splitRW, cards = cards }
-    if craft and #craft[12] > 0 then
-        PushGap(rows, PD.SEC_GAP + 2, 2)
-        local secA = #rows + 1
-        rows[#rows + 1] = { kind = "head", col = 2,
-                            text = L["自己制造材料明细"], right = L["制造一次"] }
-        for _, m in ipairs(craft[12]) do
-            local p = RA.AHPriceOf and RA.AHPriceOf(m[1]) or nil
-            rows[#rows + 1] = {
-                kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
-                it = { m[1] }, qItem = m[1],
-                ahSearch = true,
-                text = PD.ItemName(m[1]) .. " ×" .. (m[2] or 1),
-                right = p and RA.MoneyStr(p * (m[2] or 1)) or "",
-                rightColor = p and C_TEXT or C_GREY,
-                tipExtra = function() return PD.PriceTipLines(m[1]) end,
-            }
-        end
-        CrateMetaRow(rows, L["制造一次的成本"], craftSum, allPriced, 14)
-        local batches = math.ceil((sw.qty or 1) / (craft[3] or 1))
-        CrateMetaRow(rows, L["制造上交所需物的成本"],
-                     allPriced and math.floor(craftSum * batches + 0.5) or nil, allPriced, 14)
-        MarkSec(rows, secA, #rows, 2)
-    end
-    local buyTotal = (wu and u) and (wu + u * (sw.qty or 1)) or nil
-    local craftTotal = (wu and craftCost) and (wu + craftCost) or nil
-    local lowest
-    if buyTotal and craftTotal then
-        lowest = math.min(buyTotal, craftTotal)
-    else
-        lowest = buyTotal or craftTotal
-    end
-    local cheapest = (buyTotal and craftTotal and craftTotal < buyTotal) and "craft"
-                    or (buyTotal and craftTotal and buyTotal < craftTotal) and "buy" or nil
-    local repUnit = (lowest and (sw.rep or 0) > 0) and (lowest / sw.rep) or nil
-    PushGap(rows, PD.SEC_GAP + 2 * PD.SEC_PAD - 2, 2)
-    local secB = #rows + 1
-    PushHead(rows, L["成本汇总"], 2)
-    CrateMetaRow(rows, L["文书自身成本"], wu, wu, 14)
-    rows[#rows + 1] = {
-        kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
-        text = L["直接买齐总成本"],
-        right = buyTotal and RA.MoneyStr(buyTotal) or "—",
-        rightColor = buyTotal and (cheapest == "buy" and { 0.42, 0.94, 0.62 } or C_TEXT) or C_GREY,
-    }
-    rows[#rows + 1] = {
-        kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
-        text = L["自己制造总成本"],
-        right = craftTotal and RA.MoneyStr(craftTotal) or "—",
-        rightColor = craftTotal and (cheapest == "craft" and { 0.42, 0.94, 0.62 } or C_TEXT) or C_GREY,
-    }
-    MarkSec(rows, secB, #rows, 3)
-    PushGap(rows, PD.SEC_GAP + 2 * PD.SEC_PAD - 2, 2)
-    local secC = #rows + 1
-    PushHead(rows, L["总结"], 2)
-    if cheapest == "buy" then
-        rows[#rows + 1] = {
-            kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
-            text = L["直接买便宜"],
-            right = RA.MoneyStr(craftTotal - buyTotal),
-            rightColor = { 0.42, 0.94, 0.62 },
-        }
-    elseif cheapest == "craft" then
-        rows[#rows + 1] = {
-            kind = "row", col = 2, h = PD.ROW_H1, fs = 14,
-            text = L["自己造省"],
-            right = RA.MoneyStr(buyTotal - craftTotal),
-            rightColor = { 0.42, 0.94, 0.62 },
-        }
-    end
-    CrateMetaRow(rows, L["每点声望"], repUnit, repUnit, 14)
-    MarkSec(rows, secC, #rows, 4)
-    PushGap(rows, 8, 2)
-    local plan = PD.WritBuyPlan(sw)
-    local planDesc
-    if plan.mode == "craft" then
-        planDesc = format(L["买材料 %d 种"], #plan.items - 1)
-    else
-        planDesc = format(L["买成品 ×%d"], sw.qty or 1)
-    end
-    local tipLines = { { format(L["文书 ×1 · %s"], planDesc), 0.85, 0.85, 0.85 } }
-    for _, e in ipairs(plan.items) do
-        tipLines[#tipLines + 1] = { format("%s ×%d", PD.ItemName(e[1]), e[2] or 1), 0.95, 0.8, 0.4 }
-    end
-    if plan.cost then
-        tipLines[#tipLines + 1] = { format(L["预计花费 %s"], RA.MoneyStr(plan.cost)), 0.42, 0.94, 0.62 }
-    end
-    rows[#rows + 1] = {
-        kind = "writbtn", col = 2, h = 30,
-        text = L["一键导入拍卖行"],
-        act = function(_, button)
+        spec.favAct = function(btn, button)
             if button ~= "LeftButton" then return end
-            PD.WritImportOne(sw)
-        end,
-        tipLines = tipLines,
-    }
-    PD.hasSecs = true
-    PD.secCount = 4
-    PushGap(rows, 6, 2)
-    PushText(rows, CrateSnapText(), 11, C_GREY, 2)
+            PD.WritFavFlip(wid, btn and btn.GetParent and btn:GetParent() or nil, spec)
+        end
+        rows[rIdx] = spec
+    end
+    PD.__writSelState = { rows = rows, byKey = byKey, rowIdx = rowIdx, craftMap = craftMap, learned = learned }
+    local sw = sel and byKey[sel] or nil
+    if not sw then return end
+    CC.BuildWritDetailRows(rows, sw, craftMap, learned)
 end
 
 function PD.PlunderRows(rows)
-    local list = (ns.PlunderData and ns.PlunderData.goods) or {}
-    if not PD.plunderSel and list[1] then PD.plunderSel = list[1].id end
+    local list = sortedPlunderList()
+    local ra = getRA()
+    if not PD.plunderSel and list[1] then PD.plunderSel = list[1].itemID end
     local sel = PD.plunderSel
     local costs = {}
     for i, g in ipairs(list) do
-        local sum, ok = 0, true
-        for _, m in ipairs(g.mats or {}) do
-            local p = RA.AHPriceOf and RA.AHPriceOf(m[1]) or nil
-            if p then sum = sum + p * (m[2] or 1) else ok = false end
+        local mats = g.materials
+        if type(mats) == "table" and #mats > 0 then
+            local sum, ok = 0, true
+            for _, m in ipairs(mats) do
+                local iid = m.itemID or m[1]
+                local cnt = m.count or m[2] or 1
+                local p = ra and ra.AHPriceOf and iid and ra.AHPriceOf(iid) or nil
+                if p then sum = sum + p * cnt else ok = false end
+            end
+            costs[i] = ok and sum or nil
         end
-        costs[i] = ok and sum or nil
     end
     local mode = PD.plunderSort
     local order = {}
@@ -19678,7 +22691,7 @@ function PD.PlunderRows(rows)
             local ca, cb = costs[a], costs[b]
             if ca and cb then return ca < cb end
             if ca or cb then return ca ~= nil end
-            return (list[a].id or 0) < (list[b].id or 0)
+            return (list[a].itemID or 0) < (list[b].itemID or 0)
         end)
     end
     rows[#rows + 1] = { kind = "colhead", col = 1, h = PD.TEXT_H,
@@ -19686,42 +22699,46 @@ function PD.PlunderRows(rows)
                         sortOn = (mode == "cost"),
                         act = function()
                             PD.plunderSort = (mode ~= "cost") and "cost" or nil
-                            PD.RequestRender()
+                            PD.RequestRender(true)
                         end }
     for _, i in ipairs(order) do
         local g = list[i]
         rows[#rows + 1] = {
             kind = "row", col = 1, h = PD.ROW_H,
-            it = { g.id }, qItem = g.id,
-            text = PD.ItemName(g.id),
-            sub = PLUNDER_CATS[g.cat] or g.cat or "",
-            right = costs[i] and RA.MoneyStr(costs[i]) or "",
-            cur = (g.id == sel),
+            it = { g.itemID }, qItem = g.itemID,
+            text = PD.ItemName(g.itemID),
+            sub = getPlunderCatLabel(g.category),
+            right = (costs[i] and ra and ra.MoneyStr) and ra.MoneyStr(costs[i]) or "",
+            cur = (g.itemID == sel),
             act = function()
-                if PD.plunderSel ~= g.id then PD.plunderSel = g.id; PD.RequestRender() end
+                if PD.plunderSel ~= g.itemID then PD.plunderSel = g.itemID; PD.RequestRender(true) end
             end,
         }
     end
     local sg
-    for _, g in ipairs(list) do if g.id == sel then sg = g break end end
+    for _, g in ipairs(list) do if g.itemID == sel then sg = g break end end
     if not sg then return end
-    PushHead(rows, PD.ItemName(sg.id), 2, 16)
-    local meta = PLUNDER_CATS[sg.cat] or sg.cat or "—"
-    meta = meta .. " · " .. format(L["物品等级 %d"], sg.band or 0)
+    PushHead(rows, PD.ItemName(sg.itemID), 2, 16)
+    local meta = getPlunderCatLabel(sg.category)
+    if meta == "" then meta = "—" end
+    meta = meta .. " · " .. format(L["等级 %s"], tostring(sg.levelBand or "—"))
     PushText(rows, meta, 12, C_GREY, 2)
     PushGap(rows, 6, 2)
     PushHead(rows, L["装填材料"], 2)
-    local sum, ok = 0, true
-    for _, m in ipairs(sg.mats or {}) do
-        local p = RA.AHPriceOf and RA.AHPriceOf(m[1]) or nil
-        if p then sum = sum + p * (m[2] or 1) else ok = false end
+    local mats = sg.materials
+    local sum, ok = 0, type(mats) == "table" and #mats > 0
+    for _, m in ipairs(mats or {}) do
+        local iid = m.itemID or m[1]
+        local cnt = m.count or m[2] or 1
+        local p = ra and ra.AHPriceOf and iid and ra.AHPriceOf(iid) or nil
+        if p then sum = sum + p * cnt else ok = false end
         rows[#rows + 1] = {
             kind = "row", col = 2, h = PD.ROW_H1,
-            it = { m[1] }, qItem = m[1],
-            text = PD.ItemName(m[1]) .. " ×" .. (m[2] or 1),
-            right = p and RA.MoneyStr(p * (m[2] or 1)) or "—",
+            it = { iid }, qItem = iid,
+            text = PD.ItemName(iid) .. " ×" .. cnt,
+            right = (p and ra and ra.MoneyStr) and ra.MoneyStr(p * cnt) or "—",
             rightColor = p and C_TEXT or C_GREY,
-            tipExtra = function() return PD.PriceTipLines(m[1]) end,
+            tipExtra = function() return PD.PriceTipLines(iid) end,
         }
     end
     PushGap(rows, 6, 2)
@@ -19730,13 +22747,14 @@ function PD.PlunderRows(rows)
 end
 
 function PD.RowsCrates(rows)
-    if not CD then
+    local ds = getDS()
+    if not (ds and ds.Crates) then
         PushText(rows, L["暂时没有客户端数据"], 12, C_GREY)
         return
     end
     PD.lvSplit = true
     PD.splitLW = math.floor((PD.GRID_W - PD.OV_GUT) * PD.CRATE_SPLIT)
-    PD.splitRW = PD.GRID_W - PD.OV_GUT - PD.splitLW
+    PD.splitRW = PD.GRID_W - PD.OV_GUT - PD.splitLW - 8
     if PD.tab == "writ" then
         PD.WritRows(rows)
     elseif PD.tab == "plunder" then
@@ -19744,6 +22762,7 @@ function PD.RowsCrates(rows)
     else
         PD.CrateRows(rows)
     end
+end
 end
 
 local function PY()
@@ -19753,16 +22772,20 @@ end
 function PD.Render()
     if not (PD.built and PD.page) or not PD.cur then return end
     PD.ResetItemNameMemo()
-    PD.__renderProg = nil
     PD.lvRouteHead = nil
     if PD.tab == "overview" and not PD.setOpen and PD.cur ~= "__index"
        and PD.subTabSlug ~= PD.cur then
         PD.SyncSubTab(PD.cur)
     end
+    if PD.wlPickSlug ~= PD.cur then
+        PD.wlPickSlug = PD.cur
+        PD.wlPicking = false
+    end
     PD.PickNav()
     PD.PickTabs()
     local crateTab = (PD.tab == "crate" or PD.tab == "writ")
-    if not crateTab and PD.tab ~= "recipe" and (PD.searchQ or "") ~= "" then
+    local wlTab = (PD.tab == "watchlist" and not PD.setOpen)
+    if not crateTab and PD.tab ~= "recipe" and not wlTab and (PD.searchQ or "") ~= "" then
         PD.searchQ = ""
         if PD.searchBox then
             PD.searchBox.eb:SetText("")
@@ -19770,8 +22793,8 @@ function PD.Render()
         end
     end
     RememberLast()
-    local cw = ns.ProfCDWatch
-    if cw and cw.AutoScan and PD.cur and PD.cur ~= "__index" then
+    local cw = getCDWatch()
+    if cw and cw.AutoScan and PD.cur and PD.cur ~= "__index" and PD.HasCooldownRecipes(PD.cur) then
         pcall(cw.AutoScan, PD.cur)
     end
 
@@ -19782,7 +22805,6 @@ function PD.Render()
     PD.wantIndexGrid = false
     PD.wantGCards = false
     PD.gcSpec = nil
-    PD.wantBonusTable = false
     PD.wantTrainerBoard = false
     PD.wantMoonBoard = false
     PD.hasSecs = false
@@ -19800,11 +22822,12 @@ function PD.Render()
     do
         local pk = tostring(PD.cur) .. "|" .. tostring(PD.tab) .. "|"
                    .. tostring(PD.autoPage) .. "|" .. tostring(PD.setOpen) .. "|" .. tostring(PD.exclusionsOpen)
-                   .. "|" .. tostring(PD.exSub) .. "|" .. tostring(PD.partnerPicker) .. "|" .. tostring(PD.partnerUIRevision)
+                   .. "|" .. tostring(PD.exSub) .. "|" .. tostring(PD.wlSub) .. "|" .. tostring(PD.wlPicking)
+                   .. "|" .. tostring(PD.wlFilter)
+                   .. "|" .. tostring(PD.partnerPicker) .. "|" .. tostring(PD.partnerUIRevision)
                    .. "|" .. tostring(PD.shopGroup) .. "|" .. tostring(PD.subTab)
         if pk ~= PD.__pageKey then
             PD.__pageKey = pk
-            PD.__recipeShow = nil
             PD.gcOpen = {}
             for _, rr in pairs(PD.rows) do PD.WipeRow(rr) end
             if PD.sideRows then
@@ -19817,7 +22840,6 @@ function PD.Render()
         end
     end
 
-    PD.wantMgrBtn = nil
     if PD.setOpen then
         PD.gridSplit = true
         PD.RowsSettings(rows)
@@ -19829,19 +22851,11 @@ function PD.Render()
         PD.hideDivider = true
         if PD.cur == "__index" then
             PD.RowsOverview(rows)
-        elseif PD.subTab == "watch" then
+        elseif PD.subTab == "mgr" and PD.HasCooldownRecipes(PD.cur) then
             PD.pcSpanAll = true
-            PD.wantMgrBtn = true
-            PD.RowsWatch(rows)
-        elseif PD.subTab == "mgr" then
-            PD.pcSpanAll = true
-            PD.wantMgrBtn = true
             PD.RowsWatchMgr(rows)
         else
-            if PD.cur == "camping" then
-                PD.campView = "bonus"
-                PD.wantBonusTable = true
-            end
+            PD.subTab = "doc"
             PD.RowsOverview(rows)
         end
     elseif PD.tab == "trainer" then
@@ -19849,25 +22863,27 @@ function PD.Render()
     elseif PD.tab == "moonwell" then
         PD.wantMoonBoard = true
     elseif PD.tab == "recipe" then
-        if PD.searchQ and PD.searchQ ~= "" then
-            PD.capNow = PD.RECIPE_CAP
-        else
-            PD.capNow = PD.__recipeShow or PD.SyncRows()
-        end
-        tool, handler = PD.RecipeTool(RGet(PD.cur))
+        PD.capNow = PD.RECIPE_CAP
+        local ds = getDS()
+        tool, handler = PD.RecipeTool(ds and ds.Recipes and ds.Recipes(PD.cur))
         PD.RowsRecipe(rows)
     elseif PD.tab == "crate" or PD.tab == "plunder" or PD.tab == "writ" then
         if PD.tab == "writ" then tool, handler = PD.WritTool() end
         PD.sideFixed = (PD.tab == "crate" or PD.tab == "writ")
         PD.RowsCrates(rows)
     elseif PD.tab == "gather" then
-        PD.gridSplit = (PD.cur == "fishing")
+        PD.gridSplit = false
         if PD.cur == "fishing" then
             PD.RowsGather(rows)
         else
             PD.gcSpec = PD.GatherCards(rows)
             PD.wantGCards = true
         end
+    elseif PD.tab == "watchlist" then
+        PD.lvSplit = false
+        PD.gridSplit = false
+        tool, handler = PD.WatchlistTool()
+        PD.RowsWatchlist(rows)
     elseif PD.tab == "leveling" then
         if PD.IsGatherRoute() then
             PD.lvSplit = false
@@ -19884,10 +22900,10 @@ function PD.Render()
                 PD.RowsGatherRoute(rows)
             end
         else
-        if PD.autoPage == "shop" and not PD.exclusionsOpen then
+        if PD.autoPage == "shop" then
             PD.lvSplit = true
             PD.splitLW = math.floor((PD.GRID_W - PD.OV_GUT) * PD.SHOP_SPLIT)
-            PD.splitRW = PD.GRID_W - PD.OV_GUT - PD.splitLW
+            PD.splitRW = PD.GRID_W - PD.OV_GUT - PD.splitLW - 8
             PD.sideFixed = true
         else
             PD.lvSplit = false
@@ -19906,17 +22922,34 @@ function PD.Render()
     local parseText, parseFrac = PD.AuctionParseText()
     local barFrac = PD.solverFrac
     if parseText then headText, barFrac = parseText, parseFrac end
-    if PD.__renderProg then
-        PD.RenderProgressPaint()
-    else
-        PD.PaintToolProgress(headText, barFrac)
-    end
+    PD.PaintToolProgress(headText, barFrac)
     do
         local stale
-        if tool and PD.tab == "leveling" and PD.autoSnapshotSlug == PD.cur
-           and PD.autoSnapshot and PD.autoSnapshot.stale then
-            stale = PD.PlanCacheText(PD.autoSnapshot)
-            if stale==PD.ReplicateScanWarning() then stale=nil end
+        local raStale = raMod()
+        local busy = (PD.SolverText() ~= nil) or (raStale and raStale.HasWork and raStale.HasWork(PD.cur))
+        if tool and PD.tab == "leveling" and not busy then
+            local trackRun, trackPlan = TrackRunOf(PD.cur)
+            if PD.AutoRouteEnabled() then
+                if not PD.HasExistingRoute(PD.cur) then
+                    stale = L["尚未计算路线，点击「开始计算」"]
+                elseif PD.policyDirty and PD.policyDirty[PD.cur] then
+                    stale = L["排除项已修改，点击「重新计算」生效"]
+                elseif PD.autoSnapshotSlug == PD.cur and PD.autoSnapshot and PD.autoSnapshot.stale then
+                    stale = PD.PlanCacheText(PD.autoSnapshot)
+                    if stale == PD.ReplicateScanWarning() then stale = nil end
+                elseif PD.RecalcNeeded() then
+                    stale = L["设置或行情已变化，点击「重新计算」更新"]
+                end
+            end
+            if trackRun and trackPlan then
+                local total = #(trackPlan.steps or {})
+                local cur = math.min(trackRun.currentIndex or 1, total)
+                if stale and stale ~= "" then
+                    stale = L["追踪中（已锁定）· 设置或行情已变，可重新计算更新"]
+                elseif total > 0 then
+                    stale = format(L["追踪中 · 已锁定当前方案（%d/%d）"], cur, total)
+                end
+            end
         end
         PD.PaintToolStale(stale)
     end
@@ -19928,11 +22961,14 @@ function PD.Render()
         else
             toolH = PD.PaintLvTiles() + PD.PaintTool(tool, handler)
         end
+        local lvExtra = PD.PlaceLvRange() or 0
+        if lvExtra > 0 then
+            toolH = (toolH or 0) + lvExtra
+        end
         PD.gcTopPad = (toolH and toolH > 0) and 8 or 0
         PD.Layout(toolH)
     end
     layoutTools()
-    PD.PlaceLvRange()
 
     if PD.searchBox then
         local sBox = PD.searchBox
@@ -19951,6 +22987,17 @@ function PD.Render()
                 PD.favBtn:SetPoint("TOPRIGHT", sBox.eb, "TOPLEFT", -8, 0)
                 PD.favBtn:Show()
             end
+        elseif wlTab then
+            sBox:ClearAllPoints()
+            sBox:SetPoint("TOPRIGHT", PD.page, "TOPRIGHT",
+                          -(PD.CARD_INSET + PD.LIST_PAD), -(PD.SUB_Y))
+            sBox.label:Hide()
+            sBox.eb.ph:SetText(L["搜索配方 / 产物名"])
+            sBox:Show()
+            local has = (sBox.eb:GetText() or "") ~= ""
+            if not has and not sBox.eb:HasFocus() then sBox.eb.ph:Show() else sBox.eb.ph:Hide() end
+            sBox.eb.clear:SetShown(has)
+            if PD.favBtn then PD.favBtn:Hide() end
         elseif PD.tab == "recipe" and not PD.setOpen then
             sBox:ClearAllPoints()
             sBox:SetPoint("TOPRIGHT", PD.page, "TOPRIGHT",
@@ -19969,8 +23016,8 @@ function PD.Render()
     PD.curRows, PD.visMode = nil, false
     local sig = table.concat({
         tostring(PD.tab), tostring(PD.cur), tostring(PD.exclusionsOpen),
-        tostring(PD.exSub), tostring(PD.autoPage), tostring(PD.setOpen),
-        tostring(PD.splitLW),
+        tostring(PD.exSub), tostring(PD.autoPage), tostring(PD.wlSub), tostring(PD.wlPicking), tostring(PD.wlFilter),
+        tostring(PD.setOpen), tostring(PD.splitLW),
         PD.searchBox and PD.searchBox:IsShown() and PD.searchBox.eb
         and PD.searchBox.eb:GetText() or "",
     }, "|")
@@ -19983,9 +23030,7 @@ function PD.Render()
         layoutTools()
         PD.truncated = PD.PaintRows(rows)
     end
-    PD.RenderProgressEnd()
-    PD.__quietRender = nil
-    ns.OpenPerf.Mark("首屏")
+    perfMark("首屏")
     PD.PlaceSettingsToggles(rows)
     PD.scroll:Show()
     PD.RequestRows(rows)
@@ -19993,11 +23038,10 @@ function PD.Render()
     if PD.UpdateVScroll then PD.UpdateVScroll() end
 end
 
+do
 local _warmTok = 0
 local PD_WARM_PER_FRAME = 96
-local function turboCalculationRunning()
-    return PD.SettingRaw("computationSpeed") == "turbo" and RA and RA.HasWork and RA.HasWork(PD.cur)
-end
+PD.__warmedSlugs = PD.__warmedSlugs or {}
 function PD.WarmId(id)
     if not id then return end
     local _, got = PD.ItemName(id)
@@ -20009,17 +23053,28 @@ function PD.WarmId(id)
     if type(gi) == "function" then pcall(gi, id) end
 end
 function PD.WarmNames()
-    if turboCalculationRunning() then _warmTok = _warmTok + 1; return end
-    local d = RGet(PD.cur)
-    local all = d and d.rows
-    if type(all) ~= "table" or #all == 0 then return end
+    local slug = PD.cur
+    if not slug or slug == "__index" then return end
+    if PD.__warmedSlugs and PD.__warmedSlugs[slug] then return end
+    local ds = getDS()
+    local d = ds and ds.Recipes and ds.Recipes(slug)
+    local recMap = d and d.recipes
+    if type(recMap) ~= "table" or next(recMap) == nil then return end
     if not (C_Timer and C_Timer.After) then return end
+    local all = {}
+    for _, rec in pairs(recMap) do
+        if type(rec) == "table" and rec.availability == "live" then all[#all + 1] = rec end
+    end
+    if #all == 0 then return end
+    PD.__warmedSlugs = PD.__warmedSlugs or {}
+    PD.__warmedSlugs[slug] = true
     _warmTok = _warmTok + 1
     local tok = _warmTok
     local i, n = 0, math.min(#all, PD.capNow or PD.ROW_CAP)
     local function feed()
-        if tok ~= _warmTok or turboCalculationRunning() then return end
-        if DG.stepping then C_Timer.After(0, feed) return end
+        if tok ~= _warmTok then return end
+        local hb = getHostBridge()
+        if hb and hb.Stepping and hb.Stepping() then C_Timer.After(0, feed) return end
         local ok = pcall(function()
             local budget = PD_WARM_PER_FRAME
             local t0 = debugprofilestop and debugprofilestop() or 0
@@ -20027,11 +23082,8 @@ function PD.WarmNames()
                 i = i + 1
                 local r = all[i]
                 if r then
-                    PD.WarmId(r[2])
-                    local ms = r[12]
-                    if ms then
-                        for k = 1, #ms do PD.WarmId(ms[k] and ms[k][1]) end
-                    end
+                    PD.WarmId(r.outputItemID)
+                    for _, m in ipairs(r.reagents or {}) do PD.WarmId(m and (m.itemID or m[1])) end
                 end
                 budget = budget - 1
                 if debugprofilestop and (debugprofilestop() - t0) >= 6 then break end
@@ -20042,9 +23094,11 @@ function PD.WarmNames()
     end
     C_Timer.After(0, feed)
 end
+end
 
 function PD.RequestRows(rows)
-    if not DG.ItemName then return end
+    local hb = getHostBridge()
+    if not (hb and hb.ItemName) then return end
     local wait = {}
     local seen = {}
     local function want(id)
@@ -20059,72 +23113,76 @@ function PD.RequestRows(rows)
         if type(gi) == "function" then pcall(gi, id) end
         wait[#wait + 1] = id
     end
-    local function wantAny(x)
-        if type(x) == "table" then x = x[1] end
-        if type(x) == "number" then want(x) end
-    end
     local n = math.min(#rows, PD.capNow or PD.ROW_CAP)
     for i = 1, n do
         local spec = rows[i]
-        if spec.it ~= nil then wantAny(spec.it) end
-        for _, m in ipairs(spec._mats or {}) do wantAny(m) end
-        if spec.cards then
-            for _, cd in ipairs(spec.cards) do
-                if type(cd) == "table" then wantAny(cd.it) end
-            end
-        end
+        if spec.it then want(spec.it[1]) end
+        for _, m in ipairs(spec._mats or {}) do want(m[1]) end
     end
     PD.notReady = (#wait > 0) and wait or nil
-    PD.__nmWant = {}
-    if PD.notReady then
-        PD.EnsureTipNameRefresh()
-        for i = 1, #wait do PD.__nmWant[wait[i]] = true end
-        if not PD.sweeping then PD.ScheduleSweep() end
-    end
+    if PD.notReady and not PD.sweeping then PD.ScheduleSweep() end
 end
 
-local function InterruptRecipePaint()
-    if PD.tab == "recipe" and ns.ProfPaint and ns.ProfPaint.Active("Profession") then
-        ns.ProfPaint.Cancel("Profession")
-        PD.__pend = false
-        PD.__pendQuiet = nil
-        PD.__rdLast = nil
-        PD.__recipeShow = nil
-        if PD.__renderProg then PD.RenderProgressEnd() end
-    end
+function PD.IsNavSlug(slug)
+    if type(slug) ~= "string" or slug == "" then return false end
+    local pcfg = getProfCfg()
+    if type(pcfg.BY_SLUG) == "table" and pcfg.BY_SLUG[slug] then return true end
+    if type(pcfg.VIRTUAL_ENTRIES) == "table" and pcfg.VIRTUAL_ENTRIES[slug] then return true end
+    return false
 end
 
-function PD.Show(slug)
+function PD.Show(slug, tab, subTab)
     if type(slug) ~= "string" then return end
-    ns.OpenPerf.Begin("专业·" .. tostring(slug))
+    if slug ~= "__index" and not PD.IsNavSlug(slug) then
+        slug = PD.DefaultSlug()
+        if not slug then return end
+    end
+    perfBegin("专业·" .. tostring(slug))
     PD.HideVendorPick()
-    InterruptRecipePaint()
     if slug ~= PD.cur then
+        if PD.autoPage == "exclusions" then
+            PD.FlushPolicies()
+            PD.autoPage = "route"
+        end
+        PD.wlPicking = false
         PD.__planShown = nil
         PD.__planPending = nil
         PD.ClearPlanCache()
         PD.cur = slug
         PD.toolKey = nil
         PD.moneyKey = nil
+        PD.specKey = nil
         PD.qualityKey = nil
-        PD.campView = "a"
         PD.tab = "overview"
         PD.setOpen = false
         PD.searchQ = nil
         if PD.searchBox then PD.searchBox.eb:SetText("") end
     end
+    if type(tab) == "string" and tab ~= "" then
+        PD.tab = tab
+        PD.setOpen = false
+    end
+    if subTab == "doc" or (subTab == "mgr" and PD.HasCooldownRecipes(slug)) then
+        PD.subTab = subTab
+        PD.subTabSlug = slug
+        local db = ProfDB()
+        if type(db.subTab) ~= "table" then db.subTab = {} end
+        if slug ~= "__index" then db.subTab[slug] = subTab end
+    end
     if not PD.built then
         PD.wantOpen = true
     end
-    PD.RequestRender()
+    PD.RequestRender(true)
 end
 
 function PD.SetTab(key)
+    if PD.tab == "leveling" and PD.autoPage == "exclusions" and key ~= "leveling" then
+        PD.FlushPolicies()
+    end
     PD.setOpen = false
+    PD.wlPicking = false
     PD.subTabSlug = nil
-    if PD.mgrBtn then PD.mgrBtn:Hide() end
     PD.ResetItemNameMemo()
-    InterruptRecipePaint()
     if not (PD.avail and PD.avail[key]) then return end
     local wasCrate = (PD.tab == "crate" or PD.tab == "writ")
     local nowCrate = (key == "crate" or key == "writ")
@@ -20141,124 +23199,130 @@ function PD.SetTab(key)
         PD.writSort = "rep"
     end
     PD.tab = key
-    PD.RequestRender()
+    PD.RequestRender(true)
 end
 
 function PD.DefaultSlug()
     local learned = PD.ProfLearned()
     local fallback
-    for _, slug in ipairs(PD.navOrder or {}) do
-        local p = D.pro[slug]
+    for _, slug in ipairs(PD.navOrder or (getProfCfg().ORDER or {})) do
+        local p = profEntryOf(slug)
         if p and not fallback then fallback = slug end
         if learned[slug] and p and p.kind == "primary" then return slug end
     end
-    for _, slug in ipairs(PD.navOrder or {}) do
+    for _, slug in ipairs(PD.navOrder or (getProfCfg().ORDER or {})) do
         if learned[slug] then return slug end
     end
     return fallback
 end
 
 function PD.EnsureCur()
-    if PD.cur and PD.cur ~= "__index" then return end
+    if PD.cur and PD.cur ~= "__index" and PD.IsNavSlug(PD.cur) then return end
     local db = ProfDB()
     local slug = db.lastSlug
-    if not (slug and D.pro[slug]) then slug = PD.DefaultSlug() end
+    if not (slug and PD.IsNavSlug(slug) and profEntryOf(slug)) then slug = PD.DefaultSlug() end
     if slug then
         PD.cur = slug
         PD.toolKey = nil
         PD.moneyKey = nil
+        PD.specKey = nil
         PD.qualityKey = nil
         PD.tab = (type(db.lastTab) == "string") and db.lastTab or "overview"
         PD.setOpen = false
     end
 end
 
-function PD.TrackRenderRequest()
-    if not PD.built then return end
-    PD.__trackWant = true
-    local function go()
-        if not (C_Timer and C_Timer.After) then
-            PD.__trackWant = nil
-            if ns.PageVisible(PD.page) then PD.RequestRender() end
-            return
-        end
-        local now = debugprofilestop and debugprofilestop() or 0
-        local wait = PD.__trackLast and (PD.__trackLast + 2500 - now) or 0
-        if wait > 0 then
-            if not PD.__trackPend then
-                PD.__trackPend = true
-                C_Timer.After(wait / 1000, function()
-                    PD.__trackPend = nil
-                    if PD.__trackWant then go() end
-                end)
-            end
-            return
-        end
-        if not PD.__trackWant then return end
-        PD.__trackWant = nil
-        PD.__trackLast = now
-        if ns.PageVisible(PD.page) then
-            PD.__quietRender = true
-            PD.RequestRender()
-        end
-    end
-    if C_Timer and C_Timer.After then C_Timer.After(0.25, go) else go() end
-end
-
+do
 local function HookTrack()
     if PD.__trackHooked then return end
-    local T = ns.ProfExecution
+    local T = getExec()
     if not T or not T.OnChanged then return end
     PD.__trackHooked = true
-    T.OnChanged(function() PD.TrackRenderRequest() end)
+    T.OnChanged(function()
+        if not PD.built then return end
+        if PD.__trackPend then return end
+        PD.__trackPend = true
+        local function go()
+            PD.__trackPend = nil
+            if pageVisible(PD.page) then PD.RequestRender() end
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(0.25, go) else go() end
+    end)
 end
 
-local RD_MIN_MS = 350
-function PD.RequestRender()
+local RD_MIN_MS = 100
+function PD.RequestRender(immediate)
     PD.UpdateCalculationNotice()
     HookTrack()
     if not PD.built then
         PD.wantOpen = true
         return
     end
-    if ns.ProfPaint and ns.ProfPaint.Active("Profession") then
+    local running = coroutine.running and coroutine.running() or nil
+    if PD.__inRender and (not PD.__renderCo or PD.__renderCo == running) then
         PD.__pend = true
-        PD.__pendQuiet = PD.__quietRender and true or nil
         return
+    end
+    local paint, idle = getFrom("ProfPaint"), getFrom("ProfIdle")
+    if paint and paint.Active and paint.Active("Profession") then
+        if immediate and paint.Cancel then
+            paint.Cancel("Profession")
+            PD.__inRender = false
+            PD.__renderCo = nil
+            PD.__pend = false
+        else
+            PD.__pend = true
+            return
+        end
     end
     local now = debugprofilestop and debugprofilestop() or nil
     if now then
-        local wait = PD.__rdLast and (PD.__rdLast + RD_MIN_MS - now) or 0
-        if wait > 0 and C_Timer and C_Timer.After then
-            if not PD.__rdWait then
-                PD.__rdWait = true
-                C_Timer.After(wait / 1000, function()
-                    PD.__rdWait = nil
-                    PD.RequestRender()
-                end)
+        if immediate then
+            PD.__rdWait = nil
+            PD.__rdLast = now
+        else
+            local wait = PD.__rdLast and (PD.__rdLast + RD_MIN_MS - now) or 0
+            if wait > 0 and C_Timer and C_Timer.After then
+                if not PD.__rdWait then
+                    PD.__rdWait = true
+                    C_Timer.After(wait / 1000, function()
+                        if not PD.__rdWait then return end
+                        PD.__rdWait = nil
+                        PD.RequestRender()
+                    end)
+                end
+                return
             end
-            return
+            PD.__rdLast = now
         end
-        PD.__rdLast = now
     end
-    if not (ns.ProfPaint and ns.ProfIdle) then
-        PD.Render()
-        return
-    end
-    ns.ProfPaint.Run("Profession", function() PD.Render() end, function()
+    if not (paint and paint.Run and idle) then
+        PD.__inRender = true
+        PD.__renderCo = nil
+        local ok, err = pcall(PD.Render)
+        PD.__inRender = false
+        if not ok then error(err, 0) end
         if PD.__pend then
             PD.__pend = false
-            PD.__quietRender = PD.__pendQuiet
-            PD.__pendQuiet = nil
             PD.RequestRender()
-            return
         end
-        if PD.tab == "recipe" and not PD.setOpen and PD.__recipeTotal
-           and (PD.__recipeShow or 0) < PD.__recipeTotal then
-            PD.__recipeShow = PD.__recipeTotal
+        return
+    end
+    paint.Run("Profession", function()
+        PD.__inRender = true
+        PD.__renderCo = coroutine.running and coroutine.running() or nil
+        PD.Render()
+        PD.__inRender = false
+        PD.__renderCo = nil
+    end, function()
+        PD.__inRender = false
+        PD.__renderCo = nil
+        if PD.__pend then
+            PD.__pend = false
             PD.RequestRender()
         end
     end)
+end
 end
 
 function PD.Open()
@@ -20268,7 +23332,7 @@ function PD.Open()
     end
     PD.ResetItemNameMemo()
     PD.EnsureCur()
-    PD.RequestRender()
+    PD.RequestRender(true)
 end
 
 function PD.Refresh()
@@ -20284,14 +23348,15 @@ PD.DEMO_SAVE = nil
 
 function PD.StartGateDemo()
     if PD.DEMO_SAVE then PD.EndGateDemo() end
+    local hb = getHostBridge()
     PD.DEMO_SAVE = {
         syncMax  = PD.ROW_SYNC_MAX,
-        minSteps = DG.Gate.minSteps,
-        rowCap   = DG.LOOT_ROW_FRAME_CAP,
+        minSteps = hb and hb.GetGateMinSteps and hb.GetGateMinSteps(),
+        rowCap   = hostConst("LOOT_ROW_FRAME_CAP"),
     }
-    PD.ROW_SYNC_MAX       = 0
-    DG.Gate.minSteps      = 0
-    DG.LOOT_ROW_FRAME_CAP = 2
+    PD.ROW_SYNC_MAX = 0
+    if hb and hb.SetGateMinSteps then hb.SetGateMinSteps(0) end
+    if hb and hb.SetLootRowFrameCap then hb.SetLootRowFrameCap(2) end
     for i = #PD.rows, 1, -1 do PD.rows[i]:Hide() end
     PD.rows = {}
     PD.RequestRender()
@@ -20301,9 +23366,10 @@ function PD.EndGateDemo()
     local s = PD.DEMO_SAVE
     PD.DEMO_SAVE = nil
     if not s then return end
-    PD.ROW_SYNC_MAX       = s.syncMax
-    DG.Gate.minSteps      = s.minSteps
-    DG.LOOT_ROW_FRAME_CAP = s.rowCap
+    local hb = getHostBridge()
+    PD.ROW_SYNC_MAX = s.syncMax
+    if hb and hb.SetGateMinSteps then hb.SetGateMinSteps(s.minSteps) end
+    if hb and hb.SetLootRowFrameCap then hb.SetLootRowFrameCap(s.rowCap) end
 end
 
 if type(SlashCmdList) == "table" then
@@ -20328,6 +23394,8 @@ end
 PD.PERF     = false
 PD.PERF_MIN = 6
 
+do
+local function initPerf()
 local pfUnpack = unpack
 if not pfUnpack and type(table) == "table" then pfUnpack = table.unpack end
 if not pfUnpack then pfUnpack = function(t) return t[1] end end
@@ -20377,9 +23445,9 @@ local function pfBegin(where)
     if PF_DEPTH == 1 then
         PF_MS, PF_N = {}, {}
         PF_SUB, PF_SET = {}, {}
-        PF_SKIN0 = (ns.hui and ns.hui.__skinBuilds) or 0
-        PF_TB0 = (ns.hui and ns.hui.__tryBuilds) or 0
-        local _st = ns.hui and ns.hui.__stripStat
+        PF_SKIN0 = (getHui() and getHui().__skinBuilds) or 0
+        PF_TB0 = (getHui() and getHui().__tryBuilds) or 0
+        local _st = getHui() and getHui().__stripStat
         if _st then
             local a, b, c = _st()
             PF_STR0, PF_STRM0, PF_STRS0 = a or 0, b or 0, c or 0
@@ -20461,8 +23529,8 @@ local function pfEnd()
         if e then st[#st + 1] = string.format("%s %d次", k, e[1]) end
     end
     if #st > 0 then pfOut("  └ setter 调用：" .. table.concat(st, " · ")) end
-    local sk = ((ns.hui and ns.hui.__skinBuilds) or 0) - (PF_SKIN0 or 0)
-    local tb = ((ns.hui and ns.hui.__tryBuilds) or 0) - (PF_TB0 or 0)
+    local sk = ((getHui() and getHui().__skinBuilds) or 0) - (PF_SKIN0 or 0)
+    local tb = ((getHui() and getHui().__tryBuilds) or 0) - (PF_TB0 or 0)
     pfOut(string.format("  └ 皮按钮帧：建 %d 次 · TryBuild 调用 %d 次（rev14）", sk, tb))
     local zg = PF_SUB and PF_SUB["闸-合计"]
     if zg then
@@ -20480,7 +23548,7 @@ local function pfEnd()
                             (PF_SUB["闸-已显"] and PF_SUB["闸-已显"][1]) or 0))
     end
     local stn, stms, stscan = 0, 0, 0
-    if ns.hui and ns.hui.__stripStat then stn, stms, stscan = ns.hui.__stripStat() end
+    if getHui() and getHui().__stripStat then stn, stms, stscan = getHui().__stripStat() end
     pfOut(string.format("  └ 皮条纹复算：%d 次 / %.1fms / 共扫 %d 条（rev15）",
                         stn - (PF_STR0 or 0), stms - (PF_STRM0 or 0), stscan - (PF_STRS0 or 0)))
 end
@@ -20659,11 +23727,17 @@ pfTime(PD, "PaintRows",   "铺行")
 pfTime(PD, "PlaceSettingsToggles", "开关")
 pfTime(PD, "RequestRows", "请求")
 
-pfCount(ns.hui, "TextW",   "量宽")
+pfCount(getHui(), "TextW",   "量宽")
 pfCount(PD, "TextW",       "量宽调用")
 pfCount(PD, "ItemName",    "取名")
-pfCount(DG, "ItemInfo",    "取名(引擎)")
-pfCount(DG, "RequestItem", "完整预热")
+do
+    local hb = getHostBridge()
+    local dg = hb and hb.DG and hb.DG()
+    if dg then
+        pfCount(dg, "ItemInfo",    "取名(引擎)")
+        pfCount(dg, "RequestItem", "完整预热")
+    end
+end
 if type(C_Item) == "table" then
     pfCount(C_Item, "RequestLoadItemDataByID", "发包")
 end
@@ -20716,10 +23790,10 @@ if type(SlashCmdList) == "table" then
             PD.PERF = "scan"
             PF_SCAN = {}
             local n = 0
+            local ds = getDS()
             for _, slug in ipairs(PD.navOrder or {}) do
-                local r = RGet(slug)
-                if r and ((r.rows and #r.rows > 0) or (r.enchants and #r.enchants > 0)
-                          or (r.crafted and #r.crafted > 0)) then
+                local r = ds and ds.Recipes and ds.Recipes(slug)
+                if r and ((r.recipes and next(r.recipes) ~= nil) or (r.catalogEntries and next(r.catalogEntries) ~= nil)) then
                     PD.Show(slug)
                     PD.SetTab("recipe")
                     n = n + 1
@@ -20746,7 +23820,7 @@ if type(SlashCmdList) == "table" then
             f:SetPoint("TOPLEFT", PD.page, "TOPLEFT", 0, 0)
             local fsb = f:CreateFontString()
             fsb:SetAllPoints()
-            fsb:SetFont(ns.FONT, 12, "OUTLINE")
+            fsb:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 12, "OUTLINE")
             f:SetFontString(fsb)
             f:Show()
             local N = 400
@@ -20822,6 +23896,7 @@ function PD.AuditRows(all)
     if PD.secGoldCards then for _, c in ipairs(PD.secGoldCards) do known[c] = true end end
     if PD.setToggles then for _, c in ipairs(PD.setToggles) do known[c] = true end end
     if PD.setHelps then for _, c in ipairs(PD.setHelps) do known[c] = true end end
+    if PD.setResetBtn then known[PD.setResetBtn] = true end
 
     local function texts(r)
         local t = {}
@@ -20919,7 +23994,7 @@ function PD.AuditRows(all)
                 local stxt = ""
                 if sp then
                     stxt = tostring(sp.text or sp.sub or "")
-                    if #stxt > 26 then stxt = stxt:sub(1, 26) .. "…" end
+                    if PD.GlyphLen(stxt) > 18 then stxt = PD.GlyphPrefix(stxt, 18) .. "…" end
                 end
                 local l = geom(r)
                 sink(string.format("  行 idx=%d kind=%s spec[%s] x=%d %s || %s", i,
@@ -20932,7 +24007,7 @@ function PD.AuditRows(all)
                       (bad + nOrphan + nMisc == 0) and "干净" or "★ 有残留，见上面几行"))
     out("全量已存档（profAudit），/reload 后游戏外直接读文件，无需复制。")
     do
-        ns.ProfDB().profAudit = {
+        ProfDB().profAudit = {
             t = date("%Y-%m-%d %H:%M:%S"),
             page = tostring(PD.cur) .. "/" .. tostring(PD.tab) .. "/" .. tostring(PD.autoPage),
             n = #buf,
@@ -21027,7 +24102,7 @@ function PD.CensusText()
     walk(PD.page, "page", 0)
     sink(string.format("普查：实际可见的非空字串 %d 条", n))
     do
-        ns.ProfDB().profAudit = {
+        ProfDB().profAudit = {
             t = date("%Y-%m-%d %H:%M:%S"),
             page = tostring(PD.cur) .. "/" .. tostring(PD.tab) .. "/" .. tostring(PD.autoPage),
             n = #buf,
@@ -21063,214 +24138,152 @@ if type(SlashCmdList) == "table" then
         PD.AuditRows(m == "all")
     end
 end
-
-local function HookRoutePlans()
-if not PD.writSkillWatch then
-    local frame = CreateFrame("Frame")
-    frame:RegisterEvent("SKILL_LINES_CHANGED")
-    frame:SetScript("OnEvent", function()
-        if PD.built and PD.tab == "writ" and PD.Setting("writOwnProfessionsOnly") and ns.PageVisible(PD.page) then PD.RequestRender() end
-    end)
-    PD.writSkillWatch = frame
 end
-local bridge=ns.AuctionBridge
-if bridge and bridge.OnChanged then bridge.OnChanged(function(_,reason)
-    if (reason=="supply" or reason=="scan-status") and PD.built and ns.PageVisible(PD.page) then PD.RequestRender() end
-end) end
-if RA and RA.OnPlanChanged then
-    RA.OnPlanChanged(function(slug, plan)
-        PD.craftAll = nil
-        PD.craftAllFull = nil
-        if type(slug) == "table" then plan = slug; slug = plan.slug end
-        if slug == PD.cur and plan and (not plan.slug or plan.slug == slug) then
-            local xp=ns.ProfExecution
-            local frozen=xp and xp.GetPlan and xp.GetPlan(slug) or nil
-            if frozen and frozen.slug and frozen.slug~=slug then frozen=nil end
-            PD.autoSnapshot = frozen or plan
-            PD.autoSnapshotSlug = slug
-        end
-        PD.UpdateCalculationNotice()
-        local visible = PD.built and ns.PageVisible(PD.page)
-        if visible and (slug == nil or slug == PD.cur) then
-            local intermediate = PD.SettingRaw("computationSpeed") == "turbo" and plan and plan.planID
-                and plan.status == "searching" and not plan.finalizing
-            local at = intermediate and debugprofilestop and debugprofilestop()
-            if intermediate and type(at) == "number" then
-                local hadSteps = #(plan.executionSteps or {}) > 0 or #(plan.steps or {}) > 0
-                local reached = plan.targetReached == true
-                local last = PD.__turboPlanPaint
-                if last and last.slug == slug and last.planID == plan.planID
-                   and (not hadSteps or last.hadSteps) and (not reached or last.reached)
-                   and at >= last.at and at - last.at < 750 then return end
-                PD.__turboPlanPaint = { slug = slug, planID = plan.planID, at = at,
-                                        hadSteps = hadSteps, reached = reached }
-            else
-                PD.__turboPlanPaint = nil
-            end
-            PD.RequestRender()
-        elseif not visible then
-            PD.__turboPlanPaint = nil
-        end
-    end)
-    if RA.OnProgress then RA.OnProgress(function(slug)
-        if slug==PD.cur and PD.built and ns.PageVisible(PD.page) then
-            PD.UpdateCalculationNotice()
-            local text = PD.SolverText()
-            PD.PaintToolProgress(text, PD.solverFrac)
-        end
-    end) end
-end
-end
-if ns.Init then ns.Init(HookRoutePlans) else HookRoutePlans() end
-if RA and RA.OnPricesChanged then
-    RA.OnPricesChanged(function()
-        local pf = ns.ProfFollow
-        if pf and pf.InvalidateRoute then pcall(pf.InvalidateRoute) end
-        if PD.autoSnapshotSlug==PD.cur and RA.Get and PD.lvOpts then
-            RA.Get(PD.cur,PD.lvOpts)
-        end
-        if PD.built and ns.PageVisible(PD.page) then
-            PD.RequestRender()
-        end
-    end)
+initPerf()
 end
 
 do
-    local crateIdx, writIdx
-
-    local function CrateIndex()
-        if crateIdx then return crateIdx end
-        crateIdx = {}
-        for _, c in ipairs(CD.crates or {}) do
-            if type(c) == "table" and type(c.id) == "number" then crateIdx[c.id] = c end
-        end
-        return crateIdx
+local function HookRoutePlans()
+if not PD.writSkillWatch and type(CreateFrame) == "function" then
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("SKILL_LINES_CHANGED")
+    frame:SetScript("OnEvent", function()
+        if PD.built and PD.tab == "writ" and PD.Setting("writOwnProfessionsOnly") and pageVisible(PD.page) then PD.RequestRender() end
+    end)
+    PD.writSkillWatch = frame
+end
+PD.__onBridgeChanged = function(_, reason)
+    if (reason=="supply" or reason=="scan-status") and PD.built and pageVisible(PD.page) then PD.RequestRender() end
+end
+local bridge = getBridge()
+if bridge and bridge.OnChanged and PD.__hookedBridge ~= bridge then
+    PD.__hookedBridge = bridge
+    bridge.OnChanged(function(...) if PD.__onBridgeChanged then PD.__onBridgeChanged(...) end end)
+end
+PD.__onPlanChanged = function(slug, plan)
+    PD.craftAll = nil
+    PD.craftAllFull = nil
+    if type(slug) == "table" then plan = slug; slug = plan.slug end
+    if slug == PD.cur and plan and (not plan.slug or plan.slug == slug) then
+        local xp = getExec()
+        local frozen=xp and xp.GetPlan and xp.GetPlan(slug) or nil
+        if frozen and frozen.slug and frozen.slug~=slug then frozen=nil end
+        PD.autoSnapshot = frozen or plan
+        PD.autoSnapshotSlug = slug
     end
-
-    local function WritIndex()
-        if writIdx then return writIdx end
-        writIdx = {}
-        for _, w in ipairs(CD.writs or {}) do
-            if type(w) == "table" and type(w.item) == "number" then writIdx[w.item] = w end
-        end
-        return writIdx
+    PD.UpdateCalculationNotice()
+    local visible = PD.built and pageVisible(PD.page)
+    if visible and (slug == nil or slug == PD.cur) then
+        PD.RequestRender()
     end
-
-    function PD.CrateOf(id)
-        if type(id) ~= "number" then return nil end
-        return CrateIndex()[id]
+end
+PD.__onPlanProgress = function(slug)
+    if slug==PD.cur and PD.built and pageVisible(PD.page) then
+        PD.UpdateCalculationNotice()
+        local text = PD.SolverText()
+        PD.PaintToolProgress(text, PD.solverFrac)
     end
-
-    function PD.WritOf(id)
-        if type(id) ~= "number" then return nil end
-        return WritIndex()[id]
+end
+PD.__onPricesChanged = function()
+    local pf = getFollow()
+    if pf and pf.InvalidateRoute then pcall(pf.InvalidateRoute) end
+    if PD.autoSnapshotSlug == PD.cur and type(PD.autoSnapshot) == "table" and PD.autoSnapshot.mode ~= "fixed" then
+        PD.autoSnapshot.stale = true
+        PD.autoSnapshot.staleReason = "prices"
     end
-
-    local favorIco
-    local function FavorIcoTex(px)
-        px = px or 14
-        if favorIco == nil then
-            local ic
-            if C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
-                local ok, info = pcall(C_CurrencyInfo.GetCurrencyInfo, PD.FAVOR_CURID)
-                if ok and type(info) == "table" then ic = info.iconFileID end
-            end
-            if type(ic) ~= "number" or ic <= 0 then favorIco = 0 else favorIco = ic end
-        end
-        if favorIco == 0 then return "" end
-        return format("|T%d:%d:%d|t", favorIco, px, px)
+    if PD.built and pageVisible(PD.page) then
+        PD.RequestRender()
     end
-
-    function PD.CrateTipLines(id)
-        local c = PD.CrateOf(id)
-        if not c then return nil end
-        local list, best, bestOpt = {}, nil, nil
-        for _, o in ipairs(c.opts or {}) do
-            local v = CrateOptCost(o[1], o[2])
-            list[#list + 1] = { o = o, v = v }
-            if v and (not best or v < best) then best, bestOpt = v, o end
-        end
-        if not best then return nil end
-        table.sort(list, function(a, b)
-            if a.v and b.v then return a.v < b.v end
-            if a.v or b.v then return a.v ~= nil end
-            return a.o[1] < b.o[1]
-        end)
-        local rows = {}
-        for i = 1, #list do
-            local e = list[i]
-            local o = e.o
-            local isBest = bestOpt and o[1] == bestOpt[1] and o[2] == bestOpt[2]
-            local txt = PD.MatIconTex(o[1], 14) .. tostring(PD.ItemName(o[1])) .. " ×" .. tostring(o[2] or 1)
-            if isBest then txt = txt .. "  " .. L["最省"] end
-            local col = isBest and CRATE_GREEN or C_TEXT
-            rows[#rows + 1] = { txt, col[1], col[2], col[3], nil, nil,
-                                e.v and RA.MoneyStrTip(e.v) or "—", 1, 1, 1 }
-        end
-        local fav = tonumber(c.favor) or 0
-        local own = RA.AHPriceOf and RA.AHPriceOf(c.id) or nil
-        local total = (own and best) and (own + best) or nil
-        if fav > 0 and total then
-            rows[#rows + 1] = { FavorIcoTex(14) .. L["每点青睐"],
-                                C_TEXT[1], C_TEXT[2], C_TEXT[3], nil, nil,
-                                RA.MoneyStrTip(math.floor(total / fav + 0.5)), 1, 1, 1 }
-        end
-        return rows
+end
+local ra = getRA()
+local planState = ra and ra._planState or ra
+if ra and ra.OnPlanChanged and PD.__hookedPlanState ~= planState then
+    PD.__hookedPlanState = planState
+    ra.OnPlanChanged(function(...) if PD.__onPlanChanged then PD.__onPlanChanged(...) end end)
+    if ra.OnProgress then
+        ra.OnProgress(function(...) if PD.__onPlanProgress then PD.__onPlanProgress(...) end end)
     end
-
-    local prodRecipeCache
-    local function ProductRecipe(id)
-        if type(id) ~= "number" then return nil end
-        if prodRecipeCache == nil then
-            prodRecipeCache = {}
-            local ok, idx = pcall(PD.PatternIndex)
-            if ok and type(idx) == "table" then
-                for pid, e in pairs(idx) do
-                    if type(e) == "table" and e.pid == pid and type(e.r) == "table" then
-                        local prod = e.r[2]
-                        if type(prod) == "number" and prodRecipeCache[prod] == nil then
-                            prodRecipeCache[prod] = e.r
-                        end
-                    end
-                end
-            end
-        end
-        return prodRecipeCache[id]
+end
+if ra and ra.OnPricesChanged and PD.__hookedPricesRA ~= ra then
+    PD.__hookedPricesRA = ra
+    ra.OnPricesChanged(function(...) if PD.__onPricesChanged then PD.__onPricesChanged(...) end end)
+end
+end
+do
+    local hb = getHostBridge()
+    if PD.built then
+        HookRoutePlans()
+    elseif hb and type(hb.OnInit) == "function" then
+        hb.OnInit(HookRoutePlans)
+    else
+        HookRoutePlans()
     end
+end
+end
 
-    function PD.WritTipLines(id)
-        local w = PD.WritOf(id)
-        if not w then return nil end
-        local qty = w.qty or 1
-        local unit = RA.AHPriceOf and RA.AHPriceOf(w.target) or nil
-        local buyAll = unit and (unit * qty) or nil
-        local craftCost
-        local ci = CraftAllMap()[w.target]
-        local rec = ci and ci.rec or nil
-        if not rec then rec = ProductRecipe(w.target) end
-        if rec then
-            local sum, all = 0, true
-            for _, m in ipairs(rec[12] or {}) do
-                local p = RA.AHPriceOf and RA.AHPriceOf(m[1]) or nil
-                if p then sum = sum + p * (m[2] or 1) else all = false end
-            end
-            if all then
-                craftCost = math.floor(sum * math.ceil(qty / (rec[3] or 1)) + 0.5)
-            end
+function PD.CrateOf(id)
+    local ex = getEX()
+    return ex and ex.CrateOf and ex.CrateOf(id) or nil
+end
+
+function PD.WritOf(id)
+    local ex = getEX()
+    return ex and ex.WritOf and ex.WritOf(id) or nil
+end
+
+function PD.CrateTipLines(id)
+    local tt = getTT()
+    return tt and tt.CrateTipLines and tt.CrateTipLines(id) or nil
+end
+
+function PD.WritTipLines(id)
+    local tt = getTT()
+    return tt and tt.WritTipLines and tt.WritTipLines(id) or nil
+end
+
+function PD.WrapRenderForProfile(wrapper)
+    if type(wrapper) ~= "function" or type(PD.Render) ~= "function" then return nil end
+    local orig = PD.Render
+    PD.Render = function(...)
+        return wrapper(orig, ...)
+    end
+    return function()
+        if PD.Render ~= orig then
+            PD.Render = orig
         end
-        if not buyAll and not craftCost then return nil end
-        local labBuy = L["交付物品拍卖行价格"]
-        local labCraft = L["制造交付物品价格"]
-        if qty > 1 then
-            local tag = " ×" .. tostring(qty)
-            labBuy = labBuy .. tag
-            labCraft = labCraft .. tag
-        end
-        local rows = {}
-        rows[#rows + 1] = { labBuy, C_TEXT[1], C_TEXT[2], C_TEXT[3], nil, nil,
-                            buyAll and RA.MoneyStrTip(buyAll) or "—", 1, 1, 1 }
-        rows[#rows + 1] = { labCraft, C_GOLD[1], C_GOLD[2], C_GOLD[3], nil, nil,
-                            craftCost and RA.MoneyStrTip(craftCost) or "—", 1, 1, 1 }
-        return rows
+    end
+end
+
+do
+    local apiMod = getAPI()
+    if apiMod and apiMod.RegisterDelegate then
+        apiMod.RegisterDelegate("ui", {
+            Build = PD.Build,
+            Open = PD.Open,
+            Refresh = PD.Refresh,
+            Show = PD.Show,
+            OnItemData = PD.OnItemData,
+            Fit = PD.Fit,
+            TextW = PD.TextW,
+            HoverRow = function() return PD.hoverRow end,
+            WrapRenderForProfile = PD.WrapRenderForProfile,
+            ProfLearned = PD.ProfLearned,
+            PatternIndex = PD.PatternIndex,
+            ResetItemNameMemo = PD.ResetItemNameMemo,
+            ItemName = PD.ItemName,
+            ProductCraftTitle = PD.ProductCraftTitle,
+            ProfKnows = PD.ProfKnows,
+            PatternTipLines = PD.PatternTipLines,
+            ProductTipLines = PD.ProductTipLines,
+            CrateOf = PD.CrateOf,
+            WritOf = PD.WritOf,
+            WritTurnInOf = PD.WritTurnInOf,
+            WritZoneOf = PD.WritZoneOf,
+            WritNeedOf = PD.WritNeedOf,
+            CrateTipLines = PD.CrateTipLines,
+            WritTipLines = PD.WritTipLines,
+            CrateNeedLines = PD.CrateNeedLines,
+            WritNeedLines = PD.WritNeedLines,
+        })
     end
 end
