@@ -17495,7 +17495,7 @@ function PD.PlanDiagnostics(emit, plan)
         formulaUnavailable=true, auctionSupplyLimited=true,
         levelGap=true, clientDataPending=true, outputConflict=true,
         characterLevelRequired=true, characterRaceRequired=true, characterClassRequired=true, poisonRogueRequired=true,
-        reputationRequired=true,questRequired=true,learningDataMissing=true}
+        reputationRequired=true,questRequired=true,learningDataMissing=true,recoveryBudgetTooLow=true}
     local function add(diagnostic, blocking)
         local key = type(diagnostic) == "table" and diagnostic.code or tostring(diagnostic)
         if not key then return end
