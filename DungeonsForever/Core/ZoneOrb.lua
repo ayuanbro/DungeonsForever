@@ -652,6 +652,124 @@ local function PaintStatusCard(card, it)
     return StatusCardH()
 end
 
+local INSTANCE_CARD_H = 120
+local function InstanceCardH()
+    return INSTANCE_CARD_H
+end
+
+local function fmtNum(n)
+    n = math.floor(tonumber(n) or 0)
+    local s = tostring(n)
+    local k
+    repeat
+        s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
+    until k == 0
+    return s
+end
+
+local function coinStr(c)
+    c = math.floor(tonumber(c) or 0)
+    if c < 0 then c = 0 end
+    local g = math.floor(c / 10000)
+    local s = math.floor((c % 10000) / 100)
+    local b = c % 100
+    local out = ""
+    if g > 0 then out = out .. g .. "金" end
+    if s > 0 then out = out .. s .. "银" end
+    if g == 0 and b > 0 then out = out .. b .. "铜" end
+    if out == "" then out = "0" end
+    return out
+end
+
+local function durStr(sec)
+    sec = math.floor(tonumber(sec) or 0)
+    if sec < 0 then sec = 0 end
+    local m = math.floor(sec / 60)
+    local s = sec % 60
+    if m >= 60 then
+        return string.format("%d小时%d分", math.floor(m / 60), m % 60)
+    end
+    return string.format("%d分%02d秒", m, s)
+end
+
+local function PaintInstanceCard(card, it)
+    local s = it.snap or {}
+    O.__instCardFrame = card
+    card.title:SetText(s.name or L["副本"])
+    card.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+    card.icon:ClearAllPoints()
+    card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
+    card.icon:Show()
+    if card.chip then card.chip:Hide() end
+    card.text:SetWordWrap(true)
+    card.text:SetWidth(PANEL_W - PAD * 2 - 60)
+    card.text:SetTextColor(DIM[1], DIM[2], DIM[3])
+    local st = s.active and L["进行中"] or L["上一趟"]
+    local dl = s.diffLabel or ""
+    local dlTxt = ""
+    if dl == "H" then
+        dlTxt = " |cffff5a5aH|r"
+    elseif dl == "M" then
+        dlTxt = " |cffa335eeM|r"
+    end
+    card.name:SetText(dlTxt .. " |cff9aa0a8" .. st .. "|r")
+    card.name:ClearAllPoints()
+    card.name:SetPoint("LEFT", card.title, "RIGHT", 6, -1)
+    card.name:Show()
+    local tw = card.title:GetStringWidth() or 40
+    card.title:SetWidth(tw + 4)
+    local secs = tonumber(s.seconds) or 0
+    local lines = {}
+    lines[#lines + 1] = "|cff9aa0a8时长|r " .. string.format("%d:%02d", math.floor(secs / 60), secs % 60) .. "    |cff9aa0a8击杀|r " .. tostring(tonumber(s.kills) or 0)
+    local xpStr = "+" .. fmtNum(s.xp)
+    if s.xpPct then
+        xpStr = xpStr .. " |cff40d940(" .. string.format("%.1f", s.xpPct) .. "%)|r"
+    end
+    lines[#lines + 1] = "|cff9aa0a8经验|r " .. xpStr .. "    |cff9aa0a8金币|r +" .. coinStr(s.money)
+    if (tonumber(s.bossTotal) or 0) > 0 then
+        lines[#lines + 1] = "|cff9aa0a8Boss|r " .. tostring(tonumber(s.bossKills) or 0) .. "/" .. tostring(tonumber(s.bossTotal) or 0)
+    end
+    local lo = "|cff9aa0a8本小时|r " .. tostring(tonumber(s.hourCount) or 0) .. "/" .. tostring(tonumber(s.hourLimit) or 1)
+    if s.canEnter then
+        lo = lo .. "  |cff40d940可进入|r"
+    else
+        lo = lo .. "  |cffffc84d" .. durStr(s.nextAvail) .. "后可进|r"
+    end
+    lines[#lines + 1] = lo
+    card.text:SetText(table.concat(lines, "\n"))
+    card.text:ClearAllPoints()
+    card.text:SetPoint("TOPLEFT", card, "TOPLEFT", 50, -26)
+    card.text:Show()
+    local th = card.text:GetStringHeight() or 60
+    if it.canWithdraw then
+        card.act:SetText(L["撤回本次"])
+        card.act:SetWidth(84)
+        card.act:SetHeight(20)
+        card.act:ClearAllPoints()
+        card.act:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -8, 6)
+        card.onAct = function()
+            if ns.InstanceTrack then ns.InstanceTrack.Withdraw() end
+            if O.Refresh then O.Refresh() end
+        end
+        card.hint = L["不是新副本？点此从记录中删除本次"]
+        card.act:Show()
+    else
+        card.act:Hide()
+    end
+    local ch = 9 + 18 + th + (it.canWithdraw and 30 or 12)
+    return ch
+end
+
+function O.RefreshInstanceCard()
+    local card = O.__instCardFrame
+    if not card or not card.IsShown or not card:IsShown() then return end
+    local IT = ns.InstanceTrack
+    if not IT then return end
+    local snap = IT.Snapshot()
+    if not snap or not snap.has then return end
+    PaintInstanceCard(card, { snap = snap, canWithdraw = snap.canWithdraw })
+end
+
 local function MakeHead(i)
     local h = heads[i]
     if h then return h end
@@ -1273,6 +1391,7 @@ local function Layout(res)
             else
                 local cardH = CARD_H
                 if list[i] and list[i].statuscard then cardH = StatusCardH()
+                elseif list[i] and list[i].instancecard then cardH = InstanceCardH()
                 elseif list[i] and list[i].btn then cardH = CARD_H + 26 end
                 h = h + cardH + GAP
             end
@@ -1465,6 +1584,7 @@ local function Layout(res)
         else
             ci = ci + 1
             local card = MakeCard(ci)
+            if not (it and it.instancecard) and O.__instCardFrame == card then O.__instCardFrame = nil end
             card.__dfStatusShown = nil
             if card.edit and not (it and it.statuscard) then card.edit:Hide() end
             if card.status and not (it and it.statuscard) then card.status:Hide() end
@@ -1621,6 +1741,8 @@ local function Layout(res)
             end
             if it.statuscard then
                 ch = PaintStatusCard(card, it)
+            elseif it.instancecard then
+                ch = PaintInstanceCard(card, it)
             end
             local cardAct = it.onCard or it.useMacro or it.useItem
             card:SetScript("OnMouseUp", nil)
@@ -1855,6 +1977,26 @@ function O.Update(res)
                     icon = "Interface\\Icons\\INV_Misc_QuestionMark",
                     noChip = true,
                 })
+            end
+        end
+    end
+    do
+        if res and type(res.items) == "table" and ns.InstanceTrack then
+            for i = #res.items, 1, -1 do
+                if res.items[i] and res.items[i].kind == "instancecard" then table.remove(res.items, i) end
+            end
+            local zc = (ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()) or {}
+            if zc.instCard ~= false then
+                local snap = ns.InstanceTrack.Snapshot()
+                if snap and snap.has then
+                    table.insert(res.items, 1, {
+                        kind = "instancecard",
+                        instancecard = true,
+                        snap = snap,
+                        canWithdraw = snap.canWithdraw,
+                        noChip = true,
+                    })
+                end
             end
         end
     end
@@ -2938,6 +3080,25 @@ function O.Init()
 
     if panel.title then panel.title:SetText("") end
     cards, heads, subRows = {}, {}, {}
+    if ns.InstanceTrack then
+        ns.InstanceTrack.OnNew = function(p) if O.ShowNewInstance then O.ShowNewInstance(p) end end
+        ns.InstanceTrack.Init()
+    end
+    if not O.__instTickFrame then
+        local tk = CreateFrame("Frame")
+        tk:SetScript("OnUpdate", function(_, el)
+            O.__instTick = (O.__instTick or 0) + (tonumber(el) or 0)
+            if O.__instTick < 1 then return end
+            O.__instTick = 0
+            if not (panel and panel:IsShown()) then return end
+            if InCombat() then
+                if O.RefreshInstanceCard then O.RefreshInstanceCard() end
+            elseif current then
+                O.Update(current)
+            end
+        end)
+        O.__instTickFrame = tk
+    end
     panel:EnableMouse(false)
 end
 
@@ -2974,6 +3135,116 @@ function O.SaySwap()
     swapBox:SetAlpha(1)
     swapBox.swT = 0
     swapBox:Show()
+end
+
+function O.ShowToastMsg(text)
+    if not orb then return end
+    if not O.__toastBox then
+        local b = CreateFrame("Frame", nil, UIParent)
+        b:SetHeight(28)
+        if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1) end
+        local fs = b:CreateFontString(nil, "OVERLAY")
+        fs:SetFont(ns.FONT, 13, "")
+        fs:SetPoint("CENTER", b, "CENTER", 0, 0)
+        fs:SetTextColor(ACC[1], ACC[2], ACC[3])
+        b.fs = fs
+        b:SetScript("OnUpdate", function(self, el)
+            self.swT = (self.swT or 0) + (tonumber(el) or 0)
+            if self.swT >= 1.5 then
+                self:Hide()
+            elseif self.swT > 0.7 then
+                self:SetAlpha(1 - (self.swT - 0.7) / 0.8)
+            end
+        end)
+        b:Hide()
+        O.__toastBox = b
+    end
+    local b = O.__toastBox
+    b.fs:SetText(text or "")
+    local w = (b.fs:GetStringWidth() or 60) + 30
+    if w < 90 then w = 90 end
+    b:SetWidth(w)
+    b:ClearAllPoints()
+    local target = (panel and panel:IsShown()) and panel or orb
+    b:SetPoint("BOTTOM", target, "TOP", 0, 10)
+    b:SetAlpha(1)
+    b.swT = 0
+    b:Show()
+end
+
+local newInstBox
+function O.ShowNewInstance(p)
+    if not orb then return end
+    local zc = (ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()) or {}
+    if zc.instToast == false then return end
+    if not newInstBox then
+        local b = CreateFrame("Frame", nil, UIParent)
+        b:SetSize(238, 46)
+        if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1) end
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(26, 26)
+        b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -10)
+        b.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+        b.t1 = b:CreateFontString(nil, "OVERLAY")
+        b.t1:SetFont(ns.FONT, 13, "")
+        b.t1:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 8, 1)
+        b.t1:SetJustifyH("LEFT")
+        b.t1:SetWidth(150)
+        b.t1:SetWordWrap(false)
+        b.t1:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+        b.t2 = b:CreateFontString(nil, "OVERLAY")
+        b.t2:SetFont(ns.FONT, 11, "")
+        b.t2:SetPoint("TOPLEFT", b.t1, "BOTTOMLEFT", 0, -3)
+        b.t2:SetJustifyH("LEFT")
+        b.t2:SetWidth(160)
+        b.t2:SetWordWrap(false)
+        b.t2:SetTextColor(DIM[1], DIM[2], DIM[3])
+        local xb = CreateFrame("Button", nil, b)
+        xb:SetSize(22, 22)
+        xb:SetPoint("TOPRIGHT", b, "TOPRIGHT", -6, -6)
+        local xt = xb:CreateFontString(nil, "OVERLAY")
+        xt:SetFont(ns.FONT, 16, "")
+        xt:SetPoint("CENTER", xb, "CENTER", 0, 0)
+        xt:SetText("×")
+        xt:SetTextColor(0.89, 0.30, 0.29)
+        xb:SetScript("OnClick", function()
+            ns.PlaySound(1)
+            if ns.InstanceTrack then ns.InstanceTrack.Withdraw() end
+            b:Hide()
+            O.ShowToastMsg(L["已撤回本次记录"])
+            if O.Refresh then O.Refresh() end
+        end)
+        xb:SetScript("OnEnter", function()
+            xt:SetTextColor(1, 0.5, 0.5)
+            Tip(xb, L["不是新副本"], L["点此从记录中删除本次"])
+        end)
+        xb:SetScript("OnLeave", function()
+            xt:SetTextColor(0.89, 0.30, 0.29)
+            HideTip()
+        end)
+        b.xb = xb
+        b:SetScript("OnUpdate", function(self, el)
+            self.swT = (self.swT or 0) + (tonumber(el) or 0)
+            if self.swT >= 8 then
+                self:Hide()
+            elseif self.swT > 7 then
+                self:SetAlpha(1 - (self.swT - 7))
+            end
+        end)
+        b:Hide()
+        newInstBox = b
+    end
+    local dl = p.diffLabel or ""
+    local dlTxt = ""
+    if dl ~= "" then dlTxt = " (" .. dl .. ")" end
+    newInstBox.t1:SetText(L["新副本"] .. " " .. (p.name or "") .. dlTxt)
+    newInstBox.t2:SetText(string.format(L["本小时第 %d 次"], tonumber(p.hourIndex) or 1))
+    newInstBox:ClearAllPoints()
+    local target = (panel and panel:IsShown()) and panel or orb
+    newInstBox:SetPoint("BOTTOM", target, "TOP", 0, 10)
+    newInstBox:SetAlpha(1)
+    newInstBox.swT = 0
+    newInstBox:Show()
 end
 
 local realBox

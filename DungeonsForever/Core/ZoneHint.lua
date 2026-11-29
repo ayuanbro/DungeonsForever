@@ -79,6 +79,10 @@ local function CFG()
     if c.profcd == nil then c.profcd = true end
     if c.onlyTodo == nil then c.onlyTodo = false end
     if c.noZonePopup == nil then c.noZonePopup = true end
+    if c.instCard == nil then c.instCard = true end
+    if c.instToast == nil then c.instToast = true end
+    if tonumber(c.instHourLimit) == nil then c.instHourLimit = ns.IsForever and 1 or 5 end
+    if c.instFirstFree == nil then c.instFirstFree = ns.IsForever and true or false end
     if c.mode == nil then c.mode = "auto" end
     if c.dur == nil then c.dur = 12 end
     if c.icon == nil then c.icon = 32 end

@@ -93,6 +93,7 @@ Core\CampWatch.lua
 Core\ZoneHint.lua
 Core\BagCleanup.lua
 Core\BagCleanupUI.lua
+Core\InstanceTrack.lua
 Core\ZoneOrb.lua
 Core\ZoneHintList.lua
 Core\Data\Data_MapDetail.lua

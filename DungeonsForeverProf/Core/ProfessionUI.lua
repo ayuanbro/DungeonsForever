@@ -2534,6 +2534,23 @@ function PD.Row(i)
         playSoundSafe(1)
     end)
     r.hsGap:Hide()
+    r.wlz = CreateFrame("Button", nil, r)
+    r.wlz:EnableMouse(true)
+    r.wlz:SetScript("OnClick", function(self)
+        if self.__act then self.__act() end
+        playSoundSafe(1)
+    end)
+    r.wlz:Hide()
+    for _wi = 6, 7 do
+        local z = CreateFrame("Button", nil, r)
+        z:EnableMouse(true)
+        z:SetScript("OnClick", function(self)
+            if self.__act then self.__act() end
+            playSoundSafe(1)
+        end)
+        z:Hide()
+        r["wlz" .. _wi] = z
+    end
     r.segBtns = false
     r.gic = {}
     for k = 1, 6 do
@@ -4067,7 +4084,7 @@ function PD.BindRow(r, spec, h)
         for k = 1, #r.__subLinks do r.__subLinks[k]:Hide() end
     end
     r.icon4:Hide()
-    for i = 1, 4 do
+    for i = 1, 7 do
         local s = r["__ha" .. i]
         if s then s[1]:Hide(); s[2]:Hide() end
     end
@@ -4075,6 +4092,9 @@ function PD.BindRow(r, spec, h)
     r.hsTot:Hide()
     r.hsCraft:Hide()
     r.hsGap:Hide()
+    if r.wlz then r.wlz:Hide() end
+    if r.wlz6 then r.wlz6:Hide() end
+    if r.wlz7 then r.wlz7:Hide() end
     do
         local _, dfs = r.d:GetFont()
         if dfs ~= 11 then
@@ -4244,6 +4264,12 @@ function PD.BindRow(r, spec, h)
     if spec.kind == "rechead" then
         PD.SetRowHover(r, false)
         PD.HideRowChips(r)
+        local _hfp = getFont() or "Fonts\\FRIZQT__.TTF"
+        local _hfl = (getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE")) or "OUTLINE"
+        for _hk = 1, 6 do
+            local _hf = r["h" .. _hk]
+            if _hf then _hf:SetFont(_hfp, 16, _hfl); _hf:SetWidth(0); _hf:SetWordWrap(false) end
+        end
         PD.RestoreHeaderArrows(r)
         PD.RegHeadRepaint(r)
         r.h1:SetText(L["配方"])
@@ -4379,6 +4405,14 @@ function PD.BindRow(r, spec, h)
     end
 
     if spec.kind == "colhead" then
+        if spec.watchCols then
+            PD.RegHeadRepaint(r)
+            PD.PaintWatchColumns(r, spec, h, 6)
+            r.dv:Hide()
+            PD.HideSkillBar(r)
+            PD.PaintCard(r, nil)
+            return
+        end
         PD.RegHeadRepaint(r)
         if spec.priceCols then
             PD.PaintCrateColumns(r, spec, h)
@@ -5192,6 +5226,7 @@ function PD.BindRow(r, spec, h)
     end
     if spec.recipeCols then PD.BoundRecipeColumns(r,spec,padL) end
     if spec.priceCols then PD.PaintCrateColumns(r,spec,h,padL) end
+    if spec.watchCols then PD.PaintWatchColumns(r,spec,h,padL) end
 end
 
 local CAMP_STATION_EXCLUDED = {
@@ -7372,7 +7407,7 @@ function PD.Build(page)
             track:ClearAllPoints()
             track:SetPoint("TOPLEFT", PD.divider, "TOPLEFT", -9, -2)
             track:SetPoint("BOTTOMLEFT", PD.divider, "BOTTOMLEFT", -9, 2)
-        elseif PD.tab == "recipe" or PD.tab == "leveling" or PD.tab == "trainer" or PD.tab == "moonwell" then
+        elseif PD.tab == "recipe" or PD.tab == "leveling" or PD.tab == "trainer" or PD.tab == "moonwell" or PD.tab == "watchlist" then
             track:ClearAllPoints()
             track:SetPoint("TOPRIGHT", sc, "TOPRIGHT", -1, -2)
             track:SetPoint("BOTTOMRIGHT", sc, "BOTTOMRIGHT", -1, 2)
@@ -10095,6 +10130,25 @@ function PD.PaintHeadRow(r)
     if not (r and r.__ha1) then return end
     local spec = r.__spec
     if not spec then return end
+    if spec.kind == "colhead" and spec.watchCols then
+        for i = 1, #spec.watchCols do
+            local c = spec.watchCols[i]
+            local fs = r[c.fs]
+            if fs then
+                if c.sortKey and PD.wlSort == c.sortKey then
+                    local _nr, _ng, _nb = PD.NavAccent()
+                    fs:SetTextColor(_nr, _ng, _nb)
+                else
+                    fs:SetTextColor(Unpack(C_GREY))
+                end
+            end
+            if c.arrow and r["__ha" .. c.arrow] then
+                r["__ha" .. c.arrow][1]:Hide()
+                r["__ha" .. c.arrow][2]:Hide()
+            end
+        end
+        return
+    end
     if spec.kind == "rechead" then
         local u1, d1 = r.__ha1[1], r.__ha1[2]
         local u2, d2 = r.__ha2[1], r.__ha2[2]
@@ -19373,6 +19427,143 @@ local function RecoveryItemBound(itemID)
     return PD.IsRecoveryItemBound(itemID)
 end
 
+function PD.WatchColumns()
+    local cols = {
+        { key = "enabled", fs = "b2", value = "enabledText", text = L["是否启用"], w = 62, align = "CENTER" },
+        { key = "grade",   fs = "c2", value = "gradeText",   text = L["评级"],     w = 38, align = "RIGHT", sortKey = "grade", arrow = 1, zone = "hsOwn" },
+        { key = "avg",     fs = "c",  value = "avgText",     text = L["日均"],     w = 62, align = "RIGHT", sortKey = "avg",   arrow = 2, zone = "hsTot" },
+        { key = "cost",    fs = "d",  value = "costText",    text = L["成本"],     w = 80, align = "RIGHT", sortKey = "cost",  arrow = 3, zone = "hsCraft" },
+        { key = "npc",     fs = "e",  value = "npcText",     text = L["卖店"],     w = 80, align = "RIGHT", sortKey = "npc",   arrow = 4, zone = "hsGap" },
+        { key = "npcmargin", fs = "h1", value = "npcGapText", text = L["卖店差价"], w = 80, align = "RIGHT", sortKey = "npcmargin", arrow = 6, zone = "wlz6", twoLine = true, pctFs = "h3", pctValue = "npcPctText" },
+        { key = "ah",      fs = "f",  value = "ahText",      text = L["拍卖"],     w = 80, align = "RIGHT", sortKey = "ah",    arrow = 5, zone = "wlz" },
+        { key = "ahmargin",  fs = "h2", value = "ahGapText",  text = L["拍卖差价"], w = 80, align = "RIGHT", sortKey = "ahmargin",  arrow = 7, zone = "wlz7", twoLine = true, pctFs = "h4", pctValue = "ahPctText" },
+    }
+    for i = 1, #cols do
+        local c = cols[i]
+        if c.sortKey then
+            c.act = function()
+                local key = c.sortKey
+                if PD.wlSort ~= key then
+                    PD.wlSort, PD.wlSortDesc = key, false
+                elseif not PD.wlSortDesc then
+                    PD.wlSortDesc = true
+                else
+                    PD.wlSort, PD.wlSortDesc = nil, false
+                end
+                PD.RequestRender(true)
+            end
+        end
+    end
+    local right = 6
+    for i = #cols, 1, -1 do
+        local c = cols[i]
+        c.r = right
+        right = right + c.w
+    end
+    cols.nameR = right + 8
+    return cols
+end
+
+function PD.PaintWatchColumns(r, spec, h, padL)
+    local head = (spec.kind == "colhead")
+    local cols = spec.watchCols
+    local fontPath = getFont() or "Fonts\\FRIZQT__.TTF"
+    local flags = (getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE")) or "OUTLINE"
+    local nameW = math.max(0, (r:GetWidth() or 0) - cols.nameR - (padL or 6))
+    r.a:ClearAllPoints()
+    r.a:SetPoint("LEFT", r, "LEFT", (padL or 6), 0)
+    r.a:SetWidth(math.max(1, nameW))
+    r.a:SetWordWrap(false)
+    r.a:SetJustifyH("LEFT")
+    if head then
+        r.a:SetTextColor(Unpack(C_GREY))
+        r.a:SetText(spec.text or "")
+    else
+        if spec.nameColor then r.a:SetTextColor(Unpack(spec.nameColor)) end
+        r.a:SetText(PD.Fit(spec.text or "", 14, nameW))
+    end
+    r.b:SetText("")
+    r.b:SetWidth(0)
+    r.dv:SetText("")
+    r.dv:Hide()
+    for i = 1, #cols do
+        local c = cols[i]
+        local fs = r[c.fs]
+        fs:SetFont(fontPath, 14, flags)
+        fs:SetWordWrap(false)
+        fs:SetJustifyH(c.align or "RIGHT")
+        fs:ClearAllPoints()
+        fs:SetPoint("RIGHT", r, "RIGHT", -c.r, 0)
+        if head then
+            if c.key == "enabled" then
+                fs:ClearAllPoints()
+                fs:SetPoint("CENTER", r, "RIGHT", -(c.r + c.w / 2), 0)
+            end
+            fs:SetWidth(PD.TextW(c.text, 14) + 2)
+            fs:SetText(c.text)
+            if c.sortKey and PD.wlSort == c.sortKey then
+                local _nr, _ng, _nb = PD.NavAccent()
+                fs:SetTextColor(_nr, _ng, _nb)
+            else
+                fs:SetTextColor(Unpack(C_GREY))
+            end
+            fs:Show()
+            if c.zone and c.act and r[c.zone] then
+                local z = r[c.zone]
+                z:ClearAllPoints()
+                z:SetPoint("RIGHT", r, "RIGHT", -c.r, 0)
+                z:SetSize(math.max(1, c.w - 2), h)
+                z.__act = c.act
+                z:Show()
+            end
+        else
+            if c.key == "enabled" and spec.tag then
+                fs:SetText("")
+                fs:Hide()
+                local chip, cfs = r.tagChip, r.tagFs
+                if chip and cfs and chip:IsShown() then
+                    local hui = getHui()
+                    local pad = (hui and hui.CHIP_S_PAD) or 5
+                    local minw = (hui and hui.CHIP_S_MIN_W) or 24
+                    local chH = (hui and hui.ChipH and hui.ChipH(13)) or 15
+                    local chW = math.max(FSW(cfs) + pad * 2, minw)
+                    if chW > c.w - 2 then chW = c.w - 2 end
+                    chip:SetSize(chW, chH)
+                    chip:ClearAllPoints()
+                    chip:SetPoint("CENTER", r, "RIGHT", -(c.r + c.w / 2), (hui and hui.ChipDY and hui.ChipDY(11)) or 0)
+                    chip:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
+                end
+            elseif c.twoLine then
+                local pfs = r[c.pctFs]
+                fs:SetWidth(math.max(1, c.w - 4))
+                fs:SetText(spec[c.value] or "—")
+                fs:SetTextColor(Unpack(spec[(c.value or "") .. "Color"] or C_GREY))
+                fs:ClearAllPoints()
+                fs:SetPoint("TOPRIGHT", r, "TOPRIGHT", -c.r, -4)
+                fs:Show()
+                if pfs then
+                    pfs:SetFont(fontPath, 11, flags)
+                    pfs:SetWordWrap(false)
+                    pfs:SetJustifyH("RIGHT")
+                    pfs:SetWidth(math.max(1, c.w - 4))
+                    pfs:SetText(spec[c.pctValue] or "")
+                    pfs:SetTextColor(Unpack(spec[(c.pctValue or "") .. "Color"] or C_GREY))
+                    pfs:ClearAllPoints()
+                    pfs:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -c.r, 3)
+                    pfs:Show()
+                end
+            else
+                fs:SetWidth(math.max(1, c.w - 4))
+                fs:SetText(spec[c.value] or "")
+                local ink = spec[(c.value or "") .. "Color"]
+                if not ink then ink = C_GOLD end
+                fs:SetTextColor(Unpack(ink))
+                fs:Show()
+            end
+        end
+    end
+end
+
 local function CollectWatchlistRecipes(slug)
     local ds = getDS()
     local rr = ds and ds.Recipes and ds.Recipes(slug)
@@ -19422,13 +19613,21 @@ end
 
 function PD.WatchlistTool()
     local slug = PD.cur
-    local weeklyN, customN, excludedN = PD.WatchlistStats(slug)
+    local weeklyN, customN, excludedN, marketCode = PD.WatchlistStats(slug)
     local onCustom = PD.wlSub == "custom"
     local picking = onCustom and PD.wlPicking == true
     local list = {
         { key = "wl_sub_weekly", text = format(L["本周推荐 (%d)"], weeklyN), on = not onCustom },
         { key = "wl_sub_custom", text = format(L["自定义易卖 (%d)"], customN), on = onCustom },
     }
+    local _ds = getDS()
+    local _rec = getRec()
+    local _updatedAt = _ds and _ds.MarketWatchlistUpdatedAt and _ds.MarketWatchlistUpdatedAt() or nil
+    local _marketLabel = (_rec and _rec.MarketCodeLabel and _rec.MarketCodeLabel(marketCode)) or L["当前市场"]
+    local _info = _updatedAt
+        and format(L["当前市场：%s · 清单更新于 %s"], _marketLabel, _updatedAt)
+        or format(L["当前市场：%s"], _marketLabel)
+    list[#list + 1] = { plain = true, align = "right", text = _info, color = C_GREY }
     if not onCustom then
         if excludedN > 0 then
             list[#list + 1] = { key = "wl_reset_excluded", align = "right", text = L["恢复默认"],
@@ -19503,6 +19702,42 @@ function PD.RowsWatchlist(rows)
         if type(v) ~= "number" then return L["—"] end
         return PD.MoneyBrief(v)
     end
+    local function fmtSigned(v)
+        if type(v) ~= "number" then return L["—"] end
+        return (v < 0 and "-" or "+") .. PD.MoneyBrief(math.abs(v))
+    end
+    local function gapInk(g)
+        if type(g) ~= "number" then return C_GREY end
+        if g > 0 then return { 1, 0.32, 0.28 } end
+        if g < 0 then return { 0.36, 0.85, 0.55 } end
+        return { 0.75, 0.75, 0.75 }
+    end
+    local function fmtPct(g, cost)
+        if type(g) == "number" and type(cost) == "number" and cost > 0 then
+            local p = math.floor(g / cost * 100 + 0.5)
+            return (p > 0 and "+" or "") .. tostring(p) .. "%"
+        end
+        return ""
+    end
+    local costMemo = {}
+    local function WatchItemCost(itemID)
+        if costMemo[itemID] ~= nil then return costMemo[itemID] or nil end
+        local best
+        local entries = profItems[itemID]
+        for _, e in ipairs(entries or {}) do
+            local raw = rr and rr.recipes and rr.recipes[e.spell]
+            if raw then
+                local resolved = PD.RecipeData(raw, "rows")
+                local mats = resolved and resolved.mats
+                if type(mats) == "table" and #mats > 0 and ra and ra.MatListCost then
+                    local total = ra.MatListCost(mats)
+                    if type(total) == "number" and total > 0 and (not best or total < best) then best = total end
+                end
+            end
+        end
+        costMemo[itemID] = best or false
+        return best
+    end
 
     if PD.wlSub ~= "custom" then
         local gradeRank = { S = 1, A = 2, B = 3, C = 4, D = 5 }
@@ -19515,6 +19750,12 @@ function PD.RowsWatchlist(rows)
                 if matchQ then
                     local m = type(meta) == "table" and meta or { status = "recommended" }
                     local npc, _, ahNet = RecoveryPricePair(numId, fee)
+                    local cost = WatchItemCost(numId)
+                    local npcGap, ahGap
+                    if type(cost) == "number" and cost > 0 then
+                        if type(npc) == "number" then npcGap = npc - cost end
+                        if type(ahNet) == "number" then ahGap = ahNet - cost end
+                    end
                     weeklyList[#weeklyList + 1] = {
                         item = numId,
                         name = nm,
@@ -19523,11 +19764,38 @@ function PD.RowsWatchlist(rows)
                         avgDailySold = tonumber(m.avgDailySold),
                         npc = npc,
                         ahNet = ahNet,
+                        cost = cost,
+                        npcGap = npcGap,
+                        ahGap = ahGap,
                     }
                 end
             end
         end
         table.sort(weeklyList, function(a, b)
+            local key = PD.wlSort
+            if key then
+                local va, vb
+                if key == "grade" then
+                    va, vb = gradeRank[a.grade or ""] or 9, gradeRank[b.grade or ""] or 9
+                elseif key == "avg" then
+                    va, vb = a.avgDailySold or -1, b.avgDailySold or -1
+                elseif key == "cost" then
+                    va, vb = a.cost or -1, b.cost or -1
+                elseif key == "npc" then
+                    va, vb = a.npc or -1, b.npc or -1
+                elseif key == "ah" then
+                    va, vb = a.ahNet or -1, b.ahNet or -1
+                elseif key == "npcmargin" then
+                    va, vb = a.npcGap or -1e18, b.npcGap or -1e18
+                elseif key == "ahmargin" then
+                    va, vb = a.ahGap or -1e18, b.ahGap or -1e18
+                end
+                if va ~= vb then
+                    if PD.wlSortDesc then return va > vb end
+                    return va < vb
+                end
+                return a.item < b.item
+            end
             local ga = gradeRank[a.grade or ""] or 9
             local gb = gradeRank[b.grade or ""] or 9
             if ga ~= gb then return ga < gb end
@@ -19537,37 +19805,30 @@ function PD.RowsWatchlist(rows)
             return a.item < b.item
         end)
 
-        PushHead(rows, format(L["本周推荐易卖清单（%d）"], #weeklyList))
-        rows[#rows].noHover = true
-        PushText(rows, updatedAt
-            and format(L["当前市场：%s · 清单更新于 %s · 点击任意条目可单独屏蔽或恢复"], marketLabel, updatedAt)
-            or format(L["当前市场：%s · 暂未生成本周清单"], marketLabel),
-            12, C_GREY)
         if not ahRecOn then
-            PushText(rows, L["提示：升级页「回血净花费」方案下开启「拍卖行回血」并重新计算后，本清单将生效。"], 12, { 0.95, 0.78, 0.42 })
+            PushText(rows, L["提示：升级页「回血净花费」方案下开启「拍卖行回血」并重新计算后，本清单将生效。"], 14, { 0.95, 0.78, 0.42 })
         end
         PushGap(rows, 4)
 
         if #weeklyList == 0 then
             if q ~= "" then
-                PushText(rows, L["没有匹配的本周推荐物品，可清空搜索词重试。"], 13, C_GREY)
+                PushText(rows, L["没有匹配的本周推荐物品，可清空搜索词重试。"], 14, C_GREY)
             elseif next(weeklyMap) == nil then
-                PushText(rows, format(L["本周推荐易卖清单暂未生成数据。数据表生成后将按「%s」自动展示易卖产物；您可先切到「自定义易卖」自行添加。"], marketLabel), 13, C_GREY)
+                PushText(rows, format(L["本周推荐易卖清单暂未生成数据。数据表生成后将按「%s」自动展示易卖产物；您可先切到「自定义易卖」自行添加。"], marketLabel), 14, C_GREY)
             else
-                PushText(rows, format(L["本周「%s」推荐易卖清单中暂无当前专业产物，可切到「自定义易卖」自行添加。"], marketLabel), 13, C_GREY)
+                PushText(rows, format(L["本周「%s」推荐易卖清单中暂无当前专业产物，可切到「自定义易卖」自行添加。"], marketLabel), 14, C_GREY)
             end
             return
         end
 
+        local wkCols = PD.WatchColumns()
+        rows[#rows + 1] = { kind = "colhead", col = 1, h = 30, watchCols = wkCols, noHover = true, text = L["物品"] }
+        local gradeInk = {
+            S = { 1.00, 0.82, 0.00 }, A = { 0.42, 0.90, 0.58 }, B = { 0.45, 0.78, 1.00 },
+            C = { 0.75, 0.75, 0.75 }, D = { 0.70, 0.55, 0.50 },
+        }
         for _, w in ipairs(weeklyList) do
             local isExcluded = excludedMap[w.item] == true
-            local parts = {}
-            if w.grade then parts[#parts + 1] = format(L["评级 %s"], w.grade) end
-            if w.avgDailySold and w.avgDailySold > 0 then
-                parts[#parts + 1] = format(L["日均 ~%.1f 件"], w.avgDailySold)
-            end
-            parts[#parts + 1] = format(L["卖店 %s · 拍卖 %s"], fmtBrief(w.npc), fmtBrief(w.ahNet))
-            local subText = table.concat(parts, " · ")
             local itemID = w.item
             local tipLines = {
                 { w.name, 1, 0.82, 0 },
@@ -19578,11 +19839,28 @@ function PD.RowsWatchlist(rows)
                   isExcluded and 0.95 or 0.7, isExcluded and 0.65 or 0.7, isExcluded and 0.55 or 0.7 },
             }
             rows[#rows + 1] = {
-                kind = "row", h = PD.ROW_H2, col = 1,
-                it = { itemID },
-                fs = PD.ROW2_FS, bFs = PD.ROW2_SUB_FS, iconPx = PD.ROW2_ICON,
-                text = PD.Fit(w.name, PD.ROW2_FS, lw - 130),
-                sub = subText,
+                kind = "row", h = 42, col = 1, watchCols = wkCols, iconPx = 32,
+                it = { itemID }, qItem = itemID, fs = 14,
+                text = w.name,
+                gradeText = w.grade or "—",
+                gradeTextColor = gradeInk[w.grade or ""] or C_GREY,
+                avgText = (w.avgDailySold and w.avgDailySold > 0) and format("%d", math.floor(w.avgDailySold + 0.5)) or "—",
+                avgTextColor = C_GOLD,
+                costText = w.cost and fmtBrief(w.cost) or "—",
+                costTextColor = C_GOLD,
+                npcText = fmtBrief(w.npc),
+                npcTextColor = C_GOLD,
+                ahText = fmtBrief(w.ahNet),
+                ahTextColor = C_GOLD,
+                npcGapText = fmtSigned(w.npcGap),
+                npcGapTextColor = gapInk(w.npcGap),
+                npcPctText = fmtPct(w.npcGap, w.cost),
+                npcPctTextColor = gapInk(w.npcGap),
+                ahGapText = fmtSigned(w.ahGap),
+                ahGapTextColor = gapInk(w.ahGap),
+                ahPctText = fmtPct(w.ahGap, w.cost),
+                ahPctTextColor = gapInk(w.ahGap),
+                enabledText = isExcluded and L["已屏蔽"] or L["已启用"],
                 tag = isExcluded
                     and { text = L["已屏蔽"], color = { 0.92, 0.48, 0.45 } }
                     or { text = L["已启用"], color = { 0.42, 0.90, 0.58 } },
@@ -19638,14 +19916,14 @@ function PD.RowsWatchlist(rows)
             { key = "wl_flt_route", text = L["路线"], on = flt == "route" },
             { key = "wl_flt_profit", text = L["高于卖店"], on = flt == "profit" },
         }
-        PushText(rows, L["点击任意配方即刻加入或移出自定义易卖清单，可连续多选；选完点右上角「完成返回」。"], 12, C_GREY)
+        PushText(rows, L["点击任意配方即刻加入或移出自定义易卖清单，可连续多选；选完点右上角「完成返回」。"], 14, C_GREY)
         PushGap(rows, 4)
 
         if #filtered == 0 then
             PushText(rows, (q ~= "") and L["没有匹配的配方，可清空搜索词重试。"]
                 or (flt == "route" and L["当前路线暂无可交易产物，可切到「全部」查看。"])
                 or (flt == "profit" and L["暂无拍卖行净价高于卖店的配方，请先完整扫描拍卖行或查看「全部」。"])
-                or L["当前专业没有可拍卖产物配方。"], 13, C_GREY)
+                or L["当前专业没有可拍卖产物配方。"], 14, C_GREY)
             return
         end
 
@@ -19685,7 +19963,7 @@ function PD.RowsWatchlist(rows)
             }
         end
         if #filtered > cap then
-            PushText(rows, format(L["共 %d 条，仅展示前 %d 条；可在上方搜索框输入关键词筛选。"], #filtered, cap), 12, C_GREY)
+            PushText(rows, format(L["共 %d 条，仅展示前 %d 条；可在上方搜索框输入关键词筛选。"], #filtered, cap), 14, C_GREY)
         end
         return
     end
@@ -19719,7 +19997,7 @@ function PD.RowsWatchlist(rows)
 
     PushHead(rows, format(L["我的自定义易卖清单（%d）"], #customList))
     rows[#rows].noHover = true
-    PushText(rows, L["仅显示你自己添加的条目；可在右上角点「+ 添加配方」，或在「配方」「出售列表」中右键任意可交易产物一键加入。"], 12, C_GREY)
+    PushText(rows, L["仅显示你自己添加的条目；可在右上角点「+ 添加配方」，或在「配方」「出售列表」中右键任意可交易产物一键加入。"], 14, C_GREY)
     if not ahRecOn then
         PushText(rows, L["提示：升级页「回血净花费」方案下开启「拍卖行回血」并重新计算后，本清单将生效。"], 12, { 0.95, 0.78, 0.42 })
     end
@@ -19727,9 +20005,9 @@ function PD.RowsWatchlist(rows)
 
     if #customList == 0 then
         if q ~= "" then
-            PushText(rows, L["没有匹配的自定义易卖项，可清空搜索词重试。"], 13, C_GREY)
+            PushText(rows, L["没有匹配的自定义易卖项，可清空搜索词重试。"], 14, C_GREY)
         else
-            PushText(rows, L["当前专业还没有自定义易卖项。"], 13, C_GREY)
+            PushText(rows, L["当前专业还没有自定义易卖项。"], 14, C_GREY)
             PushGap(rows, 4)
             rows[#rows + 1] = {
                 kind = "row", h = 34, col = 1, fs = 14,
@@ -19793,9 +20071,9 @@ function PD.RowsRecoveryDetail(rows, src)
 
     local planMatchesNet = (type(src) == "table" and src.scheme == "net" and PD.PlanHasSteps(src))
     if not planMatchesNet then
-        PushText(rows, L["当前尚未按「回血净花费」方案生成路线；请点击右上角「重新计算」生成出售列表。"], 13, { 0.95, 0.78, 0.42 })
+        PushText(rows, L["当前尚未按「回血净花费」方案生成路线；请点击右上角「重新计算」生成出售列表。"], 14, { 0.95, 0.78, 0.42 })
         if wlSupported then
-            PushText(rows, L["可先点上方「管理易卖清单」配置本周推荐或自定义易卖项，并在顶部「拍卖行回血」切换开关。"], 12, C_GREY)
+            PushText(rows, L["可先点上方「管理易卖清单」配置本周推荐或自定义易卖项，并在顶部「拍卖行回血」切换开关。"], 14, C_GREY)
         end
         return
     end
@@ -21370,6 +21648,8 @@ PD.plunderSel = nil
 PD.plunderSort = "cost"
 PD.recipeSort = nil
 PD.recipeSortDesc = false
+PD.wlSort = nil
+PD.wlSortDesc = false
 
 local CC = {}
 do
