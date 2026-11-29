@@ -725,7 +725,8 @@ local function PaintInstanceCard(card, it)
     if s.xpPct then
         xpStr = xpStr .. " |cff40d940(" .. string.format("%.1f", s.xpPct) .. "%)|r"
     end
-    lines[#lines + 1] = "|cff9aa0a8经验|r " .. xpStr .. "    |cff9aa0a8金币|r +" .. coinStr(s.money)
+    lines[#lines + 1] = "|cff9aa0a8经验|r " .. xpStr
+    lines[#lines + 1] = "|cff9aa0a8金币|r +" .. coinStr(s.money)
     if (tonumber(s.bossTotal) or 0) > 0 then
         lines[#lines + 1] = "|cff9aa0a8Boss|r " .. tostring(tonumber(s.bossKills) or 0) .. "/" .. tostring(tonumber(s.bossTotal) or 0)
     end
@@ -3142,6 +3143,7 @@ function O.ShowToastMsg(text)
     if not O.__toastBox then
         local b = CreateFrame("Frame", nil, UIParent)
         b:SetHeight(28)
+        b:SetClampedToScreen(true)
         if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1) end
         local fs = b:CreateFontString(nil, "OVERLAY")
         fs:SetFont(ns.FONT, 13, "")
@@ -3180,6 +3182,7 @@ function O.ShowNewInstance(p)
     if not newInstBox then
         local b = CreateFrame("Frame", nil, UIParent)
         b:SetSize(238, 46)
+        b:SetClampedToScreen(true)
         if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1) end
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetSize(26, 26)
