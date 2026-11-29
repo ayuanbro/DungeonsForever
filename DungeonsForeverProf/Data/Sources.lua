@@ -39239,7 +39239,7 @@ ns.Data._loaders["sources"] = function()
       },
       [12363] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 500000, priceVerified = true },
         },
       },
       [12698] = {
@@ -39355,7 +39355,7 @@ ns.Data._loaders["sources"] = function()
       },
       [13468] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 500000, priceVerified = true },
         },
       },
       [13477] = {
@@ -39433,66 +39433,6 @@ ns.Data._loaders["sources"] = function()
             },
             maxStock = -1,
             npcID = 256629,
-            priceCopper = 0,
-          },
-        },
-      },
-      [13518] = {
-        offers = {
-          {
-            currencies = {
-              { amount = 50, currencyID = 3469 },
-            },
-            maxStock = -1,
-            npcID = 227853,
-            priceCopper = 0,
-          },
-        },
-      },
-      [13519] = {
-        offers = {
-          {
-            currencies = {
-              { amount = 50, currencyID = 3469 },
-            },
-            maxStock = -1,
-            npcID = 227853,
-            priceCopper = 0,
-          },
-        },
-      },
-      [13520] = {
-        offers = {
-          {
-            currencies = {
-              { amount = 50, currencyID = 3469 },
-            },
-            maxStock = -1,
-            npcID = 227853,
-            priceCopper = 0,
-          },
-        },
-      },
-      [13521] = {
-        offers = {
-          {
-            currencies = {
-              { amount = 50, currencyID = 3469 },
-            },
-            maxStock = -1,
-            npcID = 227853,
-            priceCopper = 0,
-          },
-        },
-      },
-      [13522] = {
-        offers = {
-          {
-            currencies = {
-              { amount = 50, currencyID = 3469 },
-            },
-            maxStock = -1,
-            npcID = 227853,
             priceCopper = 0,
           },
         },
@@ -41345,62 +41285,62 @@ ns.Data._loaders["sources"] = function()
       },
       [248819] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 500000, priceVerified = true },
         },
       },
       [248820] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 500000, priceVerified = true },
         },
       },
       [248822] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 500000, priceVerified = true },
         },
       },
       [249274] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 500000, priceVerified = true },
         },
       },
       [249391] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 47368, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 50000, priceVerified = true },
         },
       },
       [249399] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 47368, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 50000, priceVerified = true },
         },
       },
       [249424] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 180000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 200000, priceVerified = true },
         },
       },
       [249425] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 189473, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 200000, priceVerified = true },
         },
       },
       [249426] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 450000, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 500000, priceVerified = true },
         },
       },
       [249427] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 47368, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 50000, priceVerified = true },
         },
       },
       [249428] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 189473, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 200000, priceVerified = true },
         },
       },
       [249429] = {
         offers = {
-          { maxStock = -1, npcID = 263384, priceCopper = 473684, priceVerified = true },
+          { maxStock = -1, npcID = 263384, priceCopper = 500000, priceVerified = true },
         },
       },
       [249476] = {
