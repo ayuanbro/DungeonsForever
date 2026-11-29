@@ -10,7 +10,7 @@
 ## Notes-enUS: Dungeon handbook: dungeon list / details / maps / loot / quests / guides (profession page on Forever server only)
 ## IconTexture: Interface\AddOns\DungeonsForever\Media\Brand\DungeonsForever.blp
 ## Author: 圆圆
-## Version: 2.1.141
+## Version: 2.1.142
 ## SavedVariables: DungeonsForeverDB
 ## OptionalDeps: EllesmereUI, DF_CNLocale
 ## LoadOnDemand: 0
@@ -95,3 +95,4 @@ Core\BagCleanupUI.lua
 Core\ZoneOrb.lua
 Core\ZoneHintList.lua
 Core\Data\Data_MapDetail.lua
+Core\Data\Data_MapCalib.lua
