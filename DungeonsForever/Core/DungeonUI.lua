@@ -1608,20 +1608,20 @@ if type(SlashCmdList) == "table" then
         end
         local t0 = NOW()
         ResetCPUUsage()
-        local PD = ns.ProfModule
-        local origRender = PD and PD.Render
+        local api = ns.ProfAPI
         local renders = 0
-        if origRender and not ns.__dfcpuBusy then
-            ns.__dfcpuBusy = true
-            PD.Render = function(...)
+        local restoreRender
+        if type(api) == "table" and type(api.WrapRenderForProfile) == "function" and not ns.__dfcpuBusy then
+            restoreRender = api.WrapRenderForProfile(function(origRender, ...)
                 renders = renders + 1
                 return origRender(...)
-            end
+            end)
+            if restoreRender then ns.__dfcpuBusy = true end
         end
         print("|cff46bf72[无限副本手册]|r CPU 采样 5 秒，请停在当前页面不要操作")
         C_Timer.After(5, function()
-            if origRender and ns.__dfcpuBusy then
-                PD.Render = origRender
+            if restoreRender and ns.__dfcpuBusy then
+                restoreRender()
                 ns.__dfcpuBusy = nil
             end
             UpdateAddOnCPUUsage()
@@ -5341,8 +5341,8 @@ function DG.BroadcastItemData(itemID)
     if CBT and CBT.OnItemData then CBT.OnItemData(itemID) end
     local MM = ns.MapModule
     if MM and MM.OnItemData then MM.OnItemData(itemID) end
-    local PM = ns.ProfModule
-    if PM and PM.OnItemData then PM.OnItemData(itemID) end
+    local profApi = ns.ProfAPI
+    if type(profApi) == "table" and type(profApi.OnItemData) == "function" then profApi.OnItemData(itemID) end
 end
 
 function DG.FlushPendingItems()
@@ -5592,7 +5592,8 @@ function DG.EnsureItemListener()
                 r.__tipReshown = itemID
                 DG.ShowItemTip(r, r.__it)
             end
-            local pr = ns.ProfModule and ns.ProfModule.hoverRow
+            local profApi = ns.ProfAPI
+            local pr = type(profApi) == "table" and type(profApi.HoverRow) == "function" and profApi.HoverRow() or nil
             if pr and pr.__it and pr.__it[1] == itemID and pr:IsMouseOver()
                and pr.__tipReshown ~= itemID then
                 pr.__tipReshown = itemID
@@ -5803,13 +5804,17 @@ function DG.ShowItemTipBody(owner, it, extra, title)
     end
     if not native and id then DG.RequestItem(id) end
 
+    local tlOpts = (type(extra) == "table" and #extra > 0) and { skipCraftPrice = true } or nil
     if native then
-        local tl = ns.TipLines and ns.TipLines.Lines(id)
-        DG.TipAppendMerged(extra, tl)
-        if title then
-            local l1 = _G["GameTooltipTextLeft1"]
-            if l1 then l1:SetText(title) end
+        local l1 = _G["GameTooltipTextLeft1"]
+        local tipTitle = title
+        if not tipTitle and l1 and l1.GetText then
+            local okT, t = pcall(l1.GetText, l1)
+            if okT and type(t) == "string" and t ~= "" then tipTitle = t end
         end
+        local tl = ns.TipLines and ns.TipLines.Lines(id, nil, tipTitle, tlOpts)
+        DG.TipAppendMerged(extra, tl)
+        if title and l1 then l1:SetText(title) end
         GameTooltip:Show()
         return
     end
@@ -5834,7 +5839,7 @@ function DG.ShowItemTipBody(owner, it, extra, title)
     else
         GameTooltip:AddLine(L["客户端未收录此物品"], 0.5, 0.5, 0.5, true)
     end
-    local tl = ns.TipLines and ns.TipLines.Lines(id)
+    local tl = ns.TipLines and ns.TipLines.Lines(id, nil, title or (hasName and nm or nil), tlOpts)
     DG.TipAppendMerged(extra, tl)
     GameTooltip:Show()
 end
@@ -5845,8 +5850,8 @@ function DG.FitText(s, fs, maxw)
     if H and H.Fit and type(maxw) == "number" and maxw > 0 then
         return H.Fit(s, fs, maxw)
     end
-    local PD = ns.ProfModule
-    if PD and PD.Fit then return PD.Fit(s, fs, maxw) end
+    local profApi = ns.ProfAPI
+    if type(profApi) == "table" and type(profApi.Fit) == "function" then return profApi.Fit(s, fs, maxw) end
     return s
 end
 function DG.ClipTo(f, s, maxw)
@@ -11473,9 +11478,9 @@ function U:EnsureBuilt(k)
     if k == "Raids" and ns.RaidModule and U.raidPage then
         U.subBuilt[k] = true
         ns.RaidModule.Build(U.raidPage)
-    elseif k == "Professions" and ns.ProfModule and U.profPage then
+    elseif k == "Professions" and type(ns.ProfAPI) == "table" and type(ns.ProfAPI.Build) == "function" and U.profPage then
         U.subBuilt[k] = true
-        ns.ProfModule.Build(U.profPage)
+        ns.ProfAPI.Build(U.profPage)
     elseif k == "Explore" and ns.ExploreModule and U.explorePage then
         U.subBuilt[k] = true
         ns.ExploreModule.Build(U.explorePage)
@@ -11562,9 +11567,9 @@ function U:SwitchSub(key)
         end
         DG.BuildDungeons()
         U:UpdateDungeons()
-    elseif isProf and ns.ProfModule then
+    elseif isProf and type(ns.ProfAPI) == "table" and type(ns.ProfAPI.Open) == "function" then
         U:EnsureBuilt("Professions")
-        ns.ProfModule.Open()
+        ns.ProfAPI.Open()
     elseif isExpl and ns.ExploreModule then
         U:EnsureBuilt("Explore")
         ns.ExploreModule.Open()
@@ -11612,7 +11617,7 @@ end
 function U:UpdateActiveSub()
     if self.curSub == "Raids" then return end
     if self.curSub == "Professions" then
-        if ns.ProfModule then ns.ProfModule.Refresh() end
+        if type(ns.ProfAPI) == "table" and type(ns.ProfAPI.Refresh) == "function" then ns.ProfAPI.Refresh() end
         return
     end
     if self.curSub == "Explore" then

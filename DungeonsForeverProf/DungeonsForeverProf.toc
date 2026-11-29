@@ -16,55 +16,47 @@
 ## LoadOnDemand: 1
 ## SavedVariables: DungeonsForeverProfDB
 
+Data\Meta.lua
+Data\Recipes\Index.lua
+Data\Locales\enUS.lua
+Data\Locales\zhCN.lua
+Data\Locales\zhTW.lua
+Data\Entities.lua
+Data\Systems.lua
+Data\Commerce.lua
+Data\MarketWatchlist.lua
+Data\Sources.lua
+Data\Guides.lua
+Data\Recipes\alchemy.lua
+Data\Recipes\blacksmithing.lua
+Data\Recipes\comprehension.lua
+Data\Recipes\cooking.lua
+Data\Recipes\enchanting.lua
+Data\Recipes\engineering.lua
+Data\Recipes\first-aid.lua
+Data\Recipes\fishing.lua
+Data\Recipes\leatherworking.lua
+Data\Recipes\mining.lua
+Data\Recipes\poisons.lua
+Data\Recipes\tailoring.lua
+Config\ProfessionsConfig.lua
+Config\PricingConfig.lua
+Config\SolverConfig.lua
+Config\UIConfig.lua
+Config\MoonwellsConfig.lua
+Core\ProfHostBridge.lua
+Core\ProfPricingEngine.lua
 Core\ProfDB.lua
 Core\ProfPaint.lua
-Core\Data\Data_ProfRecipes.lua
-Core\Data\Data_ProfLeveling.lua
-Core\Data\Data_ProfGathering.lua
-Core\Data\Data_ProfVendors.lua
-Core\Data\Data_ProfVendorNames.lua
-Core\Data\Data_ProfDropNpcs.lua
-Core\Data\Data_ProfTrainers.lua
-Core\Data\Data_ProfMoonwells.lua
-Core\Data\Data_ProfTeach.lua
-Core\Data\Data_ProfMaterialSupply.lua
-Core\Data\Data_ProfFormulaOffers.lua
-Core\Data\Data_ProfTools.lua
-Core\Data\Data_ProfSpecializations.lua
-Core\Data\Data_ProfSpecializationQuests.lua
-Core\Data\enUS\Data_ProfSpecializationQuests.lua [AllowLoadTextLocale enUS]
-Core\Data\Data_ProfFormulaQuests.lua
-Core\Data\Data_ProfLearningSources.lua
-Core\Data\zhTW\Data_ProfRecipes.lua [AllowLoadTextLocale zhTW]
-Core\Data\zhTW\Data_ProfLeveling.lua [AllowLoadTextLocale zhTW]
-Core\Data\zhTW\Data_ProfVendorNames.lua [AllowLoadTextLocale zhTW]
-Core\Data\enUS\Data_ProfVendorNames.lua [AllowLoadTextLocale enUS]
-Core\Data\zhTW\Data_ProfDropNpcs.lua [AllowLoadTextLocale zhTW]
-Core\Data\enUS\Data_ProfDropNpcs.lua [AllowLoadTextLocale enUS]
-Core\Data\zhTW\Data_ProfTrainers.lua [AllowLoadTextLocale zhTW]
-Core\Data\enUS\Data_ProfTrainers.lua [AllowLoadTextLocale enUS]
-Core\Data\enUS\Data_ProfRecipes.lua [AllowLoadTextLocale enUS]
-Core\Data\enUS\Data_ProfLeveling.lua [AllowLoadTextLocale enUS]
-Core\Data\Data_ProfMining.lua
-Core\Data\enUS\Data_ProfMining.lua [AllowLoadTextLocale enUS]
-Core\Data\Data_ProfFishingRoutes.lua
-Core\Data\enUS\Data_ProfFishingRoutes.lua [AllowLoadTextLocale enUS]
-Core\Data\Data_ProfSources.lua
-Core\Data\enUS\Data_ProfSources.lua [AllowLoadTextLocale enUS]
-Core\Data\Data_ProfNPCLocs.lua
-Core\Data\Data_ProfItemNames.lua
-Core\Data\zhTW\Data_ProfItemNames.lua [AllowLoadTextLocale zhTW]
-Core\Data\enUS\Data_ProfItemNames.lua [AllowLoadTextLocale enUS]
-Core\Data\Data_ProfMakeSrc.lua
-Core\Data\Data_ProfVendorSide.lua
-Core\Data\Data_ProfDropNames.lua
-Core\Data\enUS\Data_ProfDropNames.lua [AllowLoadTextLocale enUS]
+Core\ProfDataStore.lua
+Core\ProfConditions.lua
+Core\ProfAPI.lua
 Core\ProfPolicies.lua
-Core\ProfMigrate.lua
 Core\ProfRouteAuto.lua
 Core\ProfCDWatch.lua
+Core\ProfTooltips.lua
+Core\ProfMainExports.lua
 Core\ProfessionUI.lua
-Core\ProfFollow.lua
 Core\ProfSupply.lua
 Core\ProfSourceMerge.lua
 Core\ProfGates.lua
@@ -74,13 +66,13 @@ Core\ProfSolverCapture.lua
 Core\ProfLearning.lua
 Core\ProfClientScan.lua
 Core\ProfRanks.lua
-Core\ProfRisk.lua
 Core\ProfRouteSolver.lua
-Core\ProfReserve.lua
 Core\ProfFishing.lua
 Core\ProfGathering.lua
 Core\ProfExecution.lua
 Core\ProfSolverRun.lua
 Core\ProfRoutePlans.lua
-Core\EasyAuctionBridge.lua
-Core\AuctionatorBridge.lua
+Core\ProfAuctionScanner.lua
+Core\ProfShoppingExport.lua
+Core\ProfFollowEngine.lua
+Core\ProfFollow.lua
