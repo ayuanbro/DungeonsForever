@@ -1838,7 +1838,7 @@ local function SleepBagCdLeft()
     local f = (C_Item and C_Item.GetItemCooldown) or GetItemCooldown
     if not f then return 0 end
     local ok, start, dur = pcall(f, SLEEP_BAG_ITEM)
-    if not ok or type(start) ~= "number" or type(dur) ~= "number" or dur <= 0 then return 0 end
+    if not ok or Sealed(start) or Sealed(dur) or type(start) ~= "number" or type(dur) ~= "number" or dur <= 0 then return 0 end
     local now = (GetTime and GetTime()) or 0
     return math.max(0, start + dur - now)
 end

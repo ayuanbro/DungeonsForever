@@ -1038,6 +1038,11 @@ function E.Normalize(row, slug, kind, spell)
         local fn = (type(cs) == "table" and cs.GetSpellBaseCooldown) or _G.GetSpellBaseCooldown
         local ok, ms = false, nil
         if type(fn) == "function" then ok, ms = pcall(fn, r.spell) end
+        local isSec = _G.issecretvalue
+        if ok and type(isSec) == "function" then
+            local okS, s = pcall(isSec, ms)
+            if okS and s == true then ms = nil end
+        end
         if ok and type(ms) == "number" then
             r.cooldown = ms > 0
         elseif not verifyCooldown then

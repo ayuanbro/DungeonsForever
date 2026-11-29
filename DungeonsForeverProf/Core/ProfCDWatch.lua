@@ -66,6 +66,53 @@ local function clock()
     return type(f) == "function" and f() or 0
 end
 
+local function isSecret(v)
+    if v == nil then return false end
+    local fn = _G.issecretvalue
+    if type(fn) == "function" then
+        local ok, s = pcall(fn, v)
+        if ok and s == true then return true end
+    end
+    local can = _G.canaccessvalue
+    if type(can) == "function" then
+        local ok, accessible = pcall(can, v)
+        if ok and accessible == false then return true end
+    end
+    return false
+end
+
+local function isSecretTable(t)
+    if isSecret(t) then return true end
+    local fn = _G.issecrettable
+    if type(fn) == "function" then
+        local ok, s = pcall(fn, t)
+        if ok and s == true then return true end
+    end
+    local can = _G.canaccesstable
+    if type(can) == "function" then
+        local ok, accessible = pcall(can, t)
+        if ok and accessible == false then return true end
+    end
+    return false
+end
+
+local function safeNum(v)
+    if isSecret(v) or type(v) ~= "number" then return nil end
+    return v
+end
+
+local function safeStr(v)
+    if isSecret(v) or type(v) ~= "string" then return nil end
+    return v
+end
+
+local function inCombat()
+    local fn = _G.InCombatLockdown
+    if type(fn) ~= "function" then return false end
+    local ok, v = pcall(fn)
+    return ok and v == true
+end
+
 local function getRootDB()
     local DB = getDB()
     if type(DB) == "function" or (type(DB) == "table" and type(getmetatable(DB)) == "table" and getmetatable(DB).__call) then
@@ -193,11 +240,12 @@ local function nameParts()
     local n, s2
     if type(_G.UnitNameUnmodified) == "function" then
         local ok, a, b = pcall(_G.UnitNameUnmodified, "player")
-        if ok then n, s2 = a, b end
+        if ok then n, s2 = safeStr(a), safeStr(b) end
     end
     if (type(n) ~= "string" or n == "") and type(_G.UnitName) == "function" then
         local ok, a = pcall(_G.UnitName, "player")
-        if ok and type(a) == "string" then n = a end
+        local sa = ok and safeStr(a) or nil
+        if sa then n = sa end
     end
     if type(s2) ~= "string" or s2 == "" then s2 = nil end
     if s2 and not hasSurname() then s2 = nil end
@@ -218,14 +266,16 @@ function W.CharKey()
     end
     if type(_G.UnitGUID) == "function" then
         local ok, guid = pcall(_G.UnitGUID, "player")
-        if ok and type(guid) == "string" and guid ~= "" then
+        guid = ok and safeStr(guid) or nil
+        if guid and guid ~= "" then
             return guid
         end
     end
     local r
     if type(_G.GetRealmName) == "function" then
         local ok, v = pcall(_G.GetRealmName)
-        if ok and type(v) == "string" and v ~= "" then r = v end
+        v = ok and safeStr(v) or nil
+        if v and v ~= "" then r = v end
     end
     local nm = W.Name()
     if nm ~= "?" or r then
@@ -242,8 +292,10 @@ local function charClass()
     if type(_G.UnitClass) ~= "function" then return nil end
     local ok, _, token, id = pcall(_G.UnitClass, "player")
     if not ok then return nil end
-    if type(token) == "string" and token ~= "" then return token end
-    if type(id) == "string" and id ~= "" then return id end
+    token = safeStr(token)
+    if token and token ~= "" then return token end
+    id = safeStr(id)
+    if id and id ~= "" then return id end
     return nil
 end
 
@@ -270,77 +322,142 @@ local function baseCD(spell)
     local cs = _G.C_Spell
     if type(cs) == "table" and type(cs.GetSpellBaseCooldown) == "function" then
         local ok, ms = pcall(cs.GetSpellBaseCooldown, spell)
-        if ok and type(ms) == "number" then return ms > 0 end
+        ms = ok and safeNum(ms) or nil
+        if ms then return ms > 0 end
     end
     local f = _G.GetSpellBaseCooldown
     if type(f) == "function" then
         local ok, ms = pcall(f, spell)
-        if ok and type(ms) == "number" then return ms > 0 end
+        ms = ok and safeNum(ms) or nil
+        if ms then return ms > 0 end
+    end
+    return nil
+end
+
+local FALLBACK_SKILLLINE_TO_SLUG = {
+    [171] = "alchemy",
+    [164] = "blacksmithing",
+    [185] = "cooking",
+    [2939] = "cooking",
+    [333] = "enchanting",
+    [202] = "engineering",
+    [129] = "first-aid",
+    [2942] = "first-aid",
+    [356] = "fishing",
+    [182] = "herbalism",
+    [165] = "leatherworking",
+    [186] = "mining",
+    [2946] = "mining",
+    [393] = "skinning",
+    [197] = "tailoring",
+}
+
+local function skillLineToSlug(sid)
+    if type(sid) ~= "number" or sid <= 0 then return nil end
+    local DS = getDS()
+    if DS and type(DS.SkillLineToSlug) == "function" then
+        local s = DS.SkillLineToSlug(sid)
+        if type(s) == "string" and s ~= "" then return s end
+    end
+    return FALLBACK_SKILLLINE_TO_SLUG[sid]
+end
+
+local function playerLearnedProfs()
+    local gp, gpi = _G.GetProfessions, _G.GetProfessionInfo
+    if type(gp) ~= "function" or type(gpi) ~= "function" then
+        return nil, nil, false
+    end
+    local ok, p1, p2, p3, p4, p5, p6 = pcall(gp)
+    if not ok then return nil, nil, false end
+    local slots = { p1, p2, p3, p4, p5, p6 }
+    local ranksBySlug = {}
+    local slugs = {}
+    local loaded = false
+    for i = 1, 6 do
+        local idx = safeNum(slots[i])
+        if idx then
+            local oki, _, _, cur, _, _, _, sid = pcall(gpi, idx)
+            sid = oki and safeNum(sid) or nil
+            if sid and sid > 0 then
+                loaded = true
+                local rank = safeNum(cur) or 0
+                local slug = skillLineToSlug(sid)
+                if slug then
+                    slugs[slug] = true
+                    if not ranksBySlug[slug] or rank > ranksBySlug[slug] then
+                        ranksBySlug[slug] = rank
+                    end
+                end
+            end
+        end
+    end
+    if not loaded then return nil, nil, false end
+    return ranksBySlug, slugs, true
+end
+
+local function playerHasItem(itemID)
+    if type(itemID) ~= "number" or itemID <= 0 then return nil end
+    local ci = _G.C_Item
+    if type(ci) == "table" and type(ci.GetItemCount) == "function" then
+        local ok, n = pcall(ci.GetItemCount, itemID, false, false, false)
+        n = ok and safeNum(n) or nil
+        if n then return n > 0 end
+    end
+    local fn = _G.GetItemCount
+    if type(fn) == "function" then
+        local ok, n = pcall(fn, itemID)
+        n = ok and safeNum(n) or nil
+        if n then return n > 0 end
     end
     return nil
 end
 
 local function liveItemCD(itemID)
-    if type(itemID) ~= "number" or itemID <= 0 then return nil end
+    if type(itemID) ~= "number" or itemID <= 0 then return nil, nil, false end
     local function tryFn(fn)
-        if type(fn) ~= "function" then return nil end
+        if type(fn) ~= "function" then return nil, nil, false end
         local ok, st, du, en = pcall(fn, itemID)
-        if ok and type(st) == "number" and type(du) == "number" and st > 0 and du > 60 and en ~= 0 then
-            local left = st + du - clock()
-            if left > 0 then return left, du end
+        if not ok then return nil, nil, false end
+        st, du = safeNum(st), safeNum(du)
+        if st and du and not isSecret(en) then
+            if st > 0 and du > 60 and en ~= 0 and en ~= false then
+                local left = st + du - clock()
+                if left > 0 then return left, du, true end
+            end
+            return nil, nil, true
         end
-        return nil
+        return nil, nil, false
     end
     local cc = _G.C_Container
-    if type(cc) == "table" then
-        local left, du = tryFn(cc.GetItemCooldown)
-        if left then return left, du end
+    if type(cc) == "table" and type(cc.GetItemCooldown) == "function" then
+        local left, du, handled = tryFn(cc.GetItemCooldown)
+        if handled then return left, du, true end
     end
     local ci = _G.C_Item
-    if type(ci) == "table" then
-        local left, du = tryFn(ci.GetItemCooldown)
-        if left then return left, du end
+    if type(ci) == "table" and type(ci.GetItemCooldown) == "function" then
+        local left, du, handled = tryFn(ci.GetItemCooldown)
+        if handled then return left, du, true end
     end
-    return tryFn(_G.GetItemCooldown)
-end
-
-local function playerProfSkill(skillLineID)
-    if type(skillLineID) ~= "number" or skillLineID <= 0 then return nil, false end
-    local gp, gpi = _G.GetProfessions, _G.GetProfessionInfo
-    if type(gp) ~= "function" or type(gpi) ~= "function" then return nil, false end
-    local ok, p1, p2, p3, p4, p5, p6 = pcall(gp)
-    if not ok then return nil, false end
-    local slots = { p1, p2, p3, p4, p5, p6 }
-    local loaded = false
-    for i = 1, 6 do
-        local idx = slots[i]
-        if type(idx) == "number" then
-            local oki, _, _, cur, _, _, _, sid = pcall(gpi, idx)
-            if oki and type(sid) == "number" and sid > 0 then
-                loaded = true
-                if sid == skillLineID then
-                    return tonumber(cur) or 0, true
-                end
-            end
-        end
-    end
-    if loaded then return 0, true end
-    return nil, false
+    local left, du, handled = tryFn(_G.GetItemCooldown)
+    if handled then return left, du, true end
+    return nil, nil, false
 end
 
 local function liveCD(spell)
+    if isSecret(spell) or type(spell) ~= "number" or spell <= 0 then return nil end
     local ic = ITEM_CD_BY_SPELL[spell]
     if ic then
-        local ileft, idu = liveItemCD(ic.useItemID)
+        local ileft, idu, handled = liveItemCD(ic.useItemID)
         if ileft then return ileft, idu end
+        if handled then return nil end
     end
     local minDur = ic and 60 or 0
     local api = _G.C_Spell
     if type(api) == "table" and type(api.GetSpellCooldown) == "function" then
         local ok, sc = pcall(api.GetSpellCooldown, spell)
-        if ok and type(sc) == "table" then
-            local st, du = sc.startTime, sc.duration
-            if type(st) == "number" and type(du) == "number" and st > 0 and du > minDur then
+        if ok and type(sc) == "table" and not isSecretTable(sc) then
+            local st, du = safeNum(sc.startTime), safeNum(sc.duration)
+            if st and du and st > 0 and du > minDur then
                 local left = st + du - clock()
                 if left > 0 then return left, du end
                 return nil
@@ -350,24 +467,34 @@ local function liveCD(spell)
     local gsc = _G.GetSpellCooldown
     if type(gsc) == "function" then
         local ok, st, du = pcall(gsc, spell)
-        if ok and type(st) == "number" and type(du) == "number" and st > 0 and du > minDur then
-            local left = st + du - clock()
-            if left > 0 then return left, du end
-            return nil
+        if ok then
+            st, du = safeNum(st), safeNum(du)
+            if st and du and st > 0 and du > minDur then
+                local left = st + du - clock()
+                if left > 0 then return left, du end
+                return nil
+            end
         end
     end
     if not ic then
         local ct = _G.C_TradeSkillUI
         if type(ct) == "table" and type(ct.GetRecipeCooldown) == "function" then
             local ok, sec = pcall(ct.GetRecipeCooldown, spell)
-            if ok and type(sec) == "number" and sec > 0 then return sec, sec end
+            sec = ok and safeNum(sec) or nil
+            if sec and sec > 0 then return sec, sec end
         end
     end
     return nil
 end
 
+local knownCDSpellSet = {}
+for spell, ic in pairs(ITEM_CD_BY_SPELL) do
+    knownCDSpellSet[spell] = ic.slug
+end
+
 function W.Mark(spell, slug)
     if type(spell) ~= "number" or type(slug) ~= "string" then return false end
+    knownCDSpellSet[spell] = slug
     local l = list()
     if l[spell] == slug then return false end
     l[spell] = slug
@@ -395,8 +522,9 @@ function W.MarkChar(spell, key, nm)
     local cm = clsMap()
     local c = charClass()
     if c and key == W.CharKey() then cm[key] = c end
-    if marks[spell] then return false end
-    marks[spell] = nm or key
+    local val = nm or key
+    if marks[spell] == val then return false end
+    marks[spell] = val
     return true
 end
 
@@ -429,11 +557,37 @@ local function openRecipes()
     return set
 end
 
-local function confirmedUnlearned(spell, info)
+local function openTradeSkillSlug()
+    local api = _G.C_TradeSkillUI
+    if type(api) ~= "table" or type(api.GetBaseProfessionInfo) ~= "function" then return nil end
+    local ok, info = pcall(api.GetBaseProfessionInfo)
+    if not ok or type(info) ~= "table" then return nil end
+    local pid = safeNum(info.professionID)
+    if pid and pid > 0 then return skillLineToSlug(pid) end
+    return nil
+end
+
+local function confirmedUnlearned(spell, info, cachedOpen)
     if type(info) ~= "table" or info.learned ~= false then return false end
     if type(info.recipeID) == "number" and info.recipeID ~= spell then return false end
-    local set = openRecipes()
-    return set ~= nil and set[spell] == true
+    local set = cachedOpen
+    if set == nil then set = openRecipes() end
+    return type(set) == "table" and set[spell] == true
+end
+
+local function slugOfReadOnly(spell)
+    local ic = ITEM_CD_BY_SPELL[spell]
+    if ic then return ic.slug end
+    local kslug = knownCDSpellSet[spell]
+    if type(kslug) == "string" then return kslug end
+    local l = list()
+    if type(l[spell]) == "string" then return l[spell] end
+    local DS = getDS()
+    if DS and type(DS.RecipeProfession) == "function" then
+        local slug = DS.RecipeProfession(spell)
+        if type(slug) == "string" and slug ~= "" then return slug end
+    end
+    return nil
 end
 
 slugOf = function(spell)
@@ -493,10 +647,141 @@ local function hasRecipeCooldown(spell, rec)
     return baseCD(spell) == true
 end
 
+local cdCacheDS = nil
+local cdCacheFP = nil
+local cdSpellsCache = {}
+local cdOutputCache = {}
 local hasCDCache = {}
+local recipeProfSetCache = nil
+
+local function ensureCacheOwner()
+    local DS = getDS()
+    local fp = (DS and type(DS.Fingerprint) == "function" and DS.Fingerprint()) or nil
+    if DS ~= cdCacheDS or fp ~= cdCacheFP then
+        cdCacheDS = DS
+        cdCacheFP = fp
+        cdSpellsCache = {}
+        cdOutputCache = {}
+        hasCDCache = {}
+        recipeProfSetCache = nil
+    end
+    return DS
+end
+
+local function hasEagerCooldownIndex(DS)
+    if not DS then return false end
+    if type(DS.HasCooldownIndex) == "function" then
+        return DS.HasCooldownIndex() == true
+    end
+    if type(DS.CooldownRecipes) == "function" then
+        return type(DS.CooldownRecipes()) == "table"
+    end
+    return false
+end
+
+local function cooldownOutputFromIndex(slug, spell)
+    if type(spell) ~= "number" then return nil end
+    local DS = ensureCacheOwner()
+    local cached = cdOutputCache[spell]
+    if cached ~= nil then return cached end
+    if hasEagerCooldownIndex(DS) and type(DS.CooldownRecipes) == "function" then
+        local map = type(slug) == "string" and slug ~= "" and DS.CooldownRecipes(slug) or nil
+        if type(map) == "table" and type(map[spell]) == "number" and map[spell] > 0 then
+            cdOutputCache[spell] = map[spell]
+            knownCDSpellSet[spell] = slug
+            return map[spell]
+        end
+    end
+    return nil
+end
+
+local function isRecipeProfession(DS, slug)
+    if not DS or type(DS.RecipeProfessions) ~= "function" then return true end
+    if recipeProfSetCache == nil then
+        local profs = DS.RecipeProfessions()
+        if type(profs) == "table" then
+            recipeProfSetCache = {}
+            for i = 1, #profs do
+                if type(profs[i]) == "string" then
+                    recipeProfSetCache[profs[i]] = true
+                end
+            end
+        else
+            return true
+        end
+    end
+    return recipeProfSetCache[slug] == true
+end
+
+local function cooldownRecipeIds(slug)
+    if type(slug) ~= "string" or slug == "" then return nil end
+    local DS = ensureCacheOwner()
+    local cached = cdSpellsCache[slug]
+    if cached ~= nil then return cached end
+    if hasEagerCooldownIndex(DS) and type(DS.CooldownRecipes) == "function" then
+        local map = DS.CooldownRecipes(slug)
+        local ids = {}
+        if type(map) == "table" then
+            for spell, outID in pairs(map) do
+                if type(spell) == "number" and spell > 0 then
+                    ids[#ids + 1] = spell
+                    knownCDSpellSet[spell] = slug
+                    if type(outID) == "number" and outID > 0 then
+                        cdOutputCache[spell] = outID
+                    end
+                end
+            end
+            if #ids > 1 then table.sort(ids) end
+        end
+        cdSpellsCache[slug] = ids
+        return ids
+    end
+    if not DS or type(DS.Recipes) ~= "function" or not isRecipeProfession(DS, slug) then
+        cdSpellsCache[slug] = {}
+        return cdSpellsCache[slug]
+    end
+    local ok, bucket = pcall(DS.Recipes, slug)
+    local recipes = ok and type(bucket) == "table" and bucket.recipes or nil
+    local ids = {}
+    if type(recipes) == "table" then
+        for spell, rec in pairs(recipes) do
+            if type(spell) == "number" and isCraftableCooldownRecipe(rec) then
+                ids[#ids + 1] = spell
+                knownCDSpellSet[spell] = slug
+                if type(rec.outputItemID) == "number" and rec.outputItemID > 0 then
+                    cdOutputCache[spell] = rec.outputItemID
+                end
+            end
+        end
+        if #ids > 1 then table.sort(ids) end
+    end
+    cdSpellsCache[slug] = ids
+    return ids
+end
+
+local function isKnownCooldownSpell(spell, slug)
+    if ITEM_CD_BY_SPELL[spell] then return true end
+    if knownCDSpellSet[spell] ~= nil then return true end
+    if cooldownOutputFromIndex(slug, spell) ~= nil then return true end
+    local l = list()
+    if type(l[spell]) == "string" then
+        knownCDSpellSet[spell] = l[spell]
+        return true
+    end
+    if type(slug) == "string" and slug ~= "" then
+        local ids = cooldownRecipeIds(slug)
+        if type(ids) == "table" then
+            for i = 1, #ids do
+                if ids[i] == spell then return true end
+            end
+        end
+    end
+    return false
+end
 
 function W.HasCooldownRecipes(slug)
     if type(slug) ~= "string" or slug == "" then return false end
+    ensureCacheOwner()
     local cached = hasCDCache[slug]
     if cached ~= nil then return cached end
     local icList = ITEM_CD_BY_SLUG[slug]
@@ -504,35 +789,10 @@ function W.HasCooldownRecipes(slug)
         hasCDCache[slug] = true
         return true
     end
-    local DS = getDS()
-    if not DS or type(DS.Recipes) ~= "function" then return false end
-    if type(DS.RecipeProfessions) == "function" then
-        local profs = DS.RecipeProfessions()
-        local listed = false
-        if type(profs) == "table" then
-            for i = 1, #profs do
-                if profs[i] == slug then listed = true; break end
-            end
-        end
-        if not listed then
-            hasCDCache[slug] = false
-            return false
-        end
-    end
-    local ok, bucket = pcall(DS.Recipes, slug)
-    local recipes = ok and type(bucket) == "table" and bucket.recipes or nil
-    if type(recipes) ~= "table" then
-        hasCDCache[slug] = false
-        return false
-    end
-    for _, rec in pairs(recipes) do
-        if isCraftableCooldownRecipe(rec) then
-            hasCDCache[slug] = true
-            return true
-        end
-    end
-    hasCDCache[slug] = false
-    return false
+    local ids = cooldownRecipeIds(slug)
+    local has = type(ids) == "table" and #ids > 0
+    hasCDCache[slug] = has
+    return has
 end
 
 function W.Record(spell, slug, left, dur)
@@ -567,7 +827,7 @@ function W.Record(spell, slug, left, dur)
 end
 
 function W.Observe(spell, slug)
-    if type(spell) ~= "number" or spell <= 0 then return false end
+    if isSecret(spell) or type(spell) ~= "number" or spell <= 0 then return false end
     local ic = ITEM_CD_BY_SPELL[spell]
     if ic then
         slug = ic.slug
@@ -589,67 +849,329 @@ function W.Observe(spell, slug)
     return W.Record(spell, slug, left, dur)
 end
 
-local function scanItemCooldowns(slug)
+local function notifyChanged()
+    local pd = getProfModule()
+    if pd and pd.RequestRender then pcall(pd.RequestRender) end
+    local zh = getZoneHint()
+    if zh and zh.ScheduleSoft then pcall(zh.ScheduleSoft, 1) end
+end
+
+local eligibleItemCDCache = nil
+
+local function hasEligibleItemCD(ranksBySlug, profsLoaded)
+    if ranksBySlug == nil and eligibleItemCDCache ~= nil then return eligibleItemCDCache end
+    if profsLoaded == nil then
+        ranksBySlug, _, profsLoaded = playerLearnedProfs()
+    end
+    local key = W.CharKey()
+    local marks = know()[key]
+    local eligible = false
+    for i = 1, #ITEM_COOLDOWNS do
+        local ic = ITEM_COOLDOWNS[i]
+        local rank = ranksBySlug and ranksBySlug[ic.slug] or nil
+        if (type(rank) == "number" and rank >= (ic.reqSkill or 1))
+            or (type(marks) == "table" and marks[ic.spell] ~= nil)
+            or playerHasItem(ic.useItemID) == true then
+            eligible = true
+            break
+        end
+    end
+    if profsLoaded then
+        eligibleItemCDCache = eligible
+        return eligible
+    end
+    return eligible or (type(_G.GetProfessions) ~= "function")
+end
+
+local function charHasAnyMark(key)
+    local marks = know()[key]
+    return type(marks) == "table" and next(marks) ~= nil
+end
+
+local function charHasMarkedSlug(key, slug)
+    local marks = know()[key]
+    if type(marks) ~= "table" then return false end
+    local l = list()
+    for spell in pairs(marks) do
+        if type(spell) == "number" then
+            local s = l[spell] or (ITEM_CD_BY_SPELL[spell] and ITEM_CD_BY_SPELL[spell].slug) or knownCDSpellSet[spell]
+            if s == slug then return true end
+        end
+    end
+    return false
+end
+
+local function pruneDroppedProfMarks(key, learnedSlugs)
+    if type(learnedSlugs) ~= "table" then return 0 end
+    local marks = know()[key]
+    if type(marks) ~= "table" then return 0 end
+    local l = list()
+    local db = store()
+    local toDrop = nil
+    for spell in pairs(marks) do
+        if type(spell) == "number" then
+            local s = l[spell] or (ITEM_CD_BY_SPELL[spell] and ITEM_CD_BY_SPELL[spell].slug) or knownCDSpellSet[spell]
+            if type(s) == "string" and s ~= "" and not learnedSlugs[s] then
+                toDrop = toDrop or {}
+                toDrop[#toDrop + 1] = spell
+            end
+        end
+    end
+    if not toDrop then return 0 end
+    local changed = 0
+    for i = 1, #toDrop do
+        local spell = toDrop[i]
+        if W.UnmarkChar(spell, key) then changed = changed + 1 end
+        local by = db[spell]
+        if type(by) == "table" and by[key] ~= nil then
+            by[key] = nil
+            changed = changed + 1
+        end
+    end
+    return changed
+end
+
+local function scanItemCooldowns(slug, ranksBySlug, profsLoaded)
     local entries = slug and ITEM_CD_BY_SLUG[slug] or ITEM_COOLDOWNS
     if type(entries) ~= "table" or #entries == 0 then return 0 end
+    if profsLoaded == nil then
+        ranksBySlug, _, profsLoaded = playerLearnedProfs()
+    end
     local hit = 0
     local key, nm = W.CharKey(), charName()
+    local db = store()
     for i = 1, #entries do
         local ic = entries[i]
         W.Mark(ic.spell, ic.slug)
-        local rank, loaded = playerProfSkill(ic.skillLineID)
+        local rank = ranksBySlug and ranksBySlug[ic.slug] or (profsLoaded and 0 or nil)
         local left, dur = liveCD(ic.spell)
         local eligible = (type(rank) == "number" and rank >= (ic.reqSkill or 1)) or (left ~= nil)
         if eligible then
-            W.UnmarkChar(ic.spell, key)
-            W.MarkChar(ic.spell, key, nm)
+            if W.MarkChar(ic.spell, key, nm) then hit = hit + 1 end
             if left and W.Record(ic.spell, ic.slug, left, dur) then hit = hit + 1 end
-        elseif loaded then
-            W.UnmarkChar(ic.spell, key)
-            local by = store()[ic.spell]
-            if type(by) == "table" then by[key] = nil end
+        elseif profsLoaded then
+            if W.UnmarkChar(ic.spell, key) then hit = hit + 1 end
+            local by = db[ic.spell]
+            if type(by) == "table" and by[key] ~= nil then
+                by[key] = nil
+                hit = hit + 1
+            end
         end
     end
     return hit
 end
 
-local function scanRows(slug)
+local function scanRows(slug, ranksBySlug, profsLoaded)
     local hit = 0
-    local DS = getDS()
-    local bucket = DS and type(DS.Recipes) == "function" and DS.Recipes(slug) or nil
-    local recipes = type(bucket) == "table" and bucket.recipes or nil
-    if type(recipes) == "table" then
-        local ids = {}
-        for spell in pairs(recipes) do
-            if type(spell) == "number" then ids[#ids + 1] = spell end
-        end
-        table.sort(ids)
-        local key, nm = W.CharKey(), charName()
-        for i = 1, #ids do
-            local spell = ids[i]
-            local rec = recipes[spell]
-            if hasRecipeCooldown(spell, rec) then
-                W.Mark(spell, slug)
-                local info = recipeInfo(spell)
-                if info and info.learned == true then
-                    W.UnmarkChar(spell, key)
-                    W.MarkChar(spell, key, nm)
-                    local left, dur = liveCD(spell)
-                    if left and W.Record(spell, slug, left, dur) then hit = hit + 1 end
-                elseif confirmedUnlearned(spell, info) then
-                    W.UnmarkChar(spell, key)
-                    local by = store()[spell]
-                    if type(by) == "table" then by[key] = nil end
+    local ids = cooldownRecipeIds(slug)
+    local extra = nil
+    local l = list()
+    for spell, s in pairs(l) do
+        if type(spell) == "number" and s == slug and not ITEM_CD_BY_SPELL[spell] then
+            local inStatic = false
+            if type(ids) == "table" then
+                for i = 1, #ids do
+                    if ids[i] == spell then inStatic = true; break end
+                end
+            end
+            if not inStatic then
+                local rec = recipeEntryDS(slug, spell)
+                if rec == nil or hasRecipeCooldown(spell, rec) then
+                    extra = extra or {}
+                    extra[#extra + 1] = spell
                 end
             end
         end
     end
-    hit = hit + scanItemCooldowns(slug)
+    local hasIds = (type(ids) == "table" and #ids > 0) or (extra ~= nil)
+    if hasIds then
+        local key, nm = W.CharKey(), charName()
+        local db = store()
+        local openSet = false
+        local function checkSpell(spell)
+            W.Mark(spell, slug)
+            local info = recipeInfo(spell)
+            if info and info.learned == true then
+                if W.MarkChar(spell, key, nm) then hit = hit + 1 end
+                local left, dur = liveCD(spell)
+                if left and W.Record(spell, slug, left, dur) then hit = hit + 1 end
+            elseif type(info) == "table" and info.learned == false then
+                if openSet == false then openSet = openRecipes() end
+                if confirmedUnlearned(spell, info, openSet) then
+                    if W.UnmarkChar(spell, key) then hit = hit + 1 end
+                    local by = db[spell]
+                    if type(by) == "table" and by[key] ~= nil then
+                        by[key] = nil
+                        hit = hit + 1
+                    end
+                end
+            end
+        end
+        if type(ids) == "table" then
+            for i = 1, #ids do checkSpell(ids[i]) end
+        end
+        if extra then
+            if #extra > 1 then table.sort(extra) end
+            for i = 1, #extra do checkSpell(extra[i]) end
+        end
+    end
+    hit = hit + scanItemCooldowns(slug, ranksBySlug, profsLoaded)
     return hit
 end
 
+local scanGen = 0
+local scanTimerArmed = false
+local scanPendingAll = false
+local scanPendingSlugs = {}
+local bagTimerArmed = false
+local pendingBagAfterCombat = false
+local pendingScanAfterCombat = false
+local pendingCastTimers = {}
+
+local function setFrameEvent(f, event, on)
+    if type(f) ~= "table" then return end
+    if on then
+        if type(f.RegisterEvent) == "function" then pcall(f.RegisterEvent, f, event) end
+    else
+        if type(f.UnregisterEvent) == "function" then pcall(f.UnregisterEvent, f, event) end
+    end
+end
+
+local function setFrameUnitEvent(f, event, unit, on)
+    if type(f) ~= "table" then return end
+    if on then
+        if type(f.RegisterUnitEvent) == "function" then
+            pcall(f.RegisterUnitEvent, f, event, unit)
+        elseif type(f.RegisterEvent) == "function" then
+            pcall(f.RegisterEvent, f, event)
+        end
+    else
+        if type(f.UnregisterEvent) == "function" then pcall(f.UnregisterEvent, f, event) end
+    end
+end
+
+local function syncRegenEvent()
+    local f = W.__ef
+    if not f then return end
+    setFrameEvent(f, "PLAYER_REGEN_ENABLED", pendingBagAfterCombat or pendingScanAfterCombat)
+end
+
+local function armCombatDefer(deferBag, deferScan)
+    if deferBag then pendingBagAfterCombat = true end
+    if deferScan then pendingScanAfterCombat = true end
+    syncRegenEvent()
+end
+
+local function hasLearnedCooldownInterest(learnedSlugs, profsLoaded)
+    if not profsLoaded or type(learnedSlugs) ~= "table" then
+        return type(_G.GetProfessions) ~= "function"
+    end
+    if charHasAnyMark(W.CharKey()) then return true end
+    local DS = ensureCacheOwner()
+    local hasIndex = hasEagerCooldownIndex(DS)
+    for slug in pairs(learnedSlugs) do
+        local icList = ITEM_CD_BY_SLUG[slug]
+        if type(icList) == "table" and #icList > 0 then return true end
+        if hasIndex then
+            if W.HasCooldownRecipes(slug) then return true end
+        elseif hasCDCache[slug] ~= nil then
+            if hasCDCache[slug] then return true end
+        else
+            return true
+        end
+    end
+    return false
+end
+
+local function syncDynamicEvents(ranksBySlug, learnedSlugs, profsLoaded)
+    local f = W.__ef
+    if not f then return end
+    if profsLoaded == nil then
+        ranksBySlug, learnedSlugs, profsLoaded = playerLearnedProfs()
+    end
+    local wantBag = hasEligibleItemCD(ranksBySlug, profsLoaded)
+    local wantCast = wantBag or hasLearnedCooldownInterest(learnedSlugs, profsLoaded)
+    setFrameEvent(f, "BAG_UPDATE_COOLDOWN", wantBag)
+    setFrameUnitEvent(f, "UNIT_SPELLCAST_SUCCEEDED", "player", wantCast)
+    setFrameEvent(f, "TRADE_SKILL_UPDATE", wantCast)
+    syncRegenEvent()
+end
+
+local function observeItemCooldowns()
+    local changed = false
+    for i = 1, #ITEM_COOLDOWNS do
+        local ic = ITEM_COOLDOWNS[i]
+        if W.Observe(ic.spell, ic.slug) then changed = true end
+    end
+    if changed then notifyChanged() end
+    return changed
+end
+
+local function scheduleBagCheck(delay)
+    if bagTimerArmed then return end
+    local ct = _G.C_Timer
+    if type(ct) == "table" and type(ct.After) == "function" then
+        bagTimerArmed = true
+        ct.After(delay or 0.35, function()
+            bagTimerArmed = false
+            if inCombat() then
+                if hasEligibleItemCD() then armCombatDefer(true, false) end
+                return
+            end
+            if not hasEligibleItemCD() then return end
+            observeItemCooldowns()
+        end)
+    else
+        observeItemCooldowns()
+    end
+end
+
+local function runQueuedScan()
+    local doAll = scanPendingAll
+    local queued = scanPendingSlugs
+    scanPendingAll = false
+    scanPendingSlugs = {}
+    if inCombat() then
+        armCombatDefer(false, true)
+        return
+    end
+    if doAll then
+        W.ScanAll()
+        return
+    end
+    local ranksBySlug, learnedSlugs, profsLoaded = playerLearnedProfs()
+    local key = W.CharKey()
+    local changed = 0
+    for slug in pairs(queued) do
+        if (not profsLoaded) or (learnedSlugs and learnedSlugs[slug]) or charHasMarkedSlug(key, slug) then
+            changed = changed + scanRows(slug, ranksBySlug, profsLoaded)
+        end
+    end
+    syncDynamicEvents(ranksBySlug, learnedSlugs, profsLoaded)
+    if changed > 0 then notifyChanged() end
+end
+
+local function scheduleScan(slug, delay)
+    if slug == nil then
+        scanPendingAll = true
+    elseif type(slug) == "string" and slug ~= "" then
+        scanPendingSlugs[slug] = true
+    end
+    if scanTimerArmed then return end
+    local ct = _G.C_Timer
+    if type(ct) == "table" and type(ct.After) == "function" then
+        scanTimerArmed = true
+        ct.After(delay or 0.5, function()
+            scanTimerArmed = false
+            runQueuedScan()
+        end)
+    else
+        runQueuedScan()
+    end
+end
+
 local function ensureEvents()
-    if W.__ef and W.__efVer == 2 then return end
+    if W.__ef and W.__efVer == 5 then return end
     local f = W.__ef
     if not f then
         if type(_G.CreateFrame) ~= "function" then return end
@@ -660,51 +1182,98 @@ local function ensureEvents()
         f = made
         W.__ef = f
     end
-    W.__efVer = 2
-    pcall(f.RegisterEvent, f, "PLAYER_ENTERING_WORLD")
-    pcall(f.RegisterEvent, f, "SPELLS_CHANGED")
-    pcall(f.RegisterEvent, f, "UNIT_SPELLCAST_SUCCEEDED")
-    pcall(f.RegisterEvent, f, "TRADE_SKILL_SHOW")
-    pcall(f.RegisterEvent, f, "TRADE_SKILL_UPDATE")
-    pcall(f.RegisterEvent, f, "BAG_UPDATE_COOLDOWN")
-    pcall(f.RegisterEvent, f, "SKILL_LINES_CHANGED")
-    pcall(f.SetScript, f, "OnEvent", function(_, event, unit, _, spell)
+    W.__efVer = 5
+    setFrameEvent(f, "SPELLS_CHANGED", false)
+    setFrameEvent(f, "PLAYER_ENTERING_WORLD", true)
+    setFrameEvent(f, "SKILL_LINES_CHANGED", true)
+    setFrameEvent(f, "NEW_RECIPE_LEARNED", true)
+    setFrameEvent(f, "TRADE_SKILL_SHOW", true)
+    syncDynamicEvents()
+    pcall(f.SetScript, f, "OnEvent", function(_, event, arg1, _, arg3)
+        if event == "PLAYER_REGEN_ENABLED" then
+            local doBag = pendingBagAfterCombat
+            local doScan = pendingScanAfterCombat
+            pendingBagAfterCombat = false
+            pendingScanAfterCombat = false
+            syncRegenEvent()
+            if doBag and hasEligibleItemCD() then scheduleBagCheck(0.2) end
+            if doScan then scheduleScan(nil, 0.35) end
+            return
+        end
         if event == "BAG_UPDATE_COOLDOWN" then
-            local changed = false
-            for i = 1, #ITEM_COOLDOWNS do
-                local ic = ITEM_COOLDOWNS[i]
-                if W.Observe(ic.spell, ic.slug) then changed = true end
+            if inCombat() then
+                if hasEligibleItemCD() then armCombatDefer(true, false) end
+                return
             end
-            if changed then
-                local pd = getProfModule()
-                if pd and pd.RequestRender then pcall(pd.RequestRender) end
-                local zh = getZoneHint()
-                if zh and zh.ScheduleSoft then pcall(zh.ScheduleSoft, 1) end
+            if not hasEligibleItemCD() then
+                setFrameEvent(f, "BAG_UPDATE_COOLDOWN", false)
+                return
             end
+            scheduleBagCheck(0.35)
             return
         end
         if event == "UNIT_SPELLCAST_SUCCEEDED" then
-            if unit ~= "player" or type(spell) ~= "number" then return end
-            local slug = slugOf(spell)
-            if not slug then return end
+            if isSecret(arg1) or isSecret(arg3) or arg1 ~= "player" or type(arg3) ~= "number" then return end
+            if inCombat() then return end
+            local spell = arg3
+            local slug = slugOfReadOnly(spell)
+            if not slug or not isKnownCooldownSpell(spell, slug) then return end
+            if pendingCastTimers[spell] then return end
             local function grab()
+                pendingCastTimers[spell] = nil
+                if inCombat() then
+                    armCombatDefer(false, true)
+                    return
+                end
                 if W.Observe(spell, slug) then
-                    local pd = getProfModule()
-                    if pd and pd.RequestRender then pcall(pd.RequestRender) end
-                    local zh = getZoneHint()
-                    if zh and zh.ScheduleSoft then pcall(zh.ScheduleSoft, 1) end
+                    notifyChanged()
                 end
             end
             local ct = _G.C_Timer
             if type(ct) == "table" and type(ct.After) == "function" then
+                pendingCastTimers[spell] = true
                 ct.After(0.2, grab)
             else
                 grab()
             end
             return
         end
-        W.__last = 0
-        W.ScanAll()
+        if event == "NEW_RECIPE_LEARNED" then
+            local learnedID = safeNum(arg1)
+            if not learnedID or learnedID <= 0 then return end
+            local slug = slugOfReadOnly(learnedID)
+            if not slug then return end
+            if not isKnownCooldownSpell(learnedID, slug) then
+                local info = recipeInfo(learnedID)
+                if not (info and info.hasCooldown == true) then return end
+            end
+            W.Mark(learnedID, slug)
+            local changed = W.MarkChar(learnedID, W.CharKey(), charName())
+            if W.Observe(learnedID, slug) then changed = true end
+            syncDynamicEvents()
+            if changed then notifyChanged() end
+            return
+        end
+        if event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" then
+            if inCombat() then
+                armCombatDefer(false, true)
+                return
+            end
+            local slug = openTradeSkillSlug()
+            scheduleScan(slug, 0.4)
+            return
+        end
+        if event == "PLAYER_ENTERING_WORLD" or event == "SKILL_LINES_CHANGED" then
+            eligibleItemCDCache = nil
+            if inCombat() then
+                armCombatDefer(false, true)
+                return
+            end
+            W.__last = 0
+            W.__lastBySlug = nil
+            scheduleScan(nil, 0.5)
+            return
+        end
     end)
 end
 
@@ -722,16 +1291,77 @@ local function allSlugs()
     return out
 end
 
+local function slugsToScan(learnedSlugs, profsLoaded)
+    local all = allSlugs()
+    local DS = ensureCacheOwner()
+    local hasIndex = hasEagerCooldownIndex(DS)
+    if not profsLoaded or type(learnedSlugs) ~= "table" then
+        if not hasIndex then return all end
+        local out = {}
+        local seen = {}
+        for i = 1, #all do
+            local slug = all[i]
+            if W.HasCooldownRecipes(slug) then
+                out[#out + 1] = slug
+                seen[slug] = true
+            end
+        end
+        for slug in pairs(ITEM_CD_BY_SLUG) do
+            if not seen[slug] then
+                out[#out + 1] = slug
+                seen[slug] = true
+            end
+        end
+        if #out > 1 then table.sort(out) end
+        return out
+    end
+    local out = {}
+    local seen = {}
+    for i = 1, #all do
+        local slug = all[i]
+        if learnedSlugs[slug] and ((not hasIndex) or W.HasCooldownRecipes(slug)) then
+            out[#out + 1] = slug
+            seen[slug] = true
+        end
+    end
+    for slug in pairs(ITEM_CD_BY_SLUG) do
+        if learnedSlugs[slug] and not seen[slug] then
+            out[#out + 1] = slug
+            seen[slug] = true
+        end
+    end
+    if #out > 1 then table.sort(out) end
+    return out
+end
+
 function W.ScanAll()
     ensureEvents()
-    local list_ = allSlugs()
-    local i, hits = 0, 0
+    eligibleItemCDCache = nil
+    local ranksBySlug, learnedSlugs, profsLoaded = playerLearnedProfs()
+    local changed = 0
+    if profsLoaded then
+        changed = changed + pruneDroppedProfMarks(W.CharKey(), learnedSlugs)
+    end
+    local list_ = slugsToScan(learnedSlugs, profsLoaded)
+    scanGen = scanGen + 1
+    local myGen = scanGen
+    if #list_ == 0 then
+        syncDynamicEvents(ranksBySlug, learnedSlugs, profsLoaded)
+        if changed > 0 then notifyChanged() end
+        return 0
+    end
+    local i = 0
     local function step()
+        if myGen ~= scanGen then return end
+        if inCombat() then
+            armCombatDefer(false, true)
+            return
+        end
         for _ = 1, 2 do
             i = i + 1
             local slug = list_[i]
             if not slug then break end
-            hits = hits + scanRows(slug)
+            changed = changed + scanRows(slug, ranksBySlug, profsLoaded)
         end
         if i < #list_ then
             local ct = _G.C_Timer
@@ -741,19 +1371,33 @@ function W.ScanAll()
                 step()
             end
         else
-            local pd = getProfModule()
-            if pd and pd.RequestRender then pcall(pd.RequestRender) end
-            local zh = getZoneHint()
-            if zh and zh.ScheduleSoft then pcall(zh.ScheduleSoft, 1) end
+            syncDynamicEvents(ranksBySlug, learnedSlugs, profsLoaded)
+            if changed > 0 then notifyChanged() end
         end
     end
-    if #list_ == 0 then return 0 end
     step()
     return #list_
 end
 
-function W.AutoScan(_slug)
+function W.AutoScan(slug)
+    ensureEvents()
+    if inCombat() then return end
     local t = now()
+    if type(slug) == "string" and slug ~= "" then
+        if type(W.__lastBySlug) ~= "table" then W.__lastBySlug = {} end
+        local last = W.__lastBySlug[slug] or 0
+        if t - last < 6 then return end
+        W.__lastBySlug[slug] = t
+        local ranksBySlug, learnedSlugs, profsLoaded = playerLearnedProfs()
+        local key = W.CharKey()
+        if profsLoaded and learnedSlugs and not learnedSlugs[slug] and not charHasMarkedSlug(key, slug) then
+            return
+        end
+        local changed = scanRows(slug, ranksBySlug, profsLoaded)
+        syncDynamicEvents(ranksBySlug, learnedSlugs, profsLoaded)
+        if changed > 0 then notifyChanged() end
+        return
+    end
     W.__last = W.__last or 0
     if t - W.__last < 6 then return end
     W.__last = t
@@ -762,7 +1406,11 @@ end
 
 function W.Sweep(slug)
     if type(slug) ~= "string" then return 0 end
-    return scanRows(slug)
+    eligibleItemCDCache = nil
+    local ranksBySlug, learnedSlugs, profsLoaded = playerLearnedProfs()
+    local changed = scanRows(slug, ranksBySlug, profsLoaded)
+    syncDynamicEvents(ranksBySlug, learnedSlugs, profsLoaded)
+    return changed
 end
 
 function W.ScanOpen()
@@ -1007,12 +1655,11 @@ function W.Cards(slug)
         end
     end
     for spell in pairs(spells) do
-        local rdsCheck = recipeEntryDS(slug, spell)
-        if rdsCheck == nil or hasRecipeCooldown(spell, rdsCheck) then
+        local ic = ITEM_CD_BY_SPELL[spell]
+        local rds = (not ic) and recipeEntryDS(slug, spell) or nil
+        if ic or rds == nil or hasRecipeCooldown(spell, rds) then
             local shown, free, best, count = buildCharStatus(spell, slug, db, k, cur, t)
             if count > 0 then
-                local ic = ITEM_CD_BY_SPELL[spell]
-                local rds = (not ic) and recipeEntryDS(slug, spell) or nil
                 local item = (ic and ic.outputItemID) or (rds and rds.outputItemID) or nil
                 local mats = (ic and ic.reagents) or recipeMats(rds)
                 out[#out + 1] = {
@@ -1063,43 +1710,50 @@ function W.TodoList()
         end
     end
     for spell, slug in pairs(candidates) do
-        local rdsTodo = recipeEntryDS(slug, spell)
-        if W.TodoOn(spell) and (rdsTodo == nil or hasRecipeCooldown(spell, rdsTodo)) then
-            local by = type(db[spell]) == "table" and db[spell] or {}
-            local names, byc = {}, {}
-            for key, rec in pairs(by) do
-                local marks = k[key]
-                if type(marks) == "table" and marks[spell] and type(rec) == "table"
-                    and (rec.prof == nil or rec.prof == slug) then
-                    local left = (type(rec.u) == "number") and (rec.u - t) or nil
-                    if left == nil or left <= 0 then
-                        local nm = rec.n or key
-                        names[#names + 1] = nm
-                        byc[#byc + 1] = { name = nm, cls = clsOf(key, rec) }
+        if W.TodoOn(spell) then
+            local ic = ITEM_CD_BY_SPELL[spell]
+            local idxOut = (not ic) and cooldownOutputFromIndex(slug, spell) or nil
+            local rds = nil
+            local okCD = (ic ~= nil) or (idxOut ~= nil)
+            if not okCD then
+                rds = recipeEntryDS(slug, spell)
+                okCD = (rds == nil or hasRecipeCooldown(spell, rds))
+            end
+            if okCD then
+                local by = type(db[spell]) == "table" and db[spell] or {}
+                local names, byc = {}, {}
+                for key, rec in pairs(by) do
+                    local marks = k[key]
+                    if type(marks) == "table" and marks[spell] and type(rec) == "table"
+                        and (rec.prof == nil or rec.prof == slug) then
+                        local left = (type(rec.u) == "number") and (rec.u - t) or nil
+                        if left == nil or left <= 0 then
+                            local nm = rec.n or key
+                            names[#names + 1] = nm
+                            byc[#byc + 1] = { name = nm, cls = clsOf(key, rec) }
+                        end
                     end
                 end
-            end
-            for key, marks in pairs(k) do
-                if type(marks) == "table" and marks[spell] and type(by[key]) ~= "table" then
-                    local nm = marks[spell]
-                    names[#names + 1] = nm
-                    byc[#byc + 1] = { name = nm, cls = clsOf(key, nil) }
+                for key, marks in pairs(k) do
+                    if type(marks) == "table" and marks[spell] and type(by[key]) ~= "table" then
+                        local nm = marks[spell]
+                        names[#names + 1] = nm
+                        byc[#byc + 1] = { name = nm, cls = clsOf(key, nil) }
+                    end
                 end
-            end
-            if #names > 0 then
-                table.sort(names)
-                table.sort(byc, function(a, b) return (a.name or "") < (b.name or "") end)
-                local ic = ITEM_CD_BY_SPELL[spell]
-                local rds = (not ic) and recipeEntryDS(slug, spell) or nil
-                local item = (ic and ic.outputItemID) or (rds and rds.outputItemID) or nil
-                out[#out + 1] = {
-                    spell = spell,
-                    slug = slug,
-                    item = item,
-                    name = recipeName(spell, item),
-                    by = names,
-                    byc = byc,
-                }
+                if #names > 0 then
+                    table.sort(names)
+                    table.sort(byc, function(a, b) return (a.name or "") < (b.name or "") end)
+                    local item = (ic and ic.outputItemID) or idxOut or (rds and rds.outputItemID) or nil
+                    out[#out + 1] = {
+                        spell = spell,
+                        slug = slug,
+                        item = item,
+                        name = recipeName(spell, item),
+                        by = names,
+                        byc = byc,
+                    }
+                end
             end
         end
     end
@@ -1122,41 +1776,47 @@ function W.Manage(slug)
     local cur = W.CharKey()
     local t = now()
     local seen = {}
-    if type(recipes) == "table" then
-        local ids = {}
-        for spell in pairs(recipes) do
-            if type(spell) == "number" then ids[#ids + 1] = spell end
+    local function addRecipeRow(spell, recDS)
+        if seen[spell] or type(recDS) ~= "table" then return end
+        seen[spell] = true
+        local by = type(db[spell]) == "table" and db[spell] or {}
+        local rec = by[cur]
+        local left
+        if type(rec) == "table" and type(rec.u) == "number" then
+            left = rec.u - t
+            if left < 0 then left = 0 end
         end
-        table.sort(ids)
-        for i = 1, #ids do
-            local spell = ids[i]
-            local recDS = recipes[spell]
-            if type(recDS) == "table" and (isCraftableCooldownRecipe(recDS)
-                or (l[spell] == slug and hasRecipeCooldown(spell, recDS))) then
-                seen[spell] = true
-                local by = type(db[spell]) == "table" and db[spell] or {}
-                local rec = by[cur]
-                local left
-                if type(rec) == "table" and type(rec.u) == "number" then
-                    left = rec.u - t
-                    if left < 0 then left = 0 end
+        local shown, free, best, count = buildCharStatus(spell, slug, db, k, cur, t)
+        local item = recDS.outputItemID
+        local todo = W.TodoOn(spell)
+        out[#out + 1] = {
+            spell = spell,
+            item = item,
+            name = recipeName(spell, item),
+            on = todo,
+            todo = todo,
+            rows = shown,
+            free = free,
+            best = best,
+            count = count,
+            left = left,
+            has = (type(rec) == "table"),
+        }
+    end
+    if type(recipes) == "table" then
+        local ids = cooldownRecipeIds(slug)
+        if type(ids) == "table" then
+            for i = 1, #ids do
+                local spell = ids[i]
+                addRecipeRow(spell, recipes[spell])
+            end
+        end
+        for spell, s in pairs(l) do
+            if type(spell) == "number" and s == slug and not seen[spell] and not ITEM_CD_BY_SPELL[spell] then
+                local recDS = recipes[spell]
+                if type(recDS) == "table" and hasRecipeCooldown(spell, recDS) then
+                    addRecipeRow(spell, recDS)
                 end
-                local shown, free, best, count = buildCharStatus(spell, slug, db, k, cur, t)
-                local item = recDS.outputItemID
-                local todo = W.TodoOn(spell)
-                out[#out + 1] = {
-                    spell = spell,
-                    item = item,
-                    name = recipeName(spell, item),
-                    on = todo,
-                    todo = todo,
-                    rows = shown,
-                    free = free,
-                    best = best,
-                    count = count,
-                    left = left,
-                    has = (type(rec) == "table"),
-                }
             end
         end
     end
@@ -1243,3 +1903,4 @@ end
 
 W.RegisterDelegate = ensureDelegate
 ensureDelegate()
+ensureEvents()

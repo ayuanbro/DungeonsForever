@@ -132,9 +132,13 @@ function C.Own()
 end
 
 local function Left(cd)
-    if type(cd) ~= "table" then return nil end
+    if Sealed(cd) or type(cd) ~= "table" then return nil end
+    if type(issecrettable) == "function" then
+        local okT, stbl = pcall(issecrettable, cd)
+        if okT and stbl == true then return nil end
+    end
     local st, du = cd.startTime, cd.duration
-    if type(st) ~= "number" or type(du) ~= "number" or du <= 0 then return nil end
+    if Sealed(st) or Sealed(du) or type(st) ~= "number" or type(du) ~= "number" or du <= 0 then return nil end
     local now = (GetTime and GetTime()) or 0
     local v = st + du - now
     if v < 0 then v = 0 end

@@ -2776,6 +2776,13 @@ function XP.Initialize()
         if XP.IsCombatPaused() and event ~= "TRADE_SKILL_ITEM_CRAFTED_RESULT" and event ~= "CHAT_MSG_LOOT" then return end
         if event == "UNIT_SPELLCAST_SUCCEEDED" then
             local unit, guid, spell = ...
+            local isSec = _G.issecretvalue
+            if type(isSec) == "function" then
+                local okU, su = pcall(isSec, unit)
+                local okG, sg = pcall(isSec, guid)
+                local okS, ss = pcall(isSec, spell)
+                if (okU and su == true) or (okG and sg == true) or (okS and ss == true) then return end
+            end
             if unit ~= "player" then return end
             local cur = db()
             local selected = cur.trackingSlug
