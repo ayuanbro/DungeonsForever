@@ -4378,7 +4378,7 @@ local function PaintBrowser()
                 if BG.bwSrcTab ~= nil and kind ~= BG.bwSrcTab then pass = false end
                 if pass and BG.bwSrcTab == nil and BG.bwHidePvpInAll and kind == "pvp" then pass = false end
                 if pass and lv and not UsableAt(r.id, lv, r.req or 0) then pass = false end
-                if pass and kind == "boss" then
+                if pass then
                     if type(BG.bwInstSet) ~= "table" then BG.BWEnsureInstSet() end
                     if not BG.InstAllowed(BG.bwInstSet, r.id) then pass = false end
                 end

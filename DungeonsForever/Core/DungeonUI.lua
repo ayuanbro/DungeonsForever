@@ -577,6 +577,10 @@ function DG.PaintHere(card, on)
         if rico then
             rico:ClearAllPoints()
             rico:SetPoint("RIGHT", rfs, "LEFT", -4, 0)
+            if card.ricoHi then
+                card.ricoHi:ClearAllPoints()
+                card.ricoHi:SetPoint("RIGHT", rfs, "LEFT", -4, 0)
+            end
         end
     end
     if card.name then
@@ -745,6 +749,13 @@ function DG.NewCard(parent)
         card.rico:AddMaskTexture(rmask)
     end
     card.rico:Hide()
+    card.ricoHi = card:CreateTexture(nil, "OVERLAY")
+    card.ricoHi:SetSize(16, 16)
+    card.ricoHi:SetPoint("RIGHT", card.rfs, "LEFT", -4, 0)
+    card.ricoHi:SetBlendMode("ADD")
+    card.ricoHi:SetAlpha(0.45)
+    CardRoundTex(card.ricoHi)
+    card.ricoHi:Hide()
     card.__hovOn = false
     if IsHui() and ns.hui then
         if ns.hui.MakeSolidChip then
@@ -984,12 +995,18 @@ function DG.BuildList()
                 if not d.raid and rtotal and rtotal > 0 then
                     card.rico:SetTexture(rtk.CurIcon())
                     card.rico:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+                    if card.ricoHi then
+                        card.ricoHi:SetTexture(rtk.CurIcon())
+                        card.ricoHi:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+                        card.ricoHi:Show()
+                    end
                     card.rfs:SetText(rd .. "/" .. rtotal)
                     card.rfs:SetTextColor(Unpack((g.key == "up") and C_DIM or C_WHITE))
                     card.rico:Show()
                     card.rfs:Show()
                 else
                     card.rico:Hide()
+                    if card.ricoHi then card.ricoHi:Hide() end
                     card.rfs:Hide()
                 end
             end

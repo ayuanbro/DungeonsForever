@@ -778,6 +778,16 @@ local function PaintStatusCard(card, it)
                 disp = d
             end
         end
+        if (not kind) and sc and type(sc.targetName) == "string" and sc.targetName ~= "" then
+            local okg, g = pcall(function()
+                if UnitExists("target") and UnitName("target") == sc.targetName then return UnitGUID("target") end
+            end)
+            if okg and g then
+                sc.iconKind = "guid"
+                sc.iconGuid = g
+                kind = "guid"
+            end
+        end
         local shownPortrait = false
         if (kind == "disp") and disp and type(SetPortraitTextureFromCreatureDisplayID) == "function" then
             card.icon:SetTexCoord(0, 1, 0, 1)
