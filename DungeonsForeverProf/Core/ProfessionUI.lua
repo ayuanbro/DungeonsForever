@@ -316,7 +316,7 @@ function PD.ScanFixLines()
         out[#out + 1] = L["请打开拍卖行点击顶部「扫描行情」按钮，等待进度完成即可更新价格与挂单深度。"]
     end
     if extSt and extSt.auctionatorReplicate then
-        out[#out + 1] = L["冲突提示：Auctionator 开启了复制模式，可能与本插件争抢 15 分钟冷却（首次点击「扫描行情」可一键关闭）。"]
+        out[#out + 1] = L["冲突提示：Auctionator 开启了复制模式，可能与本插件争抢 15 分钟冷却，建议在 AU → 设置 → 高级 中关闭。"]
     end
     return out
 end
@@ -500,7 +500,7 @@ function PD.ScanSelfCheck()
     }
     local extSt = bridge.ExternalAHStatus and bridge.ExternalAHStatus() or nil
     if extSt and extSt.auctionatorReplicate then
-        lines[#lines + 1] = ScanCheckLine(L["冲突警告：Auctionator 已开启复制模式，建议在 AU → 设置 → 高级 中关闭或点「扫描行情」一键关闭"], "warn")
+        lines[#lines + 1] = ScanCheckLine(L["冲突警告：Auctionator 已开启复制模式，建议在 AU → 设置 → 高级 中关闭"], "warn")
     end
     return lines
 end

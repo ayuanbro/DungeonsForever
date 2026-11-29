@@ -488,7 +488,7 @@ local extSync = {
     inSelfCall = false,
     inFlight = nil,
     lastEvent = nil,
-    promptCallback = nil,
+    promptShowing = false,
 }
 local IGNORED_STACK_ADDONS = {
     ["!BugGrabber"] = true,
@@ -1373,6 +1373,64 @@ function S.CooldownInfo()
     }
 end
 
+local function ShouldPromptAuctionatorReplicate()
+    if extSync.promptShowing then return false end
+    local meta = ScannerMeta()
+    if meta.auReplicatePrompted == true then return false end
+    local st = S.ExternalAHStatus()
+    return st.auctionatorReplicate == true and st.auctionatorCanDisable == true
+end
+
+local function ShowAuctionatorReplicatePrompt()
+    local dialogs = _G.StaticPopupDialogs
+    local showFn = _G.StaticPopup_Show
+    if type(dialogs) ~= "table" or type(showFn) ~= "function" then
+        return false
+    end
+    extSync.promptShowing = true
+    dialogs[AU_REPLICATE_POPUP] = {
+        text = tr("检测到 Auctionator 正在使用「复制模式（备用扫描模式）」进行完整扫描，会与本插件共用 15 分钟全量扫描冷却，可能导致扫描冲突或扫不到数据。\n\n是否立即为您关闭 Auctionator 的复制模式？"),
+        button1 = tr("是"),
+        button2 = tr("否"),
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+        preferredIndex = 3,
+        OnShow = function(self)
+            local b = getBridge()
+            if b and type(b.SkinPopupFont) == "function" then
+                pcall(b.SkinPopupFont, self)
+            end
+        end,
+        OnHide = function()
+            extSync.promptShowing = false
+        end,
+        OnAccept = function()
+            extSync.promptShowing = false
+            ScannerMeta().auReplicatePrompted = true
+            local disabled = S.DisableAuctionatorReplicateMode()
+            if disabled then
+                Say(tr("已为您关闭 Auctionator 的复制模式（备用扫描模式），下次扫描起不再冲突；本次返回后可点击「读取已缓存行情」直接复用数据。"))
+            end
+        end,
+        OnCancel = function(_, _, reason)
+            extSync.promptShowing = false
+            if reason == "clicked" then
+                ScannerMeta().auReplicatePrompted = true
+            end
+        end,
+    }
+    showFn(AU_REPLICATE_POPUP)
+    return true
+end
+
+local function MaybePromptAuctionatorReplicate()
+    if ShouldPromptAuctionatorReplicate() then
+        return ShowAuctionatorReplicatePrompt()
+    end
+    return false
+end
+
 local function OnExternalReplicateRequest()
     if extSync.inSelfCall then return end
     local now = Now()
@@ -1389,6 +1447,9 @@ local function OnExternalReplicateRequest()
     }
     ScanStatusChanged()
     if StartButtonTicker then StartButtonTicker() end
+    if source == "Auctionator" then
+        MaybePromptAuctionatorReplicate()
+    end
 end
 
 local function EnsureReplicateHook()
@@ -1435,9 +1496,10 @@ local function OnPassiveReplicateListUpdate()
     local extAt = tonumber(meta.externalRequestAt) or 0
     local auAt = AuctionatorReplicateTimestamp()
     local recent = max(ownAt, max(extAt, auAt))
+    local auRecent = IsAuctionatorReplicateInProgress(now)
     if now > 0 and (recent <= 0 or (now - recent) > ScanSilentSec()) then
         meta.externalRequestAt = now
-        if IsAuctionatorReplicateInProgress(now) then
+        if auRecent then
             meta.externalRequestSource = "Auctionator"
         elseif HasEasyAuction() then
             meta.externalRequestSource = "EasyAuction"
@@ -1447,6 +1509,9 @@ local function OnPassiveReplicateListUpdate()
     end
     ScanStatusChanged()
     if StartButtonTicker then StartButtonTicker() end
+    if auRecent or meta.externalRequestSource == "Auctionator" then
+        MaybePromptAuctionatorReplicate()
+    end
 end
 
 function S.CanStartScan()
@@ -2696,64 +2761,7 @@ local function ExecuteButtonScan()
     return started, reason, left
 end
 
-local function ShouldPromptAuctionatorReplicate()
-    local meta = ScannerMeta()
-    if meta.auReplicatePrompted == true then return false end
-    local st = S.ExternalAHStatus()
-    return st.auctionatorReplicate == true and st.auctionatorCanDisable == true
-end
-
-local function ShowAuctionatorReplicatePrompt(onProceed)
-    local dialogs = _G.StaticPopupDialogs
-    local showFn = _G.StaticPopup_Show
-    if type(dialogs) ~= "table" or type(showFn) ~= "function" then
-        return false
-    end
-    extSync.promptCallback = onProceed
-    dialogs[AU_REPLICATE_POPUP] = {
-        text = tr("检测到 Auctionator 已开启「复制模式（备用扫描模式）」，会与本插件共用 15 分钟全量扫描冷却，可能导致扫描冲突或扫不到数据。\n\n是否立即为您关闭 Auctionator 的复制模式？"),
-        button1 = tr("是"),
-        button2 = tr("否"),
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-        preferredIndex = 3,
-        OnShow = function(self)
-            local b = getBridge()
-            if b and type(b.SkinPopupFont) == "function" then
-                pcall(b.SkinPopupFont, self)
-            end
-        end,
-        OnAccept = function()
-            ScannerMeta().auReplicatePrompted = true
-            local disabled = S.DisableAuctionatorReplicateMode()
-            if disabled then
-                Say(tr("已为您关闭 Auctionator 的复制模式（备用扫描模式），正在开始行情扫描…"))
-            end
-            local cb = extSync.promptCallback
-            extSync.promptCallback = nil
-            if type(cb) == "function" then cb() end
-        end,
-        OnCancel = function(_, _, reason)
-            local cb = extSync.promptCallback
-            extSync.promptCallback = nil
-            if reason == "clicked" then
-                ScannerMeta().auReplicatePrompted = true
-                if type(cb) == "function" then cb() end
-            end
-        end,
-    }
-    showFn(AU_REPLICATE_POPUP)
-    return true
-end
-
 function S.HandleScanButtonClick()
-    local canStart = S.CanStartScan()
-    if canStart and ShouldPromptAuctionatorReplicate() then
-        if ShowAuctionatorReplicatePrompt(ExecuteButtonScan) then
-            return false, "auReplicatePrompt"
-        end
-    end
     return ExecuteButtonScan()
 end
 
@@ -2824,6 +2832,9 @@ function S.EnsureScanButton()
     EnsureReplicateHook()
     local ahFrame = _G.AuctionHouseFrame
     if type(ahFrame) ~= "table" or type(_G.CreateFrame) ~= "function" then return nil end
+    if type(ahFrame.IsShown) == "function" and ahFrame:IsShown() and IsAuctionatorReplicateInProgress(Now()) then
+        MaybePromptAuctionatorReplicate()
+    end
     if scanBtn then
         configureScanButton(scanBtn, ahFrame)
         UpdateScanButton()
@@ -2967,7 +2978,7 @@ function S.ClearSavedScans()
     StopActiveScan()
     extSync.inFlight = nil
     extSync.lastEvent = nil
-    extSync.promptCallback = nil
+    extSync.promptShowing = false
     local db = ScanDB()
     local prompted = type(db.auctionScanner) == "table" and db.auctionScanner.auReplicatePrompted == true or false
     db.auctionFullScan = nil
