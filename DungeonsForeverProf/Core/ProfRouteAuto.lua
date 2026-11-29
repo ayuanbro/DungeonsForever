@@ -1372,6 +1372,7 @@ local function decodeDSRow(row, slug, spell)
         green = green,
         grey = grey,
         mats = mats,
+        stationKey = row.stationKey,
         formula = row.formula or row.formulaID or (type(row[13]) == "table" and row[13][1] or nil),
         formulaID = row.formulaID or row.formula,
         category = row.category or row.categoryKey or row[4],
@@ -1470,6 +1471,9 @@ local function FormulaQuote(rec, slug, opts)
         context.excludeQuestVendors = false
         context.excludeInstanceVendors = false
         context.excludeInstanceTrainers = false
+        context.excludeT2CampStations = false
+        context.excludeT3CampStations = false
+        context.ignoreStationRestrictions = true
     end
     local remaining = context.auctionRemaining and context.auctionRemaining[recipe.formula or recipe.formulaID]
     local okF, q = pcall(E.FormulaFor, recipe, context, remaining)
@@ -1516,6 +1520,12 @@ local function BuildCandidates(slug, opts)
                 and type(grey) == "number" and grey > learn
                 and type(reagents) == "table" and (#reagents > 0 or skipEconomy(slug)) then
                 local ok = not rec.clientUnavailable and not rec.clientPending and not rec.cooldown and not rec.cooldownUnknown
+                if ok and opts.scheme ~= "fixed" and E and type(E.StationAllowed) == "function" then
+                    local okSt, stAllowed = pcall(E.StationAllowed, rec, opts.snapshot or opts, slug)
+                    if okSt and stAllowed == false then
+                        ok = false
+                    end
+                end
                 if ok and not checkLearning(rec, spell) then
                     ok = false
                     specBlocked = specBlocked + 1
@@ -2924,11 +2934,12 @@ local function Fingerprint(opts, slug)
         local ok, v = pcall(Pol.LearningObservationFingerprint)
         if ok and v ~= nil then learnObsFp = v end
     end
-    return format("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s",
+    return format("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s",
         tostring(opts.start), tostring(opts.onlyAH), tostring(opts.considerAuctionSupply),
         tostring(opts.allowLimitedFormulas), tostring(opts.allowDropFormulas), tostring(opts.allowCurrencyFormulas),
         tostring(opts.excludeQuestRecipes), tostring(opts.excludeQuestTrainers), tostring(opts.excludeQuestVendors),
         tostring(opts.excludeInstanceVendors), tostring(opts.excludeInstanceTrainers),
+        tostring(opts.excludeT2CampStations), tostring(opts.excludeT3CampStations),
         tostring(opts.target and math.floor(tonumber(opts.target) or cfgCap())),
         tostring(opts.scheme),
         tostring(opts.allowSecondaryLeveling),
@@ -2952,6 +2963,8 @@ function RA.QuoteSig(slug)
     local exQV = readSetting("autoExcludeQuestVendors", slug, true) and 1 or 0
     local exIV = readSetting("autoExcludeInstanceVendors", slug, true) and 1 or 0
     local exIT = readSetting("autoExcludeInstanceTrainers", slug, slug ~= "enchanting") and 1 or 0
+    local exT2 = readSetting("autoExcludeT2CampStations", slug, true) and 1 or 0
+    local exT3 = readSetting("autoExcludeT3CampStations", slug, true) and 1 or 0
     local rec = readSetting("recoveryEnabled", slug, false) and 1 or 0
     local ahRec = readSetting("auctionRecoveryEnabled", slug, false) and 1 or 0
     local R = getRecovery()
@@ -2959,6 +2972,7 @@ function RA.QuoteSig(slug)
     local tool = readSetting("autoCraftTools", slug, true) and 1 or 0
     return tostring(rev) .. ":" .. tostring(fee) .. ":" .. tostring(lim) .. ":" .. tostring(drp) .. ":" .. tostring(currency)
         .. ":" .. tostring(exQR) .. tostring(exQT) .. tostring(exQV) .. tostring(exIV) .. tostring(exIT)
+        .. tostring(exT2) .. tostring(exT3)
         .. ":" .. tostring(rec) .. ":" .. tostring(ahRec) .. ":" .. tostring(wlSig) .. ":" .. tostring(tool)
 end
 
@@ -3031,6 +3045,8 @@ local function baseOptionsFor(slug, current, skipExecutionInventory)
             excludeQuestVendors = true,
             excludeInstanceVendors = true,
             excludeInstanceTrainers = true,
+            excludeT2CampStations = true,
+            excludeT3CampStations = true,
             auctionRecoveryEnabled = false,
             routeRiskMode = readSettingRaw("autoRouteRiskMode", slug, "expected"),
             reserveMode = readSettingRaw("autoReserveMode", slug, "safe"),
@@ -3053,6 +3069,8 @@ local function baseOptionsFor(slug, current, skipExecutionInventory)
         excludeQuestVendors = readSetting("autoExcludeQuestVendors", slug, true),
         excludeInstanceVendors = readSetting("autoExcludeInstanceVendors", slug, true),
         excludeInstanceTrainers = readSetting("autoExcludeInstanceTrainers", slug, slug ~= "enchanting"),
+        excludeT2CampStations = readSetting("autoExcludeT2CampStations", slug, true),
+        excludeT3CampStations = readSetting("autoExcludeT3CampStations", slug, true),
         auctionRecoveryEnabled = readSetting("auctionRecoveryEnabled", slug, false),
         routeRiskMode = readSettingRaw("autoRouteRiskMode", slug, "expected"),
         reserveMode = readSettingRaw("autoReserveMode", slug, "safe"),

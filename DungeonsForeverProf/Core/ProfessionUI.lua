@@ -708,6 +708,8 @@ do
     if PD.SETTING_DEF.autoExcludeQuestVendors == nil then PD.SETTING_DEF.autoExcludeQuestVendors = true end
     if PD.SETTING_DEF.autoExcludeInstanceVendors == nil then PD.SETTING_DEF.autoExcludeInstanceVendors = true end
     if PD.SETTING_DEF.autoExcludeInstanceTrainers == nil then PD.SETTING_DEF.autoExcludeInstanceTrainers = true end
+    if PD.SETTING_DEF.autoExcludeT2CampStations == nil then PD.SETTING_DEF.autoExcludeT2CampStations = true end
+    if PD.SETTING_DEF.autoExcludeT3CampStations == nil then PD.SETTING_DEF.autoExcludeT3CampStations = true end
     if PD.SETTING_DEF.autoScheme == nil then PD.SETTING_DEF.autoScheme = "cost" end
     if PD.SETTING_DEF.autoSecondaryLeveling == nil then PD.SETTING_DEF.autoSecondaryLeveling = false end
     if PD.SETTING_DEF.autoRouteRiskMode == nil then PD.SETTING_DEF.autoRouteRiskMode = "expected" end
@@ -724,8 +726,8 @@ end
 PD.RECOVERY_FEES = { 0, 5, 10, 15, 20 }
 
 PD.GATHER_SLUGS = { mining = true, herbalism = true, skinning = true, fishing = true }
-PD.SETTING_TOG_MAX = 24
-PD.SETTING_HELP_MAX = 28
+PD.SETTING_TOG_MAX = 28
+PD.SETTING_HELP_MAX = 32
 local function ProfDB()
     local dbMod = getDBMod()
     if type(dbMod) == "table" and type(dbMod.Get) == "function" then
@@ -753,6 +755,7 @@ do
             autoUseBagMaterials = true, autoBuyLimitedFormulas = true, autoAllowDropFormulas = true,
             autoAllowCurrencyFormulas = true, autoExcludeQuestRecipes = true, autoExcludeQuestTrainers = true,
             autoExcludeQuestVendors = true, autoExcludeInstanceVendors = true, autoExcludeInstanceTrainers = true,
+            autoExcludeT2CampStations = true, autoExcludeT3CampStations = true,
             autoSecondaryLeveling = true, autoFromCurrent = true,
             autoStartSkill = true, autoCraftTools = true, auctionRecoveryEnabled = true,
             recoveryFeePercent = true, autoRouteRiskMode = true, autoReserveMode = true,
@@ -1996,7 +1999,7 @@ PD.LV_CNT_SUB_FS, PD.LV_CNT_DY = 12, 8
 PD.LV_COST_W, PD.LV_COST_R = 88, 6
 PD.LV_COUNT_R = 110
 PD.LV_MAT_X = 0
-PD.LV_NAME_FIXW = 141
+PD.LV_NAME_FIXW = 160
 PD.LV_MAT_W = 220
 PD.LV_MAT_RIGHT = 0
 PD.LV_COL_GAP = 16
@@ -4045,6 +4048,7 @@ function PD.BindRow(r, spec, h)
     r.h1:Hide(); r.h2:Hide(); r.h3:Hide(); r.h4:Hide(); r.h5:Hide(); r.h6:Hide()
     if r.__toolBadge then r.__toolBadge:Hide() end
     if r.__roleBadge then r.__roleBadge:Hide() end
+    if r.__stationBadge then r.__stationBadge:Hide() end
     if type(r.segBtns) == "table" then
         for _, sb in pairs(r.segBtns) do sb:Hide() end
     end
@@ -4780,7 +4784,8 @@ function PD.BindRow(r, spec, h)
         r.d:SetPoint("LEFT", r, "LEFT", PD.LV_RNG_X, PD.TBL_NAME_DY)
         r.e:ClearAllPoints()
         r.e:SetPoint("LEFT", r, "LEFT", PD.LV_NAME_X, PD.TBL_NAME_DY)
-        r.e:SetWidth(PD.LV_NAME_W)
+        local nameCapW = spec.nameW or PD.LV_NAME_W
+        r.e:SetWidth(nameCapW)
         r.c2:ClearAllPoints()
         r.c2:SetPoint("RIGHT", r, "RIGHT", -PD.LV_COST_R, 0)
         local whyFs = r.__costWhy
@@ -4821,7 +4826,7 @@ function PD.BindRow(r, spec, h)
         elseif subFs then
             subFs:Hide()
         end
-        local nw = math.min(FSW(r.e), PD.LV_NAME_W)
+        local nw = math.min(FSW(r.e), spec.nameW or PD.LV_NAME_W)
         local chipX = PD.LV_NAME_X + nw
         local function placeChip(key, item, startX)
             local bd = r[key]
@@ -4834,6 +4839,7 @@ function PD.BindRow(r, spec, h)
             local hb = getHostBridge()
             if not bd then
                 bd = hb and hb.MakeBadge and hb.MakeBadge(r, item.bg)
+                if not bd then return base end
                 bd:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
                 r[key] = bd
             end
@@ -4874,6 +4880,27 @@ function PD.BindRow(r, spec, h)
             bd:ClearAllPoints()
             bd:SetPoint("TOPLEFT", r, "TOPLEFT", x,
                 -(PD.TBL_H - bh) / 2 + PD.TBL_NAME_DY)
+            bd.__tipLines = item.tipLines
+            bd.__act = spec.act
+            if bd.EnableMouse and bd.SetScript then
+                if item.tipLines then
+                    bd:EnableMouse(true)
+                    if not bd.__stationTipHooked then
+                        bd.__stationTipHooked = true
+                        bd:SetScript("OnEnter", function(self)
+                            if self.__tipLines then PD.TipShow(self, self.__tipLines) end
+                        end)
+                        bd:SetScript("OnLeave", function()
+                            if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
+                        end)
+                        bd:SetScript("OnMouseUp", function(self, button)
+                            if self.__act then self.__act(self, button) end
+                        end)
+                    end
+                else
+                    bd:EnableMouse(false)
+                end
+            end
             bd:Show()
             return x + w
         end
@@ -4883,7 +4910,8 @@ function PD.BindRow(r, spec, h)
         else
             chipEnd = placeChip("__toolBadge", nil, chipX)
         end
-        placeChip("__roleBadge", spec.roleChip, chipEnd)
+        chipEnd = placeChip("__roleBadge", spec.roleChip, chipEnd)
+        placeChip("__stationBadge", spec.stationChip, chipEnd)
         r.icon:SetSize(PD.TBL_ICON, PD.TBL_ICON)
         r.icon:ClearAllPoints()
         r.icon:SetPoint("LEFT", r, "LEFT", PD.LV_ICON_X, 0)
@@ -4928,6 +4956,9 @@ function PD.BindRow(r, spec, h)
         iz:SetSize(PD.LV_NAME_X - PD.LV_ICON_X + PD.LV_NAME_W, h)
         iz:SetShown(itemID and true or false)
         r.__cardZone:SetFrameLevel(iz:GetFrameLevel() + 1)
+        if r.__stationBadge and r.__stationBadge.SetFrameLevel then
+            r.__stationBadge:SetFrameLevel(iz:GetFrameLevel() + 2)
+        end
         PD.PaintMats(r, spec.blocks, spec.matCut, spec.passed, PD.LV_MAT_RIGHT)
         local costZone = r.__costZone
         if costZone then
@@ -5274,6 +5305,8 @@ function PD.StationLabel(stationKey, slug, withTier)
             spinning_wheel = L["纺车"],
             loom = L["织布机"],
             iron_oven = L["铁炉"],
+            icebellow_anvil = L["冰怒铁砧"],
+            moonwell = L["月亮井"],
         }
         base = fb[stationKey] or stationKey
     end
@@ -5284,6 +5317,89 @@ function PD.StationLabel(stationKey, slug, withTier)
         end
     end
     return base
+end
+
+function PD.StepStationKey(st, rec, ri)
+    if type(st) == "table" then
+        if type(st.stationKey) == "string" and st.stationKey ~= "" then return st.stationKey end
+        if type(st.recipe) == "table" and type(st.recipe.stationKey) == "string" and st.recipe.stationKey ~= "" then
+            return st.recipe.stationKey
+        end
+    end
+    if type(ri) == "table" and type(ri.stationKey) == "string" and ri.stationKey ~= "" then
+        return ri.stationKey
+    end
+    if type(rec) == "table" and type(rec.stationKey) == "string" and rec.stationKey ~= "" then
+        return rec.stationKey
+    end
+    local spell = (type(st) == "table" and (st.spell or st[3]))
+        or (type(ri) == "table" and (ri.spell or ri.spellID))
+        or (type(rec) == "table" and (rec.spell or rec.spellID or rec[1]))
+    if type(spell) == "number" and spell > 0 then
+        local ds = getDS()
+        local dsRec = ds and ds.Recipe and ds.Recipe(spell)
+        if type(dsRec) == "table" and type(dsRec.stationKey) == "string" and dsRec.stationKey ~= "" then
+            return dsRec.stationKey
+        end
+    end
+    return nil
+end
+
+function PD.StepStationChip(stationKey, slug)
+    if type(stationKey) ~= "string" or stationKey == "" then return nil end
+    local E = getEco()
+    local cat = E and type(E.StationCategory) == "function" and E.StationCategory(stationKey, slug) or nil
+    if not cat then
+        if CAMP_STATION_EXCLUDED[stationKey] or stationKey == "moonwell" then
+            cat = "basic"
+        else
+            local camp = PD.StationCampOf(stationKey, slug)
+            if camp and type(camp.tier) == "number" and camp.tier == 2 then
+                cat = "t2_camp"
+            elseif camp and type(camp.tier) == "number" and camp.tier >= 3 then
+                cat = "t3_camp"
+            else
+                cat = "instance"
+            end
+        end
+    end
+    local shortText
+    if stationKey == "anarchists_workbench" then
+        shortText = L["工作台"]
+    else
+        shortText = PD.StationLabel(stationKey, slug, false) or stationKey
+    end
+    local fullLabel = PD.StationLabel(stationKey, slug, true) or shortText
+    if cat == "instance" then
+        fullLabel = format(L["%s（副本内）"], fullLabel)
+    end
+    local bg, tipColor
+    if cat == "t3_camp" then
+        bg = hostConst("Q_BADGE_PRE_BG", { 0.78, 0.60, 0.10, 1 })
+        tipColor = { 0.98, 0.78, 0.36 }
+    elseif cat == "t2_camp" then
+        bg = hostConst("Q_BADGE_IN_BG", { 0.20, 0.45, 0.55, 1 })
+        tipColor = { 0.52, 0.84, 0.96 }
+    elseif cat == "instance" then
+        bg = hostConst("Q_BADGE_ELITE_BG", { 0.85, 0.45, 0.10, 1 })
+        tipColor = { 0.98, 0.56, 0.36 }
+    else
+        bg = hostConst("Q_BADGE_CLS_BG", { 0.64, 0.61, 0.55, 1 })
+        tipColor = { 0.78, 0.80, 0.84 }
+    end
+    local tipLine = format(L["需要制造台：%s"], fullLabel)
+    return {
+        text = shortText,
+        bg = bg,
+        stationKey = stationKey,
+        category = cat,
+        fullLabel = fullLabel,
+        tipLine = tipLine,
+        tipColor = tipColor,
+        tipLines = {
+            { tipLine, tipColor[1], tipColor[2], tipColor[3] },
+        },
+    }
 end
 
 function PD.CountRecipesByStation(slug, stationKey)
@@ -11826,6 +11942,7 @@ function PD.WipeRow(r, keepShown)
     if r.__cntSub then r.__cntSub:SetText(""); r.__cntSub:Hide() end
     if r.__toolBadge then r.__toolBadge:Hide() end
     if r.__roleBadge then r.__roleBadge:Hide() end
+    if r.__stationBadge then r.__stationBadge:Hide() end
     if r.icon4 then r.icon4:Hide() end
     for i = 1, 6 do local fs = r["h" .. i]; if fs then fs:Hide() end end
     for i = 1, 4 do
@@ -16619,6 +16736,10 @@ function PD.RecipeExclusionEligible(profession, spell)
     if not (E and E.FindRecipe and E.SelectLearningRoute) then return true end
     local recipe = E.FindRecipe(profession, spell)
     if not recipe or recipe.clientUnavailable then return false end
+    if type(E.StationAllowed) == "function" then
+        local okSt, stAllowed = pcall(E.StationAllowed, recipe, nil, profession)
+        if okSt and stAllowed == false then return false end
+    end
     local view = PD.RecipeLearningView(recipe, false)
     return view and view.allowed == true and view.status ~= "unknown" or false
 end
@@ -17364,6 +17485,8 @@ function PD.BuildLvOpts(slug, current)
         excludeQuestVendors = PD.Setting("autoExcludeQuestVendors",slug),
         excludeInstanceVendors = PD.Setting("autoExcludeInstanceVendors",slug),
         excludeInstanceTrainers = PD.Setting("autoExcludeInstanceTrainers",slug),
+        excludeT2CampStations = PD.Setting("autoExcludeT2CampStations",slug),
+        excludeT3CampStations = PD.Setting("autoExcludeT3CampStations",slug),
         target = PD.LvTarget(slug),
         scheme = PD.FixedOnly(slug) and "fixed" or fish and "fishing" or PD.SettingRaw("autoScheme",slug),
         allowSecondaryLeveling = PD.Setting("autoSecondaryLeveling",slug),
@@ -18586,7 +18709,7 @@ function PD.RowsLeveling(rows)
                 tostring(goal.questName or ""), tostring(goal.zone or "")), 0.95, 0.75, 0.4)
         end
     end
-    local cntOf, cntSubOf, costOf, cardOf, whyOf, whyLong, chipOf, roleChipOf, costBasisOf = {}, {}, {}, {}, {}, {}, {}, {}, {}
+    local cntOf, cntSubOf, costOf, cardOf, whyOf, whyLong, chipOf, roleChipOf, stationChipOf, costBasisOf = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
     local rngW = PD.TextW(L["等级范围"], PD.LV_FS)
     local cntW = PD.TextW(L["制作次数"], PD.LV_FS)
     local costW = PD.TextW(L["成本"], PD.LV_FS)
@@ -18690,6 +18813,17 @@ function PD.RowsLeveling(rows)
         local vLo, vHi = varRec and tonumber(varRec.outputMin), varRec and tonumber(varRec.outputMax)
         if varRec and varRec.variableOutput and vLo and vHi and vLo > 0 and vHi > vLo and cd then
             cd.lines[#cd.lines + 1] = { format(L["每次产量：%d–%d"], vLo, vHi), 0.78, 0.88, 0.96 }
+        end
+        if not (st.checkpoint or st[3] == 0 or st.kind == "specialization_quest"
+            or st.kind == "essence_conversion" or st.kind == "conversion") then
+            local stKey = PD.StepStationKey(st, rec, riM)
+            local stChip = stKey and PD.StepStationChip(stKey, st.profession or PD.cur) or nil
+            if stChip then
+                stationChipOf[st] = stChip
+                if cd then
+                    cd.lines[#cd.lines + 1] = { stChip.tipLine, stChip.tipColor[1], stChip.tipColor[2], stChip.tipColor[3] }
+                end
+            end
         end
         if cd and st.kind == "specialization_quest" then
             cd.lines[#cd.lines+1] = {L["专精任务：找训练师开启该专精后继续。"]}
@@ -18862,6 +18996,19 @@ function PD.RowsLeveling(rows)
             local passed = (greyOn and over) or nil
             local pout = (rec and rec[2]) or (ri and ri.makes) or st.item
             if pout then producedBefore[pout] = true end
+            local stChip = stationChipOf[st]
+            local chipReserve = 0
+            local bGap = hostConst("Q_BADGE_GAP", 4)
+            local bPad = PD.CARD_PAD or hostConst("Q_BADGE_PAD", 4)
+            local function addChipReserve(ch)
+                if type(ch) == "table" and type(ch.text) == "string" and ch.text ~= "" then
+                    chipReserve = chipReserve + math.ceil(PD.TextW(ch.text, 11) + bPad * 2) + bGap
+                end
+            end
+            addChipReserve(chipOf[st])
+            addChipReserve(roleChipOf[st])
+            addChipReserve(stChip)
+            local nameW = chipReserve > 0 and math.max(66, PD.LV_NAME_W - chipReserve) or PD.LV_NAME_W
             rows[#rows + 1] = {
                 kind = "row", h = PD.TBL_H, col = 1, lvstep = true, fs = PD.LV_FS,
                 passed = passed, over = over,
@@ -18878,7 +19025,8 @@ function PD.RowsLeveling(rows)
                 noTip = true,
                 stepIndex = st.stepIndex or st.index or index,
                 rng = PD.StepRange(st),
-                text = FitName(nm),
+                text = PD.Fit(nm, PD.LV_FS, nameW),
+                nameW = nameW,
                 src = src,
                 cnt = cntOf[st] or format(L["~%s 次制作"], tostring(st[4])),
                 cntSub = cntSubOf[st],
@@ -18890,6 +19038,8 @@ function PD.RowsLeveling(rows)
                 role = PD.StepRole(st),
                 toolChip = chipOf[st],
                 roleChip = roleChipOf[st],
+                stationChip = stChip,
+                stationKey = stChip and stChip.stationKey or nil,
                 watchSell = watchHit(pout, st[3]),
                 _mats = mats,
                 blocks = blocks, matCut = cut,
@@ -18904,6 +19054,19 @@ function PD.RowsLeveling(rows)
                     else PD.autoPage = "exclusions"; PD.RequestRender() end
                 end or nil,
             }
+            if stChip then
+                local baseTip = rows[#rows].tipExtra
+                local stTipLine, stTipCol = stChip.tipLine, stChip.tipColor
+                rows[#rows].tipExtra = function()
+                    local lines = {}
+                    if baseTip then
+                        local extra = baseTip()
+                        for _, line in ipairs(extra or {}) do lines[#lines + 1] = line end
+                    end
+                    lines[#lines + 1] = { stTipLine, stTipCol[1], stTipCol[2], stTipCol[3] }
+                    return lines
+                end
+            end
             local recText = recMode and PD.StepRecoveryText(st) or nil
             if recText then
                 local baseTip = rows[#rows].tipExtra
@@ -20913,6 +21076,7 @@ PD.SET_MORE = ">"
 PD.SET_GRP_COLOR = { 0.60, 0.66, 0.76 }
 PD.SET_GROUPS = {
     { L["路线计算"], { "autoFromCurrent", "autoStartSkill", "autoUseBagMaterials", "autoRouteRiskMode", "autoCraftTools", "autoSecondaryLeveling" }, 1 },
+    { L["制造台与设施"], { "allowT2CampStations", "allowT3CampStations" }, 1 },
     { L["界面显示"], { "greyPassed", "hlCurrent" }, 1 },
     { L["数据维护"], { "clearScanData" }, 1 },
     { L["材料与配方来源"], { "autoOnlyAH", "autoBuyLimitedFormulas", "autoAllowDropFormulas", "autoAllowCurrencyFormulas", "allowQuestSources", "allowInstanceVendors", "allowInstanceTrainers" }, 2 },
@@ -20971,6 +21135,8 @@ function PD.SettingsResetSpecs(slug)
         specs[#specs + 1] = { k = "autoExcludeQuestVendors", route = true }
         specs[#specs + 1] = { k = "autoExcludeInstanceVendors", route = true }
         specs[#specs + 1] = { k = "autoExcludeInstanceTrainers", route = true }
+        specs[#specs + 1] = { k = "autoExcludeT2CampStations", route = true }
+        specs[#specs + 1] = { k = "autoExcludeT3CampStations", route = true }
     end
     if recModeOn and not fixedOnly and not gatherRoute then
         local ahRecOn = PD.Setting("auctionRecoveryEnabled", slug)
@@ -21185,6 +21351,32 @@ function PD.RowsSettings(rows)
           togSet = function()
               local nextAllow = PD.Setting("autoExcludeInstanceTrainers", PD.cur)
               PD.ChangeRouteSetting("autoExcludeInstanceTrainers", not nextAllow, PD.cur)
+              markRouteDirty()
+              return nextAllow
+          end },
+        { k = "allowT2CampStations", name = L["允许 T2 营地制造台"],
+          desc = L["允许路线选用需要 T2 营地制造台（纺车、制革架、发酵桶）的配方；主城铁砧不受限制。"],
+          d1 = L["关闭（默认）：排除需要 T2 营地制造台的配方（已学会的图纸也会避开）。"],
+          d2 = L["开启：允许 T2 营地制造台配方参与自动选路。"],
+          togGet = function()
+              return not PD.Setting("autoExcludeT2CampStations", PD.cur)
+          end,
+          togSet = function()
+              local nextAllow = PD.Setting("autoExcludeT2CampStations", PD.cur)
+              PD.ChangeRouteSetting("autoExcludeT2CampStations", not nextAllow, PD.cur)
+              markRouteDirty()
+              return nextAllow
+          end },
+        { k = "allowT3CampStations", name = L["允许 T3 营地制造台"],
+          desc = L["允许路线选用需要 T3 营地制造台（织布机、缝纫机、铁炉、大师级熔炉、炼金实验室、奥术熔炉、工作台等）的配方。"],
+          d1 = L["关闭（默认）：排除需要 T3 营地制造台的配方（已学会的图纸也会避开）；副本内制造台始终禁止。"],
+          d2 = L["开启：允许 T3 营地制造台配方参与自动选路（需自行或借用他人营地设施）。"],
+          togGet = function()
+              return not PD.Setting("autoExcludeT3CampStations", PD.cur)
+          end,
+          togSet = function()
+              local nextAllow = PD.Setting("autoExcludeT3CampStations", PD.cur)
+              PD.ChangeRouteSetting("autoExcludeT3CampStations", not nextAllow, PD.cur)
               markRouteDirty()
               return nextAllow
           end },

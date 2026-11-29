@@ -2219,6 +2219,21 @@ local function paintCards(f, s, slug, steps, cur, accent, viewing, vi, vRun, vPr
             end
         end
         if desc.subtitle then craftText = desc.subtitle end
+        if not desc.manual and pd and type(pd.StepStationKey) == "function" and type(pd.StepStationChip) == "function" then
+            local stKey = pd.StepStationKey(seg, rec, seg.recipe)
+            local stChip = stKey and pd.StepStationChip(stKey, seg.profession or slug) or nil
+            if stChip then
+                local sc = stChip.tipColor or { 0.78, 0.80, 0.84 }
+                local stHex = format("|cff%02x%02x%02x", floor(sc[1] * 255 + 0.5),
+                    floor(sc[2] * 255 + 0.5), floor(sc[3] * 255 + 0.5))
+                craftText = craftText .. " · " .. stHex .. tostring(stChip.text) .. "|r"
+                if type(card.__guide) == "table" and type(card.__guide.lines) == "table" then
+                    card.__guide.lines[#card.__guide.lines + 1] = stChip.tipLine
+                elseif not card.__guide then
+                    card.__guide = { name = nmText, lines = { stChip.tipLine } }
+                end
+            end
+        end
         card.crafts:SetText(learningWarning or craftText)
         local craftW = w - 54
         if verShown and painted == 1 then craftW = craftW - (f.cardBtnW or 68) - 2 end

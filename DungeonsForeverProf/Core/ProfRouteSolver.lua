@@ -132,10 +132,24 @@ local OptimizerCore = (function()
       anvil = true,
       forge = true,
       cooking_fire = true,
+      moonwell = true,
+    }
+
+    local T2_CAMP_STATIONS = {
       spinning_wheel = true,
       tanning_rack = true,
       fermenter = true,
-      moonwell = true,
+    }
+
+    local T3_CAMP_STATIONS = {
+      loom = true,
+      sewing_machine = true,
+      master_forge = true,
+      alchemy_lab = true,
+      iron_oven = true,
+      arcane_forge = true,
+      anarchists_workbench = true,
+      molten_foundry = true,
     }
 
     local REQUIRED_TOOL_MAP = {
@@ -472,6 +486,8 @@ local OptimizerCore = (function()
         allow_cooldown_recipes = opts.allow_cooldown_recipes and true or false,
         allow_limited_vendor = opts.allow_limited_vendor and true or false,
         allow_quest_rep_recipes = opts.allow_quest_rep_recipes and true or false,
+        allow_t2_camp_stations = opts.allow_t2_camp_stations and true or false,
+        allow_t3_camp_stations = opts.allow_t3_camp_stations and true or false,
         allow_master_stations = opts.allow_master_stations and true or false,
         max_subgradient_iters = opts.max_subgradient_iters or 28,
         max_bnb_nodes = opts.max_bnb_nodes or 400,
@@ -684,9 +700,14 @@ local OptimizerCore = (function()
 
             local st_key = r.stationKey
             local st_ok = true
-            if st_key and not is_known and not opts.allow_master_stations
-              and not DEFAULT_TOWN_STATIONS[st_key] and not p_ctx.unlocked_stations[st_key] then
-              st_ok = false
+            if st_key and not DEFAULT_TOWN_STATIONS[st_key] and not p_ctx.unlocked_stations[st_key] then
+              if T2_CAMP_STATIONS[st_key] then
+                if not opts.allow_t2_camp_stations then st_ok = false end
+              elseif T3_CAMP_STATIONS[st_key] then
+                if not (opts.allow_t3_camp_stations or opts.allow_master_stations) then st_ok = false end
+              else
+                st_ok = false
+              end
             end
 
             if spec_ok and st_ok then
@@ -5961,6 +5982,7 @@ function S.Result(job, state, status)
                     cost = stepCost,
                     unpriced = stepUnpriced,
                     recipe = recipe and E.Copy(recipe),
+                    stationKey = a.stationKey or (recipe and recipe.stationKey) or nil,
                     tool = recipe and recipe.tool or nil,
                     toolItem = recipe and recipe.toolItem or nil,
                     expectedGain = a.expectedGain or (a.to - a.from),
@@ -6326,6 +6348,13 @@ function S.NewJob(slug, opts)
             fail("skillRequired", r)
             return false
         end
+        if E.StationAllowed then
+            local stOK, stReason = E.StationAllowed(r, j.snap, r.profession)
+            if not stOK then
+                fail(stReason or "instanceStationExcluded", r)
+                return false
+            end
+        end
         local eligibility = E.RouteRecipeEligibility or E.RecipeSpecializationAllowed
         local learning
         if eligibility then
@@ -6585,7 +6614,8 @@ function S.NewJob(slug, opts)
             outputs = (r.item and produced > 0) and { { r.item, produced } } or {},
             inputs = inputs,
             reason = reason,
-            station = r.station,
+            station = r.stationKey or r.station,
+            stationKey = r.stationKey or r.station,
             usableOutput = usable and true or false,
             learningRoute = selectedLearning and selectedLearning.route,
         })

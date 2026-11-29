@@ -391,6 +391,8 @@ function RA.OptionsFor(slug, current)
     opts.excludeQuestVendors = setting("autoExcludeQuestVendors", true, slug)
     opts.excludeInstanceVendors = setting("autoExcludeInstanceVendors", true, slug)
     opts.excludeInstanceTrainers = setting("autoExcludeInstanceTrainers", slug ~= "enchanting", slug)
+    opts.excludeT2CampStations = setting("autoExcludeT2CampStations", true, slug)
+    opts.excludeT3CampStations = setting("autoExcludeT3CampStations", true, slug)
     opts.considerAuctionSupply = setting("autoConsiderAuctionSupply", false, slug)
     opts.useBagMaterials = setting("autoUseBagMaterials", false, slug)
     if isFixedOnly(slug) then
@@ -467,6 +469,8 @@ local function options(slug, supplied)
     if opts.excludeQuestVendors == nil then opts.excludeQuestVendors = setting("autoExcludeQuestVendors", true, slug) end
     if opts.excludeInstanceVendors == nil then opts.excludeInstanceVendors = setting("autoExcludeInstanceVendors", true, slug) end
     if opts.excludeInstanceTrainers == nil then opts.excludeInstanceTrainers = setting("autoExcludeInstanceTrainers", slug ~= "enchanting", slug) end
+    if opts.excludeT2CampStations == nil then opts.excludeT2CampStations = setting("autoExcludeT2CampStations", true, slug) end
+    if opts.excludeT3CampStations == nil then opts.excludeT3CampStations = setting("autoExcludeT3CampStations", true, slug) end
     if not opts.exclusions then
         local pol
         if E and type(E.GetPolicies) == "function" then
@@ -533,6 +537,7 @@ local function signature(slug, opts)
         "formula-channels:2",
         "v3-lagrangian-dag:2",
         "auction-depth:1",
+        "stations:1:" .. tostring(opts.excludeT2CampStations ~= false) .. ":" .. tostring(opts.excludeT3CampStations ~= false),
         tostring(opts.recoveryEnabled),
         tostring(opts.auctionRecoveryEnabled == true),
         wlSig,
@@ -863,12 +868,13 @@ end
 
 local skeletonStepFields = {
     "profession", "kind", "reason", "checkpoint", "segmentID", "safeCrafts", "extraReserveCrafts",
-    "tool", "toolItem", "toolSpell", "toolBop", "displaySkill",
+    "tool", "toolItem", "toolSpell", "toolBop", "displaySkill", "stationKey",
     "goalID", "questID", "abilityID", "sourceItem", "targetItem",
 }
 local skeletonOptionFields = {
     "fromCurrent", "onlyAH", "allowSecondaryLeveling", "secondaryProfession",
     "autoCraftTools", "allowLimitedFormulas", "allowBindOnPickupFormulas", "allowCurrencyFormulas",
+    "excludeT2CampStations", "excludeT3CampStations",
     "considerAuctionSupply", "routeRiskMode", "reserveMode", "recoveryEnabled",
     "auctionRecoveryEnabled", "recoveryFeePercent", "engineeringSpecialization", "choicesByGroup", "useBagMaterials",
 }

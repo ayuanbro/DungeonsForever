@@ -549,6 +549,8 @@ local function routeForCalc(slug, skill)
             excludeQuestVendors = pd.Setting("autoExcludeQuestVendors", slug),
             excludeInstanceVendors = pd.Setting("autoExcludeInstanceVendors", slug),
             excludeInstanceTrainers = pd.Setting("autoExcludeInstanceTrainers", slug),
+            excludeT2CampStations = pd.Setting("autoExcludeT2CampStations", slug),
+            excludeT3CampStations = pd.Setting("autoExcludeT3CampStations", slug),
             target = E.RouteTarget(slug),
             scheme = fish and "fishing" or scheme,
         }
