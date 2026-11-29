@@ -608,6 +608,7 @@ function PD.SnapshotBadgeState(s)
     if sec and sec >= PD.SNAP_STALE_SEC then return "stale", sec end
     if s.planVersion == 2 then
         if (s.np or 0) > 0 then return "unpriced" end
+        if s.recoveryBudgetFallback then return "budget_low" end
         return "verified", sec
     end
     if s.priced then
@@ -650,6 +651,7 @@ function PD.SnapshotBadgeText(s)
     if st == "stale" then return L["请扫描拍卖行"], 0.9, 0.35, 0.35 end
     if st == "noprice" then return L["请扫描拍卖行"], 0.9, 0.35, 0.35 end
     if st == "unpriced" then return L["请扫描拍卖行"], 0.95, 0.75, 0.4 end
+    if st == "budget_low" then return L["预算不足"], 0.98, 0.52, 0.38 end
     if st == "verified" then
         local age = SnapAgePhrase(sec)
         if age then return format(L["已核实 · 快照 %s"], age), 0.55, 0.85, 0.6 end
@@ -736,16 +738,18 @@ do
     if PD.SETTING_DEF.autoSecondaryLeveling == nil then PD.SETTING_DEF.autoSecondaryLeveling = false end
     if PD.SETTING_DEF.autoRouteRiskMode == nil then PD.SETTING_DEF.autoRouteRiskMode = "expected" end
     if PD.SETTING_DEF.autoReserveMode == nil then PD.SETTING_DEF.autoReserveMode = "safe" end
-    if PD.SETTING_DEF.auctionRecoveryEnabled == nil then PD.SETTING_DEF.auctionRecoveryEnabled = false end
+    if PD.SETTING_DEF.auctionRecoveryEnabled == nil then PD.SETTING_DEF.auctionRecoveryEnabled = true end
     if PD.SETTING_DEF.recoveryFeePercent == nil then
         local pc = getPricingCfg()
         PD.SETTING_DEF.recoveryFeePercent = (type(pc) == "table" and pc.DEFAULT_RECOVERY_FEE_PCT) or 5
     end
+    if PD.SETTING_DEF.recoveryBudgetCopper == nil then PD.SETTING_DEF.recoveryBudgetCopper = 0 end
     if PD.SETTING_DEF.autoCraftTools == nil then PD.SETTING_DEF.autoCraftTools = true end
     if PD.SETTING_DEF.autoFromCurrent == nil then PD.SETTING_DEF.autoFromCurrent = true end
     if PD.SETTING_DEF.autoStartSkill == nil then PD.SETTING_DEF.autoStartSkill = 1 end
 end
 PD.RECOVERY_FEES = { 0, 5, 10, 15, 20 }
+PD.RECOVERY_BUDGETS_GOLD = { 50, 100, 200, 500, 1000 }
 
 PD.GATHER_SLUGS = { mining = true, herbalism = true, skinning = true, fishing = true }
 PD.SETTING_TOG_MAX = 28
@@ -780,9 +784,10 @@ do
             autoExcludeT2CampStations = true, autoExcludeT3CampStations = true,
             autoSecondaryLeveling = true, autoFromCurrent = true,
             autoStartSkill = true, autoCraftTools = true, auctionRecoveryEnabled = true,
-            recoveryFeePercent = true, autoRouteRiskMode = true, autoReserveMode = true,
+            recoveryFeePercent = true, recoveryBudgetCopper = true, autoRouteRiskMode = true, autoReserveMode = true,
         }
     end
+    PD.PROF_SETTING_KEYS.recoveryBudgetCopper = true
 end
 
 function PD.AutoStartSkillOf(slug, current)
@@ -1447,6 +1452,8 @@ local function BuildFeeForm()
     SetButtonSelected(okBtn, false)
     local cancelBtn = NewButton(f, L["取消"], 64, 24, 14)
     cancelBtn:SetPoint("RIGHT", okBtn, "LEFT", -8, 0)
+    f.okBtn = okBtn
+    f.cancelBtn = cancelBtn
     local function closeForm() f:Hide() end
     local function submit()
         local v = tonumber(eb:GetText())
@@ -1479,6 +1486,184 @@ function PD.ShowRecoveryFeeInput()
     eb:SetText(tostring(tonumber(PD.SettingRaw("recoveryFeePercent")) or 5))
     eb:SetFocus()
     eb:SetCursorPosition(#eb:GetText(), 0)
+end
+
+local budgetForm
+
+function PD.BudgetShortText(copper)
+    local n = tonumber(copper)
+    if not n or n ~= n or n == math.huge or n == -math.huge or n <= 0 then
+        return L["无上限"]
+    end
+    n = math.floor(n)
+    local g = math.floor(n / 10000)
+    local s = math.floor(n / 100) % 100
+    local c = n % 100
+    if g > 0 then
+        if s > 0 then
+            return format(L["%d金%d银"], g, s)
+        end
+        return format(L["%d金"], g)
+    end
+    if s > 0 then
+        if c > 0 then
+            return format(L["%d银%d铜"], s, c)
+        end
+        return format(L["%d银"], s)
+    end
+    return format(L["%d铜"], c)
+end
+
+function PD.SetRecoveryBudget(copper, slug)
+    slug = slug or PD.cur
+    local n = tonumber(copper)
+    if not n or n ~= n or n == math.huge or n == -math.huge or n <= 0 then
+        n = 0
+    else
+        n = math.floor(n)
+    end
+    local cur = tonumber(PD.SettingRaw("recoveryBudgetCopper", slug)) or 0
+    if cur == n then return end
+    PD.ChangeRouteSetting("recoveryBudgetCopper", n, slug)
+end
+
+local function BuildBudgetForm()
+    if type(_G.CreateFrame) ~= "function" or not _G.UIParent then return nil end
+    local f = CreateFrame("Frame", "DungeonsForeverBudgetForm", UIParent)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetSize(320, 178)
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+    local hui = getHui()
+    if hui and hui.BuildRoundedBG and hui.layer then
+        hui.BuildRoundedBG(f, 8, hui.layer.L4, "both", true, 1)
+    end
+    local title = MakeFS(f, 14, { 1, 0.82, 0 })
+    title:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -14)
+    title:SetText(L["回血模式资金预算"])
+    local hint = MakeFS(f, 14, { 0.7, 0.7, 0.7 }, "LEFT")
+    hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+    hint:SetWidth(288)
+    hint:SetWordWrap(true)
+    hint:SetText(L["输入前期采购预算（单位：金）；输入 0 或留空表示无上限。"])
+    local hb = getHostBridge()
+    local eb = hb and hb.CreateEditBox and hb.CreateEditBox(f, 110) or nil
+    if not eb then
+        eb = CreateFrame("EditBox", nil, f)
+        eb:SetSize(110, 22)
+        eb:SetAutoFocus(false)
+        eb:SetFont(getFont() or "Fonts\\FRIZQT__.TTF", 12, "")
+    end
+    eb:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
+    eb:SetNumeric(true)
+    eb:SetMaxLetters(7)
+    eb:SetJustifyH("CENTER")
+    eb:SetTextColor(1, 0.82, 0)
+    local unitFS = MakeFS(f, 14, { 1, 0.82, 0 })
+    unitFS:SetPoint("LEFT", eb, "RIGHT", 6, 0)
+    unitFS:SetText(L["金"])
+    f.eb = eb
+    local okBtn = NewButton(f, L["确定"], 64, 24, 14)
+    okBtn:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -16, 14)
+    SetButtonSelected(okBtn, false)
+    local cancelBtn = NewButton(f, L["取消"], 64, 24, 14)
+    cancelBtn:SetPoint("RIGHT", okBtn, "LEFT", -8, 0)
+    f.okBtn = okBtn
+    f.cancelBtn = cancelBtn
+    local function closeForm() f:Hide() end
+    local function submit()
+        local raw = tostring(eb:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        closeForm()
+        local v = tonumber(raw)
+        if not v or v <= 0 then
+            PD.SetRecoveryBudget(0, PD.cur)
+        else
+            PD.SetRecoveryBudget(math.floor(v) * 10000, PD.cur)
+        end
+    end
+    okBtn:SetScript("OnClick", function() submit() end)
+    cancelBtn:SetScript("OnClick", function() closeForm() end)
+    eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() submit() end)
+    eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() closeForm() end)
+    if type(UISpecialFrames) == "table" then
+        local listed = false
+        for i = 1, #UISpecialFrames do
+            if UISpecialFrames[i] == "DungeonsForeverBudgetForm" then listed = true break end
+        end
+        if not listed then table.insert(UISpecialFrames, "DungeonsForeverBudgetForm") end
+    end
+    return f
+end
+
+function PD.ShowRecoveryBudgetInput()
+    if not budgetForm then
+        budgetForm = BuildBudgetForm()
+        PD.budgetForm = budgetForm
+    end
+    if not budgetForm then return end
+    local eb = budgetForm.eb
+    local cur = tonumber(PD.SettingRaw("recoveryBudgetCopper", PD.cur)) or 0
+    budgetForm:Show()
+    if cur > 0 then
+        eb:SetText(tostring(math.max(1, math.floor(cur / 10000 + 0.5))))
+    else
+        eb:SetText("")
+    end
+    eb:SetFocus()
+    eb:SetCursorPosition(#eb:GetText(), 0)
+end
+
+function PD.ShowRecoveryBudgetMenu(owner)
+    local hui = getHui()
+    if not (hui and hui.ShowMenu) then return end
+    local slug = PD.cur
+    local cur = tonumber(PD.SettingRaw("recoveryBudgetCopper", slug)) or 0
+    local items = {
+        {
+            text = L["无上限（默认）"],
+            checked = (cur == 0),
+            color = (cur == 0) and { 1, 0.82, 0 } or nil,
+            func = function() PD.SetRecoveryBudget(0, slug) end,
+        },
+    }
+    if type(_G.GetMoney) == "function" then
+        local okM, money = pcall(_G.GetMoney)
+        if okM and type(money) == "number" and money > 0 and money < math.huge then
+            local mCopper = math.floor(money)
+            items[#items + 1] = {
+                text = format(L["当前所持金币（%s）"], PD.RecoveryMoney(mCopper)),
+                checked = (cur == mCopper),
+                color = (cur == mCopper) and { 1, 0.82, 0 } or { 0.45, 0.85, 1.0 },
+                func = function() PD.SetRecoveryBudget(mCopper, slug) end,
+            }
+        end
+    end
+    local s = PD.lvSummary
+    if type(s) == "table" and s.recoveryBudgetFallback and type(s.recoveryBudgetMinCopper) == "number" and s.recoveryBudgetMinCopper > 0 then
+        local minC = math.ceil(s.recoveryBudgetMinCopper)
+        items[#items + 1] = {
+            text = format(L["最低所需启动资金（%s）"], PD.RecoveryMoney(minC)),
+            checked = (cur == minC),
+            color = { 0.98, 0.58, 0.42 },
+            func = function() PD.SetRecoveryBudget(minC, slug) end,
+        }
+    end
+    for _, g in ipairs(PD.RECOVERY_BUDGETS_GOLD) do
+        local cVal = g * 10000
+        items[#items + 1] = {
+            text = format(L["预算 %d 金"], g),
+            checked = (cur == cVal),
+            color = (cur == cVal) and { 1, 0.82, 0 } or nil,
+            func = function() PD.SetRecoveryBudget(cVal, slug) end,
+        }
+    end
+    items[#items + 1] = {
+        text = L["自定义…"],
+        func = function() PD.ShowRecoveryBudgetInput() end,
+    }
+    hui.ShowMenu(items, { owner = owner, anchor = owner })
 end
 
 function PD.SetAutoCraftTools(on)
@@ -6817,14 +7002,14 @@ function PD.Build(page)
     PD.setCard = setCard
     coroutine.yield()
     PD.lvTiles = {}
-    PD.chipOrder = { "mode", "scheme", "ahRec", "budget", "target", "spec" }
+    PD.chipOrder = { "mode", "scheme", "recBudget", "budget", "target", "spec" }
     for _, td in ipairs({
-        { key = "mode",   text = L["模式"] },
-        { key = "scheme", text = L["路线方案"] },
-        { key = "ahRec",  text = L["拍卖行回血"] },
-        { key = "budget", text = L["备料方式"] },
-        { key = "target", text = L["目标等级"] },
-        { key = "spec",   text = L["专精"] },
+        { key = "mode",      text = L["模式"] },
+        { key = "scheme",    text = L["路线方案"] },
+        { key = "recBudget", text = L["资金预算"] },
+        { key = "budget",    text = L["备料方式"] },
+        { key = "target",    text = L["目标等级"] },
+        { key = "spec",      text = L["专精"] },
     }) do
         local tf = CreateFrame("Button", nil, setCard, "BackdropTemplate")
         tf:SetSize(90, PD.SET_CHIP_H)
@@ -6911,11 +7096,9 @@ function PD.Build(page)
         playSoundSafe(1)
     end)
     PD.lvTiles.scheme:SetScript("OnClick", function(self) PD.ShowSchemeMenu(self) end)
-    PD.lvTiles.ahRec:SetScript("OnClick", function()
+    PD.lvTiles.recBudget:SetScript("OnClick", function(self)
         if PD.FixedOnly() or not PD.RecoveryModeActive(PD.cur) then return end
-        local nextOn = not PD.Setting("auctionRecoveryEnabled", PD.cur)
-        PD.ChangeRouteSetting("auctionRecoveryEnabled", nextOn, PD.cur)
-        PD.MarkRecoveryDirty(PD.cur)
+        PD.ShowRecoveryBudgetMenu(self)
         playSoundSafe(1)
     end)
     function PD.SetBadge(text, r, g, b)
@@ -8622,7 +8805,7 @@ end
 function PD.PaintMiningGatherTiles()
     local tiles = PD.lvTiles
     if PD.tab ~= "leveling" or PD.setOpen then
-        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "ahRec", "budget", "target", "spec" }) do
+        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "recBudget", "budget", "target", "spec" }) do
             if tiles[k] then
                 tiles[k].__use = false
                 tiles[k]:Hide()
@@ -8632,7 +8815,7 @@ function PD.PaintMiningGatherTiles()
         tiles.cost:Hide()
         return 0
     end
-    if tiles.ahRec then tiles.ahRec.__use = false; tiles.ahRec:Hide() end
+    if tiles.recBudget then tiles.recBudget.__use = false; tiles.recBudget:Hide() end
     tiles.target.__use = false; tiles.target:Hide()
     tiles.spec.__use = false; tiles.spec:Hide(); tiles.spec:SetScript("OnClick", nil)
     tiles.mode.__use, tiles.scheme.__use, tiles.budget.__use = true, true, true
@@ -8681,7 +8864,7 @@ end
 function PD.PaintGatherTiles()
     local tiles = PD.lvTiles
     if PD.tab ~= "leveling" or PD.setOpen then
-        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "ahRec", "budget", "target", "spec" }) do
+        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "recBudget", "budget", "target", "spec" }) do
             if tiles[k] then
                 tiles[k].__use = false
                 tiles[k]:Hide()
@@ -8691,7 +8874,7 @@ function PD.PaintGatherTiles()
         tiles.cost:Hide()
         return 0
     end
-    if tiles.ahRec then tiles.ahRec.__use = false end
+    if tiles.recBudget then tiles.recBudget.__use = false end
     if tiles.budget then tiles.budget.__use = false end
     tiles.target.__use = false
     tiles.spec.__use = false
@@ -8727,7 +8910,7 @@ function PD.PaintLvTiles()
     local tiles = PD.lvTiles
     if not (tiles and tiles.mode) then return 0 end
     if PD.tab ~= "leveling" or PD.setOpen then
-        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "ahRec", "budget", "target", "spec" }) do
+        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "recBudget", "budget", "target", "spec" }) do
             if tiles[k] then
                 tiles[k].__use = false
                 tiles[k]:Hide()
@@ -8744,7 +8927,7 @@ function PD.PaintLvTiles()
     local isMiningSmelt = (PD.cur == "mining")
     for _, k in ipairs({ "mode", "scheme", "target" }) do tiles[k].__use = true end
     if isMiningSmelt then tiles.scheme.__use = false; tiles.scheme:Hide() end
-    if tiles.ahRec then tiles.ahRec.__use = false end
+    if tiles.recBudget then tiles.recBudget.__use = false end
     tiles.spec.__use = false
     tiles.spec:SetScript("OnClick", nil)
     local s = PD.lvSummary or {}
@@ -8886,23 +9069,67 @@ function PD.PaintLvTiles()
     else
         tiles.budget:SetScript("OnClick", nil)
     end
-    if tiles.ahRec then
-        local showAhRec = auto and not fishRoute and not fixedOnly and sch == "net"
-        tiles.ahRec.__use = showAhRec
-        if showAhRec then
-            local ahRecOn = PD.Setting("auctionRecoveryEnabled", PD.cur)
-            local fee = tonumber(PD.SettingRaw("recoveryFeePercent", PD.cur)) or 5
-            tiles.ahRec.label:SetText(L["拍卖行回血"])
-            tiles.ahRec.val:SetText(ahRecOn and L["开启"] or L["关闭"])
-            tiles.ahRec.val:SetTextColor(Unpack(ahRecOn and { 0.42, 0.90, 0.58 } or C_GREY))
-            PD.PaintTileBorder(tiles.ahRec, ahRecOn and { 0.32, 0.78, 0.48, 0.45 } or { 1, 1, 1, 0.10 })
-            TipOn(tiles.ahRec, {
-                { L["拍卖行回血（易卖清单与自选）"], 1, 0.82, 0 },
-                { ahRecOn
-                    and format(L["已开启：本周推荐与自定义易卖产物按拍卖行净价（扣 %d%% 手续费）算回血，其余按卖商人算。"], fee)
-                    or L["已关闭：所有剩余产物统一按卖给商人估算回血。"], 0.85, 0.85, 0.85 },
-                { L["点击一键切换开关；可在顶层「易卖清单」配置清单，在右上角设置齿轮调整手续费。"], 0.7, 0.7, 0.7 },
-            })
+    if tiles.recBudget then
+        local showRecBudget = auto and not fishRoute and not fixedOnly and not isMiningSmelt and sch == "net"
+        tiles.recBudget.__use = showRecBudget
+        if showRecBudget then
+            local curBudget = tonumber(PD.SettingRaw("recoveryBudgetCopper", PD.cur)) or 0
+            local hasBudget = curBudget > 0
+            local isFallback = hasBudget
+                and s.recoveryBudgetFallback == true
+                and (tonumber(s.recoveryBudgetCopper) or 0) == curBudget
+            tiles.recBudget.label:SetText(L["资金预算"])
+            tiles.recBudget.val:SetText(PD.BudgetShortText(curBudget))
+            if isFallback then
+                tiles.recBudget.val:SetTextColor(0.98, 0.52, 0.38)
+                PD.PaintTileBorder(tiles.recBudget, { 0.95, 0.45, 0.32, 0.65 })
+            elseif hasBudget then
+                tiles.recBudget.val:SetTextColor(Unpack(C_GOLD))
+                PD.PaintTileBorder(tiles.recBudget, { 1, 0.82, 0, 0.45 })
+            else
+                tiles.recBudget.val:SetTextColor(Unpack(C_WHITE))
+                PD.PaintTileBorder(tiles.recBudget, { 1, 1, 1, 0.10 })
+            end
+            local bTip = {
+                { L["回血模式资金预算"], 1, 0.82, 0 },
+                { hasBudget
+                    and format(L["当前预算上限：%s（限制前期材料、图纸与工具现金支出）。"], PD.RecoveryMoney(curBudget))
+                    or L["当前不限制启动资金，直接寻找预计净花费最低的回血路线。"], 0.85, 0.85, 0.85 },
+            }
+            if isFallback and type(s.recoveryBudgetMinCopper) == "number" then
+                local short = tonumber(s.recoveryBudgetShortfallCopper) or math.max(0, s.recoveryBudgetMinCopper - curBudget)
+                bTip[#bTip + 1] = {
+                    format(L["预算不足：全程最低启动资金约 %s（还差 %s），已自动回退为最低花费路线。"],
+                        PD.RecoveryMoney(s.recoveryBudgetMinCopper), PD.RecoveryMoney(short)),
+                    0.98, 0.52, 0.38,
+                }
+            elseif hasBudget and s.recoveryBudgetStatus == "constrained"
+                and (tonumber(s.recoveryBudgetCopper) or 0) == curBudget then
+                if type(s.recoveryBudgetUnconstrainedGrossCopper) == "number"
+                    and type(s.recoveryBudgetUnconstrainedNetCopper) == "number" then
+                    bTip[#bTip + 1] = {
+                        format(L["已按预算优化（无预算参考：总花费 %s · 净成本 %s）。"],
+                            PD.RecoveryMoney(s.recoveryBudgetUnconstrainedGrossCopper),
+                            PD.RecoveryMoney(s.recoveryBudgetUnconstrainedNetCopper)),
+                        0.55, 0.85, 0.6,
+                    }
+                else
+                    bTip[#bTip + 1] = { L["已按预算上限重新优化回血路线。"], 0.55, 0.85, 0.6 }
+                end
+            elseif hasBudget and s.recoveryBudgetStatus == "within_budget"
+                and (tonumber(s.recoveryBudgetCopper) or 0) == curBudget then
+                bTip[#bTip + 1] = { L["无预算最优回血路线已在当前预算内。"], 0.55, 0.85, 0.6 }
+            end
+            if hasBudget and not isFallback and s.reserveMode == "safe"
+                and type(s.safePrepTotal) == "number" and s.safePrepTotal > curBudget then
+                bTip[#bTip + 1] = {
+                    format(L["提示：「多备余量」90%% 防脸黑采购参考为 %s，略高于预算；如需严控现金可切为「基础用量」。"],
+                        PD.RecoveryMoney(s.safePrepTotal)),
+                    0.95, 0.78, 0.42,
+                }
+            end
+            bTip[#bTip + 1] = { L["点击选择预算、一键填入当前所持金币或自定义输入。"], 0.7, 0.7, 0.7 }
+            TipOn(tiles.recBudget, bTip)
         end
     end
     tiles.cost.label:SetText(s.referenceOnly and L["材料参考价"] or s.useBagMaterials and L["预计额外支出"] or s.partial and L["已计算支出"] or L["预计总花费"])
@@ -8975,6 +9202,29 @@ function PD.PaintLvTiles()
         if (s.recoveryMissing or 0) > 0 then
             costLines[#costLines + 1] = { format(L["其中 %d 种产物尚未计入回血；请打开拍卖行完成一次完整扫描后重新计算。"], s.recoveryMissing),
                                           0.95, 0.75, 0.4 }
+        end
+    end
+    if recMode and (tonumber(s.recoveryBudgetCopper) or 0) > 0 then
+        local bVal = tonumber(s.recoveryBudgetCopper) or 0
+        if s.recoveryBudgetFallback and type(s.recoveryBudgetMinCopper) == "number" then
+            local short = tonumber(s.recoveryBudgetShortfallCopper) or math.max(0, s.recoveryBudgetMinCopper - bVal)
+            costLines[#costLines + 1] = {
+                format(L["预算不足：预算 %s < 最低启动资金 %s（还差 %s），已回退为最低花费路线"],
+                    PD.RecoveryMoney(bVal), PD.RecoveryMoney(s.recoveryBudgetMinCopper), PD.RecoveryMoney(short)),
+                0.98, 0.52, 0.38,
+            }
+        elseif s.recoveryBudgetStatus == "constrained" then
+            costLines[#costLines + 1] = {
+                format(L["已按预算上限 %s 优化回血路线"], PD.RecoveryMoney(bVal)),
+                0.55, 0.85, 0.6,
+            }
+        end
+        if not s.recoveryBudgetFallback and s.reserveMode == "safe"
+            and type(s.safePrepTotal) == "number" and s.safePrepTotal > bVal then
+            costLines[#costLines + 1] = {
+                format(L["多备余量防脸黑参考（%s）略高于预算，可切为「基础用量」严控现金"], PD.RecoveryMoney(s.safePrepTotal)),
+                0.95, 0.78, 0.42,
+            }
         end
     end
     if s.auctionDepthComplete==false then
@@ -16622,6 +16872,7 @@ function PD.CopyPlanSummary(plan)
                            "expanded", "improvements", "initialTotal", "savings", "searchComplete", "budgetLimited",
                            "inputModelOptimal", "catalogueCoverageComplete", "quoteComplete", "searchTermination", "searchState",
                            "costSearchPerformed", "costSearchStatus", "routeRiskMode", "reserveMode", "safeTotal", "safeNetTotal", "safePrepTotal", "auctionRecoveryEnabled", "priorityTotal", "useBagMaterials", "bagInventoryChanged", "bagInventoryUnknown",
+                           "recoveryBudgetCopper", "recoveryBudgetStatus", "recoveryBudgetFallback", "recoveryBudgetMinCopper", "recoveryBudgetShortfallCopper", "recoveryBudgetUnconstrainedGrossCopper", "recoveryBudgetUnconstrainedNetCopper",
                            "bagInventory", "bagInventoryStamp", "bagInventoryFingerprint", "bagInventoryVersion", "bagMaterialQuotes", "seedInventory", "seedAllocations",
                            "stale", "staleReason", "cached", "restoring", "settingsChanged", "referencePrices", "pricePending", "referenceRoute",
                            "considerAuctionSupply", "allowBindOnPickupFormulas", "allowCurrencyFormulas", "auctionSupplyUnknown", "auctionSupplyObserved", "supplyComplete", "auctionSupplyShortages", "purchaseVerified", "auctionDepthRevision", "auctionDepthComplete", "auctionDepthInputs", "auctionDepthFallbackItems", "vendorDiscountSig", "pricingPolicyStale",
@@ -18076,7 +18327,7 @@ function PD.RouteHistorySig(plan)
     return table.concat({ tostring(steps), tostring(total and math.floor(total + 0.5) or -1),
         tostring(plan.completeCost ~= false), tostring(plan.scheme or ""),
         tostring(plan.start or 0), tostring(plan.target or 0), tostring(plan.useBagMaterials==true),
-        tostring(plan.bagInventoryFingerprint or ""), tostring(plan.routeRiskMode or "expected"), tostring(plan.auctionRecoveryEnabled == true) }, "|")
+        tostring(plan.bagInventoryFingerprint or ""), tostring(plan.routeRiskMode or "expected"), tostring(plan.auctionRecoveryEnabled == true), tostring(plan.recoveryBudgetCopper or 0) }, "|")
 end
 
 function PD.RecordRouteHistory(plan, slug)
@@ -18962,6 +19213,16 @@ function PD.RowsLeveling(rows)
             if res.looseMats then
                 PushText(rows, format(L["%d 种材料需要更新报价；请打开拍卖行完成一次完整扫描后重新计算。"], np),
                          14, { 0.95, 0.75, 0.4 })
+                PushGap(rows, 2)
+            end
+            if recMode and res and res.recoveryBudgetFallback and (tonumber(res.recoveryBudgetCopper) or 0) > 0 and type(res.recoveryBudgetMinCopper) == "number" then
+                local bVal = tonumber(res.recoveryBudgetCopper) or 0
+                local minVal = res.recoveryBudgetMinCopper
+                local shortVal = tonumber(res.recoveryBudgetShortfallCopper) or math.max(0, minVal - bVal)
+                PushText(rows, format(
+                    L["预算不足：当前预算 %s 低于全程最低启动资金 %s（还差 %s），已自动展示最低花费路线；可点击顶部「资金预算」调高预算或降低目标等级。"],
+                    PD.RecoveryMoney(bVal), PD.RecoveryMoney(minVal), PD.RecoveryMoney(shortVal)
+                ), 14, { 0.98, 0.52, 0.38 })
                 PushGap(rows, 2)
             end
             PushGap(rows, 4)
@@ -20015,7 +20276,7 @@ function PD.RowsWatchlist(rows)
         end)
 
         if not ahRecOn then
-            PushText(rows, L["提示：升级页「回血净花费」方案下开启「拍卖行回血」并重新计算后，本清单将生效。"], 14, { 0.95, 0.78, 0.42 })
+            PushText(rows, L["提示：在右上角「升级页设置」开启「拍卖行回血」并重新计算后，本清单将生效。"], 14, { 0.95, 0.78, 0.42 })
         end
         PushGap(rows, 4)
 
@@ -20208,7 +20469,7 @@ function PD.RowsWatchlist(rows)
     rows[#rows].noHover = true
     PushText(rows, L["仅显示你自己添加的条目；可在右上角点「+ 添加配方」，或在「配方」「出售列表」中右键任意可交易产物一键加入。"], 14, C_GREY)
     if not ahRecOn then
-        PushText(rows, L["提示：升级页「回血净花费」方案下开启「拍卖行回血」并重新计算后，本清单将生效。"], 12, { 0.95, 0.78, 0.42 })
+        PushText(rows, L["提示：在右上角「升级页设置」开启「拍卖行回血」并重新计算后，本清单将生效。"], 12, { 0.95, 0.78, 0.42 })
     end
     PushGap(rows, 4)
 
@@ -20282,7 +20543,7 @@ function PD.RowsRecoveryDetail(rows, src)
     if not planMatchesNet then
         PushText(rows, L["当前尚未按「回血净花费」方案生成路线；请点击右上角「重新计算」生成出售列表。"], 14, { 0.95, 0.78, 0.42 })
         if wlSupported then
-            PushText(rows, L["可先点上方「管理易卖清单」配置本周推荐或自定义易卖项，并在顶部「拍卖行回血」切换开关。"], 14, C_GREY)
+            PushText(rows, L["可先点上方「管理易卖清单」配置本周推荐或自定义易卖项，或在右上角「升级页设置」调整拍卖行回血与手续费。"], 14, C_GREY)
         end
         return
     end
@@ -20293,13 +20554,26 @@ function PD.RowsRecoveryDetail(rows, src)
     local fee = (src and src.recoverySnapshot and src.recoverySnapshot.feePercent) or feeSetting
     local net = src and (tonumber(src.netTotal) or ((src.purchaseTotal or src.total or 0) - rec)) or 0
     local planAhRec = src and src.auctionRecoveryEnabled == true
-    PushText(rows, format(L["预计回血 %s · 净成本 %s"], PD.RecoveryMoney(rec), PD.RecoveryMoney(net)), 16, C_GOLD, 1)
+    local headLine = format(L["预计回血 %s · 净成本 %s"], PD.RecoveryMoney(rec), PD.RecoveryMoney(net))
+    if src and src.recoveryBudgetStatus == "constrained" and (tonumber(src.recoveryBudgetCopper) or 0) > 0 then
+        headLine = headLine .. " · " .. format(L["已按预算 %s 优化"], PD.RecoveryMoney(src.recoveryBudgetCopper))
+    end
+    PushText(rows, headLine, 16, C_GOLD, 1)
+    if src and src.recoveryBudgetFallback and (tonumber(src.recoveryBudgetCopper) or 0) > 0 and type(src.recoveryBudgetMinCopper) == "number" then
+        local bVal = tonumber(src.recoveryBudgetCopper) or 0
+        local minVal = src.recoveryBudgetMinCopper
+        local shortVal = tonumber(src.recoveryBudgetShortfallCopper) or math.max(0, minVal - bVal)
+        PushText(rows, format(
+            L["预算不足：当前预算 %s 低于全程最低启动资金 %s（还差 %s），已自动展示最低花费路线；可点击顶部「资金预算」调高预算或降低目标等级。"],
+            PD.RecoveryMoney(bVal), PD.RecoveryMoney(minVal), PD.RecoveryMoney(shortVal)
+        ), 12, { 0.98, 0.52, 0.38 }, 1)
+    end
     if planAhRec then
         PushText(rows, format(L["按「本周推荐易卖清单 + 自定义易卖」估价（拍卖行扣 %d%% 手续费），其余产物按卖商人计。"], fee or 5), 12, C_GREY, 1)
     elseif ahRecSetting then
         PushText(rows, L["当前结果仍为纯卖店估价；已开启「拍卖行回血」，请点击「重新计算」应用易卖清单。"], 12, { 0.95, 0.78, 0.42 }, 1)
     else
-        PushText(rows, L["本次路线按全部剩余产物卖给商人计算回血；如需按拍卖行估价，请在顶部开启「拍卖行回血」后重算。"], 12, C_GREY, 1)
+        PushText(rows, L["本次路线按全部剩余产物卖给商人计算回血；如需按拍卖行估价，请在右上角「升级页设置」开启「拍卖行回血」后重算。"], 12, C_GREY, 1)
     end
     if src and src.recoveryEstimated then
         PushText(rows, L["回血暂按历史数据估算；请打开拍卖行完成一次完整扫描，再重新计算路线。"], 12, {0.95, 0.75, 0.4}, 1)
@@ -21230,6 +21504,9 @@ function PD.ResetLevelingSettings(slug)
     if feeForm and feeForm.IsShown and feeForm:IsShown() then
         feeForm:Hide()
     end
+    if budgetForm and budgetForm.IsShown and budgetForm:IsShown() then
+        budgetForm:Hide()
+    end
     local displayChanged, routeChanged = false, false
     for _, spec in ipairs(specs) do
         local diff, want = settingDiffers(spec, slug)
@@ -21424,8 +21701,8 @@ function PD.RowsSettings(rows)
           end },
         { k = "auctionRecoveryEnabled", name = L["拍卖行回血（易卖清单与自选）"],
           desc = L["决定回血模式里剩余产物是全部卖商人，还是对易卖物品按拍卖行估价。"],
-          d1 = L["关闭（默认）：所有剩余产物统一按卖给商人价格算回血。"],
-          d2 = L["开启：易卖白名单产物与玩家自选回血配方按拍卖行净价算回血，其余仍按卖商人算。"] },
+          d1 = L["开启（默认）：易卖白名单产物与玩家自选回血配方按拍卖行净价算回血，其余仍按卖商人算。"],
+          d2 = L["关闭：所有剩余产物统一按卖给商人价格算回血。"] },
     }
     local byKey = {}
     for _, d in ipairs(defs) do byKey[d.k] = d end
@@ -21563,7 +21840,7 @@ function PD.PlaceSettingsToggles(rows)
                     if miningSmelt then
                         tip[#tip + 1] = { L["不影响模式、备料方式、目标等级、排除项与扫描数据。"], 0.7, 0.7, 0.7 }
                     elseif autoActive then
-                        tip[#tip + 1] = { L["不影响模式、路线方案、目标等级、专精、排除项、易卖清单与扫描数据。"], 0.7, 0.7, 0.7 }
+                        tip[#tip + 1] = { L["不影响模式、路线方案、资金预算、目标等级、专精、排除项、易卖清单与扫描数据。"], 0.7, 0.7, 0.7 }
                     end
                     if not modified then
                         tip[#tip + 1] = { L["当前已全部为默认设置。"], 0.55, 0.85, 0.6 }

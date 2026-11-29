@@ -2535,7 +2535,7 @@ local function RecoveryOptions(opts, slug)
         end
     end
     local ahRecovery = opts.auctionRecoveryEnabled
-    if ahRecovery == nil then ahRecovery = readSetting("auctionRecoveryEnabled", slug, false) end
+    if ahRecovery == nil then ahRecovery = readSetting("auctionRecoveryEnabled", slug, slug ~= "mining") end
     local fee = opts.recoveryFeePercent
     if fee == nil then fee = readSettingRaw("recoveryFeePercent", slug, defFee) end
     return enabled == true, ahRecovery == true, fee
@@ -2966,14 +2966,16 @@ function RA.QuoteSig(slug)
     local exT2 = readSetting("autoExcludeT2CampStations", slug, true) and 1 or 0
     local exT3 = readSetting("autoExcludeT3CampStations", slug, true) and 1 or 0
     local rec = readSetting("recoveryEnabled", slug, false) and 1 or 0
-    local ahRec = readSetting("auctionRecoveryEnabled", slug, false) and 1 or 0
+    local ahRec = readSetting("auctionRecoveryEnabled", slug, slug ~= "mining") and 1 or 0
+    local rawBudget = (rec == 1) and tonumber(readSettingRaw("recoveryBudgetCopper", slug, 0)) or 0
+    local recBudget = (rawBudget and rawBudget == rawBudget and rawBudget > 0 and rawBudget < math.huge) and math.floor(rawBudget) or 0
     local R = getRecovery()
     local wlSig = (R and type(R.WhitelistSignature) == "function") and R.WhitelistSignature(slug, nil, { auctionRecoveryEnabled = ahRec == 1 }) or ""
     local tool = readSetting("autoCraftTools", slug, true) and 1 or 0
     return tostring(rev) .. ":" .. tostring(fee) .. ":" .. tostring(lim) .. ":" .. tostring(drp) .. ":" .. tostring(currency)
         .. ":" .. tostring(exQR) .. tostring(exQT) .. tostring(exQV) .. tostring(exIV) .. tostring(exIT)
         .. tostring(exT2) .. tostring(exT3)
-        .. ":" .. tostring(rec) .. ":" .. tostring(ahRec) .. ":" .. tostring(wlSig) .. ":" .. tostring(tool)
+        .. ":" .. tostring(rec) .. ":" .. tostring(ahRec) .. ":" .. tostring(recBudget) .. ":" .. tostring(wlSig) .. ":" .. tostring(tool)
 end
 
 function RA.SpecSig(slug)
@@ -3048,6 +3050,7 @@ local function baseOptionsFor(slug, current, skipExecutionInventory)
             excludeT2CampStations = true,
             excludeT3CampStations = true,
             auctionRecoveryEnabled = false,
+            recoveryBudgetCopper = 0,
             routeRiskMode = readSettingRaw("autoRouteRiskMode", slug, "expected"),
             reserveMode = readSettingRaw("autoReserveMode", slug, "safe"),
             target = target,
@@ -3071,7 +3074,11 @@ local function baseOptionsFor(slug, current, skipExecutionInventory)
         excludeInstanceTrainers = readSetting("autoExcludeInstanceTrainers", slug, slug ~= "enchanting"),
         excludeT2CampStations = readSetting("autoExcludeT2CampStations", slug, true),
         excludeT3CampStations = readSetting("autoExcludeT3CampStations", slug, true),
-        auctionRecoveryEnabled = readSetting("auctionRecoveryEnabled", slug, false),
+        auctionRecoveryEnabled = readSetting("auctionRecoveryEnabled", slug, true),
+        recoveryBudgetCopper = (scheme == "net") and (function()
+            local n = tonumber(readSettingRaw("recoveryBudgetCopper", slug, 0))
+            return (n and n == n and n > 0 and n < math.huge) and math.floor(n) or 0
+        end)() or 0,
         routeRiskMode = readSettingRaw("autoRouteRiskMode", slug, "expected"),
         reserveMode = readSettingRaw("autoReserveMode", slug, "safe"),
         target = target,

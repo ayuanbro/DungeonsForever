@@ -492,6 +492,8 @@ local OptimizerCore = (function()
         max_subgradient_iters = opts.max_subgradient_iters or 28,
         max_bnb_nodes = opts.max_bnb_nodes or 400,
         tick = (type(opts.tick) == "function") and opts.tick or nil,
+        max_gross_budget_copper = (opts.max_gross_budget_copper ~= nil) and tonumber(opts.max_gross_budget_copper) or nil,
+        net_weight = (opts.net_weight ~= nil) and tonumber(opts.net_weight) or nil,
       }
     end
 
@@ -896,6 +898,24 @@ local OptimizerCore = (function()
       local s0 = math_max(1, tonumber(start_skill) or 1)
       local starget = math_min(tonumber(problem.max_skill_cap) or 300, tonumber(target_skill) or problem.max_skill_cap or 300)
       local is_net = (opts.objective == "min_net")
+      local budget_ctx = {
+        net_w = 0.0,
+        item_cap_lim = {},
+      }
+      if is_net then
+        if opts.net_weight ~= nil and opts.net_weight == opts.net_weight and not is_inf(opts.net_weight) then
+          budget_ctx.net_w = math_max(0.0, math_min(1.0, opts.net_weight))
+        else
+          budget_ctx.net_w = 1.0
+        end
+      end
+      budget_ctx.budget_active = is_net
+        and (opts.net_weight == nil)
+        and (opts.max_gross_budget_copper ~= nil)
+        and (opts.max_gross_budget_copper == opts.max_gross_budget_copper)
+        and (not is_inf(opts.max_gross_budget_copper))
+        and (opts.max_gross_budget_copper > 0.0)
+      budget_ctx.eff_budget = budget_ctx.budget_active and opts.max_gross_budget_copper or nil
 
       local supply_map = {}
       local market_only_map = {}
@@ -935,7 +955,7 @@ local OptimizerCore = (function()
             local oq = p_ctx.owned_items[iid] or p_ctx.owned_items[tostring(iid)] or 0
             if oq > 0 then
               tiers[#tiers + 1] = {
-                unit_price = is_net and sv or 0.0,
+                unit_price = is_net and (budget_ctx.net_w * sv) or 0.0,
                 max_qty = oq,
                 bundle_size = 1,
                 source = "owned",
@@ -1167,6 +1187,7 @@ local OptimizerCore = (function()
       for iid, ts in pairs(supply_map) do
         if #ts > 0 then
           local cap_lim = essence_cap_units[iid] or ((max_item_demand[iid] or 0.0) + 4.0)
+          budget_ctx.item_cap_lim[iid] = cap_lim
           local trunc = {}
           local acc_q = 0.0
           for i = 1, #ts do
@@ -1192,7 +1213,8 @@ local OptimizerCore = (function()
       for iid, _ in pairs(inter_items) do coupled_items[iid] = true end
       for iid, cnt in pairs(reagent_use_count) do
         local ts = supply_map[iid]
-        if ts and #ts > 0 and not is_inf(ts[1].max_qty) and cnt >= 1 then
+        local has_owned = p_ctx.use_owned_inventory and ((p_ctx.owned_items[iid] or p_ctx.owned_items[tostring(iid)] or 0) > 0)
+        if cnt >= 1 and (has_owned or (ts and #ts > 0 and not is_inf(ts[1].max_qty))) then
           coupled_items[iid] = true
         end
       end
@@ -1390,6 +1412,100 @@ local OptimizerCore = (function()
           local eff_l = math_max(sl, sg / ratio)
           eff_inter_sell[lid] = eff_l
           eff_inter_sell[gid] = math_max(sg, eff_l * ratio)
+        end
+      end
+
+      function budget_ctx.refresh_base_acq_price()
+        for idx = 1, #item_topo do
+          local iid = item_topo[idx]
+          local ts = supply_map[iid] or {}
+          local best_b = (#ts > 0) and ts[1].unit_price or INF
+          local prods = producers_by_item[iid] or {}
+          for i = 1, #prods do
+            local rec = prods[i]
+            local out_net = 0.0
+            for j = 1, #rec.outputs do
+              if rec.outputs[j][1] == iid then out_net = out_net + rec.outputs[j][2] end
+            end
+            for j = 1, #rec.reagents do
+              if rec.reagents[j][1] == iid then out_net = out_net - rec.reagents[j][2] end
+            end
+            if out_net > EPS then
+              local rc_b = 0.0
+              for j = 1, #rec.reagents do
+                local rg, c = rec.reagents[j][1], rec.reagents[j][2]
+                if rg ~= iid then
+                  rc_b = rc_b + c * (base_acq_price[rg] or INF)
+                end
+              end
+              best_b = math_min(best_b, rc_b / out_net)
+            end
+          end
+          base_acq_price[iid] = best_b
+        end
+        for i = 1, #(problem.essence_pairs or {}) do
+          local ep = problem.essence_pairs[i]
+          local pl = base_acq_price[ep.lesser_item_id] or INF
+          local pg = base_acq_price[ep.greater_item_id] or INF
+          local pl2 = math_min(pl, pg / ep.ratio)
+          local pg2 = math_min(pg, pl2 * ep.ratio)
+          base_acq_price[ep.lesser_item_id] = pl2
+          base_acq_price[ep.greater_item_id] = pg2
+        end
+      end
+
+      function budget_ctx.set_net_weight(new_w)
+        local w = is_net and math_max(0.0, math_min(1.0, tonumber(new_w) or 0.0)) or 0.0
+        if math_abs(w - budget_ctx.net_w) <= 1e-12 then return end
+        budget_ctx.net_w = w
+        if p_ctx.use_owned_inventory and p_ctx.owned_items then
+          local changed_any = false
+          local seen_o = {}
+          for k, raw_q in pairs(p_ctx.owned_items) do
+            local iid = tonumber(k)
+            local oq = tonumber(raw_q) or 0
+            if iid and (not seen_o[iid]) and oq > 0 and market_only_map[iid] then
+              seen_o[iid] = true
+              local sv = sell_map[iid] or 0.0
+              local mkt_tiers = market_only_map[iid]
+              local tiers = {
+                {
+                  unit_price = w * sv,
+                  max_qty = oq,
+                  bundle_size = 1,
+                  source = "owned",
+                  real_item_id = iid,
+                },
+              }
+              for i = 1, #mkt_tiers do tiers[#tiers + 1] = mkt_tiers[i] end
+              local merged = merge_supply_tiers(tiers)
+              local cap_lim = budget_ctx.item_cap_lim[iid]
+              if cap_lim then
+                local trunc = {}
+                local acc_q = 0.0
+                for i = 1, #merged do
+                  local t = merged[i]
+                  if is_inf(t.max_qty) or (t.source ~= "owned" and acc_q + t.max_qty >= cap_lim - EPS) then
+                    trunc[#trunc + 1] = {
+                      unit_price = t.unit_price,
+                      max_qty = math_huge,
+                      bundle_size = t.bundle_size,
+                      source = t.source,
+                      real_item_id = t.real_item_id,
+                    }
+                    break
+                  end
+                  trunc[#trunc + 1] = t
+                  acc_q = acc_q + t.max_qty
+                end
+                supply_map[iid] = trunc
+              else
+                supply_map[iid] = merged
+              end
+              changed_any = true
+            end
+          end
+          if changed_any then budget_ctx.refresh_base_acq_price() end
         end
       end
 
@@ -1734,6 +1850,14 @@ local OptimizerCore = (function()
           safe_prep_gross_cost_copper = 0.0,
           safe_shopping_list = {},
           safe_owned_consumed = {},
+          planned_gross_cost_copper = 0.0,
+          budget_copper = budget_ctx.eff_budget,
+          budget_status = "unlimited",
+          budget_fallback = false,
+          min_feasible_gross_copper = nil,
+          budget_shortfall_copper = 0.0,
+          unconstrained_gross_cost_copper = nil,
+          unconstrained_net_spend_copper = nil,
         }
       end
 
@@ -1821,6 +1945,14 @@ local OptimizerCore = (function()
           safe_prep_gross_cost_copper = 0.0,
           safe_shopping_list = {},
           safe_owned_consumed = {},
+          planned_gross_cost_copper = 0.0,
+          budget_copper = budget_ctx.eff_budget,
+          budget_status = "unlimited",
+          budget_fallback = false,
+          min_feasible_gross_copper = nil,
+          budget_shortfall_copper = 0.0,
+          unconstrained_gross_cost_copper = nil,
+          unconstrained_net_spend_copper = nil,
         }
       end
 
@@ -2048,7 +2180,7 @@ local OptimizerCore = (function()
               local e1 = u_in - v_out
               local eret = math_max(0.0, u_in - v_out)
               local cm_r = recipe_mkt_cost[sid] or u_in
-              pure_sink_specs[#pure_sink_specs + 1] = { sid, lo, hi, tools_sig(r.required_tools), e1, eret, cm_r, r }
+              pure_sink_specs[#pure_sink_specs + 1] = { sid, lo, hi, tools_sig(r.required_tools), e1, eret, cm_r, r, u_in }
             end
           end
         end
@@ -2061,8 +2193,8 @@ local OptimizerCore = (function()
           if i ~= j then
             local a = pure_sink_specs[j]
             if (not dominated_spells[a[1]]) and a[4] == b[4] and a[2] <= b[2] and a[3] >= b[3] then
-              if a[5] <= b[5] + 1e-9 and a[6] <= b[6] + 1e-9 and a[7] <= b[7] + 1e-9 then
-                if not (math_abs(a[5] - b[5]) <= 1e-9 and math_abs(a[6] - b[6]) <= 1e-9 and math_abs(a[7] - b[7]) <= 1e-9 and a[1] > b[1]) then
+              if a[5] <= b[5] + 1e-9 and a[6] <= b[6] + 1e-9 and a[7] <= b[7] + 1e-9 and a[9] <= b[9] + 1e-9 then
+                if not (math_abs(a[5] - b[5]) <= 1e-9 and math_abs(a[6] - b[6]) <= 1e-9 and math_abs(a[7] - b[7]) <= 1e-9 and math_abs(a[9] - b[9]) <= 1e-9 and a[1] > b[1]) then
                   local all_p = true
                   for s = b[2], b[3] - 1 do
                     if M.skill_up_prob(a[8], s) < M.skill_up_prob(b[8], s) - 1e-12 then
@@ -2482,6 +2614,7 @@ local OptimizerCore = (function()
       local function arc_reduced_cost(arc, pi, alpha_split, var_weight, full_unlock_per_arc, forced_open)
         if arc.kind == "gather" then return 0.0 end
         local rec = usable_recipes[arc.spell_id]
+        local nw = is_net and budget_ctx.net_w or 0.0
         local c_bar = recipe_mkt_cost[arc.spell_id] or 0.0
         local unit_in = 0.0
         for i = 1, #rec.reagents do
@@ -2496,9 +2629,9 @@ local OptimizerCore = (function()
           local eff_tot = (oid == retain_tool_id) and math_max(0.0, arc.crafts * cnt - 1.0) or (arc.crafts * cnt)
           if inter_items[oid] then
             local p_o = pi[oid] or 0.0
-            if is_net then
-              local esv = eff_inter_sell[oid] or 0.0
-              local rcap = lesser_converts_up[oid] and esv or math_min(esv, (cnt > EPS) and (c_bar / cnt) or 0.0)
+            if nw > EPS then
+              local esv = nw * (eff_inter_sell[oid] or 0.0)
+              local rcap = lesser_converts_up[oid] and esv or math_min(esv, nw * ((cnt > EPS) and (c_bar / cnt) or 0.0))
               local eff_o = (oid == retain_tool_id) and math_max(0.0, arc.delta_s * cnt - 1.0) or (arc.delta_s * cnt)
               eff_o = math_min(eff_tot, eff_o)
               local ret_o = math_max(0.0, eff_tot - eff_o)
@@ -2506,21 +2639,21 @@ local OptimizerCore = (function()
             else
               inter_credit = inter_credit + eff_tot * p_o
             end
-          elseif is_net then
+          elseif nw > EPS then
             final_sell_unit = final_sell_unit + cnt * (sell_map[oid] or 0.0)
           end
         end
 
         local craft_rc
-        if is_net then
+        if nw > EPS then
           local final_credit
           if retain_tool_id >= 0 then
             local eff_sold = math_max(0.0, arc.delta_s - 1.0)
             local rem_sold = math_max(0.0, arc.crafts - 1.0 - eff_sold)
-            final_credit = eff_sold * final_sell_unit + rem_sold * math_min(final_sell_unit, c_bar)
+            final_credit = nw * (eff_sold * final_sell_unit + rem_sold * math_min(final_sell_unit, c_bar))
           else
             local retry_crafts = math_max(0.0, arc.crafts - arc.delta_s)
-            final_credit = arc.delta_s * final_sell_unit + retry_crafts * math_min(final_sell_unit, c_bar)
+            final_credit = nw * (arc.delta_s * final_sell_unit + retry_crafts * math_min(final_sell_unit, c_bar))
           end
           craft_rc = arc.crafts * unit_in - inter_credit - final_credit
         else
@@ -2547,10 +2680,11 @@ local OptimizerCore = (function()
         if var_weight > 0.0 and arc.var_crafts > 0.0 then
           local c_bar = recipe_mkt_cost[arc.spell_id] or 0.0
           local v_out = 0.0
-          if is_net then
+          if nw > EPS then
             for i = 1, #rec.outputs do
               v_out = v_out + rec.outputs[i][2] * (sell_map[rec.outputs[i][1]] or 0.0)
             end
+            v_out = nw * v_out
           end
           local eff_u = math_max(0.0, c_bar - v_out)
           var_rc = var_weight * (eff_u * eff_u) * arc.var_crafts
@@ -2598,6 +2732,7 @@ local OptimizerCore = (function()
 
       local function build_fast_rc_tables(pi, alpha_split, var_weight, full_unlock_per_arc, forced_open, forced_closed)
         local tables = {}
+        local nw = is_net and budget_ctx.net_w or 0.0
         for _, sid in ipairs(usable_sids) do
           if not (forced_closed and forced_closed[sid]) then
             local rec = usable_recipes[sid]
@@ -2607,22 +2742,22 @@ local OptimizerCore = (function()
             end
             local c_bar = recipe_mkt_cost[sid] or unit_in
             local eff_rate, retry_rate
-            if is_net then
+            if nw > EPS then
               local unit_inter_eff, unit_inter_ret, final_sell = 0.0, 0.0, 0.0
               for i = 1, #rec.outputs do
                 local oid, cnt = rec.outputs[i][1], rec.outputs[i][2]
                 if inter_items[oid] then
                   local p_o = pi[oid] or 0.0
-                  local esv = eff_inter_sell[oid] or 0.0
-                  local rcap = lesser_converts_up[oid] and esv or math_min(esv, (cnt > EPS) and (c_bar / cnt) or 0.0)
+                  local esv = nw * (eff_inter_sell[oid] or 0.0)
+                  local rcap = lesser_converts_up[oid] and esv or math_min(esv, nw * ((cnt > EPS) and (c_bar / cnt) or 0.0))
                   unit_inter_eff = unit_inter_eff + cnt * math_max(p_o, esv)
                   unit_inter_ret = unit_inter_ret + cnt * math_max(p_o, rcap)
                 else
                   final_sell = final_sell + cnt * (sell_map[oid] or 0.0)
                 end
               end
-              eff_rate = unit_in - unit_inter_eff - final_sell
-              retry_rate = unit_in - unit_inter_ret - math_min(final_sell, c_bar)
+              eff_rate = unit_in - unit_inter_eff - nw * final_sell
+              retry_rate = unit_in - unit_inter_ret - nw * math_min(final_sell, c_bar)
             else
               local unit_inter = 0.0
               for i = 1, #rec.outputs do
@@ -2637,10 +2772,11 @@ local OptimizerCore = (function()
             local v_rate = 0.0
             if var_weight > 0.0 then
               local v_all = 0.0
-              if is_net then
+              if nw > EPS then
                 for i = 1, #rec.outputs do
                   v_all = v_all + rec.outputs[i][2] * (sell_map[rec.outputs[i][1]] or 0.0)
                 end
+                v_all = nw * v_all
               end
               local eff_u = math_max(0.0, c_bar - v_all)
               v_rate = var_weight * (eff_u * eff_u)
@@ -3291,7 +3427,8 @@ local OptimizerCore = (function()
                               end
                             end
                             if rok then
-                              local sur_cred = is_net and (surplus_q * math_min(sell_map[iid] or 0.0, mkt_ref_price[iid] or 0.0)) or 0.0
+                              local nw_sub = is_net and budget_ctx.net_w or 0.0
+                              local sur_cred = (nw_sub > EPS) and (surplus_q * nw_sub * math_min(sell_map[iid] or 0.0, mkt_ref_price[iid] or 0.0)) or 0.0
                               local tot_est = ec + extra_unlock + rc_sum - sur_cred
                               if tot_est < best_est - EPS then
                                 best_est = tot_est
@@ -3410,11 +3547,13 @@ local OptimizerCore = (function()
             if take > EPS then
               rem = rem - take
               local real_id = t.real_item_id or iid
-              local c_here = take * t.unit_price
               if t.source == "owned" then
-                owned_opp_cost = owned_opp_cost + c_here
-                owned_used[#owned_used + 1] = { item_id = real_id, quantity = take, total_cost_copper = c_here, source = "owned" }
+                local true_opp = is_net and (sell_map[real_id] or 0.0) or 0.0
+                local opp_c = take * true_opp
+                owned_opp_cost = owned_opp_cost + opp_c
+                owned_used[#owned_used + 1] = { item_id = real_id, quantity = take, total_cost_copper = opp_c, source = "owned" }
               else
+                local c_here = take * t.unit_price
                 gross_buy_cost = gross_buy_cost + c_here
                 purchases[#purchases + 1] = { item_id = real_id, quantity = take, total_cost_copper = c_here, source = t.source }
               end
@@ -3456,11 +3595,13 @@ local OptimizerCore = (function()
                   local item_qty = take_u / mult
                   local real_id = orig_t.real_item_id or ((mult == ratio) and gid or lid)
                   if mult == ratio then bought_g = bought_g + item_qty else bought_l = bought_l + item_qty end
-                  local c_here = item_qty * orig_t.unit_price
                   if orig_t.source == "owned" then
-                    owned_opp_cost = owned_opp_cost + c_here
-                    owned_used[#owned_used + 1] = { item_id = real_id, quantity = item_qty, total_cost_copper = c_here, source = "owned" }
+                    local true_opp = is_net and (sell_map[real_id] or 0.0) or 0.0
+                    local opp_c = item_qty * true_opp
+                    owned_opp_cost = owned_opp_cost + opp_c
+                    owned_used[#owned_used + 1] = { item_id = real_id, quantity = item_qty, total_cost_copper = opp_c, source = "owned" }
                   else
+                    local c_here = item_qty * orig_t.unit_price
                     gross_buy_cost = gross_buy_cost + c_here
                     purchases[#purchases + 1] = { item_id = real_id, quantity = item_qty, total_cost_copper = c_here, source = orig_t.source }
                   end
@@ -3571,6 +3712,8 @@ local OptimizerCore = (function()
         local fail_pen_cost = 0.0
         local gross_var = 0.0
         local net_var = 0.0
+        local weighted_var = 0.0
+        local nw = is_net and budget_ctx.net_w or 0.0
         for i = 1, #arcs do
           local a = arcs[i]
           if a.kind ~= "gather" then
@@ -3589,16 +3732,19 @@ local OptimizerCore = (function()
                 u_out_all = u_out_all + rec.outputs[j][2] * (sell_map[rec.outputs[j][1]] or 0.0)
               end
               local eff_net = math_max(0.0, c_bar - u_out_all)
+              local eff_w = math_max(0.0, c_bar - nw * u_out_all)
               gross_var = gross_var + (c_bar * c_bar) * a.var_crafts
               net_var = net_var + (eff_net * eff_net) * a.var_crafts
+              weighted_var = weighted_var + (eff_w * eff_w) * a.var_crafts
             end
           end
         end
 
         local route_var = is_net and net_var or gross_var
+        local opt_var = is_net and weighted_var or gross_var
         local reg_cost = sw_cost + fail_pen_cost
-        local real_obj = is_net and anti_farm_net_spend or gross_cost
-        local internal_obj = real_obj + reg_cost + var_weight * route_var
+        local real_obj = is_net and ((1.0 - nw) * gross_cost + nw * anti_farm_net_spend) or gross_cost
+        local internal_obj = real_obj + reg_cost + var_weight * opt_var
 
         return {
           internal_obj = internal_obj,
@@ -3611,8 +3757,10 @@ local OptimizerCore = (function()
           owned_opp_cost = owned_opp_cost,
           unlock_cost = unlock_cost_total,
           route_var = route_var,
+          opt_var = opt_var,
           gross_var = gross_var,
           net_var = net_var,
+          eval_net_w = nw,
           arcs = arcs,
           tool_actions = sorted_ta,
           subcrafts = subcrafts_executed,
@@ -3623,6 +3771,39 @@ local OptimizerCore = (function()
           retained_tools = sorted_keys(retained_set),
           unlocked_recipes = unlocked_list,
         }
+      end
+
+      function budget_ctx.eval_planned_gross(ev)
+        if ev.planned_gross_cost ~= nil then return ev.planned_gross_cost end
+        local arcs = ev.arcs
+        local all_int = true
+        for i = 1, #arcs do
+          local a = arcs[i]
+          if a.kind ~= "gather" then
+            local pc = math_ceil(a.crafts - 1e-9)
+            if math_abs(a.crafts - pc) > 1e-9 then
+              all_int = false
+              break
+            end
+          end
+        end
+        if all_int then
+          ev.planned_gross_cost = ev.gross_cost
+          return ev.gross_cost
+        end
+        local p_arcs = {}
+        for i = 1, #arcs do
+          local a = arcs[i]
+          local pc = (a.kind == "gather") and a.delta_s or math_ceil(a.crafts - 1e-9)
+          p_arcs[i] = make_seg_arc(a.spell_id, a.kind, a.s1, a.s2, a.tool_in, a.tool_out, pc, a.var_crafts)
+        end
+        local prev_nr = enforce_no_repeat_active
+        enforce_no_repeat_active = false
+        local ev_plan = evaluate_primal(p_arcs, ev.tool_actions, 0.0, nil)
+        enforce_no_repeat_active = prev_nr
+        local pg = ev_plan and ev_plan.gross_cost or ev.gross_cost
+        ev.planned_gross_cost = pg
+        return pg
       end
 
       local function path_signature(arcs, tools)
@@ -3677,7 +3858,7 @@ local OptimizerCore = (function()
         return comb[#comb][1]
       end
 
-      local function run_lagrangian_bound(var_weight, forced_open, forced_closed, max_iters, seen_paths, g_ref, init_pi)
+      local function run_lagrangian_bound(var_weight, forced_open, forced_closed, max_iters, seen_paths, g_ref, init_pi, search_opts)
         local open_const = 0.0
         if forced_open then
           for sid, _ in pairs(forced_open) do
@@ -3742,6 +3923,7 @@ local OptimizerCore = (function()
           seen_paths[sig] = true
           local ev = evaluate_primal(c_arcs, c_tools, var_weight, forced_closed)
           if not ev then return nil end
+          if search_opts and search_opts.observer then search_opts.observer(ev) end
           if ev.internal_obj < g_ref.ub - 1e-9 then
             g_ref.ub = ev.internal_obj
             g_ref.primal = ev
@@ -4102,27 +4284,37 @@ local OptimizerCore = (function()
         return out
       end
 
-      local function solve_core_with_windows(var_weight, entry_caps, min_starts, init_pi, is_rep_child)
+      local function solve_core_with_windows(var_weight, entry_caps, min_starts, init_pi, is_rep_child, search_opts)
         cur_entry_caps = entry_caps or {}
         cur_min_starts = min_starts or {}
         local seen_paths = {}
         local g_ref = { ub = INF, primal = nil }
+        local eff_max_iters = (search_opts and search_opts.max_iters) or opts.max_subgradient_iters
+        local eff_max_bnb = (search_opts and search_opts.max_bnb) or opts.max_bnb_nodes
+        local hz_ub_ref = search_opts and search_opts.hz_ub_ref or nil
+        local observer = search_opts and search_opts.observer or nil
+        local function cur_prune_ub()
+          local u = g_ref.ub
+          if hz_ub_ref and hz_ub_ref[1] > u then return hz_ub_ref[1] end
+          return u
+        end
         local root_iters
         if is_rep_child then
-          root_iters = math_min(use_step_q and 6 or 8, opts.max_subgradient_iters)
+          root_iters = math_min(use_step_q and 6 or 8, eff_max_iters)
         else
-          root_iters = use_step_q and math_min(18, opts.max_subgradient_iters) or opts.max_subgradient_iters
+          root_iters = use_step_q and math_min(18, eff_max_iters) or eff_max_iters
         end
 
         local root_lb, best_pi, best_alpha, best_dp_pack, root_cand_arcs, root_cand_ev =
-          run_lagrangian_bound(var_weight, nil, nil, root_iters, seen_paths, g_ref, init_pi)
+          run_lagrangian_bound(var_weight, nil, nil, root_iters, seen_paths, g_ref, init_pi, search_opts)
 
         local ub = g_ref.ub
+        local prune_ub = cur_prune_ub()
         local best_primal = g_ref.primal
         local best_lb = root_lb
 
-        if best_primal and (ub - best_lb) <= 0.5 then
-          return best_primal, math_min(ub, best_lb), true, root_cand_arcs, best_pi
+        if best_primal and (prune_ub - best_lb) <= 0.5 then
+          return best_primal, math_min(prune_ub, best_lb), true, root_cand_arcs, best_pi
         end
         if enforce_no_repeat_active and root_cand_arcs and has_terminal_repeat(root_cand_arcs) then
           return best_primal, best_lb, false, root_cand_arcs, best_pi
@@ -4132,7 +4324,7 @@ local OptimizerCore = (function()
         end
 
         local function pick_unlock_branch_recipe(c_arcs, c_alpha, c_ev, f_open, f_closed, cur_lb)
-          local rem_gap = math_max(0.0, g_ref.ub - cur_lb)
+          local rem_gap = math_max(0.0, cur_prune_ub() - cur_lb)
           local best_viol = math_max(1.0, 0.04 * rem_gap)
           local chosen_sid = nil
           local by_sid = {}
@@ -4179,11 +4371,11 @@ local OptimizerCore = (function()
         end
 
         local root_bsid = pick_unlock_branch_recipe(root_cand_arcs, best_alpha, root_cand_ev, nil, nil, root_lb)
-        if root_bsid and opts.max_bnb_nodes > 0 then
+        if root_bsid and eff_max_bnb > 0 then
           local z_heap = heap_new()
           local z_tie = 0
           local z_nodes = 0
-          local max_z = math_min(is_rep_child and 1 or (use_step_q and 3 or 10), opts.max_bnb_nodes)
+          local max_z = math_min(is_rep_child and 1 or (use_step_q and 3 or 10), eff_max_bnb)
           local child_iters = is_rep_child and 5 or (use_step_q and 6 or 9)
           local unbranched_min_lb = INF
           heap_push(z_heap, {
@@ -4198,10 +4390,10 @@ local OptimizerCore = (function()
           })
 
           while z_heap.n > 0 and z_nodes < max_z do
-            ub = g_ref.ub
-            if math_min(z_heap.data[1].lb, unbranched_min_lb) >= ub - 0.5 then break end
+            prune_ub = cur_prune_ub()
+            if math_min(z_heap.data[1].lb, unbranched_min_lb) >= prune_ub - 0.5 then break end
             local znode = heap_pop(z_heap)
-            if znode.lb >= ub - 0.5 then break end
+            if znode.lb >= prune_ub - 0.5 then break end
             local b_sid = pick_unlock_branch_recipe(znode.c_arcs, znode.c_alpha, znode.c_ev, znode.f_open, znode.f_closed, znode.lb)
             if not b_sid then
               unbranched_min_lb = math_min(unbranched_min_lb, znode.lb)
@@ -4214,9 +4406,9 @@ local OptimizerCore = (function()
               for bi = 1, 2 do
                 local no, nc = branches[bi][1], branches[bi][2]
                 local clb, n_pi, calpha, cpack, carcs, cev =
-                  run_lagrangian_bound(var_weight, no, nc, child_iters, seen_paths, g_ref, znode.c_pi)
-                ub = g_ref.ub
-                if cpack and clb > -INF * 0.5 and clb < ub - 0.5 then
+                  run_lagrangian_bound(var_weight, no, nc, child_iters, seen_paths, g_ref, znode.c_pi, search_opts)
+                prune_ub = cur_prune_ub()
+                if cpack and clb > -INF * 0.5 and clb < prune_ub - 0.5 then
                   z_tie = z_tie + 1
                   heap_push(z_heap, {
                     lb = clb,
@@ -4234,12 +4426,13 @@ local OptimizerCore = (function()
           end
 
           ub = g_ref.ub
+          prune_ub = cur_prune_ub()
           best_primal = g_ref.primal
           local rem_hlb = (z_heap.n > 0) and z_heap.data[1].lb or INF
-          local z_bound = math_min(ub, math_min(rem_hlb, unbranched_min_lb))
+          local z_bound = math_min(prune_ub, math_min(rem_hlb, unbranched_min_lb))
           best_lb = math_max(best_lb, z_bound)
-          if best_primal and (ub - best_lb) <= 0.5 then
-            return best_primal, math_min(ub, best_lb), true, root_cand_arcs, best_pi
+          if best_primal and (prune_ub - best_lb) <= 0.5 then
+            return best_primal, math_min(prune_ub, best_lb), true, root_cand_arcs, best_pi
           end
         end
 
@@ -4365,24 +4558,25 @@ local OptimizerCore = (function()
         })
 
         local nodes_expanded = 0
-        local max_seg_nodes = is_rep_child and math_min(35, opts.max_bnb_nodes) or opts.max_bnb_nodes
+        local max_seg_nodes = is_rep_child and math_min(35, eff_max_bnb) or eff_max_bnb
         while heap.n > 0 and nodes_expanded < max_seg_nodes do
           if tick then tick() end
           ub = g_ref.ub
-          if heap.data[1].lb >= ub - 0.5 then
-            best_lb = math_max(best_lb, math_min(ub, heap.data[1].lb))
+          prune_ub = cur_prune_ub()
+          if heap.data[1].lb >= prune_ub - 0.5 then
+            best_lb = math_max(best_lb, math_min(prune_ub, heap.data[1].lb))
             break
           end
           local node = heap_pop(heap)
-          if node.lb >= ub - 0.5 then
-            best_lb = math_max(best_lb, math_min(ub, node.lb))
+          if node.lb >= prune_ub - 0.5 then
+            best_lb = math_max(best_lb, math_min(prune_ub, node.lb))
             break
           end
           nodes_expanded = nodes_expanded + 1
 
           local pref_base = prefix_exact_lb_base(node.pref_arcs, node.pref_no_ul, node.cur_s)
           local suf_c, first_ch = eval_node_suffix(node.cur_s, node.cur_t, node.last_spell, node.forbidden)
-          if first_ch and (pref_base + suf_c + dual_const_star < ub - 0.5) then
+          if first_ch and (pref_base + suf_c + dual_const_star < prune_ub - 0.5) then
             local ext_a, ext_t = extract_path_from_dp(best_dp, best_tact, node.cur_s, node.cur_t, node.last_spell, first_ch)
             if ext_a then
               local full_a, full_t = {}, {}
@@ -4394,11 +4588,15 @@ local OptimizerCore = (function()
               if not seen_paths[sig] then
                 seen_paths[sig] = true
                 local ev = evaluate_primal(full_a, full_t, var_weight, nil)
-                if ev and ev.internal_obj < ub - 1e-9 then
-                  ub = ev.internal_obj
-                  g_ref.ub = ub
-                  best_primal = ev
-                  g_ref.primal = ev
+                if ev then
+                  if observer then observer(ev) end
+                  if ev.internal_obj < ub - 1e-9 then
+                    ub = ev.internal_obj
+                    g_ref.ub = ub
+                    best_primal = ev
+                    g_ref.primal = ev
+                  end
+                  prune_ub = cur_prune_ub()
                 end
               end
             end
@@ -4421,7 +4619,7 @@ local OptimizerCore = (function()
               local left_sc = eval_node_suffix(first_arc.s2, first_arc.tool_out, first_arc.spell_id, nil)
               local left_base = prefix_exact_lb_base(new_pa, new_p_noul, first_arc.s2)
               local left_lb = left_base + left_sc + dual_const_star
-              if left_lb < ub - 0.5 then
+              if left_lb < prune_ub - 0.5 then
                 tie_counter = tie_counter + 1
                 heap_push(heap, {
                   lb = left_lb,
@@ -4440,11 +4638,15 @@ local OptimizerCore = (function()
               if not seen_paths[sig_leaf] then
                 seen_paths[sig_leaf] = true
                 local ev_l = evaluate_primal(new_pa, new_pt, var_weight, nil)
-                if ev_l and ev_l.internal_obj < ub - 1e-9 then
-                  ub = ev_l.internal_obj
-                  g_ref.ub = ub
-                  best_primal = ev_l
-                  g_ref.primal = ev_l
+                if ev_l then
+                  if observer then observer(ev_l) end
+                  if ev_l.internal_obj < ub - 1e-9 then
+                    ub = ev_l.internal_obj
+                    g_ref.ub = ub
+                    best_primal = ev_l
+                    g_ref.primal = ev_l
+                  end
+                  prune_ub = cur_prune_ub()
                 end
               end
             end
@@ -4452,7 +4654,7 @@ local OptimizerCore = (function()
             local new_forb = copy_set(node.forbidden, tostring(first_arc.arc_id) .. "#" .. tostring(first_tmid))
             local right_sc = eval_node_suffix(node.cur_s, node.cur_t, node.last_spell, new_forb)
             local right_lb = pref_base + right_sc + dual_const_star
-            if right_lb < ub - 0.5 then
+            if right_lb < prune_ub - 0.5 then
               tie_counter = tie_counter + 1
               heap_push(heap, {
                 lb = right_lb,
@@ -4469,29 +4671,30 @@ local OptimizerCore = (function()
           end
         end
 
+        prune_ub = cur_prune_ub()
         local final_lb, is_opt
         if heap.n == 0 then
-          final_lb = ub
+          final_lb = prune_ub
           is_opt = true
         else
-          final_lb = math_max(best_lb, math_min(ub, heap.data[1].lb))
-          is_opt = ((ub - final_lb) <= 0.5)
+          final_lb = math_max(best_lb, math_min(prune_ub, heap.data[1].lb))
+          is_opt = ((prune_ub - final_lb) <= 0.5)
         end
         return best_primal, final_lb, is_opt, root_cand_arcs, best_pi
       end
 
-      local function solve_core(var_weight)
+      local function solve_core(var_weight, search_opts)
         var_weight = var_weight or 0.0
         if not opts.forbid_recipe_repeat then
           enforce_no_repeat_active = false
-          local pr, lb, opt = solve_core_with_windows(var_weight, {}, {}, nil, false)
+          local pr, lb, opt = solve_core_with_windows(var_weight, {}, {}, nil, false, search_opts)
           cur_entry_caps = {}
           cur_min_starts = {}
           return pr, lb, opt
         end
 
         enforce_no_repeat_active = false
-        local pr0, lb0, opt0, _, pi0 = solve_core_with_windows(var_weight, {}, {}, nil, false)
+        local pr0, lb0, opt0, _, pi0 = solve_core_with_windows(var_weight, {}, {}, nil, false, search_opts)
         if not pr0 then
           cur_entry_caps = {}
           cur_min_starts = {}
@@ -4509,6 +4712,8 @@ local OptimizerCore = (function()
         local clean_ub = INF
         local clean_primal = nil
         local unbranched_lb = INF
+        local hz_ub_ref = search_opts and search_opts.hz_ub_ref or nil
+        local observer = search_opts and search_opts.observer or nil
         local best_polish_seed = { lb = lb0, ecaps = {}, mstarts = {}, pi = pi0, cand = pr0.arcs }
         local rep_heap = heap_new()
         heap_push(rep_heap, {
@@ -4524,9 +4729,10 @@ local OptimizerCore = (function()
         local max_r_nodes = 4
 
         while rep_heap.n > 0 and r_nodes < max_r_nodes do
-          if rep_heap.data[1].lb >= clean_ub - 0.5 then break end
+          local rep_prune = (hz_ub_ref and hz_ub_ref[1] > clean_ub) and hz_ub_ref[1] or clean_ub
+          if rep_heap.data[1].lb >= rep_prune - 0.5 then break end
           local rnode = heap_pop(rep_heap)
-          if rnode.lb >= clean_ub - 0.5 then break end
+          if rnode.lb >= rep_prune - 0.5 then break end
           r_nodes = r_nodes + 1
 
           local rsid, split_m = rnode.rep[1], rnode.rep[2]
@@ -4542,12 +4748,13 @@ local OptimizerCore = (function()
 
           for ci = 1, #children do
             local ec_c, ms_c = children[ci][1], children[ci][2]
-            local c_pr, c_lb, c_opt, c_cand, c_pi = solve_core_with_windows(var_weight, ec_c, ms_c, rnode.pi, true)
+            local c_pr, c_lb, c_opt, c_cand, c_pi = solve_core_with_windows(var_weight, ec_c, ms_c, rnode.pi, true, search_opts)
             if c_pr and c_pr.internal_obj < clean_ub - 1e-9 then
               clean_ub = c_pr.internal_obj
               clean_primal = c_pr
             end
-            if c_lb > -INF * 0.5 and c_lb < clean_ub - 0.5 then
+            rep_prune = (hz_ub_ref and hz_ub_ref[1] > clean_ub) and hz_ub_ref[1] or clean_ub
+            if c_lb > -INF * 0.5 and c_lb < rep_prune - 0.5 then
               local nxt_rep = c_cand and find_first_terminal_repeat(c_cand) or nil
               if nxt_rep then
                 r_tie = r_tie + 1
@@ -4605,9 +4812,12 @@ local OptimizerCore = (function()
               if ca_p and slots_p and #slots_p > 0 then
                 local sc_p = slots_p[1][1]
                 local ev_p = evaluate_primal(ca_p, ct_p, var_weight, nil)
-                if ev_p and ev_p.internal_obj < clean_ub - 1e-9 then
-                  clean_ub = ev_p.internal_obj
-                  clean_primal = ev_p
+                if ev_p then
+                  if observer then observer(ev_p) end
+                  if ev_p.internal_obj < clean_ub - 1e-9 then
+                    clean_ub = ev_p.internal_obj
+                    clean_primal = ev_p
+                  end
                 end
                 if (not best_side) or sc_p < best_side.sc - 1e-9 then
                   best_side = { sc = sc_p, ec = ec_try, ms = ms_try, ca = ca_p }
@@ -4633,52 +4843,65 @@ local OptimizerCore = (function()
         return pr0, lb0, opt0
       end
 
-      local function solve_with_risk()
-        local ev, lb, opt, za = nil, 0.0, false, 0.0
-        if opts.risk_mode ~= "route_quantile" then
-          ev, lb, opt = solve_core(0.0)
-        else
-          za = math_max(0.0, M.normal_quantile(opts.confidence))
-          local ev0, lb0, opt0 = solve_core(0.0)
-          if ev0 then
-            local function route_q_score(e)
-              return e.real_obj + e.reg_cost + za * math_sqrt(math_max(0.0, e.route_var))
-            end
+      local best_ev, lb_internal, is_opt, z_alpha = nil, 0.0, false, (opts.risk_mode == "route_quantile") and math_max(0.0, M.normal_quantile(opts.confidence)) or 0.0
+      budget_ctx.planned_gross = nil
+      budget_ctx.budget_status = "unlimited"
+      budget_ctx.budget_fallback = false
+      budget_ctx.min_feasible_gross = nil
+      budget_ctx.budget_shortfall = 0.0
+      budget_ctx.unc_gross = nil
+      budget_ctx.unc_net = nil
+      budget_ctx.gap_override = nil
 
-            ev = ev0
-            local best_q = route_q_score(ev0)
-            opt = opt0
-            local v_cur = ev0.route_var
-            local tried_thetas = { 0.0 }
-            local function has_theta(th, tol)
-              for i = 1, #tried_thetas do
-                if math_abs(th - tried_thetas[i]) <= tol then return true end
-              end
-              return false
+      do
+        local function solve_single_weight_once(search_opts)
+          if opts.risk_mode ~= "route_quantile" then
+            local ev, lb, opt = solve_core(0.0, search_opts)
+            return ev, lb, opt, ev
+          end
+          local ev0, lb0, opt0 = solve_core(0.0, search_opts)
+          if not ev0 then return nil, 0.0, false, nil end
+          local function route_q_score(e)
+            return e.real_obj + e.reg_cost + z_alpha * math_sqrt(math_max(0.0, e.opt_var))
+          end
+          local b_ev = ev0
+          local best_q = route_q_score(ev0)
+          local b_opt = opt0
+          local v_cur = ev0.opt_var
+          local tried_thetas = { 0.0 }
+          local function has_theta(th, tol)
+            for i = 1, #tried_thetas do
+              if math_abs(th - tried_thetas[i]) <= tol then return true end
             end
-
-            if v_cur > 1e-6 and za > 1e-6 then
-              local theta_tan = za / (2.0 * math_sqrt(v_cur))
-              local probes = { theta_tan, theta_tan * 2.0 }
-              for i = 1, #probes do
-                local th = probes[i]
-                if not has_theta(th, 1e-9) then
-                  tried_thetas[#tried_thetas + 1] = th
-                  local ev_t = solve_core(th)
-                  if ev_t then
-                    local sc = route_q_score(ev_t)
-                    if sc < best_q - 1e-9 then best_q = sc; ev = ev_t end
-                    if i == 1 then
-                      local vt = ev_t.route_var
-                      if vt > 1e-6 and math_abs(vt - v_cur) > 1e-4 then
-                        local th_next = za / (2.0 * math_sqrt(vt))
-                        if not has_theta(th_next, 1e-7) then
-                          tried_thetas[#tried_thetas + 1] = th_next
-                          local ev_n = solve_core(th_next)
-                          if ev_n then
-                            local sc_n = route_q_score(ev_n)
-                            if sc_n < best_q - 1e-9 then best_q = sc_n; ev = ev_n end
-                          end
+            return false
+          end
+          local rq_opts = search_opts and {
+            observer = search_opts.observer,
+            hz_ub_ref = nil,
+            max_iters = search_opts.max_iters,
+            max_bnb = search_opts.max_bnb,
+          } or nil
+          if v_cur > 1e-6 and z_alpha > 1e-6 then
+            local theta_tan = z_alpha / (2.0 * math_sqrt(v_cur))
+            local probes = { theta_tan, theta_tan * 2.0 }
+            for i = 1, #probes do
+              local th = probes[i]
+              if not has_theta(th, 1e-9) then
+                tried_thetas[#tried_thetas + 1] = th
+                local ev_t = solve_core(th, rq_opts)
+                if ev_t then
+                  local sc = route_q_score(ev_t)
+                  if sc < best_q - 1e-9 then best_q = sc; b_ev = ev_t end
+                  if i == 1 then
+                    local vt = ev_t.opt_var
+                    if vt > 1e-6 and math_abs(vt - v_cur) > 1e-4 then
+                      local th_next = z_alpha / (2.0 * math_sqrt(vt))
+                      if not has_theta(th_next, 1e-7) then
+                        tried_thetas[#tried_thetas + 1] = th_next
+                        local ev_n = solve_core(th_next, rq_opts)
+                        if ev_n then
+                          local sc_n = route_q_score(ev_n)
+                          if sc_n < best_q - 1e-9 then best_q = sc_n; b_ev = ev_n end
                         end
                       end
                     end
@@ -4686,16 +4909,183 @@ local OptimizerCore = (function()
                 end
               end
             end
-            lb = best_q
+          end
+          return b_ev, best_q, b_opt, ev0
+        end
+
+        local function solve_single_weight(search_opts)
+          local ev, lb, opt, ev0 = solve_single_weight_once(search_opts)
+          if (not ev) and next(skip_det_tool_craft) ~= nil then
+            skip_det_tool_craft = {}
+            ev, lb, opt, ev0 = solve_single_weight_once(search_opts)
+          end
+          return ev, lb, opt, ev0
+        end
+
+        if not budget_ctx.budget_active then
+          best_ev, lb_internal, is_opt = solve_single_weight(nil)
+        else
+          local budget = budget_ctx.eff_budget
+          local is_rq = (opts.risk_mode == "route_quantile")
+          local function feas_net_score(ev)
+            local sc = ev.anti_farm_net_spend + ev.reg_cost
+            if is_rq then sc = sc + z_alpha * math_sqrt(math_max(0.0, ev.net_var)) end
+            return sc
+          end
+          local best_feas, best_feas_score, best_feas_pg = nil, INF, INF
+          local min_gross_ev, min_gross_pg = nil, INF
+          local hz_ub_ref_active, hz_lam_active, hz_slack_active = nil, 0.0, 0.0
+
+          local function observe_ev(ev, allow_repeat, force_eval)
+            if not ev then return end
+            if (not allow_repeat) and opts.forbid_recipe_repeat and has_terminal_repeat(ev.arcs) then
+              return
+            end
+            if (not force_eval) and ev.gross_cost > budget + EPS and min_gross_ev and ev.gross_cost >= min_gross_pg - EPS then
+              return
+            end
+            local pg = budget_ctx.eval_planned_gross(ev)
+            if pg < min_gross_pg - 1e-9 or (math_abs(pg - min_gross_pg) <= 1e-9 and ((not min_gross_ev) or feas_net_score(ev) < feas_net_score(min_gross_ev) - 1e-9)) then
+              min_gross_pg = pg
+              min_gross_ev = ev
+            end
+            if pg <= budget + EPS then
+              local sc = feas_net_score(ev)
+              if (not best_feas) or sc < best_feas_score - 1e-9 or (math_abs(sc - best_feas_score) <= 1e-9 and pg < best_feas_pg - 1e-9) then
+                best_feas = ev
+                best_feas_score = sc
+                best_feas_pg = pg
+                if hz_ub_ref_active then
+                  local new_hz = (1.0 - hz_lam_active) * budget + hz_lam_active * ev.anti_farm_net_spend + ev.reg_cost + hz_slack_active
+                  if new_hz < hz_ub_ref_active[1] then hz_ub_ref_active[1] = new_hz end
+                end
+              end
+            end
+          end
+
+          -- Step 1: 无约束回血最优 (net_w = 1.0)
+          budget_ctx.set_net_weight(1.0)
+          local ev_net, lb_net, opt_net = solve_single_weight({ observer = observe_ev })
+          if ev_net then
+            observe_ev(ev_net, true, true)
+            local pg_net = budget_ctx.eval_planned_gross(ev_net)
+            budget_ctx.unc_gross = pg_net
+            budget_ctx.unc_net = ev_net.anti_farm_net_spend
+
+            if pg_net <= budget + EPS then
+              best_ev, lb_internal, is_opt = ev_net, lb_net, opt_net
+              budget_ctx.planned_gross = pg_net
+              budget_ctx.budget_status = "within_budget"
+            else
+              -- Step 2: 纯最低成本路线 (net_w = 0.0)
+              budget_ctx.set_net_weight(0.0)
+              local ev_cost, lb_cost, opt_cost, ev_cost_var0 = solve_single_weight({ observer = observe_ev })
+              if ev_cost_var0 then observe_ev(ev_cost_var0, true, true) end
+              if ev_cost then observe_ev(ev_cost, true, true) end
+
+              if not best_feas then
+                local fb_ev = min_gross_ev or ev_cost or ev_net
+                local fb_pg = min_gross_ev and min_gross_pg or budget_ctx.eval_planned_gross(fb_ev)
+                best_ev, lb_internal, is_opt = fb_ev, lb_cost, opt_cost
+                budget_ctx.planned_gross = fb_pg
+                budget_ctx.budget_status = "below_minimum"
+                budget_ctx.budget_fallback = true
+                budget_ctx.min_feasible_gross = fb_pg
+                budget_ctx.budget_shortfall = math_max(0.0, fb_pg - budget)
+                budget_ctx.gap_override = opt_cost and 0.0 or math_max(0.0, fb_ev.internal_obj - lb_cost)
+              else
+                -- Step 3: 割线法 Chord-Secant（最多 7 轮）
+                local g_l, n_l = best_feas_pg, best_feas_score
+                local g_r, n_r = pg_net, feas_net_score(ev_net)
+                local last_lam = 0.5
+                local tried_lams = { 0.0, 1.0 }
+                local compact_iters = math_min(18, opts.max_subgradient_iters)
+                local compact_bnb = math_min(80, opts.max_bnb_nodes)
+
+                for _ = 1, 7 do
+                  if g_r - g_l <= 1.0 or n_l - n_r <= 0.5 then break end
+                  local mu = (n_l - n_r) / (g_r - g_l)
+                  if mu <= 1e-9 then break end
+                  local lam = math_max(1e-5, math_min(1.0 - 1e-5, 1.0 / (1.0 + mu)))
+                  local seen_l = false
+                  for li = 1, #tried_lams do
+                    if math_abs(lam - tried_lams[li]) <= 1e-4 then seen_l = true; break end
+                  end
+                  if seen_l then break end
+                  tried_lams[#tried_lams + 1] = lam
+                  last_lam = lam
+
+                  budget_ctx.set_net_weight(lam)
+                  local ev_m = solve_single_weight({
+                    observer = observe_ev,
+                    max_iters = compact_iters,
+                    max_bnb = compact_bnb,
+                  })
+                  if not ev_m then break end
+                  observe_ev(ev_m, true, true)
+                  local pg_m = budget_ctx.eval_planned_gross(ev_m)
+                  local nm = feas_net_score(ev_m)
+                  if (math_abs(pg_m - g_l) <= 1.0 and math_abs(nm - n_l) <= 0.5)
+                    or (math_abs(pg_m - g_r) <= 1.0 and math_abs(nm - n_r) <= 0.5) then
+                    break
+                  end
+                  if pg_m <= budget + EPS then
+                    if nm < n_l - 1e-9 or (math_abs(nm - n_l) <= 1e-9 and pg_m > g_l + 1e-9) then
+                      g_l, n_l = pg_m, nm
+                    elseif best_feas_score < n_l - 1e-9 then
+                      g_l, n_l = best_feas_pg, best_feas_score
+                    else
+                      break
+                    end
+                  else
+                    if pg_m < g_r - 1e-9 or (math_abs(pg_m - g_r) <= 1e-9 and nm < n_r - 1e-9) then
+                      g_r, n_r = pg_m, nm
+                    else
+                      break
+                    end
+                  end
+                  if best_feas_score < n_l - 1e-9 then
+                    g_l, n_l = best_feas_pg, best_feas_score
+                  end
+                end
+
+                -- Step 4: Handler-Zang (1980) 对偶间隙闭合
+                local hull_lb = n_l
+                local lam_star = last_lam
+                if g_r - g_l > 1.0 and n_l - n_r > 0.5 then
+                  local slope = (n_l - n_r) / (g_r - g_l)
+                  hull_lb = n_l - slope * math_max(0.0, budget - g_l)
+                  lam_star = math_max(1e-5, math_min(1.0 - 1e-5, 1.0 / (1.0 + slope)))
+                end
+                local hz_proved = ((best_feas_score - hull_lb) <= 0.5)
+                if (not hz_proved) and compact_bnb > 0 then
+                  hz_lam_active = lam_star
+                  hz_slack_active = (1.0 - lam_star) * (2.0 * opts.switch_penalty_copper + best_feas.reg_cost)
+                  hz_ub_ref_active = {
+                    (1.0 - lam_star) * budget + lam_star * best_feas.anti_farm_net_spend + best_feas.reg_cost + hz_slack_active,
+                  }
+                  budget_ctx.set_net_weight(lam_star)
+                  local _, _, hz_opt = solve_single_weight({
+                    observer = observe_ev,
+                    hz_ub_ref = hz_ub_ref_active,
+                    max_iters = compact_iters,
+                    max_bnb = compact_bnb,
+                  })
+                  hz_ub_ref_active = nil
+                  hz_proved = hz_opt or ((best_feas_score - hull_lb) <= 0.5)
+                end
+
+                best_ev = best_feas
+                lb_internal = best_feas.internal_obj
+                is_opt = hz_proved
+                budget_ctx.planned_gross = best_feas_pg
+                budget_ctx.budget_status = "constrained"
+                budget_ctx.min_feasible_gross = min_gross_pg
+                budget_ctx.gap_override = hz_proved and 0.0 or math_max(0.0, best_feas_score - hull_lb)
+              end
+            end
           end
         end
-        return ev, lb, opt, za
-      end
-
-      local best_ev, lb_internal, is_opt, z_alpha = solve_with_risk()
-      if (not best_ev) and next(skip_det_tool_craft) ~= nil then
-        skip_det_tool_craft = {}
-        best_ev, lb_internal, is_opt, z_alpha = solve_with_risk()
       end
 
       if not best_ev then
@@ -4733,10 +5123,22 @@ local OptimizerCore = (function()
           safe_prep_gross_cost_copper = 0.0,
           safe_shopping_list = {},
           safe_owned_consumed = {},
+          planned_gross_cost_copper = 0.0,
+          budget_copper = budget_ctx.eff_budget,
+          budget_status = "unlimited",
+          budget_fallback = false,
+          min_feasible_gross_copper = nil,
+          budget_shortfall_copper = 0.0,
+          unconstrained_gross_cost_copper = nil,
+          unconstrained_net_spend_copper = nil,
         }
       end
 
       -- 7. 后置 <0.5ms 马尔可夫单步分位稳健备料结算 + 组装因果步骤清单
+      budget_ctx.set_net_weight((best_ev.eval_net_w ~= nil) and best_ev.eval_net_w or budget_ctx.net_w)
+      if budget_ctx.planned_gross == nil then
+        budget_ctx.planned_gross = budget_ctx.eval_planned_gross(best_ev)
+      end
       local eff_prep_conf = opts.prep_confidence
       local plan_arc_crafts = {}
       for i = 1, #best_ev.arcs do
@@ -5054,15 +5456,21 @@ local OptimizerCore = (function()
       local safe_prep_gross = math_max(best_ev.gross_cost, ev_safe.gross_cost)
 
       local obj_val, real_lb, gap
-      if opts.risk_mode == "route_quantile" then
-        obj_val = best_ev.real_obj + z_alpha * route_std
-        real_lb = obj_val
-        gap = 0.0
-      else
-        obj_val = best_ev.real_obj
-        local internal_gap = math_max(0.0, best_ev.internal_obj - lb_internal)
-        real_lb = obj_val - internal_gap
-        gap = internal_gap
+      do
+        local base_obj = (is_net and opts.net_weight == nil) and best_ev.anti_farm_net_spend or best_ev.real_obj
+        if opts.risk_mode == "route_quantile" then
+          obj_val = base_obj + z_alpha * route_std
+          gap = (budget_ctx.gap_override ~= nil) and budget_ctx.gap_override or 0.0
+          real_lb = obj_val - gap
+        else
+          obj_val = base_obj
+          if budget_ctx.gap_override ~= nil then
+            gap = math_max(0.0, budget_ctx.gap_override)
+          else
+            gap = math_max(0.0, best_ev.internal_obj - lb_internal)
+          end
+          real_lb = obj_val - gap
+        end
       end
 
       return {
@@ -5099,6 +5507,14 @@ local OptimizerCore = (function()
         retained_tools = best_ev.retained_tools,
         unlocked_recipes = best_ev.unlocked_recipes,
         blocker = blocker,
+        planned_gross_cost_copper = budget_ctx.planned_gross,
+        budget_copper = budget_ctx.eff_budget,
+        budget_status = budget_ctx.budget_status,
+        budget_fallback = budget_ctx.budget_fallback,
+        min_feasible_gross_copper = budget_ctx.min_feasible_gross,
+        budget_shortfall_copper = budget_ctx.budget_shortfall,
+        unconstrained_gross_cost_copper = budget_ctx.unc_gross,
+        unconstrained_net_spend_copper = budget_ctx.unc_net,
       }
     end
 
@@ -5687,6 +6103,22 @@ function S.Result(job, state, status)
     out.savings = state and job.initialTotal and max(0, job.initialTotal - state.money) or 0
     out.recoveryOptimized = job.recovery and true or false
     out.auctionRecoveryEnabled = job.snap and job.snap.recovery and job.snap.recovery.auctionRecoveryEnabled == true or false
+    out.recoveryBudgetCopper = job.recovery and (job.recoveryBudgetCopper or 0) or 0
+    out.recoveryBudgetStatus = job.recovery and (job.recoveryBudgetStatus or (out.recoveryBudgetCopper > 0 and "within_budget" or "unlimited")) or "unlimited"
+    out.recoveryBudgetFallback = job.recovery and (job.recoveryBudgetFallback == true) or false
+    out.recoveryBudgetMinCopper = job.recovery and job.recoveryBudgetMinCopper or nil
+    out.recoveryBudgetShortfallCopper = job.recovery and (job.recoveryBudgetShortfallCopper or 0) or 0
+    out.recoveryBudgetUnconstrainedGrossCopper = job.recovery and job.recoveryBudgetUnconstrainedGrossCopper or nil
+    out.recoveryBudgetUnconstrainedNetCopper = job.recovery and job.recoveryBudgetUnconstrainedNetCopper or nil
+    if out.recoveryBudgetFallback and out.recoveryBudgetCopper > 0 and type(out.recoveryBudgetMinCopper) == "number" then
+        out.diagnostics[#out.diagnostics + 1] = {
+            code = "recoveryBudgetTooLow",
+            budget = out.recoveryBudgetCopper,
+            minRequired = out.recoveryBudgetMinCopper,
+            shortfall = out.recoveryBudgetShortfallCopper,
+            profession = job.slug,
+        }
+    end
     if job.recovery then
         out.initialNetTotal = job.initialNetTotal
         out.bestNetTotal = state and (state.money - recovery.StateRevenue(state, job.snap)) or nil
@@ -6967,6 +7399,24 @@ function S.NewJob(slug, opts)
         j.status = current and status or "recalculate_required"
         j.best = current and goalsComplete(j, current) and current or nil
         j.preview = current
+        if j.recovery and (j.recoveryBudgetCopper or 0) > 0 then
+            if type(skel.budgetMeta) == "table" then
+                j.recoveryBudgetStatus = skel.budgetMeta.status or "within_budget"
+                j.recoveryBudgetFallback = skel.budgetMeta.fallback == true
+                j.recoveryBudgetMinCopper = skel.budgetMeta.minCopper
+                j.recoveryBudgetShortfallCopper = skel.budgetMeta.shortfallCopper or 0
+                j.recoveryBudgetUnconstrainedGrossCopper = skel.budgetMeta.unconstrainedGrossCopper
+                j.recoveryBudgetUnconstrainedNetCopper = skel.budgetMeta.unconstrainedNetCopper
+            elseif current and current.money > j.recoveryBudgetCopper then
+                j.recoveryBudgetStatus = "below_minimum"
+                j.recoveryBudgetFallback = true
+                j.recoveryBudgetMinCopper = current.money
+                j.recoveryBudgetShortfallCopper = max(0, current.money - j.recoveryBudgetCopper)
+            else
+                j.recoveryBudgetStatus = "within_budget"
+                j.recoveryBudgetFallback = false
+            end
+        end
         j.result = S.Result(j, j.best, j.status)
         if not current then
             j.result.steps = E.Copy(skel.steps)
@@ -6978,7 +7428,7 @@ function S.NewJob(slug, opts)
         return "done"
     end
 
-    local function buildStageProblem(profSlug, startSk, targetSk, stateAtStart, schemeMode, retiredLevelSpells)
+    local function buildStageProblem(profSlug, startSk, targetSk, stateAtStart, schemeMode, retiredLevelSpells, overrideNetWeight, stageBudgetCopper)
         local recipes = {}
         local learningBySpell = {}
         local toolGoalsBySpell = {}
@@ -7280,6 +7730,8 @@ function S.NewJob(slug, opts)
             max_subgradient_iters = solverReg("maxSubgradientIters", 28),
             max_bnb_nodes = solverReg("maxBnbNodes", 250),
             tick = tick,
+            net_weight = overrideNetWeight,
+            max_gross_budget_copper = (overrideNetWeight == nil and stageBudgetCopper and stageBudgetCopper > 0) and stageBudgetCopper or nil,
         }
 
         return problem, { buy_fn = buyFn, sell_fn = sellFn }, playerCtx, solveOpts, learningBySpell, recipeBySpell
@@ -7630,6 +8082,14 @@ function S.NewJob(slug, opts)
         local ess = getEssences()
         j.recovery = not opts.procurementDemands and opts.scheme == "net"
             and j.snap.recovery and j.snap.recovery.enabled and recovery and recovery.StateRevenue and true or false
+        local rawRecBudget = tonumber((opts.routeSkeleton and opts.routeSkeleton.options and opts.routeSkeleton.options.recoveryBudgetCopper) or opts.recoveryBudgetCopper)
+        j.recoveryBudgetCopper = (j.recovery and rawRecBudget and rawRecBudget == rawRecBudget and rawRecBudget > 0 and rawRecBudget < huge) and floor(rawRecBudget) or 0
+        j.recoveryBudgetStatus = (j.recoveryBudgetCopper > 0) and "within_budget" or "unlimited"
+        j.recoveryBudgetFallback = false
+        j.recoveryBudgetMinCopper = nil
+        j.recoveryBudgetShortfallCopper = 0
+        j.recoveryBudgetUnconstrainedGrossCopper = nil
+        j.recoveryBudgetUnconstrainedNetCopper = nil
         j.hasFiniteSupply = next(j.auctionSupply) ~= nil
         if not opts.start then opts.start = (j.snap.professions[slug] or {}).cur or 1 end
         local context = j.snap.routeContext or E.RouteContext(slug, opts, j.snap.professions)
@@ -7780,13 +8240,24 @@ function S.NewJob(slug, opts)
             j.exhausted = true
             j.searchTermination = "exhausted"
             j.best = (cur and goalsComplete(j, cur)) and cur or nil
+            if j.recovery and j.recoveryBudgetCopper > 0 and j.best then
+                if j.best.money > j.recoveryBudgetCopper then
+                    j.recoveryBudgetStatus = "below_minimum"
+                    j.recoveryBudgetFallback = true
+                    j.recoveryBudgetMinCopper = j.best.money
+                    j.recoveryBudgetShortfallCopper = max(0, j.best.money - j.recoveryBudgetCopper)
+                else
+                    j.recoveryBudgetStatus = "within_budget"
+                    j.recoveryBudgetFallback = false
+                end
+            end
             j.status = j.best and "complete" or "infeasible"
             j.result = S.Result(j, j.best, j.status)
             j.finished = true
             return "done"
         end
 
-        -- Mode 4: Full v3 Optimal Leveling Route Search (with Engineering Specialization Checkpoint Support)
+        -- Mode 4: Full v3 Optimal Leveling Route Search (with Engineering Specialization Checkpoint & Budget Support)
         j.phase = "v3_optimize"
         local schemeMode = opts.scheme == "net" and "net" or "cost"
 
@@ -7803,7 +8274,6 @@ function S.NewJob(slug, opts)
             end
         end
 
-        local curState = clone(first)
         local stages = {}
         local cursor = startSk
         for _, goal in ipairs(pendingSpecGoals) do
@@ -7818,128 +8288,345 @@ function S.NewJob(slug, opts)
             stages[#stages + 1] = { from = cursor, to = j.target }
         end
 
-        local allOptimal = true
-        local retiredLevelSpells = {}
-        for _, stg in ipairs(stages) do
-            if stg.quest then
-                if j.specializationConflict then
-                    j.blockedSkill = curState.skill[slug]
-                    j.blockers = { { code = "specializationChoiceConflict", profession = slug } }
-                    allOptimal = false
-                    break
-                end
-                local afterQuest = completeSpecQuestInState(curState, stg.quest)
-                if not afterQuest then
-                    j.blockedSkill = curState.skill[slug]
-                    j.blockers = {}
-                    for _, d in pairs(j.failures) do j.blockers[#j.blockers + 1] = d end
-                    allOptimal = false
-                    break
-                end
-                curState = afterQuest
-                j.partial = curState
-            else
-                local prob, mkt, pCtx, sOpts, learningBySpell, recipeBySpell = buildStageProblem(slug, stg.from, stg.to, curState, schemeMode, retiredLevelSpells)
-                local sol = OptimizerCore.solve_profession_route(prob, mkt, pCtx, sOpts, stg.from, stg.to)
-                j.expanded = (j.expanded or 0) + 1
-                if (not sol or sol.status == "unreachable" or (sol.reached_skill or stg.from) <= stg.from) and (stg.to - stg.from) > 1 and next(retiredLevelSpells) ~= nil then
-                    -- Retry without cross-stage retired constraint if needed for feasibility
-                    prob, mkt, pCtx, sOpts, learningBySpell, recipeBySpell = buildStageProblem(slug, stg.from, stg.to, curState, schemeMode, nil)
-                    sol = OptimizerCore.solve_profession_route(prob, mkt, pCtx, sOpts, stg.from, stg.to)
-                    j.expanded = (j.expanded or 0) + 1
-                end
-                if (not sol or sol.status == "unreachable" or (sol.reached_skill or stg.from) <= stg.from) and (stg.to - stg.from) > 1 then
-                    -- Binary-search highest reachable skill prefix (e.g. when finite AH supply caps late-stage bars)
-                    local loSk, hiSk = stg.from + 1, stg.to - 1
-                    local bestPartialSol = nil
-                    while loSk <= hiSk do
-                        local midSk = floor((loSk + hiSk) / 2)
-                        local pSub, mSub, cSub, oSub = buildStageProblem(slug, stg.from, midSk, curState, schemeMode, nil)
-                        local candSol = OptimizerCore.solve_profession_route(pSub, mSub, cSub, oSub, stg.from, midSk)
-                        j.expanded = (j.expanded or 0) + 1
-                        if candSol and candSol.status ~= "unreachable" and (candSol.reached_skill or stg.from) >= midSk then
-                            bestPartialSol = candSol
-                            loSk = midSk + 1
-                        else
-                            hiSk = midSk - 1
-                        end
-                        tick()
-                    end
-                    if bestPartialSol then
-                        sol = bestPartialSol
-                    end
-                end
-                if not sol or sol.status == "unreachable" or (sol.reached_skill or stg.from) <= stg.from then
-                    j.blockedSkill = curState.skill[slug] or stg.from
-                    j.blockers = {}
-                    for _, d in pairs(j.collectFailures or {}) do j.blockers[#j.blockers + 1] = d end
-                    if #j.blockers == 0 then
-                        j.blockers[1] = { code = "levelGap", profession = slug }
-                        fail("levelGap", { key = slug .. ":" .. tostring(j.blockedSkill), profession = slug })
-                    end
-                    allOptimal = false
-                    break
-                end
-                if not sol.is_optimal then allOptimal = false end
-                local lastLevelSpInStage = nil
-                for _, st in ipairs(sol.steps or {}) do
-                    if st.spell_id and (st.to_skill or 0) > (st.from_skill or 0) then
-                        lastLevelSpInStage = st.spell_id
-                    end
-                end
-                for _, st in ipairs(sol.steps or {}) do
-                    if st.spell_id and (st.to_skill or 0) > (st.from_skill or 0) and st.spell_id ~= lastLevelSpInStage then
-                        retiredLevelSpells[st.spell_id] = true
-                    end
-                end
-                local nextState = applySolutionToState(curState, slug, sol, learningBySpell, recipeBySpell)
-                if not nextState then
-                    j.blockedSkill = curState.skill[slug] or stg.from
-                    j.blockers = {}
-                    for _, d in pairs(j.failures) do j.blockers[#j.blockers + 1] = d end
-                    allOptimal = false
-                    break
-                end
-                curState = nextState
-                j.partial = curState
-                j.preview = curState
-                j.seedSkill = curState.skill[slug]
-                if (sol.reached_skill or stg.from) < stg.to then
-                    j.blockedSkill = curState.skill[slug]
-                    j.blockers = {}
-                    for _, d in pairs(j.collectFailures or {}) do j.blockers[#j.blockers + 1] = d end
-                    if #j.blockers == 0 then
-                        j.blockers[1] = { code = "levelGap", profession = slug }
-                        fail("levelGap", { key = slug .. ":" .. tostring(j.blockedSkill), profession = slug })
-                    end
-                    allOptimal = false
-                    break
-                end
-            end
-            tick()
-        end
-        j.collectFailures = nil
+        local baseFailures = copyStateMap(j.failures)
+        local function solveStages(overrideNetWeight, stageBudgetCopper)
+            j.failures = copyStateMap(baseFailures)
+            j.blockers = {}
+            j.blockedSkill = nil
+            j.toolGoalsSkipped = nil
+            j.unattainableToolGoals = {}
 
-        -- Ensure any remaining required leveling tools <= reached skill are procured
-        j.unattainableToolGoals = j.unattainableToolGoals or {}
-        if curState and (curState.skill[slug] or 0) >= j.target then
-            for _, goal in ipairs(j.snap.toolGoals or {}) do
-                if not curState.completedToolGoals[goal.id] and (curState.skill[slug] or 0) >= (goal.minSkill or 1) then
-                    local savedF = copyStateMap(j.failures)
-                    local withTool = procureGoalTool(curState, goal)
-                    if withTool then
-                        curState = withTool
+            local trState = clone(first)
+            local trPartial = nil
+            local trSeedSkill = trState.skill[slug]
+            local trOptimal = true
+            local lastStageSol = nil
+            local retiredLevelSpells = {}
+
+            for _, stg in ipairs(stages) do
+                if stg.quest then
+                    if j.specializationConflict then
+                        j.blockedSkill = trState.skill[slug]
+                        j.blockers = { { code = "specializationChoiceConflict", profession = slug } }
+                        trOptimal = false
+                        break
+                    end
+                    local afterQuest = completeSpecQuestInState(trState, stg.quest)
+                    if not afterQuest then
+                        j.blockedSkill = trState.skill[slug]
+                        j.blockers = {}
+                        for _, d in pairs(j.failures) do j.blockers[#j.blockers + 1] = d end
+                        trOptimal = false
+                        break
+                    end
+                    trState = afterQuest
+                    trPartial = trState
+                else
+                    local prob, mkt, pCtx, sOpts, learningBySpell, recipeBySpell = buildStageProblem(
+                        slug, stg.from, stg.to, trState, schemeMode, retiredLevelSpells, overrideNetWeight, stageBudgetCopper
+                    )
+                    local sol = OptimizerCore.solve_profession_route(prob, mkt, pCtx, sOpts, stg.from, stg.to)
+                    j.expanded = (j.expanded or 0) + 1
+                    if (not sol or sol.status == "unreachable" or (sol.reached_skill or stg.from) <= stg.from) and (stg.to - stg.from) > 1 and next(retiredLevelSpells) ~= nil then
+                        -- Retry without cross-stage retired constraint if needed for feasibility
+                        prob, mkt, pCtx, sOpts, learningBySpell, recipeBySpell = buildStageProblem(
+                            slug, stg.from, stg.to, trState, schemeMode, nil, overrideNetWeight, stageBudgetCopper
+                        )
+                        sol = OptimizerCore.solve_profession_route(prob, mkt, pCtx, sOpts, stg.from, stg.to)
+                        j.expanded = (j.expanded or 0) + 1
+                    end
+                    if (not sol or sol.status == "unreachable" or (sol.reached_skill or stg.from) <= stg.from) and (stg.to - stg.from) > 1 then
+                        -- Binary-search highest reachable skill prefix (e.g. when finite AH supply caps late-stage bars)
+                        local loSk, hiSk = stg.from + 1, stg.to - 1
+                        local bestPartialSol = nil
+                        while loSk <= hiSk do
+                            local midSk = floor((loSk + hiSk) / 2)
+                            local pSub, mSub, cSub, oSub = buildStageProblem(
+                                slug, stg.from, midSk, trState, schemeMode, nil, overrideNetWeight, stageBudgetCopper
+                            )
+                            local candSol = OptimizerCore.solve_profession_route(pSub, mSub, cSub, oSub, stg.from, midSk)
+                            j.expanded = (j.expanded or 0) + 1
+                            if candSol and candSol.status ~= "unreachable" and (candSol.reached_skill or stg.from) >= midSk then
+                                bestPartialSol = candSol
+                                loSk = midSk + 1
+                            else
+                                hiSk = midSk - 1
+                            end
+                            tick()
+                        end
+                        if bestPartialSol then
+                            sol = bestPartialSol
+                        end
+                    end
+                    if not sol or sol.status == "unreachable" or (sol.reached_skill or stg.from) <= stg.from then
+                        j.blockedSkill = trState.skill[slug] or stg.from
+                        j.blockers = {}
+                        for _, d in pairs(j.collectFailures or {}) do j.blockers[#j.blockers + 1] = d end
+                        if #j.blockers == 0 then
+                            j.blockers[1] = { code = "levelGap", profession = slug }
+                            fail("levelGap", { key = slug .. ":" .. tostring(j.blockedSkill), profession = slug })
+                        end
+                        trOptimal = false
+                        break
+                    end
+                    lastStageSol = sol
+                    if not sol.is_optimal then trOptimal = false end
+                    local lastLevelSpInStage = nil
+                    for _, st in ipairs(sol.steps or {}) do
+                        if st.spell_id and (st.to_skill or 0) > (st.from_skill or 0) then
+                            lastLevelSpInStage = st.spell_id
+                        end
+                    end
+                    for _, st in ipairs(sol.steps or {}) do
+                        if st.spell_id and (st.to_skill or 0) > (st.from_skill or 0) and st.spell_id ~= lastLevelSpInStage then
+                            retiredLevelSpells[st.spell_id] = true
+                        end
+                    end
+                    local nextState = applySolutionToState(trState, slug, sol, learningBySpell, recipeBySpell)
+                    if not nextState then
+                        j.blockedSkill = trState.skill[slug] or stg.from
+                        j.blockers = {}
+                        for _, d in pairs(j.failures) do j.blockers[#j.blockers + 1] = d end
+                        trOptimal = false
+                        break
+                    end
+                    trState = nextState
+                    trPartial = trState
+                    trSeedSkill = trState.skill[slug]
+                    if (sol.reached_skill or stg.from) < stg.to then
+                        j.blockedSkill = trState.skill[slug]
+                        j.blockers = {}
+                        for _, d in pairs(j.collectFailures or {}) do j.blockers[#j.blockers + 1] = d end
+                        if #j.blockers == 0 then
+                            j.blockers[1] = { code = "levelGap", profession = slug }
+                            fail("levelGap", { key = slug .. ":" .. tostring(j.blockedSkill), profession = slug })
+                        end
+                        trOptimal = false
+                        break
+                    end
+                end
+                tick()
+            end
+            j.collectFailures = nil
+
+            -- Ensure any remaining required leveling tools <= reached skill are procured
+            if trState and (trState.skill[slug] or 0) >= j.target then
+                for _, goal in ipairs(j.snap.toolGoals or {}) do
+                    if not trState.completedToolGoals[goal.id] and (trState.skill[slug] or 0) >= (goal.minSkill or 1) then
+                        local savedF = copyStateMap(j.failures)
+                        local withTool = procureGoalTool(trState, goal)
+                        if withTool then
+                            trState = withTool
+                        else
+                            j.failures = savedF
+                            j.unattainableToolGoals[goal.id] = true
+                            -- Optional/disabled-formula end tools (e.g. limited Arcanite Rod when allowLimitedFormulas=false,
+                            -- or Forever custom thrown items) are recorded in toolGoalsSkipped without marking route incomplete
+                            j.toolGoalsSkipped = j.toolGoalsSkipped or {}
+                            j.toolGoalsSkipped[#j.toolGoalsSkipped + 1] = goal.id
+                        end
+                    end
+                end
+            end
+
+            return {
+                state = trState,
+                complete = (trState ~= nil and goalsComplete(j, trState)),
+                allOptimal = trOptimal,
+                lastSol = lastStageSol,
+                failures = copyStateMap(j.failures),
+                blockers = j.blockers,
+                blockedSkill = j.blockedSkill,
+                toolGoalsSkipped = j.toolGoalsSkipped,
+                unattainableToolGoals = j.unattainableToolGoals,
+                partial = trPartial,
+                seedSkill = trSeedSkill,
+            }
+        end
+
+        local chosenRun
+        local budget = j.recoveryBudgetCopper or 0
+        if not j.recovery or budget <= 0 then
+            chosenRun = solveStages(nil, nil)
+            j.recoveryBudgetStatus = "unlimited"
+            j.recoveryBudgetFallback = false
+        elseif #stages == 1 then
+            chosenRun = solveStages(nil, budget)
+            local sol = chosenRun.lastSol
+            if sol then
+                j.recoveryBudgetUnconstrainedGrossCopper = sol.unconstrained_gross_cost_copper
+                j.recoveryBudgetUnconstrainedNetCopper = sol.unconstrained_net_spend_copper
+            end
+            if chosenRun.complete then
+                local actMoney = chosenRun.state.money or 0
+                if sol and sol.budget_fallback then
+                    if actMoney > budget then
+                        j.recoveryBudgetStatus = "below_minimum"
+                        j.recoveryBudgetFallback = true
+                        j.recoveryBudgetMinCopper = actMoney
+                        j.recoveryBudgetShortfallCopper = max(0, actMoney - budget)
                     else
-                        j.failures = savedF
-                        j.unattainableToolGoals[goal.id] = true
-                        -- Optional/disabled-formula end tools (e.g. limited Arcanite Rod when allowLimitedFormulas=false,
-                        -- or Forever custom thrown items) are recorded in toolGoalsSkipped without marking route incomplete
-                        j.toolGoalsSkipped = j.toolGoalsSkipped or {}
-                        j.toolGoalsSkipped[#j.toolGoalsSkipped + 1] = goal.id
+                        j.recoveryBudgetStatus = "constrained"
+                        j.recoveryBudgetFallback = false
+                        j.recoveryBudgetMinCopper = actMoney
+                        j.recoveryBudgetShortfallCopper = 0
+                    end
+                elseif actMoney <= budget then
+                    j.recoveryBudgetStatus = (sol and sol.budget_status) or "within_budget"
+                    j.recoveryBudgetFallback = false
+                    j.recoveryBudgetMinCopper = sol and sol.min_feasible_gross_copper or nil
+                    j.recoveryBudgetShortfallCopper = 0
+                else
+                    -- Bundle-size rounding or trailing tool procurement pushed actual cash slightly above budget
+                    local overshoot = actMoney - budget
+                    local tightBudget = budget - overshoot
+                    local fixedRun = nil
+                    if tightBudget > 0 then
+                        local trTight = solveStages(nil, tightBudget)
+                        if trTight.complete and (trTight.state.money or 0) <= budget then
+                            fixedRun = trTight
+                        end
+                    end
+                    if fixedRun then
+                        chosenRun = fixedRun
+                        j.recoveryBudgetStatus = "constrained"
+                        j.recoveryBudgetFallback = false
+                        j.recoveryBudgetMinCopper = (fixedRun.lastSol and fixedRun.lastSol.min_feasible_gross_copper) or fixedRun.state.money
+                        j.recoveryBudgetShortfallCopper = 0
+                    else
+                        local trCost = solveStages(0.0, nil)
+                        if trCost.complete then
+                            chosenRun = trCost
+                            local gMinAct = trCost.state.money or 0
+                            if gMinAct <= budget then
+                                j.recoveryBudgetStatus = "constrained"
+                                j.recoveryBudgetFallback = false
+                                j.recoveryBudgetMinCopper = gMinAct
+                                j.recoveryBudgetShortfallCopper = 0
+                            else
+                                j.recoveryBudgetStatus = "below_minimum"
+                                j.recoveryBudgetFallback = true
+                                j.recoveryBudgetMinCopper = gMinAct
+                                j.recoveryBudgetShortfallCopper = max(0, gMinAct - budget)
+                            end
+                        else
+                            j.recoveryBudgetStatus = "below_minimum"
+                            j.recoveryBudgetFallback = true
+                            j.recoveryBudgetMinCopper = actMoney
+                            j.recoveryBudgetShortfallCopper = max(0, actMoney - budget)
+                        end
+                    end
+                end
+            elseif sol and sol.budget_fallback then
+                local gMinPart = (chosenRun.state and chosenRun.state.money) or sol.min_feasible_gross_copper or 0
+                j.recoveryBudgetStatus = "below_minimum"
+                j.recoveryBudgetFallback = true
+                j.recoveryBudgetMinCopper = gMinPart
+                j.recoveryBudgetShortfallCopper = max(0, gMinPart - budget)
+            end
+        else
+            -- Multi-stage route (e.g. Engineering/Blacksmithing/Leatherworking specialization quest checkpoint):
+            -- outer chord-secant on global net_weight using exact cumulative integer cash & net spend.
+            local function stateNet(st)
+                return (st.money or 0) - recovery.StateRevenue(st, j.snap)
+            end
+            local runNet = solveStages(1.0, nil)
+            if not runNet.complete then
+                chosenRun = runNet
+            else
+                local uncG = runNet.state.money or 0
+                local uncN = stateNet(runNet.state)
+                j.recoveryBudgetUnconstrainedGrossCopper = uncG
+                j.recoveryBudgetUnconstrainedNetCopper = uncN
+                if uncG <= budget then
+                    chosenRun = runNet
+                    j.recoveryBudgetStatus = "within_budget"
+                    j.recoveryBudgetFallback = false
+                    j.recoveryBudgetMinCopper = nil
+                    j.recoveryBudgetShortfallCopper = 0
+                else
+                    local runCost = solveStages(0.0, nil)
+                    if not runCost.complete then
+                        chosenRun = runNet
+                        j.recoveryBudgetStatus = "below_minimum"
+                        j.recoveryBudgetFallback = true
+                        j.recoveryBudgetMinCopper = uncG
+                        j.recoveryBudgetShortfallCopper = max(0, uncG - budget)
+                    elseif (runCost.state.money or 0) > budget then
+                        chosenRun = runCost
+                        local gMinAct = runCost.state.money or 0
+                        j.recoveryBudgetStatus = "below_minimum"
+                        j.recoveryBudgetFallback = true
+                        j.recoveryBudgetMinCopper = gMinAct
+                        j.recoveryBudgetShortfallCopper = max(0, gMinAct - budget)
+                    else
+                        local bestFeas = runCost
+                        local bestFeasG = runCost.state.money or 0
+                        local bestFeasN = stateNet(runCost.state)
+                        local gL, nL = bestFeasG, bestFeasN
+                        local gR, nR = uncG, uncN
+                        local triedLams = { 0.0, 1.0 }
+
+                        for _ = 1, 6 do
+                            if gR - gL <= 1 or nL - nR <= 0.5 then break end
+                            local mu = (nL - nR) / (gR - gL)
+                            if mu <= 1e-9 then break end
+                            local lam = max(1e-5, min(1.0 - 1e-5, 1.0 / (1.0 + mu)))
+                            local seenLam = false
+                            for li = 1, #triedLams do
+                                if math.abs(lam - triedLams[li]) <= 1e-4 then seenLam = true; break end
+                            end
+                            if seenLam then break end
+                            triedLams[#triedLams + 1] = lam
+
+                            local trM = solveStages(lam, nil)
+                            if not trM.complete then break end
+                            local gM = trM.state.money or 0
+                            local nM = stateNet(trM.state)
+                            if gM <= budget and (nM < bestFeasN - 1e-9 or (math.abs(nM - bestFeasN) <= 1e-9 and gM < bestFeasG)) then
+                                bestFeas = trM
+                                bestFeasG = gM
+                                bestFeasN = nM
+                            end
+                            if (math.abs(gM - gL) <= 1 and math.abs(nM - nL) <= 0.5)
+                                or (math.abs(gM - gR) <= 1 and math.abs(nM - nR) <= 0.5) then
+                                break
+                            end
+                            if gM <= budget then
+                                if nM < nL - 1e-9 or (math.abs(nM - nL) <= 1e-9 and gM > gL) then
+                                    gL, nL = gM, nM
+                                else
+                                    break
+                                end
+                            else
+                                if gM < gR or (gM == gR and nM < nR - 1e-9) then
+                                    gR, nR = gM, nM
+                                else
+                                    break
+                                end
+                            end
+                        end
+
+                        chosenRun = bestFeas
+                        j.recoveryBudgetStatus = "constrained"
+                        j.recoveryBudgetFallback = false
+                        j.recoveryBudgetMinCopper = runCost.state.money or 0
+                        j.recoveryBudgetShortfallCopper = 0
                     end
                 end
             end
         end
+
+        j.failures = chosenRun.failures
+        j.blockers = chosenRun.blockers
+        j.blockedSkill = chosenRun.blockedSkill
+        j.toolGoalsSkipped = chosenRun.toolGoalsSkipped
+        j.unattainableToolGoals = chosenRun.unattainableToolGoals
+        j.partial = chosenRun.partial
+        j.preview = chosenRun.partial
+        j.seedSkill = chosenRun.seedSkill or startSk
+        local curState = chosenRun.state
+        local allOptimal = chosenRun.allOptimal
 
         j.seedDone = true
         if curState and goalsComplete(j, curState) then

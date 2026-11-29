@@ -385,6 +385,7 @@ local DIAG_KEYS = {
     learningConditionFailed = "尚未满足这条学习路径的条件。",
     learningPolicyChanged = "学习资料已更新，请重新计算；执行记录与进度已保留。",
     toolFactsUnknown = "制作工具的配方或产量资料尚未核实。",
+    recoveryBudgetTooLow = "当前资金预算低于全程最低启动资金，已自动回退为最低花费路线。",
 }
 
 local function itemDisplayName(id)
@@ -409,6 +410,28 @@ local function itemDisplayName(id)
     return "#" .. tostring(id)
 end
 
+local function fmtDiagCopper(copper)
+    local ra = getRouteAuto()
+    if ra and type(ra.MoneyStr) == "function" then
+        local ok, s = pcall(ra.MoneyStr, copper, "copper")
+        if ok and type(s) == "string" and s ~= "" then return s end
+    end
+    local n = floor(tonumber(copper) or 0)
+    if n <= 0 then return string.format(tr("%d铜"), 0) end
+    local g = floor(n / 10000)
+    local s = floor(n / 100) % 100
+    local c = n % 100
+    if g > 0 then
+        if s > 0 then return string.format(tr("%d金%d银"), g, s) end
+        return string.format(tr("%d金"), g)
+    end
+    if s > 0 then
+        if c > 0 then return string.format(tr("%d银%d铜"), s, c) end
+        return string.format(tr("%d银"), s)
+    end
+    return string.format(tr("%d铜"), c)
+end
+
 function E.DiagnosticText(d)
     if type(d) == "string" then
         local key = DIAG_KEYS[d]
@@ -424,6 +447,15 @@ function E.DiagnosticText(d)
     end
     if code == "specializationLevelRequired" and type(d.minLevel) == "number" and d.minLevel > 0 then
         return string.format(tr("角色等级不足 %d，暂时无法完成专精入门任务。"), d.minLevel)
+    end
+    if code == "recoveryBudgetTooLow" and type(d.budget) == "number" and type(d.minRequired) == "number" then
+        local short = type(d.shortfall) == "number" and d.shortfall or max(0, d.minRequired - d.budget)
+        return string.format(
+            tr("当前资金预算 %s 低于全程最低启动资金 %s（还差 %s），已自动回退为最低花费路线。"),
+            fmtDiagCopper(d.budget),
+            fmtDiagCopper(d.minRequired),
+            fmtDiagCopper(short)
+        )
     end
     local key = DIAG_KEYS[code]
     return key and tr(key) or code

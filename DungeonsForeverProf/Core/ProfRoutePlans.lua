@@ -353,6 +353,14 @@ local function normalizePlanScheme(rawScheme, rawRecovery)
     return "cost"
 end
 
+local function normalizeBudgetCopper(v)
+    local n = tonumber(v)
+    if not n or n ~= n or n == math.huge or n == -math.huge or n <= 0 then
+        return 0
+    end
+    return math.floor(n)
+end
+
 function RA.OptionsFor(slug, current)
     local E = getEconomy()
     local baseOptFn = getBaseOptions()
@@ -381,8 +389,9 @@ function RA.OptionsFor(slug, current)
     end
     opts.scheme = normalizePlanScheme(opts.scheme or setting("autoScheme", "cost", slug), nil)
     opts.recoveryEnabled = (opts.scheme == "net")
-    opts.auctionRecoveryEnabled = setting("auctionRecoveryEnabled", false, slug)
+    opts.auctionRecoveryEnabled = setting("auctionRecoveryEnabled", slug ~= "mining", slug)
     opts.recoveryFeePercent = setting("recoveryFeePercent", cfgDefaultFee(), slug)
+    opts.recoveryBudgetCopper = (opts.scheme == "net") and normalizeBudgetCopper(setting("recoveryBudgetCopper", 0, slug)) or 0
     opts.allowLimitedFormulas = setting("autoBuyLimitedFormulas", false, slug)
     opts.allowDropFormulas = setting("autoAllowDropFormulas", false, slug)
     opts.allowCurrencyFormulas = setting("autoAllowCurrencyFormulas", false, slug)
@@ -398,6 +407,7 @@ function RA.OptionsFor(slug, current)
     if isFixedOnly(slug) then
         opts.scheme = "fixed"
         opts.recoveryEnabled = false
+        opts.recoveryBudgetCopper = 0
         opts.autoCraftTools = false
     end
     local pol
@@ -458,8 +468,10 @@ local function options(slug, supplied)
     else
         opts.reserveMode = (rawRes == "expected" or rawRes == "none") and "expected" or "safe"
     end
-    if opts.auctionRecoveryEnabled == nil then opts.auctionRecoveryEnabled = setting("auctionRecoveryEnabled", false, slug) end
+    if opts.auctionRecoveryEnabled == nil then opts.auctionRecoveryEnabled = setting("auctionRecoveryEnabled", slug ~= "mining", slug) end
     if opts.recoveryFeePercent == nil then opts.recoveryFeePercent = setting("recoveryFeePercent", cfgDefaultFee(), slug) end
+    if opts.recoveryBudgetCopper == nil then opts.recoveryBudgetCopper = setting("recoveryBudgetCopper", 0, slug) end
+    opts.recoveryBudgetCopper = (opts.scheme == "net" and not isFixedOnly(slug)) and normalizeBudgetCopper(opts.recoveryBudgetCopper) or 0
     if opts.autoCraftTools == nil then opts.autoCraftTools = setting("autoCraftTools", true, slug) end
     if opts.allowLimitedFormulas == nil then opts.allowLimitedFormulas = setting("autoBuyLimitedFormulas", false, slug) end
     if opts.allowDropFormulas == nil then opts.allowDropFormulas = setting("autoAllowDropFormulas", false, slug) end
@@ -542,6 +554,7 @@ local function signature(slug, opts)
         tostring(opts.auctionRecoveryEnabled == true),
         wlSig,
         tostring(opts.recoveryFeePercent),
+        "rec-budget:" .. tostring(opts.scheme == "net" and normalizeBudgetCopper(opts.recoveryBudgetCopper) or 0),
         tostring(opts.targetUnlearned),
         specSig,
         policy,
@@ -876,7 +889,8 @@ local skeletonOptionFields = {
     "autoCraftTools", "allowLimitedFormulas", "allowBindOnPickupFormulas", "allowCurrencyFormulas",
     "excludeT2CampStations", "excludeT3CampStations",
     "considerAuctionSupply", "routeRiskMode", "reserveMode", "recoveryEnabled",
-    "auctionRecoveryEnabled", "recoveryFeePercent", "engineeringSpecialization", "choicesByGroup", "useBagMaterials",
+    "auctionRecoveryEnabled", "recoveryFeePercent", "recoveryBudgetCopper",
+    "engineeringSpecialization", "choicesByGroup", "useBagMaterials",
 }
 
 local function planSkeleton(result, opts, status)
@@ -904,7 +918,16 @@ local function planSkeleton(result, opts, status)
     for _, key in ipairs(skeletonOptionFields) do settings[key] = opts[key] end
     settings.routeRiskMode = result.routeRiskMode or settings.routeRiskMode or "expected"
     settings.reserveMode = result.reserveMode or settings.reserveMode or "safe"
-    settings.auctionRecoveryEnabled = result.auctionRecoveryEnabled == true or settings.auctionRecoveryEnabled == true
+    if result.auctionRecoveryEnabled ~= nil then
+        settings.auctionRecoveryEnabled = result.auctionRecoveryEnabled == true
+    elseif opts.auctionRecoveryEnabled ~= nil then
+        settings.auctionRecoveryEnabled = opts.auctionRecoveryEnabled == true
+    else
+        settings.auctionRecoveryEnabled = (result.slug ~= "mining")
+    end
+    settings.recoveryBudgetCopper = normalizeBudgetCopper(
+        result.recoveryBudgetCopper ~= nil and result.recoveryBudgetCopper or settings.recoveryBudgetCopper
+    )
     settings.useBagMaterials = result.useBagMaterials == true
     settings.exclusions = copy(opts.exclusions or {})
     if result.useBagMaterials then
@@ -933,6 +956,14 @@ local function planSkeleton(result, opts, status)
         status = status or result.status,
         steps = steps,
         options = settings,
+        budgetMeta = result.recoveryBudgetStatus and {
+            status = result.recoveryBudgetStatus,
+            fallback = result.recoveryBudgetFallback == true,
+            minCopper = result.recoveryBudgetMinCopper,
+            shortfallCopper = result.recoveryBudgetShortfallCopper,
+            unconstrainedGrossCopper = result.recoveryBudgetUnconstrainedGrossCopper,
+            unconstrainedNetCopper = result.recoveryBudgetUnconstrainedNetCopper,
+        } or nil,
     }
 end
 
@@ -959,6 +990,9 @@ local searchFields = {
     "costSearchPerformed", "costSearchStatus",
     "catalogueCoverageComplete", "quoteComplete", "restrictedReason", "searchModel",
     "searchFrontierLimit", "initialNetTotal", "bestNetTotal", "netSavings", "recoveryOptimized",
+    "recoveryBudgetCopper", "recoveryBudgetStatus", "recoveryBudgetFallback",
+    "recoveryBudgetMinCopper", "recoveryBudgetShortfallCopper",
+    "recoveryBudgetUnconstrainedGrossCopper", "recoveryBudgetUnconstrainedNetCopper",
 }
 
 local function updateExecution(job, result)
@@ -1367,7 +1401,10 @@ function RA.RebuildFromSkel(slug, skel, supplied)
     local restored = copy(skel.options)
     restored.routeRiskMode = restored.routeRiskMode or (restored.greenBudget == "pessimistic" and "quantile" or "expected")
     restored.reserveMode = request.reserveMode or restored.reserveMode or "safe"
-    restored.auctionRecoveryEnabled = restored.auctionRecoveryEnabled == true
+    if restored.auctionRecoveryEnabled ~= nil then
+        restored.auctionRecoveryEnabled = restored.auctionRecoveryEnabled == true
+    end
+    restored.recoveryBudgetCopper = normalizeBudgetCopper(restored.recoveryBudgetCopper)
     restored.useBagMaterials = restored.useBagMaterials == true
     if restored.useBagMaterials and (restored.bagInventoryVersion ~= 1 or type(restored.bagInventory) ~= "table") then
         return gate(slug, request, "historyUnreadable")
