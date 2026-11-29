@@ -3659,6 +3659,7 @@ L["未开启 T3 营地制造台（织布机、缝纫机、铁炉等）；可在�
 L["副本内制造台（黑铁砧、黑熔炉等）不参与自动升级路线。"] = "Instance crafting stations (Black Anvil, Black Forge, etc.) are excluded from automatic leveling routes."
 L["是"] = "Yes"
 L["否"] = "No"
+L["不再提醒"] = "Don't remind me again"
 L["其他拍卖行插件"] = "another AH addon"
 L["读取缓存"] = "Read Cache"
 L["冷却 %s"] = "CD %s"
