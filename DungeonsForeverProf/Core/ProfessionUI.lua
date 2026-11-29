@@ -18790,7 +18790,10 @@ function PD.RowsLeveling(rows)
             sub = (format(L[" · 按目标 %d 折算"], target)):gsub("^%s*·%s*", "", 1)
         end
         if st.kind == "specialization_quest" then count, cost, sub = L["专精任务"], "", nil
-        elseif st.kind == "essence_conversion" or st.kind == "conversion" then count, sub = L["手动转换"], nil
+        elseif st.kind == "essence_conversion" or st.kind == "conversion" then
+            local nConv = tonumber(st[4]) or 0
+            count = nConv > 0 and format(L["%d 次转换"], nConv) or L["手动转换"]
+            cost, sub = "", nil
         elseif st.checkpoint or st[3] == 0 then count, cost, sub = L["实地采矿"], "", nil end
         local tp = trackAll and trackAll.steps[index]
         if tp and tp.casts > 0 and not (st.checkpoint or st[3] == 0 or st.kind == "specialization_quest") then
@@ -18802,12 +18805,29 @@ function PD.RowsLeveling(rows)
                         sub and PD.TextW(sub, PD.LV_CNT_SUB_FS) or 0)
         costW = math.max(costW, PD.TextW(cost, PD.LV_FS))
         stepW = math.max(stepW, PD.TextW(tostring(st.stepIndex or st.index or index), PD.LV_FS))
-        local cd = PD.CardOf(RawRow(st.profession or PD.cur, st[3]) or rec,
-                             riM,st.recipe,st.profession or PD.cur)
-        if cd then
-            local lines = {}
-            for k = 1, #cd.lines do lines[k] = cd.lines[k] end
-            cd = { kind = cd.kind, text = cd.text, fid = cd.fid, lines = lines, act = cd.act }
+        local cd
+        if st.kind == "essence_conversion" or st.kind == "conversion" then
+            local c = st.conversion or {}
+            local srcName = PD.ItemName(c.inputItemID or st.sourceItem) or "?"
+            local dstName = PD.ItemName(c.outputItemID or st.targetItem or st.item) or "?"
+            local srcCnt = tonumber(st.sourceCount) or (tonumber(c.inputCount) or 1) * math.max(1, tonumber(st[4]) or 1)
+            local dstCnt = tonumber(st.targetCount) or (tonumber(c.outputCount) or 1) * math.max(1, tonumber(st[4]) or 1)
+            cd = {
+                kind = "auto",
+                text = L["精华转换"],
+                lines = {
+                    { L["右键背包中的精华即可直接转换，无需学习配方。"], 0.78, 0.92, 0.82 },
+                    { format("%s ×%d → %s ×%d", srcName, srcCnt, dstName, dstCnt), 0.95, 0.88, 0.62 },
+                },
+            }
+        else
+            cd = PD.CardOf(RawRow(st.profession or PD.cur, st[3]) or rec,
+                           riM,st.recipe,st.profession or PD.cur)
+            if cd then
+                local lines = {}
+                for k = 1, #cd.lines do lines[k] = cd.lines[k] end
+                cd = { kind = cd.kind, text = cd.text, fid = cd.fid, lines = lines, act = cd.act }
+            end
         end
         cardOf[st] = cd
         if cd then
@@ -18849,7 +18869,7 @@ function PD.RowsLeveling(rows)
         end
         if cd and st.kind == "specialization_quest" then
             cd.lines[#cd.lines+1] = {L["专精任务：找训练师开启该专精后继续。"]}
-        elseif cd and (st.checkpoint or st[3] == 0) then
+        elseif cd and not (st.kind == "essence_conversion" or st.kind == "conversion") and (st.checkpoint or st[3] == 0) then
             cd.lines[#cd.lines+1] = {L["达到目标技能后重新计算"]}
         end
     end

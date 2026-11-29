@@ -4843,6 +4843,8 @@ local OptimizerCore = (function()
         safe_ess_map[tostring(ec[1]) .. ":" .. tostring(ec[2])] = ec[3]
       end
 
+      local pending_ess = {}
+      local pending_ess_by_out = {}
       for i = 1, #best_ev.essence_conversions do
         local ec = best_ev.essence_conversions[i]
         local from_id, to_id, times = ec[1], ec[2], ec[3]
@@ -4850,8 +4852,8 @@ local OptimizerCore = (function()
         local in_m = is_lesser_src and 3 or 1
         local out_m = is_lesser_src and 1 or 3
         local s_times = math_max(times, safe_ess_map[tostring(from_id) .. ":" .. tostring(to_id)] or times)
-        steps[#steps + 1] = {
-          step_index = sidx,
+        local ess_step = {
+          step_index = 0,
           kind = "essence_convert",
           from_skill = s0,
           to_skill = s0,
@@ -4864,7 +4866,8 @@ local OptimizerCore = (function()
           outputs = { { to_id, times * out_m } },
           unlock_cost_copper = 0.0,
         }
-        sidx = sidx + 1
+        pending_ess[#pending_ess + 1] = ess_step
+        pending_ess_by_out[to_id] = ess_step
       end
 
       for i = 1, #best_ev.arcs do
@@ -5014,6 +5017,32 @@ local OptimizerCore = (function()
           }
           sidx = sidx + 1
         end
+      end
+
+      if #pending_ess > 0 then
+        local ordered = {}
+        local placed = {}
+        for _, st in ipairs(steps) do
+          for _, reg in ipairs(st.reagents or {}) do
+            local ess = pending_ess_by_out[reg[1]]
+            if ess and not placed[ess] then
+              placed[ess] = true
+              ess.from_skill = st.from_skill or s0
+              ess.to_skill = st.from_skill or s0
+              ordered[#ordered + 1] = ess
+            end
+          end
+          ordered[#ordered + 1] = st
+        end
+        for _, ess in ipairs(pending_ess) do
+          if not placed[ess] then
+            ordered[#ordered + 1] = ess
+          end
+        end
+        for i = 1, #ordered do
+          ordered[i].step_index = i
+        end
+        steps = ordered
       end
 
       local route_std = math_sqrt(math_max(0.0, best_ev.route_var))

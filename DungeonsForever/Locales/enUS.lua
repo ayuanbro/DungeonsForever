@@ -3695,3 +3695,5 @@ L["检测到 %s 近期发起过全量扫描并占用了 15 分钟冷却，请等
 L["冲突提示：Auctionator 开启了复制模式，可能与本插件争抢 15 分钟冷却，建议在 AU → 设置 → 高级 中关闭。"] = "Conflict: Auctionator Replicate Mode is enabled and shares the 15-min cooldown. Disable it in AU -> Settings -> Advanced."
 L["扫描冷却：剩余 %02d:%02d（%s）"] = "Cooldown: %02d:%02d left (%s)"
 L["冲突警告：Auctionator 已开启复制模式，建议在 AU → 设置 → 高级 中关闭"] = "Conflict: Auctionator Replicate Mode is enabled; disable it in AU -> Settings -> Advanced"
+L["%d 次转换"] = "%d conversions"
+L["右键背包中的精华即可直接转换，无需学习配方。"] = "Right-click the essence in your bags to convert directly; no recipe required."
