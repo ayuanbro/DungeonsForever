@@ -1410,7 +1410,7 @@ local function ShowAuctionatorReplicatePrompt()
             ScannerMeta().auReplicatePrompted = true
             local disabled = S.DisableAuctionatorReplicateMode()
             if disabled then
-                Say(tr("已为您关闭 Auctionator 的复制模式（备用扫描模式），下次扫描起不再冲突；本次返回后可点击「读取已缓存行情」直接复用数据。"))
+                Say(tr("已为您关闭 Auctionator 的复制模式（备用扫描模式），下次扫描起不再冲突；本次返回后可点击「读取缓存」直接复用数据。"))
             end
         end,
         OnCancel = function(_, _, reason)
@@ -2980,10 +2980,21 @@ function S.ClearSavedScans()
     extSync.lastEvent = nil
     extSync.promptShowing = false
     local db = ScanDB()
-    local prompted = type(db.auctionScanner) == "table" and db.auctionScanner.auReplicatePrompted == true or false
+    local oldMeta = type(db.auctionScanner) == "table" and db.auctionScanner or nil
+    local preserved
+    if oldMeta then
+        if oldMeta.auReplicatePrompted == true then
+            preserved = preserved or {}
+            preserved.auReplicatePrompted = true
+        end
+        if oldMeta.uiStyle == "native" or oldMeta.uiStyle == "dark" then
+            preserved = preserved or {}
+            preserved.uiStyle = oldMeta.uiStyle
+        end
+    end
     db.auctionFullScan = nil
     db.auctionFullScans = nil
-    db.auctionScanner = prompted and { auReplicatePrompted = true } or nil
+    db.auctionScanner = preserved
     if fullExpiryTimer then fullExpiryTimer:Cancel(); fullExpiryTimer = nil end
     fullExpiryToken = nil
     forcedUntil = 0

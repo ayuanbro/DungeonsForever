@@ -946,7 +946,7 @@ function TT.ShowAuctionScanButtonTip(owner, snap, nowTs, cooldownLeft, formatCoo
             tip:AddLine(L["建议在 Auctionator → 设置 → 高级 中取消勾选「默认使用较慢的备用扫描模式」。"], 0.85, 0.78, 0.62, true)
         elseif type(cdSource) == "string" and cdSource ~= "" and cdSource ~= "self" and extra.hasUnreadBuffer ~= true then
             local srcName = cdSource == "external" and L["其他拍卖行插件"] or cdSource
-            tip:AddLine(format(L["提示：%s 全量扫描会共用 15 分钟冷却；若本次未关闭拍卖行，扫描返回后可直接点击「读取已缓存行情」。"], srcName), 0.85, 0.78, 0.62, true)
+            tip:AddLine(format(L["提示：%s 全量扫描会共用 15 分钟冷却；若本次未关闭拍卖行，扫描返回后可直接点击「读取缓存」。"], srcName), 0.85, 0.78, 0.62, true)
         end
     end
     if type(tip.Show) == "function" then tip:Show() end
