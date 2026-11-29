@@ -335,6 +335,10 @@ function DB.SettingDefault(k, slug)
     if RETIRED_SETTINGS[k] then return nil end
     if k == "target" then return DB.LV_DEF end
     if k == "engChoice" then return "none" end
+    if isFixedOnly(slug) then
+        if k == "autoRoute" then return false end
+        if k == "autoScheme" then return "fixed" end
+    end
     if type(slug) == "string" and type(DB.PROF_SETTING_DEF) == "table" then
         local pdef = DB.PROF_SETTING_DEF[slug]
         if type(pdef) == "table" and pdef[k] ~= nil then

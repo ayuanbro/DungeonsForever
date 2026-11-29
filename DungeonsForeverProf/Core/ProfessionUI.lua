@@ -840,6 +840,10 @@ function PD.SettingDefault(k, slug)
     if type(dbMod) == "table" and type(dbMod.SettingDefault) == "function" then
         return dbMod.SettingDefault(k, slug)
     end
+    if PD.FixedOnly(slug) then
+        if k == "autoRoute" then return false end
+        if k == "autoScheme" then return "fixed" end
+    end
     local profDef = type(dbMod) == "table" and type(dbMod.PROF_SETTING_DEF) == "table" and dbMod.PROF_SETTING_DEF[slug]
     if type(profDef) == "table" and profDef[k] ~= nil then
         return profDef[k]
