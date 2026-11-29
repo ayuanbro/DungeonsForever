@@ -27,7 +27,7 @@ DB.LV_DEF = (type(solverCfg) == "table" and type(solverCfg.DEFAULT_TARGET) == "n
 DB.SETTING_DEF = {
     greyPassed = true,
     hlCurrent = true,
-    autoRoute = false,
+    autoRoute = true,
     autoOnlyAH = true,
     autoUseBagMaterials = false,
     autoConsiderAuctionSupply = false,

@@ -2976,6 +2976,63 @@ function O.SaySwap()
     swapBox:Show()
 end
 
+local realBox
+function O.SayReal(kind, bossName, qty)
+    if not orb then return end
+    if not realBox then
+        realBox = CreateFrame("Frame", nil, UIParent)
+        realBox:SetHeight(30)
+        if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
+            ns.hui.SkinPopup(realBox, 8, "both", ns.hui.layer.L1)
+        end
+        local fs = realBox:CreateFontString(nil, "OVERLAY")
+        fs:SetFont(ns.FONT, 14, "")
+        fs:SetPoint("CENTER", realBox, "CENTER", 0, 0)
+        realBox.fs = fs
+        realBox:SetScript("OnUpdate", function(self, el)
+            self.swT = (self.swT or 0) + (tonumber(el) or 0)
+            if self.fadeAt then
+                if self.swT >= self.fadeAt + 0.8 then
+                    self:Hide()
+                    self.fadeAt = nil
+                    self.swT = 0
+                elseif self.swT >= self.fadeAt then
+                    self:SetAlpha(1 - (self.swT - self.fadeAt) / 0.8)
+                end
+            end
+        end)
+        realBox:Hide()
+    end
+    local f = realBox
+    local txt, r, g, b
+    if kind == "ok" then
+        txt = L["已拾取"] .. " " .. L["雷亚尔"]
+        if qty and tonumber(qty) and tonumber(qty) > 0 then txt = txt .. " +" .. tostring(tonumber(qty)) end
+        r, g, b = 0.25, 0.85, 0.35
+        f.fadeAt = 1.6
+    else
+        txt = L["别忘拾取"] .. " " .. L["雷亚尔"]
+        if type(bossName) == "string" and bossName ~= "" then txt = txt .. " · " .. bossName end
+        r, g, b = 1, 0.82, 0
+        f.fadeAt = nil
+    end
+    f.fs:SetText(txt)
+    f.fs:SetTextColor(r, g, b)
+    local w = (f.fs:GetStringWidth() or 90) + 30
+    if w < 96 then w = 96 end
+    f:SetWidth(w)
+    f:ClearAllPoints()
+    local target = (panel and panel:IsShown()) and panel or orb
+    f:SetPoint("BOTTOM", target, "TOP", 0, 10)
+    f:SetAlpha(1)
+    f.swT = 0
+    f:Show()
+end
+
+function O.RealHide()
+    if realBox and realBox:IsShown() then realBox:Hide() end
+end
+
 function O.Refresh()
     if not (ns.ZoneHint and ns.ZoneHint.Collect) then return nil end
     local ctx = ns.ZoneHint.Context()

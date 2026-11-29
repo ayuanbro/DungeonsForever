@@ -1610,6 +1610,243 @@ local function resolveTitleFont(ahFrame)
     return _G.STANDARD_TEXT_FONT or "Fonts\\ARKai_T.ttf"
 end
 
+local SCAN_LOGO_TEX = "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp"
+
+local function AHLook(ahFrame)
+    local meta = ScannerMeta()
+    local pref = meta and meta.uiStyle
+    if pref == "native" or pref == "dark" then return pref end
+    local EUI = _G.EllesmereUI
+    if type(EUI) == "table" and type(EUI.GetBlizzWindowStyle) == "function" then
+        local ok, style = pcall(EUI.GetBlizzWindowStyle, "auctionhouse")
+        if ok and type(style) == "string" then
+            if style == "off" or style == "blizzard" then return "native" end
+            return "dark"
+        end
+    end
+    local mgr = _G.C_AddOns
+    if type(mgr) == "table" and type(mgr.IsAddOnLoaded) == "function" then
+        local ok2, loaded = pcall(mgr.IsAddOnLoaded, "EllesmereUIBlizzardSkin")
+        if ok2 and loaded then return "dark" end
+    end
+    return "native"
+end
+
+local function themeAccent()
+    local PD = ns.ProfModule or (type(gns) == "table" and gns.ProfModule)
+    if PD and type(PD.NavAccent) == "function" then
+        local ok, r, g, b = pcall(PD.NavAccent)
+        if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" then
+            return r, g, b
+        end
+    end
+    return 0x46 / 255, 0xbf / 255, 0x72 / 255
+end
+
+local function setupNativeButtonVisual(btn, ahFrame)
+    local vis = btn._dfVisual
+    if type(vis) ~= "table" or vis.kind ~= "native" then
+        if type(btn.CreateTexture) ~= "function" then return nil end
+        local okLogo, logo = pcall(btn.CreateTexture, btn, nil, "OVERLAY")
+        local okTrk, track = pcall(btn.CreateTexture, btn, nil, "OVERLAY")
+        local okFill, fill = pcall(btn.CreateTexture, btn, nil, "OVERLAY")
+        if not (okLogo and logo and okTrk and track and okFill and fill) then return nil end
+        logo:SetTexture(SCAN_LOGO_TEX)
+        logo:SetSize(20, 20)
+        logo:SetPoint("LEFT", btn, "LEFT", 6, 0)
+        track:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 3, 1)
+        track:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -3, 1)
+        track:SetHeight(2)
+        setTexColor(track, 0, 0, 0, 0)
+        fill:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 3, 1)
+        fill:SetHeight(2)
+        fill:SetWidth(1)
+        if fill.Hide then fill:Hide() end
+        vis = { kind = "native", logo = logo, track = track, fill = fill }
+        btn._dfVisual = vis
+    end
+    if type(btn.GetFontString) == "function" then
+        local okFs, fs = pcall(btn.GetFontString, btn)
+        if okFs and type(fs) == "table" then
+            if fs.ClearAllPoints then fs:ClearAllPoints() end
+            fs:SetPoint("CENTER", btn, "CENTER", 12, 0)
+            if fs.SetJustifyH then fs:SetJustifyH("CENTER") end
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+            if vis.logo and type(vis.logo.SetPoint) == "function" then
+                if vis.logo.ClearAllPoints then vis.logo:ClearAllPoints() end
+                vis.logo:SetPoint("RIGHT", fs, "LEFT", -4, 0)
+            end
+            if type(fs.SetFontObject) == "function" and _G.GameFontNormalSmall then
+                pcall(fs.SetFontObject, fs, _G.GameFontNormalSmall)
+            end
+        end
+    end
+    return vis
+end
+
+local function applyNativeScanButtonStyle(btn, vis, mode, pct)
+    if type(vis) == "table" then
+        if vis.fill and vis.fill.Hide then vis.fill:Hide() end
+        if vis.track and vis.track.SetAlpha then vis.track:SetAlpha(0) end
+    end
+end
+
+local function fitLabel(fs, text, maxW, fontPath, baseSize)
+    if type(fs) ~= "table" or type(fs.SetText) ~= "function" then return end
+    local sizes = { baseSize, baseSize - 1, baseSize - 2 }
+    for i = 1, #sizes do
+        if fontPath and type(fs.SetFont) == "function" then pcall(fs.SetFont, fs, fontPath, sizes[i], "") end
+        pcall(fs.SetText, fs, text)
+        if type(fs.GetStringWidth) ~= "function" then return end
+        if not maxW or maxW <= 0 or fs:GetStringWidth() <= maxW then return end
+    end
+end
+
+local function applyBronzeFrame(b)
+    if type(b) ~= "table" then return end
+    if type(b._dfBronze) == "table" then return end
+    local parts = {}
+    b._dfBronze = parts
+    local C_T = _G.C_Texture
+    local info
+    if C_T and C_T.GetAtlasInfo then
+        local ok, v = pcall(C_T.GetAtlasInfo, "UI-HUD-ActionBar-Frame")
+        if ok then info = v end
+    end
+    if type(info) == "table" and info.file and info.width and info.height then
+        local file = info.file
+        local l, r, tp, bo = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+        local w, h = info.width, info.height
+        local du, dv = r - l, bo - tp
+        local ml, mt, mr, mb = 16, 20, 16, 20
+        if type(info.sliceData) == "table" and type(info.rawSize) == "table" and (info.rawSize.x or 0) > 0 then
+            local k = w / info.rawSize.x
+            ml = (info.sliceData.marginLeft or 32) * k
+            mr = (info.sliceData.marginRight or 32) * k
+            mt = (info.sliceData.marginTop or 40) * k
+            mb = (info.sliceData.marginBottom or 40) * k
+        end
+        local us = { { 0, ml / w }, { ml / w, 1 - mr / w }, { 1 - mr / w, 1 } }
+        local vs = { { 0, mt / h }, { mt / h, 1 - mb / h }, { 1 - mb / h, 1 } }
+        for i = 1, 9 do
+            local t = b:CreateTexture(nil, "BORDER")
+            local col = ((i - 1) % 3) + 1
+            local row = math.floor((i - 1) / 3) + 1
+            t:SetTexture(file)
+            t:SetTexCoord(l + du * us[col][1], l + du * us[col][2], tp + dv * vs[row][1], tp + dv * vs[row][2])
+            t:SetBlendMode("BLEND")
+            parts[i] = t
+        end
+        local p = parts
+        p[1]:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        p[1]:SetSize(ml, mt)
+        p[3]:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        p[3]:SetSize(mr, mt)
+        p[7]:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        p[7]:SetSize(ml, mb)
+        p[9]:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        p[9]:SetSize(mr, mb)
+        p[2]:SetPoint("TOPLEFT", p[1], "TOPRIGHT", 0, 0)
+        p[2]:SetPoint("BOTTOMRIGHT", p[3], "BOTTOMLEFT", 0, 0)
+        p[8]:SetPoint("TOPLEFT", p[7], "TOPRIGHT", 0, 0)
+        p[8]:SetPoint("BOTTOMRIGHT", p[9], "BOTTOMLEFT", 0, 0)
+        p[4]:SetPoint("TOPLEFT", p[1], "BOTTOMLEFT", 0, 0)
+        p[4]:SetPoint("BOTTOMRIGHT", p[7], "TOPRIGHT", 0, 0)
+        p[6]:SetPoint("TOPLEFT", p[3], "BOTTOMLEFT", 0, 0)
+        p[6]:SetPoint("BOTTOMRIGHT", p[9], "TOPRIGHT", 0, 0)
+        p[5]:Hide()
+    else
+        local br, bg, bb = 0.62, 0.45, 0.22
+        local top = b:CreateTexture(nil, "BORDER")
+        setTexColor(top, br, bg, bb, 0.95)
+        top:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        top:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        top:SetHeight(2)
+        local bot = b:CreateTexture(nil, "BORDER")
+        setTexColor(bot, br, bg, bb, 0.95)
+        bot:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        bot:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        bot:SetHeight(2)
+        local lef = b:CreateTexture(nil, "BORDER")
+        setTexColor(lef, br, bg, bb, 0.95)
+        lef:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        lef:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        lef:SetWidth(2)
+        local rig = b:CreateTexture(nil, "BORDER")
+        setTexColor(rig, br, bg, bb, 0.95)
+        rig:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        rig:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        rig:SetWidth(2)
+        parts[1], parts[2], parts[3], parts[4] = top, bot, lef, rig
+    end
+end
+
+local function EnsureNativeBanner(b, ahFrame)
+    if type(b) ~= "table" then return end
+    local v = b._dfVis
+    if type(v) ~= "table" or v.nativeShell then return end
+    v.nativeShell = true
+    if type(b.SetBackdrop) == "function" then
+        b:SetBackdrop({
+            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            tile = true, tileSize = 16,
+            insets = { left = 5, right = 5, top = 5, bottom = 5 },
+        })
+        b:SetBackdropColor(0, 0, 0, 0.90)
+    end
+    applyBronzeFrame(b)
+    local bannerLogo = b:CreateTexture(nil, "OVERLAY")
+    bannerLogo:SetTexture(SCAN_LOGO_TEX)
+    bannerLogo:SetSize(22, 22)
+    bannerLogo:SetPoint("TOPLEFT", b, "TOPLEFT", 12, -8)
+    v.logo = bannerLogo
+    if v.bg and v.bg.SetAlpha then v.bg:SetAlpha(0) end
+    if v.borders then
+        for _, e in ipairs(v.borders) do
+            if e.SetAlpha then e:SetAlpha(0) end
+            if e.Hide then e:Hide() end
+        end
+    end
+    if v.accent and v.accent.SetAlpha then v.accent:SetAlpha(0) end
+    if v.dot and v.dot.SetAlpha then v.dot:SetAlpha(0) end
+    if v.track then
+        if v.track.ClearAllPoints then v.track:ClearAllPoints() end
+        v.track:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 6, 4)
+        v.track:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 4)
+        v.track:SetHeight(4)
+        setTexColor(v.track, 0, 0, 0, 0.45)
+    end
+    if v.titleFS then
+        if v.titleFS.ClearAllPoints then v.titleFS:ClearAllPoints() end
+        if v.logo then
+            v.titleFS:SetPoint("LEFT", v.logo, "RIGHT", 6, 0)
+        else
+            v.titleFS:SetPoint("TOPLEFT", b, "TOPLEFT", 14, -10)
+        end
+        if v.rightFS then v.titleFS:SetPoint("RIGHT", v.rightFS, "LEFT", -8, 0) end
+        if v.titleFS.SetJustifyH then v.titleFS:SetJustifyH("LEFT") end
+        if v.titleFS.SetWordWrap then v.titleFS:SetWordWrap(false) end
+    end
+    if v.rightFS then
+        if v.rightFS.ClearAllPoints then v.rightFS:ClearAllPoints() end
+        v.rightFS:SetPoint("TOPRIGHT", b, "TOPRIGHT", -14, -12)
+        if v.rightFS.SetJustifyH then v.rightFS:SetJustifyH("RIGHT") end
+    end
+    if v.subFS then
+        if v.subFS.ClearAllPoints then v.subFS:ClearAllPoints() end
+        v.subFS:SetPoint("TOPLEFT", b, "TOPLEFT", 14, -33)
+        v.subFS:SetPoint("TOPRIGHT", b, "TOPRIGHT", -14, -33)
+        if v.subFS.SetJustifyH then v.subFS:SetJustifyH("LEFT") end
+        if v.subFS.SetWordWrap then v.subFS:SetWordWrap(false) end
+    end
+    local gfTitle = _G.GameFontNormal or _G.GameFontHighlight
+    local gfSub = _G.GameFontHighlightSmall or _G.GameFontNormalSmall
+    local gfRight = _G.GameFontNormalSmall or _G.GameFontHighlightSmall
+    if v.titleFS and type(v.titleFS.SetFontObject) == "function" and gfTitle then pcall(v.titleFS.SetFontObject, v.titleFS, gfTitle) end
+    if v.subFS and type(v.subFS.SetFontObject) == "function" and gfSub then pcall(v.subFS.SetFontObject, v.subFS, gfSub) end
+    if v.rightFS and type(v.rightFS.SetFontObject) == "function" and gfRight then pcall(v.rightFS.SetFontObject, v.rightFS, gfRight) end
+end
+
 local function setupScanButtonVisual(btn, ahFrame)
     clearTemplateTextures(btn)
     local vis = btn._dfVisual
@@ -1650,8 +1887,9 @@ local function setupScanButtonVisual(btn, ahFrame)
             right:SetWidth(1)
         end
         if type(dot.SetSize) == "function" and type(dot.SetPoint) == "function" then
-            dot:SetSize(6, 6)
-            dot:SetPoint("LEFT", btn, "LEFT", 8, 0)
+            if type(dot.SetTexture) == "function" then pcall(dot.SetTexture, dot, SCAN_LOGO_TEX) end
+            dot:SetSize(20, 20)
+            dot:SetPoint("LEFT", btn, "LEFT", 6, 0)
         end
         if type(btn.GetFontString) == "function" then
             local okOld, oldFs = pcall(btn.GetFontString, btn)
@@ -1662,11 +1900,14 @@ local function setupScanButtonVisual(btn, ahFrame)
         end
         if type(label.SetPoint) == "function" then
             if label.ClearAllPoints then label:ClearAllPoints() end
-            label:SetPoint("LEFT", dot, "RIGHT", 5, 0)
-            label:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
+            label:SetPoint("CENTER", btn, "CENTER", 12, 0)
             if label.SetJustifyH then label:SetJustifyH("CENTER") end
             if label.SetJustifyV then label:SetJustifyV("MIDDLE") end
             if label.SetWordWrap then label:SetWordWrap(false) end
+            if type(dot.SetPoint) == "function" then
+                if dot.ClearAllPoints then dot:ClearAllPoints() end
+                dot:SetPoint("RIGHT", label, "LEFT", -4, 0)
+            end
         end
         if type(btn.SetFontString) == "function" then
             pcall(btn.SetFontString, btn, label)
@@ -1690,6 +1931,10 @@ end
 local function applyScanButtonStyle(btn, mode, pct)
     local vis = btn._dfVisual
     if type(vis) ~= "table" then return end
+    if vis.kind == "native" then
+        applyNativeScanButtonStyle(btn, vis, mode, pct)
+        return
+    end
     local hovered = btn._hovered == true
     local pressed = btn._pressed == true
     local bgR, bgG, bgB, bgA
@@ -1745,11 +1990,11 @@ local function applyScanButtonStyle(btn, mode, pct)
         if vis.prog and vis.prog.Hide then vis.prog:Hide() end
     end
 
+    if vis.prog and vis.prog.Hide then vis.prog:Hide() end
     setTexColor(vis.bg, bgR, bgG, bgB, bgA)
     for _, edge in ipairs(vis.borders or {}) do
         setTexColor(edge, bdR, bdG, bdB, bdA)
     end
-    setTexColor(vis.dot, dtR, dtG, dtB, 1)
     if vis.label and type(vis.label.SetTextColor) == "function" then
         vis.label:SetTextColor(txR, txG, txB, 1)
     end
@@ -1770,7 +2015,7 @@ local function EnsureScanBanner()
     local existing = scanBanner or _G.DFProfAHScanBanner
     local b = existing
     if type(b) ~= "table" then
-        local ok, created = pcall(_G.CreateFrame, "Frame", "DFProfAHScanBanner", ahFrame)
+        local ok, created = pcall(_G.CreateFrame, "Frame", "DFProfAHScanBanner", ahFrame, "BackdropTemplate")
         if not ok or type(created) ~= "table" then return nil end
         b = created
     end
@@ -1778,7 +2023,7 @@ local function EnsureScanBanner()
     if type(b.CreateTexture) ~= "function" or type(b.CreateFontString) ~= "function" then
         return b
     end
-    b:SetSize(456, 56)
+    b:SetSize(456, 60)
     b:ClearAllPoints()
     b:SetPoint("BOTTOM", ahFrame, "TOP", 0, 8)
     if b.SetFrameLevel and ahFrame.GetFrameLevel then
@@ -1871,7 +2116,7 @@ local function EnsureScanBanner()
         if type(v) ~= "table" or self._dfMode ~= "wait" then return end
         local t = _G.GetTime and _G.GetTime() or 0
         local pulse = 0.50 + 0.50 * (0.5 + 0.5 * math.sin(t * 4.2))
-        if v.dot and v.dot.SetAlpha then v.dot:SetAlpha(pulse) end
+        if v.dot and not v.nativeShell and v.dot.SetAlpha then v.dot:SetAlpha(pulse) end
         local tw = (v.track and v.track.GetWidth and v.track:GetWidth()) or 454
         if tw > 20 and v.fill then
             local barW = floor(tw * 0.28)
@@ -1980,19 +2225,33 @@ UpdateScanBanner = function(overrideState)
     if not b or type(b._dfVis) ~= "table" then return end
     local v = b._dfVis
     b._dfMode = mode
+    local nativeLook = (AHLook(ahFrame) == "native")
+    if nativeLook then EnsureNativeBanner(b, ahFrame) end
 
-    for _, edge in ipairs(v.borders) do setTexColor(edge, bdR, bdG, bdB, bdA) end
-    setTexColor(v.accent, acR, acG, acB, 0.95)
-    setTexColor(v.dot, acR, acG, acB, 1)
-    if mode ~= "wait" and v.dot.SetAlpha then v.dot:SetAlpha(1) end
-    setTexColor(v.fill, acR, acG, acB, 0.95)
+    if not nativeLook then
+        if v.borders then
+            for _, edge in ipairs(v.borders) do setTexColor(edge, bdR, bdG, bdB, bdA) end
+        end
+        if v.accent then setTexColor(v.accent, acR, acG, acB, 0.95) end
+        if v.dot then
+            setTexColor(v.dot, acR, acG, acB, 1)
+            if mode ~= "wait" and v.dot.SetAlpha then v.dot:SetAlpha(1) end
+        end
+    end
+    if v.fill then
+        local tar, tag, tab = themeAccent()
+        setTexColor(v.fill, tar, tag, tab, 0.95)
+    end
 
     v.titleFS:SetText(title)
     if v.titleFS.SetTextColor then v.titleFS:SetTextColor(0.95, 0.96, 0.98, 1) end
     v.subFS:SetText(sub)
     if v.subFS.SetTextColor then v.subFS:SetTextColor(subR, subG, subB, 1) end
     v.rightFS:SetText(rightText)
-    if v.rightFS.SetTextColor then v.rightFS:SetTextColor(rightR, rightG, rightB, 1) end
+    if v.rightFS.SetTextColor then
+        local tar, tag, tab = themeAccent()
+        v.rightFS:SetTextColor(tar, tag, tab, 1)
+    end
 
     if mode ~= "wait" then
         local tw = (v.track and v.track.GetWidth and v.track:GetWidth()) or 454
@@ -2033,7 +2292,7 @@ UpdateScanButton = function()
         local phase = scanState.phase or activeScan.phase
         if phase == "wait" then
             local elapsed = max(0, Now() - (scanState.startedAt or Now()))
-            labelText = format(tr("等待响应 %ds"), elapsed)
+            labelText = format(tr("等待 %ds"), elapsed)
             mode = "wait"
         else
             local rawPct = tonumber(scanState.pct) or 0
@@ -2053,11 +2312,11 @@ UpdateScanButton = function()
     elseif left > 0 then
         local hasBuf = HasUnreadReplicateBuffer()
         if hasBuf then
-            labelText = tr("读取已缓存行情")
+            labelText = tr("读取缓存")
             mode = "ready"
             if scanBtn.Enable then scanBtn:Enable() end
         else
-            labelText = format(tr("扫描冷却 %s"), formatCooldown(left))
+            labelText = format(tr("冷却 %s"), formatCooldown(left))
             mode = "cooldown"
             if scanBtn.Disable then scanBtn:Disable() end
         end
@@ -2066,9 +2325,22 @@ UpdateScanButton = function()
         mode = "ready"
         if scanBtn.Enable then scanBtn:Enable() end
     end
-    if scanBtn.SetText then scanBtn:SetText(labelText) end
     local vis = scanBtn._dfVisual
-    if vis and vis.label and type(vis.label.SetText) == "function" then
+    if scanBtn.SetText then pcall(scanBtn.SetText, scanBtn, labelText) end
+    local fs
+    if type(scanBtn.GetFontString) == "function" then
+        local ok, got = pcall(scanBtn.GetFontString, scanBtn)
+        if ok and type(got) == "table" then fs = got end
+    end
+    if not fs and vis and vis.label then fs = vis.label end
+    local btnW = (scanBtn.GetWidth and scanBtn:GetWidth()) or 122
+    local logoW = 0
+    if vis and vis.logo and type(vis.logo.GetWidth) == "function" then logoW = vis.logo:GetWidth() or 0
+    elseif vis and vis.dot and type(vis.dot.GetWidth) == "function" then logoW = vis.dot:GetWidth() or 0 end
+    local reserve = (logoW > 0) and (logoW + 4 + 12) or 12
+    local baseSize = (vis and vis.kind == "native") and 11 or 12
+    fitLabel(fs, labelText, btnW - reserve, resolveTitleFont(_G.AuctionHouseFrame), baseSize)
+    if vis and vis.label and type(vis.label.SetText) == "function" and fs ~= vis.label then
         pcall(vis.label.SetText, vis.label, labelText)
     end
     applyScanButtonStyle(scanBtn, mode, pct)
@@ -2101,7 +2373,7 @@ end
 
 local function configureScanButton(btn, ahFrame)
     scanBtn = btn
-    btn:SetSize(116, 20)
+    btn:SetSize(122, 24)
     btn:ClearAllPoints()
     local closeBtn = ahFrame.CloseButton
     if type(closeBtn) == "table" then
@@ -2119,7 +2391,13 @@ local function configureScanButton(btn, ahFrame)
     if type(btn.SetMotionScriptsWhileDisabled) == "function" then
         pcall(btn.SetMotionScriptsWhileDisabled, btn, true)
     end
-    setupScanButtonVisual(btn, ahFrame)
+    local look = AHLook(ahFrame)
+    btn._dfLook = look
+    if look == "native" then
+        setupNativeButtonVisual(btn, ahFrame)
+    else
+        setupScanButtonVisual(btn, ahFrame)
+    end
     btn:SetScript("OnClick", function()
         local started, reason, left = S.StartScan()
         if not started and reason == "cooldown" and left then
@@ -2168,7 +2446,8 @@ function S.EnsureScanButton()
         if S.CooldownLeft() > 0 or activeScan then StartButtonTicker() end
         return existing
     end
-    local ok, btn = pcall(_G.CreateFrame, "Button", "DFProfAHScanButton", ahFrame)
+    local tpl = (AHLook(ahFrame) == "native") and "UIPanelButtonTemplate" or nil
+    local ok, btn = pcall(_G.CreateFrame, "Button", "DFProfAHScanButton", ahFrame, tpl)
     if not ok or type(btn) ~= "table" then return nil end
     configureScanButton(btn, ahFrame)
     if ahFrame.HookScript and not ahFrame._dfScanBtnHooked then

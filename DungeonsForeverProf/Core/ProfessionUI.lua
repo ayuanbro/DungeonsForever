@@ -696,7 +696,7 @@ do
     PD.SETTING_DEF = copyMap(def)
     if PD.SETTING_DEF.greyPassed == nil then PD.SETTING_DEF.greyPassed = true end
     if PD.SETTING_DEF.hlCurrent == nil then PD.SETTING_DEF.hlCurrent = true end
-    if PD.SETTING_DEF.autoRoute == nil then PD.SETTING_DEF.autoRoute = false end
+    if PD.SETTING_DEF.autoRoute == nil then PD.SETTING_DEF.autoRoute = true end
     if PD.SETTING_DEF.autoOnlyAH == nil then PD.SETTING_DEF.autoOnlyAH = true end
     if PD.SETTING_DEF.autoUseBagMaterials == nil then PD.SETTING_DEF.autoUseBagMaterials = false end
     if PD.SETTING_DEF.autoConsiderAuctionSupply == nil then PD.SETTING_DEF.autoConsiderAuctionSupply = false end
@@ -4062,6 +4062,7 @@ function PD.BindRow(r, spec, h)
     if r.foldZone then r.foldZone:Hide() end
     if r.__skchip then r.__skchip:Hide() end
     if r.__scanChip then r.__scanChip:Hide() end
+    if r.__watchTag then r.__watchTag:Hide() end
     if r.__subLinks then
         for k = 1, #r.__subLinks do r.__subLinks[k]:Hide() end
     end
@@ -4849,6 +4850,23 @@ function PD.BindRow(r, spec, h)
         r.icon:ClearAllPoints()
         r.icon:SetPoint("LEFT", r, "LEFT", PD.LV_ICON_X, 0)
         r.icon:SetDesaturated(spec.passed and true or false)
+        local wtag = r.__watchTag
+        if spec.watchSell and showIcon then
+            if not wtag then
+                wtag = MakeFS(r, 12, C_TEXT, "CENTER")
+                wtag:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 12, "THICKOUTLINE")
+                wtag:SetShadowColor(0, 0, 0, 1)
+                wtag:SetShadowOffset(1, -1)
+                wtag:SetWordWrap(false)
+                r.__watchTag = wtag
+            end
+            wtag:SetText(L["易卖"])
+            wtag:ClearAllPoints()
+            wtag:SetPoint("TOP", r.icon, "TOP", 0, -1)
+            wtag:Show()
+        elseif wtag then
+            wtag:Hide()
+        end
         if spec.sbVals then PD.PaintSkillBar(r, spec.sbVals, spec.sbLo, spec.sbHi, spec.passed)
         else PD.HideSkillBar(r) end
         PD.PaintCard(r, spec.card)
@@ -10124,6 +10142,7 @@ function PD.HideRowChips(r)
     if r.__favMark then r.__favMark:Hide() end
     if r.__skchip then r.__skchip:Hide() end
     if r.__scanChip then r.__scanChip:Hide() end
+    if r.__watchTag then r.__watchTag:Hide() end
     if r.__pct then r.__pct:Hide() end
     if r.__cardBg then r.__cardBg:Hide() end
     if type(r.__subLinks) == "table" then
@@ -18643,6 +18662,27 @@ function PD.RowsLeveling(rows)
     end
     local function FitR(s) return PD.Fit(s, 13, PD.COL_RW - 66) end
 
+    local _wlDs = getDS()
+    local _wlRec = getRec()
+    local _wlMkt = _wlRec and _wlRec.ResolveMarketCode and _wlRec.ResolveMarketCode(nil, nil) or nil
+    local _wlWeekly = (_wlDs and _wlMkt and _wlDs.MarketWatchlist and _wlDs.MarketWatchlist(_wlMkt)) or {}
+    local _wlCustom = (_wlRec and _wlRec.GetCustomRecipes and _wlRec.GetCustomRecipes(PD.cur)) or {}
+    local _wlExcl = (_wlRec and _wlRec.GetExcludedItems and _wlRec.GetExcludedItems(PD.cur)) or {}
+    local function watchHit(itemId, spell)
+        if itemId ~= nil then
+            local num = tonumber(itemId)
+            local hit = (num and _wlWeekly[num]) or _wlWeekly[itemId]
+                or (num and _wlWeekly[tostring(num)]) or _wlWeekly[tostring(itemId)]
+            if hit then
+                local ex = (num and _wlExcl[num]) or _wlExcl[itemId]
+                    or (num and _wlExcl[tostring(num)]) or _wlExcl[tostring(itemId)]
+                if not ex then return true end
+            end
+        end
+        if spell ~= nil and (_wlCustom[spell] or _wlCustom[tostring(spell)]) then return true end
+        return false
+    end
+
     if autoOn and not auto then
         PushHead(rows, L["自动路线不可用"])
         rows[#rows].suffix = PD.AuctionatorStatusText()
@@ -18792,6 +18832,7 @@ function PD.RowsLeveling(rows)
                 role = PD.StepRole(st),
                 toolChip = chipOf[st],
                 roleChip = roleChipOf[st],
+                watchSell = watchHit(pout, st[3]),
                 _mats = mats,
                 blocks = blocks, matCut = cut,
                 sbVals = rec and PD.RecipeColors(rec.orange or rec.learn or rec[7],

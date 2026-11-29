@@ -79,6 +79,7 @@ Core\TipLines.lua
 Core\MapAreaDraw.lua
 Core\MapUI.lua
 Core\BossKill.lua
+Core\RealTrack.lua
 Core\MapOnWorld.lua
 Core\MapOpenMap.lua
 Core\MapWindow.lua

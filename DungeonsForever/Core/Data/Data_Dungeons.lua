@@ -35,8 +35,8 @@ ns.DungeonData = {
         { id = "dire_maul_west",     name = "厄运之槌：西",   nameEn = "Dire Maul West",           levelMin = 56, levelMax = 60, isNew = false, zone = "菲拉斯",               bossCount = 8,  dropCount = 70,  art = "art-diremaul",           bosses = {} },
         { id = "scholomance",        name = "通灵学院",       nameEn = "Scholomance",              levelMin = 58, levelMax = 60, isNew = false, zone = "西瘟疫之地",           bossCount = 15, dropCount = 309, art = "art-scholomance",        bosses = {} },
         { id = "shapers_terrace",    name = "塑造者平台",     nameEn = "Shaper's Terrace",         levelMin = 58, levelMax = 60, isNew = true,  zone = "安戈洛环形山",         bossCount = 12, dropCount = 41, art = "art-shapers-terrace",    bosses = {} },
-        { id = "stratholme_main",    name = "斯坦索姆：正门", nameEn = "Stratholme Main Gate",     levelMin = 58, levelMax = 60, isNew = false, zone = "东瘟疫之地",           bossCount = 12, dropCount = 121, art = "art-stratholme",         bosses = {} },
-        { id = "stratholme_service", name = "斯坦索姆：侧门", nameEn = "Stratholme Service Gate",  levelMin = 58, levelMax = 60, isNew = false, zone = "东瘟疫之地",           bossCount = 8,  dropCount = 118, art = "art-stratholme",         bosses = {} },
+        { id = "stratholme_main",    name = "斯坦索姆正门",     nameEn = "Stratholme Main Gate",     levelMin = 58, levelMax = 60, isNew = false, zone = "东瘟疫之地",           bossCount = 12, dropCount = 121, art = "art-stratholme",         bosses = {} },
+        { id = "stratholme_service", name = "斯坦索姆侧门",     nameEn = "Stratholme Service Gate",  levelMin = 58, levelMax = 60, isNew = false, zone = "东瘟疫之地",           bossCount = 8,  dropCount = 118, art = "art-stratholme",         bosses = {} },
         { id = "upper_blackrock_spire", name = "黑石塔上层",  nameEn = "Upper Blackrock Spire",    levelMin = 59, levelMax = 60, isNew = false, zone = "黑石山",               bossCount = 9,  dropCount = 105,  art = "art-blackrockspire",     bosses = {} },
     },
 }
