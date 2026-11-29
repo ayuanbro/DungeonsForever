@@ -7,7 +7,7 @@ ns.BagCleanup = BC
 
 local function DB()
     local db = ns.DB and ns.DB()
-    if type(db) ~= "table" then return { on = true, minFree = 10, confirm = true, keep = {} } end
+    if type(db) ~= "table" then return { on = true, minFree = 10, confirm = true, dblDestroy = false, keep = {} } end
     db.ui = db.ui or {}
     local b = db.ui.bagCleanup
     if type(b) ~= "table" then
@@ -18,6 +18,7 @@ local function DB()
     if b.hideEmpty == nil then b.hideEmpty = true end
     if tonumber(b.minFree) == nil then b.minFree = 10 end
     if b.confirm == nil then b.confirm = true end
+    if b.dblDestroy == nil then b.dblDestroy = false end
     if type(b.keep) ~= "table" then b.keep = {} end
     if type(b.pos) ~= "table" then b.pos = {} end
     return b
@@ -143,6 +144,28 @@ function BC.MinFree()
     return tonumber(DB().minFree) or 10
 end
 
+function BC.DblDestroy()
+    return DB().dblDestroy == true
+end
+
+function BC.SetDblDestroy(v)
+    DB().dblDestroy = v and true or false
+end
+
+function BC.GateDbl(key, fn)
+    if type(fn) ~= "function" then return false end
+    if not BC.DblDestroy() then return fn() end
+    local now = (GetTime and GetTime()) or 0
+    BC._dbl = BC._dbl or {}
+    local t = BC._dbl[key]
+    if t and (now - t) <= 0.5 then
+        BC._dbl[key] = nil
+        return fn()
+    end
+    BC._dbl[key] = now
+    return false
+end
+
 function BC.Active()
     if not BC.On() then return false end
     local d = BC.Get()
@@ -215,7 +238,7 @@ function BC.Card()
         card.icon = it.icon
         card.text = string.format(L["%s ×%d · %s"], it.name, it.count, BC.MoneyText(it.value))
         card.btn = L["摧毁这一件"]
-        card.onClick = function() BC.DestroyCheapest() end
+        card.onClick = function() BC.GateDbl("card", function() BC.DestroyCheapest() end) end
         card.btn2 = L["跳过"]
         card.onClick2 = function() BC.SkipCheapest() end
         card.btn3 = L["名单管理"]

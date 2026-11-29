@@ -27,6 +27,17 @@ local function dayKey(t)
     return ""
 end
 
+local function eTime(e)
+    if type(e) == "number" then return e end
+    if type(e) == "table" then return tonumber(e.t) or 0 end
+    return 0
+end
+
+local function eName(e)
+    if type(e) == "table" then return e.name, e.diffLabel end
+    return nil, nil
+end
+
 local function store()
     local db = ns.DB and ns.DB()
     if type(db) ~= "table" then return nil end
@@ -50,6 +61,35 @@ local function cfg()
     local firstFree = z.instFirstFree
     if firstFree == nil then firstFree = (ns.IsForever and true) or false end
     return math.floor(limit), (firstFree ~= false)
+end
+
+local function realSince(t0)
+    local rt = ns.RealTrack
+    if rt and type(rt.ClaimedSince) == "function" then
+        local ok, v = pcall(rt.ClaimedSince, tonumber(t0) or 0)
+        if ok and tonumber(v) then return tonumber(v) end
+    end
+    return 0
+end
+
+local function realQty()
+    local rt = ns.RealTrack
+    if rt and type(rt.CurQuantity) == "function" then
+        local ok, v = pcall(rt.CurQuantity)
+        if ok and tonumber(v) then return tonumber(v) end
+    end
+    return nil
+end
+
+local function realRun(cur)
+    if type(cur) ~= "table" then return 0 end
+    local q = realQty()
+    if q and type(cur.baseReal) == "number" then
+        local d = q - cur.baseReal
+        if d < 0 then d = 0 end
+        return d
+    end
+    return realSince(cur.enteredAt)
 end
 
 local function diffLabel(id)
@@ -89,7 +129,7 @@ local function bossNow(slug)
     if type(row) == "table" and type(row.k) == "table" then
         for _ in pairs(row.k) do kills = kills + 1 end
     end
-    local mm = ns.MapUI
+    local mm = ns.MapModule
     if mm and type(mm.BossesFor) == "function" then
         local ok, list = pcall(mm.BossesFor, slug)
         if ok and type(list) == "table" then total = #list end
@@ -111,8 +151,8 @@ local function prune(s)
     local list = s.enter
     local i = 1
     while i <= #list do
-        local v = list[i]
-        if type(v) ~= "number" or v < t - KEEP then
+        local v = eTime(list[i])
+        if v <= 0 or v < t - KEEP then
             table.remove(list, i)
         else
             i = i + 1
@@ -132,6 +172,7 @@ local function finalize(s)
         if ok then money = (tonumber(m) or 0) - (tonumber(c.baseMoney) or 0) end
     end
     if money < 0 then money = 0 end
+    local real = realRun(c)
     s.last = {
         name = c.name,
         diffLabel = c.diffLabel,
@@ -139,11 +180,30 @@ local function finalize(s)
         kills = math.max(tonumber(c.kills) or 0, tonumber(c.pkills) or 0),
         xp = tonumber(c.xp) or 0,
         money = money,
+        real = real,
         bossKills = tonumber(c.bossKills) or 0,
         bossTotal = tonumber(c.bossTotal) or 0,
         enteredAt = c.enteredAt,
         endedAt = t,
     }
+    s.log = s.log or {}
+    table.insert(s.log, 1, {
+        name = s.last.name,
+        diffLabel = s.last.diffLabel,
+        seconds = s.last.seconds,
+        kills = s.last.kills,
+        xp = s.last.xp,
+        money = s.last.money,
+        real = s.last.real,
+        bossKills = s.last.bossKills,
+        bossTotal = s.last.bossTotal,
+        endedAt = s.last.endedAt,
+    })
+    local cap = 100
+    local zc = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+    if zc and tonumber(zc.instLogCap) then cap = tonumber(zc.instLogCap) end
+    if cap < 10 then cap = 10 end
+    while #s.log > cap do table.remove(s.log) end
     s.cur = nil
 end
 
@@ -163,6 +223,7 @@ local function startRun(name, diffID, itype)
         enteredAt = t,
         baseLevel = lvl,
         baseMoney = money,
+        baseReal = realQty() or 0,
         lastXP = xp,
         kills = 0,
         pkills = 0,
@@ -171,7 +232,7 @@ local function startRun(name, diffID, itype)
         bossTotal = 0,
         sig = name .. "#" .. tostring(diffID),
     }
-    s.enter[#s.enter + 1] = t
+    s.enter[#s.enter + 1] = { t = t, name = name, diffLabel = diffLabel(diffID) }
     prune(s)
     return s.cur
 end
@@ -181,24 +242,25 @@ local function lockInfo(s, t, limit, firstFree)
     local today = dayKey(t)
     local freeT
     for i = 1, #list do
-        if dayKey(list[i]) == today then
-            freeT = list[i]
+        local et = eTime(list[i])
+        if dayKey(et) == today then
+            freeT = et
             break
         end
     end
     local cnt, oldest = 0, nil
     for i = 1, #list do
-        local e = list[i]
-        if e > t - HOUR then
-            if not (firstFree and e == freeT) then
+        local et = eTime(list[i])
+        if et > t - HOUR then
+            if not (firstFree and et == freeT) then
                 cnt = cnt + 1
-                if not oldest or e < oldest then oldest = e end
+                if not oldest or et < oldest then oldest = et end
             end
         end
     end
     local count24 = 0
     for i = 1, #list do
-        if list[i] > t - DAY then count24 = count24 + 1 end
+        if eTime(list[i]) > t - DAY then count24 = count24 + 1 end
     end
     local nextAvail = 0
     if cnt >= limit and oldest then
@@ -213,7 +275,7 @@ local function notifyNew(s)
     local t = now()
     local hourIndex = 0
     for i = 1, #(s.enter or {}) do
-        if s.enter[i] > t - HOUR then hourIndex = hourIndex + 1 end
+        if eTime(s.enter[i]) > t - HOUR then hourIndex = hourIndex + 1 end
     end
     s.pending = {
         name = s.cur.name,
@@ -233,6 +295,8 @@ local function detect()
     local s = store()
     if not s then return end
     if not name then
+        local okin, inside = pcall(IsInInstance)
+        if okin and inside then return end
         if type(s.cur) == "table" then
             captureBoss(s.cur)
             finalize(s)
@@ -245,6 +309,20 @@ local function detect()
     end
     startRun(name, diffID, itype)
     notifyNew(s)
+end
+
+function M.Ensure()
+    local name, diffID = instInfo()
+    if not name then return end
+    local s = store()
+    if not s then return end
+    local sig = name .. "#" .. tostring(diffID)
+    if type(s.cur) == "table" and s.cur.sig == sig and (now() - (tonumber(s.cur.enteredAt) or 0) < 21600) then return end
+    local n = #(s.enter or {})
+    startRun(name, diffID, "party")
+    while #(s.enter or {}) > n do table.remove(s.enter) end
+    s.pending = nil
+    M.pending = nil
 end
 
 local function onXP()
@@ -282,13 +360,111 @@ local function onPartyKill()
     c.pkills = (tonumber(c.pkills) or 0) + 1
 end
 
+function M.Log()
+    local s = store()
+    if not s or type(s.log) ~= "table" then return {} end
+    return s.log
+end
+
+function M.ClearLog()
+    local s = store()
+    if s then s.log = {} end
+end
+
+function M.TrimCap()
+    local s = store()
+    if not s or type(s.log) ~= "table" then return end
+    local cap = 100
+    local zc = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+    if zc and tonumber(zc.instLogCap) then cap = tonumber(zc.instLogCap) end
+    if cap < 10 then cap = 10 end
+    while #s.log > cap do table.remove(s.log) end
+end
+
+function M.RemoveEntry(ts)
+    local s = store()
+    if not s then return end
+    ts = tonumber(ts)
+    local list = s.enter or {}
+    for i = #list, 1, -1 do
+        if eTime(list[i]) == ts then
+            table.remove(list, i)
+            break
+        end
+    end
+    if type(s.cur) == "table" and (tonumber(s.cur.enteredAt) or -1) == ts then s.cur = nil end
+    if type(s.pending) == "table" and (tonumber(s.pending.at) or -1) == ts then
+        s.pending = nil
+        M.pending = nil
+    end
+end
+
+function M.RemoveLog(endedAt)
+    local s = store()
+    if not s or type(s.log) ~= "table" then return end
+    endedAt = tonumber(endedAt)
+    for i = #s.log, 1, -1 do
+        if tonumber(s.log[i] and s.log[i].endedAt) == endedAt then
+            table.remove(s.log, i)
+            break
+        end
+    end
+end
+
+function M.Current()
+    local s = store()
+    local cur = s and s.cur
+    if type(cur) ~= "table" then return nil end
+    local name, diffID = instInfo()
+    if not (name and (name .. "#" .. tostring(diffID)) == cur.sig) then return nil end
+    local money = 0
+    if type(GetMoney) == "function" then
+        local ok, m = pcall(GetMoney)
+        if ok then money = (tonumber(m) or 0) - (tonumber(cur.baseMoney) or 0) end
+    end
+    if money < 0 then money = 0 end
+    local real = realRun(cur)
+    return {
+        name = cur.name,
+        diffLabel = cur.diffLabel,
+        seconds = now() - (tonumber(cur.enteredAt) or now()),
+        kills = math.max(tonumber(cur.kills) or 0, tonumber(cur.pkills) or 0),
+        xp = tonumber(cur.xp) or 0,
+        money = money,
+        real = real,
+        bossKills = tonumber(cur.bossKills) or 0,
+        bossTotal = tonumber(cur.bossTotal) or 0,
+        active = true,
+    }
+end
+
+function M.Lockout()
+    local s = store()
+    if not s then return nil end
+    local limit, firstFree = cfg()
+    local t = now()
+    local lo = lockInfo(s, t, limit, firstFree)
+    local list = s.enter or {}
+    local rows = {}
+    local hourAll = 0
+    for i = #list, 1, -1 do
+        local et = eTime(list[i])
+        if et > t - HOUR then
+            hourAll = hourAll + 1
+            local nm, dl = eName(list[i])
+            rows[#rows + 1] = { name = nm or "?", diffLabel = dl or "", remain = et + HOUR - t, t = et }
+        end
+    end
+    return { hourAll = hourAll, day24 = lo.day24, nextAvail = lo.nextAvail, freeUsed = lo.freeUsed, limit = limit, entries = rows }
+end
+
 function M.Withdraw()
     local s = store()
     if not s then return end
     local p = s.pending
     local n = #(s.enter or {})
     if type(p) == "table" and type(s.cur) == "table" and s.cur.sig == p.sig then
-        if n > 0 and ((not p.at) or s.enter[n] == p.at) then
+        if n > 0 and ((not p.at) or eTime(s.enter[n]) == p.at) then
             table.remove(s.enter, n)
         end
         s.cur = nil
@@ -321,6 +497,7 @@ function M.Snapshot()
             if ok then money = (tonumber(m) or 0) - (tonumber(cur.baseMoney) or 0) end
         end
         if money < 0 then money = 0 end
+        local real = realRun(cur)
         src = {
             active = true,
             name = cur.name,
@@ -329,6 +506,7 @@ function M.Snapshot()
             kills = math.max(tonumber(cur.kills) or 0, tonumber(cur.pkills) or 0),
             xp = tonumber(cur.xp) or 0,
             money = money,
+            real = real,
             bossKills = tonumber(cur.bossKills) or 0,
             bossTotal = tonumber(cur.bossTotal) or 0,
         }
@@ -346,6 +524,7 @@ function M.Snapshot()
             kills = tonumber(s.last.kills) or 0,
             xp = tonumber(s.last.xp) or 0,
             money = tonumber(s.last.money) or 0,
+            real = tonumber(s.last.real) or 0,
             bossKills = tonumber(s.last.bossKills) or 0,
             bossTotal = tonumber(s.last.bossTotal) or 0,
         }

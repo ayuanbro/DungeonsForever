@@ -132,6 +132,11 @@ function M.CurQuantity()
     return info and info.quantity or nil
 end
 
+function M.CurMax()
+    local info = M.Currency()
+    return info and info.maxQuantity or nil
+end
+
 local function clean()
     local s = store()
     local t = now()
@@ -172,6 +177,22 @@ function M.Mark(slug, en, qty)
     end
     row[en] = { t = M.NextReset(), qty = tonumber(qty) or 1, at = now() }
     return true
+end
+
+function M.ClaimedSince(t0)
+    local s = store()
+    t0 = tonumber(t0) or 0
+    local total = 0
+    for _slug, row in pairs(s) do
+        if type(row) == "table" then
+            for _en, e in pairs(row) do
+                if type(e) == "table" and (tonumber(e.at) or 0) >= t0 then
+                    total = total + (tonumber(e.qty) or 0)
+                end
+            end
+        end
+    end
+    return total
 end
 
 function M.Killed(slug, en)
@@ -255,6 +276,15 @@ function M.IsDropBoss(slug, en)
     for i = 1, #bosses do
         local b = bosses[i]
         if b and b.en == en then return M.Drops(slug, b) end
+    end
+    return false
+end
+
+function M.DungeonDropsReal(slug)
+    if not slug then return false end
+    local bosses = M.Bosses(slug)
+    for i = 1, #bosses do
+        if M.Drops(slug, bosses[i]) then return true end
     end
     return false
 end
@@ -442,8 +472,13 @@ f:SetScript("OnEvent", function(_, event, ...)
     end
     if event == "CURRENCY_DISPLAY_UPDATE" then
         local id, _, change = ...
-        if id == CUR and (tonumber(change) or 0) > 0 then
-            claim(change)
+        local q = tonumber(change) or 0
+        if id == CUR and q > 0 then
+            if pending then
+                claim(q)
+            else
+                sayReal("ok", nil, q)
+            end
         end
         return
     end
@@ -479,6 +514,16 @@ SlashCmdList["DUNGEONSFOREVERREAL"] = function(msg)
         hideReal()
         M.Refresh()
         print("|cff46bf72DungeonsForever|r real cleared")
+        return
+    end
+    if msg == "toast" or msg == "pickup" then
+        if ns.ZoneOrb and ns.ZoneOrb.SayReal then ns.ZoneOrb.SayReal("warn", "示例首领", nil) end
+        print("|cff46bf72DungeonsForever|r 拾取提示(待拾取/黄色) 已弹出")
+        return
+    end
+    if msg == "toastok" or msg == "picked" or msg == "plus" then
+        if ns.ZoneOrb and ns.ZoneOrb.SayReal then ns.ZoneOrb.SayReal("ok", nil, 1) end
+        print("|cff46bf72DungeonsForever|r 拾取提示(已拾取/绿色 +1) 已弹出")
         return
     end
     local q = M.CurQuantity()

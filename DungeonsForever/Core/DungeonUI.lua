@@ -411,6 +411,8 @@ DG.HERE_BREATH = 2.2
 DG.HERE_TAG_H = 15
 DG.HERE_TAG_FS = 11
 DG.HERE_TAG_W = 58
+DG.HERE_TAG_X = 8
+DG.HERE_TAG_Y = -1
 
 local hereCards = {}
 local hereTicker
@@ -553,7 +555,6 @@ function DG.PaintHere(card, on)
     card.__hereOn = on
     if card.badge then card.badge:Hide() end
     local tag = card.hereTag
-    local hereW = 0
     if tag then
         if on then
             local ac = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
@@ -561,10 +562,8 @@ function DG.PaintHere(card, on)
                 ns.hui.PaintSolidChip(tag, L["当前所在"], ac, nil, DG.HERE_TAG_FS)
             end
             tag:ClearAllPoints()
-            tag:SetPoint("TOPRIGHT", card, "TOPRIGHT", -5, -4)
+            tag:SetPoint("LEFT", card, "LEFT", DG.HERE_TAG_X, DG.HERE_TAG_Y)
             tag:Show()
-            hereW = tonumber(tag:GetWidth()) or DG.HERE_TAG_W
-            if hereW < 20 then hereW = DG.HERE_TAG_W end
         else
             tag:Hide()
         end
@@ -573,17 +572,15 @@ function DG.PaintHere(card, on)
     local realW = 0
     if rfs and rfs:IsShown() then
         realW = (rfs:GetStringWidth() or 0) + 16 + 8
-        local edge = -8
-        if on and tag then edge = -(hereW + 9) end
         rfs:ClearAllPoints()
-        rfs:SetPoint("TOPRIGHT", card, "TOPRIGHT", edge, -5)
+        rfs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -5)
         if rico then
             rico:ClearAllPoints()
             rico:SetPoint("RIGHT", rfs, "LEFT", -4, 0)
         end
     end
     if card.name then
-        local reserve = 8 + realW + (on and tag and (hereW + 6) or 0)
+        local reserve = 8 + realW
         card.name:SetPoint("RIGHT", card, "RIGHT", -reserve, 0)
     end
     HereRing(card, 0)
