@@ -7,7 +7,7 @@ ns.ProfRouteSolver = S
 if type(gns) == "table" and gns ~= ns then
     gns.ProfRouteSolver = S
 end
-S.ProcurementPolicyVersion = 13
+S.ProcurementPolicyVersion = 14
 S.FailureDiagnosticVersion = 1
 
 local floor, ceil, min, max, huge = math.floor, math.ceil, math.min, math.max, math.huge
@@ -1419,6 +1419,56 @@ local OptimizerCore = (function()
         end
       end
 
+      local function compute_reachable_tool_tiers(skill_limit)
+        local rtiers = {}
+        for k, v in pairs(init_tiers) do rtiers[k] = v end
+        local changed = true
+        while changed do
+          changed = false
+          for i = 1, #(problem.tools or {}) do
+            local t = problem.tools[i]
+            local cur_t = rtiers[t.tool_category] or 0
+            if t.tier > cur_t then
+              local ts = supply_map[t.item_id]
+              local can_buy = (not t.bind_on_pickup) and ts and #ts > 0 and ts[1].source ~= "unpriced"
+              local can_craft = false
+              if t.craft_spell_id and usable_recipes[t.craft_spell_id] then
+                local trec = usable_recipes[t.craft_spell_id]
+                if trec.min_skill < skill_limit and (recipe_max_crafts[trec.spell_id] or math_huge) >= 1.0 - EPS then
+                  local reqs_ok = true
+                  for j = 1, #(trec.required_tools or {}) do
+                    local rc, rt = trec.required_tools[j][1], trec.required_tools[j][2]
+                    if (rtiers[rc] or 0) < rt then reqs_ok = false; break end
+                  end
+                  can_craft = reqs_ok
+                end
+              end
+              if can_buy or can_craft then
+                rtiers[t.tool_category] = t.tier
+                if t.tool_category == "gnomish_army_knife" then
+                  rtiers.arclight_spanner = math_max(rtiers.arclight_spanner or 0, 1)
+                  rtiers.blacksmith_hammer = math_max(rtiers.blacksmith_hammer or 0, 1)
+                end
+                changed = true
+              end
+            end
+          end
+        end
+        return rtiers
+      end
+
+      local raw_end_reqs = {}
+      if problem.required_end_tools and #problem.required_end_tools > 0 then
+        local rtiers_target = compute_reachable_tool_tiers(starget)
+        for i = 1, #problem.required_end_tools do
+          local cat, tier = problem.required_end_tools[i][1], problem.required_end_tools[i][2]
+          if (rtiers_target[cat] or 0) >= tier then
+            req_cats[cat] = math_max(req_cats[cat] or 0, tier)
+            raw_end_reqs[cat] = math_max(raw_end_reqs[cat] or 0, tier)
+          end
+        end
+      end
+
       local tool_cats = {}
       local tool_radices = {}
       local cat_index = {}
@@ -1514,6 +1564,7 @@ local OptimizerCore = (function()
         end
       end
       local tool_prep_thresholds = sorted_keys(prep_thresh_set)
+      local skip_det_tool_craft = {}
 
       local function compute_tool_trans_matrix(s, pi, forced_open, forced_closed)
         local mat = {}
@@ -1544,7 +1595,10 @@ local OptimizerCore = (function()
           for i = 1, #tool_prep_crafts do
             local act = tool_prep_crafts[i]
             local trec = act[3]
-            if (not (forced_closed and forced_closed[trec.spell_id]))
+            local skip_det = skip_det_tool_craft[trec.spell_id]
+              and not (cur_min_starts[trec.spell_id] and s < cur_min_starts[trec.spell_id])
+              and not (cur_entry_caps[trec.spell_id] and s >= cur_entry_caps[trec.spell_id])
+            if (not skip_det) and (not (forced_closed and forced_closed[trec.spell_id]))
               and s >= trec.min_skill and tool_satisfies(tin, trec.required_tools) then
               local tout = up_tin[act[1]][act[2]]
               if tout ~= tin then
@@ -1747,6 +1801,35 @@ local OptimizerCore = (function()
           safe_shopping_list = {},
           safe_owned_consumed = {},
         }
+      end
+
+      local end_tool_ok = {}
+      for st = 0, num_tool_states - 1 do end_tool_ok[st] = true end
+      if next(raw_end_reqs) ~= nil and num_tool_states > 1 then
+        local active_end_reqs = {}
+        local rtiers_reached = (reached < starget) and compute_reachable_tool_tiers(reached) or nil
+        for cat, req_t in pairs(raw_end_reqs) do
+          local cidx = cat_index[cat]
+          if cidx and ((not rtiers_reached) or (rtiers_reached[cat] or 0) >= req_t) then
+            local cap_t = math_min(tool_radices[cidx] - 1, req_t)
+            if cap_t > (init_tiers[cat] or 0) then
+              active_end_reqs[#active_end_reqs + 1] = { cidx, cap_t }
+            end
+          end
+        end
+        if #active_end_reqs > 0 then
+          for st = 0, num_tool_states - 1 do
+            local tiers = decode_tool_arr(st)
+            local ok_st = true
+            for u = 1, #active_end_reqs do
+              if tiers[active_end_reqs[u][1]] < active_end_reqs[u][2] then
+                ok_st = false
+                break
+              end
+            end
+            end_tool_ok[st] = ok_st
+          end
+        end
       end
 
       local use_step_q = (opts.risk_mode == "step_quantile")
@@ -2091,6 +2174,28 @@ local OptimizerCore = (function()
         end
       end
 
+      if #tool_prep_crafts > 0 then
+        local init_up = tool_upgrade_tbl[init_tool_state]
+        local det_sids, det_cnt = {}, 0
+        for i = 1, #tool_prep_crafts do
+          local act = tool_prep_crafts[i]
+          local trec = act[3]
+          if init_up[act[1]][act[2]] ~= init_tool_state
+            and (recipe_max_crafts[trec.spell_id] or math_huge) >= 1.0 - EPS
+            and not det_sids[trec.spell_id] then
+            local lo_t = math_max(s0, trec.min_skill)
+            local hi_t = math_min(reached, eff_grey[trec.spell_id] or 0)
+            if lo_t < hi_t and M.skill_up_prob(trec, lo_t) >= 1.0 - 1e-12 then
+              det_sids[trec.spell_id] = true
+              det_cnt = det_cnt + 1
+            end
+          end
+        end
+        if det_cnt > 0 and det_cnt <= (reached - s0) then
+          for sid in pairs(det_sids) do skip_det_tool_craft[sid] = true end
+        end
+      end
+
       for _, sid in ipairs(usable_sids) do
         local r = usable_recipes[sid]
         local eg = eff_grey[sid] or 0
@@ -2414,7 +2519,7 @@ local OptimizerCore = (function()
           end
         end
 
-        local sw_rc = (arc.s1 > s0) and (recipe_sw_pen[arc.spell_id] or 0.0) or 0.0
+        local sw_rc = (arc.s1 > s0 and not (rec.produces_tool and arc.tool_out ~= arc.tool_in)) and (recipe_sw_pen[arc.spell_id] or 0.0) or 0.0
         local fp_arr = fail_pen_pref[arc.spell_id]
         local fp_rc = fp_arr and (fp_arr[arc.s2 - rec.min_skill] - fp_arr[arc.s1 - rec.min_skill]) or 0.0
         local var_rc = 0.0
@@ -2575,7 +2680,7 @@ local OptimizerCore = (function()
             if ge then
               local gc = ge - s
               for tin = 0, num_tool_states - 1 do
-                local rem_g = (ge == reached) and 0.0 or INF
+                local rem_g = (ge == reached) and (end_tool_ok[tin] and 0.0 or INF) or INF
                 if ge < reached then
                   local nslots = dp[ge][tin]
                   for j = 1, #nslots do
@@ -2604,24 +2709,25 @@ local OptimizerCore = (function()
                 local fp_1 = fp_arr[s + 1 - min_sk] - fp_arr[s - min_sk]
                 local base_rc1 = eff_r + (c1 - 1.0) * ret_r + ul_1 + fp_1 + v1 * var_r
                 local sw_here = is_after_s0 and (recipe_sw_pen[sid] or 0.0) or 0.0
-                local entry_extra = sw_here + (full_unlock_per_arc and f_ul or 0.0)
+                local unlock_extra = full_unlock_per_arc and f_ul or 0.0
                 local can_enter_here = s < (cur_entry_caps[sid] or (reached + 1))
                 local req_s2 = can_enter_here and req_s2_b or (reached + 1)
                 local hi_r = math_min(reached, eff_grey[sid] or reached)
 
                 for k = 1, #tp do
                   local tin, tout = tp[k][1], tp[k][2]
+                  local is_tool_up = has_pt and tout ~= tin
                   local rc1
-                  if has_pt and tout ~= tin then
+                  if is_tool_up then
                     local tmp_a = make_seg_arc(sid, rkind, s, s + 1, tin, tout, c1, v1)
-                    rc1 = arc_reduced_cost(tmp_a, pi, full_unlock_per_arc and nil or alpha_split, var_weight, false, forced_open) - sw_here
+                    rc1 = arc_reduced_cost(tmp_a, pi, full_unlock_per_arc and nil or alpha_split, var_weight, false, forced_open)
                   else
                     rc1 = base_rc1
                   end
 
                   local best_c, best_s2, best_tout, best_cr, best_vr
                   if s + 1 == reached then
-                    best_c, best_s2, best_tout, best_cr, best_vr = rc1, s + 1, tout, c1, v1
+                    best_c, best_s2, best_tout, best_cr, best_vr = (end_tool_ok[tout] and rc1 or INF), s + 1, tout, c1, v1
                   else
                     local rem_stop = INF
                     local nslots = dp[s + 1][tout]
@@ -2688,7 +2794,7 @@ local OptimizerCore = (function()
                         acc_cr = acc_cr + cn
                         acc_vr = acc_vr + vn
                         local s_end2 = s_nxt + 1
-                        local rem2 = (s_end2 == reached) and 0.0 or INF
+                        local rem2 = (s_end2 == reached) and (end_tool_ok[tout] and 0.0 or INF) or INF
                         if s_end2 < reached then
                           local ns2 = dp[s_end2][tout]
                           for j = 1, #ns2 do
@@ -2718,7 +2824,8 @@ local OptimizerCore = (function()
                     cont_cur[tin][sid] = { best_c, best_s2, best_tout, best_cr, best_vr }
                   end
                   if can_enter_here and dir_c < INF * 0.5 then
-                    insert_top2_vals(direct_row[tin], dir_c + entry_extra, sid, dir_s2, dir_tout, dir_cr, dir_vr, tin, rkind)
+                    local entry_extra_tp = (is_tool_up and 0.0 or sw_here) + unlock_extra
+                    insert_top2_vals(direct_row[tin], dir_c + entry_extra_tp, sid, dir_s2, dir_tout, dir_cr, dir_vr, tin, rkind)
                   end
                 end
               end
@@ -2730,7 +2837,7 @@ local OptimizerCore = (function()
               for tin = 0, num_tool_states - 1 do
                 local trow = tmat[tin]
                 local dst = dp[s][tin]
-                for tmid = 0, num_tool_states - 1 do
+                for tmid = num_tool_states - 1, 0, -1 do
                   local tc = trow[tmid]
                   if tc < INF * 0.5 then
                     local dr = direct_row[tmid]
@@ -2762,7 +2869,7 @@ local OptimizerCore = (function()
           if ge then
             local gc = ge - s
             for tin = 0, num_tool_states - 1 do
-              local rem_g = (ge == reached) and 0.0 or INF
+              local rem_g = (ge == reached) and (end_tool_ok[tin] and 0.0 or INF) or INF
               if ge < reached then
                 local nslots = dp[ge][tin]
                 for j = 1, #nslots do
@@ -2801,7 +2908,7 @@ local OptimizerCore = (function()
 
               for k = 1, #tp do
                 local tin, tout = tp[k][1], tp[k][2]
-                local rem_cost = (s2 == reached) and 0.0 or INF
+                local rem_cost = (s2 == reached) and (end_tool_ok[tout] and 0.0 or INF) or INF
                 if s2 < reached then
                   local nslots = dp[s2][tout]
                   for j = 1, #nslots do
@@ -2828,7 +2935,7 @@ local OptimizerCore = (function()
             for tin = 0, num_tool_states - 1 do
               local trow = tmat[tin]
               local dst = dp[s][tin]
-              for tmid = 0, num_tool_states - 1 do
+              for tmid = num_tool_states - 1, 0, -1 do
                 local tc = trow[tmid]
                 if tc < INF * 0.5 then
                   local dr = direct_row[tmid]
@@ -2967,6 +3074,7 @@ local OptimizerCore = (function()
           cur_tool_state = arc.tool_out
           stages[#stages + 1] = { arc.s1, arc.kind, arc.spell_id, arc.crafts, arc.delta_s, retain_id }
         end
+        if not end_tool_ok[cur_tool_state] then return nil end
 
         local unlocked_spells = {}
         for i = 1, #stages do
@@ -3018,7 +3126,7 @@ local OptimizerCore = (function()
               end
             end
             if has_def then
-              mutable_stage_defs[#mutable_stage_defs + 1] = { st_skill, st_def }
+              mutable_stage_defs[#mutable_stage_defs + 1] = { st_skill, st_def, sid }
             end
 
             local c_bar = recipe_mkt_cost[sid] or 0.0
@@ -3192,6 +3300,7 @@ local OptimizerCore = (function()
                   if chosen_rec.reagents[j][1] == iid then out_net = out_net - chosen_rec.reagents[j][2] end
                 end
                 local rem_prod = chosen_batches * out_net
+                local first_cons_idx, first_cons_sk = nil, nil
                 for u = #mutable_stage_defs, 1, -1 do
                   local sk, df = mutable_stage_defs[u][1], mutable_stage_defs[u][2]
                   if sk >= chosen_rec.min_skill then
@@ -3200,14 +3309,33 @@ local OptimizerCore = (function()
                       local cover = math_min(cur_need, rem_prod)
                       df[iid] = cur_need - cover
                       rem_prod = rem_prod - cover
+                      if (not first_cons_sk) or sk < first_cons_sk or (sk == first_cons_sk and u < first_cons_idx) then
+                        first_cons_idx = u
+                        first_cons_sk = sk
+                      end
                     end
                   end
                 end
                 local target_idx = -1
-                for u = 1, #mutable_stage_defs do
-                  if mutable_stage_defs[u][1] >= chosen_rec.min_skill then
-                    target_idx = u
-                    break
+                if first_cons_sk then
+                  for u = 1, #mutable_stage_defs do
+                    local sk_u = mutable_stage_defs[u][1]
+                    if mutable_stage_defs[u][3] == chosen_rec.spell_id
+                      and sk_u >= chosen_rec.min_skill and sk_u <= first_cons_sk then
+                      target_idx = u
+                      break
+                    end
+                  end
+                end
+                if target_idx < 1 and first_cons_idx then
+                  target_idx = first_cons_idx
+                end
+                if target_idx < 1 then
+                  for u = 1, #mutable_stage_defs do
+                    if mutable_stage_defs[u][1] >= chosen_rec.min_skill then
+                      target_idx = u
+                      break
+                    end
                   end
                 end
                 if target_idx >= 1 then
@@ -3425,8 +3553,10 @@ local OptimizerCore = (function()
         for i = 1, #arcs do
           local a = arcs[i]
           if a.kind ~= "gather" then
-            if a.s1 > s0 then sw_cost = sw_cost + (recipe_sw_pen[a.spell_id] or 0.0) end
             local rec = usable_recipes[a.spell_id]
+            if a.s1 > s0 and not (rec.produces_tool and a.tool_out ~= a.tool_in) then
+              sw_cost = sw_cost + (recipe_sw_pen[a.spell_id] or 0.0)
+            end
             local fp_arr = fail_pen_pref[a.spell_id]
             if fp_arr then
               fail_pen_cost = fail_pen_cost + (fp_arr[a.s2 - rec.min_skill] - fp_arr[a.s1 - rec.min_skill])
@@ -3478,7 +3608,7 @@ local OptimizerCore = (function()
         local parts = {}
         for i = 1, #arcs do parts[#parts + 1] = tostring(arcs[i].arc_id) end
         parts[#parts + 1] = "#"
-        for i = 1, #tools do parts[#parts + 1] = tostring(tools[i][3]) end
+        for i = 1, #tools do parts[#parts + 1] = tostring(tools[i][1]) .. ":" .. tostring(tools[i][3]) end
         return table.concat(parts, ",")
       end
 
@@ -4148,7 +4278,7 @@ local OptimizerCore = (function()
         local arcs_cache_by_s = {}
 
         local function eval_node_suffix(cur_s, cur_t, last_spell, forbidden)
-          if cur_s == reached then return 0.0, nil end
+          if cur_s == reached then return end_tool_ok[cur_t] and 0.0 or INF, nil end
           if not forbidden or next(forbidden) == nil then
             local slots = best_dp[cur_s][cur_t]
             for i = 1, #slots do
@@ -4175,7 +4305,7 @@ local OptimizerCore = (function()
             local tc = tmat_row[tmid]
             local fkey = tostring(arc.arc_id) .. "#" .. tostring(tmid)
             if tc < INF * 0.5 and arc.spell_id ~= last_spell and not forbidden[fkey] then
-              local rem_c = (arc.s2 == reached) and 0.0 or INF
+              local rem_c = (arc.s2 == reached) and (end_tool_ok[arc.tool_out] and 0.0 or INF) or INF
               if arc.s2 < reached then
                 local next_slots = best_dp[arc.s2][arc.tool_out]
                 for j = 1, #next_slots do
@@ -4187,7 +4317,7 @@ local OptimizerCore = (function()
               end
               if rem_c < INF * 0.5 then
                 local c = tc + fast_arc_rc(arc, true) + rem_c
-                if c < best_c - 1e-9 then
+                if c < best_c - 1e-9 or (math_abs(c - best_c) <= 1e-9 and best_ch and tmid > best_ch[2]) then
                   best_c = c
                   best_ch = { arc, tmid }
                 end
@@ -4482,50 +4612,52 @@ local OptimizerCore = (function()
         return pr0, lb0, opt0
       end
 
-      local best_ev, lb_internal, is_opt, z_alpha = nil, 0.0, false, 0.0
-      if opts.risk_mode ~= "route_quantile" then
-        best_ev, lb_internal, is_opt = solve_core(0.0)
-      else
-        z_alpha = math_max(0.0, M.normal_quantile(opts.confidence))
-        local ev0, lb0, opt0 = solve_core(0.0)
-        if ev0 then
-          local function route_q_score(ev)
-            return ev.real_obj + ev.reg_cost + z_alpha * math_sqrt(math_max(0.0, ev.route_var))
-          end
-
-          best_ev = ev0
-          local best_q = route_q_score(ev0)
-          is_opt = opt0
-          local v_cur = ev0.route_var
-          local tried_thetas = { 0.0 }
-          local function has_theta(th, tol)
-            for i = 1, #tried_thetas do
-              if math_abs(th - tried_thetas[i]) <= tol then return true end
+      local function solve_with_risk()
+        local ev, lb, opt, za = nil, 0.0, false, 0.0
+        if opts.risk_mode ~= "route_quantile" then
+          ev, lb, opt = solve_core(0.0)
+        else
+          za = math_max(0.0, M.normal_quantile(opts.confidence))
+          local ev0, lb0, opt0 = solve_core(0.0)
+          if ev0 then
+            local function route_q_score(e)
+              return e.real_obj + e.reg_cost + za * math_sqrt(math_max(0.0, e.route_var))
             end
-            return false
-          end
 
-          if v_cur > 1e-6 and z_alpha > 1e-6 then
-            local theta_tan = z_alpha / (2.0 * math_sqrt(v_cur))
-            local probes = { theta_tan, theta_tan * 2.0 }
-            for i = 1, #probes do
-              local th = probes[i]
-              if not has_theta(th, 1e-9) then
-                tried_thetas[#tried_thetas + 1] = th
-                local ev_t = solve_core(th)
-                if ev_t then
-                  local sc = route_q_score(ev_t)
-                  if sc < best_q - 1e-9 then best_q = sc; best_ev = ev_t end
-                  if i == 1 then
-                    local vt = ev_t.route_var
-                    if vt > 1e-6 and math_abs(vt - v_cur) > 1e-4 then
-                      local th_next = z_alpha / (2.0 * math_sqrt(vt))
-                      if not has_theta(th_next, 1e-7) then
-                        tried_thetas[#tried_thetas + 1] = th_next
-                        local ev_n = solve_core(th_next)
-                        if ev_n then
-                          local sc_n = route_q_score(ev_n)
-                          if sc_n < best_q - 1e-9 then best_q = sc_n; best_ev = ev_n end
+            ev = ev0
+            local best_q = route_q_score(ev0)
+            opt = opt0
+            local v_cur = ev0.route_var
+            local tried_thetas = { 0.0 }
+            local function has_theta(th, tol)
+              for i = 1, #tried_thetas do
+                if math_abs(th - tried_thetas[i]) <= tol then return true end
+              end
+              return false
+            end
+
+            if v_cur > 1e-6 and za > 1e-6 then
+              local theta_tan = za / (2.0 * math_sqrt(v_cur))
+              local probes = { theta_tan, theta_tan * 2.0 }
+              for i = 1, #probes do
+                local th = probes[i]
+                if not has_theta(th, 1e-9) then
+                  tried_thetas[#tried_thetas + 1] = th
+                  local ev_t = solve_core(th)
+                  if ev_t then
+                    local sc = route_q_score(ev_t)
+                    if sc < best_q - 1e-9 then best_q = sc; ev = ev_t end
+                    if i == 1 then
+                      local vt = ev_t.route_var
+                      if vt > 1e-6 and math_abs(vt - v_cur) > 1e-4 then
+                        local th_next = za / (2.0 * math_sqrt(vt))
+                        if not has_theta(th_next, 1e-7) then
+                          tried_thetas[#tried_thetas + 1] = th_next
+                          local ev_n = solve_core(th_next)
+                          if ev_n then
+                            local sc_n = route_q_score(ev_n)
+                            if sc_n < best_q - 1e-9 then best_q = sc_n; ev = ev_n end
+                          end
                         end
                       end
                     end
@@ -4533,9 +4665,16 @@ local OptimizerCore = (function()
                 end
               end
             end
+            lb = best_q
           end
-          lb_internal = best_q
         end
+        return ev, lb, opt, za
+      end
+
+      local best_ev, lb_internal, is_opt, z_alpha = solve_with_risk()
+      if (not best_ev) and next(skip_det_tool_craft) ~= nil then
+        skip_det_tool_craft = {}
+        best_ev, lb_internal, is_opt, z_alpha = solve_with_risk()
       end
 
       if not best_ev then
@@ -6791,7 +6930,7 @@ function S.NewJob(slug, opts)
         local rawProfTools = {}
         for _, goal in ipairs(j.snap.toolGoals or {}) do
             if goal.profession == profSlug and (goal.minSkill or 0) < targetSk then
-                local mapped = TOOL_ITEM_TO_KEY[goal.item] or { "tool_" .. tostring(goal.item), goal.tier or 1 }
+                local mapped = TOOL_ITEM_TO_KEY[goal.item] or { "tool_" .. tostring(goal.item), 1 }
                 local tcat, ttier = mapped[1], mapped[2]
                 seenToolCatTier[tcat .. ":" .. ttier] = goal.item
                 rawProfTools[#rawProfTools + 1] = {
@@ -7049,15 +7188,22 @@ function S.NewJob(slug, opts)
             use_owned_inventory = next(ownedItems) ~= nil,
         }
 
+        local requiredEndTools = {}
         for _, t in ipairs(rawProfTools) do
             local canOwn = ownedTools[t.item_id] or (ownedItems[t.item_id] and ownedItems[t.item_id] > 0)
             local canCraft = t.craft_spell_id and recipes[t.craft_spell_id] ~= nil
-            local canBuy = (not t.bind_on_pickup) and (#buyFn(t.item_id) > 0)
+            local buyTiers = (not t.bind_on_pickup) and buyFn(t.item_id) or {}
+            local canBuy = #buyTiers > 0
+            local canBuyPriced = canBuy and buyTiers[1].source ~= "unpriced"
             if canOwn or canCraft or canBuy then
                 profTools[#profTools + 1] = t
+                if (not canOwn) and (canCraft or canBuyPriced) then
+                    requiredEndTools[#requiredEndTools + 1] = { t.tool_category, t.tier }
+                end
             end
         end
         problem.tools = profTools
+        problem.required_end_tools = requiredEndTools
 
         local isSmallSpan = (targetSk - startSk) < 10
         local solveOpts = {
@@ -7234,22 +7380,39 @@ function S.NewJob(slug, opts)
             return c, unp or nil
         end
 
+        local function toolGoalSatisfied(s, goal)
+            if available(s, goal.item) >= 1 then return true end
+            if type(goal.toolCategory) == "string" and type(goal.tier) == "number" then
+                for _, other in ipairs(j.snap.toolGoals or {}) do
+                    if other.profession == goal.profession
+                        and other.toolCategory == goal.toolCategory
+                        and (other.tier or 0) > goal.tier
+                        and (s.completedToolGoals[other.id] or available(s, other.item) >= 1) then
+                        return true
+                    end
+                end
+            end
+            return false
+        end
+
         -- Execute steps in causal order
         local safeCraftsByKey = {}
         local carryConvertCost, carryConvertUnp = 0, nil
         for idx, st in ipairs(sol.steps) do
             local dCost, dUnp = calcStepDirectCost(idx)
-            -- Complete any due tool goals whose item is already in inventory
+            local buyToolID = (st.kind == "tool_buy") and st.outputs and st.outputs[1] and st.outputs[1][1] or nil
+            -- Complete any due tool goals whose item is already in inventory (deferring current tool_buy so dCost attaches to it)
             for _, goal in ipairs(j.snap.toolGoals or {}) do
                 if goal.profession == profSlug and not cur.completedToolGoals[goal.id]
+                    and goal.item ~= buyToolID
                     and (cur.skill[profSlug] or 1) >= (goal.minSkill or 1)
-                    and available(cur, goal.item) >= 1 then
+                    and toolGoalSatisfied(cur, goal) then
                     cur = finishToolInState(cur, goal)
                 end
             end
 
             if st.kind == "tool_buy" then
-                local tid = st.outputs and st.outputs[1] and st.outputs[1][1]
+                local tid = buyToolID
                 local matchedGoal = false
                 for _, goal in ipairs(j.snap.toolGoals or {}) do
                     if goal.item == tid and not cur.completedToolGoals[goal.id] then
@@ -7303,7 +7466,7 @@ function S.NewJob(slug, opts)
                 for _, goal in ipairs(j.snap.toolGoals or {}) do
                     if goal.profession == profSlug and not cur.completedToolGoals[goal.id]
                         and (cur.skill[profSlug] or 1) >= (goal.minSkill or 1)
-                        and available(cur, goal.item) >= 1 then
+                        and toolGoalSatisfied(cur, goal) then
                         cur = finishToolInState(cur, goal)
                     end
                 end
