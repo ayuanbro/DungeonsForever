@@ -483,6 +483,20 @@ local currentMarket = false
 local SelectMarket
 local UpdateScanButton
 local UpdateScanBanner
+local StartButtonTicker
+local extSync = {
+    inSelfCall = false,
+    inFlight = nil,
+    lastEvent = nil,
+    promptCallback = nil,
+}
+local IGNORED_STACK_ADDONS = {
+    ["!BugGrabber"] = true,
+    ["BugSack"] = true,
+    ["Ace3"] = true,
+    ["LibStub"] = true,
+}
+local AU_REPLICATE_POPUP = "DF_PROF_AU_REPLICATE_CONFLICT"
 
 local function StoreBatch(batch)
     ClearBatchCaches()
@@ -1116,6 +1130,183 @@ local function ScheduleFullExpiry()
     end)
 end
 
+local function RealAuctionator()
+    local a = _G.Auctionator
+    if type(a) == "table" and a.EasyAuctionCompat == nil then
+        return a
+    end
+    return nil
+end
+
+local function HasEasyAuction()
+    if type(_G.EasyAuction12) == "table" or type(_G.EasyAuctionAPI) == "table"
+        or type(_G.EasyAuctionDB12) == "table" then
+        return true
+    end
+    local a = _G.Auctionator
+    return type(a) == "table" and a.EasyAuctionCompat ~= nil
+end
+
+local function NormalizeAddonName(raw)
+    if type(raw) ~= "string" or raw == "" then return nil end
+    local low = string.lower(raw)
+    if low == "auctionator" then return "Auctionator" end
+    if low:sub(1, 11) == "easyauction" then return "EasyAuction" end
+    if low == "tradeskillmaster" or low == "tsm" then return "TradeSkillMaster" end
+    if low == "auctioneer" or low:sub(1, 4) == "auc-" then return "Auctioneer" end
+    return raw
+end
+
+local function AuctionatorReplicateTimestamp()
+    local a = _G.Auctionator
+    if type(a) == "table" and a.EasyAuctionCompat ~= nil then
+        return 0
+    end
+    local st = (type(a) == "table" and type(a.SavedState) == "table" and a.SavedState)
+        or (type(_G.AUCTIONATOR_SAVEDVARS) == "table" and _G.AUCTIONATOR_SAVEDVARS)
+        or nil
+    local ts = st and tonumber(st.TimeOfLastReplicateScan) or nil
+    if ts and ts > 0 and ts == ts and ts ~= huge then
+        return ts
+    end
+    return 0
+end
+
+local function IsAuctionatorReplicateInProgress(now)
+    local a = RealAuctionator()
+    if not a then return false end
+    local frameRef = type(a.State) == "table" and a.State.FullScanFrameRef or nil
+    if type(frameRef) == "table" and frameRef.inProgress == true then
+        return true
+    end
+    local ts = AuctionatorReplicateTimestamp()
+    if ts > 0 and now and now >= ts and (now - ts) <= 2 then
+        return true
+    end
+    return false
+end
+
+local function DetectExternalSource(now)
+    if type(_G.debugstack) == "function" then
+        local ok, trace = pcall(_G.debugstack, 2, 12, 0)
+        if ok and type(trace) == "string" and trace ~= "" then
+            for line in trace:gmatch("[^\r\n]+") do
+                local addon = line:match("Interface[/\\]AddOns[/\\]([^/\\]+)")
+                if addon and addon ~= ""
+                    and not addon:match("^DungeonsForever")
+                    and not addon:match("^Blizzard_")
+                    and not IGNORED_STACK_ADDONS[addon] then
+                    return NormalizeAddonName(addon) or addon
+                end
+            end
+        end
+    end
+    if IsAuctionatorReplicateInProgress(now) then
+        return "Auctionator"
+    end
+    return "external"
+end
+
+local function FormatExternalSourceLabel(source)
+    if type(source) ~= "string" or source == "" or source == "self" then
+        return nil
+    end
+    if source == "external" then
+        return tr("其他拍卖行插件")
+    end
+    return source
+end
+
+function S.ExternalAHStatus()
+    local a = RealAuctionator()
+    local cfg = a and type(a.Config) == "table" and a.Config or nil
+    local opts = cfg and type(cfg.Options) == "table" and cfg.Options or nil
+    local auInstalled = (a ~= nil)
+    local auReplicate = false
+    local auAutoScan = false
+    local auCanDisable = false
+    if cfg and type(cfg.Get) == "function" and opts and type(opts.REPLICATE_SCAN) == "string" then
+        local okR, repOn = pcall(cfg.Get, opts.REPLICATE_SCAN)
+        if okR and repOn == true then
+            auReplicate = true
+        end
+        if type(opts.AUTOSCAN) == "string" then
+            local okA, autoOn = pcall(cfg.Get, opts.AUTOSCAN)
+            if okA and autoOn == true then
+                auAutoScan = true
+            end
+        end
+        auCanDisable = (type(cfg.Set) == "function")
+    end
+    local meta = ScannerMeta()
+    local extAt = tonumber(meta.externalRequestAt)
+    local extSrc = type(meta.externalRequestSource) == "string" and meta.externalRequestSource ~= ""
+        and meta.externalRequestSource or nil
+    return {
+        auctionatorInstalled = auInstalled,
+        auctionatorReplicate = auReplicate,
+        auctionatorAutoScan = auAutoScan,
+        auctionatorCanDisable = auCanDisable,
+        easyAuctionInstalled = HasEasyAuction(),
+        lastExternalSource = extSrc,
+        lastExternalAt = (extAt and extAt > 0) and extAt or nil,
+    }
+end
+
+S.AuctionatorConflictStatus = S.ExternalAHStatus
+
+function S.DisableAuctionatorReplicateMode()
+    local a = RealAuctionator()
+    local cfg = a and type(a.Config) == "table" and a.Config or nil
+    local opts = cfg and type(cfg.Options) == "table" and cfg.Options or nil
+    if not (cfg and type(cfg.Set) == "function" and opts and type(opts.REPLICATE_SCAN) == "string") then
+        return false
+    end
+    local ok = pcall(cfg.Set, opts.REPLICATE_SCAN, false)
+    if ok then
+        ScanStatusChanged()
+        return true
+    end
+    return false
+end
+
+local function CooldownValues(now)
+    now = now or Now()
+    local meta = ScannerMeta()
+    local bestAt = 0
+    local bestSource = nil
+
+    local ownAt = tonumber(meta.lastRequestAt)
+    if ownAt and ownAt > 0 and ownAt <= now and ownAt >= bestAt then
+        bestAt = ownAt
+        bestSource = "self"
+    end
+
+    local extAt = tonumber(meta.externalRequestAt)
+    if extAt and extAt > 0 and extAt <= now and extAt > bestAt then
+        bestAt = extAt
+        local src = meta.externalRequestSource
+        bestSource = (type(src) == "string" and src ~= "") and src or "external"
+    end
+
+    local auAt = AuctionatorReplicateTimestamp()
+    if auAt > 0 and auAt <= now and auAt > bestAt then
+        bestAt = auAt
+        bestSource = "Auctionator"
+    end
+
+    if bestAt <= 0 then
+        return 0, nil, 0, false
+    end
+    local left = max(0, (bestAt + CooldownSec()) - now)
+    if left <= 0 then
+        return 0, nil, bestAt, false
+    end
+    local fl = extSync.inFlight
+    local inFlight = fl ~= nil and (now - (fl.startedAt or 0)) < ScanSilentSec()
+    return left, bestSource, bestAt, inFlight
+end
+
 local function CachedReplicateCount()
     local ahFrame = _G.AuctionHouseFrame
     if type(ahFrame) == "table" and type(ahFrame.IsShown) == "function" and not ahFrame:IsShown() then
@@ -1135,21 +1326,127 @@ local function HasUnreadReplicateBuffer()
     if activeScan ~= nil then return false, 0 end
     local count = CachedReplicateCount()
     if count <= 0 then return false, 0 end
-    local lastReq = tonumber(ScannerMeta().lastRequestAt) or 0
-    if fullBatch and type(fullBatch.t) == "number" and lastReq > 0 and fullBatch.t >= lastReq then
+    local mk = MarketKey()
+    if not mk then return false, 0 end
+    local now = Now()
+    local fl = extSync.inFlight
+    if fl then
+        if (now - (fl.startedAt or 0)) < ScanSilentSec() then
+            local ev = extSync.lastEvent
+            if not (ev and ev.mk == mk and (ev.at or 0) >= (fl.startedAt or 0)) then
+                return false, 0
+            end
+        else
+            extSync.inFlight = nil
+        end
+    end
+    local _, _, lastReq = CooldownValues(now)
+    local bufferMark = lastReq or 0
+    local ev = extSync.lastEvent
+    if ev and ev.mk == mk and (ev.at or 0) > bufferMark then
+        bufferMark = ev.at
+    end
+    if fullBatch and type(fullBatch.t) == "number" and bufferMark > 0 and fullBatch.t >= bufferMark then
         return false, 0
     end
-    if not MarketKey() then return false, 0 end
     return true, count
 end
 
 function S.CooldownLeft()
-    local meta = ScannerMeta()
-    local last = tonumber(meta.lastRequestAt)
-    if not last or last <= 0 then return 0 end
+    local left = CooldownValues()
+    return left
+end
+
+function S.CooldownInfo()
     local now = Now()
-    if last > now then return 0 end
-    return max(0, (last + CooldownSec()) - now)
+    local left, source, lastAt, inFlight = CooldownValues(now)
+    local hasBuf = false
+    if left > 0 then
+        hasBuf = HasUnreadReplicateBuffer()
+    end
+    return {
+        left = left,
+        source = source,
+        lastAt = lastAt,
+        inFlight = inFlight,
+        hasUnreadBuffer = hasBuf,
+    }
+end
+
+local function OnExternalReplicateRequest()
+    if extSync.inSelfCall then return end
+    local now = Now()
+    if now <= 0 then return end
+    local source = DetectExternalSource(now)
+    local meta = ScannerMeta()
+    meta.externalRequestAt = now
+    meta.externalRequestSource = source
+    extSync.inFlight = {
+        startedAt = now,
+        prevCount = CachedReplicateCount(),
+        mk = MarketKey(),
+        source = source,
+    }
+    ScanStatusChanged()
+    if StartButtonTicker then StartButtonTicker() end
+end
+
+local function EnsureReplicateHook()
+    S._onExternalReplicate = OnExternalReplicateRequest
+    local ah = _G.C_AuctionHouse
+    if type(ah) ~= "table" or type(ah.ReplicateItems) ~= "function" then
+        return false
+    end
+    if S._hookedReplicateAH == ah then
+        return true
+    end
+    if type(_G.hooksecurefunc) ~= "function" then
+        return false
+    end
+    local ok = pcall(_G.hooksecurefunc, ah, "ReplicateItems", function()
+        if type(S._onExternalReplicate) == "function" then
+            S._onExternalReplicate()
+        end
+    end)
+    if ok then
+        S._hookedReplicateAH = ah
+    end
+    return ok
+end
+
+local function OnPassiveReplicateListUpdate()
+    extSync.inFlight = nil
+    local ah = _G.C_AuctionHouse
+    local getNum = type(ah) == "table" and ah.GetNumReplicateItems or nil
+    if type(getNum) ~= "function" then return end
+    local ok, count = pcall(getNum)
+    if not ok or not WholeNumber(count) or count <= 0 then return end
+    local now = Now()
+    local mk = MarketKey()
+    if mk then
+        extSync.lastEvent = { at = now, count = count, mk = mk }
+    end
+    if activeScan ~= nil or (scanState and scanState.status == "noresponse") then
+        return
+    end
+    -- 第二层兜底：若外部插件通过缓存 upvalue 或早于本模块加载发起了 ReplicateItems，收到事件时自动补记冷却
+    local meta = ScannerMeta()
+    local ownAt = tonumber(meta.lastRequestAt) or 0
+    local extAt = tonumber(meta.externalRequestAt) or 0
+    local auAt = AuctionatorReplicateTimestamp()
+    local recent = max(ownAt, max(extAt, auAt))
+    if now > 0 and (recent <= 0 or (now - recent) > ScanSilentSec()) then
+        meta.externalRequestAt = now
+        if IsAuctionatorReplicateInProgress(now) then
+            meta.externalRequestSource = "Auctionator"
+        elseif HasEasyAuction() then
+            meta.externalRequestSource = "EasyAuction"
+        else
+            meta.externalRequestSource = "external"
+        end
+    end
+    ScanStatusChanged()
+    if StartButtonTicker then StartButtonTicker() end
 end
 
 function S.CanStartScan()
@@ -1502,8 +1799,10 @@ function S.StartScan()
         end
     end
 
+    EnsureReplicateHook()
     local prevCount = CachedReplicateCount()
     ScannerMeta().lastRequestAt = now
+    extSync.inFlight = nil
     scanGeneration = scanGeneration + 1
     local gen = scanGeneration
     activeScan = {
@@ -1539,7 +1838,9 @@ function S.StartScan()
     end
 
     ScanStatusChanged()
+    extSync.inSelfCall = true
     local callOk, err = pcall(ah.ReplicateItems)
+    extSync.inSelfCall = false
     if not callOk then
         FailScan("failed")
         return false, err
@@ -2192,7 +2493,16 @@ UpdateScanBanner = function(overrideState)
         mode = "warn"
         fillFrac = 1
         title = tr("服务器未返回扫描数据")
-        sub = tr("距上次扫描不足 15 分钟时服务器会忽略请求，请冷却后再试。")
+        local extSt = S.ExternalAHStatus()
+        local _, cdSrc = CooldownValues()
+        local srcLabel = FormatExternalSourceLabel(cdSrc)
+        if extSt.auctionatorReplicate then
+            sub = tr("检测到 Auctionator 开启了复制模式，可能已占用 15 分钟冷却，建议在 AU 高级设置中关闭。")
+        elseif srcLabel then
+            sub = format(tr("检测到 %s 近期发起过全量扫描，可能已占用 15 分钟冷却，请冷却后再试。"), srcLabel)
+        else
+            sub = tr("距上次扫描不足 15 分钟时服务器会忽略请求，请冷却后再试。")
+        end
         rightText = tr("扫描冷却 %s"):format(formatCooldown(S.CooldownLeft()))
         acR, acG, acB = 0.94, 0.62, 0.28
         bdR, bdG, bdB, bdA = 0.72, 0.46, 0.22, 0.88
@@ -2353,7 +2663,7 @@ local function StopButtonTicker()
     end
 end
 
-local function StartButtonTicker()
+StartButtonTicker = function()
     if scanTicker then return end
     local ct = _G.C_Timer
     if type(ct) == "table" and type(ct.NewTicker) == "function" then
@@ -2369,6 +2679,82 @@ local function StartButtonTicker()
             end
         end)
     end
+end
+
+local function ExecuteButtonScan()
+    local started, reason, left = S.StartScan()
+    if not started and reason == "cooldown" and left then
+        local _, src = CooldownValues()
+        local srcLabel = FormatExternalSourceLabel(src)
+        if srcLabel then
+            Say(format(tr("距离上次扫描不足 15 分钟（%s 已占用冷却），请等待 %s 后再试。"), srcLabel, formatCooldown(left)))
+        else
+            Say(format(tr("距离上次扫描不足 15 分钟，请等待 %s 后再试。"), formatCooldown(left)))
+        end
+    end
+    StartButtonTicker()
+    return started, reason, left
+end
+
+local function ShouldPromptAuctionatorReplicate()
+    local meta = ScannerMeta()
+    if meta.auReplicatePrompted == true then return false end
+    local st = S.ExternalAHStatus()
+    return st.auctionatorReplicate == true and st.auctionatorCanDisable == true
+end
+
+local function ShowAuctionatorReplicatePrompt(onProceed)
+    local dialogs = _G.StaticPopupDialogs
+    local showFn = _G.StaticPopup_Show
+    if type(dialogs) ~= "table" or type(showFn) ~= "function" then
+        return false
+    end
+    extSync.promptCallback = onProceed
+    dialogs[AU_REPLICATE_POPUP] = {
+        text = tr("检测到 Auctionator 已开启「复制模式（备用扫描模式）」，会与本插件共用 15 分钟全量扫描冷却，可能导致扫描冲突或扫不到数据。\n\n是否立即为您关闭 Auctionator 的复制模式？"),
+        button1 = tr("是"),
+        button2 = tr("否"),
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+        preferredIndex = 3,
+        OnShow = function(self)
+            local b = getBridge()
+            if b and type(b.SkinPopupFont) == "function" then
+                pcall(b.SkinPopupFont, self)
+            end
+        end,
+        OnAccept = function()
+            ScannerMeta().auReplicatePrompted = true
+            local disabled = S.DisableAuctionatorReplicateMode()
+            if disabled then
+                Say(tr("已为您关闭 Auctionator 的复制模式（备用扫描模式），正在开始行情扫描…"))
+            end
+            local cb = extSync.promptCallback
+            extSync.promptCallback = nil
+            if type(cb) == "function" then cb() end
+        end,
+        OnCancel = function(_, _, reason)
+            local cb = extSync.promptCallback
+            extSync.promptCallback = nil
+            if reason == "clicked" then
+                ScannerMeta().auReplicatePrompted = true
+                if type(cb) == "function" then cb() end
+            end
+        end,
+    }
+    showFn(AU_REPLICATE_POPUP)
+    return true
+end
+
+function S.HandleScanButtonClick()
+    local canStart = S.CanStartScan()
+    if canStart and ShouldPromptAuctionatorReplicate() then
+        if ShowAuctionatorReplicatePrompt(ExecuteButtonScan) then
+            return false, "auReplicatePrompt"
+        end
+    end
+    return ExecuteButtonScan()
 end
 
 local function configureScanButton(btn, ahFrame)
@@ -2399,11 +2785,7 @@ local function configureScanButton(btn, ahFrame)
         setupScanButtonVisual(btn, ahFrame)
     end
     btn:SetScript("OnClick", function()
-        local started, reason, left = S.StartScan()
-        if not started and reason == "cooldown" and left then
-            Say(format(tr("距离上次扫描不足 15 分钟，请等待 %s 后再试。"), formatCooldown(left)))
-        end
-        StartButtonTicker()
+        S.HandleScanButtonClick()
     end)
     btn:SetScript("OnMouseDown", function(self)
         self._pressed = true
@@ -2418,7 +2800,15 @@ local function configureScanButton(btn, ahFrame)
         UpdateScanButton()
         local tt = getTT()
         if tt and type(tt.ShowAuctionScanButtonTip) == "function" then
-            tt.ShowAuctionScanButtonTip(self, S.FullScanSnapshotStatus(), Now(), S.CooldownLeft(), formatCooldown)
+            local now = Now()
+            local left, cdSource = CooldownValues(now)
+            local hasBuf = left > 0 and HasUnreadReplicateBuffer() or false
+            local tipMeta = {
+                cooldownSource = cdSource,
+                hasUnreadBuffer = hasBuf,
+                externalStatus = S.ExternalAHStatus(),
+            }
+            tt.ShowAuctionScanButtonTip(self, S.FullScanSnapshotStatus(), now, left, formatCooldown, tipMeta)
         end
     end)
     btn:SetScript("OnLeave", function(self)
@@ -2431,6 +2821,7 @@ local function configureScanButton(btn, ahFrame)
 end
 
 function S.EnsureScanButton()
+    EnsureReplicateHook()
     local ahFrame = _G.AuctionHouseFrame
     if type(ahFrame) ~= "table" or type(_G.CreateFrame) ~= "function" then return nil end
     if scanBtn then
@@ -2503,6 +2894,8 @@ SelectMarket = function(preKey)
     supplyRevision = supplyRevision + 1
     ClearBatchCaches()
     StopActiveScan()
+    extSync.inFlight = nil
+    extSync.lastEvent = nil
     if fullExpiryTimer then fullExpiryTimer:Cancel(); fullExpiryTimer = nil end
     fullExpiryToken = nil
     forcedUntil = 0
@@ -2572,10 +2965,14 @@ end
 
 function S.ClearSavedScans()
     StopActiveScan()
+    extSync.inFlight = nil
+    extSync.lastEvent = nil
+    extSync.promptCallback = nil
     local db = ScanDB()
+    local prompted = type(db.auctionScanner) == "table" and db.auctionScanner.auReplicatePrompted == true or false
     db.auctionFullScan = nil
     db.auctionFullScans = nil
-    db.auctionScanner = nil
+    db.auctionScanner = prompted and { auReplicatePrompted = true } or nil
     if fullExpiryTimer then fullExpiryTimer:Cancel(); fullExpiryTimer = nil end
     fullExpiryToken = nil
     forcedUntil = 0
@@ -2595,19 +2992,33 @@ local function InitializeScanner()
     db.auctionReplicateGate = nil
     db.replicateRequiredAfter = nil
     SelectMarket()
+    EnsureReplicateHook()
     S.EnsureScanButton()
     if type(_G.CreateFrame) ~= "function" then return end
-    local ok, frame = pcall(_G.CreateFrame, "Frame")
-    if not ok or type(frame) ~= "table" then return end
-    frame:RegisterEvent("ADDON_LOADED")
-    frame:RegisterEvent("PLAYER_LOGIN")
-    frame:RegisterEvent("AUCTION_HOUSE_SHOW")
+    local frame = S._lifecycleFrame
+    if type(frame) ~= "table" then
+        local ok, created = pcall(_G.CreateFrame, "Frame")
+        if not ok or type(created) ~= "table" then return end
+        frame = created
+        S._lifecycleFrame = frame
+    end
+    pcall(frame.RegisterEvent, frame, "ADDON_LOADED")
+    pcall(frame.RegisterEvent, frame, "PLAYER_LOGIN")
+    pcall(frame.RegisterEvent, frame, "AUCTION_HOUSE_SHOW")
+    pcall(frame.RegisterEvent, frame, "AUCTION_HOUSE_CLOSED")
+    pcall(frame.RegisterEvent, frame, "REPLICATE_ITEM_LIST_UPDATE")
     frame:SetScript("OnEvent", function(_, event, name)
         if event == "PLAYER_LOGIN" then
             SelectMarket()
+            EnsureReplicateHook()
             S.EnsureScanButton()
         elseif event == "AUCTION_HOUSE_SHOW" or (event == "ADDON_LOADED" and name == "Blizzard_AuctionHouseUI") then
+            EnsureReplicateHook()
             S.EnsureScanButton()
+        elseif event == "AUCTION_HOUSE_CLOSED" then
+            extSync.inFlight = nil
+        elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
+            OnPassiveReplicateListUpdate()
         end
     end)
 end

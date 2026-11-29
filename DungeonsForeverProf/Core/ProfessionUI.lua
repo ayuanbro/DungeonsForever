@@ -294,9 +294,17 @@ function PD.ScanFixLines()
     local st = bridge and bridge.FullScanStatus and bridge.FullScanStatus()
     local capture = st and st.status
     local partial = snapshot and snapshot.status == "expired" and snapshot.staleIncomplete
+    local extSt = bridge and bridge.ExternalAHStatus and bridge.ExternalAHStatus() or nil
+    local cdInfo = bridge and bridge.CooldownInfo and bridge.CooldownInfo() or nil
     local out = {}
     if capture == "noresponse" then
         out[#out + 1] = L["拍卖行没有返回扫描数据：距上次完整扫描不足 15 分钟时，服务器会忽略请求。"]
+        if extSt and extSt.auctionatorReplicate then
+            out[#out + 1] = L["检测到 Auctionator 已开启复制模式，建议在 Auctionator → 设置 → 高级 中取消勾选「默认使用较慢的备用扫描模式」。"]
+        elseif cdInfo and type(cdInfo.source) == "string" and cdInfo.source ~= "" and cdInfo.source ~= "self" then
+            local srcName = cdInfo.source == "external" and L["其他拍卖行插件"] or cdInfo.source
+            out[#out + 1] = format(L["检测到 %s 近期发起过全量扫描并占用了 15 分钟冷却，请等冷却结束后再试。"], srcName)
+        end
         out[#out + 1] = L["请等 15 分钟冷却结束后，在拍卖行顶部重新点击「扫描行情」，扫描期间不要关闭拍卖行。"]
         return out
     end
@@ -306,6 +314,9 @@ function PD.ScanFixLines()
         out[#out + 1] = L["数据已过有效期；请打开拍卖行点击「扫描行情」，或点上面那行用过期数据算一次。"]
     else
         out[#out + 1] = L["请打开拍卖行点击顶部「扫描行情」按钮，等待进度完成即可更新价格与挂单深度。"]
+    end
+    if extSt and extSt.auctionatorReplicate then
+        out[#out + 1] = L["冲突提示：Auctionator 开启了复制模式，可能与本插件争抢 15 分钟冷却（首次点击「扫描行情」可一键关闭）。"]
     end
     return out
 end
@@ -414,10 +425,16 @@ end
 
 function PD.ScanModeText()
     local bridge = getBridge()
-    local left = bridge and bridge.CooldownLeft and bridge.CooldownLeft() or 0
+    local cdInfo = bridge and bridge.CooldownInfo and bridge.CooldownInfo() or nil
+    local left = (cdInfo and tonumber(cdInfo.left)) or (bridge and bridge.CooldownLeft and bridge.CooldownLeft()) or 0
     if left > 0 then
         local m = math.floor(left / 60)
         local s = math.floor(left % 60)
+        local src = cdInfo and cdInfo.source or nil
+        if type(src) == "string" and src ~= "" and src ~= "self" then
+            local srcName = src == "external" and L["其他拍卖行插件"] or src
+            return format(L["扫描冷却：剩余 %02d:%02d（%s）"], m, s, srcName), "warn"
+        end
         return format(L["扫描冷却：剩余 %02d:%02d"], m, s), "warn"
     end
     return L["扫描冷却：就绪"], "ok"
@@ -475,12 +492,17 @@ function PD.ScanSelfCheck()
     local t1, l1 = PD.ScanCaptureText()
     local t2, l2 = PD.ScanModeText()
     local t3, l3 = PD.ScanSnapshotAgeText()
-    return {
+    local lines = {
         { L["为什么无法重新计算："], SCAN_HEAD_C },
         ScanCheckLine(t1, l1),
         ScanCheckLine(t2, l2),
         ScanCheckLine(t3, l3),
     }
+    local extSt = bridge.ExternalAHStatus and bridge.ExternalAHStatus() or nil
+    if extSt and extSt.auctionatorReplicate then
+        lines[#lines + 1] = ScanCheckLine(L["冲突警告：Auctionator 已开启复制模式，建议在 AU → 设置 → 高级 中关闭或点「扫描行情」一键关闭"], "warn")
+    end
+    return lines
 end
 
 function PD.ScanForceOffer()
