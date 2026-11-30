@@ -915,7 +915,7 @@ local function BuildLists()
 
     skillTitle = NewText(body, 14, 1, 0.82, 0, 'LEFT')
     skillTitle:SetPoint('TOPLEFT', body, 'TOPLEFT', 3 * COLW + GX - 2, -(GRID_Y + PLAN_ROWS * LIST_STEP + 17 + LIST_DROP - TOP))
-    skillTitle:SetText('方案说明')
+    skillTitle:SetText(L['方案说明'])
     noteScroll, noteChild = MakeScroll(body, 3 * COLW + GX, -(GRID_Y + PLAN_ROWS * LIST_STEP + 40 + LIST_DROP - TOP), LIST_W, 205)
     noteMeasure = NewText(body, 13, 1, 1, 1, 'LEFT')
     noteMeasure:SetWidth(2000)
@@ -937,7 +937,8 @@ local function PlanList()
         local p = plans[i]
         local nm = p.name or string.format(L['方案%d'], i)
         local cat = 'other'
-        if string.find(nm, '·升级', 1, true) then cat = 'leveling'
+        if p.cat then cat = p.cat
+        elseif string.find(nm, '·升级', 1, true) then cat = 'leveling'
         elseif string.find(nm, '·PvE', 1, true) then cat = 'pve'
         elseif string.find(nm, '·PvP', 1, true) then cat = 'pvp' end
         out[#out + 1] = { label = nm, plan = p, idx = i, cat = cat }
@@ -1788,11 +1789,11 @@ local function UpdateLists(pending)
     end
     if viewBtn then viewBtn:SetText(NP.viewMode == 'plan' and L['总览'] or L['实时']) end
 
-    if skillTitle then skillTitle:SetText('方案说明') end
+    if skillTitle then skillTitle:SetText(L['方案说明']) end
     local np = NP.plan
     local note = np and np.note
     if type(note) ~= 'string' or note == '' then
-        note = np and '该方案暂无说明' or '选择方案后在此显示说明'
+        note = np and L['该方案暂无说明'] or L['选择方案后在此显示说明']
     end
     RebuildNote(note)
 end

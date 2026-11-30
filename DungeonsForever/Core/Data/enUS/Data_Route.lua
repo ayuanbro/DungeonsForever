@@ -330,6 +330,12 @@ local TR = {
     ["这里上去的门锁住了"] = "The door up from here is locked",
     ["通向菲拉斯76.9 37.3，需要月牙钥匙"] = "Leads to Feralas 76.9 37.3; requires the Crescent Key",
     ["通向菲拉斯65.5 35.5"] = "Leads to Feralas 65.5 35.5",
+    ["BOSS在附近巡逻"] = "The boss patrols nearby",
+    ["每击杀一个仪式师BOSS少25%减伤"] = "Each ritualist killed removes 25% of the boss's damage reduction",
+    ["BOSS掉落[巨熊之爪]，会恐惧注意清理附近小怪"] = "Boss drops [Claws of the Great Bear]; it fears, so clear nearby mobs first",
+    ["乌索尔的图腾"] = "Totem of Ursol",
+    ["乌索克的图腾"] = "Totem of Ursoc",
+    ["BOSS掉落[不屈者之牙]"] = "Boss drops [Tusks of the Unbroken]",
 }
 
 local function walk(t, depth)

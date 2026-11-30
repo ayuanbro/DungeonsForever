@@ -435,7 +435,6 @@ ns.DungeonQuestStartLoc = {
     [7201] = { 9078, "Shadowmage Vivian Lagrave", 1418, 3.0, 47.6, nil },
     [7441] = { 14355, "Azj'Tordin", 1444, 76.8, 37.4, "Feralas" },
     [7461] = { 14358, "Shen'dralar Ancient", 2557, 31.4, 76.8, "Dire Maul" },
-    [7462] = { 14358, "Shen'dralar Ancient", 2557, 31.4, 76.8, "Dire Maul" },
     [7463] = { 14368, "Lorekeeper Lydros", 2557, 24.7, 64.7, "Dire Maul" },
     [7481] = { 14373, "Sage Korolusk", 1444, 74.4, 44.0, "Feralas" },
     [7482] = { 14374, "Scholar Runethorn", 1444, 31.7, 43.5, "Feralas" },
