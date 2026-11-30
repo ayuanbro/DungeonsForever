@@ -131,27 +131,61 @@ function C.Own()
     return OwnTent()
 end
 
+local TICK_WRAP = 4294967.296
+local TICK_HALF = 2147483.648
+
+local function LeftFromSpan(st, du)
+    if Sealed(st) or Sealed(du) or type(st) ~= "number" or type(du) ~= "number" or st <= 0 or du <= 0 then return nil end
+    local now = (GetTime and GetTime()) or 0
+    if st > now then
+        if (st - now) > TICK_HALF then
+            st = st - TICK_WRAP
+        elseif (st - now) > 60 then
+            return nil
+        end
+    end
+    local v = st + du - now
+    if v < 0 then v = 0 end
+    if v > du + 60 then
+        local unwrapped = v - TICK_WRAP
+        if unwrapped >= 0 and unwrapped <= du + 60 then
+            v = unwrapped
+        else
+            return nil
+        end
+    end
+    if v > du then v = du end
+    return v
+end
+
 local function Left(cd)
     if Sealed(cd) or type(cd) ~= "table" then return nil end
     if type(issecrettable) == "function" then
         local okT, stbl = pcall(issecrettable, cd)
         if okT and stbl == true then return nil end
     end
+    if not Sealed(cd.isEnabled) and cd.isEnabled == false then return 0 end
     local st, du = cd.startTime, cd.duration
-    if Sealed(st) or Sealed(du) or type(st) ~= "number" or type(du) ~= "number" or du <= 0 then return nil end
-    local now = (GetTime and GetTime()) or 0
-    local v = st + du - now
-    if v < 0 then v = 0 end
-    return v
+    local remRec = (not Sealed(cd.timeUntilEndOfStartRecovery) and type(cd.timeUntilEndOfStartRecovery) == "number")
+        and cd.timeUntilEndOfStartRecovery or nil
+    if not Sealed(du) and type(du) == "number" and du > 0 and remRec and remRec > 0 and remRec <= du + 60 then
+        return remRec <= du and remRec or du
+    end
+    return LeftFromSpan(st, du)
 end
 
 local function ToyCd()
-    local f = C_Item and C_Item.GetItemCooldown
+    local f = (C_Container and C_Container.GetItemCooldown) or (C_Item and C_Item.GetItemCooldown)
     if f then
-        local ok, cd = pcall(f, TENT_ITEM)
+        local ok, a, b, en = pcall(f, TENT_ITEM)
         if ok then
-            local v = Left(cd)
-            if v then return v end
+            if type(a) == "table" then
+                local v = Left(a)
+                if v then return v end
+            elseif not Sealed(en) and en ~= 0 and en ~= false then
+                local v = LeftFromSpan(a, b)
+                if v then return v end
+            end
         end
     end
     local gs = C_Item and C_Item.GetItemSpell
