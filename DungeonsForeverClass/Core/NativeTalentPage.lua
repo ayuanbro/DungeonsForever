@@ -95,7 +95,7 @@ local function Layer()
 end
 NP.Layer = Layer
 
-local body, strip, planTitle, planRows, skillTitle, skillRows
+local body, strip, planTitle, planRows, skillTitle, skillRows, noteMeasure, planScroll, planChild, noteScroll, noteChild
 local headers, nodes = {}, {}
 local function Mine()
     return NP.ours == true and body ~= nil
@@ -799,6 +799,56 @@ local function BuildList(parent, y, rows, mode)
     return out
 end
 
+local function MakeScroll(parent, x, y, w, h)
+    local sc = CreateFrame('ScrollFrame', nil, parent)
+    sc:SetPoint('TOPLEFT', parent, 'TOPLEFT', x, y)
+    sc:SetSize(w, h)
+    sc:EnableMouseWheel(true)
+    local ch = CreateFrame('Frame', nil, sc)
+    ch:SetSize(w, h)
+    sc:SetScrollChild(ch)
+    sc:SetScript('OnMouseWheel', function(self, delta)
+        local mx = math.max(0, (ch:GetHeight() or 0) - (self:GetHeight() or 0))
+        self:SetVerticalScroll(math.max(0, math.min(mx, (self:GetVerticalScroll() or 0) - delta * 40)))
+    end)
+    sc.child = ch
+    return sc, ch
+end
+
+local function BuildScrollRows(child, count, mode)
+    local out = {}
+    local plan = mode ~= 'skill'
+    for i = 1, count do
+        local r = CreateFrame('Frame', nil, child)
+        r:SetSize(LIST_W, LIST_ROW)
+        r:SetPoint('TOPLEFT', child, 'TOPLEFT', 0, -((i - 1) * LIST_STEP))
+        local bg = r:CreateTexture(nil, 'BACKGROUND')
+        bg:SetAllPoints()
+        bg:SetTexture(WHITE)
+        bg:SetVertexColor(1, 1, 1, 0.05)
+        r.ic = r:CreateTexture(nil, 'ARTWORK')
+        r.ic:SetPoint('LEFT', r, 'LEFT', plan and 18 or 3, 0)
+        r.ic:SetSize(16, 16)
+        r.ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        if plan then
+            r.seq = NewText(r, 14, 0.72, 0.76, 0.82, 'LEFT')
+            r.seq:SetPoint('LEFT', r, 'LEFT', -2, 0)
+            r.seq:SetWidth(16)
+        end
+        r.nm = NewText(r, 14, 0.92, 0.92, 0.92, 'LEFT')
+        r.nm:SetPoint('LEFT', r, 'LEFT', plan and 38 or 22, 0)
+        r.nm:SetWidth(plan and 80 or 92)
+        r.nm:SetWordWrap(false)
+        r.lv = NewText(r, 14, 0.62, 0.68, 0.78, 'RIGHT')
+        r.lv:SetPoint('RIGHT', r, 'RIGHT', plan and -66 or -62, 0)
+        r.lv:SetWidth(30)
+        r.rk = NewText(r, 14, 1, 1, 1, 'RIGHT')
+        r.rk:SetPoint('RIGHT', r, 'RIGHT', -4, 0)
+        out[i] = r
+    end
+    return out
+end
+
 local function BuildHeaderRow(y, cols)
     local out = {}
     for i = 1, #cols do
@@ -854,7 +904,8 @@ local function BuildLists()
     end)
     viewBtn:SetScript('OnLeave', function() GameTooltip:Hide() end)
 
-    planRows = BuildList(body, GRID_Y + LIST_DROP, PLAN_ROWS, 'plan')
+    planScroll, planChild = MakeScroll(body, 3 * COLW + GX, -(GRID_Y + LIST_DROP - TOP), LIST_W, PLAN_ROWS * LIST_STEP)
+    planRows = BuildScrollRows(planChild, 64, 'plan')
 
     local sep = body:CreateTexture(nil, 'OVERLAY')
     sep:SetPoint('TOPLEFT', body, 'TOPLEFT', 3 * COLW + GX, -(GRID_Y + PLAN_ROWS * LIST_STEP + 8 + LIST_DROP - TOP))
@@ -864,15 +915,11 @@ local function BuildLists()
 
     skillTitle = NewText(body, 14, 1, 0.82, 0, 'LEFT')
     skillTitle:SetPoint('TOPLEFT', body, 'TOPLEFT', 3 * COLW + GX - 2, -(GRID_Y + PLAN_ROWS * LIST_STEP + 17 + LIST_DROP - TOP))
-    skillTitle:SetText(L['可学习的技能'])
-
-    skillHeader = BuildHeaderRow(GRID_Y + PLAN_ROWS * LIST_STEP + 35 + LIST_DROP, {
-        { x = 22, text = L['技能'] },
-        { rx = LIST_W - 62, text = L['技能等级'] },
-        { right = true, text = L['人物等级'] },
-    })
-
-    skillRows = BuildList(body, GRID_Y + PLAN_ROWS * LIST_STEP + 55 + LIST_DROP, SKILL_ROWS, 'skill')
+    skillTitle:SetText('方案说明')
+    noteScroll, noteChild = MakeScroll(body, 3 * COLW + GX, -(GRID_Y + PLAN_ROWS * LIST_STEP + 40 + LIST_DROP - TOP), LIST_W, 205)
+    noteMeasure = NewText(body, 13, 1, 1, 1, 'LEFT')
+    noteMeasure:SetWidth(2000)
+    noteMeasure:Hide()
 end
 
 local function MakeButton(parent, w, text, x, y)
@@ -1469,13 +1516,220 @@ local function SpellAvail()
     return list
 end
 
+local noteTextPool, noteTalentPool = {}, {}
+local noteGlowLayer, noteGlowTx
+
+local function NoteGlowLayer()
+    if not noteGlowLayer then
+        noteGlowLayer = CreateFrame('Frame', nil, body)
+        noteGlowLayer:SetAllPoints(body)
+        noteGlowLayer:SetFrameLevel(body:GetFrameLevel() + 9)
+    end
+    return noteGlowLayer
+end
+
+local function NoteTalentMap()
+    local d = Data()
+    if not d then return nil end
+    if NP.noteMapCls == NP.cls and NP.noteMap then return NP.noteMap end
+    local map = {}
+    for t = 1, 3 do
+        local tr = d.trees[t]
+        local list = tr and tr.nodes
+        if list then
+            for i = 1, #list do
+                local nd = list[i]
+                if nd and nd.n and nd.n ~= '' and map[nd.n] == nil then
+                    map[nd.n] = { t = t, i = i, nd = nd }
+                end
+            end
+        end
+    end
+    NP.noteMap, NP.noteMapCls = map, NP.cls
+    return map
+end
+
+local NOTE_PUNCT = { '，', '、', '；', '。', '：', '！', '？', ',', '.', ';', ':', '!', '?', ' ' }
+
+local function ChunkText(s)
+    local out = {}
+    local pos = 1
+    while pos <= #s do
+        local best
+        for _, p in ipairs(NOTE_PUNCT) do
+            local a = string.find(s, p, pos, true)
+            if a and (not best or a < best) then best = a end
+        end
+        if not best then
+            out[#out + 1] = s:sub(pos)
+            break
+        end
+        local plen = 1
+        for _, p in ipairs(NOTE_PUNCT) do
+            if s:sub(best, best + #p - 1) == p then plen = #p; break end
+        end
+        out[#out + 1] = s:sub(pos, best + plen - 1)
+        pos = best + plen
+    end
+    return out
+end
+
+local function ParseNote(str)
+    local out = {}
+    local map = NoteTalentMap()
+    local pos = 1
+    while pos <= #str do
+        local a, b = str:find('{{', pos, true)
+        if not a then
+            out[#out + 1] = { kind = 'text', text = str:sub(pos) }
+            break
+        end
+        if a > pos then out[#out + 1] = { kind = 'text', text = str:sub(pos, a - 1) } end
+        local c, d = str:find('}}', b + 1, true)
+        if not c then
+            out[#out + 1] = { kind = 'text', text = str:sub(a) }
+            break
+        end
+        local nm = str:sub(b + 1, c - 1)
+        local hit = map and map[nm]
+        if hit then
+            out[#out + 1] = { kind = 'talent', name = nm, t = hit.t, i = hit.i, nd = hit.nd }
+        else
+            out[#out + 1] = { kind = 'text', text = nm }
+        end
+        pos = d + 1
+    end
+    return out
+end
+
+local function NoteGlow(t, i, on)
+    local b = nodes[t] and nodes[t][i]
+    if on and b then
+        local lay = NoteGlowLayer()
+        if not noteGlowTx then
+            noteGlowTx = lay:CreateTexture(nil, 'OVERLAY')
+            if noteGlowTx.SetAtlas then noteGlowTx:SetAtlas('talents-node-square-greenglow', false) end
+            noteGlowTx:SetBlendMode('ADD')
+            noteGlowTx:SetAlpha(0.9)
+        end
+        local w = (b.GetWidth and b:GetWidth()) or NODE_SIZE
+        if type(w) ~= 'number' or w <= 0 then w = NODE_SIZE end
+        noteGlowTx:SetSize(w * 2.1, w * 2.1)
+        noteGlowTx:ClearAllPoints()
+        noteGlowTx:SetPoint('CENTER', b, 'CENTER', 0, 0)
+        noteGlowTx:Show()
+    elseif noteGlowTx then
+        noteGlowTx:Hide()
+    end
+end
+
+local function RebuildNote(str)
+    if not noteMeasure then return end
+    local items = {}
+    for _, seg in ipairs(ParseNote(str or '')) do
+        if seg.kind == 'text' then
+            for _, piece in ipairs(ChunkText(seg.text)) do
+                items[#items + 1] = { kind = 'text', text = piece }
+            end
+        else
+            items[#items + 1] = seg
+        end
+    end
+    local baseX = 0
+    local topY = 0
+    local maxW = LIST_W
+    local lineH = 17
+    local x, y = 0, 0
+    local ti, ki = 0, 0
+    local function measure(s)
+        noteMeasure:SetText(s)
+        return noteMeasure:GetStringWidth() or 0
+    end
+    for _, it in ipairs(items) do
+        if it.kind == 'text' then
+            if it.text ~= '' then
+                local w = measure(it.text)
+                if x > 0 and x + w > maxW then x = 0; y = y + lineH end
+                ti = ti + 1
+                local fs = noteTextPool[ti]
+                if not fs then
+                    fs = NewText(noteChild, 13, 0.86, 0.90, 0.96, 'LEFT')
+                    noteTextPool[ti] = fs
+                end
+                fs:ClearAllPoints()
+                fs:SetPoint('TOPLEFT', noteChild, 'TOPLEFT', baseX + x, -(topY + y))
+                fs:SetText(it.text)
+                fs:Show()
+                x = x + w
+            end
+        else
+            local w = 16 + 3 + measure(it.name)
+            if x > 0 and x + w > maxW then x = 0; y = y + lineH end
+            ki = ki + 1
+            local b = noteTalentPool[ki]
+            if not b then
+                b = CreateFrame('Button', nil, noteChild)
+                b:SetHeight(lineH)
+                local ic = b:CreateTexture(nil, 'ARTWORK')
+                ic:SetSize(14, 14)
+                ic:SetPoint('LEFT', b, 'LEFT', 0, 0)
+                ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                b.ic = ic
+                local fs = NewText(b, 13, 1, 0.86, 0.35, 'LEFT')
+                fs:SetPoint('LEFT', b, 'LEFT', 17, 0)
+                b.fs = fs
+                b:SetScript('OnEnter', function(self)
+                    local d = Data()
+                    local tr = d and d.trees[self.t]
+                    local rk = (NP.pts and NP.pts[self.t] and NP.pts[self.t][self.i]) or 0
+                    if ns.TalentTip then
+                        ns.TalentTip(self, self.nd, rk, tr and tr.name)
+                    else
+                        GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+                        GameTooltip:SetText(self.nd and self.nd.n or '')
+                        GameTooltip:Show()
+                    end
+                    NoteGlow(self.t, self.i, true)
+                end)
+                b:SetScript('OnLeave', function(self)
+                    GameTooltip:Hide()
+                    NoteGlow(self.t, self.i, false)
+                end)
+                b:EnableMouseWheel(true)
+                b:SetScript('OnMouseWheel', function(_, delta)
+                    if noteScroll and noteChild then
+                        local mx = math.max(0, (noteChild:GetHeight() or 0) - (noteScroll:GetHeight() or 0))
+                        noteScroll:SetVerticalScroll(math.max(0, math.min(mx, (noteScroll:GetVerticalScroll() or 0) - delta * 40)))
+                    end
+                end)
+                noteTalentPool[ki] = b
+            end
+            b:ClearAllPoints()
+            b:SetPoint('TOPLEFT', noteChild, 'TOPLEFT', baseX + x, -(topY + y))
+            b:SetWidth(w)
+            b.t, b.i, b.nd = it.t, it.i, it.nd
+            b.ic:SetTexture('Interface\\Icons\\' .. tostring(it.nd and it.nd.icon or 'INV_Misc_QuestionMark'))
+            b.fs:SetText(it.name)
+            b:Show()
+            x = x + w + 2
+        end
+    end
+    for k = ti + 1, #noteTextPool do noteTextPool[k]:Hide() end
+    for k = ki + 1, #noteTalentPool do noteTalentPool[k]:Hide() end
+    if noteChild then noteChild:SetHeight(math.max(1, y + lineH)) end
+    if noteScroll and NP.noteShownPlan ~= NP.plan then
+        noteScroll:SetVerticalScroll(0)
+        NP.noteShownPlan = NP.plan
+    end
+end
+
 local function UpdateLists(pending)
     local base = LiveBase()
     if not pending then pending = PendingSeq(base) end
     local oop = base and OutOfPlan() or {}
     local shownRows = 0
     for i = 1, #oop do
-        if shownRows >= PLAN_ROWS then break end
+        if shownRows >= #planRows then break end
         shownRows = shownRows + 1
         local row = planRows[shownRows]
         local it = oop[i]
@@ -1491,7 +1745,7 @@ local function UpdateLists(pending)
     end
     local seqNo = 0
     for i = 1, #pending do
-        if shownRows >= PLAN_ROWS then break end
+        if shownRows >= #planRows then break end
         shownRows = shownRows + 1
         seqNo = seqNo + 1
         local row = planRows[shownRows]
@@ -1527,36 +1781,20 @@ local function UpdateLists(pending)
         row:Show()
         shownRows = 1
     end
-    for i = shownRows + 1, PLAN_ROWS do planRows[i]:Hide() end
+    for i = shownRows + 1, #planRows do planRows[i]:Hide() end
+    if planChild then planChild:SetHeight(math.max(1, shownRows * LIST_STEP)) end
     if planTitle then
         planTitle:SetText(PlanName())
     end
     if viewBtn then viewBtn:SetText(NP.viewMode == 'plan' and L['总览'] or L['实时']) end
 
-    local avail = SpellAvail()
-    for i = 1, SKILL_ROWS do
-        local row = skillRows[i]
-        local sp = avail[i]
-        if sp then
-            local icon = tostring(sp.icon or '')
-            if icon == '' then
-                icon = 'Interface\\Icons\\INV_Misc_QuestionMark'
-            elseif icon:sub(1, 9) ~= 'Interface' then
-                icon = 'Interface\\Icons\\' .. icon
-            end
-            row.ic:SetTexture(icon)
-            row.lv:SetText(tostring(sp.rank or 1))
-            row.nm:SetText(sp.name or '')
-            row.rk:SetText(sp.learn and tostring(sp.learn) or '')
-            row:Show()
-        else
-            row:Hide()
-        end
+    if skillTitle then skillTitle:SetText('方案说明') end
+    local np = NP.plan
+    local note = np and np.note
+    if type(note) ~= 'string' or note == '' then
+        note = np and '该方案暂无说明' or '选择方案后在此显示说明'
     end
-
-    if skillTitle then
-        skillTitle:SetText(#avail > 0 and L['可学习的技能'] or L['暂无可学习的技能'])
-    end
+    RebuildNote(note)
 end
 
 function NP.SyncPlan()
