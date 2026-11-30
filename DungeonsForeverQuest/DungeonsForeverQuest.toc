@@ -16,4 +16,5 @@
 
 Core\Data_QuestRewards.lua
 Core\Data_QuestExtra.lua
+Core\enUS\Data_QuestExtra.lua [AllowLoadTextLocale enUS]
 Core\QuestSearchUI.lua
