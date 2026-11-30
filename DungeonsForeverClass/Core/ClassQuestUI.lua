@@ -226,8 +226,43 @@ local function AnyActive(ids)
     return false
 end
 
+local function QState(id)
+    if not id then return "todo" end
+    local s = DG.QuestState(id)
+    if s ~= "done" and DG and type(DG.QuestTurnedInSaved) == "function" and DG.QuestTurnedInSaved(id) then return "done" end
+    return s
+end
+
 local function StepState(row, idx, qid)
-    return DG.QuestState(qid)
+    local st = QState(qid)
+    if st == "done" then return "done" end
+    if row and row.linear ~= false then
+        local groups = row.groups
+        local gi = row.gidx and row.gidx[idx]
+        if type(groups) == "table" and gi then
+            local g = groups[gi]
+            if g and #g == 1 then
+                local n = #groups
+                local gs = {}
+                for x = 1, n do
+                    local gg = groups[x]
+                    local gst = "todo"
+                    for k = 1, #gg do
+                        local s = QState(gg[k])
+                        if s == "done" then gst = "done" break elseif s == "active" then gst = "active" end
+                    end
+                    gs[x] = gst
+                end
+                local nextProg = false
+                for x = n, 1, -1 do
+                    if nextProg and gs[x] == "todo" then gs[x] = "done" end
+                    if gs[x] == "done" or gs[x] == "active" then nextProg = true end
+                end
+                if gs[gi] == "done" then return "done" end
+            end
+        end
+    end
+    return st
 end
 
 local function GroupDone(r, gi)
@@ -247,15 +282,34 @@ local function RowFlags(r)
 end
 
 local function RowProg(r)
-    local f, n = RowFlags(r)
-    local d = 0
-    for i = 1, n do
-        if f[i] then d = d + 1 end
+    local groups = r.groups or {}
+    local n = #groups
+    local gs = {}
+    for gi = 1, n do
+        local gg = groups[gi]
+        local gst = "todo"
+        for k = 1, #gg do
+            local s = QState(gg[k])
+            if s == "done" then gst = "done" break elseif s == "active" then gst = "active" end
+        end
+        gs[gi] = gst
+    end
+    if r.linear ~= false then
+        local nextProg = false
+        for gi = n, 1, -1 do
+            if nextProg and gs[gi] == "todo" then gs[gi] = "done" end
+            if gs[gi] == "done" or gs[gi] == "active" then nextProg = true end
+        end
+    end
+    local d, act = 0, false
+    for gi = 1, n do
+        if gs[gi] == "done" then d = d + 1
+        elseif gs[gi] == "active" then act = true end
     end
     local st = "todo"
     if n > 0 and d >= n then
         st = "done"
-    elseif d > 0 or AnyActive(r.ids) then
+    elseif d > 0 or act then
         st = "active"
     end
     return d, n, st
@@ -462,10 +516,53 @@ local function HookSelRepaint(fr)
     end)
 end
 
+local function EnsureDetSearch()
+    if CQ.detSearch then return CQ.detSearch end
+    if not CQ.dchild then return nil end
+    local sb = NewButton(CQ.dchild, L["跳转搜索"], 88, 24, 14)
+    local tw = sb:GetFontString() and sb:GetFontString():GetStringWidth() or 0
+    if type(tw) ~= "number" or tw <= 0 then tw = 56 end
+    sb:SetWidth(tw + 18)
+    sb:EnableMouseWheel(true)
+    sb:SetScript("OnMouseWheel", function(_, delta)
+        DG.WheelScroll(CQ.dscroll, CQ.dchild, delta)
+        CQ.UpdateDBar()
+    end)
+    sb:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:ClearLines()
+        GameTooltip:AddLine(L["在搜索模块中查看这个任务"], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    sb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    sb:SetScript("OnClick", function(self)
+        local qid = self.__qid
+        if not qid then return end
+        if ns.ModuleOn and not ns.ModuleOn("QuestSearch") then
+            if ns.NotifySearchDown then ns.NotifySearchDown() end
+            return
+        end
+        if ns.PlaySound then ns.PlaySound(1) end
+        ns.OpenPage("QuestSearch")
+        local QS = ns.QuestSearchModule
+        if QS and QS.OpenAt then
+            local qn = self.__qname
+            if type(qn) ~= "string" or qn == "" then qn = tostring(qid) end
+            QS.OpenAt(qid, "quest", qn)
+        end
+    end)
+    sb:Hide()
+    CQ.detSearch = sb
+    return sb
+end
+
 local function Ensure()
     local child = TT.child
     if not child then return false end
-    if CQ.built and CQ.host == child then return true end
+    if CQ.built and CQ.host == child then
+        EnsureDetSearch()
+        return true
+    end
     CQ.host = child
     CQ.built = true
 
@@ -722,6 +819,7 @@ local function Ensure()
     CQ.sub = MakeFS(CQ.dchild, DET_FS, C_GREY, "LEFT")
     CQ.sub:SetWordWrap(false)
     CQ.sub:SetWidth(detW - 4)
+    EnsureDetSearch()
     return true
 end
 
@@ -805,6 +903,7 @@ local function RowMark(r, st, col)
 end
 
 local function DetReset()
+    if CQ.detSearch then CQ.detSearch:Hide() end
     local pool = CQ.det
     pool.race = pool.race or {}
     pool.nLab, pool.nKv, pool.nTxt, pool.nNode, pool.nChip, pool.nNpc, pool.nRace = 0, 0, 0, 0, 0, 0, 0
@@ -1022,6 +1121,7 @@ end
 local function DetHead(subTxt)
     CQ.title:ClearAllPoints()
     CQ.title:SetPoint("TOPLEFT", CQ.dchild, "TOPLEFT", DET_X, -(TOP_Y + 8))
+    CQ.title:SetWidth(DetRowW() - 8)
     CQ.title:Show()
     CQ.sub:ClearAllPoints()
     CQ.sub:SetPoint("TOPLEFT", CQ.dchild, "TOPLEFT", DET_X, -(TOP_Y + 34))
@@ -1373,7 +1473,7 @@ renderQuest = function(id, y)
     CQ.title:SetText(nm .. (ok and format(" |cff9a9a9a#%d|r", id) or ""))
     CQ.title:SetTextColor(Unpack(ok and C_GOLD or C_GREY))
 
-    local st = DG.QuestState(id)
+    local st = QState(id)
     local ch = CQ.sel and CQ.sel.chain
     if ch and ch.ids then
         for i = 1, #ch.ids do
@@ -1384,6 +1484,15 @@ renderQuest = function(id, y)
     local sub = L["状态："] .. ((DG.Q_STATUS_TAG and DG.Q_STATUS_TAG[st]) or "")
     CQ.sub:SetTextColor(Unpack(ok and col or C_DARKGREY))
     y = DetHead(sub)
+    local sb = EnsureDetSearch()
+    if sb then
+        sb.__qid = id
+        sb.__qname = nm
+        sb:ClearAllPoints()
+        sb:SetPoint("TOPRIGHT", CQ.dchild, "TOPRIGHT", 0, -(TOP_Y + 4))
+        sb:Show()
+        CQ.title:SetWidth(math.max(80, DetRowW() - sb:GetWidth() - 14))
+    end
 
     if not q then
         local f = TakeTxt()

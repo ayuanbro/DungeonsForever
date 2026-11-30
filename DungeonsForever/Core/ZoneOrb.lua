@@ -34,6 +34,7 @@ local GRAY = (ns.hui and ns.hui.TEXT and ns.hui.TEXT[3]) or DIM
 local orb, panel, badge, badgeText, tweener, icon, disc, ring, voiceBtn
 local cards, heads, subRows, row, btnOpen, btnSkip, btnBlock, manage, moreText
 local Tip, HideTip
+local EnsureOffOverlay, SetOffOverlay
 local closeBtn, gear, opts, optCbs
 local foodMenu, foodRows, foodCatch, FoodMenuClose = nil, {}, nil, nil
 local job = nil
@@ -837,6 +838,7 @@ local function PaintStatusCard(card, it)
         if card.rareBtn.t2 then card.rareBtn.t2:SetText(hasRare and "稀有" or "目标") end
         card.rareBtn:Show()
     end
+    SetOffOverlay(card, card.icon, "statusCard", nil, L["已永久关闭该提醒"])
     return StatusCardH()
 end
 
@@ -873,6 +875,79 @@ local function coinStr(c)
         out = b .. "|T" .. COPPER_ICON .. ":14:14:0:0|t"
     end
     return out
+end
+
+EnsureOffOverlay = function(host)
+    if not host.__offBtn then
+        local b = CreateFrame("Button", nil, host, "BackdropTemplate")
+        b:SetFrameLevel((host:GetFrameLevel() or 1) + 8)
+        b:Hide()
+        if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+            ns.hui.BuildRoundedBG(b, 5, ns.hui.layer.L1, "both", true, 1)
+        end
+        b.t1 = b:CreateFontString(nil, "OVERLAY")
+        b.t1:SetFont(ns.FONT, 10, "")
+        b.t1:SetPoint("TOP", b, "TOP", 0, -3)
+        b.t1:SetTextColor(0.92, 0.34, 0.32)
+        b.t1:SetText(L["永久"])
+        b.t2 = b:CreateFontString(nil, "OVERLAY")
+        b.t2:SetFont(ns.FONT, 10, "")
+        b.t2:SetPoint("BOTTOM", b, "BOTTOM", 0, 3)
+        b.t2:SetTextColor(0.92, 0.34, 0.32)
+        b.t2:SetText(L["关闭"])
+        b:SetScript("OnClick", function()
+            ns.PlaySound(1)
+            if b.ownerAction then
+                b.ownerAction()
+            elseif b.ownerKey then
+                local zc = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+                if zc then zc[b.ownerKey] = false end
+            end
+            O.ShowToastMsg(b.msg or L["已永久关闭该提醒"])
+            if O.Refresh then O.Refresh() end
+        end)
+        b:SetScript("OnEnter", function()
+            b:Show()
+            Tip(b, L["永久关闭"], L["永久关闭该提醒，可在待办设置里重新开启"])
+        end)
+        b:SetScript("OnLeave", function()
+            HideTip()
+            if not host:IsMouseOver() then b:Hide() end
+        end)
+        host.__offBtn = b
+        host:HookScript("OnEnter", function()
+            if host.__offBtn and host.__offBtn.__on then host.__offBtn:Show() end
+        end)
+        host:HookScript("OnLeave", function()
+            if host.__offBtn and not host.__offBtn:IsMouseOver() then host.__offBtn:Hide() end
+        end)
+        host.__offT = 0
+        host:HookScript("OnUpdate", function(_, el)
+            local ob = host.__offBtn
+            if not ob or not ob.__on or not host:IsShown() then return end
+            host.__offT = (host.__offT or 0) + (tonumber(el) or 0)
+            if host.__offT < 0.1 then return end
+            host.__offT = 0
+            if host:IsMouseOver() or ob:IsMouseOver() then ob:Show() else ob:Hide() end
+        end)
+    end
+    return host.__offBtn
+end
+
+SetOffOverlay = function(host, icon, key, action, msg)
+    local b = EnsureOffOverlay(host)
+    local changed = (b.ownerKey ~= key) or (b.ownerAction ~= action)
+    b.ownerKey = key
+    b.ownerAction = action
+    b.msg = msg
+    b.__on = (key ~= nil) or (action ~= nil)
+    if b.__on then
+        b:ClearAllPoints()
+        b:SetAllPoints(icon)
+        if host:IsMouseOver() or b:IsMouseOver() then b:Show() elseif changed then b:Hide() end
+    else
+        b:Hide()
+    end
 end
 
 local function durStr(sec)
@@ -1065,6 +1140,7 @@ local function PaintInstanceCard(card, it)
     if card.ichips then
         for q = 1, #card.ichips do card.ichips[q]:Hide() end
     end
+    SetOffOverlay(card, card.icon, "instToast", nil, L["已永久关闭新副本提示"])
     local ch = (-topY) + math.max(Hc, rcH) + 4
     return ch
 end
@@ -2440,6 +2516,9 @@ local function Layout(res)
                     r.icon:SetTexture(s.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
                 end
                 r.icon:SetSize(iconSz, iconSz)
+                local groupKey = (it.kind == "talent" and "talent") or (it.kind == "spell" and "spell") or nil
+                local offKey = groupKey or (s.ikind == "talent" and "talent") or (s.ikind == "spell" and "spell") or nil
+                SetOffOverlay(r, r.icon, offKey, nil, L["已永久关闭该提醒"])
                 local actID = s.foodID or s.useItem
                 local actMacro = (not actID) and s.useMacro or nil
                 r.name:ClearAllPoints()
@@ -2592,6 +2671,12 @@ local function Layout(res)
                 if card.bDiv then card.bDiv:Hide() end
                 if card.rCol then card.rCol:Hide() end
                 if card.gear then card.gear:Hide() end
+                if card.__offBtn then
+                    card.__offBtn.__on = nil
+                    card.__offBtn.ownerKey = nil
+                    card.__offBtn.ownerAction = nil
+                    card.__offBtn:Hide()
+                end
                 if card.ichips then
                     for z2 = 1, #card.ichips do card.ichips[z2]:Hide() end
                 end
@@ -2645,6 +2730,10 @@ local function Layout(res)
             end
             local ch = CARD_H
             if it.bagcleanup then
+                SetOffOverlay(card, card.icon, nil, function()
+                    local BC = ns.BagCleanup
+                    if BC and BC.DB then BC.DB().on = false end
+                end, L["已永久关闭背包清理提醒"])
                 card.act:Hide()
                 card.act2:Hide()
                 card.act3:Hide()
@@ -3918,6 +4007,52 @@ function O.Init()
     end)
     ddCb:SetScript("OnLeave", HideTip)
 
+    local mvy = ColNext(4)
+    local mvLabel = opts:CreateFontString(nil, "OVERLAY")
+    mvLabel:SetFont(ns.FONT, 14, "")
+    mvLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(4), mvy - 4)
+    mvLabel:SetText(L["不提示摧毁金额"])
+    mvLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    local mvUnit = opts:CreateFontString(nil, "OVERLAY")
+    mvUnit:SetFont(ns.FONT, 14, "")
+    mvUnit:SetText(L["金"])
+    mvUnit:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    mvUnit:SetJustifyH("RIGHT")
+    local mvEdit = ns.CreateEditBox(opts, 58)
+    mvEdit:SetSize(58, 20)
+    mvEdit:SetMaxLetters(12)
+    mvEdit:SetPoint("TOPRIGHT", opts, "TOPRIGHT", -12, mvy + 1)
+    mvUnit:SetPoint("RIGHT", mvEdit, "LEFT", -3, 0)
+    local function GoldText(c)
+        c = math.floor(tonumber(c) or 0)
+        if c < 0 then c = 0 end
+        local g = math.floor(c / 10000)
+        local rem = c % 10000
+        if rem <= 0 then return tostring(g) end
+        local frac = string.format("%04d", rem):gsub("0+$", "")
+        return tostring(g) .. "." .. frac
+    end
+    local function SyncMinValue()
+        local v = (ns.BagCleanup and ns.BagCleanup.MinValue and ns.BagCleanup.MinValue()) or 10000
+        if mvEdit then mvEdit:SetText(GoldText(v)) end
+    end
+    local function CommitMinValue()
+        local txt = (mvEdit:GetText() or ""):gsub("[^%d%.]", "")
+        local g = tonumber(txt)
+        if not g or g < 0 then SyncMinValue() return end
+        local copper = math.floor(g * 10000 + 0.5)
+        if ns.BagCleanup and ns.BagCleanup.SetMinValue then ns.BagCleanup.SetMinValue(copper) end
+        SyncMinValue()
+        O.Refresh()
+    end
+    mvEdit:SetScript("OnEnterPressed", function(self) CommitMinValue(); self:ClearFocus() end)
+    mvEdit:SetScript("OnEscapePressed", function(self) SyncMinValue(); self:ClearFocus() end)
+    mvEdit:SetScript("OnEnter", function()
+        Tip(mvEdit, L["不提示摧毁金额"], L["价值不低于此金额（金）的灰色物品不提示摧毁、不进入摧毁名单；填 0 表示不限制，回车确认"])
+    end)
+    mvEdit:SetScript("OnLeave", HideTip)
+    SyncMinValue()
+
     local thy = ColNext(4)
     local thLabel = opts:CreateFontString(nil, "OVERLAY")
     thLabel:SetFont(ns.FONT, 14, "")
@@ -3987,6 +4122,7 @@ function O.Init()
         ns.PlaySound(1)
         if InCombatLockdown and InCombatLockdown() then return end
         if opts:IsShown() then
+            if mvEdit and mvEdit.ClearFocus then mvEdit:ClearFocus() end
             opts:Hide()
             if current then O.Update(current) end
         else
@@ -4000,6 +4136,7 @@ function O.Init()
                 if heCb and heCb.SetChecked then heCb:SetChecked(ns.BagCleanup.DB and ns.BagCleanup.DB().hideEmpty == true) end
                 if ddCb and ddCb.SetChecked then ddCb:SetChecked((ns.BagCleanup.DblDestroy and ns.BagCleanup.DblDestroy()) and true or false) end
                 SyncTh()
+                SyncMinValue()
             end
             if scCb and scCb.SetChecked then
                 local sc = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG() or {}

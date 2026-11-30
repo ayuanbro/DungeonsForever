@@ -2944,7 +2944,7 @@ function DG.PaintQuestOverview(d)
             for k = 1, #chains[r] do
                 if k ~= anchor and DG.QLCall("GetQuestType", chains[r][k][1]) ~= 81 then
                     if k < anchor then
-                        chainLab[chains[r][k][1]] = DG.IsOptPre(chains[r][anchor][1], chains[r][k][1]) and L["可选"] or L["前置"]
+                        chainLab[chains[r][k][1]] = DG.IsOptPre(chains[r][anchor][1], chains[r][k][1]) and L["可选前置"] or L["前置"]
                     else
                         chainLab[chains[r][k][1]] = L["后续"]
                     end
@@ -3205,7 +3205,7 @@ function DG.PaintQuestOverview(d)
         n.stbar:Show()
         n.stbar:SetSize(4, 24)
         local chainText = chainLab[q[1]]
-        local chainOpt = chainText == L["可选"]
+        local chainOpt = chainText == L["可选前置"]
         n.posB.__wantCol = chainText and (chainOpt and DG.Q_BADGE_OPT_BG or DG.Q_BADGE_PRE_BG) or DG.Q_BADGE_IN_BG
         DG.BadgeTint(n.posB, n.posB.__wantCol)
         n.posB.lab:SetText(chainText or ((DG.QLCall("GetQuestType", q[1]) == 81) and L["地下城"] or L["副本内"]))
@@ -3260,7 +3260,7 @@ function DG.PaintQuestOverview(d)
         end
         n.posB.__wantCol = optPre and DG.Q_BADGE_OPT_BG or DG.Q_BADGE_PRE_BG
         DG.BadgeTint(n.posB, n.posB.__wantCol)
-        n.posB.lab:SetText(optPre and L["可选"] or L["前置"])
+        n.posB.lab:SetText(optPre and L["可选前置"] or L["前置"])
         local bw = FSW(n.posB.lab, 20) + DG.Q_BADGE_PAD * 2
         n.posB:SetWidth(bw)
         n.posB:ClearAllPoints()
@@ -7301,6 +7301,28 @@ function DG.SyncItemDone()
     end
 end
 
+local function QuestTurnedInSaved(qid)
+    local t = DB().charQuestDone
+    if type(t) ~= "table" then return false end
+    local mine = t[CharKey()]
+    if type(mine) ~= "table" then return false end
+    return mine[qid] == true
+end
+
+local function SaveQuestTurnedIn(qid)
+    if type(qid) ~= "number" then return end
+    local s = DB()
+    if type(s.charQuestDone) ~= "table" then s.charQuestDone = {} end
+    local key = CharKey()
+    if type(s.charQuestDone[key]) ~= "table" then s.charQuestDone[key] = {} end
+    s.charQuestDone[key][qid] = true
+end
+
+function DG.QuestTurnedInSaved(id)
+    if not id then return false end
+    return QuestTurnedInSaved(id)
+end
+
 function DG.QuestDone(id)
     if not id then return false end
     local sim = DG.questSim
@@ -7996,6 +8018,7 @@ function DG.EnsureQuestListener()
     ev:SetScript("OnEvent", function(_, event, arg1)
         C_Timer.After(0, function()
             if event == "QUEST_TURNED_IN" then
+                SaveQuestTurnedIn(arg1)
                 DG.InvalidateQuestDone(arg1)
                 local function retry()
                     pcall(DG.InvalidateQuestDone)
@@ -8103,22 +8126,33 @@ function DG.ShowQuestTip(owner, q)
     local preTip = DG.PreForSide(q[9], DG.ViewSide())
     if preTip and #preTip > 0 then
         local parts = {}
+        local optParts = {}
         for _, seg in ipairs(preTip) do
+            local isOpt = type(seg) == "number" and DG.IsOptPre(q[1], seg)
+            local txt
             if type(seg) == "number" then
                 local pnm, pok = DG.QuestName(seg)
                 if pok then
-                    parts[#parts + 1] = pnm .. " #" .. seg
+                    txt = pnm .. " #" .. seg
                 elseif q[7] then
-                    parts[#parts + 1] = q[7]
+                    txt = q[7]
                 else
-                    parts[#parts + 1] = pnm
+                    txt = pnm
                 end
             else
-                parts[#parts + 1] = tostring(seg)
+                txt = tostring(seg)
+            end
+            if isOpt then
+                optParts[#optParts + 1] = txt
+            else
+                parts[#parts + 1] = txt
             end
         end
         if #parts > 0 then
             GameTooltip:AddLine(L["前置："] .. table.concat(parts, "、"), 0.75, 0.75, 0.75, true)
+        end
+        if #optParts > 0 then
+            GameTooltip:AddLine(L["可选前置："] .. table.concat(optParts, "、"), C_GREY[1], C_GREY[2], C_GREY[3], true)
         end
     elseif q[7] then
         GameTooltip:AddLine(L["前置："] .. q[7], 0.75, 0.75, 0.75, true)
@@ -9361,7 +9395,11 @@ function U:RenderDungeonQuests()
                     r.profB:Hide()
                 end
                 if hasName and q[9] then
-                    bx = DG.PlaceBadge(r.preB, bx, L["前置"], bmax)
+                    local preAllOpt = true
+                    for _, pid in ipairs(q[9]) do
+                        if type(pid) ~= "number" or not DG.IsOptPre(q[1], pid) then preAllOpt = false end
+                    end
+                    bx = DG.PlaceBadge(r.preB, bx, preAllOpt and L["可选前置"] or L["前置"], bmax)
                 else
                     r.preB:Hide()
                 end
@@ -11083,12 +11121,9 @@ function U:RenderQuestDetail()
     end
     if q[15] then
         local f = takeKv()
-        f:SetText(DG.Hex(C_GREY) .. L["职业"] .. "：|r")
         local lab = format(L["%s专属"], q[15])
-        local cb = takeBadge()
-        fitChip(cb, lab, DG.QClassColor(q[15]))
-        cb:ClearAllPoints()
-        cb:SetPoint("TOPLEFT", child, "TOPLEFT", FSW(f) + 2, y - 5)
+        f:SetText(DG.Hex(C_GREY) .. L["职业"] .. "：|r"
+            .. DG.Hex(DG.QClassColor(q[15])) .. lab .. "|r")
         put(f, 24)
     end
     y = y - 4
@@ -11195,7 +11230,7 @@ function U:RenderQuestDetail()
                     if not plv and ns.DungeonQuestPreExtra and ns.DungeonQuestPreExtra[seg] then
                         plv = ns.DungeonQuestPreExtra[seg].lv
                     end
-                    local optTag = DG.IsOptPre(q[1], seg) and (" |cff7fd287[" .. L["可选"] .. "]|r") or ""
+                    local optTag = DG.IsOptPre(q[1], seg) and (" |cff7fd287[" .. L["可选前置"] .. "]|r") or ""
                     r.name:SetText(pok and (pnm .. optTag .. format(" |cff9a9a9a#%d|r", seg)
                         .. (plv and (" |cff9a9a9a· " .. format(L["%d 级可接"], plv) .. "|r") or "")) or (pnm .. optTag))
                     r.name:SetTextColor(Unpack(pok and pcol or C_GREY))

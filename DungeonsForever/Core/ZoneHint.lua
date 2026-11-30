@@ -1885,6 +1885,30 @@ local function SleepBagIcon()
     return 133662
 end
 
+local function AtMaxLevel()
+    local lv = UnitLevel and UnitLevel("player") or nil
+    if type(lv) ~= "number" or lv <= 0 then return false end
+    local mx
+    if type(GetMaxPlayerLevel) == "function" then
+        local ok, v = pcall(GetMaxPlayerLevel)
+        if ok and type(v) == "number" and v > 0 then mx = v end
+    end
+    if not mx then
+        local raw = rawget(_G, "MAX_PLAYER_LEVEL")
+        if type(raw) == "number" and raw > 0 then mx = raw end
+    end
+    if not mx then return false end
+    return lv >= mx
+end
+
+local function InMainCity(ctx)
+    if type(ctx) ~= "table" then return false end
+    local z, s = ctx.zone, ctx.sub
+    if type(z) == "string" and CITIES[z] then return true end
+    if type(s) == "string" and CITIES[s] then return true end
+    return false
+end
+
 local RESTED_WARN = 1800
 local restedGen = 0
 local function ArmRestedTimer(rem)
@@ -1897,8 +1921,10 @@ local function ArmRestedTimer(rem)
     end)
 end
 
-local function RestedRow(c)
+local function RestedRow(c, ctx)
     if not c.rested then return nil end
+    if AtMaxLevel() then return nil end
+    if InMainCity(ctx) then return nil end
     if Z.IsIgnored(ItemKey("rested", SLEEP_BAG_ITEM)) then return nil end
     if not OwnItem(SLEEP_BAG_ITEM) then return nil end
     local buffed, rem = WellRestedState()
@@ -1937,7 +1963,7 @@ local function PBuff(ctx)
     local list = {}
     local fr = FoodRow(c)
     if fr then list[#list + 1] = fr end
-    local rr = RestedRow(c)
+    local rr = RestedRow(c, ctx)
     if rr then list[#list + 1] = rr end
     local CW = ns.CampWatch
     if CW and CW.Rows then

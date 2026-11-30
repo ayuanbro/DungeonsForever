@@ -680,11 +680,29 @@ local function PrepQuestState(qid)
         local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, qid)
         if ok and done then return "done" end
     end
-    if C_QuestLog and type(C_QuestLog.GetQuestLogIndexByID) == "function" then
-        local ok, idx = pcall(C_QuestLog.GetQuestLogIndexByID, qid)
+    if DG and type(DG.QuestTurnedInSaved) == "function" and DG.QuestTurnedInSaved(qid) then return "done" end
+    if C_QuestLog and type(C_QuestLog.IsOnQuest) == "function" then
+        local ok, on = pcall(C_QuestLog.IsOnQuest, qid)
+        if ok and on then return "active" end
+    elseif C_QuestLog and type(C_QuestLog.GetLogIndexForQuestID) == "function" then
+        local ok, idx = pcall(C_QuestLog.GetLogIndexForQuestID, qid)
         if ok and type(idx) == "number" and idx > 0 then return "active" end
     end
     return "todo"
+end
+
+local function PrepFlowStates(flow)
+    local n = #flow
+    local st = {}
+    for i = 1, n do
+        st[i] = PrepQuestState(flow[i].id)
+    end
+    local nextProg = false
+    for i = n, 1, -1 do
+        if nextProg and st[i] == "todo" then st[i] = "done" end
+        if st[i] == "done" or st[i] == "active" then nextProg = true end
+    end
+    return st
 end
 
 local function PrepIcon(id)
@@ -779,13 +797,27 @@ local function PrepMapBtn(parent)
     return b
 end
 
-function PREP.StateOf(d)
+function PREP.StateOf(d, side)
+    local all = d.flow or {}
+    local hH, hA = false, false
+    for i = 1, #all do
+        local s = all[i].s
+        if s == "H" then hH = true elseif s == "A" then hA = true end
+    end
+    local flow = all
+    if side and hH and hA then
+        flow = {}
+        for i = 1, #all do
+            local f = all[i]
+            if f.s == side then flow[#flow + 1] = f end
+        end
+    end
+    local stt = PrepFlowStates(flow)
     local prog, total, act = 0, 0, false
-    for i = 1, #(d.flow or {}) do
-        local st = PrepQuestState(d.flow[i].id)
+    for i = 1, #stt do
         total = total + 1
-        if st == "done" then prog = prog + 1
-        elseif st == "active" then act = true end
+        if stt[i] == "done" then prog = prog + 1
+        elseif stt[i] == "active" then act = true end
     end
     if total > 0 and prog >= total then return "done" end
     if prog > 0 or act then return "active" end
@@ -1091,7 +1123,7 @@ function PREP.PaintCards()
         c.nm:SetText("《" .. d.name .. "》")
         c.lv:SetText(format(L["%d 级起"], d.lv))
         c.zone:SetText(d.zone or "")
-        local st = PREP.StateOf(d)
+        local st = PREP.StateOf(d, side)
         c.st:SetText(PrepStateText(st))
         c.st:SetTextColor(PrepStateColor(st))
         c:SetHeight(PREP_CARD_H)
@@ -1268,6 +1300,8 @@ function PREP.BuildRight()
         f.q:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -10)
         f.q:SetWidth(w - 230)
         f.q:SetWordWrap(false)
+        f.qid = MakeFS(f, 14, C_DIM, "LEFT")
+        f.qid:SetWordWrap(false)
         f.lvl = MakeFS(f, 14, C_DIM, "LEFT")
         f.lvl:SetWordWrap(false)
         f.from = MakeFS(f, 14, C_TEXT, "LEFT")
@@ -1370,7 +1404,7 @@ function PREP.PaintRight()
     PREP.PaintHeader(side, both)
 
     ch.title:SetText("《" .. d.name .. "》")
-    local st = PREP.StateOf(d)
+    local st = PREP.StateOf(d, side)
     if ch.stChip then
         ns.hui.PaintSolidChip(ch.stChip, PrepStateText(st), PREP_INK[st] or PREP_INK.todo, nil, 14)
     end
@@ -1406,6 +1440,7 @@ function PREP.PaintRight()
         local f = d.flow[i]
         if (not both) or f.s == side then flow[#flow + 1] = f end
     end
+    local istates = PrepFlowStates(flow)
     local first = flow[1] or {}
     local last = flow[#flow] or {}
     local fac
@@ -1450,7 +1485,7 @@ function PREP.PaintRight()
         local f = ch.steps[i]
         local s = flow[i]
         if s then
-            local ist = PrepQuestState(s.id)
+            local ist = istates[i] or PrepQuestState(s.id)
             local mk = (ist == "done") and "done" or "todo"
             local fill = PREP_FILL[mk] or PREP_FILL.todo
             local ink = PREP_MARK_INK[mk] or PREP_MARK_INK.todo
@@ -1462,12 +1497,19 @@ function PREP.PaintRight()
             f.q:SetText(qt)
             local qw = f.q:GetStringWidth()
             if type(qw) ~= "number" or qw <= 0 then qw = TextChars(qt) * 14 end
-            if qw > w - 230 then qw = w - 230 end
-            local anc = f.q
+            if qw > w - 300 then qw = w - 300 end
+            local qid = "#" .. tostring(s.id or "")
+            f.qid:SetText(qid)
+            local qidw = f.qid:GetStringWidth()
+            if type(qidw) ~= "number" or qidw <= 0 then qidw = #qid * 8 end
+            f.qid:ClearAllPoints()
+            f.qid:SetPoint("TOPLEFT", f, "TOPLEFT", 34 + qw + 6, -10)
+            f.qid:Show()
+            local anc = f.qid
             if s.sl then
                 f.lvl:SetText(format(L["%d 级可接"], s.sl))
                 f.lvl:ClearAllPoints()
-                f.lvl:SetPoint("TOPLEFT", f, "TOPLEFT", 34 + qw + 10, -11)
+                f.lvl:SetPoint("TOPLEFT", f, "TOPLEFT", 34 + qw + 6 + qidw + 10, -11)
                 f.lvl:Show()
                 anc = f.lvl
             else
@@ -1532,6 +1574,8 @@ end
 
 local prepWatch = CreateFrame("Frame")
 prepWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+prepWatch:RegisterEvent("QUEST_TURNED_IN")
+prepWatch:RegisterEvent("QUEST_LOG_UPDATE")
 prepWatch:SetScript("OnEvent", function()
     if not PREP.shown or PREP.__repaint then return end
     PREP.__repaint = true
