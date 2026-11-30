@@ -2351,7 +2351,7 @@ local function __DMCoord()
         lastKey = key
         pendKey, pendN = nil, 0
         if (win and win:IsShown()) or (mini and mini:IsShown()) then
-            print("|cff46bf72[DF]|r 坐标切图→" .. tostring(best.slug) .. " 层" .. tostring(best.floor))
+            print(L["|cff46bf72[DF]|r 坐标切图→"] .. tostring(best.slug) .. L[" 层"] .. tostring(best.floor))
             go(best.slug, layer)
         end
     end)
@@ -2364,26 +2364,26 @@ local function __DMCoord()
         elseif msg == "clear" then
             local dbv, iid = ddb(), curInstID()
             if dbv and dbv.mapZones and iid then dbv.mapZones[iid] = nil end
-            print("|cff46bf72[DF]|r 已清除本副本坐标点")
+            print(L["|cff46bf72[DF]|r 已清除本副本坐标点"])
         elseif msg == "undo" then
             local dbv, iid = ddb(), curInstID()
             local list = dbv and dbv.mapZones and dbv.mapZones[iid]
             if type(list) ~= "table" or #list == 0 then
-                print("|cff46bf72[DF]|r 没有可撤销的点")
+                print(L["|cff46bf72[DF]|r 没有可撤销的点"])
             else
                 local last = table.remove(list, #list)
-                print(string.format("|cff46bf72[DF]|r 已删除最后一点 %s层%s (%.0f,%.0f,%.0f) 剩%d点", (tostring(last.slug):gsub("dire_maul_", "")), tostring(last.floor), last.x or 0, last.y or 0, last.z or 0, #list))
+                print(string.format(L["|cff46bf72[DF]|r 已删除最后一点 %s层%s (%.0f,%.0f,%.0f) 剩%d点"], (tostring(last.slug):gsub("dire_maul_", "")), tostring(last.floor), last.x or 0, last.y or 0, last.z or 0, #list))
             end
         elseif msg == "on" then
             MW.dmOff = nil
             MW.subFollow = true
-            print("|cff46bf72[DF]|r 已开启坐标自动跟随")
+            print(L["|cff46bf72[DF]|r 已开启坐标自动跟随"])
         elseif msg == "off" then
             MW.dmOff = true
-            print("|cff46bf72[DF]|r 已暂停坐标自动跟随")
+            print(L["|cff46bf72[DF]|r 已暂停坐标自动跟随"])
         else
             print("|cff46bf72[DF]|r " .. ns.DMZones_Info())
-            print("  /dfdm add 记录   /dfdm undo 删最后一点   /dfdm clear 清除本副本")
+            print(L["  /dfdm add 记录   /dfdm undo 删最后一点   /dfdm clear 清除本副本"])
         end
     end
 end

@@ -302,7 +302,7 @@ do
                 if ns.hui.RefreshFontObjects then ns.hui.RefreshFontObjects() end
                 RunThemeHooks(ns.hui.__themeListeners)
             end)
-            print("|cffff6b6bDungeonsForever|r 主题切换失败，已还原：" .. tostring(err))
+            print(ns.L["|cffff6b6bDungeonsForever|r 主题切换失败，已还原："] .. tostring(err))
         end
         ns.hui.__themeSwitching = nil
         return ok

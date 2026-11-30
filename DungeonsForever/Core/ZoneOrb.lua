@@ -554,15 +554,15 @@ local function MakeRareBtn(card)
     b.t1:SetFont(ns.FONT, 10, "")
     b.t1:SetPoint("TOP", b, "TOP", 0, -4)
     b.t1:SetTextColor(ACC[1], ACC[2], ACC[3])
-    b.t1:SetText("导入")
+    b.t1:SetText(L["导入"])
     b.t2 = b:CreateFontString(nil, "OVERLAY")
     b.t2:SetFont(ns.FONT, 10, "")
     b.t2:SetPoint("BOTTOM", b, "BOTTOM", 0, 4)
     b.t2:SetTextColor(ACC[1], ACC[2], ACC[3])
-    b.t2:SetText("稀有")
+    b.t2:SetText(L["稀有"])
     b:SetScript("OnEnter", function()
         local hasRare = type(O.rareList) == "table" and #O.rareList > 0
-        if hasRare then Tip(b, "稀有", "选择本副本的稀有名称填入标记目标") else Tip(b, "目标", "把当前选中的目标名字填入标记目标") end
+        if hasRare then Tip(b, L["稀有"], L["选择本副本的稀有名称填入标记目标"]) else Tip(b, L["目标"], L["把当前选中的目标名字填入标记目标"]) end
     end)
     b:SetScript("OnLeave", HideTip)
     b:SetScript("OnClick", function()
@@ -574,7 +574,7 @@ local function MakeRareBtn(card)
             if tn ~= "" then
                 O.ImportTarget(tn)
             else
-                print("|cff46bf72[无限副本手册]|r 请先选中一个目标再导入")
+                print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["请先选中一个目标再导入"])
             end
             return
         end
@@ -834,7 +834,7 @@ local function PaintStatusCard(card, it)
     eb:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -30)
     eb:Show()
     if card.rareBtn then
-        if card.rareBtn.t2 then card.rareBtn.t2:SetText(hasRare and "稀有" or "目标") end
+        if card.rareBtn.t2 then card.rareBtn.t2:SetText(hasRare and L["稀有"] or L["目标"]) end
         card.rareBtn:Show()
     end
     return StatusCardH()
@@ -878,9 +878,9 @@ local function durStr(sec)
     local m = math.floor(sec / 60)
     local s = sec % 60
     if m >= 60 then
-        return string.format("%d小时%d分", math.floor(m / 60), m % 60)
+        return string.format(L["%d小时%d分"], math.floor(m / 60), m % 60)
     end
-    return string.format("%d分%02d秒", m, s)
+    return string.format(L["%d分%02d秒"], m, s)
 end
 
 local CLAB = "|cfff2f5fa"
@@ -1107,7 +1107,7 @@ end
 local function fmtTime(ts)
     ts = tonumber(ts) or 0
     if ts <= 0 then return "" end
-    local ok, s = pcall(date, "%Y年%m月%d日%H:%M:%S", ts)
+    local ok, s = pcall(date, L["%Y年%m月%d日%H:%M:%S"], ts)
     if ok and s then return s end
     return ""
 end
@@ -3310,7 +3310,7 @@ function O.Init()
     ct:SetVertexColor(GLYPH, GLYPH, GLYPH)
     closeBtn:SetScript("OnClick", function()
         if InCombatLockdown and InCombatLockdown() then
-            print("|cff46bf72[无限副本手册]|r " .. L["战斗中无法关闭，脱战后自动收起"])
+            print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["战斗中无法关闭，脱战后自动收起"])
         end
         Close()
     end)
@@ -3335,9 +3335,9 @@ function O.Init()
 
     btnOpen = MakeBtn(L["打开手册"])
     btnOpen:SetPoint("LEFT", row, "LEFT", 0, 0)
-    btnSkip = MakeBtn(L["本次忽略"])
+    btnSkip = MakeBtn(ns.WIDE_UI and L["本次忽略（短）"] or L["本次忽略"])
     btnSkip:SetPoint("CENTER", row, "CENTER", 0, 0)
-    btnBlock = MakeBtn(L["永久忽略"])
+    btnBlock = MakeBtn(ns.WIDE_UI and L["永久忽略（短）"] or L["永久忽略"])
     btnBlock:SetPoint("RIGHT", row, "RIGHT", 0, 0)
 
     btnOpen:HookScript("OnEnter", function()
@@ -4089,7 +4089,7 @@ function O.Init()
             end
             local name = (orb and orb.pingTarget) or ""
             if name == "" then
-                print("|cff46bf72[无限副本手册]|r " .. L["请先在状态卡填写目标名"])
+                print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["请先在状态卡填写目标名"])
             elseif #O.rareList > 0 then
                 O.RotateRare()
             end
@@ -4590,6 +4590,24 @@ function O.SetHeader(res)
     local ctx = res and res.ctx
     local zone = ctx and ctx.zone or ""
     if zone == "" then zone = L["当前地图"] end
+    if ns.WIDE_UI and ns.FitFS then
+        -- 英文地名较长：不按字节截断，标题按标题栏图标左侧剩余宽度缩放/截断，计数用短文案
+        -- Long English zone names: fit the title into the space left of the header icons; short count text
+        local n = (res and res.total) or 0
+        if n > 0 then
+            panel.count:SetText(string.format(L["待办数 %d"], n))
+        elseif res and res.__bagActive then
+            panel.count:SetText(L["背包待清理"])
+        else
+            panel.count:SetText(L["无待办"])
+        end
+        panel.title:SetWidth(0)
+        panel.title:SetText(zone)
+        ns.FullText(panel.title, zone)
+        local avail = PANEL_W - PAD - 116 - 8 - (panel.count:GetStringWidth() or 0)
+        ns.FitFS(panel.title, avail, 12)
+        return
+    end
     if #zone > 12 then zone = zone:sub(1, 12) .. "..." end
     panel.title:SetText(zone)
     local n = (res and res.total) or 0

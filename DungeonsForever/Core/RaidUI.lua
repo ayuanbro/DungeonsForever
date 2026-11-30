@@ -106,7 +106,7 @@ function RU.FirstOpenText(shift)
 end
 
 local function RecDateText(rec)
-    if rec.date then return rec.date end
+    if rec.date then return L[rec.date] end
     if rec.first then return RU.FirstOpenText() end
     return L["未公布"]
 end
@@ -246,7 +246,7 @@ end
 function RU.PaintCard(c, rec, ec, ea)
     c.rec = rec
     local det = RU.DETAILS[rec.name]
-    c.name:SetText(rec.name or L["未定名团本"])
+    c.name:SetText(rec.name and L[rec.name] or L["未定名团本"])
     c.name:SetTextColor(Unpack(rec.first and C_WHITE or C_DIM))
     c.size:SetText(SizeText(rec.size))
     local cr, cg, cb = SizeColor(rec.size)

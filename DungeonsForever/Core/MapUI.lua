@@ -3387,7 +3387,7 @@ local function noBadge(p)
     e.inner:SetTexture(M.ROUTE_DOT_TEX)
     e.inner:SetVertexColor(0.06, 0.05, 0.04, 0.92)
     e.txt = p.host:CreateFontString(nil, "OVERLAY")
-    e.txt:SetFont("Fonts\\ARHei.ttf", 12, "OUTLINE")
+    e.txt:SetFont(ns.SafeFont("Fonts\\ARHei.ttf"), 12, "OUTLINE")
     e.txt:SetTextColor(1, 1, 1)
     p.list[i] = e
     return e
@@ -3413,7 +3413,7 @@ function M.SyncNoBadges(host, tag, cw, ch, items, uk)
             e.inner:ClearAllPoints()
             e.inner:SetPoint("CENTER", host, "TOPLEFT", x, y)
             e.inner:SetSize(di, di)
-            e.txt:SetFont("Fonts\\ARHei.ttf", math.floor(d * (it[7] and 0.44 or 0.58)), "OUTLINE")
+            e.txt:SetFont(ns.SafeFont("Fonts\\ARHei.ttf"), math.floor(d * (it[7] and 0.44 or 0.58)), "OUTLINE")
             e.txt:SetText(it[4])
             e.txt:ClearAllPoints()
             e.txt:SetPoint("CENTER", host, "TOPLEFT", x, y)
@@ -4626,7 +4626,7 @@ function M.SyncSide(forceFrame)
                 local fbIcon = (type(slug) == "string" and slug ~= "")
                     and ("Interface\\Icons\\" .. slug) or nil
                 local cn, ic, cd = M.SpellRowFor(sidN, nm, ds ~= "" and ds or nil, fbIcon)
-                if sidN and (cn == nil or cn == "") then cn = "法术 #" .. sidN end
+                if sidN and (cn == nil or cn == "") then cn = L["法术 #"] .. sidN end
                 r.__sid = sidN
                 r.fs:SetText(cn or "")
                 r.ds:SetText(cd or "")
@@ -5185,7 +5185,7 @@ local function wpPinAcquire(canvas)
                     GameTooltip:AddLine(dn .. " " .. L["副本任务"], 0.66, 0.66, 0.66, true)
                 end
             end
-            GameTooltip:AddLine((L["点击进入[无限副本手册]任务详情"] or ""):gsub("%[(.-)%]", "|cffffd100[%1]|r"), 0.62, 0.62, 0.62, true)
+            GameTooltip:AddLine((L["点击进入[" .. L["无限副本手册"] .. "]任务详情"] or ""):gsub("%[(.-)%]", "|cffffd100[%1]|r"), 0.62, 0.62, 0.62, true)
             GameTooltip:Show()
         end)
         p:SetScript("OnLeave", function()
@@ -6049,7 +6049,7 @@ function MC.TrySolve()
     if #cpts < 3 then return end
     local aff = MC.Solve(cpts)
     if not aff then
-        print("|cffff8080[DF]|r 三点太接近/共线，解不出，请换更分散的点再 add")
+        print(L["|cffff8080[DF]|r 三点太接近/共线，解不出，请换更分散的点再 add"])
         return
     end
     local minx, maxx, miny, maxy = 1, 0, 1, 0
@@ -6063,7 +6063,7 @@ function MC.TrySolve()
     local w, h = maxx - minx, maxy - miny
     local mc = math.max(math.abs(aff.a), math.abs(aff.b), math.abs(aff.d), math.abs(aff.e))
     if w < 0.15 or h < 0.15 or mc > 0.02 then
-        print(string.format("|cffff8080[DF]|r 这些点太集中/共线（横跨 %.0f%%、纵跨 %.0f%%），解出来会偏，先不保存。请走到横向和纵向都更远的位置继续 /dfpos add。", w * 100, h * 100))
+        print(string.format(L["|cffff8080[DF]|r 这些点太集中/共线（横跨 %.0f%%、纵跨 %.0f%%），解出来会偏，先不保存。请走到横向和纵向都更远的位置继续 /dfpos add。"], w * 100, h * 100))
         return
     end
     if MC.__calibRegion then
@@ -6089,13 +6089,13 @@ function MC.TrySolve()
             MC.__calibOn = false
             MC.__calibRegion = false
             MC.__calibSlot = nil
-            print(string.format("|cff46bf72[DF]|r 第 %d 区标定已保存（%d 点）。按所在区域自动选标定。", slot, #cpts))
+            print(string.format(L["|cff46bf72[DF]|r 第 %d 区标定已保存（%d 点）。按所在区域自动选标定。"], slot, #cpts))
             return true
         end
     end
     MC.Save(MC.__calibId, MC.__calibFloor, aff)
     MC.__calibOn = false
-    print(string.format("|cff46bf72[DF]|r 标定完成并已保存（%d 点，横跨 %.0f%% 纵跨 %.0f%%）。/dfpos on 显示绿点。", #cpts, w * 100, h * 100))
+    print(string.format(L["|cff46bf72[DF]|r 标定完成并已保存（%d 点，横跨 %.0f%% 纵跨 %.0f%%）。/dfpos on 显示绿点。"], #cpts, w * 100, h * 100))
     return true
 end
 
@@ -6103,16 +6103,16 @@ function MC.Begin()
     local MP = ns.MapPlayer
     local v = MP and MP.ActiveView and MP.ActiveView()
     if not v then
-        print("|cffff8080[DF]|r 先打开副本地图（在副本内）再标定")
+        print(L["|cffff8080[DF]|r 先打开副本地图（在副本内）再标定"])
         return
     end
     if not MC.InInstance() then
-        print("|cffff8080[DF]|r 你当前不在副本内，无法标定")
+        print(L["|cffff8080[DF]|r 你当前不在副本内，无法标定"])
         return
     end
     local cur = MC.CurrentSlug()
     if cur and v.__mpId ~= cur then
-        print("|cffff8080[DF]|r 当前显示的不是你所在副本的图（应为本图：" .. tostring(cur) .. "）")
+        print(L["|cffff8080[DF]|r 当前显示的不是你所在副本的图（应为本图："] .. tostring(cur) .. L["）"])
         return
     end
     cpts = {}
@@ -6120,13 +6120,13 @@ function MC.Begin()
     MC.__calibRegion = false
     MC.__calibId, MC.__calibFloor = v.__mpId, v.__mpFloor
     MC.Keep(true)
-    print("|cff46bf72[DF]|r 标定开始：" .. tostring(v.__mpId) .. " 第 " .. tostring(v.__mpFloor) .. " 层")
-    print("走到 Boss 附近，在地图上点选该 Boss 图标（选中会变大），再输入 /dfpos add；换 3 个分散的 Boss（横向、纵向都要拉开，别排成一条线）。点太挤会提示不保存。")
+    print(L["|cff46bf72[DF]|r 标定开始："] .. tostring(v.__mpId) .. L[" 第 "] .. tostring(v.__mpFloor) .. L[" 层"])
+    print(L["走到 Boss 附近，在地图上点选该 Boss 图标（选中会变大），再输入 /dfpos add；换 3 个分散的 Boss（横向、纵向都要拉开，别排成一条线）。点太挤会提示不保存。"])
 end
 
 function MC.Add()
     if not MC.__calibOn then
-        print("|cffff8080[DF]|r 先 /dfpos cal 开始标定")
+        print(L["|cffff8080[DF]|r 先 /dfpos cal 开始标定"])
         return
     end
     local MP = ns.MapPlayer
@@ -6134,11 +6134,11 @@ function MC.Add()
     local id = (v and v.__mpId) or MC.__calibId
     local floor = (v and v.__mpFloor) or MC.__calibFloor
     if id ~= MC.__calibId then
-        print("|cffff8080[DF]|r 当前显示的不是标定开始的图，请 /dfpos cal 重新开始")
+        print(L["|cffff8080[DF]|r 当前显示的不是标定开始的图，请 /dfpos cal 重新开始"])
         return
     end
     if #cpts > 0 and floor ~= MC.__calibFloor then
-        print("|cffff8080[DF]|r 点数要标在同一层：当前第 " .. tostring(floor) .. " 层，已记录第 " .. tostring(MC.__calibFloor) .. " 层，请切回该层再 add")
+        print(L["|cffff8080[DF]|r 点数要标在同一层：当前第 "] .. tostring(floor) .. L[" 层，已记录第 "] .. tostring(MC.__calibFloor) .. L[" 层，请切回该层再 add"])
         return
     end
     local px, py, pname
@@ -6181,17 +6181,17 @@ function MC.Add()
         end
     end
     if not px then
-        print("|cffff8080[DF]|r 先在地图上点选一个 Boss 图标（让它变大/选中），再 /dfpos add")
+        print(L["|cffff8080[DF]|r 先在地图上点选一个 Boss 图标（让它变大/选中），再 /dfpos add"])
         return
     end
     MC.__calibFloor = floor
     local wx, wy = MC.World()
     if not wx then
-        print("|cffff8080[DF]|r 世界定位还没就绪，稍等 1-2 秒再 /dfpos add")
+        print(L["|cffff8080[DF]|r 世界定位还没就绪，稍等 1-2 秒再 /dfpos add"])
         return
     end
     cpts[#cpts + 1] = { px = px, py = py, wx = wx, wy = wy }
-    print(string.format("|cff46bf72[DF]|r 记录 %d/3：%s  图 %.1f%%,%.1f%%  世界 %.1f,%.1f", #cpts, tostring(pname or "?"), px * 100, py * 100, wx, wy))
+    print(string.format(L["|cff46bf72[DF]|r 记录 %d/3：%s  图 %.1f%%,%.1f%%  世界 %.1f,%.1f"], #cpts, tostring(pname or "?"), px * 100, py * 100, wx, wy))
     MC.TrySolve()
 end
 
@@ -6224,21 +6224,21 @@ local function overlayClick()
     if py < 0 then py = 0 elseif py > 1 then py = 1 end
     local wx, wy = MC.World()
     if not wx then
-        print("|cffff8080[DF]|r 世界定位还没就绪，稍等一下再点")
+        print(L["|cffff8080[DF]|r 世界定位还没就绪，稍等一下再点"])
         return
     end
     cpts[#cpts + 1] = { px = px, py = py, wx = wx, wy = wy }
-    print(string.format("|cff46bf72[DF]|r 记录 %d/3：图 %.1f%%,%.1f%%  世界 %.1f,%.1f", #cpts, px * 100, py * 100, wx, wy))
+    print(string.format(L["|cff46bf72[DF]|r 记录 %d/3：图 %.1f%%,%.1f%%  世界 %.1f,%.1f"], #cpts, px * 100, py * 100, wx, wy))
     if #cpts >= 3 and MC.TrySolve() then destroyOverlay() end
 end
 
 function MC.ClickStart()
     local MP = ns.MapPlayer
     local v = MP and MP.ActiveView and MP.ActiveView()
-    if not v then print("|cffff8080[DF]|r 先打开副本地图再点标定") return end
-    if not MC.InInstance() then print("|cffff8080[DF]|r 你当前不在副本内，无法标定") return end
+    if not v then print(L["|cffff8080[DF]|r 先打开副本地图再点标定"]) return end
+    if not MC.InInstance() then print(L["|cffff8080[DF]|r 你当前不在副本内，无法标定"]) return end
     local cur = MC.CurrentSlug()
-    if cur and v.__mpId ~= cur then print("|cffff8080[DF]|r 当前显示的不是你所在副本的图（应为本图：" .. tostring(cur) .. "）") return end
+    if cur and v.__mpId ~= cur then print(L["|cffff8080[DF]|r 当前显示的不是你所在副本的图（应为本图："] .. tostring(cur) .. L["）"]) return end
     cpts = {}
     MC.__calibOn = true
     MC.__calibRegion = false
@@ -6255,8 +6255,8 @@ function MC.ClickStart()
     ov:SetScript("OnClick", overlayClick)
     ov:Show()
     calibOverlay = ov
-    print("|cff46bf72[DF]|r 点击标定：" .. tostring(v.__mpId) .. " 第 " .. tostring(v.__mpFloor) .. " 层")
-    print("站到一个你能在图上认出的位置，在地图上点一下；换 3 个不同位置各点一次。")
+    print(L["|cff46bf72[DF]|r 点击标定："] .. tostring(v.__mpId) .. L[" 第 "] .. tostring(v.__mpFloor) .. L[" 层"])
+    print(L["站到一个你能在图上认出的位置，在地图上点一下；换 3 个不同位置各点一次。"])
 end
 
 function MC.Stop()
@@ -6265,20 +6265,20 @@ function MC.Stop()
     cpts = {}
     destroyOverlay()
     MC.Keep(false)
-    print("|cff46bf72[DF]|r 标定已停止")
+    print(L["|cff46bf72[DF]|r 标定已停止"])
 end
 
 function MC.Info()
     local MP = ns.MapPlayer
     local v = MP and MP.ActiveView and MP.ActiveView()
-    if not v then print("|cff46bf72[DF]|r 没有打开的副本图") return end
+    if not v then print(L["|cff46bf72[DF]|r 没有打开的副本图"]) return end
     local aff = MC.Get(v.__mpId, v.__mpFloor)
     local wx, wy = MC.World()
-    print(string.format("|cff46bf72[DF]|r 图=%s 层=%s 已标定=%s 开关=%s 世界=%s,%s", tostring(v.__mpId), tostring(v.__mpFloor), tostring(aff ~= nil), tostring(MC.LocationEnabled()), tostring(wx), tostring(wy)))
+    print(string.format(L["|cff46bf72[DF]|r 图=%s 层=%s 已标定=%s 开关=%s 世界=%s,%s"], tostring(v.__mpId), tostring(v.__mpFloor), tostring(aff ~= nil), tostring(MC.LocationEnabled()), tostring(wx), tostring(wy)))
     local DNz = ns.PathLocator
     if DNz and DNz.IsRunning and DNz.IsRunning() then
         local zx, zy, zz = DNz.Get()
-        print(string.format("|cff46bf72[DF]|r 定位z=%s", tostring(zz)))
+        print(string.format(L["|cff46bf72[DF]|r 定位z=%s"], tostring(zz)))
     end
 end
 
@@ -6294,7 +6294,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if MC.__calibOn then
             MC.__calibRegion = true
             MC.__calibSlot = slot
-            print("|cff46bf72[DF]|r 分区点击标定" .. (slot and ("（第" .. slot .. "区）") or "") .. "：站到目标区域，在这张图上点 3 个不同位置。")
+            print(L["|cff46bf72[DF]|r 分区点击标定"] .. (slot and (L["（第"] .. slot .. L["区）"]) or "") .. L["：站到目标区域，在这张图上点 3 个不同位置。"])
         end
     elseif msg == "cal2" or msg == "region" or msg:match("^cal2%d$") or msg:match("^region%d$") then
         local slot = tonumber(msg:match("(%d)$"))
@@ -6302,7 +6302,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if MC.__calibOn then
             MC.__calibRegion = true
             MC.__calibSlot = slot
-            print("|cff46bf72[DF]|r 分区标定" .. (slot and ("（第" .. slot .. "区）") or "") .. "：站到目标区域，点选 3 个分散 Boss 各 /dfpos add。")
+            print(L["|cff46bf72[DF]|r 分区标定"] .. (slot and (L["（第"] .. slot .. L["区）"]) or "") .. L["：站到目标区域，点选 3 个分散 Boss 各 /dfpos add。"])
         end
     elseif msg == "rgnauto" then
         local MP = ns.MapPlayer
@@ -6311,7 +6311,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if v and type(db) == "table" then
             db.mapRegionForce = db.mapRegionForce or {}
             db.mapRegionForce[tostring(v.__mpId) .. "|" .. tostring(v.__mpFloor)] = nil
-            print("|cff46bf72[DF]|r 分区：自动(按位置)")
+            print(L["|cff46bf72[DF]|r 分区：自动(按位置)"])
         end
     elseif msg:match("^rgn%d+$") then
         local n = tonumber(msg:match("(%d+)$"))
@@ -6321,7 +6321,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if v and n and type(db) == "table" then
             db.mapRegionForce = db.mapRegionForce or {}
             db.mapRegionForce[tostring(v.__mpId) .. "|" .. tostring(v.__mpFloor)] = n
-            print("|cff46bf72[DF]|r 已强制使用第 " .. n .. " 区标定（/dfpos rgnauto 恢复自动）")
+            print(L["|cff46bf72[DF]|r 已强制使用第 "] .. n .. L[" 区标定（/dfpos rgnauto 恢复自动）"])
         end
     elseif msg:match("^area%d+$") then
         local n = tonumber(msg:match("(%d+)$"))
@@ -6338,9 +6338,9 @@ SlashCmdList["DFPOS"] = function(msg)
             local DN = ns.PathLocator
             if DN and DN.IsRunning and DN.IsRunning() then local _, _, z0 = DN.Get(); zz = z0 end
             t[#t + 1] = { x = wx, y = wy, z = zz, n = n }
-            print("|cff46bf72[DF]|r 已标记此处用第 " .. n .. " 区坐标（本图共 " .. #t .. " 处标记）")
+            print(L["|cff46bf72[DF]|r 已标记此处用第 "] .. n .. L[" 区坐标（本图共 "] .. #t .. L[" 处标记）"])
         else
-            print("|cffffff80[DF]|r 需要副本内、地图已打开、定位就绪")
+            print(L["|cffffff80[DF]|r 需要副本内、地图已打开、定位就绪"])
         end
     elseif msg == "stop" then MC.Stop()
     elseif msg == "on" then
@@ -6349,27 +6349,27 @@ SlashCmdList["DFPOS"] = function(msg)
         local MP = ns.MapPlayer
         local v = MP and MP.ActiveView and MP.ActiveView()
         if v and not MC.Get(v.__mpId, v.__mpFloor) then
-            print("|cffffb84d[DF]|r 当前图还没标定，绿点不会显示。先 /dfpos cal，走到 Boss 附近点选其图标再 /dfpos add，共 3 个。")
+            print(L["|cffffb84d[DF]|r 当前图还没标定，绿点不会显示。先 /dfpos cal，走到 Boss 附近点选其图标再 /dfpos add，共 3 个。"])
         else
-            print("|cff46bf72[DF]|r 副本地图定位：开（会占用导航箭头）")
+            print(L["|cff46bf72[DF]|r 副本地图定位：开（会占用导航箭头）"])
         end
     elseif msg == "off" then
         local db = DungeonsForeverDB
         if type(db) == "table" then db.mapLocOn = false end
         MC.Keep(false)
-        print("|cff46bf72[DF]|r 副本地图定位：关")
+        print(L["|cff46bf72[DF]|r 副本地图定位：关"])
     elseif msg == "help" then
-        print("|cff46bf72[DF]|r 副本地图定位命令：")
-        print("  /dfpos cal  开始标定（副本内，用当前这张图）")
-        print("  走到 Boss 附近 -> 点地图上的 Boss 图标选中 -> /dfpos add ，换 3 个分散 Boss")
-        print("  /dfpos click  备用：直接在地图上点你所在位置 3 次")
-        print("  /dfpos on | off  开关实时绿点（占用导航箭头）")
+        print(L["|cff46bf72[DF]|r 副本地图定位命令："])
+        print(L["  /dfpos cal  开始标定（副本内，用当前这张图）"])
+        print(L["  走到 Boss 附近 -> 点地图上的 Boss 图标选中 -> /dfpos add ，换 3 个分散 Boss"])
+        print(L["  /dfpos click  备用：直接在地图上点你所在位置 3 次"])
+        print(L["  /dfpos on | off  开关实时绿点（占用导航箭头）"])
         print("  /dfpos info | clear | stop")
     elseif msg == "clear" then
         local MP = ns.MapPlayer
         local v = MP and MP.ActiveView and MP.ActiveView()
         if v then MC.Clear(v.__mpId, v.__mpFloor) end
-        print("|cff46bf72[DF]|r 已清除当前图标定")
+        print(L["|cff46bf72[DF]|r 已清除当前图标定"])
     else MC.Info() end
 end
 
