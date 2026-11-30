@@ -864,11 +864,14 @@ local function coinStr(c)
     local g = math.floor(c / 10000)
     local s = math.floor((c % 10000) / 100)
     local b = c % 100
-    local out = ""
-    if g > 0 then out = out .. g .. "|T" .. GOLD_ICON .. ":14:14:0:0|t" end
-    if s > 0 then out = out .. s .. "|T" .. SILVER_ICON .. ":14:14:0:0|t" end
-    if b > 0 then out = out .. b .. "|T" .. COPPER_ICON .. ":14:14:0:0|t" end
-    if out == "" then out = "0|T" .. COPPER_ICON .. ":14:14:0:0|t" end
+    local out
+    if g > 0 then
+        out = g .. "|T" .. GOLD_ICON .. ":14:14:0:0|t" .. s .. "|T" .. SILVER_ICON .. ":14:14:0:0|t"
+    elseif s > 0 then
+        out = s .. "|T" .. SILVER_ICON .. ":14:14:0:0|t" .. b .. "|T" .. COPPER_ICON .. ":14:14:0:0|t"
+    else
+        out = b .. "|T" .. COPPER_ICON .. ":14:14:0:0|t"
+    end
     return out
 end
 

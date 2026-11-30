@@ -610,7 +610,15 @@ local function Step(now)
     end
 end
 
+local function NativeQuestDetailOpen()
+    local qf = QuestMapFrame
+    return (qf and qf.DetailsFrame and qf.DetailsFrame.IsShown and qf.DetailsFrame:IsShown()) and true or false
+end
+
 driver:SetScript("OnUpdate", function()
+    if NativeQuestDetailOpen() then
+        return
+    end
     local now = GetTime()
     if now < blockedUntil then
         return

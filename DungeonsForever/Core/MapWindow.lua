@@ -424,7 +424,7 @@ local function showSettingsMenu(btn)
     if not (ns.hui and ns.hui.ShowMenu) then return end
     local s = M.MapStore and M.MapStore()
     local cur = math.floor(((MW.winScale or 1) * 100) + 0.5)
-    ns.hui.ShowMenu({
+    local items = {
         {
             text = L["原生皮肤"],
             checked = MW.SkinMode() == "native",
@@ -541,7 +541,15 @@ local function showSettingsMenu(btn)
                 showSettingsMenu(btn)
             end,
         },
-    }, { owner = btn, anchor = btn })
+    }
+    local Mx = ns.MapModule
+    if Mx and Mx.RouteSetItems then
+        local extra = Mx.RouteSetItems(function() showSettingsMenu(btn) end)
+        if extra then
+            for i = 1, #extra do items[#items + 1] = extra[i] end
+        end
+    end
+    ns.hui.ShowMenu(items, { owner = btn, anchor = btn })
 end
 
 local function showDungeonMenu(btn)
@@ -2242,6 +2250,69 @@ local function __DMCoord()
         end
         if best then return best, math.sqrt(bd) end
     end
+    local DM_ZRULE = {
+        dire_maul_west = { lower = 2, upper = 3, prison = 4, zMid = -4, zTol = 6, xyR = 60 },
+    }
+    local DM_ZFLOOR = {
+        city_of_dalaran = { low = 2, high = 1, z = 85, deep = 82 },
+    }
+    local DM_ZLADDER = {
+        gnomeregan = {
+            { floor = 1, minZ = -195 },
+            { floor = 2, minZ = -252 },
+            { floor = 3, minZ = -278 },
+            { floor = 4, minZ = -1e9 },
+        },
+        sunken_temple = {
+            { floor = 1, minZ = -109 },
+            { floor = 2, minZ = -140 },
+            { floor = 3, minZ = -1e9 },
+        },
+    }
+    local function sewerSubzone()
+        local st = (type(GetSubZoneText) == "function" and GetSubZoneText()) or ""
+        local low = st:lower()
+        return low:find("下水道", 1, true) or low:find("underbelly", 1, true) or low:find("sewer", 1, true)
+    end
+    local function resolveFloor(iid, x, y, z, best)
+        if not best then return nil end
+        local rule = DM_ZRULE[best.slug]
+        if not rule then return best.slug, best.floor end
+        local dbv = ddb()
+        local list = dbv and dbv.mapZones and dbv.mapZones[iid]
+        if type(list) ~= "table" then return best.slug, best.floor end
+        local zIn = math.abs(z - rule.zMid) <= rule.zTol
+        if best.floor == rule.upper and not zIn then
+            local best2, bd2
+            for i = 1, #list do
+                local s = list[i]
+                if s.slug == best.slug and (s.floor == rule.lower or s.floor == rule.prison)
+                    and type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" then
+                    local dx, dy, dz = x - s.x, y - s.y, z - s.z
+                    local dd = dx * dx + dy * dy + dz * dz
+                    if not bd2 or dd < bd2 then bd2 = dd; best2 = s end
+                end
+            end
+            if best2 then return best2.slug, best2.floor end
+            return best.slug, rule.lower
+        end
+        if not (best.floor == rule.lower or best.floor == rule.upper) then return best.slug, best.floor end
+        local dl, du
+        for i = 1, #list do
+            local s = list[i]
+            if s.slug == best.slug and type(s.x) == "number" and type(s.y) == "number" then
+                local dx, dy = x - s.x, y - s.y
+                local d = math.sqrt(dx * dx + dy * dy)
+                if s.floor == rule.lower then
+                    if not dl or d < dl then dl = d end
+                elseif s.floor == rule.upper then
+                    if not du or d < du then du = d end
+                end
+            end
+        end
+        if zIn and dl and du and dl <= rule.xyR and du <= rule.xyR then return best.slug, rule.upper end
+        return best.slug, best.floor
+    end
     function ns.DMZones_Add()
         local x, y, z = curXYZ()
         local iid, dbv = curInstID(), ddb()
@@ -2325,34 +2396,150 @@ local function __DMCoord()
         end
         local iid = curInstID()
         local dbv = ddb()
-        local list = dbv and dbv.mapZones and dbv.mapZones[iid]
-        if type(list) ~= "table" or #list == 0 then return end
         local x, y, z = curXYZ()
         if not z then return end
+        local zl = MW.curId and DM_ZLADDER[MW.curId]
+        if zl then
+            local tf
+            for i = 1, #zl do
+                if z >= zl[i].minZ then tf = zl[i].floor; break end
+            end
+            if tf then
+                local layer = floorLayer(MW.curId, tf)
+                if layer then
+                    local key = tostring(MW.curId) .. "#ZL" .. tostring(tf)
+                    if iid ~= lastIid then lastKey, lastIid, pendKey, pendN = nil, iid, nil, 0 end
+                    local shown = (win and win:IsShown()) or (mini and mini:IsShown())
+                    if lastKey == nil then
+                        lastKey = key; pendKey, pendN = nil, 0
+                        if (MW.curLayer or 1) ~= layer and shown then
+                            print("|cff46bf72[DF]|r 坐标切图→" .. tostring(MW.curId) .. " 层" .. tostring(tf))
+                            go(MW.curId, layer)
+                        end
+                        return
+                    end
+                    if key == lastKey then
+                        if (MW.curLayer or 1) ~= layer and shown then
+                            go(MW.curId, layer)
+                        end
+                        pendKey, pendN = nil, 0; return
+                    end
+                    if pendKey == key then pendN = pendN + 1 else pendKey, pendN = key, 1 end
+                    if pendN < 3 then return end
+                    lastKey = key; pendKey, pendN = nil, 0
+                    if shown then
+                        print("|cff46bf72[DF]|r 坐标切图→" .. tostring(MW.curId) .. " 层" .. tostring(tf))
+                        go(MW.curId, layer)
+                    end
+                    return
+                end
+            end
+        end
+        local zr = MW.curId and DM_ZFLOOR[MW.curId]
+        if zr then
+            local target
+            if sewerSubzone() then
+                target = zr.low
+            else
+                local st = (type(GetSubZoneText) == "function" and GetSubZoneText()) or ""
+                if st ~= "" and z >= (zr.deep or 82) then
+                    target = zr.high
+                elseif z < zr.z then
+                    target = zr.low
+                else
+                    target = zr.high
+                end
+            end
+            local key = tostring(MW.curId) .. "#Z" .. tostring(target)
+            if iid ~= lastIid then lastKey, lastIid, pendKey, pendN = nil, iid, nil, 0 end
+            if lastKey == nil then
+                lastKey = key; pendKey, pendN = nil, 0
+                if (MW.curLayer or 1) ~= target and ((win and win:IsShown()) or (mini and mini:IsShown())) then
+                    print("|cff46bf72[DF]|r 坐标切图→" .. tostring(MW.curId) .. " 层" .. tostring(target))
+                    go(MW.curId, target)
+                end
+                return
+            end
+            if key == lastKey then pendKey, pendN = nil, 0; return end
+            if pendKey == key then pendN = pendN + 1 else pendKey, pendN = key, 1 end
+            if pendN < 3 then return end
+            lastKey = key; pendKey, pendN = nil, 0
+            if (win and win:IsShown()) or (mini and mini:IsShown()) then
+                print("|cff46bf72[DF]|r 坐标切图→" .. tostring(MW.curId) .. " 层" .. tostring(target))
+                go(MW.curId, target)
+            end
+            return
+        end
+        local list = dbv and dbv.mapZones and dbv.mapZones[iid]
+        if type(list) ~= "table" or #list == 0 then return end
         local best, bd = nearest(iid, x, y, z)
         if not best or (bd or 1e9) > 800 then return end
-        local key = tostring(best.slug) .. "#" .. tostring(best.floor)
+        if MW.curId and best.slug ~= MW.curId then
+            local dCur2, b2, b2d2
+            for i = 1, #list do
+                local s = list[i]
+                if s.slug == MW.curId and type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" then
+                    local dx, dy, dz = x - s.x, y - s.y, z - s.z
+                    local dd = dx * dx + dy * dy + dz * dz
+                    if not dCur2 or dd < dCur2 then dCur2 = dd end
+                    if not b2d2 or dd < b2d2 then b2d2 = dd; b2 = s end
+                end
+            end
+            if b2 and dCur2 and (bd or 1e18) * (bd or 1e18) >= dCur2 then
+                best, bd = b2, math.sqrt(b2d2)
+            end
+        end
+        local tslug, tfloor = resolveFloor(iid, x, y, z, best)
+        tslug = tslug or best.slug
+        tfloor = tfloor or best.floor
+        local key = tostring(tslug) .. "#" .. tostring(tfloor)
         if iid ~= lastIid then lastKey, lastIid, pendKey, pendN = nil, iid, nil, 0 end
         if lastKey == nil then
             lastKey = key; pendKey, pendN = nil, 0
-            local lay0 = floorLayer(best.slug, best.floor)
+            local lay0 = floorLayer(tslug, tfloor)
             if lay0 and ((win and win:IsShown()) or (mini and mini:IsShown())) then
-                if not (MW.curId == best.slug and (MW.curLayer or 1) == lay0) then
-                    go(best.slug, lay0)
+                if not (MW.curId == tslug and (MW.curLayer or 1) == lay0) then
+                    go(tslug, lay0)
                 end
             end
             return
         end
         if key == lastKey then pendKey, pendN = nil, 0; return end
         if pendKey == key then pendN = pendN + 1 else pendKey, pendN = key, 1 end
-        if pendN < 2 then return end
-        local layer = floorLayer(best.slug, best.floor)
+        if pendN < 3 then return end
+        local forced = (tfloor ~= best.floor) or (tslug ~= best.slug)
+        local wingChange = (MW.curId ~= nil) and (tslug ~= MW.curId)
+        local curDist
+        if MW.curId and MW.curLayer and M.FloorNumAt then
+            local cf = M.FloorNumAt(MW.curId, MW.curLayer)
+            if cf then
+                local cd
+                for i = 1, #list do
+                    local s = list[i]
+                    if s.slug == MW.curId and s.floor == cf and type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" then
+                        local dx, dy, dz = x - s.x, y - s.y, z - s.z
+                        local dd = dx * dx + dy * dy + dz * dz
+                        if not cd or dd < cd then cd = dd end
+                    end
+                end
+                if cd then curDist = math.sqrt(cd) end
+            end
+        end
+        if not forced then
+            if wingChange then
+                if (bd or 1e9) > 400 then return end
+            else
+                if curDist and (bd or 1e9) > curDist - 8 then return end
+                if (bd or 1e9) > 65 then return end
+            end
+        end
+        local layer = floorLayer(tslug, tfloor)
         if not layer then return end
         lastKey = key
         pendKey, pendN = nil, 0
         if (win and win:IsShown()) or (mini and mini:IsShown()) then
-            print("|cff46bf72[DF]|r 坐标切图→" .. tostring(best.slug) .. " 层" .. tostring(best.floor))
-            go(best.slug, layer)
+            print("|cff46bf72[DF]|r 坐标切图→" .. tostring(tslug) .. " 层" .. tostring(tfloor))
+            go(tslug, layer)
         end
     end)
     SLASH_DFDM1 = "/dfdm"

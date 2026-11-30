@@ -47,6 +47,7 @@ local M = {}
 ns.MapModule = M
 
 M.hideOtherPins = false
+M.hideSelf = false
 
 local ZM = { k = 1, x = 0, y = 0, min = 1, max = 3 }
 ns.MapZoom = ZM
@@ -738,7 +739,7 @@ local CUSTOM = {
 M.CUSTOM = CUSTOM
 
 local CUSTOM_FLOOR = {
-    city_of_dalaran = { [1] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\Dalaran" },
+    city_of_dalaran = { [1] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\Dalaran", [2] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\DalaranSewer" },
 }
 M.CUSTOM_FLOOR = CUSTOM_FLOOR
 
@@ -2839,6 +2840,7 @@ function M.SaveMapFlags()
     s.mapQuestHidden = M.hideQuestPins or nil
     s.mapNoteHidden = M.hideNotePins or nil
     s.mapOtherHidden = M.hideOtherPins or nil
+    s.mapSelfHidden = M.hideSelf or nil
     if M.routeThin then
         s.mapRouteThin = nil
     else
@@ -2895,6 +2897,7 @@ function M.LoadMapState()
     M.hideQuestPins = s.mapQuestHidden and true or false
     M.hideNotePins = s.mapNoteHidden and true or false
     M.hideOtherPins = s.mapOtherHidden and true or false
+    M.hideSelf = s.mapSelfHidden and true or false
     M.routeThin = not (s.mapRouteThin == false)
     M.routeOff = s.mapRouteOff and true or false
     local nos = tonumber(s.mapNoSize)
@@ -3582,8 +3585,8 @@ local function resyncRouteAll()
     if MWm and MWm.Sync then pcall(MWm.Sync) end
 end
 
-function M.ShowRouteSetMenu(owner)
-    if not (ns.hui and ns.hui.ShowMenu) then return end
+function M.RouteSetItems(rebuild)
+    rebuild = rebuild or function() end
     local cur = tonumber(ns.RouteNoSize) or 20
     local items = {}
     items[#items + 1] = {
@@ -3593,7 +3596,7 @@ function M.ShowRouteSetMenu(owner)
             M.CycleRoutePalette()
             M.SaveMapFlags()
             resyncRouteAll()
-            M.ShowRouteSetMenu(owner)
+            rebuild()
         end,
     }
     items[#items + 1] = {
@@ -3603,7 +3606,7 @@ function M.ShowRouteSetMenu(owner)
             M.routeThin = not M.routeThin
             M.SaveMapFlags()
             resyncRouteAll()
-            M.ShowRouteSetMenu(owner)
+            rebuild()
         end,
     }
     items[#items + 1] = {
@@ -3617,10 +3620,15 @@ function M.ShowRouteSetMenu(owner)
             ns.RouteNoSize = nxt
             M.SaveMapFlags()
             resyncRouteAll()
-            M.ShowRouteSetMenu(owner)
+            rebuild()
         end,
     }
-    ns.hui.ShowMenu(items, { owner = owner, anchor = owner })
+    return items
+end
+
+function M.ShowRouteSetMenu(owner)
+    if not (ns.hui and ns.hui.ShowMenu) then return end
+    ns.hui.ShowMenu(M.RouteSetItems(function() M.ShowRouteSetMenu(owner) end), { owner = owner, anchor = owner })
 end
 
 function M.SyncPins()
@@ -4249,6 +4257,15 @@ function M.ToggleOtherPins()
     M.SyncPins()
 end
 
+function M.ToggleSelf()
+    M.hideSelf = not M.hideSelf
+    M.SaveMapFlags()
+    local MP = ns.MapPlayer
+    if MP and MP.views then
+        for v in pairs(MP.views) do pcall(MP.Sync, v) end
+    end
+end
+
 function M.ShowPinMenu(owner)
     local items = {}
     local kinds = {
@@ -4292,6 +4309,15 @@ function M.ShowPinMenu(owner)
             end,
         }
     end
+    items[#items + 1] = {
+        text = L["自身位置"],
+        checked = not M.hideSelf,
+        color = M.hideSelf and "|cff7a6a52" or nil,
+        func = function()
+            M.ToggleSelf()
+            M.ShowPinMenu(owner)
+        end,
+    }
     ns.hui.ShowMenu(items, { owner = owner, anchor = owner })
 end
 
