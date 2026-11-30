@@ -13287,7 +13287,7 @@ end
 local ENCH_SLOT_LABELS = {
     chest = L["胸甲"], bracer = L["护腕"], gloves = L["手套"],
     boots = L["靴子"], cloak = L["披风"], neck = L["项链"],
-    ring = L["戒指"], weapon_1h = L["武器"], weapon = L["武器"],
+    ring = L["戒指"], weapon_1h = L["单手武器"], weapon = L["武器"],
     weapon_2h = L["双手武器"], twohand = L["双手武器"],
     shield = L["盾牌"], offhand = L["副手"],
     wand = L["魔杖"], rod = L["附魔棒"],

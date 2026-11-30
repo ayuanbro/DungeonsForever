@@ -3745,4 +3745,5 @@ L["不影响模式、路线方案、资金预算、目标等级、专精、排�
 L["部位"] = "Slot"
 L["全部部位 %d"] = "All Slots %d"
 L["魔杖"] = "Wand"
+L["单手武器"] = "One-Hand"
 L["附魔棒"] = "Enchanting Rod"
