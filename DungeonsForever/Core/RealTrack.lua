@@ -385,6 +385,7 @@ local function hideReal()
 end
 
 local pending = nil
+local lootBoss = nil
 local lastKey, lastAt = nil, 0
 
 local function bossDied(name)
@@ -419,17 +420,78 @@ local function claim(qty)
     M.Refresh()
 end
 
-local function scanLoot()
-    if not pending then return end
-    if type(GetNumLootItems) ~= "function" or type(GetLootSlotLink) ~= "function" then return end
-    local n = tonumber(GetNumLootItems()) or 0
+local function canReadVal(v)
+    if issecretvalue then
+        local ok, s = pcall(issecretvalue, v)
+        if ok and s then return false end
+    end
+    if canaccessvalue then
+        local ok, c = pcall(canaccessvalue, v)
+        if ok and c == false then return false end
+    end
+    return true
+end
+local function linkHasReal(link)
+    if type(link) ~= "string" then return false end
+    if not canReadVal(link) then return false end
+    local ok, has = pcall(function() return link:find("currency:" .. CUR .. "[:|]") ~= nil end)
+    return ok and has
+end
+local function parseCreatureNpc(v)
+    if type(v) ~= "string" then return nil end
+    if not canReadVal(v) then return nil end
+    local ok, npc = pcall(function()
+        return tonumber((v:gsub("^Creature%-%d+%-%d+%-%d+%-%d+%-", "")):match("^(%d+)"))
+    end)
+    if ok then return npc end
+    return nil
+end
+local function lootHasReal()
+    if type(GetNumLootItems) ~= "function" or type(GetLootSlotLink) ~= "function" then return false end
+    local okn, n = pcall(GetNumLootItems)
+    if not okn then return false end
+    n = tonumber(n) or 0
     for slot = 1, n do
         local ok, link = pcall(GetLootSlotLink, slot)
-        if ok and type(link) == "string" and link:find("currency:" .. CUR .. "[:|]") then
-            pending.hasReal = true
-            return
+        if ok and linkHasReal(link) then return true end
+    end
+    return false
+end
+local function scanLoot()
+    if not pending then return end
+    if lootHasReal() then pending.hasReal = true end
+end
+local function lootRealNpc()
+    if type(GetNumLootItems) ~= "function" or type(GetLootSlotLink) ~= "function" then return nil end
+    local okn, n = pcall(GetNumLootItems)
+    if not okn then return nil end
+    n = tonumber(n) or 0
+    for slot = 1, n do
+        local ok, link = pcall(GetLootSlotLink, slot)
+        if ok and linkHasReal(link) then
+            if type(GetLootSourceInfo) ~= "function" then return nil end
+            local raw = { pcall(GetLootSourceInfo, slot) }
+            if raw[1] then
+                for i = 2, #raw do
+                    local npc = parseCreatureNpc(raw[i])
+                    if npc then return npc end
+                end
+            end
+            return nil
         end
     end
+    return nil
+end
+local function bossByNpc(npc)
+    local bk = ns.BossKill
+    local slug = bk and bk.slug
+    if not (slug and npc) then return nil end
+    local bs = M.Bosses(slug)
+    for i = 1, #bs do
+        local b = bs[i]
+        if b and not b.rare and npcNum(b) == npc and M.Drops(slug, b) then return slug, b end
+    end
+    return nil
 end
 
 local f = CreateFrame("Frame")
@@ -459,9 +521,19 @@ f:SetScript("OnEvent", function(_, event, ...)
     end
     if event == "LOOT_OPENED" then
         scanLoot()
+        lootBoss = nil
+        local okn, npc = pcall(lootRealNpc)
+        if not okn then npc = nil end
+        if npc then
+            local slug, b = bossByNpc(npc)
+            if slug and b then
+                lootBoss = { slug = slug, en = b.en, name = (b.zh or b.en), real = true }
+            end
+        end
         return
     end
     if event == "LOOT_CLOSED" then
+        if lootBoss and not lootBoss.real then lootBoss = nil end
         if pending and not pending.hasReal then
             pending = nil
             hideReal()
@@ -474,7 +546,13 @@ f:SetScript("OnEvent", function(_, event, ...)
         local id, _, change = ...
         local q = tonumber(change) or 0
         if id == CUR and q > 0 then
-            if pending then
+            if lootBoss then
+                M.Mark(lootBoss.slug, lootBoss.en, q)
+                sayReal("ok", lootBoss.name, q)
+                if pending and pending.slug == lootBoss.slug and pending.en == lootBoss.en then pending = nil end
+                lootBoss = nil
+                M.Refresh()
+            elseif pending then
                 claim(q)
             else
                 sayReal("ok", nil, q)
@@ -485,6 +563,7 @@ f:SetScript("OnEvent", function(_, event, ...)
     if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
         clean()
         pending = nil
+        lootBoss = nil
         hideReal()
         M.Refresh()
     end

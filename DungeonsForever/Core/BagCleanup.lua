@@ -7,7 +7,7 @@ ns.BagCleanup = BC
 
 local function DB()
     local db = ns.DB and ns.DB()
-    if type(db) ~= "table" then return { on = true, minFree = 10, confirm = true, dblDestroy = false, keep = {} } end
+    if type(db) ~= "table" then return { on = true, minFree = 10, confirm = true, dblDestroy = false, minValue = 10000, keep = {} } end
     db.ui = db.ui or {}
     local b = db.ui.bagCleanup
     if type(b) ~= "table" then
@@ -19,6 +19,7 @@ local function DB()
     if tonumber(b.minFree) == nil then b.minFree = 10 end
     if b.confirm == nil then b.confirm = true end
     if b.dblDestroy == nil then b.dblDestroy = false end
+    if tonumber(b.minValue) == nil then b.minValue = 10000 end
     if type(b.keep) ~= "table" then b.keep = {} end
     if type(b.pos) ~= "table" then b.pos = {} end
     return b
@@ -72,6 +73,7 @@ local TTL = 0.5
 
 function BC.Scan()
     local b = DB()
+    local limit = tonumber(b.minValue) or 10000
     local free = 0
     local calc = BagFn("CalculateTotalNumberOfFreeBagSlots")
     if type(calc) == "function" then
@@ -106,13 +108,15 @@ function BC.Scan()
                             if unit ~= nil then
                                 local cnt = tonumber(info.stackCount) or 1
                                 local value = unit * cnt
-                                items[#items + 1] = {
-                                    bag = bag, slot = slot, id = id,
-                                    name = info.itemName or tostring(id),
-                                    count = cnt, unit = unit, value = value,
-                                    icon = info.iconFileID or info.icon or 134400,
-                                }
-                                totalValue = totalValue + value
+                                if limit <= 0 or value < limit then
+                                    items[#items + 1] = {
+                                        bag = bag, slot = slot, id = id,
+                                        name = info.itemName or tostring(id),
+                                        count = cnt, unit = unit, value = value,
+                                        icon = info.iconFileID or info.icon or 134400,
+                                    }
+                                    totalValue = totalValue + value
+                                end
                             end
                         end
                     end
@@ -142,6 +146,10 @@ end
 
 function BC.MinFree()
     return tonumber(DB().minFree) or 10
+end
+
+function BC.MinValue()
+    return tonumber(DB().minValue) or 10000
 end
 
 function BC.DblDestroy()
@@ -367,6 +375,15 @@ function BC.SetMinFree(v)
     DB().minFree = n
     BC.Get(true)
     RefreshBag()
+end
+
+function BC.SetMinValue(v)
+    local n = tonumber(v)
+    if not n or n < 0 then n = 10000 end
+    DB().minValue = math.floor(n + 0.5)
+    BC.Get(true)
+    RefreshBag()
+    RefreshUI()
 end
 
 function BC.ToggleOn()

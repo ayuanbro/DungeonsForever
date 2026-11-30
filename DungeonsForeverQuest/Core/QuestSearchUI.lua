@@ -310,6 +310,7 @@ local function StatusOf(id)
         local ok, r = pcall(api.IsQuestFlaggedCompleted, id)
         if ok and r then done = true end
     end
+    if not done and DG and type(DG.QuestTurnedInSaved) == "function" and DG.QuestTurnedInSaved(id) then done = true end
     if done then
         QSTATE[id] = "done"
         return "done"

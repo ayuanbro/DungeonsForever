@@ -16,13 +16,14 @@ ns.BossPos = {
         ["Izha'Rel"] = { { 78.4, 43.5 } },
     },
     ["blackmaw_hold"] = {
-        ["Withermaw"] = { { 47.5, 20.3 } },
-        ["Bonesnout the Unbroken"] = { { 44.6, 42.6 } },
+        ["Withermaw"] = { { 43, 21.2 } },
+        ["Bonesnout the Unbroken"] = { { 45.4, 57.5 } },
         ["Impaan the Imprisoner"] = { { 29.3, 57.2 } },
         ["Unbound Spirit"] = { { 81.1, 67.6 } },
         ["Elder Shaman Bloodmane"] = { { 84.7, 25 } },
         ["Varrox Bleakhoof"] = { { 82.8, 81.3 } },
         ["Blackmaw Behemoth"] = { { 78.5, 45.1 } },
+        ["Moontouched Wanderer"] = { { 51.1, 61.5 } },
     },
     ["alcaz_prison"] = {
         ["Overseer Wrex"] = { { 68.5, 66.2 } },
