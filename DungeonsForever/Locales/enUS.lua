@@ -3742,3 +3742,7 @@ L["本次路线按全部剩余产物卖给商人计算回血；如需按拍卖�
 L["开启（默认）：易卖白名单产物与玩家自选回血配方按拍卖行净价算回血，其余仍按卖商人算。"] = "On (default): Watchlist items and player-selected recovery outputs use net AH price; all others use vendor sell price."
 L["关闭：所有剩余产物统一按卖给商人价格算回血。"] = "Off: All remaining outputs are valued at vendor sell price."
 L["不影响模式、路线方案、资金预算、目标等级、专精、排除项、易卖清单与扫描数据。"] = "Does not affect mode, route scheme, capital budget, target skill, specialization, exclusions, watchlist, or scan data."
+L["部位"] = "Slot"
+L["全部部位 %d"] = "All Slots %d"
+L["魔杖"] = "Wand"
+L["附魔棒"] = "Enchanting Rod"
