@@ -57,6 +57,12 @@ local L = setmetatable({}, {
     end,
 })
 
+local function sym(key, dflt)
+    local b = getBridge()
+    if b and type(b.Sym) == "function" then return b.Sym(key, dflt) end
+    return dflt
+end
+
 local function Unpack(...)
     local b = getBridge()
     if b and type(b.Unpack) == "function" then return b.Unpack(...) end
@@ -279,7 +285,7 @@ function TT.MatsCostText(mats)
     local total, unpriced = ra.MatListCost(mats)
     unpriced = unpriced or 0
     if not total or total <= 0 or unpriced >= #mats then return "—" end
-    return (unpriced > 0 and "≈" or "") .. (ra.MoneyStr and ra.MoneyStr(total, "copper") or tostring(total))
+    return (unpriced > 0 and sym("approx", "≈") or "") .. (ra.MoneyStr and ra.MoneyStr(total, "copper") or tostring(total))
 end
 
 function TT.MatsCostTextC(mats)
@@ -288,7 +294,7 @@ function TT.MatsCostTextC(mats)
     local total, unpriced = ra.MatListCost(mats)
     unpriced = unpriced or 0
     if not total or total <= 0 or unpriced >= #mats then return "—" end
-    return (unpriced > 0 and "≈" or "") .. (ra.MoneyStrTip and ra.MoneyStrTip(total) or tostring(total))
+    return (unpriced > 0 and sym("approx", "≈") or "") .. (ra.MoneyStrTip and ra.MoneyStrTip(total) or tostring(total))
 end
 
 function TT.CrateOptCost(itemId, qty)
@@ -625,7 +631,7 @@ function TT.VendorBlockLines(lines, itemID)
             if type(nm) == "string" and nm ~= "" and nm ~= "?" then names[#names + 1] = nm end
         end
         local txt = format(L["另有 %d 处"], #list - shown)
-        if #names > 0 then txt = txt .. " · " .. table.concat(names, "、") end
+        if #names > 0 then txt = txt .. " · " .. table.concat(names, L["、"]) end
         lines[#lines + 1] = { txt, Unpack(C_MT) }
     end
 end
@@ -670,7 +676,7 @@ function TT.PriceTipLines(itemID, mats, opts)
     local costTxt, approx = nil, false
     if cost and nMats and cost > 0 and (unpriced or 0) < nMats then
         approx = (unpriced or 0) > 0
-        costTxt = (approx and "≈" or "") .. (ra and ra.MoneyStrTip and ra.MoneyStrTip(cost) or tostring(cost))
+        costTxt = (approx and sym("approx", "≈") or "") .. (ra and ra.MoneyStrTip and ra.MoneyStrTip(cost) or tostring(cost))
     end
     if o and o.recipe then
         if o.matDetail and nMats then
@@ -692,7 +698,7 @@ function TT.PriceTipLines(itemID, mats, opts)
                                   ra and ra.MoneyStrTip and ra.MoneyStrTip(sell) or tostring(sell), 1, 1, 1 }
         end
         if ah and cost and nMats and cost > 0 then
-            local pre = approx and "≈" or ""
+            local pre = approx and sym("approx", "≈") or ""
             local net = floor(ah * 0.95) - cost
             local netTxt = pre .. (net > 0 and "+" or "") .. (ra and ra.MoneyStrTip and ra.MoneyStrTip(net) or tostring(net))
             local col = net < 0 and TIP_RED or (net > 0 and TIP_GREEN or nil)
@@ -729,7 +735,7 @@ function TT.PriceTipLines(itemID, mats, opts)
         end
     end
     if ah and cost and nMats and cost > 0 and not (o and o.leveling) then
-        local pre = approx and "≈" or ""
+        local pre = approx and sym("approx", "≈") or ""
         local net = floor(ah * 0.95) - cost
         local netTxt = pre .. (net > 0 and "+" or "") .. (ra and ra.MoneyStrTip and ra.MoneyStrTip(net) or tostring(net))
         local col = net < 0 and TIP_RED or (net > 0 and TIP_GREEN or nil)
@@ -764,7 +770,7 @@ function TT.CampTipLines(c)
     end
     local function add(label, v)
         if type(v) == "string" and v ~= "" then
-            lines[#lines + 1] = { label .. "：" .. v }
+            lines[#lines + 1] = { label .. L["："] .. v }
         end
     end
     local desc = c.campKey and ds and ds.RawText and (ds.RawText("camp", c.campKey, "description") or ds.RawText("camp", c.campKey, "desc"))
