@@ -55,7 +55,8 @@ ns.MapPins = {
     },
     ["dire_maul_north"] = {
 
-        entrance = { { 72.2, 92.5, nil, 1 }, { 63.2, 81.9, nil, 1 } },
+        entrance = { { 72.2, 92.5, nil, 1 } },
+        dungeon = { { 62.8, 82.2, 1, "dire_maul_west" } },
     },
     ["maraudon"] = {
         quest = { { 57.7, 65.5, 7029, 3 }, { 57.7, 66, 7041, 3 }, { 48, 51.8, 7044, 3 }, { 23.7, 78, 7066, 2 }, { 45.6, 80.3, 93404, 2, "Small water orb above the water surface" }, { 42.6, 46.9, 96776, 2 } },
@@ -70,12 +71,13 @@ ns.MapPins = {
         next = { { 66.6, 32.9, 1, nil, nil, 2, 62.4, 29.6 }, { 28.9, 32.7, 2, nil, nil, 3, 28.6, 18.7 }, { 64.5, 54, 2, nil, nil, 3, 58.3, 62.1 }, { 41.1, 89.3, 2, nil, nil, 4, 48.2, 55.7 }, { 29.7, 86.8, 2, nil, nil, 3, 35.5, 80.4 }, { 70.6, 46, 3, nil, nil, 4, 62.1, 30.3 }, { 28.6, 18.7, 3, nil, nil, 2, 28.9, 32.7 } },
     },
     ["dire_maul_west"] = {
-        entrance = { { 93.5, 72.1, nil, 2 }, { 56.3, 27.3, nil, 3, nil, 2, 39.8, 35.8 }, { 86.7, 13.5, nil, 4 } },
-        prev = { { 42.5, 12, 3, nil, nil, 2, 26.4, 18.8 }, { 77.1, 39.9, 4, nil, nil, 3, 56.3, 27.3 } },
-        next = { { 39.8, 35.8, 2, nil, nil, 3, 56.3, 27.3 }, { 26.8, 52.6, 2, nil, nil, 4, 77.1, 39.9 }, { 26.4, 18.8, 2, nil, nil, 3, 42.5, 12 } },
+        entrance = { { 93.5, 72.1, nil, 2 } },
+        prev = { { 42.5, 12, 3, nil, nil, 2, 26.4, 18.8 }, { 56.7, 26, 3, nil, nil, 2, 39.3, 33.5 }, { 48.7, 73.3, 3, nil, nil, 2, 39.1, 72.1 }, { 77.1, 39.9, 4, nil, nil, 3, 56.3, 27.3 } },
+        next = { { 39.3, 33.5, 2, nil, nil, 3, 56.7, 26 }, { 29.8, 42.5, 2, nil, nil, 4, 77.1, 39.9 }, { 26.4, 18.8, 2, nil, nil, 3, 42.5, 12 }, { 39.1, 72.1, 2, nil, nil, 3, 48.7, 73.3 } },
+        dungeon = { { 85.7, 13.1, 4, "dire_maul_north" } },
     },
     ["dire_maul_east"] = {
-        entrance = { { 7.1, 38.9, nil, 5 }, { 28, 55.2, nil, 6 } },
+        entrance = { { 7.1, 38.9, nil, 5 }, { 16.2, 85.4, nil, 5 }, { 95.3, 50.7, nil, 5 }, { 28, 55.2, nil, 6 } },
         prev = { { 62.1, 82.9, 6, nil, nil, 5, 51.3, 62.8 } },
         next = { { 51.3, 62.8, 5, nil, nil, 6, 62.1, 82.9 } },
     },
@@ -143,9 +145,9 @@ ns.MapPins = {
         entrance = { { 33.9, 20.7 } },
     },
     ["city_of_dalaran"] = {
-        quest = { { 45.5, 17.7, 92458, 1, "After the final boss, loot the corpse" }, { 59, 62.7, 96986, 1 }, { 46.8, 41.1, 96986, 2 }, { 34, 36.9, 96987, 1, "Get the quest from the goblin at the sewer entrance" }, { 32.6, 54.2, 96987, 2, "Get the quest from the goblin at the sewer entrance" }, { 48.9, 43.3, 96988, 1, "Loot sentinel corpses; damaged ones work too" } },
-        entrance = { { 14.4, 79.2, nil, 2 } },
-        prev = { { 65.6, 46.5, 2, nil, nil, 1, 56.3, 63.4 }, { 44.5, 25.8, 2, "You can jump here from above", nil, 1, 45.5, 55.9 } },
+        quest = { { 45.5, 17.7, 92458, 1, "After the final boss, loot the corpse" }, { 59, 62.7, 96986, 1 }, { 54, 59.4, 96986, 2 }, { 34, 36.9, 96987, 1, "Get the quest from the goblin at the sewer entrance" }, { 37.1, 41, 96987, 2, "Get the quest from the goblin at the sewer entrance" }, { 48.9, 43.3, 96988, 1, "Loot sentinel corpses; damaged ones work too" } },
+        entrance = { { 15.5, 26.3, nil, 2 } },
+        prev = { { 59, 79.4, 2, nil, nil, 1, 56.3, 63.4 }, { 64.3, 40.7, 2, "You can jump here from above", nil, 1, 45.5, 55.9 } },
         next = { { 56.3, 63.4, 1, nil, nil, 2, 65.6, 46.5 }, { 45.5, 55.9, 1, "Can jump into the sewer below", nil, 2, 44.5, 25.8 } },
     },
     ["excavation_wetlands"] = {

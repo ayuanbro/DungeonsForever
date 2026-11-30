@@ -82,6 +82,7 @@ local function CFG()
     if c.instCard == nil then c.instCard = true end
     if c.mapCard == nil then c.mapCard = true end
     if c.instToast == nil then c.instToast = true end
+    if c.realToast == nil then c.realToast = true end
     if tonumber(c.instToastSec) == nil then c.instToastSec = 60 end
     if tonumber(c.instHourLimit) == nil then c.instHourLimit = ns.IsForever and 1 or 5 end
     if c.instFirstFree == nil then c.instFirstFree = ns.IsForever and true or false end

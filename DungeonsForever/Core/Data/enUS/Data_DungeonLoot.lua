@@ -2628,6 +2628,7 @@ ns.DungeonLoot = {
             { 280075, nil, true },
             { 280076, nil, true },
         } },
+        { "Clawbert", "Clawbert", "", "247996", {} },
         { "Blackmaw Behemoth", "Blackmaw Behemoth", "", "247207", {
             { 280065, nil, true },
             { 280066, nil, true },

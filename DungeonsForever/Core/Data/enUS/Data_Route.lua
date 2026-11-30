@@ -327,6 +327,9 @@ local TR = {
     ["黑曜石哨兵"] = "Obsidian Sentinel",
     ["黑熔炉"] = "Black Forge",
     ["黑铁酒吧"] = "The Grim Guzzler",
+    ["这里上去的门锁住了"] = "The door up from here is locked",
+    ["通向菲拉斯76.9 37.3，需要月牙钥匙"] = "Leads to Feralas 76.9 37.3; requires the Crescent Key",
+    ["通向菲拉斯65.5 35.5"] = "Leads to Feralas 65.5 35.5",
 }
 
 local function walk(t, depth)

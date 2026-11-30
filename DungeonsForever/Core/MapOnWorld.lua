@@ -1295,7 +1295,7 @@ local function syncButtons(view, id)
     pb:SetShown(any and true or false)
     local rsb = view.routeSetBtn
     if rsb then
-        rsb:SetShown(M.HasRoute(id) and true or false)
+        rsb:SetShown(false)
     end
 end
 
@@ -3640,12 +3640,24 @@ function MP.CycleSize()
     return nxt
 end
 
+local function markerCanvasSize(f, view)
+    local sz = MP.Size()
+    local eff = (f and f.GetEffectiveScale and f:GetEffectiveScale()) or 1
+    local ref = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+    if type(eff) ~= "number" or eff <= 0 then eff = 1 end
+    if type(ref) ~= "number" or ref <= 0 then ref = 1 end
+    sz = sz * ref / eff
+    local MWm = ns.MapWindowModule
+    if view and MWm and MWm.IsMiniView and MWm.IsMiniView(view) then sz = sz * 0.7 end
+    return sz
+end
+
 local function markerFor(view)
     if view.__mpMark then return view.__mpMark end
     local canvas = view.canvas
     if not canvas then return end
     local f = CreateFrame("Frame", nil, canvas)
-    local s0 = MP.Size()
+    local s0 = markerCanvasSize(f, view)
     f:SetSize(s0, s0)
     f:SetFrameLevel((canvas:GetFrameLevel() or 1) + 20)
     local cr, cg, cb = 0.25, 1, 0.4
@@ -3663,27 +3675,24 @@ local function markerFor(view)
         end
         if cc and type(cc.r) == "number" then cr, cg, cb = cc.r, cc.g, cc.b end
     end
-    local bl = 0.299 * cr + 0.587 * cg + 0.114 * cb
-    local br, bg, bb = 1, 1, 1
-    if bl > 0.72 then br, bg, bb = 0.08, 0.08, 0.1 end
     local glow = f:CreateTexture(nil, "BACKGROUND")
     glow:SetTexture(M.PIN_GLOW_TEX)
     glow:SetBlendMode("ADD")
     glow:SetVertexColor(cr, cg, cb)
-    glow:SetAlpha(0.55)
+    glow:SetAlpha(0.35)
     glow:SetAllPoints()
     f.glow = glow
     local ring = f:CreateTexture(nil, "OVERLAY")
-    ring:SetTexture(M.PIN_RING_TEX)
+    ring:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
     ring:SetBlendMode("BLEND")
-    ring:SetVertexColor(br, bg, bb)
+    ring:SetVertexColor(0.02, 0.02, 0.03)
     ring:SetAllPoints()
     f.ring = ring
     local dot = f:CreateTexture(nil, "OVERLAY", nil, 1)
-    dot:SetSize(s0 * 0.66, s0 * 0.66)
+    dot:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
+    dot:SetSize(s0 * 0.74, s0 * 0.74)
     dot:SetPoint("CENTER")
-    dot:SetColorTexture(cr, cg, cb, 1)
-    if ns.hui and ns.hui.RoundIcon then pcall(ns.hui.RoundIcon, dot) end
+    dot:SetVertexColor(cr, cg, cb)
     f.dot = dot
     f:Hide()
     view.__mpMark = f
@@ -3745,10 +3754,15 @@ end
 function MP.Sync(view)
     local f = view.__mpMark
     if not f then return end
-    local sz = MP.Size()
-    if f:GetWidth() ~= sz then
+    local MM = ns.MapModule
+    if MM and MM.hideSelf then
+        f:Hide()
+        return
+    end
+    local sz = markerCanvasSize(f, view)
+    if math.abs((f:GetWidth() or 0) - sz) > 0.5 then
         f:SetSize(sz, sz)
-        if f.dot then f.dot:SetSize(sz * 0.66, sz * 0.66) end
+        if f.dot then f.dot:SetSize(sz * 0.74, sz * 0.74) end
     end
     local canvas = view.canvas
     if not (canvas and treeShown(view) and treeShown(canvas)) then
@@ -3781,6 +3795,7 @@ function MP.Sync(view)
         local m, x, y = playerMapPos()
         if m then px, py = project(m, x, y, id) end
     end
+    local nowT = GetTime()
     if px then
         if view.__mpSmId == id and view.__mpSmFloor == view.__mpFloor and view.__mpSx then
             local dx, dy = px - view.__mpSx, py - view.__mpSy
@@ -3793,6 +3808,10 @@ function MP.Sync(view)
             end
         end
         view.__mpSmId, view.__mpSmFloor, view.__mpSx, view.__mpSy = id, view.__mpFloor, px, py
+        view.__mpHoldT, view.__mpHoldX, view.__mpHoldY = nowT, px, py
+        view.__mpHoldId, view.__mpHoldFloor = id, view.__mpFloor
+    elseif view.__mpHoldX and view.__mpHoldT and view.__mpHoldId == id and view.__mpHoldFloor == view.__mpFloor and (nowT - view.__mpHoldT) <= 1.5 then
+        px, py = view.__mpHoldX, view.__mpHoldY
     end
     if not px or px < -0.02 or px > 1.02 or py < -0.02 or py > 1.02 then
         f:Hide()

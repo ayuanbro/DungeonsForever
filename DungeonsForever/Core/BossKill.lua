@@ -437,6 +437,34 @@ local function hookReset()
     end)
 end
 
+local function instanceWings()
+    if type(GetInstanceInfo) ~= "function" then return nil end
+    local ok, _, itype, _, _, _, _, _, iid = pcall(GetInstanceInfo)
+    if not ok then return nil end
+    iid = tonumber(iid)
+    local inside = (type(itype) == "string" and itype ~= "none") or (iid and iid > 0) or false
+    if not inside then return nil end
+    local set, list = {}, {}
+    local IM = ns.InstanceMap
+    local one = (iid and IM and type(IM.inst) == "table") and IM.inst[iid] or nil
+    if type(one) == "string" and not set[one] then
+        set[one] = true
+        list[#list + 1] = one
+    end
+    local src = ns.SubzoneWing
+    local row = (iid and type(src) == "table") and src[iid] or nil
+    if type(row) == "table" then
+        for _, wslug in pairs(row) do
+            if type(wslug) == "string" and not set[wslug] then
+                set[wslug] = true
+                list[#list + 1] = wslug
+            end
+        end
+    end
+    if #list == 0 then return nil end
+    return list
+end
+
 local function zone()
     local slug = insideSlug()
     local was = M.slug
@@ -455,6 +483,16 @@ local function zone()
             local row = s[slug]
             local ts = type(row) == "table" and tonumber(row.t) or nil
             if ts and (t - ts > RUN_GAP) then s[slug] = nil end
+        elseif not slug then
+            local wings = instanceWings()
+            if wings then
+                for i = 1, #wings do
+                    local w = wings[i]
+                    local wrow = s[w]
+                    local wts = type(wrow) == "table" and tonumber(wrow.t) or nil
+                    if wts and (t - wts > RUN_GAP) then s[w] = nil end
+                end
+            end
         end
     end
     hookReset()
@@ -465,6 +503,7 @@ local f = CreateFrame("Frame")
 M.frame = f
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+f:RegisterEvent("ZONE_CHANGED")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("ENCOUNTER_END")
 f:RegisterEvent("ENCOUNTER_START")
@@ -510,6 +549,11 @@ f:SetScript("OnEvent", function(_, event, ...)
     end
     if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_LOGIN" then
         zone()
+        return
+    end
+    if event == "ZONE_CHANGED" then
+        if insideSlug() ~= M.slug then zone() end
+        return
     end
 end)
 
