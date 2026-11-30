@@ -2633,7 +2633,6 @@ if not PD.built then
     PD.autoPage = "route"
     PD.shopGroup = false
     PD.toolKey = nil
-    PD.slotKey = nil
     PD.moneyKey = nil
     PD.specKey = nil
     PD.qualityKey = nil
@@ -5718,7 +5717,6 @@ function PD.FilterByCampStation(slug, stationKey)
     PD.setOpen = false
     PD.subTabSlug = nil
     PD.moneyKey = nil
-    PD.slotKey = nil
     PD.specKey = nil
     PD.qualityKey = nil
     PD.searchQ = ""
@@ -7570,10 +7568,6 @@ function PD.Build(page)
         end
         if PD.toolKey ~= "all" then
             PD.toolKey = "all"
-            dirty = true
-        end
-        if PD.slotKey ~= nil then
-            PD.slotKey = nil
             dirty = true
         end
         if PD.moneyKey ~= nil then
@@ -13389,33 +13383,13 @@ function PD.RecipeColors(orange, yellow, green, grey)
 end
 
 local ENCH_SLOT_LABELS = {
-    chest = L["胸甲"], bracer = L["护腕"], gloves = L["手套"],
-    boots = L["靴子"], cloak = L["披风"], neck = L["项链"],
-    ring = L["戒指"], weapon_1h = L["单手武器"], weapon = L["武器"],
-    weapon_2h = L["双手武器"], twohand = L["双手武器"],
-    shield = L["盾牌"], offhand = L["副手"],
-    wand = L["魔杖"], rod = L["附魔棒"],
+    chest = L["胸甲"], bracer = L["护腕"], cloak = L["披风"],
+    boots = L["靴子"], gloves = L["手套"], weapon = L["武器"],
+    twohand = L["双手武器"], shield = L["盾牌"], offhand = L["副手"],
+    ring = L["戒指"], wand = L["魔杖"], rod = L["附魔棒"],
+    neck = L["项链"], ["weapon_1h"] = L["单手武器"], ["weapon_2h"] = L["双手武器"],
     other = L["其他"],
 }
-
-PD._ENCH_SLOT_ORDER = {
-    chest = 10, bracer = 20, gloves = 30, boots = 40,
-    cloak = 50, neck = 60, ring = 70,
-    weapon_1h = 80, weapon = 85, weapon_2h = 90, twohand = 95,
-    shield = 100, offhand = 110,
-    wand = 120, rod = 130, other = 999,
-}
-
-function PD.EnchantSlotOf(e)
-    return (type(e) == "table" and type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
-end
-
-function PD.EnchantSlotLabel(sk, ds)
-    if ENCH_SLOT_LABELS[sk] then return ENCH_SLOT_LABELS[sk] end
-    local raw = ds and ds.RawText and ds.RawText("category", sk)
-    if type(raw) == "string" and raw ~= "" then return raw end
-    return sk
-end
 
 local function formatEnchantStats(stats)
     if type(stats) ~= "table" then return "" end
@@ -13463,8 +13437,9 @@ function PD.EnchantSpec(en)
         ah = ra.AHPriceOf(outItem)
         ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
-    local slotKey = isV2 and PD.EnchantSlotOf(en) or nil
-    local slotLabel = (slotKey and PD.EnchantSlotLabel(slotKey, ds))
+    local slotKey = isV2 and ((type(en.enchantSlot) == "string" and en.enchantSlot ~= "") and en.enchantSlot or "other") or nil
+    local slotRaw = slotKey and ds and ds.RawText and ds.RawText("category", slotKey)
+    local slotLabel = (slotKey and ((type(slotRaw) == "string" and slotRaw ~= "" and slotRaw) or ENCH_SLOT_LABELS[slotKey] or slotKey))
         or tostring((not isV2 and en[3]) or "")
     local spellEffectRaw = isV2 and spell and ds and type(ds.SpellEffect) == "function" and ds.SpellEffect(spell) or nil
     local effectTx = (type(spellEffectRaw) == "string" and spellEffectRaw ~= "" and spellEffectRaw)
@@ -14405,7 +14380,6 @@ PD.FAVOR_CURID = 3402
 PD.COST_ITEM_PREFIX = "__item:"
 PD.NO_SELL_KEY = "__none"
 PD.DD_TYPE = "__ddtype"
-PD.DD_SLOT = "__ddslot"
 PD.DD_MONEY = "__ddmoney"
 PD.DD_SPEC = "__ddspec"
 PD.DD_QUALITY = "__ddquality"
@@ -15189,32 +15163,6 @@ function PD.RecipeSpecItems(d)
     return items
 end
 
-function PD.RecipeSlotItems(d)
-    local items = {}
-    if not d then return items end
-    local ds = getDS()
-    local _, enchants = sortedRecipesOf(d)
-    if #enchants == 0 then return items end
-    local counts = {}
-    for _, e in ipairs(enchants) do
-        local sk = PD.EnchantSlotOf(e)
-        counts[sk] = (counts[sk] or 0) + 1
-    end
-    local order = {}
-    for sk in pairs(counts) do order[#order + 1] = sk end
-    table.sort(order, function(a, b)
-        local oa, ob = PD._ENCH_SLOT_ORDER[a] or 500, PD._ENCH_SLOT_ORDER[b] or 500
-        if oa ~= ob then return oa < ob end
-        return a < b
-    end)
-    items[#items + 1] = { v = nil, text = format(L["全部部位 %d"], #enchants) }
-    for _, sk in ipairs(order) do
-        local label = PD.EnchantSlotLabel(sk, ds)
-        items[#items + 1] = { v = sk, text = format("%s %d", label, counts[sk]) }
-    end
-    return items
-end
-
 function PD.RecipeTool(d)
     if not d then return {}, nil end
     local tItems = PD.RecipeTypeItems(d)
@@ -15238,19 +15186,6 @@ function PD.RecipeTool(d)
         if not ok then PD.toolKey = "all" end
     end
     if not showType then PD.toolKey = "all" end
-    local rows, enchants = sortedRecipesOf(d)
-    local inEnchant = (PD.moneyKey == nil and PD.toolKey == "__enchant" and #enchants > 0)
-    local slotItems = inEnchant and PD.RecipeSlotItems(d) or {}
-    local showSlot = inEnchant and (#slotItems > 2)
-    if not showSlot then
-        PD.slotKey = nil
-    elseif PD.slotKey ~= nil then
-        local okSlot = false
-        for i = 1, #slotItems do
-            if slotItems[i].v == PD.slotKey then okSlot = true; break end
-        end
-        if not okSlot then PD.slotKey = nil end
-    end
     if #sItems <= 1 then
         PD.specKey = nil
     elseif PD.specKey ~= nil then
@@ -15260,7 +15195,7 @@ function PD.RecipeTool(d)
         end
         if not ok then PD.specKey = nil end
     end
-    if inEnchant or #qItems <= 2 then
+    if #qItems <= 2 then
         PD.qualityKey = nil
     elseif PD.qualityKey ~= nil then
         local okq = false
@@ -15269,10 +15204,11 @@ function PD.RecipeTool(d)
         end
         if not okq then PD.qualityKey = nil end
     end
+    local rows, enchants = sortedRecipesOf(d)
     local scrolls = sortedCatalogOf(d, "scroll")
     local total = #rows + #enchants + #scrolls
     local tool = {}
-    local allOn = (PD.moneyKey == nil and PD.toolKey == "all" and PD.slotKey == nil and PD.specKey == nil and PD.qualityKey == nil) or false
+    local allOn = (PD.moneyKey == nil and PD.toolKey == "all" and PD.specKey == nil and PD.qualityKey == nil) or false
     tool[#tool + 1] = { key = "all", text = format(L["全部 %d"], total), on = allOn }
     if showType then
         local txt = L["类型"]
@@ -15282,16 +15218,6 @@ function PD.RecipeTool(d)
         end
         local tOn = (PD.moneyKey == nil and PD.toolKey ~= "all") or false
         local def = { key = PD.DD_TYPE, text = PD.RecipeChipText(txt, L["类型"]), on = tOn, dd = true }
-        tool[#tool + 1] = def
-    end
-    if showSlot then
-        local txt = L["部位"]
-        if PD.slotKey ~= nil then
-            local cur = PD.RecipeItemText(slotItems, PD.slotKey)
-            if cur then txt = cur end
-        end
-        local slOn = (PD.slotKey ~= nil)
-        local def = { key = PD.DD_SLOT, text = PD.RecipeChipText(txt, L["部位"]), on = slOn, dd = true }
         tool[#tool + 1] = def
     end
     if #cItems > 1 then
@@ -15314,7 +15240,7 @@ function PD.RecipeTool(d)
         local def = { key = PD.DD_SPEC, text = PD.RecipeChipText(txt, L["专精"]), on = sOn, dd = true }
         tool[#tool + 1] = def
     end
-    if (not inEnchant) and #qItems > 2 then
+    if #qItems > 2 then
         local txt = L["品质"]
         if PD.qualityKey ~= nil then
             local cur = PD.RecipeItemText(qItems, PD.qualityKey)
@@ -15329,20 +15255,6 @@ function PD.RecipeTool(d)
             PD.RecipeMenu(tItems, PD.RecipeChip(PD.DD_TYPE), PD.toolKey or "all", function(v)
                 PD.toolKey = v
                 PD.moneyKey = nil
-                if v ~= "__enchant" then
-                    PD.slotKey = nil
-                else
-                    PD.qualityKey = nil
-                end
-                if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-                playSoundSafe(1)
-                PD.RequestRender(true)
-            end)
-            return
-        end
-        if k == PD.DD_SLOT then
-            PD.RecipeMenu(slotItems, PD.RecipeChip(PD.DD_SLOT), PD.slotKey, function(v)
-                PD.slotKey = v
                 if PD.scroll then PD.scroll:SetVerticalScroll(0) end
                 playSoundSafe(1)
                 PD.RequestRender(true)
@@ -15353,7 +15265,6 @@ function PD.RecipeTool(d)
             PD.RecipeMenu(cItems, PD.RecipeChip(PD.DD_MONEY), PD.moneyKey, function(v)
                 PD.moneyKey = v
                 PD.toolKey = "all"
-                PD.slotKey = nil
                 if PD.scroll then PD.scroll:SetVerticalScroll(0) end
                 playSoundSafe(1)
                 PD.RequestRender(true)
@@ -15379,7 +15290,6 @@ function PD.RecipeTool(d)
             return
         end
         PD.toolKey = k
-        PD.slotKey = nil
         PD.moneyKey = nil
         PD.specKey = nil
         PD.qualityKey = nil
@@ -15450,10 +15360,8 @@ function PD.RecipeList(limit, q)
     end
     if key == "__enchant" then
         if allowEnch then
-            local wantSlot = (type(PD.slotKey) == "string" and PD.slotKey ~= "") and PD.slotKey or nil
             for _, e in ipairs(enchants) do
-                if ((not wantSlot) or PD.EnchantSlotOf(e) == wantSlot)
-                   and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                     local sp = PD.EnchantSpec(e)
                     if PD.SearchHit(sp, q) then
                         out[#out + 1] = sp
@@ -15894,10 +15802,8 @@ function PD._BuildLazyRecipeList(d, cap, q)
 
     if key == "__enchant" then
         if allowEnch then
-            local wantSlot = (type(PD.slotKey) == "string" and PD.slotKey ~= "") and PD.slotKey or nil
             for _, e in ipairs(enchants) do
-                if ((not wantSlot) or PD.EnchantSlotOf(e) == wantSlot)
-                   and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+                if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                     if not hasQ then
                         pushStub("enchant", e)
                     else
@@ -16046,7 +15952,7 @@ function PD.RowsRecipe(rows)
         return
     end
     if realN == 0 and (not PD.searchQ or PD.searchQ == "")
-       and (PD.toolKey ~= "all" or PD.slotKey ~= nil or PD.moneyKey ~= nil or PD.specKey ~= nil or PD.qualityKey ~= nil) then
+       and (PD.toolKey ~= "all" or PD.moneyKey ~= nil or PD.specKey ~= nil or PD.qualityKey ~= nil) then
         PushGap(rows)
         PushText(rows, L["当前筛选没有配方 —— 换一个类型、货币、专精或品质，或点「全部」。"], 12, C_GOLD)
         return
@@ -24198,7 +24104,6 @@ function PD.Show(slug, tab, subTab)
         PD.ClearPlanCache()
         PD.cur = slug
         PD.toolKey = nil
-        PD.slotKey = nil
         PD.moneyKey = nil
         PD.specKey = nil
         PD.qualityKey = nil
@@ -24273,7 +24178,6 @@ function PD.EnsureCur()
     if slug then
         PD.cur = slug
         PD.toolKey = nil
-        PD.slotKey = nil
         PD.moneyKey = nil
         PD.specKey = nil
         PD.qualityKey = nil

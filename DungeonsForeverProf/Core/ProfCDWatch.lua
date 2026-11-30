@@ -13,6 +13,10 @@ if type(gns) == "table" and gns ~= ns then
 end
 
 local KEEP_SEC = 45 * 86400
+local TICK_WRAP = 4294967.296
+local TICK_HALF = 2147483.648
+local MAX_SANE_CD = 30 * 86400
+local REPAIR_MARGIN = 10 * 86400
 local MAX_ROWS = 3
 local fallbackStore = nil
 
@@ -412,6 +416,32 @@ local function playerHasItem(itemID)
     return nil
 end
 
+local function calcCooldownLeft(st, du, nowClk)
+    if type(st) ~= "number" or type(du) ~= "number" or st <= 0 or du <= 0 then return nil, false end
+    if type(nowClk) ~= "number" then nowClk = clock() end
+    if st > nowClk then
+        if (st - nowClk) > TICK_HALF then
+            st = st - TICK_WRAP
+        elseif (st - nowClk) > 60 then
+            return nil, false
+        end
+    end
+    local left = st + du - nowClk
+    if left <= 0 then return nil, true end
+    if left > du + 60 then
+        local unwrapped = left - TICK_WRAP
+        if unwrapped <= 0 then return nil, true end
+        if unwrapped <= du + 60 then
+            left = unwrapped
+        else
+            return nil, false
+        end
+    end
+    if left > du then left = du end
+    if left > MAX_SANE_CD then return nil, false end
+    return left, false
+end
+
 local function liveItemCD(itemID)
     if type(itemID) ~= "number" or itemID <= 0 then return nil, nil, false end
     local function tryFn(fn)
@@ -421,8 +451,10 @@ local function liveItemCD(itemID)
         st, du = safeNum(st), safeNum(du)
         if st and du and not isSecret(en) then
             if st > 0 and du > 60 and en ~= 0 and en ~= false then
-                local left = st + du - clock()
-                if left > 0 then return left, du, true end
+                local left, expired = calcCooldownLeft(st, du, clock())
+                if left then return left, du, true end
+                if expired then return nil, nil, true end
+                return nil, nil, false
             end
             return nil, nil, true
         end
@@ -444,35 +476,83 @@ local function liveItemCD(itemID)
 end
 
 local function liveCD(spell)
-    if isSecret(spell) or type(spell) ~= "number" or spell <= 0 then return nil end
+    if isSecret(spell) or type(spell) ~= "number" or spell <= 0 then return nil, nil, false end
     local ic = ITEM_CD_BY_SPELL[spell]
     if ic then
         local ileft, idu, handled = liveItemCD(ic.useItemID)
-        if ileft then return ileft, idu end
-        if handled then return nil end
+        if ileft then return ileft, idu, true end
+        if handled then return nil, nil, true end
     end
-    local minDur = ic and 60 or 0
+    local minDur = ic and 60 or 2
+    local confirmed = false
     local api = _G.C_Spell
+    if type(api) == "table" and type(api.GetSpellCooldownDuration) == "function" then
+        local ok, durObj = pcall(api.GetSpellCooldownDuration, spell, true)
+        if ok and durObj ~= nil and not isSecret(durObj) then
+            local hasSec = false
+            if type(durObj.HasSecretValues) == "function" then
+                local okS, s = pcall(durObj.HasSecretValues, durObj)
+                if not okS or s == true then hasSec = true end
+            end
+            if not hasSec then
+                local isZero = false
+                if type(durObj.IsZero) == "function" then
+                    local okZ, z = pcall(durObj.IsZero, durObj)
+                    if okZ and z == true then isZero = true end
+                end
+                local rem, tot
+                if type(durObj.GetRemainingDuration) == "function" then
+                    local okR, r = pcall(durObj.GetRemainingDuration, durObj)
+                    rem = okR and safeNum(r) or nil
+                end
+                if type(durObj.GetTotalDuration) == "function" then
+                    local okT, t = pcall(durObj.GetTotalDuration, durObj)
+                    tot = okT and safeNum(t) or nil
+                end
+                if rem and rem > 0 and tot and tot > minDur and rem <= MAX_SANE_CD then
+                    return rem, tot, true
+                end
+                if isZero or (rem == 0 and tot == 0) then
+                    confirmed = true
+                end
+            end
+        end
+    end
     if type(api) == "table" and type(api.GetSpellCooldown) == "function" then
         local ok, sc = pcall(api.GetSpellCooldown, spell)
         if ok and type(sc) == "table" and not isSecretTable(sc) then
+            local onGCD = (not isSecret(sc.isOnGCD)) and sc.isOnGCD == true
+            local disabled = (not isSecret(sc.isEnabled)) and sc.isEnabled == false
             local st, du = safeNum(sc.startTime), safeNum(sc.duration)
-            if st and du and st > 0 and du > minDur then
-                local left = st + du - clock()
-                if left > 0 then return left, du end
-                return nil
+            local remRec = safeNum(sc.timeUntilEndOfStartRecovery)
+            if not onGCD and not disabled and du and du > minDur then
+                if remRec and remRec > 0 and remRec <= du + 60 and remRec <= MAX_SANE_CD then
+                    local left = remRec <= du and remRec or du
+                    return left, du, true
+                end
+                if st and st > 0 then
+                    local left, expired = calcCooldownLeft(st, du, clock())
+                    if left then return left, du, true end
+                    if expired then confirmed = true end
+                end
+            elseif (st == 0 and du == 0) or onGCD then
+                confirmed = true
             end
         end
     end
     local gsc = _G.GetSpellCooldown
     if type(gsc) == "function" then
-        local ok, st, du = pcall(gsc, spell)
-        if ok then
+        local ok, st, du, en = pcall(gsc, spell)
+        if ok and not isSecret(en) then
             st, du = safeNum(st), safeNum(du)
-            if st and du and st > 0 and du > minDur then
-                local left = st + du - clock()
-                if left > 0 then return left, du end
-                return nil
+            if st and du then
+                if st > 0 and du > minDur and en ~= 0 and en ~= false then
+                    local left, expired = calcCooldownLeft(st, du, clock())
+                    if left then return left, du, true end
+                    if expired then confirmed = true end
+                elseif st == 0 and du == 0 then
+                    confirmed = true
+                end
             end
         end
     end
@@ -481,10 +561,10 @@ local function liveCD(spell)
         if type(ct) == "table" and type(ct.GetRecipeCooldown) == "function" then
             local ok, sec = pcall(ct.GetRecipeCooldown, spell)
             sec = ok and safeNum(sec) or nil
-            if sec and sec > 0 then return sec, sec end
+            if sec and sec > 0 and sec <= MAX_SANE_CD then return sec, sec, true end
         end
     end
-    return nil
+    return nil, nil, confirmed
 end
 
 local knownCDSpellSet = {}
@@ -795,9 +875,68 @@ function W.HasCooldownRecipes(slug)
     return has
 end
 
+local function repairExisting()
+    local db = store()
+    local t = now()
+    local fixed = 0
+    local lo = TICK_WRAP - REPAIR_MARGIN
+    local hi = TICK_WRAP + REPAIR_MARGIN
+    for _, by in pairs(db) do
+        if type(by) == "table" then
+            local drop = nil
+            for key, rec in pairs(by) do
+                if type(rec) == "table" and type(rec.u) == "number" then
+                    local t0 = (type(rec.t) == "number" and rec.t > 0) and rec.t or t
+                    local span = rec.u - t0
+                    if span >= lo and span <= hi then
+                        rec.u = rec.u - TICK_WRAP
+                        if type(rec.d) == "number" and rec.d >= lo and rec.d <= hi then
+                            rec.d = rec.d - TICK_WRAP
+                            if rec.d < 0 then rec.d = 0 end
+                        elseif type(rec.d) == "number" and rec.d > MAX_SANE_CD then
+                            rec.d = math.max(0, rec.u - t0)
+                        end
+                        if type(rec.d) == "number" then
+                            rec.s = rec.u - rec.d
+                        end
+                        fixed = fixed + 1
+                    elseif span > MAX_SANE_CD then
+                        drop = drop or {}
+                        drop[#drop + 1] = key
+                        fixed = fixed + 1
+                    elseif type(rec.d) == "number" and rec.d >= lo and rec.d <= hi then
+                        rec.d = rec.d - TICK_WRAP
+                        if rec.d < 0 then rec.d = 0 end
+                        rec.s = rec.u - rec.d
+                        fixed = fixed + 1
+                    end
+                end
+            end
+            if drop then
+                for i = 1, #drop do by[drop[i]] = nil end
+            end
+        end
+    end
+    return fixed
+end
+
+W.Repair = repairExisting
+
+local function clearStaleRecord(spell, key)
+    local db = store()
+    local by = db[spell]
+    if type(by) ~= "table" then return false end
+    local rec = by[key]
+    if type(rec) == "table" and type(rec.u) == "number" and rec.u > now() then
+        by[key] = nil
+        return true
+    end
+    return false
+end
+
 function W.Record(spell, slug, left, dur)
-    if type(spell) ~= "number" or type(left) ~= "number" or left <= 0 then return false end
-    local d = (type(dur) == "number" and dur >= left) and dur or left
+    if type(spell) ~= "number" or type(left) ~= "number" or left <= 0 or left > MAX_SANE_CD then return false end
+    local d = (type(dur) == "number" and dur >= left and dur <= MAX_SANE_CD) and dur or left
     local t0 = now()
     local db = store()
     local by = db[spell]
@@ -831,8 +970,13 @@ function W.Observe(spell, slug)
     local ic = ITEM_CD_BY_SPELL[spell]
     if ic then
         slug = ic.slug
-        local left, dur = liveCD(spell)
-        if not left then return false end
+        local left, dur, handled = liveCD(spell)
+        if not left then
+            if handled and playerHasItem(ic.useItemID) == true then
+                return clearStaleRecord(spell, W.CharKey())
+            end
+            return false
+        end
         W.Mark(spell, slug)
         W.MarkChar(spell, W.CharKey(), charName())
         return W.Record(spell, slug, left, dur)
@@ -844,8 +988,13 @@ function W.Observe(spell, slug)
         or type(rds.outputItemID) ~= "number" or rds.outputItemID <= 0) then
         return false
     end
-    local left, dur = liveCD(spell)
-    if not left then return false end
+    local left, dur, handled = liveCD(spell)
+    if not left then
+        if handled then
+            return clearStaleRecord(spell, W.CharKey())
+        end
+        return false
+    end
     return W.Record(spell, slug, left, dur)
 end
 
@@ -944,11 +1093,15 @@ local function scanItemCooldowns(slug, ranksBySlug, profsLoaded)
         local ic = entries[i]
         W.Mark(ic.spell, ic.slug)
         local rank = ranksBySlug and ranksBySlug[ic.slug] or (profsLoaded and 0 or nil)
-        local left, dur = liveCD(ic.spell)
+        local left, dur, handled = liveCD(ic.spell)
         local eligible = (type(rank) == "number" and rank >= (ic.reqSkill or 1)) or (left ~= nil)
         if eligible then
             if W.MarkChar(ic.spell, key, nm) then hit = hit + 1 end
-            if left and W.Record(ic.spell, ic.slug, left, dur) then hit = hit + 1 end
+            if left then
+                if W.Record(ic.spell, ic.slug, left, dur) then hit = hit + 1 end
+            elseif handled and playerHasItem(ic.useItemID) == true then
+                if clearStaleRecord(ic.spell, key) then hit = hit + 1 end
+            end
         elseif profsLoaded then
             if W.UnmarkChar(ic.spell, key) then hit = hit + 1 end
             local by = db[ic.spell]
@@ -993,8 +1146,12 @@ local function scanRows(slug, ranksBySlug, profsLoaded)
             local info = recipeInfo(spell)
             if info and info.learned == true then
                 if W.MarkChar(spell, key, nm) then hit = hit + 1 end
-                local left, dur = liveCD(spell)
-                if left and W.Record(spell, slug, left, dur) then hit = hit + 1 end
+                local left, dur, handled = liveCD(spell)
+                if left then
+                    if W.Record(spell, slug, left, dur) then hit = hit + 1 end
+                elseif handled then
+                    if clearStaleRecord(spell, key) then hit = hit + 1 end
+                end
             elseif type(info) == "table" and info.learned == false then
                 if openSet == false then openSet = openRecipes() end
                 if confirmedUnlearned(spell, info, openSet) then
@@ -1338,7 +1495,7 @@ function W.ScanAll()
     ensureEvents()
     eligibleItemCDCache = nil
     local ranksBySlug, learnedSlugs, profsLoaded = playerLearnedProfs()
-    local changed = 0
+    local changed = repairExisting()
     if profsLoaded then
         changed = changed + pruneDroppedProfMarks(W.CharKey(), learnedSlugs)
     end
@@ -1635,6 +1792,7 @@ end
 function W.Cards(slug)
     local out = {}
     if type(slug) ~= "string" then return out end
+    repairExisting()
     local db = store()
     local l = list()
     local k = know()
@@ -1687,6 +1845,7 @@ end
 
 function W.TodoList()
     local out = {}
+    repairExisting()
     local db = store()
     local l = list()
     local k = know()
@@ -1767,6 +1926,7 @@ end
 function W.Manage(slug)
     local out = {}
     if type(slug) ~= "string" then return out end
+    repairExisting()
     local DS = getDS()
     local bucket = DS and type(DS.Recipes) == "function" and DS.Recipes(slug) or nil
     local recipes = type(bucket) == "table" and bucket.recipes or nil

@@ -5068,10 +5068,6 @@ L["|cff46bf72[DF]|r 已删除最后一点 %s层%s (%.0f,%.0f,%.0f) 剩%d点"] = 
 L["|cff46bf72[DF]|r 已开启坐标自动跟随"] = "|cff46bf72[DF]|r Automatic position follow enabled"
 L["|cff46bf72[DF]|r 已暂停坐标自动跟随"] = "|cff46bf72[DF]|r Automatic position follow paused"
 L["  /dfdm add 记录   /dfdm undo 删最后一点   /dfdm clear 清除本副本"] = "  /dfdm add record   /dfdm undo remove last point   /dfdm clear clear this dungeon"
-
--- 上游附魔部位筛选（与上游措辞一致） / upstream enchant slot filter (upstream wording)
-L["部位"] = "Slot"
-L["全部部位 %d"] = "All Slots %d"
 L["魔杖"] = "Wand"
 L["单手武器"] = "One-Hand"
 L["附魔棒"] = "Enchanting Rod"

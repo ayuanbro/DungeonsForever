@@ -1846,12 +1846,30 @@ local function WellRestedState()
 end
 
 local function SleepBagCdLeft()
-    local f = (C_Item and C_Item.GetItemCooldown) or GetItemCooldown
+    local f = (C_Container and C_Container.GetItemCooldown) or (C_Item and C_Item.GetItemCooldown) or GetItemCooldown
     if not f then return 0 end
-    local ok, start, dur = pcall(f, SLEEP_BAG_ITEM)
-    if not ok or Sealed(start) or Sealed(dur) or type(start) ~= "number" or type(dur) ~= "number" or dur <= 0 then return 0 end
+    local ok, start, dur, en = pcall(f, SLEEP_BAG_ITEM)
+    if not ok or Sealed(start) or Sealed(dur) or Sealed(en) or type(start) ~= "number" or type(dur) ~= "number" or start <= 0 or dur <= 0 or en == 0 or en == false then return 0 end
     local now = (GetTime and GetTime()) or 0
-    return math.max(0, start + dur - now)
+    if start > now then
+        if (start - now) > 2147483.648 then
+            start = start - 4294967.296
+        elseif (start - now) > 60 then
+            return 0
+        end
+    end
+    local left = start + dur - now
+    if left <= 0 then return 0 end
+    if left > dur + 60 then
+        local unwrapped = left - 4294967.296
+        if unwrapped > 0 and unwrapped <= dur + 60 then
+            left = unwrapped
+        else
+            return 0
+        end
+    end
+    if left > dur then left = dur end
+    return left
 end
 
 local function SleepBagCdReady()
