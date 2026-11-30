@@ -520,8 +520,6 @@ function M.ApplyVendorDiscounts(itemID, rawPrice, bundleSize, npc, offer, ctx, n
     local npcFactionID = resolveNpcFactionID(npc, offer, npcFaction)
     local barterMult = preBarterMult ~= nil and preBarterMult or M.LegacyBarterMultiplier(ctx)
     local repMult = 1.0
-    -- 仅当 offer 缺失价格，或 rawPrice 与客户端 ItemSparse.BuyPrice 处于常规声望/砍价误差带（默认 0.75×~1.25×）内时，
-    -- 才用 db2Buy 还原未打折底价；服务端覆写高价商人（如黑市特工 NPC #263384）或 0 铜免费报价直接信任 rawPrice。
     local useDb2Buy = false
     if db2Buy then
         if not hasRawPrice then

@@ -526,6 +526,11 @@ SlashCmdList["DUNGEONSFOREVERREAL"] = function(msg)
         print("|cff46bf72DungeonsForever|r 拾取提示(已拾取/绿色 +1) 已弹出")
         return
     end
+    if msg == "newinst" then
+        if ns.ZoneOrb and ns.ZoneOrb.ShowNewInstance then ns.ZoneOrb.ShowNewInstance({ name = "测试副本", hourIndex = 1 }) end
+        print("|cff46bf72DungeonsForever|r 新副本提示 已弹出")
+        return
+    end
     local q = M.CurQuantity()
     print("|cff46bf72DungeonsForever|r " .. M.CurName() .. " x" .. tostring(q or "?"))
 end

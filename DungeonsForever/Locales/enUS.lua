@@ -908,6 +908,7 @@ L["原料需 %d；原计划购入 %d，费用 %s"] = "Materials needed: %d; orig
 L["原理：让灵魂虚弱阵亡在目的地、再用灵魂状态坐船过去复活。"] = "How it works: die at the destination, then ride the boat over as a ghost and resurrect there."
 L["原生"] = "Native"
 L["原生界面增强"] = "Native UI"
+L["在原生拍卖行窗口显示「扫描行情」按钮与扫描提示条"] = "Show the \"Scan AH\" button and scan banner on the native Auction House window"
 L["原计划货源还缺 %d 件，请重新计算。"] = "The planned sources are %d items short. Recalculate the route."
 L["参考"] = "Reference"
 L["参考产量存在冲突；当前按目录值显示，客户端读取后覆盖。"] = "Reference yields disagree. Showing the catalogue value until the client supplies it."

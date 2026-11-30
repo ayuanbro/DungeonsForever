@@ -164,7 +164,6 @@ local SHOP_MAX = 16
 local SWEEP_MAX = 5
 local IMPORT_TRIES = 5
 
--- Runtime cue state resets on file reload by design (muted preference persists in SavedVariables).
 local cueState = {}
 local paintQueued = false
 local syncHUDRuntime
@@ -358,10 +357,6 @@ local function fmtTime(sec)
     local s = floor(sec % 60)
     return format(L["用时 %d 分 %d 秒"], m, s)
 end
-
--- =========================================================================
--- Engine Facade Re-Exports (100% backward-compatible ns.ProfFollow contract)
--- =========================================================================
 
 local function syncEngineRefs()
     local eng = getEngine()
@@ -645,10 +640,6 @@ function PF.RequestEndTracking(slug, opts)
     end
     return PF.EndTracking(slug, opts), "ended"
 end
-
--- =========================================================================
--- Crafting Panel Jump & Auction Shopping Export Actions
--- =========================================================================
 
 local jumpPending
 local jumpEvt
@@ -1116,10 +1107,6 @@ local function DoImport(slug, profName)
     end
 end
 PF.ImportShoppingList = DoImport
-
--- =========================================================================
--- HUD Frame Construction & Hot-Reload-Safe Script Rebinding
--- =========================================================================
 
 local function MakeLine(parent, fs, color)
     local t = MakeFS(parent, fs, color, "LEFT")
@@ -1924,10 +1911,6 @@ function PF.Toggle(slug)
     end
     PF.Build()
 end
-
--- =========================================================================
--- HUD Painting Pipeline (Header / Cards / Shop / Footer)
--- =========================================================================
 
 local sweep = 0
 local function sweepPaint(pending)
@@ -2841,10 +2824,6 @@ function PF.PaintImportBtn(bt, slug)
     bt:SetShown(true)
 end
 
--- =========================================================================
--- Idempotent Cross-Module Hook Wiring (Safe Across Hot-Reloads)
--- =========================================================================
-
 PF.__onAuctionChanged = function(_, reason)
     if reason == "supply" or reason == "scan-status" then
         PF.InvalidateRoute()
@@ -2932,7 +2911,6 @@ end
 
 PF.ConnectExecution = connectExecution
 
--- Hot-reload: immediately rebind existing HUD frame (or retire pre-refactor frame) and idempotently wire hooks
 if _G.DFProfFollowHUD and _G.DFProfFollowHUD.__dfBuilt then
     PF.f = _G.DFProfFollowHUD
     wireFrameScripts(PF.f)

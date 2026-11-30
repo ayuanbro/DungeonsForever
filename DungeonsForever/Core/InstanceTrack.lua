@@ -175,6 +175,7 @@ local function finalize(s)
     local real = realRun(c)
     s.last = {
         name = c.name,
+        slug = c.slug,
         diffLabel = c.diffLabel,
         seconds = secs,
         kills = math.max(tonumber(c.kills) or 0, tonumber(c.pkills) or 0),
@@ -189,6 +190,7 @@ local function finalize(s)
     s.log = s.log or {}
     table.insert(s.log, 1, {
         name = s.last.name,
+        slug = s.last.slug,
         diffLabel = s.last.diffLabel,
         seconds = s.last.seconds,
         kills = s.last.kills,
@@ -217,6 +219,7 @@ local function startRun(name, diffID, itype)
     local money = (type(GetMoney) == "function") and (GetMoney() or 0) or 0
     s.cur = {
         name = name,
+        slug = currentSlug(),
         diffID = diffID,
         diffLabel = diffLabel(diffID),
         itype = itype,
@@ -279,6 +282,7 @@ local function notifyNew(s)
     end
     s.pending = {
         name = s.cur.name,
+        slug = s.cur.slug,
         diffLabel = s.cur.diffLabel,
         hourIndex = hourIndex,
         at = t,
@@ -426,6 +430,7 @@ function M.Current()
     local real = realRun(cur)
     return {
         name = cur.name,
+        slug = cur.slug,
         diffLabel = cur.diffLabel,
         seconds = now() - (tonumber(cur.enteredAt) or now()),
         kills = math.max(tonumber(cur.kills) or 0, tonumber(cur.pkills) or 0),
@@ -501,6 +506,7 @@ function M.Snapshot()
         src = {
             active = true,
             name = cur.name,
+            slug = cur.slug,
             diffLabel = cur.diffLabel,
             seconds = t - (tonumber(cur.enteredAt) or t),
             kills = math.max(tonumber(cur.kills) or 0, tonumber(cur.pkills) or 0),
@@ -519,6 +525,7 @@ function M.Snapshot()
         src = {
             active = false,
             name = s.last.name,
+            slug = s.last.slug,
             diffLabel = s.last.diffLabel,
             seconds = tonumber(s.last.seconds) or 0,
             kills = tonumber(s.last.kills) or 0,

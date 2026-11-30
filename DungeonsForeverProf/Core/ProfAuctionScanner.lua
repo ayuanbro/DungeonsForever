@@ -41,6 +41,15 @@ local function getTT()
     return ns.ProfTooltips or (type(gns) == "table" and gns.ProfTooltips) or nil
 end
 
+local function ScanEnabled()
+    local f = type(gns) == "table" and gns.AHScanOn
+    if type(f) == "function" then
+        local ok, v = pcall(f)
+        if ok then return v and true or false end
+    end
+    return true
+end
+
 local function getL()
     local b = getBridge()
     return b and type(b.LocaleRaw) == "function" and b.LocaleRaw() or nil
@@ -1454,7 +1463,6 @@ local function HasUnreadReplicateBuffer()
     end
     local _, cdSrc, lastReq = CooldownValues(now)
     local ev = extSync.lastEvent
-    -- 外部插件刚发起全量扫描（180s 内）但本轮 REPLICATE_ITEM_LIST_UPDATE 尚未到达时，禁止误读上一轮残留内存
     if cdSrc and cdSrc ~= "self" and lastReq > 0 and (now - lastReq) < ScanSilentSec() then
         if not (ev and ev.mk == mk and (ev.at or 0) >= lastReq) then
             return false, 0
@@ -1696,7 +1704,6 @@ local function OnPassiveReplicateListUpdate()
     if activeScan ~= nil or (scanState and scanState.status == "noresponse") then
         return
     end
-    -- 第二层兜底：若外部插件通过缓存 upvalue 或早于本模块加载发起了 ReplicateItems，收到事件时自动补记冷却
     local meta = ScannerMeta()
     local ownAt = tonumber(meta.lastRequestAt) or 0
     local extAt = tonumber(meta.externalRequestAt) or 0
@@ -2001,7 +2008,6 @@ local function OnReplicateListUpdate()
         return
     end
 
-    -- 延迟救援：若等待超时后服务器才把 49 万+ 全量数据传完且拍卖行仍开着，自动接管读取，不浪费 15 分钟冷却
     if not scan and count > 0 and scanState and scanState.status == "noresponse" then
         local mk = MarketKey()
         if not mk then return end
@@ -2052,7 +2058,6 @@ function S.StartScan()
     StopActiveScan(false)
 
     local now = Now()
-    -- 冷却期内但客户端已收到上次请求的全量缓存时，直接读取内存缓存，免再次触发服务器冷却
     if reason == "buffer" then
         local bufCount = CachedReplicateCount()
         if bufCount > 0 then
@@ -2101,13 +2106,11 @@ function S.StartScan()
         scanWatchdog = ct.NewTimer(ScanSilentSec(), function()
             scanWatchdog = nil
             if scanGeneration ~= gen or not activeScan or activeScan.phase ~= "wait" then return end
-            -- 超时前先检查客户端是否已经静默收齐缓存（避免大服刚下完就被误判超时）
             local curCount = CachedReplicateCount()
             if curCount > 0 and (prevCount == 0 or curCount ~= prevCount) then
                 BeginReadFromReplicateBuffer(activeScan, curCount)
                 return
             end
-            -- 保留被动监听：若拍卖行未关闭且服务器稍后才返回，仍自动接管整理
             FailScan("noresponse", true)
         end)
     end
@@ -2708,6 +2711,14 @@ local function EnsureScanBanner()
 end
 
 UpdateScanBanner = function(overrideState)
+    if not ScanEnabled() then
+        if scanBanner and scanBanner.Hide then
+            scanBanner._dfMode = "hidden"
+            scanBanner:Hide()
+        end
+        cancelBannerTimer()
+        return
+    end
     local ahFrame = _G.AuctionHouseFrame
     if type(ahFrame) ~= "table" or not (ahFrame.IsShown and ahFrame:IsShown()) then
         if scanBanner and scanBanner.Hide then
@@ -3043,6 +3054,15 @@ function S.EnsureScanButton()
     EnsureAuctionatorEventListener()
     local ahFrame = _G.AuctionHouseFrame
     if type(ahFrame) ~= "table" or type(_G.CreateFrame) ~= "function" then return nil end
+    if not ScanEnabled() then
+        if scanBtn and scanBtn.Hide then scanBtn:Hide() end
+        if scanBanner and scanBanner.Hide then
+            scanBanner._dfMode = "hidden"
+            scanBanner:Hide()
+        end
+        StopButtonTicker()
+        return nil
+    end
     if type(ahFrame.IsShown) == "function" and ahFrame:IsShown() and IsAuctionatorReplicateInProgress(Now()) then
         MaybePromptAuctionatorReplicate()
     end
@@ -3083,6 +3103,25 @@ function S.EnsureScanButton()
     UpdateScanBanner()
     if S.CooldownLeft() > 0 or activeScan then StartButtonTicker() end
     return btn
+end
+
+function S.ApplyScanEnabled()
+    if ScanEnabled() then
+        if type(_G.AuctionHouseFrame) == "table" then
+            S.EnsureScanButton()
+            if scanBtn and scanBtn.Show then scanBtn:Show() end
+            UpdateScanBanner()
+            if S.CooldownLeft() > 0 or activeScan then StartButtonTicker() end
+        end
+    else
+        if scanBtn and scanBtn.Hide then scanBtn:Hide() end
+        if scanBanner and scanBanner.Hide then
+            scanBanner._dfMode = "hidden"
+            scanBanner:Hide()
+        end
+        StopButtonTicker()
+        cancelBannerTimer()
+    end
 end
 
 function S.ReplicateScanReady()

@@ -10021,8 +10021,6 @@ end
 local function EnsureMapGuardHook()
     if PD.__mapGuardHooked or not (WorldMapFrame and type(hooksecurefunc) == "function") then return end
     PD.__mapGuardHooked = true
-    -- OpenMap's OnShow timer (0.1s) forces SetMapID back to AWAY_MAP (e.g. Zephras Isle) or
-    -- current dungeon map right after a first-time open; restore our requested target once.
     pcall(hooksecurefunc, WorldMapFrame, "SetMapID", function(_, newID)
         local g = PD.__mapGuard
         if not g then return end
@@ -13285,6 +13283,7 @@ local ENCH_SLOT_LABELS = {
     boots = L["靴子"], gloves = L["手套"], weapon = L["武器"],
     twohand = L["双手武器"], shield = L["盾牌"], offhand = L["副手"],
     ring = L["戒指"], wand = L["魔杖"], rod = L["附魔棒"],
+    neck = L["项链"], ["weapon_1h"] = L["单手武器"], ["weapon_2h"] = L["双手武器"],
     other = L["其他"],
 }
 
@@ -14638,8 +14637,8 @@ function PD.RecipeTypeItems(d)
         rowGroups[gk] = (rowGroups[gk] or 0) + 1
     end
     for _, e in ipairs(enchants) do
-        local sk = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
-        enchGroups[sk] = (enchGroups[sk] or 0) + 1
+        local ek = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
+        enchGroups[ek] = (enchGroups[ek] or 0) + 1
     end
     for _, sc in ipairs(scrolls) do
         local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
@@ -14658,7 +14657,7 @@ function PD.RecipeTypeItems(d)
         local meta = ds and ds.Profession and ds.Profession(PD.cur)
         local seen = {}
         for _, cat in ipairs((meta and meta.categories) or {}) do
-            local cnt = rowGroups[cat.key] or 0
+            local cnt = (rowGroups[cat.key] or 0) + (enchGroups[cat.key] or 0)
             if cnt > 0 then
                 seen[cat.key] = true
                 local label = (ds.CategoryName and ds.CategoryName(cat.key)) or cat.key
@@ -14666,38 +14665,42 @@ function PD.RecipeTypeItems(d)
                 emitted[cat.key] = #items
             end
         end
-        local extraKeys = {}
+        local extraKeys, extraSeen = {}, {}
         for gk in pairs(rowGroups) do
-            if not seen[gk] and gk ~= "__other" then extraKeys[#extraKeys + 1] = gk end
+            if not seen[gk] and gk ~= "__other" and not extraSeen[gk] then extraSeen[gk] = true; extraKeys[#extraKeys + 1] = gk end
+        end
+        for gk in pairs(enchGroups) do
+            if not seen[gk] and gk ~= "__other" and not extraSeen[gk] then extraSeen[gk] = true; extraKeys[#extraKeys + 1] = gk end
         end
         table.sort(extraKeys)
         for _, gk in ipairs(extraKeys) do
             local label = (ds and ds.CategoryName and ds.CategoryName(gk)) or gk
-            items[#items + 1] = { v = gk, text = format("%s %d", label, rowGroups[gk]) }
+            items[#items + 1] = { v = gk, text = format("%s %d", label, (rowGroups[gk] or 0) + (enchGroups[gk] or 0)) }
             emitted[gk] = #items
         end
         local hasOtherRowGroup = false
         for gk in pairs(rowGroups) do
             if gk ~= "__other" then hasOtherRowGroup = true; break end
         end
-        if rowGroups.__other and rowGroups.__other > 0 and (hasOtherRowGroup or #enchants > 0 or #scrolls > 0) then
-            local otherCnt = rowGroups.__other + (scrollGroups.__other or 0)
+        if not hasOtherRowGroup then
+            for gk in pairs(enchGroups) do
+                if gk ~= "__other" then hasOtherRowGroup = true; break end
+            end
+        end
+        local otherCntAll = (rowGroups.__other or 0) + (enchGroups.__other or 0)
+        if otherCntAll > 0 and (hasOtherRowGroup or #enchants > 0 or #scrolls > 0) then
+            local otherCnt = otherCntAll + (scrollGroups.__other or 0)
             items[#items + 1] = { v = "__other", text = format("%s %d", L["其他"], otherCnt) }
             emitted.__other = #items
         end
     end
-    if #enchants > 0 then
-        if #rows > 0 then
-            items[#items + 1] = { v = "__enchant", text = format(L["附魔 %d"], #enchants) }
-        else
-            local order = {}
-            for sk in pairs(enchGroups) do order[#order + 1] = sk end
-            table.sort(order)
-            for _, sk in ipairs(order) do
-                local raw = ds and ds.RawText and ds.RawText("category", sk)
-                local label = (type(raw) == "string" and raw ~= "" and raw) or ENCH_SLOT_LABELS[sk] or sk
-                items[#items + 1] = { v = sk, text = format("%s %d", label, enchGroups[sk]) }
-            end
+    if #enchants > 0 and #rows == 0 then
+        local order = {}
+        for ek in pairs(enchGroups) do order[#order + 1] = ek end
+        table.sort(order)
+        for _, ek in ipairs(order) do
+            local label = (ek ~= "__other" and ds and ds.CategoryName and ds.CategoryName(ek)) or L["其他"]
+            items[#items + 1] = { v = ek, text = format("%s %d", tostring(label), enchGroups[ek]) }
         end
     end
     if #scrolls > 0 then
@@ -14735,7 +14738,6 @@ function PD.RecipeTypeItems(d)
         for i = #items, keep + 1, -1 do table.remove(items, i) end
         items[#items + 1] = { v = "__rest", text = format(L["其他 %d"], rest) }
     end
-    -- 在普通分类后追加本专业营地专属制造台筛选项（不受 PD.TOOL_MAX 截断）
     local campStations = (ds and ds.CampStationsByProfession and ds.CampStationsByProfession(PD.cur)) or {}
     if #campStations > 0 then
         local stCounts = {}
@@ -15271,7 +15273,7 @@ function PD.RecipeList(limit, q)
         local hasSlot, hasScroll = false, false
         if want then
             for _, e in ipairs(enchants) do
-                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                local g = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
                 if g == want then hasSlot = true; break end
             end
             for _, sc in ipairs(scrolls) do
@@ -15282,7 +15284,7 @@ function PD.RecipeList(limit, q)
         end
         if allowEnch and ((not want) or hasSlot) then
             for _, e in ipairs(enchants) do
-                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                local g = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
                 if ((not want) or g == want) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                     local sp = PD.EnchantSpec(e)
                     if PD.SearchHit(sp, q) then
@@ -15294,7 +15296,7 @@ function PD.RecipeList(limit, q)
         end
         if #scrolls == 0 then return out end
     end
-    local fk = PD.EffKeyFilter(d, rows, scrolls)
+    local fk = PD.EffKeyFilter(d, rows, scrolls, enchants)
     local __ri = 0
     local __tGate = debugprofilestop and debugprofilestop() or 0
     for _, r in ipairs(rows) do
@@ -15309,9 +15311,10 @@ function PD.RecipeList(limit, q)
             coroutine.yield()
         end
     end
-    if allowEnch and #enchants > 0 and (not fk) and #out < cap then
+    if allowEnch and #enchants > 0 and #out < cap then
         for _, e in ipairs(enchants) do
-            if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+            local ek = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
+            if ((not fk) or ek == fk) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                 local sp = PD.EnchantSpec(e)
                 if (not q) or PD.SearchHit(sp, q) then
                     out[#out + 1] = sp
@@ -15416,6 +15419,8 @@ function PD.EffKeyFilter(d, rows, scrolls, enchants)
         for _, e in ipairs(enchants) do
             local sk = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
             if sk == key then return key end
+            local ek = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or nil
+            if ek == key then return key end
         end
     end
     return nil
@@ -15496,7 +15501,7 @@ function PD.ScanRecipe()
     if #enchants > 0 and #rows == 0 and key ~= "__rest" then
         return nil
     end
-    local fk = PD.EffKeyFilter(d, rows, scrolls)
+    local fk = PD.EffKeyFilter(d, rows, scrolls, enchants)
     if allowEnch and #enchants > 0 and not fk then
         return nil
     end
@@ -15712,7 +15717,7 @@ function PD._BuildLazyRecipeList(d, cap, q)
         local hasSlot, hasScroll = false, false
         if want then
             for _, e in ipairs(enchants) do
-                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                local g = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
                 if g == want then hasSlot = true; break end
             end
             for _, sc in ipairs(scrolls) do
@@ -15723,7 +15728,7 @@ function PD._BuildLazyRecipeList(d, cap, q)
         end
         if allowEnch and ((not want) or hasSlot) then
             for _, e in ipairs(enchants) do
-                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                local g = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
                 if ((not want) or g == want) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                     if not hasQ then
                         pushStub("enchant", e)
@@ -15737,15 +15742,16 @@ function PD._BuildLazyRecipeList(d, cap, q)
         if #scrolls == 0 then return out, realN end
     end
 
-    local fk = PD.EffKeyFilter(d, rows, scrolls)
+    local fk = PD.EffKeyFilter(d, rows, scrolls, enchants)
     for _, r in ipairs(rows) do
         if PD.RowKeyOK(r, fk) and PD.RawHit(r, q) then
             pushStub("recipe", r)
         end
     end
-    if allowEnch and #enchants > 0 and (not fk) then
+    if allowEnch and #enchants > 0 then
         for _, e in ipairs(enchants) do
-            if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+            local ek = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
+            if ((not fk) or ek == fk) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                 if not hasQ then
                     pushStub("enchant", e)
                 else
@@ -16978,7 +16984,6 @@ function PD.ChangeRecipePolicy(profession, spell, forceBan, apply)
 end
 
 function PD.FlushPolicies()
-    -- 仅手动点击「开始计算 / 重新计算」时应用排除并重算，切页签或关闭排除抽屉不自动触发计算
     if PD.policyDirty and PD.policyDirty[PD.cur] then
         PD.MarkRouteStale(PD.cur, "settings")
     end
@@ -20598,7 +20603,6 @@ function PD.RowsRecoveryDetail(rows, src)
         return
     end
 
-    -- Build itemID -> spellID map (prefer recipes used in current route steps) for right-click quick custom add
     local itemToSpell = {}
     if wlSupported then
         local ds = getDS()

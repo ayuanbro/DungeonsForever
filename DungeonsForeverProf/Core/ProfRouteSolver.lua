@@ -104,12 +104,7 @@ local function stampStock(entry, offer)
     return entry
 end
 
--- ============================================================================
--- Embedded v3 Clean-Room Route Optimizer Core (Lagrangian + DAG DP + Markov)
--- ============================================================================
 local OptimizerCore = (function()
-    -- 净室专业升级路线全局最优求解器（纯原生 Lua 5.1 零依赖实现，与 Python 引擎严格同构）
-    -- 兼容 WoW 1.60 / Lua 5.1 沙盒与命令行 lua5.1 直接加载。
 
     local M = {}
 
@@ -287,7 +282,6 @@ local OptimizerCore = (function()
       return res
     end
 
-    -- 二叉最小堆（用于最佳优先 Branch-and-Bound）
     local function heap_new()
       return { n = 0, data = {} }
     end
@@ -925,7 +919,6 @@ local OptimizerCore = (function()
         active_recipes[sid] = r
       end
 
-      -- 1. 构建物品供应曲线
       local all_items = {}
       for _, r in pairs(active_recipes) do
         for i = 1, #r.reagents do all_items[r.reagents[i][1]] = true end
@@ -975,7 +968,6 @@ local OptimizerCore = (function()
         essence_by_item[ep.greater_item_id] = { ep, false }
       end
 
-      -- 3. 可达不动点与拓扑排序
       local avail_items = {}
       for iid, ts in pairs(supply_map) do
         if #ts > 0 then avail_items[iid] = true end
@@ -1096,7 +1088,6 @@ local OptimizerCore = (function()
         dfs_topo(iid)
       end
 
-      -- 精确计算逐技能点最大可能材料消耗上界并截断远超全程需求的高价有限供应层
       local max_item_demand = {}
       local per_s_max = {}
       for s = s0, starget - 1 do per_s_max[s] = {} end
@@ -1219,7 +1210,6 @@ local OptimizerCore = (function()
         end
       end
 
-      -- 精确传播全服有限挂单总库存上限 item_total_avail 与单配方最大物理制作次数 recipe_max_crafts
       local item_total_avail = {}
       for idx = 1, #item_topo do
         local iid = item_topo[idx]
@@ -1532,7 +1522,6 @@ local OptimizerCore = (function()
       local cur_min_starts = {}
       local enforce_no_repeat_active = false
 
-      -- 4. 工具状态空间编码（0-based 状态编号 0 .. num_tool_states-1）
       local req_cats = {}
       for _, r in pairs(usable_recipes) do
         for i = 1, #(r.required_tools or {}) do
@@ -1815,7 +1804,6 @@ local OptimizerCore = (function()
         return tool_mats, tool_acts
       end
 
-      -- 5. 构建连续技能段有向无环图
       if s0 >= starget then
         return {
           status = "unreachable",
@@ -1994,7 +1982,6 @@ local OptimizerCore = (function()
         sq_groups_by_s1[s] = {}
       end
 
-      -- 5a. 高成本绿字禁区保护：当单次毛成本 >= 阈值且当前技能点存在合理（<=2.5倍单点成本）的橙/高黄（p>=0.50）替代时，截断 p<0.50 绿字区间
       local eff_grey = {}
       for _, sid in ipairs(usable_sids) do
         eff_grey[sid] = usable_recipes[sid].grey or 0
@@ -2069,7 +2056,6 @@ local OptimizerCore = (function()
         end
       end
 
-      -- 5b. 预计算每配方自适应切换惩罚、期望次数/方差前缀和与高成本局部失败风险溢价前缀和
       local recipe_sw_pen = { [-186] = 0.0 }
       local crafts_pref = {}
       local var_pref = {}
@@ -2143,7 +2129,6 @@ local OptimizerCore = (function()
         end
       end
 
-      -- 5c. 无损数学支配剪枝：剔除被全面严格支配的无耦合零解锁纯终端配方
       local pure_sink_specs = {}
       local function tools_sig(reqs)
         if not reqs or #reqs == 0 then return "" end
@@ -2526,7 +2511,6 @@ local OptimizerCore = (function()
         return out
       end
 
-      -- 6. 对偶投影、弧简约成本、反向 DP 与精确因果原问题评估
       local function project_shadow_prices(pi, forced_open, forced_closed)
         local proj = {}
         for idx = 1, #item_topo do
@@ -2692,7 +2676,6 @@ local OptimizerCore = (function()
         return craft_rc + unlock_rc + sw_rc + fp_rc + var_rc
       end
 
-      -- 零临时表分配维护 { cost, spell_id, s2, tool_out, crafts, var_crafts, tmid, kind } 前两名
       local function insert_top2_vals(slot, cost, rec_id, s2, tout, crafts, vc, tmid, rkind)
         local n = #slot
         if n == 2 and cost >= slot[2][1] + 1e-9 then
@@ -3015,7 +2998,6 @@ local OptimizerCore = (function()
           return dp, tool_mats, tool_acts
         end
 
-        -- step_quantile 工具去重段扫描
         for s = reached - 1, s0, -1 do
           local tmat = tool_mats[s]
           local is_after_s0 = (s > s0)
@@ -3339,7 +3321,6 @@ local OptimizerCore = (function()
           end
         end
 
-        -- 逆拓扑灰字半成品自制决策
         local subcrafts_executed = {}
         for idx = #item_topo, 1, -1 do
           local iid = item_topo[idx]
@@ -4963,7 +4944,6 @@ local OptimizerCore = (function()
             end
           end
 
-          -- Step 1: 无约束回血最优 (net_w = 1.0)
           budget_ctx.set_net_weight(1.0)
           local ev_net, lb_net, opt_net = solve_single_weight({ observer = observe_ev })
           if ev_net then
@@ -4977,7 +4957,6 @@ local OptimizerCore = (function()
               budget_ctx.planned_gross = pg_net
               budget_ctx.budget_status = "within_budget"
             else
-              -- Step 2: 纯最低成本路线 (net_w = 0.0)
               budget_ctx.set_net_weight(0.0)
               local ev_cost, lb_cost, opt_cost, ev_cost_var0 = solve_single_weight({ observer = observe_ev })
               if ev_cost_var0 then observe_ev(ev_cost_var0, true, true) end
@@ -4994,7 +4973,6 @@ local OptimizerCore = (function()
                 budget_ctx.budget_shortfall = math_max(0.0, fb_pg - budget)
                 budget_ctx.gap_override = opt_cost and 0.0 or math_max(0.0, fb_ev.internal_obj - lb_cost)
               else
-                -- Step 3: 割线法 Chord-Secant（最多 7 轮）
                 local g_l, n_l = best_feas_pg, best_feas_score
                 local g_r, n_r = pg_net, feas_net_score(ev_net)
                 local last_lam = 0.5
@@ -5049,7 +5027,6 @@ local OptimizerCore = (function()
                   end
                 end
 
-                -- Step 4: Handler-Zang (1980) 对偶间隙闭合
                 local hull_lb = n_l
                 local lam_star = last_lam
                 if g_r - g_l > 1.0 and n_l - n_r > 0.5 then
@@ -5134,7 +5111,6 @@ local OptimizerCore = (function()
         }
       end
 
-      -- 7. 后置 <0.5ms 马尔可夫单步分位稳健备料结算 + 组装因果步骤清单
       budget_ctx.set_net_weight((best_ev.eval_net_w ~= nil) and best_ev.eval_net_w or budget_ctx.net_w)
       if budget_ctx.planned_gross == nil then
         budget_ctx.planned_gross = budget_ctx.eval_planned_gross(best_ev)
@@ -5520,7 +5496,6 @@ local OptimizerCore = (function()
 
     return M
 end)()
-
 
 S.OptimizerCore = OptimizerCore
 
@@ -6537,7 +6512,6 @@ function S.Result(job, state, status)
             end
         end
     end
-    -- O(N + E) reverse pass: anchor pure material steps (including multi-hop chains) to earliest consuming leveling skill
     local anchorBySegment = {}
     for i = #out.steps, 1, -1 do
         local step = out.steps[i]
@@ -7117,7 +7091,6 @@ function S.NewJob(slug, opts)
         return false
     end
 
-    -- Exact recursive DAG procurement solver (used by S.Procure / S.ProcureMany, tool goals, spec quests, & skeleton)
     local function procureItemExact(s, id, need, reason, owner, visiting, ownProfOnly, forceCraft)
         tick()
         if need <= 0 or available(s, id) >= need then return s end
@@ -7133,7 +7106,6 @@ function S.NewJob(slug, opts)
 
         local craftOnly = forceCraft or (j.snap.toolCraftOnlyItems and j.snap.toolCraftOnlyItems[id])
 
-        -- 1. Direct purchase (AH + Vendor integer packs)
         if not craftOnly then
             local savedFailures = copyStateMap(j.failures)
             local direct = buyItemIntoState(s, id, missing, reason, owner)
@@ -7144,7 +7116,6 @@ function S.NewJob(slug, opts)
             end
         end
 
-        -- 2. Essence conversion (3x Lesser <-> 1x Greater, including partial direct + convert!)
         local conv = not craftOnly and essenceConversion(id)
         if conv and not visiting["ess:" .. tostring(conv.key)] then
             local nextVis = copyStateMap(visiting)
@@ -7180,7 +7151,6 @@ function S.NewJob(slug, opts)
             end
         end
 
-        -- 3. Craftable intermediates (including mixed craft k + buy rest when output > 1 or finite stock!)
         if not visiting[id] then
             local nextVis = copyStateMap(visiting)
             nextVis[id] = true
@@ -7519,7 +7489,6 @@ function S.NewJob(slug, opts)
             tick()
         end
 
-        -- Include eligible partner-profession intermediate recipes when secondary crafting is enabled
         if opts.allowSecondaryLeveling then
             for pSlug, pInfo in pairs(j.snap.professions or {}) do
                 if pSlug ~= profSlug and pSlug ~= "__purchase" then
@@ -7747,8 +7716,6 @@ function S.NewJob(slug, opts)
             return recipeBySpell[spellID] or (j.snap.byKey and j.snap.byKey[profSlug .. ":" .. tostring(spellID)])
         end
 
-        -- Pre-calculate net external demand across all steps in `sol.steps` so Vendor Bundles + AH Depth
-        -- are purchased in a single optimal batch per item before consumption!
         local simInv = {}
         for id in pairs(cur.inv or {}) do simInv[id] = available(cur, id) end
         local extDemand = {}
@@ -7758,7 +7725,6 @@ function S.NewJob(slug, opts)
         local safeGrossInputs, safeGrossOutputs = {}, {}
         local stepExtUnits = {}
 
-        -- Reserve formula items first if any recipe unlocks via AH
         for _, st in ipairs(sol.steps) do
             if st.spell_id and st.spell_id > 0 then
                 local r = lookupStepRecipe(st.spell_id)
@@ -7770,7 +7736,6 @@ function S.NewJob(slug, opts)
             end
         end
 
-        -- Refresh simInv after formula payments
         for id in pairs(cur.inv or {}) do simInv[id] = available(cur, id); safeSimInv[id] = simInv[id] end
 
         for idx, st in ipairs(sol.steps) do
@@ -7856,10 +7821,8 @@ function S.NewJob(slug, opts)
             end
         end
 
-        -- Snapshot state before material purchases so we can also price `safeExtDemand` accurately
         local preBuyState = clone(cur)
 
-        -- Emit batch material purchases in deterministic itemID order & record batch costs per item
         local batchItemCost, batchItemUnpriced = {}, {}
         local buyIds = {}
         for id, qty in pairs(extDemand) do
@@ -7906,13 +7869,11 @@ function S.NewJob(slug, opts)
             return false
         end
 
-        -- Execute steps in causal order
         local safeCraftsByKey = {}
         local carryConvertCost, carryConvertUnp = 0, nil
         for idx, st in ipairs(sol.steps) do
             local dCost, dUnp = calcStepDirectCost(idx)
             local buyToolID = (st.kind == "tool_buy") and st.outputs and st.outputs[1] and st.outputs[1][1] or nil
-            -- Complete any due tool goals whose item is already in inventory (deferring current tool_buy so dCost attaches to it)
             for _, goal in ipairs(j.snap.toolGoals or {}) do
                 if goal.profession == profSlug and not cur.completedToolGoals[goal.id]
                     and goal.item ~= buyToolID
@@ -7985,7 +7946,6 @@ function S.NewJob(slug, opts)
             tick()
         end
 
-        -- Build safe shopping list metadata (capped cleanly if AH supply is finite!)
         local safeMats = {}
         local safeMatTotal = 0
         local extraByItem = {}
@@ -8143,7 +8103,6 @@ function S.NewJob(slug, opts)
             return rebuildSkeleton(first)
         end
 
-        -- Mode 1: Procurement Demand Solver (`__purchase` for Supply Crates, Writs, & Supplements)
         if opts.procurementDemands then
             j.phase = "procurement"
             local cur = clone(first)
@@ -8176,7 +8135,6 @@ function S.NewJob(slug, opts)
             return "done"
         end
 
-        -- Mode 2: Fixed steps execution
         if opts.fixedSteps then
             j.phase = "fixed"
             local cur = clone(first)
@@ -8218,7 +8176,6 @@ function S.NewJob(slug, opts)
             return "done"
         end
 
-        -- Mode 3: Already at or above target skill
         local startSk = first.skill[slug] or opts.start or 1
         if startSk >= j.target then
             local cur = clone(first)
@@ -8257,7 +8214,6 @@ function S.NewJob(slug, opts)
             return "done"
         end
 
-        -- Mode 4: Full v3 Optimal Leveling Route Search (with Engineering Specialization Checkpoint & Budget Support)
         j.phase = "v3_optimize"
         local schemeMode = opts.scheme == "net" and "net" or "cost"
 
@@ -8265,7 +8221,6 @@ function S.NewJob(slug, opts)
             fail("specializationChoiceConflict", { key = slug, profession = slug })
         end
 
-        -- Split into stages for all active specialization quests in [startSk, j.target]
         local pendingSpecGoals = {}
         for _, goal in ipairs(j.snap.specializationGoals or {}) do
             if not first.completedSpecializationGoals[goal.id] and not first.specializationAbilities[goal.abilityID]
@@ -8328,7 +8283,6 @@ function S.NewJob(slug, opts)
                     local sol = OptimizerCore.solve_profession_route(prob, mkt, pCtx, sOpts, stg.from, stg.to)
                     j.expanded = (j.expanded or 0) + 1
                     if (not sol or sol.status == "unreachable" or (sol.reached_skill or stg.from) <= stg.from) and (stg.to - stg.from) > 1 and next(retiredLevelSpells) ~= nil then
-                        -- Retry without cross-stage retired constraint if needed for feasibility
                         prob, mkt, pCtx, sOpts, learningBySpell, recipeBySpell = buildStageProblem(
                             slug, stg.from, stg.to, trState, schemeMode, nil, overrideNetWeight, stageBudgetCopper
                         )
@@ -8336,7 +8290,6 @@ function S.NewJob(slug, opts)
                         j.expanded = (j.expanded or 0) + 1
                     end
                     if (not sol or sol.status == "unreachable" or (sol.reached_skill or stg.from) <= stg.from) and (stg.to - stg.from) > 1 then
-                        -- Binary-search highest reachable skill prefix (e.g. when finite AH supply caps late-stage bars)
                         local loSk, hiSk = stg.from + 1, stg.to - 1
                         local bestPartialSol = nil
                         while loSk <= hiSk do
@@ -8409,7 +8362,6 @@ function S.NewJob(slug, opts)
             end
             j.collectFailures = nil
 
-            -- Ensure any remaining required leveling tools <= reached skill are procured
             if trState and (trState.skill[slug] or 0) >= j.target then
                 for _, goal in ipairs(j.snap.toolGoals or {}) do
                     if not trState.completedToolGoals[goal.id] and (trState.skill[slug] or 0) >= (goal.minSkill or 1) then
@@ -8420,8 +8372,6 @@ function S.NewJob(slug, opts)
                         else
                             j.failures = savedF
                             j.unattainableToolGoals[goal.id] = true
-                            -- Optional/disabled-formula end tools (e.g. limited Arcanite Rod when allowLimitedFormulas=false,
-                            -- or Forever custom thrown items) are recorded in toolGoalsSkipped without marking route incomplete
                             j.toolGoalsSkipped = j.toolGoalsSkipped or {}
                             j.toolGoalsSkipped[#j.toolGoalsSkipped + 1] = goal.id
                         end
@@ -8477,7 +8427,6 @@ function S.NewJob(slug, opts)
                     j.recoveryBudgetMinCopper = sol and sol.min_feasible_gross_copper or nil
                     j.recoveryBudgetShortfallCopper = 0
                 else
-                    -- Bundle-size rounding or trailing tool procurement pushed actual cash slightly above budget
                     local overshoot = actMoney - budget
                     local tightBudget = budget - overshoot
                     local fixedRun = nil
@@ -8525,8 +8474,6 @@ function S.NewJob(slug, opts)
                 j.recoveryBudgetShortfallCopper = max(0, gMinPart - budget)
             end
         else
-            -- Multi-stage route (e.g. Engineering/Blacksmithing/Leatherworking specialization quest checkpoint):
-            -- outer chord-secant on global net_weight using exact cumulative integer cash & net spend.
             local function stateNet(st)
                 return (st.money or 0) - recovery.StateRevenue(st, j.snap)
             end

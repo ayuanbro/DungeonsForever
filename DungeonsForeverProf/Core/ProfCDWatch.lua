@@ -171,13 +171,13 @@ local slugOf
 
 local ITEM_COOLDOWNS = {
     {
-        spell = 19566,          -- 筛盐器 (Salt Shaker use spell)
+        spell = 19566,
         slug = "leatherworking",
-        skillLineID = 165,      -- Leatherworking
+        skillLineID = 165,
         reqSkill = 250,
-        useItemID = 15846,      -- 筛盐器 (Salt Shaker)
-        outputItemID = 15409,   -- 精炼石中盐 (Refined Deeprock Salt)
-        reagents = { { 8150, 1 } }, -- 石中盐 (Deeprock Salt)
+        useItemID = 15846,
+        outputItemID = 15409,
+        reagents = { { 8150, 1 } },
     },
 }
 local ITEM_CD_BY_SPELL = {}

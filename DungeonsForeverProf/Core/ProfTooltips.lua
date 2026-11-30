@@ -172,10 +172,6 @@ local function campReagentText(reagents)
     return table.concat(out, ", ")
 end
 
--- =========================================================================
--- 1. Core Tooltip Rendering Primitives
--- =========================================================================
-
 function TT.SpellTipLines()
     local GT = _G.GameTooltip
     if not (GT and type(GT.NumLines) == "function") then return nil end
@@ -277,10 +273,6 @@ function TT.ShowItemTip(owner, it, extra, title)
     end
 end
 
--- =========================================================================
--- 2. Shared Cost & Material Tooltip Helpers
--- =========================================================================
-
 function TT.MatsCostText(mats)
     local ra = getRA()
     if not (ra and mats and #mats > 0 and type(ra.MatListCost) == "function") then return "—" end
@@ -362,10 +354,6 @@ function TT.MatPriceLines(mats, costTxt, productID)
     end
     return lines
 end
-
--- =========================================================================
--- 3. Global Item Tooltip Content (Exported to Main Addon via ProfMainExports)
--- =========================================================================
 
 local function isTeachingItem(e, id)
     if id == e.pid or id == e.teachingItemID then return true end
@@ -547,10 +535,6 @@ function TT.WritTipLines(id)
                         craftStr, 1, 1, 1 }
     return rows
 end
-
--- =========================================================================
--- 4. Profession Panel Tooltip Content Builders
--- =========================================================================
 
 function TT.RecipeSourceLines(lines, r)
     lines = lines or {}
@@ -828,10 +812,6 @@ function TT.RankReminderTip(slug, target)
     end
     return tip
 end
-
--- =========================================================================
--- 5. Follow HUD & Auction Scanner Tooltips
--- =========================================================================
 
 function TT.ShowFollowButtonTip(owner, title, body)
     TT.TipShow(owner, { { title, 1, 0.82, 0 }, { body } }, "ANCHOR_TOP")

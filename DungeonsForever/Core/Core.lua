@@ -360,6 +360,20 @@ function ns.SetInstanceMap(on)
     if W and W.ApplyEntryToggle then W.ApplyEntryToggle() end
 end
 
+function ns.AHScanOn()
+    local v = DB().ui.ahScan
+    if v == nil then return true end
+    return v == true
+end
+
+function ns.SetAHScan(on)
+    DB().ui.ahScan = on and true or false
+    local S = ns.ProfAuctionScanner
+    if type(S) == "table" and type(S.ApplyScanEnabled) == "function" then
+        pcall(S.ApplyScanEnabled)
+    end
+end
+
 local gpWarnFrame
 
 local function BuildGpWarn()

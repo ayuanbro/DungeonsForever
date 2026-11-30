@@ -81,7 +81,6 @@ end
 E.ItemName = itemNameOf
 E.RequestItem = requestItem
 
--- Shared mutable state tables (preserved across hot-reloads)
 E.pendingPlans = type(E.pendingPlans) == "table" and E.pendingPlans or {}
 E.endedPlan = type(E.endedPlan) == "table" and E.endedPlan or {}
 E.bindErrors = type(E.bindErrors) == "table" and E.bindErrors or {}
@@ -1714,10 +1713,6 @@ function E.Sync()
     end
     return changed, resetView
 end
-
--- =========================================================================
--- Auction Bid Pending Tracking
--- =========================================================================
 
 local BID_TTL = 7 * 24 * 3600
 local BID_SEEN = 30
