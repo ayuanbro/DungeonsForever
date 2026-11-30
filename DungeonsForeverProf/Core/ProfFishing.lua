@@ -372,6 +372,13 @@ function P.Compute(opts)
                 valid = false
                 fail("excluded", r)
             end
+            if valid and E and type(E.StationAllowed) == "function" then
+                local stOK, stReason = E.StationAllowed(r, snap, "cooking")
+                if not stOK then
+                    valid = false
+                    fail(stReason or "instanceStationExcluded", r)
+                end
+            end
             if r.clientUnavailable or r.cooldown or r.cooldownUnknown or r.clientPending or r.outputConflict then
                 valid = false
             end
@@ -462,6 +469,7 @@ function P.Compute(opts)
                 role = "level",
                 reason = "level",
                 recipe = clone(r),
+                stationKey = r.stationKey,
                 item = r.item,
                 cost = 0,
                 leveling = true,
@@ -556,6 +564,7 @@ function P.Compute(opts)
                 role = "level",
                 reason = "level",
                 recipe = clone(r),
+                stationKey = r.stationKey,
                 item = r.item,
                 cost = 0,
                 leveling = true,

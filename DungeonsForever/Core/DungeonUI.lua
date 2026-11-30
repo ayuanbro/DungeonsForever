@@ -411,6 +411,8 @@ DG.HERE_BREATH = 2.2
 DG.HERE_TAG_H = 15
 DG.HERE_TAG_FS = 11
 DG.HERE_TAG_W = 58
+DG.HERE_TAG_X = 8
+DG.HERE_TAG_Y = -1
 
 local hereCards = {}
 local hereTicker
@@ -551,11 +553,8 @@ function DG.PaintHere(card, on)
     if not card then return end
     on = on and true or false
     card.__hereOn = on
-    local d = card.__d
-    local isNew = (d and d.isNew) and true or false
-    if card.badge then card.badge:SetShown((isNew and not on) and true or false) end
+    if card.badge then card.badge:Hide() end
     local tag = card.hereTag
-    local placed = false
     if tag then
         if on then
             local ac = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
@@ -563,20 +562,30 @@ function DG.PaintHere(card, on)
                 ns.hui.PaintSolidChip(tag, L["当前所在"], ac, nil, DG.HERE_TAG_FS)
             end
             tag:ClearAllPoints()
-            tag:SetPoint("TOPRIGHT", card, "TOPRIGHT", -5, -4)
+            tag:SetPoint("LEFT", card, "LEFT", DG.HERE_TAG_X, DG.HERE_TAG_Y)
             tag:Show()
-            local tw = tonumber(tag:GetWidth()) or 0
-            if tw < 20 then tw = DG.HERE_TAG_W end
-            if card.name then
-                card.name:SetPoint("RIGHT", card, "RIGHT", -(tw + 8), 0)
-            end
-            placed = true
         else
             tag:Hide()
         end
     end
-    if not placed and card.name then
-        card.name:SetPoint("RIGHT", card, "RIGHT", isNew and -24 or -8, 0)
+    local rfs, rico = card.rfs, card.rico
+    local realW = 0
+    if rfs and rfs:IsShown() then
+        realW = (rfs:GetStringWidth() or 0) + 16 + 8
+        rfs:ClearAllPoints()
+        rfs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -5)
+        if rico then
+            rico:ClearAllPoints()
+            rico:SetPoint("RIGHT", rfs, "LEFT", -4, 0)
+            if card.ricoHi then
+                card.ricoHi:ClearAllPoints()
+                card.ricoHi:SetPoint("RIGHT", rfs, "LEFT", -4, 0)
+            end
+        end
+    end
+    if card.name then
+        local reserve = 8 + realW
+        card.name:SetPoint("RIGHT", card, "RIGHT", -reserve, 0)
     end
     HereRing(card, 0)
 end
@@ -724,6 +733,29 @@ function DG.NewCard(parent)
     card.badge:SetShadowColor(0, 0, 0, 1)
     card.badge:SetShadowOffset(1, -1)
     card.badge:SetText(L["新"])
+    card.rfs = MakeFS(card, 16, { 1, 1, 1 }, "RIGHT", DG.CARD_TEXT_OUTLINE)
+    card.rfs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -5)
+    card.rfs:SetShadowColor(0, 0, 0, 1)
+    card.rfs:SetShadowOffset(1, -1)
+    card.rfs:Hide()
+    card.rico = card:CreateTexture(nil, "ARTWORK")
+    card.rico:SetSize(16, 16)
+    card.rico:SetPoint("RIGHT", card.rfs, "LEFT", -4, 0)
+    if card.rico.AddMaskTexture and card.CreateMaskTexture then
+        local rmask = card:CreateMaskTexture(nil, "OVERLAY")
+        rmask:SetAllPoints(card.rico)
+        rmask:SetTexture("Interface/AddOns/DungeonsForever/Media/LibHUI/HUICircle",
+            "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        card.rico:AddMaskTexture(rmask)
+    end
+    card.rico:Hide()
+    card.ricoHi = card:CreateTexture(nil, "OVERLAY")
+    card.ricoHi:SetSize(16, 16)
+    card.ricoHi:SetPoint("RIGHT", card.rfs, "LEFT", -4, 0)
+    card.ricoHi:SetBlendMode("ADD")
+    card.ricoHi:SetAlpha(0.45)
+    CardRoundTex(card.ricoHi)
+    card.ricoHi:Hide()
     card.__hovOn = false
     if IsHui() and ns.hui then
         if ns.hui.MakeSolidChip then
@@ -956,7 +988,28 @@ function DG.BuildList()
             local qd, qt = DG.QuestProgress(d)
             card.meta:SetText(d.levelMin .. "–" .. d.levelMax ..
                 (qt > 0 and format(L[" · 任务 %d/%d"], qd, qt) or ""))
-            card.badge:SetShown(d.isNew and true or false)
+            card.badge:SetShown(false)
+            local rtk = ns.RealTrack
+            if rtk and card.rico then
+                local rd, rtodo, rnone, rtotal = rtk.Counts(d.id)
+                if not d.raid and rtotal and rtotal > 0 then
+                    card.rico:SetTexture(rtk.CurIcon())
+                    card.rico:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+                    if card.ricoHi then
+                        card.ricoHi:SetTexture(rtk.CurIcon())
+                        card.ricoHi:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+                        card.ricoHi:Show()
+                    end
+                    card.rfs:SetText(rd .. "/" .. rtotal)
+                    card.rfs:SetTextColor(Unpack((g.key == "up") and C_DIM or C_WHITE))
+                    card.rico:Show()
+                    card.rfs:Show()
+                else
+                    card.rico:Hide()
+                    if card.ricoHi then card.ricoHi:Hide() end
+                    card.rfs:Hide()
+                end
+            end
             card.__tip = d.name .. "  " .. d.nameEn .. "\n" ..
                 format(L["等级 %d–%d · %s"], d.levelMin, d.levelMax, d.zone or L["位置未知"])
             card.__d = d
@@ -4587,6 +4640,51 @@ function DG.EnsureDetailBuilt()
     U.dungeonLMask = DG.DetailTopMask(DG.SCROLL_Y)
     DG.RaiseDetailChrome()
 
+    local rov = CreateFrame("Frame", nil, detail, "BackdropTemplate")
+    rov:SetSize(DG.REAL_PANEL_W, DG.REAL_H)
+    rov:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -8, -8)
+    rov:SetFrameLevel((U.dungeonDetailBase or 1) + 3)
+    rov.bg = CreateFrame("Frame", nil, rov)
+    rov.bg:SetAllPoints(rov)
+    DG.PaintRealBgGrad(rov.bg, 12)
+    rov.stats = {}
+    for i = 1, 3 do
+        rov.stats[i] = DG.NewStatChip(rov)
+    end
+    rov.avs = {}
+    for i = 1, 16 do
+        rov.avs[i] = DG.NewRealAvatar(rov)
+    end
+    rov.btn = NewButton(rov, L["雷亚尔进度"], 150, 22, 14)
+    rov.btn:SetScript("OnClick", function()
+        local db = DB()
+        db.realCollapsed = not (db.realCollapsed == true)
+        if U.dungeonDetailCur then DG.PaintRealOverview(U.dungeonDetailCur) end
+        if ns.PlaySound then ns.PlaySound(1) end
+    end)
+    rov:SetScript("OnUpdate", function(self, el)
+        local avs = self.avs
+        if not avs then return end
+        local t = GetTime and GetTime() or 0
+        local k = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(t * 6))
+        for i = 1, #avs do
+            local av = avs[i]
+            if av:IsShown() then
+                if av.__state == "killed" then
+                    av.ring:SetAlpha(k)
+                    av.base:SetAlpha(k)
+                    av.face:SetAlpha(k)
+                else
+                    if av.ring:GetAlpha() ~= 1 then av.ring:SetAlpha(1) end
+                    if av.base:GetAlpha() ~= 1 then av.base:SetAlpha(1) end
+                    if av.face:GetAlpha() ~= 1 then av.face:SetAlpha(1) end
+                end
+            end
+        end
+    end)
+    rov:Hide()
+    U.dungeonRealOv = rov
+
     U.dungeonTabBtns = {}
     U.dungeonFilterBtns = {}
     U.dungeonLootViewBtns = {}
@@ -6062,7 +6160,320 @@ function U:ShowDungeonDetail(d)
     SetTip(U.dungeonDetailTipZone, d.isNew and L["新副本的 boss 名单来自 beta 客户端，标「新」的是无限版新增的物品；没有掉落数据的 boss 只列名字。"]
         or L["谁掉什么、掉率多少是经典旧世的数据。标「新」的是无限版新增的掉落；其余物品无限版的属性可能有改动，以正式版为准。"])
 
+    DG.PaintRealOverview(d)
     U:RenderDungeonTab()
+end
+
+DG.REAL_AV = 38
+DG.REAL_PITCH = 46
+DG.REAL_PANEL_W = 360
+DG.REAL_H = 82
+
+function DG.PaintRealBg(rov, cr, r, g, b, a)
+    cr = cr or 6
+    local base = "Interface\\AddOns\\DungeonsForever\\Media\\LibHUI\\"
+    local function T(path, w, h)
+        local t = rov:CreateTexture(nil, "BACKGROUND", nil, 1)
+        t:SetTexture(path)
+        t:SetVertexColor(r, g, b)
+        t:SetAlpha(a)
+        if w then t:SetSize(w, h) end
+        return t
+    end
+    local tl = T(base .. "HUIRoundCornerFill", cr, cr)
+    tl:SetPoint("TOPLEFT", rov, "TOPLEFT", 0, 0)
+    local tr = T(base .. "HUIRoundCornerFillTR", cr, cr)
+    tr:SetPoint("TOPRIGHT", rov, "TOPRIGHT", 0, 0)
+    local bl = T(base .. "HUIRoundCornerFillBL", cr, cr)
+    bl:SetPoint("BOTTOMLEFT", rov, "BOTTOMLEFT", 0, 0)
+    local br = T(base .. "HUIRoundCornerFillBR", cr, cr)
+    br:SetPoint("BOTTOMRIGHT", rov, "BOTTOMRIGHT", 0, 0)
+    local top = T("Interface\\Buttons\\WHITE8x8")
+    top:SetPoint("TOPLEFT", tl, "TOPRIGHT", 0, 0)
+    top:SetPoint("TOPRIGHT", tr, "TOPLEFT", 0, 0)
+    top:SetHeight(cr)
+    local bot = T("Interface\\Buttons\\WHITE8x8")
+    bot:SetPoint("BOTTOMLEFT", bl, "BOTTOMRIGHT", 0, 0)
+    bot:SetPoint("BOTTOMRIGHT", br, "BOTTOMLEFT", 0, 0)
+    bot:SetHeight(cr)
+    local lf = T("Interface\\Buttons\\WHITE8x8")
+    lf:SetPoint("TOPLEFT", tl, "BOTTOMLEFT", 0, 0)
+    lf:SetPoint("BOTTOMLEFT", bl, "TOPLEFT", 0, 0)
+    lf:SetWidth(cr)
+    local rt = T("Interface\\Buttons\\WHITE8x8")
+    rt:SetPoint("TOPRIGHT", tr, "BOTTOMRIGHT", 0, 0)
+    rt:SetPoint("BOTTOMRIGHT", br, "TOPRIGHT", 0, 0)
+    rt:SetWidth(cr)
+    local ce = T("Interface\\Buttons\\WHITE8x8")
+    ce:SetPoint("TOPLEFT", rov, "TOPLEFT", cr, -cr)
+    ce:SetPoint("BOTTOMRIGHT", rov, "BOTTOMRIGHT", -cr, cr)
+end
+
+function DG.PaintRealBgGrad(f, cr)
+    cr = cr or 12
+    local base = "Interface\\AddOns\\DungeonsForever\\Media\\LibHUI\\"
+    local function corner(path, point, a)
+        local t = f:CreateTexture(nil, "ARTWORK")
+        t:SetTexture(path)
+        t:SetVertexColor(0, 0, 0)
+        t:SetAlpha(a)
+        t:SetSize(cr, cr)
+        t:SetPoint(point, f, point, 0, 0)
+        return t
+    end
+    local tl = corner(base .. "HUIRoundCornerFill", "TOPLEFT", 0.0)
+    local tr = corner(base .. "HUIRoundCornerFillTR", "TOPRIGHT", 0.80)
+    local bl = corner(base .. "HUIRoundCornerFillBL", "BOTTOMLEFT", 0.0)
+    local br = corner(base .. "HUIRoundCornerFillBR", "BOTTOMRIGHT", 0.80)
+    local function hgrad()
+        local t = f:CreateTexture(nil, "ARTWORK")
+        t:SetTexture("Interface\\Buttons\\WHITE8x8")
+        t:SetGradient("HORIZONTAL", CreateColor(0, 0, 0, 0.0), CreateColor(0, 0, 0, 0.80))
+        t:SetAlpha(1)
+        return t
+    end
+    local te = hgrad()
+    te:SetPoint("TOPLEFT", tl, "TOPRIGHT", 0, 0)
+    te:SetPoint("TOPRIGHT", tr, "TOPLEFT", 0, 0)
+    te:SetHeight(cr)
+    local be = hgrad()
+    be:SetPoint("BOTTOMLEFT", bl, "BOTTOMRIGHT", 0, 0)
+    be:SetPoint("BOTTOMRIGHT", br, "BOTTOMLEFT", 0, 0)
+    be:SetHeight(cr)
+    local lf = f:CreateTexture(nil, "ARTWORK")
+    lf:SetTexture("Interface\\Buttons\\WHITE8x8")
+    lf:SetVertexColor(0, 0, 0)
+    lf:SetAlpha(0.0)
+    lf:SetPoint("TOPLEFT", tl, "BOTTOMLEFT", 0, 0)
+    lf:SetPoint("BOTTOMLEFT", bl, "TOPLEFT", 0, 0)
+    lf:SetWidth(cr)
+    local rt = f:CreateTexture(nil, "ARTWORK")
+    rt:SetTexture("Interface\\Buttons\\WHITE8x8")
+    rt:SetVertexColor(0, 0, 0)
+    rt:SetAlpha(0.80)
+    rt:SetPoint("TOPRIGHT", tr, "BOTTOMRIGHT", 0, 0)
+    rt:SetPoint("BOTTOMRIGHT", br, "TOPRIGHT", 0, 0)
+    rt:SetWidth(cr)
+    local ce = hgrad()
+    ce:SetPoint("TOPLEFT", f, "TOPLEFT", cr, -cr)
+    ce:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -cr, cr)
+end
+
+function DG.NewStatChip(rov)
+    local f = CreateFrame("Frame", nil, rov)
+    f:SetHeight(18)
+    if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
+        ns.hui.SkinPopup(f, 6, "both", ns.hui.layer.L1)
+    end
+    f.ic = f:CreateTexture(nil, "OVERLAY", nil, 1)
+    f.ic:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
+    f.ic:SetSize(14, 14)
+    f.ic:SetPoint("LEFT", f, "LEFT", 7, 0)
+    f.ig = f:CreateTexture(nil, "OVERLAY", nil, 2)
+    f.ig:SetSize(14, 14)
+    f.ig:SetPoint("CENTER", f.ic, "CENTER", 0, 0)
+    f.ig:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark")
+    f.t = f:CreateFontString(nil, "OVERLAY")
+    f.t:SetFont(ns.FONT, 11, "")
+    f.t:SetPoint("LEFT", f.ic, "RIGHT", 4, 0)
+    f:Hide()
+    return f
+end
+
+function DG.NewRealAvatar(rov)
+    local S = DG.REAL_AV
+    local av = CreateFrame("Frame", nil, rov)
+    av:SetSize(S, S)
+    av:EnableMouse(true)
+    av.ring = av:CreateTexture(nil, "ARTWORK")
+    av.ring:SetAllPoints()
+    av.ring:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\LibHUI\\HUICircle")
+    av.base = av:CreateTexture(nil, "ARTWORK")
+    av.base:SetPoint("TOPLEFT", 2, -2)
+    av.base:SetPoint("BOTTOMRIGHT", -2, 2)
+    av.base:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\LibHUI\\HUICircle")
+    av.base:SetVertexColor(0.07, 0.08, 0.10, 1)
+    av.face = av:CreateTexture(nil, "ARTWORK")
+    av.face:SetPoint("TOPLEFT", av.base, "TOPLEFT", 1, -1)
+    av.face:SetPoint("BOTTOMRIGHT", av.base, "BOTTOMRIGHT", -1, 1)
+    if av.CreateMaskTexture then
+        local m = av:CreateMaskTexture(nil, "OVERLAY")
+        m:SetAllPoints(av.face)
+        m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        av.face:AddMaskTexture(m)
+    end
+    av.bDisc = av:CreateTexture(nil, "OVERLAY", nil, 1)
+    av.bDisc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
+    av.bDisc:SetSize(18, 18)
+    av.bDisc:SetPoint("BOTTOMRIGHT", av, "BOTTOMRIGHT", 4, -4)
+    av.bDisc:Hide()
+    av.bGlyph = av:CreateTexture(nil, "OVERLAY", nil, 2)
+    av.bGlyph:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark")
+    av.bGlyph:SetSize(18, 18)
+    av.bGlyph:SetPoint("CENTER", av.bDisc, "CENTER", 0, 0)
+    av.bGlyph:Hide()
+    av:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:ClearLines()
+        GameTooltip:AddLine(self.__zh or self.__en or "?", 1, 1, 1)
+        local st = self.__state
+        if st == "claimed" then
+            GameTooltip:AddLine(L["已领取"], 0.25, 0.85, 0.35)
+        elseif st == "killed" then
+            GameTooltip:AddLine(L["待拾取"], 1, 0.82, 0)
+        else
+            GameTooltip:AddLine(L["未击杀"], 0.60, 0.60, 0.60)
+        end
+        if self.__lv then
+            GameTooltip:AddLine(format(L["等级%d"], self.__lv), 0.70, 0.70, 0.70)
+        end
+        GameTooltip:Show()
+    end)
+    av:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    av:Hide()
+    return av
+end
+
+function DG.PaintRealAvatar(av, d, g, b1, state)
+    local en = g.en
+    local disp = ns.BossModelDisplay and ns.BossModelDisplay[d.id] and ns.BossModelDisplay[d.id][en]
+    local cr, cg, cb = 0.85, 0.85, 0.85
+    local mm = ns.MapModule
+    if mm and mm.BossColor then
+        local r1, g1, b1c = mm.BossColor(d.id, en)
+        if r1 then cr, cg, cb = r1, g1, b1c end
+    end
+    av.__en = en
+    av.__zh = (b1 and (b1.zh or b1.en)) or en
+    av.__lv = b1 and b1.lv or nil
+    av.__state = state
+    local face = av.face
+    local okp = false
+    if disp and type(SetPortraitTextureFromCreatureDisplayID) == "function" then
+        okp = pcall(SetPortraitTextureFromCreatureDisplayID, face, disp)
+    end
+    if not okp then
+        face:SetTexture(mm and mm.PIN_BOSS_TEX or "Interface\\Icons\\INV_Misc_QuestionMark")
+        face:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        face:SetVertexColor(cr, cg, cb)
+    else
+        face:SetVertexColor(1, 1, 1)
+    end
+    local dc, gk
+    if state == "claimed" then
+        av.ring:SetVertexColor(0.40, 0.40, 0.40, 1)
+        face:SetDesaturated(true)
+        dc = DG.Q_OV_DONE
+        av.bGlyph:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark")
+        gk = { 0.043, 0.239, 0.102 }
+    elseif state == "killed" then
+        av.ring:SetVertexColor(cr, cg, cb, 1)
+        face:SetDesaturated(false)
+        dc = DG.Q_OV_ACT
+        av.bGlyph:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk")
+        gk = { 0.227, 0.165, 0 }
+    else
+        av.ring:SetVertexColor(cr, cg, cb, 1)
+        face:SetDesaturated(false)
+        dc = DG.Q_OV_TODO
+        av.bGlyph:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkExcl")
+        gk = { 0.102, 0.102, 0.102 }
+    end
+    av.bDisc:SetVertexColor(dc[1], dc[2], dc[3], 1)
+    av.bDisc:Show()
+    av.bGlyph:SetVertexColor(gk[1], gk[2], gk[3], 1)
+    av.bGlyph:Show()
+end
+
+function DG.PaintRealOverview(d)
+    local rov = U.dungeonRealOv
+    if not rov then return end
+    local rt = ns.RealTrack
+    if not (d and rt) or d.raid then
+        rov:Hide()
+        return
+    end
+    local done, todo, none, total = rt.Counts(d.id)
+    if not total or total <= 0 then
+        rov:Hide()
+        return
+    end
+    local db = DB()
+    local collapsed = (db.realCollapsed == true)
+    local gs = rt.Groups(d.id)
+    local n = #gs
+    local gap = 8
+    rov.btn:SetText(collapsed and L["雷亚尔进度"] or (L["雷亚尔"] .. " · " .. L["今日进度"]))
+    if collapsed then
+        rov.bg:Hide()
+        for i = 1, #rov.stats do rov.stats[i]:Hide() end
+        for i = 1, #rov.avs do rov.avs[i]:Hide() end
+        rov:SetSize((rov.btn:GetWidth() or 150) + 12, 34)
+        rov.btn:ClearAllPoints()
+        rov.btn:SetPoint("TOPRIGHT", rov, "TOPRIGHT", -6, -6)
+        rov:Show()
+        return
+    end
+    rov.bg:Show()
+    local btnW = rov.btn:GetWidth() or 150
+    local avRowW = 24 + n * DG.REAL_AV + math.max(0, n - 1) * gap
+    local items = {
+        { L["已领取"], done, { 0.48, 0.94, 0.48 }, DG.Q_OV_DONE, "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark", { 0.043, 0.239, 0.102 } },
+        { L["待拾取"], todo, { 1.00, 0.90, 0.50 }, DG.Q_OV_ACT, "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk", { 0.227, 0.165, 0 } },
+        { L["未击杀"], none, { 0.81, 0.79, 0.75 }, DG.Q_OV_TODO, "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkExcl", { 0.102, 0.102, 0.102 } },
+    }
+    local cw = {}
+    local chipsW = 24
+    for idx = 1, 3 do
+        local f = rov.stats[idx]
+        local it = items[idx]
+        f.t:SetText(it[1] .. " " .. it[2])
+        f.t:SetTextColor(it[3][1], it[3][2], it[3][3])
+        f.ic:SetVertexColor(it[4][1], it[4][2], it[4][3], 1)
+        f.ig:SetTexture(it[5])
+        f.ig:SetVertexColor(it[6][1], it[6][2], it[6][3], 1)
+        local w = (f.t:GetStringWidth() or 20) + 34
+        if w < 60 then w = 60 end
+        cw[idx] = w
+        chipsW = chipsW + w
+    end
+    chipsW = chipsW + 12
+    rov:SetWidth(math.max(avRowW, chipsW, btnW + 16))
+    local rowAv = -32
+    local rowStat = rowAv - DG.REAL_AV - 4
+    rov:SetHeight((-rowStat) + 18 + 6)
+    rov.btn:ClearAllPoints()
+    rov.btn:SetPoint("TOPRIGHT", rov, "TOPRIGHT", -8, -8)
+    local avs = rov.avs or {}
+    for i = 1, n do
+        local g = gs[i]
+        local av = avs[i]
+        if av then
+            local state = g.claimed and "claimed" or (g.killed and "killed" or "none")
+            DG.PaintRealAvatar(av, d, g, g.members[1], state)
+            av:ClearAllPoints()
+            av:SetPoint("TOPRIGHT", rov, "TOPRIGHT", -(12 + (i - 1) * (DG.REAL_AV + gap)), rowAv)
+            av:Show()
+        end
+    end
+    for i = n + 1, #avs do avs[i]:Hide() end
+    local right = -12
+    for idx = 3, 1, -1 do
+        local f = rov.stats[idx]
+        f:SetWidth(cw[idx])
+        f:ClearAllPoints()
+        f:SetPoint("TOPRIGHT", rov, "TOPRIGHT", right, rowStat)
+        f:Show()
+        right = right - cw[idx] - 6
+    end
+    rov:Show()
+end
+
+function U:RefreshReal()
+    if not U.dungeonBuilt then return end
+    if U.dungeonListScroll and U.dungeonListScroll:IsShown() then DG.BuildList() end
+    local d = U.dungeonDetailCur
+    if d and U.dungeonDetail and U.dungeonDetail:IsShown() then DG.PaintRealOverview(d) end
 end
 
 local function PaintWishStar(bt, id)

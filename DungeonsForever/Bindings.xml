@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="DUNGEONSFOREVER_TOGGLE" category="BINDING_HEADER_DUNGEONSFOREVER">
+		if DUNGEONSFOREVER_TOGGLE then DUNGEONSFOREVER_TOGGLE() end
+	</Binding>
+</Bindings>

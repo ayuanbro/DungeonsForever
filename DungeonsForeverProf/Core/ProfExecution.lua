@@ -486,6 +486,8 @@ function XP.ValidateLearning(plan, slug, seg)
         excludeQuestVendors = readSettingBool("autoExcludeQuestVendors", slug),
         excludeInstanceVendors = readSettingBool("autoExcludeInstanceVendors", slug),
         excludeInstanceTrainers = readSettingBool("autoExcludeInstanceTrainers", slug),
+        excludeT2CampStations = readSettingBool("autoExcludeT2CampStations", slug),
+        excludeT3CampStations = readSettingBool("autoExcludeT3CampStations", slug),
     }
     local key = table.concat({
         tostring(current),
@@ -501,6 +503,8 @@ function XP.ValidateLearning(plan, slug, seg)
         tostring(pricing.excludeQuestVendors),
         tostring(pricing.excludeInstanceVendors),
         tostring(pricing.excludeInstanceTrainers),
+        tostring(pricing.excludeT2CampStations),
+        tostring(pricing.excludeT3CampStations),
     }, ":")
     local cached = learningChecks[plan]
     if cached and cached.key == key and not cached.inventoryDependent then
@@ -513,21 +517,27 @@ function XP.ValidateLearning(plan, slug, seg)
     end
     rec = rec or seg.recipe
     local allowed, reason, detail
-    if rec and type(E.SelectLearningRoute) == "function" then
+    if rec and plan.mode ~= "fixed" and E and type(E.StationAllowed) == "function" then
+        local okSt, stAllowed, stReason = pcall(E.StationAllowed, rec, pricing, profession)
+        if okSt and stAllowed == false then
+            allowed, reason = false, stReason or "instanceStationExcluded"
+        end
+    end
+    if allowed == nil and rec and type(E.SelectLearningRoute) == "function" then
         local okS, a, r, d = pcall(E.SelectLearningRoute, rec, nil, nil, nil, nil, pricing)
         if okS then
             allowed, reason, detail = a, r, d
         else
             allowed, reason = false, "clientDataPending"
         end
-    elseif rec then
+    elseif allowed == nil and rec then
         local okE, a, r, d = pcall(E.RouteRecipeEligibility, rec)
         if okE then
             allowed, reason, detail = a, r, d
         else
             allowed, reason = false, "clientDataPending"
         end
-    else
+    elseif allowed == nil then
         allowed, reason = false, "clientDataPending"
     end
     if allowed and detail and detail.quote and detail.quote.acquisitionPending then
@@ -2776,6 +2786,13 @@ function XP.Initialize()
         if XP.IsCombatPaused() and event ~= "TRADE_SKILL_ITEM_CRAFTED_RESULT" and event ~= "CHAT_MSG_LOOT" then return end
         if event == "UNIT_SPELLCAST_SUCCEEDED" then
             local unit, guid, spell = ...
+            local isSec = _G.issecretvalue
+            if type(isSec) == "function" then
+                local okU, su = pcall(isSec, unit)
+                local okG, sg = pcall(isSec, guid)
+                local okS, ss = pcall(isSec, spell)
+                if (okU and su == true) or (okG and sg == true) or (okS and ss == true) then return end
+            end
             if unit ~= "player" then return end
             local cur = db()
             local selected = cur.trackingSlug

@@ -56,12 +56,12 @@ local function hostMedia(key)
   local hb = getHostBridge()
   return hb and hb.Media and hb.Media(key) or ""
 end
-local function sym(key, dflt)
+function ns.ProfUISym(key, dflt)
   local hb = getHostBridge()
   if hb and type(hb.Sym) == "function" then return hb.Sym(key, dflt) end
   return dflt
 end
-local function wideUI()
+function ns.ProfUIWide()
   local hb = getHostBridge()
   return (hb and type(hb.WideUI) == "function" and hb.WideUI()) and true or false
 end
@@ -303,9 +303,17 @@ function PD.ScanFixLines()
     local st = bridge and bridge.FullScanStatus and bridge.FullScanStatus()
     local capture = st and st.status
     local partial = snapshot and snapshot.status == "expired" and snapshot.staleIncomplete
+    local extSt = bridge and bridge.ExternalAHStatus and bridge.ExternalAHStatus() or nil
+    local cdInfo = bridge and bridge.CooldownInfo and bridge.CooldownInfo() or nil
     local out = {}
     if capture == "noresponse" then
         out[#out + 1] = L["拍卖行没有返回扫描数据：距上次完整扫描不足 15 分钟时，服务器会忽略请求。"]
+        if extSt and extSt.auctionatorReplicate then
+            out[#out + 1] = L["检测到 Auctionator 已开启复制模式，建议在 Auctionator → 设置 → 高级 中取消勾选「默认使用较慢的备用扫描模式」。"]
+        elseif cdInfo and type(cdInfo.source) == "string" and cdInfo.source ~= "" and cdInfo.source ~= "self" then
+            local srcName = cdInfo.source == "external" and L["其他拍卖行插件"] or cdInfo.source
+            out[#out + 1] = format(L["检测到 %s 近期发起过全量扫描并占用了 15 分钟冷却，请等冷却结束后再试。"], srcName)
+        end
         out[#out + 1] = L["请等 15 分钟冷却结束后，在拍卖行顶部重新点击「扫描行情」，扫描期间不要关闭拍卖行。"]
         return out
     end
@@ -315,6 +323,9 @@ function PD.ScanFixLines()
         out[#out + 1] = L["数据已过有效期；请打开拍卖行点击「扫描行情」，或点上面那行用过期数据算一次。"]
     else
         out[#out + 1] = L["请打开拍卖行点击顶部「扫描行情」按钮，等待进度完成即可更新价格与挂单深度。"]
+    end
+    if extSt and extSt.auctionatorReplicate then
+        out[#out + 1] = L["冲突提示：Auctionator 开启了复制模式，可能与本插件争抢 15 分钟冷却，建议在 AU → 设置 → 高级 中关闭。"]
     end
     return out
 end
@@ -423,10 +434,16 @@ end
 
 function PD.ScanModeText()
     local bridge = getBridge()
-    local left = bridge and bridge.CooldownLeft and bridge.CooldownLeft() or 0
+    local cdInfo = bridge and bridge.CooldownInfo and bridge.CooldownInfo() or nil
+    local left = (cdInfo and tonumber(cdInfo.left)) or (bridge and bridge.CooldownLeft and bridge.CooldownLeft()) or 0
     if left > 0 then
         local m = math.floor(left / 60)
         local s = math.floor(left % 60)
+        local src = cdInfo and cdInfo.source or nil
+        if type(src) == "string" and src ~= "" and src ~= "self" then
+            local srcName = src == "external" and L["其他拍卖行插件"] or src
+            return format(L["扫描冷却：剩余 %02d:%02d（%s）"], m, s, srcName), "warn"
+        end
         return format(L["扫描冷却：剩余 %02d:%02d"], m, s), "warn"
     end
     return L["扫描冷却：就绪"], "ok"
@@ -484,12 +501,17 @@ function PD.ScanSelfCheck()
     local t1, l1 = PD.ScanCaptureText()
     local t2, l2 = PD.ScanModeText()
     local t3, l3 = PD.ScanSnapshotAgeText()
-    return {
+    local lines = {
         { L["为什么无法重新计算："], SCAN_HEAD_C },
         ScanCheckLine(t1, l1),
         ScanCheckLine(t2, l2),
         ScanCheckLine(t3, l3),
     }
+    local extSt = bridge.ExternalAHStatus and bridge.ExternalAHStatus() or nil
+    if extSt and extSt.auctionatorReplicate then
+        lines[#lines + 1] = ScanCheckLine(L["冲突警告：Auctionator 已开启复制模式，建议在 AU → 设置 → 高级 中关闭"], "warn")
+    end
+    return lines
 end
 
 function PD.ScanForceOffer()
@@ -595,6 +617,7 @@ function PD.SnapshotBadgeState(s)
     if sec and sec >= PD.SNAP_STALE_SEC then return "stale", sec end
     if s.planVersion == 2 then
         if (s.np or 0) > 0 then return "unpriced" end
+        if s.recoveryBudgetFallback then return "budget_low" end
         return "verified", sec
     end
     if s.priced then
@@ -637,6 +660,7 @@ function PD.SnapshotBadgeText(s)
     if st == "stale" then return L["请扫描拍卖行"], 0.9, 0.35, 0.35 end
     if st == "noprice" then return L["请扫描拍卖行"], 0.9, 0.35, 0.35 end
     if st == "unpriced" then return L["请扫描拍卖行"], 0.95, 0.75, 0.4 end
+    if st == "budget_low" then return L["预算不足"], 0.98, 0.52, 0.38 end
     if st == "verified" then
         local age = SnapAgePhrase(sec)
         if age then return format(L["已核实 · 快照 %s"], age), 0.55, 0.85, 0.6 end
@@ -705,7 +729,7 @@ do
     PD.SETTING_DEF = copyMap(def)
     if PD.SETTING_DEF.greyPassed == nil then PD.SETTING_DEF.greyPassed = true end
     if PD.SETTING_DEF.hlCurrent == nil then PD.SETTING_DEF.hlCurrent = true end
-    if PD.SETTING_DEF.autoRoute == nil then PD.SETTING_DEF.autoRoute = false end
+    if PD.SETTING_DEF.autoRoute == nil then PD.SETTING_DEF.autoRoute = true end
     if PD.SETTING_DEF.autoOnlyAH == nil then PD.SETTING_DEF.autoOnlyAH = true end
     if PD.SETTING_DEF.autoUseBagMaterials == nil then PD.SETTING_DEF.autoUseBagMaterials = false end
     if PD.SETTING_DEF.autoConsiderAuctionSupply == nil then PD.SETTING_DEF.autoConsiderAuctionSupply = false end
@@ -717,24 +741,28 @@ do
     if PD.SETTING_DEF.autoExcludeQuestVendors == nil then PD.SETTING_DEF.autoExcludeQuestVendors = true end
     if PD.SETTING_DEF.autoExcludeInstanceVendors == nil then PD.SETTING_DEF.autoExcludeInstanceVendors = true end
     if PD.SETTING_DEF.autoExcludeInstanceTrainers == nil then PD.SETTING_DEF.autoExcludeInstanceTrainers = true end
+    if PD.SETTING_DEF.autoExcludeT2CampStations == nil then PD.SETTING_DEF.autoExcludeT2CampStations = true end
+    if PD.SETTING_DEF.autoExcludeT3CampStations == nil then PD.SETTING_DEF.autoExcludeT3CampStations = true end
     if PD.SETTING_DEF.autoScheme == nil then PD.SETTING_DEF.autoScheme = "cost" end
     if PD.SETTING_DEF.autoSecondaryLeveling == nil then PD.SETTING_DEF.autoSecondaryLeveling = false end
     if PD.SETTING_DEF.autoRouteRiskMode == nil then PD.SETTING_DEF.autoRouteRiskMode = "expected" end
     if PD.SETTING_DEF.autoReserveMode == nil then PD.SETTING_DEF.autoReserveMode = "safe" end
-    if PD.SETTING_DEF.auctionRecoveryEnabled == nil then PD.SETTING_DEF.auctionRecoveryEnabled = false end
+    if PD.SETTING_DEF.auctionRecoveryEnabled == nil then PD.SETTING_DEF.auctionRecoveryEnabled = true end
     if PD.SETTING_DEF.recoveryFeePercent == nil then
         local pc = getPricingCfg()
         PD.SETTING_DEF.recoveryFeePercent = (type(pc) == "table" and pc.DEFAULT_RECOVERY_FEE_PCT) or 5
     end
+    if PD.SETTING_DEF.recoveryBudgetCopper == nil then PD.SETTING_DEF.recoveryBudgetCopper = 0 end
     if PD.SETTING_DEF.autoCraftTools == nil then PD.SETTING_DEF.autoCraftTools = true end
     if PD.SETTING_DEF.autoFromCurrent == nil then PD.SETTING_DEF.autoFromCurrent = true end
     if PD.SETTING_DEF.autoStartSkill == nil then PD.SETTING_DEF.autoStartSkill = 1 end
 end
 PD.RECOVERY_FEES = { 0, 5, 10, 15, 20 }
+PD.RECOVERY_BUDGETS_GOLD = { 50, 100, 200, 500, 1000 }
 
 PD.GATHER_SLUGS = { mining = true, herbalism = true, skinning = true, fishing = true }
-PD.SETTING_TOG_MAX = 24
-PD.SETTING_HELP_MAX = 28
+PD.SETTING_TOG_MAX = 28
+PD.SETTING_HELP_MAX = 32
 local function ProfDB()
     local dbMod = getDBMod()
     if type(dbMod) == "table" and type(dbMod.Get) == "function" then
@@ -762,11 +790,13 @@ do
             autoUseBagMaterials = true, autoBuyLimitedFormulas = true, autoAllowDropFormulas = true,
             autoAllowCurrencyFormulas = true, autoExcludeQuestRecipes = true, autoExcludeQuestTrainers = true,
             autoExcludeQuestVendors = true, autoExcludeInstanceVendors = true, autoExcludeInstanceTrainers = true,
+            autoExcludeT2CampStations = true, autoExcludeT3CampStations = true,
             autoSecondaryLeveling = true, autoFromCurrent = true,
             autoStartSkill = true, autoCraftTools = true, auctionRecoveryEnabled = true,
-            recoveryFeePercent = true, autoRouteRiskMode = true, autoReserveMode = true,
+            recoveryFeePercent = true, recoveryBudgetCopper = true, autoRouteRiskMode = true, autoReserveMode = true,
         }
     end
+    PD.PROF_SETTING_KEYS.recoveryBudgetCopper = true
 end
 
 function PD.AutoStartSkillOf(slug, current)
@@ -848,6 +878,10 @@ function PD.SettingDefault(k, slug)
     local dbMod = getDBMod()
     if type(dbMod) == "table" and type(dbMod.SettingDefault) == "function" then
         return dbMod.SettingDefault(k, slug)
+    end
+    if PD.FixedOnly(slug) then
+        if k == "autoRoute" then return false end
+        if k == "autoScheme" then return "fixed" end
     end
     local profDef = type(dbMod) == "table" and type(dbMod.PROF_SETTING_DEF) == "table" and dbMod.PROF_SETTING_DEF[slug]
     if type(profDef) == "table" and profDef[k] ~= nil then
@@ -1427,6 +1461,8 @@ local function BuildFeeForm()
     SetButtonSelected(okBtn, false)
     local cancelBtn = NewButton(f, L["取消"], 64, 24, 14)
     cancelBtn:SetPoint("RIGHT", okBtn, "LEFT", -8, 0)
+    f.okBtn = okBtn
+    f.cancelBtn = cancelBtn
     local function closeForm() f:Hide() end
     local function submit()
         local v = tonumber(eb:GetText())
@@ -1459,6 +1495,184 @@ function PD.ShowRecoveryFeeInput()
     eb:SetText(tostring(tonumber(PD.SettingRaw("recoveryFeePercent")) or 5))
     eb:SetFocus()
     eb:SetCursorPosition(#eb:GetText(), 0)
+end
+
+local budgetForm
+
+function PD.BudgetShortText(copper)
+    local n = tonumber(copper)
+    if not n or n ~= n or n == math.huge or n == -math.huge or n <= 0 then
+        return L["无上限"]
+    end
+    n = math.floor(n)
+    local g = math.floor(n / 10000)
+    local s = math.floor(n / 100) % 100
+    local c = n % 100
+    if g > 0 then
+        if s > 0 then
+            return format(L["%d金%d银"], g, s)
+        end
+        return format(L["%d金"], g)
+    end
+    if s > 0 then
+        if c > 0 then
+            return format(L["%d银%d铜"], s, c)
+        end
+        return format(L["%d银"], s)
+    end
+    return format(L["%d铜"], c)
+end
+
+function PD.SetRecoveryBudget(copper, slug)
+    slug = slug or PD.cur
+    local n = tonumber(copper)
+    if not n or n ~= n or n == math.huge or n == -math.huge or n <= 0 then
+        n = 0
+    else
+        n = math.floor(n)
+    end
+    local cur = tonumber(PD.SettingRaw("recoveryBudgetCopper", slug)) or 0
+    if cur == n then return end
+    PD.ChangeRouteSetting("recoveryBudgetCopper", n, slug)
+end
+
+local function BuildBudgetForm()
+    if type(_G.CreateFrame) ~= "function" or not _G.UIParent then return nil end
+    local f = CreateFrame("Frame", "DungeonsForeverBudgetForm", UIParent)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetSize(320, 178)
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+    local hui = getHui()
+    if hui and hui.BuildRoundedBG and hui.layer then
+        hui.BuildRoundedBG(f, 8, hui.layer.L4, "both", true, 1)
+    end
+    local title = MakeFS(f, 14, { 1, 0.82, 0 })
+    title:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -14)
+    title:SetText(L["回血模式资金预算"])
+    local hint = MakeFS(f, 14, { 0.7, 0.7, 0.7 }, "LEFT")
+    hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+    hint:SetWidth(288)
+    hint:SetWordWrap(true)
+    hint:SetText(L["输入前期采购预算（单位：金）；输入 0 或留空表示无上限。"])
+    local hb = getHostBridge()
+    local eb = hb and hb.CreateEditBox and hb.CreateEditBox(f, 110) or nil
+    if not eb then
+        eb = CreateFrame("EditBox", nil, f)
+        eb:SetSize(110, 22)
+        eb:SetAutoFocus(false)
+        eb:SetFont(getFont() or "Fonts\\FRIZQT__.TTF", 12, "")
+    end
+    eb:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
+    eb:SetNumeric(true)
+    eb:SetMaxLetters(7)
+    eb:SetJustifyH("CENTER")
+    eb:SetTextColor(1, 0.82, 0)
+    local unitFS = MakeFS(f, 14, { 1, 0.82, 0 })
+    unitFS:SetPoint("LEFT", eb, "RIGHT", 6, 0)
+    unitFS:SetText(L["金"])
+    f.eb = eb
+    local okBtn = NewButton(f, L["确定"], 64, 24, 14)
+    okBtn:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -16, 14)
+    SetButtonSelected(okBtn, false)
+    local cancelBtn = NewButton(f, L["取消"], 64, 24, 14)
+    cancelBtn:SetPoint("RIGHT", okBtn, "LEFT", -8, 0)
+    f.okBtn = okBtn
+    f.cancelBtn = cancelBtn
+    local function closeForm() f:Hide() end
+    local function submit()
+        local raw = tostring(eb:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        closeForm()
+        local v = tonumber(raw)
+        if not v or v <= 0 then
+            PD.SetRecoveryBudget(0, PD.cur)
+        else
+            PD.SetRecoveryBudget(math.floor(v) * 10000, PD.cur)
+        end
+    end
+    okBtn:SetScript("OnClick", function() submit() end)
+    cancelBtn:SetScript("OnClick", function() closeForm() end)
+    eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() submit() end)
+    eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() closeForm() end)
+    if type(UISpecialFrames) == "table" then
+        local listed = false
+        for i = 1, #UISpecialFrames do
+            if UISpecialFrames[i] == "DungeonsForeverBudgetForm" then listed = true break end
+        end
+        if not listed then table.insert(UISpecialFrames, "DungeonsForeverBudgetForm") end
+    end
+    return f
+end
+
+function PD.ShowRecoveryBudgetInput()
+    if not budgetForm then
+        budgetForm = BuildBudgetForm()
+        PD.budgetForm = budgetForm
+    end
+    if not budgetForm then return end
+    local eb = budgetForm.eb
+    local cur = tonumber(PD.SettingRaw("recoveryBudgetCopper", PD.cur)) or 0
+    budgetForm:Show()
+    if cur > 0 then
+        eb:SetText(tostring(math.max(1, math.floor(cur / 10000 + 0.5))))
+    else
+        eb:SetText("")
+    end
+    eb:SetFocus()
+    eb:SetCursorPosition(#eb:GetText(), 0)
+end
+
+function PD.ShowRecoveryBudgetMenu(owner)
+    local hui = getHui()
+    if not (hui and hui.ShowMenu) then return end
+    local slug = PD.cur
+    local cur = tonumber(PD.SettingRaw("recoveryBudgetCopper", slug)) or 0
+    local items = {
+        {
+            text = L["无上限（默认）"],
+            checked = (cur == 0),
+            color = (cur == 0) and { 1, 0.82, 0 } or nil,
+            func = function() PD.SetRecoveryBudget(0, slug) end,
+        },
+    }
+    if type(_G.GetMoney) == "function" then
+        local okM, money = pcall(_G.GetMoney)
+        if okM and type(money) == "number" and money > 0 and money < math.huge then
+            local mCopper = math.floor(money)
+            items[#items + 1] = {
+                text = format(L["当前所持金币（%s）"], PD.RecoveryMoney(mCopper)),
+                checked = (cur == mCopper),
+                color = (cur == mCopper) and { 1, 0.82, 0 } or { 0.45, 0.85, 1.0 },
+                func = function() PD.SetRecoveryBudget(mCopper, slug) end,
+            }
+        end
+    end
+    local s = PD.lvSummary
+    if type(s) == "table" and s.recoveryBudgetFallback and type(s.recoveryBudgetMinCopper) == "number" and s.recoveryBudgetMinCopper > 0 then
+        local minC = math.ceil(s.recoveryBudgetMinCopper)
+        items[#items + 1] = {
+            text = format(L["最低所需启动资金（%s）"], PD.RecoveryMoney(minC)),
+            checked = (cur == minC),
+            color = { 0.98, 0.58, 0.42 },
+            func = function() PD.SetRecoveryBudget(minC, slug) end,
+        }
+    end
+    for _, g in ipairs(PD.RECOVERY_BUDGETS_GOLD) do
+        local cVal = g * 10000
+        items[#items + 1] = {
+            text = format(L["预算 %d 金"], g),
+            checked = (cur == cVal),
+            color = (cur == cVal) and { 1, 0.82, 0 } or nil,
+            func = function() PD.SetRecoveryBudget(cVal, slug) end,
+        }
+    end
+    items[#items + 1] = {
+        text = L["自定义…"],
+        func = function() PD.ShowRecoveryBudgetInput() end,
+    }
+    hui.ShowMenu(items, { owner = owner, anchor = owner })
 end
 
 function PD.SetAutoCraftTools(on)
@@ -2001,7 +2215,7 @@ PD.LV_CNT_SUB_FS, PD.LV_CNT_DY = 12, 8
 PD.LV_COST_W, PD.LV_COST_R = 88, 6
 PD.LV_COUNT_R = 110
 PD.LV_MAT_X = 0
-PD.LV_NAME_FIXW = 141
+PD.LV_NAME_FIXW = 160
 PD.LV_MAT_W = 220
 PD.LV_MAT_RIGHT = 0
 PD.LV_COL_GAP = 16
@@ -2543,6 +2757,23 @@ function PD.Row(i)
         playSoundSafe(1)
     end)
     r.hsGap:Hide()
+    r.wlz = CreateFrame("Button", nil, r)
+    r.wlz:EnableMouse(true)
+    r.wlz:SetScript("OnClick", function(self)
+        if self.__act then self.__act() end
+        playSoundSafe(1)
+    end)
+    r.wlz:Hide()
+    for _wi = 6, 7 do
+        local z = CreateFrame("Button", nil, r)
+        z:EnableMouse(true)
+        z:SetScript("OnClick", function(self)
+            if self.__act then self.__act() end
+            playSoundSafe(1)
+        end)
+        z:Hide()
+        r["wlz" .. _wi] = z
+    end
     r.segBtns = false
     r.gic = {}
     for k = 1, 6 do
@@ -4033,6 +4264,7 @@ function PD.BindRow(r, spec, h)
     r.h1:Hide(); r.h2:Hide(); r.h3:Hide(); r.h4:Hide(); r.h5:Hide(); r.h6:Hide()
     if r.__toolBadge then r.__toolBadge:Hide() end
     if r.__roleBadge then r.__roleBadge:Hide() end
+    if r.__stationBadge then r.__stationBadge:Hide() end
     if type(r.segBtns) == "table" then
         for _, sb in pairs(r.segBtns) do sb:Hide() end
     end
@@ -4071,11 +4303,12 @@ function PD.BindRow(r, spec, h)
     if r.foldZone then r.foldZone:Hide() end
     if r.__skchip then r.__skchip:Hide() end
     if r.__scanChip then r.__scanChip:Hide() end
+    if r.__watchTag then r.__watchTag:Hide() end
     if r.__subLinks then
         for k = 1, #r.__subLinks do r.__subLinks[k]:Hide() end
     end
     r.icon4:Hide()
-    for i = 1, 4 do
+    for i = 1, 7 do
         local s = r["__ha" .. i]
         if s then s[1]:Hide(); s[2]:Hide() end
     end
@@ -4083,6 +4316,9 @@ function PD.BindRow(r, spec, h)
     r.hsTot:Hide()
     r.hsCraft:Hide()
     r.hsGap:Hide()
+    if r.wlz then r.wlz:Hide() end
+    if r.wlz6 then r.wlz6:Hide() end
+    if r.wlz7 then r.wlz7:Hide() end
     do
         local _, dfs = r.d:GetFont()
         if dfs ~= 11 then
@@ -4252,6 +4488,12 @@ function PD.BindRow(r, spec, h)
     if spec.kind == "rechead" then
         PD.SetRowHover(r, false)
         PD.HideRowChips(r)
+        local _hfp = getFont() or "Fonts\\FRIZQT__.TTF"
+        local _hfl = (getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE")) or "OUTLINE"
+        for _hk = 1, 6 do
+            local _hf = r["h" .. _hk]
+            if _hf then _hf:SetFont(_hfp, 16, _hfl); _hf:SetWidth(0); _hf:SetWordWrap(false) end
+        end
         PD.RestoreHeaderArrows(r)
         PD.RegHeadRepaint(r)
         r.h1:SetText(L["配方"])
@@ -4387,6 +4629,14 @@ function PD.BindRow(r, spec, h)
     end
 
     if spec.kind == "colhead" then
+        if spec.watchCols then
+            PD.RegHeadRepaint(r)
+            PD.PaintWatchColumns(r, spec, h, 6)
+            r.dv:Hide()
+            PD.HideSkillBar(r)
+            PD.PaintCard(r, nil)
+            return
+        end
         PD.RegHeadRepaint(r)
         if spec.priceCols then
             PD.PaintCrateColumns(r, spec, h)
@@ -4750,7 +5000,8 @@ function PD.BindRow(r, spec, h)
         r.d:SetPoint("LEFT", r, "LEFT", PD.LV_RNG_X, PD.TBL_NAME_DY)
         r.e:ClearAllPoints()
         r.e:SetPoint("LEFT", r, "LEFT", PD.LV_NAME_X, PD.TBL_NAME_DY)
-        r.e:SetWidth(PD.LV_NAME_W)
+        local nameCapW = spec.nameW or PD.LV_NAME_W
+        r.e:SetWidth(nameCapW)
         r.c2:ClearAllPoints()
         r.c2:SetPoint("RIGHT", r, "RIGHT", -PD.LV_COST_R, 0)
         local whyFs = r.__costWhy
@@ -4791,7 +5042,7 @@ function PD.BindRow(r, spec, h)
         elseif subFs then
             subFs:Hide()
         end
-        local nw = math.min(FSW(r.e), PD.LV_NAME_W)
+        local nw = math.min(FSW(r.e), spec.nameW or PD.LV_NAME_W)
         local chipX = PD.LV_NAME_X + nw
         local function placeChip(key, item, startX)
             local bd = r[key]
@@ -4804,6 +5055,7 @@ function PD.BindRow(r, spec, h)
             local hb = getHostBridge()
             if not bd then
                 bd = hb and hb.MakeBadge and hb.MakeBadge(r, item.bg)
+                if not bd then return base end
                 bd:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
                 r[key] = bd
             end
@@ -4844,6 +5096,27 @@ function PD.BindRow(r, spec, h)
             bd:ClearAllPoints()
             bd:SetPoint("TOPLEFT", r, "TOPLEFT", x,
                 -(PD.TBL_H - bh) / 2 + PD.TBL_NAME_DY)
+            bd.__tipLines = item.tipLines
+            bd.__act = spec.act
+            if bd.EnableMouse and bd.SetScript then
+                if item.tipLines then
+                    bd:EnableMouse(true)
+                    if not bd.__stationTipHooked then
+                        bd.__stationTipHooked = true
+                        bd:SetScript("OnEnter", function(self)
+                            if self.__tipLines then PD.TipShow(self, self.__tipLines) end
+                        end)
+                        bd:SetScript("OnLeave", function()
+                            if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
+                        end)
+                        bd:SetScript("OnMouseUp", function(self, button)
+                            if self.__act then self.__act(self, button) end
+                        end)
+                    end
+                else
+                    bd:EnableMouse(false)
+                end
+            end
             bd:Show()
             return x + w
         end
@@ -4853,11 +5126,29 @@ function PD.BindRow(r, spec, h)
         else
             chipEnd = placeChip("__toolBadge", nil, chipX)
         end
-        placeChip("__roleBadge", spec.roleChip, chipEnd)
+        chipEnd = placeChip("__roleBadge", spec.roleChip, chipEnd)
+        placeChip("__stationBadge", spec.stationChip, chipEnd)
         r.icon:SetSize(PD.TBL_ICON, PD.TBL_ICON)
         r.icon:ClearAllPoints()
         r.icon:SetPoint("LEFT", r, "LEFT", PD.LV_ICON_X, 0)
         r.icon:SetDesaturated(spec.passed and true or false)
+        local wtag = r.__watchTag
+        if spec.watchSell and showIcon then
+            if not wtag then
+                wtag = MakeFS(r, 12, C_TEXT, "CENTER")
+                wtag:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 12, "THICKOUTLINE")
+                wtag:SetShadowColor(0, 0, 0, 1)
+                wtag:SetShadowOffset(1, -1)
+                wtag:SetWordWrap(false)
+                r.__watchTag = wtag
+            end
+            wtag:SetText(L["易卖"])
+            wtag:ClearAllPoints()
+            wtag:SetPoint("TOP", r.icon, "TOP", 0, -1)
+            wtag:Show()
+        elseif wtag then
+            wtag:Hide()
+        end
         if spec.sbVals then PD.PaintSkillBar(r, spec.sbVals, spec.sbLo, spec.sbHi, spec.passed)
         else PD.HideSkillBar(r) end
         PD.PaintCard(r, spec.card)
@@ -4881,6 +5172,9 @@ function PD.BindRow(r, spec, h)
         iz:SetSize(PD.LV_NAME_X - PD.LV_ICON_X + PD.LV_NAME_W, h)
         iz:SetShown(itemID and true or false)
         r.__cardZone:SetFrameLevel(iz:GetFrameLevel() + 1)
+        if r.__stationBadge and r.__stationBadge.SetFrameLevel then
+            r.__stationBadge:SetFrameLevel(iz:GetFrameLevel() + 2)
+        end
         PD.PaintMats(r, spec.blocks, spec.matCut, spec.passed, PD.LV_MAT_RIGHT)
         local costZone = r.__costZone
         if costZone then
@@ -5184,6 +5478,7 @@ function PD.BindRow(r, spec, h)
     end
     if spec.recipeCols then PD.BoundRecipeColumns(r,spec,padL) end
     if spec.priceCols then PD.PaintCrateColumns(r,spec,h,padL) end
+    if spec.watchCols then PD.PaintWatchColumns(r,spec,h,padL) end
 end
 
 local CAMP_STATION_EXCLUDED = {
@@ -5227,6 +5522,8 @@ function PD.StationLabel(stationKey, slug, withTier)
             spinning_wheel = L["纺车"],
             loom = L["织布机"],
             iron_oven = L["铁炉"],
+            icebellow_anvil = L["冰怒铁砧"],
+            moonwell = L["月亮井"],
         }
         base = fb[stationKey] or stationKey
     end
@@ -5237,6 +5534,89 @@ function PD.StationLabel(stationKey, slug, withTier)
         end
     end
     return base
+end
+
+function PD.StepStationKey(st, rec, ri)
+    if type(st) == "table" then
+        if type(st.stationKey) == "string" and st.stationKey ~= "" then return st.stationKey end
+        if type(st.recipe) == "table" and type(st.recipe.stationKey) == "string" and st.recipe.stationKey ~= "" then
+            return st.recipe.stationKey
+        end
+    end
+    if type(ri) == "table" and type(ri.stationKey) == "string" and ri.stationKey ~= "" then
+        return ri.stationKey
+    end
+    if type(rec) == "table" and type(rec.stationKey) == "string" and rec.stationKey ~= "" then
+        return rec.stationKey
+    end
+    local spell = (type(st) == "table" and (st.spell or st[3]))
+        or (type(ri) == "table" and (ri.spell or ri.spellID))
+        or (type(rec) == "table" and (rec.spell or rec.spellID or rec[1]))
+    if type(spell) == "number" and spell > 0 then
+        local ds = getDS()
+        local dsRec = ds and ds.Recipe and ds.Recipe(spell)
+        if type(dsRec) == "table" and type(dsRec.stationKey) == "string" and dsRec.stationKey ~= "" then
+            return dsRec.stationKey
+        end
+    end
+    return nil
+end
+
+function PD.StepStationChip(stationKey, slug)
+    if type(stationKey) ~= "string" or stationKey == "" then return nil end
+    local E = getEco()
+    local cat = E and type(E.StationCategory) == "function" and E.StationCategory(stationKey, slug) or nil
+    if not cat then
+        if CAMP_STATION_EXCLUDED[stationKey] or stationKey == "moonwell" then
+            cat = "basic"
+        else
+            local camp = PD.StationCampOf(stationKey, slug)
+            if camp and type(camp.tier) == "number" and camp.tier == 2 then
+                cat = "t2_camp"
+            elseif camp and type(camp.tier) == "number" and camp.tier >= 3 then
+                cat = "t3_camp"
+            else
+                cat = "instance"
+            end
+        end
+    end
+    local shortText
+    if stationKey == "anarchists_workbench" then
+        shortText = L["工作台"]
+    else
+        shortText = PD.StationLabel(stationKey, slug, false) or stationKey
+    end
+    local fullLabel = PD.StationLabel(stationKey, slug, true) or shortText
+    if cat == "instance" then
+        fullLabel = format(L["%s（副本内）"], fullLabel)
+    end
+    local bg, tipColor
+    if cat == "t3_camp" then
+        bg = hostConst("Q_BADGE_PRE_BG", { 0.78, 0.60, 0.10, 1 })
+        tipColor = { 0.98, 0.78, 0.36 }
+    elseif cat == "t2_camp" then
+        bg = hostConst("Q_BADGE_IN_BG", { 0.20, 0.45, 0.55, 1 })
+        tipColor = { 0.52, 0.84, 0.96 }
+    elseif cat == "instance" then
+        bg = hostConst("Q_BADGE_ELITE_BG", { 0.85, 0.45, 0.10, 1 })
+        tipColor = { 0.98, 0.56, 0.36 }
+    else
+        bg = hostConst("Q_BADGE_CLS_BG", { 0.64, 0.61, 0.55, 1 })
+        tipColor = { 0.78, 0.80, 0.84 }
+    end
+    local tipLine = format(L["需要制造台：%s"], fullLabel)
+    return {
+        text = shortText,
+        bg = bg,
+        stationKey = stationKey,
+        category = cat,
+        fullLabel = fullLabel,
+        tipLine = tipLine,
+        tipColor = tipColor,
+        tipLines = {
+            { tipLine, tipColor[1], tipColor[2], tipColor[3] },
+        },
+    }
 end
 
 function PD.CountRecipesByStation(slug, stationKey)
@@ -6510,7 +6890,7 @@ function PD.Build(page)
     PD.trFacBtns = {}
     for i = 1, 2 do
         local k = (i == 1) and "A" or "H"
-        local bt = NewButton(page, k == "A" and L["联盟"] or L["部落"], wideUI() and 84 or 64, PD.SUB_H, 14)
+        local bt = NewButton(page, k == "A" and L["联盟"] or L["部落"], ns.ProfUIWide() and 84 or 64, PD.SUB_H, 14)
         bt.__huiKeepTextColor = true
         SetButtonSelected(bt, false)
         local bfs = bt:GetFontString()
@@ -6637,14 +7017,14 @@ function PD.Build(page)
     PD.setCard = setCard
     coroutine.yield()
     PD.lvTiles = {}
-    PD.chipOrder = { "mode", "scheme", "ahRec", "budget", "target", "spec" }
+    PD.chipOrder = { "mode", "scheme", "recBudget", "budget", "target", "spec" }
     for _, td in ipairs({
-        { key = "mode",   text = L["模式"] },
-        { key = "scheme", text = L["路线方案"] },
-        { key = "ahRec",  text = L["拍卖行回血"] },
-        { key = "budget", text = L["备料方式"] },
-        { key = "target", text = L["目标等级"] },
-        { key = "spec",   text = L["专精"] },
+        { key = "mode",      text = L["模式"] },
+        { key = "scheme",    text = L["路线方案"] },
+        { key = "recBudget", text = L["资金预算"] },
+        { key = "budget",    text = L["备料方式"] },
+        { key = "target",    text = L["目标等级"] },
+        { key = "spec",      text = L["专精"] },
     }) do
         local tf = CreateFrame("Button", nil, setCard, "BackdropTemplate")
         tf:SetSize(90, PD.SET_CHIP_H)
@@ -6731,11 +7111,9 @@ function PD.Build(page)
         playSoundSafe(1)
     end)
     PD.lvTiles.scheme:SetScript("OnClick", function(self) PD.ShowSchemeMenu(self) end)
-    PD.lvTiles.ahRec:SetScript("OnClick", function()
+    PD.lvTiles.recBudget:SetScript("OnClick", function(self)
         if PD.FixedOnly() or not PD.RecoveryModeActive(PD.cur) then return end
-        local nextOn = not PD.Setting("auctionRecoveryEnabled", PD.cur)
-        PD.ChangeRouteSetting("auctionRecoveryEnabled", nextOn, PD.cur)
-        PD.MarkRecoveryDirty(PD.cur)
+        PD.ShowRecoveryBudgetMenu(self)
         playSoundSafe(1)
     end)
     function PD.SetBadge(text, r, g, b)
@@ -7370,7 +7748,7 @@ function PD.Build(page)
             track:ClearAllPoints()
             track:SetPoint("TOPLEFT", PD.divider, "TOPLEFT", -9, -2)
             track:SetPoint("BOTTOMLEFT", PD.divider, "BOTTOMLEFT", -9, 2)
-        elseif PD.tab == "recipe" or PD.tab == "leveling" or PD.tab == "trainer" or PD.tab == "moonwell" then
+        elseif PD.tab == "recipe" or PD.tab == "leveling" or PD.tab == "trainer" or PD.tab == "moonwell" or PD.tab == "watchlist" then
             track:ClearAllPoints()
             track:SetPoint("TOPRIGHT", sc, "TOPRIGHT", -1, -2)
             track:SetPoint("BOTTOMRIGHT", sc, "BOTTOMRIGHT", -1, 2)
@@ -7609,7 +7987,7 @@ function PD.PickNav()
             bt.__lv:Hide()
             bt:GetFontString():SetTextColor(Unpack(sel and C_GOLD or C_DIM))
         end
-        local hbFit = wideUI() and getHostBridge() or nil
+        local hbFit = ns.ProfUIWide() and getHostBridge() or nil
         if hbFit and type(hbFit.FitFS) == "function" then
             -- 英文专业名较长：名字缩字让出右侧技能值
             -- Long English profession names: shrink the name to leave room for the skill value
@@ -8453,7 +8831,7 @@ end
 function PD.PaintMiningGatherTiles()
     local tiles = PD.lvTiles
     if PD.tab ~= "leveling" or PD.setOpen then
-        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "ahRec", "budget", "target", "spec" }) do
+        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "recBudget", "budget", "target", "spec" }) do
             if tiles[k] then
                 tiles[k].__use = false
                 tiles[k]:Hide()
@@ -8463,7 +8841,7 @@ function PD.PaintMiningGatherTiles()
         tiles.cost:Hide()
         return 0
     end
-    if tiles.ahRec then tiles.ahRec.__use = false; tiles.ahRec:Hide() end
+    if tiles.recBudget then tiles.recBudget.__use = false; tiles.recBudget:Hide() end
     tiles.target.__use = false; tiles.target:Hide()
     tiles.spec.__use = false; tiles.spec:Hide(); tiles.spec:SetScript("OnClick", nil)
     tiles.mode.__use, tiles.scheme.__use, tiles.budget.__use = true, true, true
@@ -8512,7 +8890,7 @@ end
 function PD.PaintGatherTiles()
     local tiles = PD.lvTiles
     if PD.tab ~= "leveling" or PD.setOpen then
-        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "ahRec", "budget", "target", "spec" }) do
+        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "recBudget", "budget", "target", "spec" }) do
             if tiles[k] then
                 tiles[k].__use = false
                 tiles[k]:Hide()
@@ -8522,7 +8900,7 @@ function PD.PaintGatherTiles()
         tiles.cost:Hide()
         return 0
     end
-    if tiles.ahRec then tiles.ahRec.__use = false end
+    if tiles.recBudget then tiles.recBudget.__use = false end
     if tiles.budget then tiles.budget.__use = false end
     tiles.target.__use = false
     tiles.spec.__use = false
@@ -8558,7 +8936,7 @@ function PD.PaintLvTiles()
     local tiles = PD.lvTiles
     if not (tiles and tiles.mode) then return 0 end
     if PD.tab ~= "leveling" or PD.setOpen then
-        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "ahRec", "budget", "target", "spec" }) do
+        for _, k in ipairs(PD.chipOrder or { "mode", "scheme", "recBudget", "budget", "target", "spec" }) do
             if tiles[k] then
                 tiles[k].__use = false
                 tiles[k]:Hide()
@@ -8575,7 +8953,7 @@ function PD.PaintLvTiles()
     local isMiningSmelt = (PD.cur == "mining")
     for _, k in ipairs({ "mode", "scheme", "target" }) do tiles[k].__use = true end
     if isMiningSmelt then tiles.scheme.__use = false; tiles.scheme:Hide() end
-    if tiles.ahRec then tiles.ahRec.__use = false end
+    if tiles.recBudget then tiles.recBudget.__use = false end
     tiles.spec.__use = false
     tiles.spec:SetScript("OnClick", nil)
     local s = PD.lvSummary or {}
@@ -8717,23 +9095,67 @@ function PD.PaintLvTiles()
     else
         tiles.budget:SetScript("OnClick", nil)
     end
-    if tiles.ahRec then
-        local showAhRec = auto and not fishRoute and not fixedOnly and sch == "net"
-        tiles.ahRec.__use = showAhRec
-        if showAhRec then
-            local ahRecOn = PD.Setting("auctionRecoveryEnabled", PD.cur)
-            local fee = tonumber(PD.SettingRaw("recoveryFeePercent", PD.cur)) or 5
-            tiles.ahRec.label:SetText(L["拍卖行回血"])
-            tiles.ahRec.val:SetText(ahRecOn and L["开启"] or L["关闭"])
-            tiles.ahRec.val:SetTextColor(Unpack(ahRecOn and { 0.42, 0.90, 0.58 } or C_GREY))
-            PD.PaintTileBorder(tiles.ahRec, ahRecOn and { 0.32, 0.78, 0.48, 0.45 } or { 1, 1, 1, 0.10 })
-            TipOn(tiles.ahRec, {
-                { L["拍卖行回血（易卖清单与自选）"], 1, 0.82, 0 },
-                { ahRecOn
-                    and format(L["已开启：本周推荐与自定义易卖产物按拍卖行净价（扣 %d%% 手续费）算回血，其余按卖商人算。"], fee)
-                    or L["已关闭：所有剩余产物统一按卖给商人估算回血。"], 0.85, 0.85, 0.85 },
-                { L["点击一键切换开关；可在顶层「易卖清单」配置清单，在右上角设置齿轮调整手续费。"], 0.7, 0.7, 0.7 },
-            })
+    if tiles.recBudget then
+        local showRecBudget = auto and not fishRoute and not fixedOnly and not isMiningSmelt and sch == "net"
+        tiles.recBudget.__use = showRecBudget
+        if showRecBudget then
+            local curBudget = tonumber(PD.SettingRaw("recoveryBudgetCopper", PD.cur)) or 0
+            local hasBudget = curBudget > 0
+            local isFallback = hasBudget
+                and s.recoveryBudgetFallback == true
+                and (tonumber(s.recoveryBudgetCopper) or 0) == curBudget
+            tiles.recBudget.label:SetText(L["资金预算"])
+            tiles.recBudget.val:SetText(PD.BudgetShortText(curBudget))
+            if isFallback then
+                tiles.recBudget.val:SetTextColor(0.98, 0.52, 0.38)
+                PD.PaintTileBorder(tiles.recBudget, { 0.95, 0.45, 0.32, 0.65 })
+            elseif hasBudget then
+                tiles.recBudget.val:SetTextColor(Unpack(C_GOLD))
+                PD.PaintTileBorder(tiles.recBudget, { 1, 0.82, 0, 0.45 })
+            else
+                tiles.recBudget.val:SetTextColor(Unpack(C_WHITE))
+                PD.PaintTileBorder(tiles.recBudget, { 1, 1, 1, 0.10 })
+            end
+            local bTip = {
+                { L["回血模式资金预算"], 1, 0.82, 0 },
+                { hasBudget
+                    and format(L["当前预算上限：%s（限制前期材料、图纸与工具现金支出）。"], PD.RecoveryMoney(curBudget))
+                    or L["当前不限制启动资金，直接寻找预计净花费最低的回血路线。"], 0.85, 0.85, 0.85 },
+            }
+            if isFallback and type(s.recoveryBudgetMinCopper) == "number" then
+                local short = tonumber(s.recoveryBudgetShortfallCopper) or math.max(0, s.recoveryBudgetMinCopper - curBudget)
+                bTip[#bTip + 1] = {
+                    format(L["预算不足：全程最低启动资金约 %s（还差 %s），已自动回退为最低花费路线。"],
+                        PD.RecoveryMoney(s.recoveryBudgetMinCopper), PD.RecoveryMoney(short)),
+                    0.98, 0.52, 0.38,
+                }
+            elseif hasBudget and s.recoveryBudgetStatus == "constrained"
+                and (tonumber(s.recoveryBudgetCopper) or 0) == curBudget then
+                if type(s.recoveryBudgetUnconstrainedGrossCopper) == "number"
+                    and type(s.recoveryBudgetUnconstrainedNetCopper) == "number" then
+                    bTip[#bTip + 1] = {
+                        format(L["已按预算优化（无预算参考：总花费 %s · 净成本 %s）。"],
+                            PD.RecoveryMoney(s.recoveryBudgetUnconstrainedGrossCopper),
+                            PD.RecoveryMoney(s.recoveryBudgetUnconstrainedNetCopper)),
+                        0.55, 0.85, 0.6,
+                    }
+                else
+                    bTip[#bTip + 1] = { L["已按预算上限重新优化回血路线。"], 0.55, 0.85, 0.6 }
+                end
+            elseif hasBudget and s.recoveryBudgetStatus == "within_budget"
+                and (tonumber(s.recoveryBudgetCopper) or 0) == curBudget then
+                bTip[#bTip + 1] = { L["无预算最优回血路线已在当前预算内。"], 0.55, 0.85, 0.6 }
+            end
+            if hasBudget and not isFallback and s.reserveMode == "safe"
+                and type(s.safePrepTotal) == "number" and s.safePrepTotal > curBudget then
+                bTip[#bTip + 1] = {
+                    format(L["提示：「多备余量」90%% 防脸黑采购参考为 %s，略高于预算；如需严控现金可切为「基础用量」。"],
+                        PD.RecoveryMoney(s.safePrepTotal)),
+                    0.95, 0.78, 0.42,
+                }
+            end
+            bTip[#bTip + 1] = { L["点击选择预算、一键填入当前所持金币或自定义输入。"], 0.7, 0.7, 0.7 }
+            TipOn(tiles.recBudget, bTip)
         end
     end
     tiles.cost.label:SetText(s.referenceOnly and L["材料参考价"] or s.useBagMaterials and L["预计额外支出"] or s.partial and L["已计算支出"] or L["预计总花费"])
@@ -8806,6 +9228,29 @@ function PD.PaintLvTiles()
         if (s.recoveryMissing or 0) > 0 then
             costLines[#costLines + 1] = { format(L["其中 %d 种产物尚未计入回血；请打开拍卖行完成一次完整扫描后重新计算。"], s.recoveryMissing),
                                           0.95, 0.75, 0.4 }
+        end
+    end
+    if recMode and (tonumber(s.recoveryBudgetCopper) or 0) > 0 then
+        local bVal = tonumber(s.recoveryBudgetCopper) or 0
+        if s.recoveryBudgetFallback and type(s.recoveryBudgetMinCopper) == "number" then
+            local short = tonumber(s.recoveryBudgetShortfallCopper) or math.max(0, s.recoveryBudgetMinCopper - bVal)
+            costLines[#costLines + 1] = {
+                format(L["预算不足：预算 %s < 最低启动资金 %s（还差 %s），已回退为最低花费路线"],
+                    PD.RecoveryMoney(bVal), PD.RecoveryMoney(s.recoveryBudgetMinCopper), PD.RecoveryMoney(short)),
+                0.98, 0.52, 0.38,
+            }
+        elseif s.recoveryBudgetStatus == "constrained" then
+            costLines[#costLines + 1] = {
+                format(L["已按预算上限 %s 优化回血路线"], PD.RecoveryMoney(bVal)),
+                0.55, 0.85, 0.6,
+            }
+        end
+        if not s.recoveryBudgetFallback and s.reserveMode == "safe"
+            and type(s.safePrepTotal) == "number" and s.safePrepTotal > bVal then
+            costLines[#costLines + 1] = {
+                format(L["多备余量防脸黑参考（%s）略高于预算，可切为「基础用量」严控现金"], PD.RecoveryMoney(s.safePrepTotal)),
+                0.95, 0.78, 0.42,
+            }
         end
     end
     if s.auctionDepthComplete==false then
@@ -9602,8 +10047,6 @@ end
 local function EnsureMapGuardHook()
     if PD.__mapGuardHooked or not (WorldMapFrame and type(hooksecurefunc) == "function") then return end
     PD.__mapGuardHooked = true
-    -- OpenMap's OnShow timer (0.1s) forces SetMapID back to AWAY_MAP (e.g. Zephras Isle) or
-    -- current dungeon map right after a first-time open; restore our requested target once.
     pcall(hooksecurefunc, WorldMapFrame, "SetMapID", function(_, newID)
         local g = PD.__mapGuard
         if not g then return end
@@ -10103,6 +10546,25 @@ function PD.PaintHeadRow(r)
     if not (r and r.__ha1) then return end
     local spec = r.__spec
     if not spec then return end
+    if spec.kind == "colhead" and spec.watchCols then
+        for i = 1, #spec.watchCols do
+            local c = spec.watchCols[i]
+            local fs = r[c.fs]
+            if fs then
+                if c.sortKey and PD.wlSort == c.sortKey then
+                    local _nr, _ng, _nb = PD.NavAccent()
+                    fs:SetTextColor(_nr, _ng, _nb)
+                else
+                    fs:SetTextColor(Unpack(C_GREY))
+                end
+            end
+            if c.arrow and r["__ha" .. c.arrow] then
+                r["__ha" .. c.arrow][1]:Hide()
+                r["__ha" .. c.arrow][2]:Hide()
+            end
+        end
+        return
+    end
     if spec.kind == "rechead" then
         local u1, d1 = r.__ha1[1], r.__ha1[2]
         local u2, d2 = r.__ha2[1], r.__ha2[2]
@@ -10150,6 +10612,7 @@ function PD.HideRowChips(r)
     if r.__favMark then r.__favMark:Hide() end
     if r.__skchip then r.__skchip:Hide() end
     if r.__scanChip then r.__scanChip:Hide() end
+    if r.__watchTag then r.__watchTag:Hide() end
     if r.__pct then r.__pct:Hide() end
     if r.__cardBg then r.__cardBg:Hide() end
     if type(r.__subLinks) == "table" then
@@ -11778,6 +12241,7 @@ function PD.WipeRow(r, keepShown)
     if r.__cntSub then r.__cntSub:SetText(""); r.__cntSub:Hide() end
     if r.__toolBadge then r.__toolBadge:Hide() end
     if r.__roleBadge then r.__roleBadge:Hide() end
+    if r.__stationBadge then r.__stationBadge:Hide() end
     if r.icon4 then r.icon4:Hide() end
     for i = 1, 6 do local fs = r["h" .. i]; if fs then fs:Hide() end end
     for i = 1, 4 do
@@ -12848,6 +13312,7 @@ local ENCH_SLOT_LABELS = {
     boots = L["靴子"], gloves = L["手套"], weapon = L["武器"],
     twohand = L["双手武器"], shield = L["盾牌"], offhand = L["副手"],
     ring = L["戒指"], wand = L["魔杖"], rod = L["附魔棒"],
+    neck = L["项链"], ["weapon_1h"] = L["单手武器"], ["weapon_2h"] = L["双手武器"],
     other = L["其他"],
 }
 
@@ -12888,7 +13353,7 @@ function PD.EnchantSpec(en)
         if total <= 0 or unpriced >= #mats then
             costStr = "—"
         else
-            costStr = (unpriced > 0 and sym("approx", "≈") or "") .. ra.MoneyStr(total, "copper")
+            costStr = (unpriced > 0 and ns.ProfUISym("approx", "≈") or "") .. ra.MoneyStr(total, "copper")
         end
     end
     local outItem = resolved.item or (isV2 and en.outputItemID) or (not isV2 and en[15])
@@ -13672,7 +14137,7 @@ function PD.RecipeSpec(r)
         if total <= 0 or unpriced >= #mats then
             costStr = "—"
         else
-            costStr = (unpriced > 0 and sym("approx", "≈") or "") .. ra.MoneyStr(total, "copper")
+            costStr = (unpriced > 0 and ns.ProfUISym("approx", "≈") or "") .. ra.MoneyStr(total, "copper")
         end
     end
     local ahStr
@@ -13683,7 +14148,7 @@ function PD.RecipeSpec(r)
     local gapStr, gapColor
     if ah and total and total > 0 and ra and ra.MoneyStr then
         local diff = ah - total
-        gapStr = ((unpriced and unpriced > 0) and sym("approx", "≈") or "") .. (diff < 0 and "-" or "+") .. ra.MoneyStr(math.abs(diff), "copper")
+        gapStr = ((unpriced and unpriced > 0) and ns.ProfUISym("approx", "≈") or "") .. (diff < 0 and "-" or "+") .. ra.MoneyStr(math.abs(diff), "copper")
         if diff > 0 then gapColor = AH_PCT_RED elseif diff < 0 then gapColor = AH_PCT_GREEN else gapColor = { 0.75, 0.75, 0.75 } end
     end
     local rowName = outItem and PD.ItemName(outItem) or SpellName(spell)
@@ -13788,7 +14253,7 @@ function PD.FavorSpec(f, recipes)
         if total <= 0 or unpriced >= #mats then
             costStr = "—"
         else
-            costStr = (unpriced > 0 and sym("approx", "≈") or "") .. ra.MoneyStr(total, "copper")
+            costStr = (unpriced > 0 and ns.ProfUISym("approx", "≈") or "") .. ra.MoneyStr(total, "copper")
         end
     end
     local ahStr
@@ -14201,8 +14666,8 @@ function PD.RecipeTypeItems(d)
         rowGroups[gk] = (rowGroups[gk] or 0) + 1
     end
     for _, e in ipairs(enchants) do
-        local sk = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
-        enchGroups[sk] = (enchGroups[sk] or 0) + 1
+        local ek = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
+        enchGroups[ek] = (enchGroups[ek] or 0) + 1
     end
     for _, sc in ipairs(scrolls) do
         local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
@@ -14221,7 +14686,7 @@ function PD.RecipeTypeItems(d)
         local meta = ds and ds.Profession and ds.Profession(PD.cur)
         local seen = {}
         for _, cat in ipairs((meta and meta.categories) or {}) do
-            local cnt = rowGroups[cat.key] or 0
+            local cnt = (rowGroups[cat.key] or 0) + (enchGroups[cat.key] or 0)
             if cnt > 0 then
                 seen[cat.key] = true
                 local label = (ds.CategoryName and ds.CategoryName(cat.key)) or cat.key
@@ -14229,38 +14694,42 @@ function PD.RecipeTypeItems(d)
                 emitted[cat.key] = #items
             end
         end
-        local extraKeys = {}
+        local extraKeys, extraSeen = {}, {}
         for gk in pairs(rowGroups) do
-            if not seen[gk] and gk ~= "__other" then extraKeys[#extraKeys + 1] = gk end
+            if not seen[gk] and gk ~= "__other" and not extraSeen[gk] then extraSeen[gk] = true; extraKeys[#extraKeys + 1] = gk end
+        end
+        for gk in pairs(enchGroups) do
+            if not seen[gk] and gk ~= "__other" and not extraSeen[gk] then extraSeen[gk] = true; extraKeys[#extraKeys + 1] = gk end
         end
         table.sort(extraKeys)
         for _, gk in ipairs(extraKeys) do
             local label = (ds and ds.CategoryName and ds.CategoryName(gk)) or gk
-            items[#items + 1] = { v = gk, text = format("%s %d", label, rowGroups[gk]) }
+            items[#items + 1] = { v = gk, text = format("%s %d", label, (rowGroups[gk] or 0) + (enchGroups[gk] or 0)) }
             emitted[gk] = #items
         end
         local hasOtherRowGroup = false
         for gk in pairs(rowGroups) do
             if gk ~= "__other" then hasOtherRowGroup = true; break end
         end
-        if rowGroups.__other and rowGroups.__other > 0 and (hasOtherRowGroup or #enchants > 0 or #scrolls > 0) then
-            local otherCnt = rowGroups.__other + (scrollGroups.__other or 0)
+        if not hasOtherRowGroup then
+            for gk in pairs(enchGroups) do
+                if gk ~= "__other" then hasOtherRowGroup = true; break end
+            end
+        end
+        local otherCntAll = (rowGroups.__other or 0) + (enchGroups.__other or 0)
+        if otherCntAll > 0 and (hasOtherRowGroup or #enchants > 0 or #scrolls > 0) then
+            local otherCnt = otherCntAll + (scrollGroups.__other or 0)
             items[#items + 1] = { v = "__other", text = format("%s %d", L["其他"], otherCnt) }
             emitted.__other = #items
         end
     end
-    if #enchants > 0 then
-        if #rows > 0 then
-            items[#items + 1] = { v = "__enchant", text = format(L["附魔 %d"], #enchants) }
-        else
-            local order = {}
-            for sk in pairs(enchGroups) do order[#order + 1] = sk end
-            table.sort(order)
-            for _, sk in ipairs(order) do
-                local raw = ds and ds.RawText and ds.RawText("category", sk)
-                local label = (type(raw) == "string" and raw ~= "" and raw) or ENCH_SLOT_LABELS[sk] or sk
-                items[#items + 1] = { v = sk, text = format("%s %d", label, enchGroups[sk]) }
-            end
+    if #enchants > 0 and #rows == 0 then
+        local order = {}
+        for ek in pairs(enchGroups) do order[#order + 1] = ek end
+        table.sort(order)
+        for _, ek in ipairs(order) do
+            local label = (ek ~= "__other" and ds and ds.CategoryName and ds.CategoryName(ek)) or L["其他"]
+            items[#items + 1] = { v = ek, text = format("%s %d", tostring(label), enchGroups[ek]) }
         end
     end
     if #scrolls > 0 then
@@ -14298,7 +14767,6 @@ function PD.RecipeTypeItems(d)
         for i = #items, keep + 1, -1 do table.remove(items, i) end
         items[#items + 1] = { v = "__rest", text = format(L["其他 %d"], rest) }
     end
-    -- 在普通分类后追加本专业营地专属制造台筛选项（不受 PD.TOOL_MAX 截断）
     local campStations = (ds and ds.CampStationsByProfession and ds.CampStationsByProfession(PD.cur)) or {}
     if #campStations > 0 then
         local stCounts = {}
@@ -14834,7 +15302,7 @@ function PD.RecipeList(limit, q)
         local hasSlot, hasScroll = false, false
         if want then
             for _, e in ipairs(enchants) do
-                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                local g = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
                 if g == want then hasSlot = true; break end
             end
             for _, sc in ipairs(scrolls) do
@@ -14845,7 +15313,7 @@ function PD.RecipeList(limit, q)
         end
         if allowEnch and ((not want) or hasSlot) then
             for _, e in ipairs(enchants) do
-                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                local g = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
                 if ((not want) or g == want) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                     local sp = PD.EnchantSpec(e)
                     if PD.SearchHit(sp, q) then
@@ -14857,7 +15325,7 @@ function PD.RecipeList(limit, q)
         end
         if #scrolls == 0 then return out end
     end
-    local fk = PD.EffKeyFilter(d, rows, scrolls)
+    local fk = PD.EffKeyFilter(d, rows, scrolls, enchants)
     local __ri = 0
     local __tGate = debugprofilestop and debugprofilestop() or 0
     for _, r in ipairs(rows) do
@@ -14872,9 +15340,10 @@ function PD.RecipeList(limit, q)
             coroutine.yield()
         end
     end
-    if allowEnch and #enchants > 0 and (not fk) and #out < cap then
+    if allowEnch and #enchants > 0 and #out < cap then
         for _, e in ipairs(enchants) do
-            if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+            local ek = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
+            if ((not fk) or ek == fk) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                 local sp = PD.EnchantSpec(e)
                 if (not q) or PD.SearchHit(sp, q) then
                     out[#out + 1] = sp
@@ -14979,6 +15448,8 @@ function PD.EffKeyFilter(d, rows, scrolls, enchants)
         for _, e in ipairs(enchants) do
             local sk = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
             if sk == key then return key end
+            local ek = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or nil
+            if ek == key then return key end
         end
     end
     return nil
@@ -15059,7 +15530,7 @@ function PD.ScanRecipe()
     if #enchants > 0 and #rows == 0 and key ~= "__rest" then
         return nil
     end
-    local fk = PD.EffKeyFilter(d, rows, scrolls)
+    local fk = PD.EffKeyFilter(d, rows, scrolls, enchants)
     if allowEnch and #enchants > 0 and not fk then
         return nil
     end
@@ -15275,7 +15746,7 @@ function PD._BuildLazyRecipeList(d, cap, q)
         local hasSlot, hasScroll = false, false
         if want then
             for _, e in ipairs(enchants) do
-                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                local g = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
                 if g == want then hasSlot = true; break end
             end
             for _, sc in ipairs(scrolls) do
@@ -15286,7 +15757,7 @@ function PD._BuildLazyRecipeList(d, cap, q)
         end
         if allowEnch and ((not want) or hasSlot) then
             for _, e in ipairs(enchants) do
-                local g = (type(e.enchantSlot) == "string" and e.enchantSlot ~= "") and e.enchantSlot or "other"
+                local g = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
                 if ((not want) or g == want) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                     if not hasQ then
                         pushStub("enchant", e)
@@ -15300,15 +15771,16 @@ function PD._BuildLazyRecipeList(d, cap, q)
         if #scrolls == 0 then return out, realN end
     end
 
-    local fk = PD.EffKeyFilter(d, rows, scrolls)
+    local fk = PD.EffKeyFilter(d, rows, scrolls, enchants)
     for _, r in ipairs(rows) do
         if PD.RowKeyOK(r, fk) and PD.RawHit(r, q) then
             pushStub("recipe", r)
         end
     end
-    if allowEnch and #enchants > 0 and (not fk) then
+    if allowEnch and #enchants > 0 then
         for _, e in ipairs(enchants) do
-            if PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
+            local ek = (type(e.categoryKey) == "string" and e.categoryKey ~= "") and e.categoryKey or "__other"
+            if ((not fk) or ek == fk) and PD.RowSpecHit(e) and PD.RecipeVisible(e.spellID) and PD.LvStartHit(e.learnedAt) then
                 if not hasQ then
                     pushStub("enchant", e)
                 else
@@ -16418,12 +16890,12 @@ function PD.PlanCostText(plan)
     if plan.referenceOnly then
         if not plan.referenceShopping then return L["配方资料待补全"] end
         if not plan.referenceQuoted then return L["请扫描拍卖行"] end
-        return L["材料参考价"].." "..(plan.referenceCostComplete and "" or sym("ge", "≥"))..(ra and ra.MoneyStr and ra.MoneyStr(plan.matTotal or 0,"copper") or tostring(plan.matTotal or 0))
+        return L["材料参考价"].." "..(plan.referenceCostComplete and "" or ns.ProfUISym("ge", "≥"))..(ra and ra.MoneyStr and ra.MoneyStr(plan.matTotal or 0,"copper") or tostring(plan.matTotal or 0))
     end
     if PD.PlanLearningBlocked(plan) and (plan.total or 0)==0 then return L["路线尚未完整，费用待确认"] end
     if plan.completeCost==false and (plan.total or 0)==0 then return L["请扫描拍卖行"] end
     local floor = (plan.completeCost==false) or ((plan.np or 0) > 0)
-    return (floor and sym("ge", "≥") or "")..(ra and ra.MoneyStr and ra.MoneyStr(plan.total or 0,"copper") or tostring(plan.total or 0))
+    return (floor and ns.ProfUISym("ge", "≥") or "")..(ra and ra.MoneyStr and ra.MoneyStr(plan.total or 0,"copper") or tostring(plan.total or 0))
 end
 
 function PD.CopyPlanSummary(plan)
@@ -16435,6 +16907,7 @@ function PD.CopyPlanSummary(plan)
                            "expanded", "improvements", "initialTotal", "savings", "searchComplete", "budgetLimited",
                            "inputModelOptimal", "catalogueCoverageComplete", "quoteComplete", "searchTermination", "searchState",
                            "costSearchPerformed", "costSearchStatus", "routeRiskMode", "reserveMode", "safeTotal", "safeNetTotal", "safePrepTotal", "auctionRecoveryEnabled", "priorityTotal", "useBagMaterials", "bagInventoryChanged", "bagInventoryUnknown",
+                           "recoveryBudgetCopper", "recoveryBudgetStatus", "recoveryBudgetFallback", "recoveryBudgetMinCopper", "recoveryBudgetShortfallCopper", "recoveryBudgetUnconstrainedGrossCopper", "recoveryBudgetUnconstrainedNetCopper",
                            "bagInventory", "bagInventoryStamp", "bagInventoryFingerprint", "bagInventoryVersion", "bagMaterialQuotes", "seedInventory", "seedAllocations",
                            "stale", "staleReason", "cached", "restoring", "settingsChanged", "referencePrices", "pricePending", "referenceRoute",
                            "considerAuctionSupply", "allowBindOnPickupFormulas", "allowCurrencyFormulas", "auctionSupplyUnknown", "auctionSupplyObserved", "supplyComplete", "auctionSupplyShortages", "purchaseVerified", "auctionDepthRevision", "auctionDepthComplete", "auctionDepthInputs", "auctionDepthFallbackItems", "vendorDiscountSig", "pricingPolicyStale",
@@ -16540,7 +17013,6 @@ function PD.ChangeRecipePolicy(profession, spell, forceBan, apply)
 end
 
 function PD.FlushPolicies()
-    -- 仅手动点击「开始计算 / 重新计算」时应用排除并重算，切页签或关闭排除抽屉不自动触发计算
     if PD.policyDirty and PD.policyDirty[PD.cur] then
         PD.MarkRouteStale(PD.cur, "settings")
     end
@@ -16571,6 +17043,10 @@ function PD.RecipeExclusionEligible(profession, spell)
     if not (E and E.FindRecipe and E.SelectLearningRoute) then return true end
     local recipe = E.FindRecipe(profession, spell)
     if not recipe or recipe.clientUnavailable then return false end
+    if type(E.StationAllowed) == "function" then
+        local okSt, stAllowed = pcall(E.StationAllowed, recipe, nil, profession)
+        if okSt and stAllowed == false then return false end
+    end
     local view = PD.RecipeLearningView(recipe, false)
     return view and view.allowed == true and view.status ~= "unknown" or false
 end
@@ -17053,7 +17529,7 @@ function PD.PlanDiagnostics(emit, plan)
         formulaUnavailable=true, auctionSupplyLimited=true,
         levelGap=true, clientDataPending=true, outputConflict=true,
         characterLevelRequired=true, characterRaceRequired=true, characterClassRequired=true, poisonRogueRequired=true,
-        reputationRequired=true,questRequired=true,learningDataMissing=true}
+        reputationRequired=true,questRequired=true,learningDataMissing=true,recoveryBudgetTooLow=true}
     local function add(diagnostic, blocking)
         local key = type(diagnostic) == "table" and diagnostic.code or tostring(diagnostic)
         if not key then return end
@@ -17316,6 +17792,8 @@ function PD.BuildLvOpts(slug, current)
         excludeQuestVendors = PD.Setting("autoExcludeQuestVendors",slug),
         excludeInstanceVendors = PD.Setting("autoExcludeInstanceVendors",slug),
         excludeInstanceTrainers = PD.Setting("autoExcludeInstanceTrainers",slug),
+        excludeT2CampStations = PD.Setting("autoExcludeT2CampStations",slug),
+        excludeT3CampStations = PD.Setting("autoExcludeT3CampStations",slug),
         target = PD.LvTarget(slug),
         scheme = PD.FixedOnly(slug) and "fixed" or fish and "fishing" or PD.SettingRaw("autoScheme",slug),
         allowSecondaryLeveling = PD.Setting("autoSecondaryLeveling",slug),
@@ -17883,7 +18361,7 @@ function PD.RouteHistorySig(plan)
     return table.concat({ tostring(steps), tostring(total and math.floor(total + 0.5) or -1),
         tostring(plan.completeCost ~= false), tostring(plan.scheme or ""),
         tostring(plan.start or 0), tostring(plan.target or 0), tostring(plan.useBagMaterials==true),
-        tostring(plan.bagInventoryFingerprint or ""), tostring(plan.routeRiskMode or "expected"), tostring(plan.auctionRecoveryEnabled == true) }, "|")
+        tostring(plan.bagInventoryFingerprint or ""), tostring(plan.routeRiskMode or "expected"), tostring(plan.auctionRecoveryEnabled == true), tostring(plan.recoveryBudgetCopper or 0) }, "|")
 end
 
 function PD.RecordRouteHistory(plan, slug)
@@ -17991,7 +18469,7 @@ function PD.RouteHistoryCost(entry)
     local ra = raMod()
     local val = tonumber(entry.total) or 0
     local text = (ra and ra.MoneyStr and ra.MoneyStr(val, "copper")) or tostring(val)
-    if entry.complete == false then text = sym("ge", "≥") .. text end
+    if entry.complete == false then text = ns.ProfUISym("ge", "≥") .. text end
     return text
 end
 
@@ -18538,7 +19016,7 @@ function PD.RowsLeveling(rows)
                 tostring(goal.questName or ""), tostring(goal.zone or "")), 0.95, 0.75, 0.4)
         end
     end
-    local cntOf, cntSubOf, costOf, cardOf, whyOf, whyLong, chipOf, roleChipOf, costBasisOf = {}, {}, {}, {}, {}, {}, {}, {}, {}
+    local cntOf, cntSubOf, costOf, cardOf, whyOf, whyLong, chipOf, roleChipOf, stationChipOf, costBasisOf = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
     local rngW = PD.TextW(L["等级范围"], PD.LV_FS)
     local cntW = PD.TextW(L["制作次数"], PD.LV_FS)
     local costW = PD.TextW(L["成本"], PD.LV_FS)
@@ -18559,7 +19037,7 @@ function PD.RowsLeveling(rows)
                 whyLong[st]=L["固定攻略参考；逐配方资料待补全。"]
             elseif st.unpricedFallback then
                 if st.cost and st.cost > 0 then
-                    cost = sym("ge", "≥") .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
+                    cost = ns.ProfUISym("ge", "≥") .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
                 else
                     cost = L["请扫描拍卖行"]
                 end
@@ -18567,7 +19045,7 @@ function PD.RowsLeveling(rows)
                 whyLong[st] = PD.UnpriceWhy(st)
             elseif st.unpriced or st.cost == nil then
                 if st.cost and st.cost > 0 then
-                    cost = sym("ge", "≥") .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
+                    cost = ns.ProfUISym("ge", "≥") .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
                 else
                     cost = L["请核对价格"]
                 end
@@ -18584,7 +19062,7 @@ function PD.RowsLeveling(rows)
                     local cc = ra.StepConsumeCost(st)
                     if cc and cc > 0 then shown, consumeOnly = cc, true end
                 end
-                cost = (st.est and sym("approx", "≈") or "") .. (ra and ra.MoneyStr and ra.MoneyStr(shown) or tostring(shown))
+                cost = (st.est and ns.ProfUISym("approx", "≈") or "") .. (ra and ra.MoneyStr and ra.MoneyStr(shown) or tostring(shown))
                 if consumeOnly then
                     whyLong[st] = spend > 0
                         and format(L["本步显示消耗材料的价值；本步实际新增采购支出 %s。"], ra and ra.MoneyStr and ra.MoneyStr(spend) or tostring(spend))
@@ -18597,7 +19075,10 @@ function PD.RowsLeveling(rows)
             sub = (format(L[" · 按目标 %d 折算"], target)):gsub("^%s*·%s*", "", 1)
         end
         if st.kind == "specialization_quest" then count, cost, sub = L["专精任务"], "", nil
-        elseif st.kind == "essence_conversion" or st.kind == "conversion" then count, sub = L["手动转换"], nil
+        elseif st.kind == "essence_conversion" or st.kind == "conversion" then
+            local nConv = tonumber(st[4]) or 0
+            count = nConv > 0 and format(L["%d 次转换"], nConv) or L["手动转换"]
+            cost, sub = "", nil
         elseif st.checkpoint or st[3] == 0 then count, cost, sub = L["实地采矿"], "", nil end
         local tp = trackAll and trackAll.steps[index]
         if tp and tp.casts > 0 and not (st.checkpoint or st[3] == 0 or st.kind == "specialization_quest") then
@@ -18609,12 +19090,29 @@ function PD.RowsLeveling(rows)
                         sub and PD.TextW(sub, PD.LV_CNT_SUB_FS) or 0)
         costW = math.max(costW, PD.TextW(cost, PD.LV_FS))
         stepW = math.max(stepW, PD.TextW(tostring(st.stepIndex or st.index or index), PD.LV_FS))
-        local cd = PD.CardOf(RawRow(st.profession or PD.cur, st[3]) or rec,
-                             riM,st.recipe,st.profession or PD.cur)
-        if cd then
-            local lines = {}
-            for k = 1, #cd.lines do lines[k] = cd.lines[k] end
-            cd = { kind = cd.kind, text = cd.text, fid = cd.fid, lines = lines, act = cd.act }
+        local cd
+        if st.kind == "essence_conversion" or st.kind == "conversion" then
+            local c = st.conversion or {}
+            local srcName = PD.ItemName(c.inputItemID or st.sourceItem) or "?"
+            local dstName = PD.ItemName(c.outputItemID or st.targetItem or st.item) or "?"
+            local srcCnt = tonumber(st.sourceCount) or (tonumber(c.inputCount) or 1) * math.max(1, tonumber(st[4]) or 1)
+            local dstCnt = tonumber(st.targetCount) or (tonumber(c.outputCount) or 1) * math.max(1, tonumber(st[4]) or 1)
+            cd = {
+                kind = "auto",
+                text = L["精华转换"],
+                lines = {
+                    { L["右键背包中的精华即可直接转换，无需学习配方。"], 0.78, 0.92, 0.82 },
+                    { format("%s ×%d → %s ×%d", srcName, srcCnt, dstName, dstCnt), 0.95, 0.88, 0.62 },
+                },
+            }
+        else
+            cd = PD.CardOf(RawRow(st.profession or PD.cur, st[3]) or rec,
+                           riM,st.recipe,st.profession or PD.cur)
+            if cd then
+                local lines = {}
+                for k = 1, #cd.lines do lines[k] = cd.lines[k] end
+                cd = { kind = cd.kind, text = cd.text, fid = cd.fid, lines = lines, act = cd.act }
+            end
         end
         cardOf[st] = cd
         if cd then
@@ -18643,9 +19141,20 @@ function PD.RowsLeveling(rows)
         if varRec and varRec.variableOutput and vLo and vHi and vLo > 0 and vHi > vLo and cd then
             cd.lines[#cd.lines + 1] = { format(L["每次产量：%d–%d"], vLo, vHi), 0.78, 0.88, 0.96 }
         end
+        if not (st.checkpoint or st[3] == 0 or st.kind == "specialization_quest"
+            or st.kind == "essence_conversion" or st.kind == "conversion") then
+            local stKey = PD.StepStationKey(st, rec, riM)
+            local stChip = stKey and PD.StepStationChip(stKey, st.profession or PD.cur) or nil
+            if stChip then
+                stationChipOf[st] = stChip
+                if cd then
+                    cd.lines[#cd.lines + 1] = { stChip.tipLine, stChip.tipColor[1], stChip.tipColor[2], stChip.tipColor[3] }
+                end
+            end
+        end
         if cd and st.kind == "specialization_quest" then
             cd.lines[#cd.lines+1] = {L["专精任务：找训练师开启该专精后继续。"]}
-        elseif cd and (st.checkpoint or st[3] == 0) then
+        elseif cd and not (st.kind == "essence_conversion" or st.kind == "conversion") and (st.checkpoint or st[3] == 0) then
             cd.lines[#cd.lines+1] = {L["达到目标技能后重新计算"]}
         end
     end
@@ -18671,6 +19180,27 @@ function PD.RowsLeveling(rows)
         return PD.Fit(s, PD.LV_FS, PD.LV_NAME_W)
     end
     local function FitR(s) return PD.Fit(s, 13, PD.COL_RW - 66) end
+
+    local _wlDs = getDS()
+    local _wlRec = getRec()
+    local _wlMkt = _wlRec and _wlRec.ResolveMarketCode and _wlRec.ResolveMarketCode(nil, nil) or nil
+    local _wlWeekly = (_wlDs and _wlMkt and _wlDs.MarketWatchlist and _wlDs.MarketWatchlist(_wlMkt)) or {}
+    local _wlCustom = (_wlRec and _wlRec.GetCustomRecipes and _wlRec.GetCustomRecipes(PD.cur)) or {}
+    local _wlExcl = (_wlRec and _wlRec.GetExcludedItems and _wlRec.GetExcludedItems(PD.cur)) or {}
+    local function watchHit(itemId, spell)
+        if itemId ~= nil then
+            local num = tonumber(itemId)
+            local hit = (num and _wlWeekly[num]) or _wlWeekly[itemId]
+                or (num and _wlWeekly[tostring(num)]) or _wlWeekly[tostring(itemId)]
+            if hit then
+                local ex = (num and _wlExcl[num]) or _wlExcl[itemId]
+                    or (num and _wlExcl[tostring(num)]) or _wlExcl[tostring(itemId)]
+                if not ex then return true end
+            end
+        end
+        if spell ~= nil and (_wlCustom[spell] or _wlCustom[tostring(spell)]) then return true end
+        return false
+    end
 
     if autoOn and not auto then
         PushHead(rows, L["自动路线不可用"])
@@ -18717,6 +19247,16 @@ function PD.RowsLeveling(rows)
             if res.looseMats then
                 PushText(rows, format(L["%d 种材料需要更新报价；请打开拍卖行完成一次完整扫描后重新计算。"], np),
                          14, { 0.95, 0.75, 0.4 })
+                PushGap(rows, 2)
+            end
+            if recMode and res and res.recoveryBudgetFallback and (tonumber(res.recoveryBudgetCopper) or 0) > 0 and type(res.recoveryBudgetMinCopper) == "number" then
+                local bVal = tonumber(res.recoveryBudgetCopper) or 0
+                local minVal = res.recoveryBudgetMinCopper
+                local shortVal = tonumber(res.recoveryBudgetShortfallCopper) or math.max(0, minVal - bVal)
+                PushText(rows, format(
+                    L["预算不足：当前预算 %s 低于全程最低启动资金 %s（还差 %s），已自动展示最低花费路线；可点击顶部「资金预算」调高预算或降低目标等级。"],
+                    PD.RecoveryMoney(bVal), PD.RecoveryMoney(minVal), PD.RecoveryMoney(shortVal)
+                ), 14, { 0.98, 0.52, 0.38 })
                 PushGap(rows, 2)
             end
             PushGap(rows, 4)
@@ -18793,6 +19333,19 @@ function PD.RowsLeveling(rows)
             local passed = (greyOn and over) or nil
             local pout = (rec and rec[2]) or (ri and ri.makes) or st.item
             if pout then producedBefore[pout] = true end
+            local stChip = stationChipOf[st]
+            local chipReserve = 0
+            local bGap = hostConst("Q_BADGE_GAP", 4)
+            local bPad = PD.CARD_PAD or hostConst("Q_BADGE_PAD", 4)
+            local function addChipReserve(ch)
+                if type(ch) == "table" and type(ch.text) == "string" and ch.text ~= "" then
+                    chipReserve = chipReserve + math.ceil(PD.TextW(ch.text, 11) + bPad * 2) + bGap
+                end
+            end
+            addChipReserve(chipOf[st])
+            addChipReserve(roleChipOf[st])
+            addChipReserve(stChip)
+            local nameW = chipReserve > 0 and math.max(66, PD.LV_NAME_W - chipReserve) or PD.LV_NAME_W
             rows[#rows + 1] = {
                 kind = "row", h = PD.TBL_H, col = 1, lvstep = true, fs = PD.LV_FS,
                 passed = passed, over = over,
@@ -18809,7 +19362,8 @@ function PD.RowsLeveling(rows)
                 noTip = true,
                 stepIndex = st.stepIndex or st.index or index,
                 rng = PD.StepRange(st),
-                text = FitName(nm),
+                text = PD.Fit(nm, PD.LV_FS, nameW),
+                nameW = nameW,
                 src = src,
                 cnt = cntOf[st] or format(L["~%s 次制作"], tostring(st[4])),
                 cntSub = cntSubOf[st],
@@ -18821,6 +19375,9 @@ function PD.RowsLeveling(rows)
                 role = PD.StepRole(st),
                 toolChip = chipOf[st],
                 roleChip = roleChipOf[st],
+                stationChip = stChip,
+                stationKey = stChip and stChip.stationKey or nil,
+                watchSell = watchHit(pout, st[3]),
                 _mats = mats,
                 blocks = blocks, matCut = cut,
                 sbVals = rec and PD.RecipeColors(rec.orange or rec.learn or rec[7],
@@ -18834,6 +19391,19 @@ function PD.RowsLeveling(rows)
                     else PD.autoPage = "exclusions"; PD.RequestRender() end
                 end or nil,
             }
+            if stChip then
+                local baseTip = rows[#rows].tipExtra
+                local stTipLine, stTipCol = stChip.tipLine, stChip.tipColor
+                rows[#rows].tipExtra = function()
+                    local lines = {}
+                    if baseTip then
+                        local extra = baseTip()
+                        for _, line in ipairs(extra or {}) do lines[#lines + 1] = line end
+                    end
+                    lines[#lines + 1] = { stTipLine, stTipCol[1], stTipCol[2], stTipCol[3] }
+                    return lines
+                end
+            end
             local recText = recMode and PD.StepRecoveryText(st) or nil
             if recText then
                 local baseTip = rows[#rows].tipExtra
@@ -19091,7 +19661,7 @@ function PD.RowsFormulaShop(rows, data, foldKey, represented)
             ((type(entry.cost)=="number" and entry.cost>0 and (money(entry.cost).." · ") or "")
                 ..L["获取或兑换总成本未确认"])
         local nmW = (PD.splitLW or PD.COL_LW) - 130
-        if wideUI() and PD.TextW then
+        if ns.ProfUIWide() and PD.TextW then
             -- 英文徽章较宽：名字宽度按实际徽章宽度让位，避免压住右侧价格
             -- English badges are wider: size the name around the real badge widths so it stays clear of the price
             nmW = (PD.splitLW or PD.COL_LW) - 120 - (PD.TextW(tag or "", 11) + 16)
@@ -19369,6 +19939,143 @@ local function RecoveryItemBound(itemID)
     return PD.IsRecoveryItemBound(itemID)
 end
 
+function PD.WatchColumns()
+    local cols = {
+        { key = "enabled", fs = "b2", value = "enabledText", text = L["是否启用"], w = 62, align = "CENTER" },
+        { key = "grade",   fs = "c2", value = "gradeText",   text = L["评级"],     w = 38, align = "RIGHT", sortKey = "grade", arrow = 1, zone = "hsOwn" },
+        { key = "avg",     fs = "c",  value = "avgText",     text = L["日均"],     w = 62, align = "RIGHT", sortKey = "avg",   arrow = 2, zone = "hsTot" },
+        { key = "cost",    fs = "d",  value = "costText",    text = L["成本"],     w = 80, align = "RIGHT", sortKey = "cost",  arrow = 3, zone = "hsCraft" },
+        { key = "npc",     fs = "e",  value = "npcText",     text = L["卖店"],     w = 80, align = "RIGHT", sortKey = "npc",   arrow = 4, zone = "hsGap" },
+        { key = "npcmargin", fs = "h1", value = "npcGapText", text = L["卖店差价"], w = 80, align = "RIGHT", sortKey = "npcmargin", arrow = 6, zone = "wlz6", twoLine = true, pctFs = "h3", pctValue = "npcPctText" },
+        { key = "ah",      fs = "f",  value = "ahText",      text = L["拍卖"],     w = 80, align = "RIGHT", sortKey = "ah",    arrow = 5, zone = "wlz" },
+        { key = "ahmargin",  fs = "h2", value = "ahGapText",  text = L["拍卖差价"], w = 80, align = "RIGHT", sortKey = "ahmargin",  arrow = 7, zone = "wlz7", twoLine = true, pctFs = "h4", pctValue = "ahPctText" },
+    }
+    for i = 1, #cols do
+        local c = cols[i]
+        if c.sortKey then
+            c.act = function()
+                local key = c.sortKey
+                if PD.wlSort ~= key then
+                    PD.wlSort, PD.wlSortDesc = key, false
+                elseif not PD.wlSortDesc then
+                    PD.wlSortDesc = true
+                else
+                    PD.wlSort, PD.wlSortDesc = nil, false
+                end
+                PD.RequestRender(true)
+            end
+        end
+    end
+    local right = 6
+    for i = #cols, 1, -1 do
+        local c = cols[i]
+        c.r = right
+        right = right + c.w
+    end
+    cols.nameR = right + 8
+    return cols
+end
+
+function PD.PaintWatchColumns(r, spec, h, padL)
+    local head = (spec.kind == "colhead")
+    local cols = spec.watchCols
+    local fontPath = getFont() or "Fonts\\FRIZQT__.TTF"
+    local flags = (getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE")) or "OUTLINE"
+    local nameW = math.max(0, (r:GetWidth() or 0) - cols.nameR - (padL or 6))
+    r.a:ClearAllPoints()
+    r.a:SetPoint("LEFT", r, "LEFT", (padL or 6), 0)
+    r.a:SetWidth(math.max(1, nameW))
+    r.a:SetWordWrap(false)
+    r.a:SetJustifyH("LEFT")
+    if head then
+        r.a:SetTextColor(Unpack(C_GREY))
+        r.a:SetText(spec.text or "")
+    else
+        if spec.nameColor then r.a:SetTextColor(Unpack(spec.nameColor)) end
+        r.a:SetText(PD.Fit(spec.text or "", 14, nameW))
+    end
+    r.b:SetText("")
+    r.b:SetWidth(0)
+    r.dv:SetText("")
+    r.dv:Hide()
+    for i = 1, #cols do
+        local c = cols[i]
+        local fs = r[c.fs]
+        fs:SetFont(fontPath, 14, flags)
+        fs:SetWordWrap(false)
+        fs:SetJustifyH(c.align or "RIGHT")
+        fs:ClearAllPoints()
+        fs:SetPoint("RIGHT", r, "RIGHT", -c.r, 0)
+        if head then
+            if c.key == "enabled" then
+                fs:ClearAllPoints()
+                fs:SetPoint("CENTER", r, "RIGHT", -(c.r + c.w / 2), 0)
+            end
+            fs:SetWidth(PD.TextW(c.text, 14) + 2)
+            fs:SetText(c.text)
+            if c.sortKey and PD.wlSort == c.sortKey then
+                local _nr, _ng, _nb = PD.NavAccent()
+                fs:SetTextColor(_nr, _ng, _nb)
+            else
+                fs:SetTextColor(Unpack(C_GREY))
+            end
+            fs:Show()
+            if c.zone and c.act and r[c.zone] then
+                local z = r[c.zone]
+                z:ClearAllPoints()
+                z:SetPoint("RIGHT", r, "RIGHT", -c.r, 0)
+                z:SetSize(math.max(1, c.w - 2), h)
+                z.__act = c.act
+                z:Show()
+            end
+        else
+            if c.key == "enabled" and spec.tag then
+                fs:SetText("")
+                fs:Hide()
+                local chip, cfs = r.tagChip, r.tagFs
+                if chip and cfs and chip:IsShown() then
+                    local hui = getHui()
+                    local pad = (hui and hui.CHIP_S_PAD) or 5
+                    local minw = (hui and hui.CHIP_S_MIN_W) or 24
+                    local chH = (hui and hui.ChipH and hui.ChipH(13)) or 15
+                    local chW = math.max(FSW(cfs) + pad * 2, minw)
+                    if chW > c.w - 2 then chW = c.w - 2 end
+                    chip:SetSize(chW, chH)
+                    chip:ClearAllPoints()
+                    chip:SetPoint("CENTER", r, "RIGHT", -(c.r + c.w / 2), (hui and hui.ChipDY and hui.ChipDY(11)) or 0)
+                    chip:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
+                end
+            elseif c.twoLine then
+                local pfs = r[c.pctFs]
+                fs:SetWidth(math.max(1, c.w - 4))
+                fs:SetText(spec[c.value] or "—")
+                fs:SetTextColor(Unpack(spec[(c.value or "") .. "Color"] or C_GREY))
+                fs:ClearAllPoints()
+                fs:SetPoint("TOPRIGHT", r, "TOPRIGHT", -c.r, -4)
+                fs:Show()
+                if pfs then
+                    pfs:SetFont(fontPath, 11, flags)
+                    pfs:SetWordWrap(false)
+                    pfs:SetJustifyH("RIGHT")
+                    pfs:SetWidth(math.max(1, c.w - 4))
+                    pfs:SetText(spec[c.pctValue] or "")
+                    pfs:SetTextColor(Unpack(spec[(c.pctValue or "") .. "Color"] or C_GREY))
+                    pfs:ClearAllPoints()
+                    pfs:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -c.r, 3)
+                    pfs:Show()
+                end
+            else
+                fs:SetWidth(math.max(1, c.w - 4))
+                fs:SetText(spec[c.value] or "")
+                local ink = spec[(c.value or "") .. "Color"]
+                if not ink then ink = C_GOLD end
+                fs:SetTextColor(Unpack(ink))
+                fs:Show()
+            end
+        end
+    end
+end
+
 local function CollectWatchlistRecipes(slug)
     local ds = getDS()
     local rr = ds and ds.Recipes and ds.Recipes(slug)
@@ -19418,13 +20125,21 @@ end
 
 function PD.WatchlistTool()
     local slug = PD.cur
-    local weeklyN, customN, excludedN = PD.WatchlistStats(slug)
+    local weeklyN, customN, excludedN, marketCode = PD.WatchlistStats(slug)
     local onCustom = PD.wlSub == "custom"
     local picking = onCustom and PD.wlPicking == true
     local list = {
         { key = "wl_sub_weekly", text = format(L["本周推荐 (%d)"], weeklyN), on = not onCustom },
         { key = "wl_sub_custom", text = format(L["自定义易卖 (%d)"], customN), on = onCustom },
     }
+    local _ds = getDS()
+    local _rec = getRec()
+    local _updatedAt = _ds and _ds.MarketWatchlistUpdatedAt and _ds.MarketWatchlistUpdatedAt() or nil
+    local _marketLabel = (_rec and _rec.MarketCodeLabel and _rec.MarketCodeLabel(marketCode)) or L["当前市场"]
+    local _info = _updatedAt
+        and format(L["当前市场：%s · 清单更新于 %s"], _marketLabel, _updatedAt)
+        or format(L["当前市场：%s"], _marketLabel)
+    list[#list + 1] = { plain = true, align = "right", text = _info, color = C_GREY }
     if not onCustom then
         if excludedN > 0 then
             list[#list + 1] = { key = "wl_reset_excluded", align = "right", text = L["恢复默认"],
@@ -19499,6 +20214,42 @@ function PD.RowsWatchlist(rows)
         if type(v) ~= "number" then return L["—"] end
         return PD.MoneyBrief(v)
     end
+    local function fmtSigned(v)
+        if type(v) ~= "number" then return L["—"] end
+        return (v < 0 and "-" or "+") .. PD.MoneyBrief(math.abs(v))
+    end
+    local function gapInk(g)
+        if type(g) ~= "number" then return C_GREY end
+        if g > 0 then return { 1, 0.32, 0.28 } end
+        if g < 0 then return { 0.36, 0.85, 0.55 } end
+        return { 0.75, 0.75, 0.75 }
+    end
+    local function fmtPct(g, cost)
+        if type(g) == "number" and type(cost) == "number" and cost > 0 then
+            local p = math.floor(g / cost * 100 + 0.5)
+            return (p > 0 and "+" or "") .. tostring(p) .. "%"
+        end
+        return ""
+    end
+    local costMemo = {}
+    local function WatchItemCost(itemID)
+        if costMemo[itemID] ~= nil then return costMemo[itemID] or nil end
+        local best
+        local entries = profItems[itemID]
+        for _, e in ipairs(entries or {}) do
+            local raw = rr and rr.recipes and rr.recipes[e.spell]
+            if raw then
+                local resolved = PD.RecipeData(raw, "rows")
+                local mats = resolved and resolved.mats
+                if type(mats) == "table" and #mats > 0 and ra and ra.MatListCost then
+                    local total = ra.MatListCost(mats)
+                    if type(total) == "number" and total > 0 and (not best or total < best) then best = total end
+                end
+            end
+        end
+        costMemo[itemID] = best or false
+        return best
+    end
 
     if PD.wlSub ~= "custom" then
         local gradeRank = { S = 1, A = 2, B = 3, C = 4, D = 5 }
@@ -19511,6 +20262,12 @@ function PD.RowsWatchlist(rows)
                 if matchQ then
                     local m = type(meta) == "table" and meta or { status = "recommended" }
                     local npc, _, ahNet = RecoveryPricePair(numId, fee)
+                    local cost = WatchItemCost(numId)
+                    local npcGap, ahGap
+                    if type(cost) == "number" and cost > 0 then
+                        if type(npc) == "number" then npcGap = npc - cost end
+                        if type(ahNet) == "number" then ahGap = ahNet - cost end
+                    end
                     weeklyList[#weeklyList + 1] = {
                         item = numId,
                         name = nm,
@@ -19519,11 +20276,38 @@ function PD.RowsWatchlist(rows)
                         avgDailySold = tonumber(m.avgDailySold),
                         npc = npc,
                         ahNet = ahNet,
+                        cost = cost,
+                        npcGap = npcGap,
+                        ahGap = ahGap,
                     }
                 end
             end
         end
         table.sort(weeklyList, function(a, b)
+            local key = PD.wlSort
+            if key then
+                local va, vb
+                if key == "grade" then
+                    va, vb = gradeRank[a.grade or ""] or 9, gradeRank[b.grade or ""] or 9
+                elseif key == "avg" then
+                    va, vb = a.avgDailySold or -1, b.avgDailySold or -1
+                elseif key == "cost" then
+                    va, vb = a.cost or -1, b.cost or -1
+                elseif key == "npc" then
+                    va, vb = a.npc or -1, b.npc or -1
+                elseif key == "ah" then
+                    va, vb = a.ahNet or -1, b.ahNet or -1
+                elseif key == "npcmargin" then
+                    va, vb = a.npcGap or -1e18, b.npcGap or -1e18
+                elseif key == "ahmargin" then
+                    va, vb = a.ahGap or -1e18, b.ahGap or -1e18
+                end
+                if va ~= vb then
+                    if PD.wlSortDesc then return va > vb end
+                    return va < vb
+                end
+                return a.item < b.item
+            end
             local ga = gradeRank[a.grade or ""] or 9
             local gb = gradeRank[b.grade or ""] or 9
             if ga ~= gb then return ga < gb end
@@ -19533,37 +20317,30 @@ function PD.RowsWatchlist(rows)
             return a.item < b.item
         end)
 
-        PushHead(rows, format(L["本周推荐易卖清单（%d）"], #weeklyList))
-        rows[#rows].noHover = true
-        PushText(rows, updatedAt
-            and format(L["当前市场：%s · 清单更新于 %s · 点击任意条目可单独屏蔽或恢复"], marketLabel, updatedAt)
-            or format(L["当前市场：%s · 暂未生成本周清单"], marketLabel),
-            12, C_GREY)
         if not ahRecOn then
-            PushText(rows, L["提示：升级页「回血净花费」方案下开启「拍卖行回血」并重新计算后，本清单将生效。"], 12, { 0.95, 0.78, 0.42 })
+            PushText(rows, L["提示：在右上角「升级页设置」开启「拍卖行回血」并重新计算后，本清单将生效。"], 14, { 0.95, 0.78, 0.42 })
         end
         PushGap(rows, 4)
 
         if #weeklyList == 0 then
             if q ~= "" then
-                PushText(rows, L["没有匹配的本周推荐物品，可清空搜索词重试。"], 13, C_GREY)
+                PushText(rows, L["没有匹配的本周推荐物品，可清空搜索词重试。"], 14, C_GREY)
             elseif next(weeklyMap) == nil then
-                PushText(rows, format(L["本周推荐易卖清单暂未生成数据。数据表生成后将按「%s」自动展示易卖产物；您可先切到「自定义易卖」自行添加。"], marketLabel), 13, C_GREY)
+                PushText(rows, format(L["本周推荐易卖清单暂未生成数据。数据表生成后将按「%s」自动展示易卖产物；您可先切到「自定义易卖」自行添加。"], marketLabel), 14, C_GREY)
             else
-                PushText(rows, format(L["本周「%s」推荐易卖清单中暂无当前专业产物，可切到「自定义易卖」自行添加。"], marketLabel), 13, C_GREY)
+                PushText(rows, format(L["本周「%s」推荐易卖清单中暂无当前专业产物，可切到「自定义易卖」自行添加。"], marketLabel), 14, C_GREY)
             end
             return
         end
 
+        local wkCols = PD.WatchColumns()
+        rows[#rows + 1] = { kind = "colhead", col = 1, h = 30, watchCols = wkCols, noHover = true, text = L["物品"] }
+        local gradeInk = {
+            S = { 1.00, 0.82, 0.00 }, A = { 0.42, 0.90, 0.58 }, B = { 0.45, 0.78, 1.00 },
+            C = { 0.75, 0.75, 0.75 }, D = { 0.70, 0.55, 0.50 },
+        }
         for _, w in ipairs(weeklyList) do
             local isExcluded = excludedMap[w.item] == true
-            local parts = {}
-            if w.grade then parts[#parts + 1] = format(L["评级 %s"], w.grade) end
-            if w.avgDailySold and w.avgDailySold > 0 then
-                parts[#parts + 1] = format(L["日均 ~%.1f 件"], w.avgDailySold)
-            end
-            parts[#parts + 1] = format(L["卖店 %s · 拍卖 %s"], fmtBrief(w.npc), fmtBrief(w.ahNet))
-            local subText = table.concat(parts, " · ")
             local itemID = w.item
             local tipLines = {
                 { w.name, 1, 0.82, 0 },
@@ -19574,11 +20351,28 @@ function PD.RowsWatchlist(rows)
                   isExcluded and 0.95 or 0.7, isExcluded and 0.65 or 0.7, isExcluded and 0.55 or 0.7 },
             }
             rows[#rows + 1] = {
-                kind = "row", h = PD.ROW_H2, col = 1,
-                it = { itemID },
-                fs = PD.ROW2_FS, bFs = PD.ROW2_SUB_FS, iconPx = PD.ROW2_ICON,
-                text = PD.Fit(w.name, PD.ROW2_FS, lw - 130),
-                sub = subText,
+                kind = "row", h = 42, col = 1, watchCols = wkCols, iconPx = 32,
+                it = { itemID }, qItem = itemID, fs = 14,
+                text = w.name,
+                gradeText = w.grade or "—",
+                gradeTextColor = gradeInk[w.grade or ""] or C_GREY,
+                avgText = (w.avgDailySold and w.avgDailySold > 0) and format("%d", math.floor(w.avgDailySold + 0.5)) or "—",
+                avgTextColor = C_GOLD,
+                costText = w.cost and fmtBrief(w.cost) or "—",
+                costTextColor = C_GOLD,
+                npcText = fmtBrief(w.npc),
+                npcTextColor = C_GOLD,
+                ahText = fmtBrief(w.ahNet),
+                ahTextColor = C_GOLD,
+                npcGapText = fmtSigned(w.npcGap),
+                npcGapTextColor = gapInk(w.npcGap),
+                npcPctText = fmtPct(w.npcGap, w.cost),
+                npcPctTextColor = gapInk(w.npcGap),
+                ahGapText = fmtSigned(w.ahGap),
+                ahGapTextColor = gapInk(w.ahGap),
+                ahPctText = fmtPct(w.ahGap, w.cost),
+                ahPctTextColor = gapInk(w.ahGap),
+                enabledText = isExcluded and L["已屏蔽"] or L["已启用"],
                 tag = isExcluded
                     and { text = L["已屏蔽"], color = { 0.92, 0.48, 0.45 } }
                     or { text = L["已启用"], color = { 0.42, 0.90, 0.58 } },
@@ -19634,14 +20428,14 @@ function PD.RowsWatchlist(rows)
             { key = "wl_flt_route", text = L["路线"], on = flt == "route" },
             { key = "wl_flt_profit", text = L["高于卖店"], on = flt == "profit" },
         }
-        PushText(rows, L["点击任意配方即刻加入或移出自定义易卖清单，可连续多选；选完点右上角「完成返回」。"], 12, C_GREY)
+        PushText(rows, L["点击任意配方即刻加入或移出自定义易卖清单，可连续多选；选完点右上角「完成返回」。"], 14, C_GREY)
         PushGap(rows, 4)
 
         if #filtered == 0 then
             PushText(rows, (q ~= "") and L["没有匹配的配方，可清空搜索词重试。"]
                 or (flt == "route" and L["当前路线暂无可交易产物，可切到「全部」查看。"])
                 or (flt == "profit" and L["暂无拍卖行净价高于卖店的配方，请先完整扫描拍卖行或查看「全部」。"])
-                or L["当前专业没有可拍卖产物配方。"], 13, C_GREY)
+                or L["当前专业没有可拍卖产物配方。"], 14, C_GREY)
             return
         end
 
@@ -19681,7 +20475,7 @@ function PD.RowsWatchlist(rows)
             }
         end
         if #filtered > cap then
-            PushText(rows, format(L["共 %d 条，仅展示前 %d 条；可在上方搜索框输入关键词筛选。"], #filtered, cap), 12, C_GREY)
+            PushText(rows, format(L["共 %d 条，仅展示前 %d 条；可在上方搜索框输入关键词筛选。"], #filtered, cap), 14, C_GREY)
         end
         return
     end
@@ -19715,17 +20509,17 @@ function PD.RowsWatchlist(rows)
 
     PushHead(rows, format(L["我的自定义易卖清单（%d）"], #customList))
     rows[#rows].noHover = true
-    PushText(rows, L["仅显示你自己添加的条目；可在右上角点「+ 添加配方」，或在「配方」「出售列表」中右键任意可交易产物一键加入。"], 12, C_GREY)
+    PushText(rows, L["仅显示你自己添加的条目；可在右上角点「+ 添加配方」，或在「配方」「出售列表」中右键任意可交易产物一键加入。"], 14, C_GREY)
     if not ahRecOn then
-        PushText(rows, L["提示：升级页「回血净花费」方案下开启「拍卖行回血」并重新计算后，本清单将生效。"], 12, { 0.95, 0.78, 0.42 })
+        PushText(rows, L["提示：在右上角「升级页设置」开启「拍卖行回血」并重新计算后，本清单将生效。"], 12, { 0.95, 0.78, 0.42 })
     end
     PushGap(rows, 4)
 
     if #customList == 0 then
         if q ~= "" then
-            PushText(rows, L["没有匹配的自定义易卖项，可清空搜索词重试。"], 13, C_GREY)
+            PushText(rows, L["没有匹配的自定义易卖项，可清空搜索词重试。"], 14, C_GREY)
         else
-            PushText(rows, L["当前专业还没有自定义易卖项。"], 13, C_GREY)
+            PushText(rows, L["当前专业还没有自定义易卖项。"], 14, C_GREY)
             PushGap(rows, 4)
             rows[#rows + 1] = {
                 kind = "row", h = 34, col = 1, fs = 14,
@@ -19789,9 +20583,9 @@ function PD.RowsRecoveryDetail(rows, src)
 
     local planMatchesNet = (type(src) == "table" and src.scheme == "net" and PD.PlanHasSteps(src))
     if not planMatchesNet then
-        PushText(rows, L["当前尚未按「回血净花费」方案生成路线；请点击右上角「重新计算」生成出售列表。"], 13, { 0.95, 0.78, 0.42 })
+        PushText(rows, L["当前尚未按「回血净花费」方案生成路线；请点击右上角「重新计算」生成出售列表。"], 14, { 0.95, 0.78, 0.42 })
         if wlSupported then
-            PushText(rows, L["可先点上方「管理易卖清单」配置本周推荐或自定义易卖项，并在顶部「拍卖行回血」切换开关。"], 12, C_GREY)
+            PushText(rows, L["可先点上方「管理易卖清单」配置本周推荐或自定义易卖项，或在右上角「升级页设置」调整拍卖行回血与手续费。"], 14, C_GREY)
         end
         return
     end
@@ -19802,13 +20596,26 @@ function PD.RowsRecoveryDetail(rows, src)
     local fee = (src and src.recoverySnapshot and src.recoverySnapshot.feePercent) or feeSetting
     local net = src and (tonumber(src.netTotal) or ((src.purchaseTotal or src.total or 0) - rec)) or 0
     local planAhRec = src and src.auctionRecoveryEnabled == true
-    PushText(rows, format(L["预计回血 %s · 净成本 %s"], PD.RecoveryMoney(rec), PD.RecoveryMoney(net)), 16, C_GOLD, 1)
+    local headLine = format(L["预计回血 %s · 净成本 %s"], PD.RecoveryMoney(rec), PD.RecoveryMoney(net))
+    if src and src.recoveryBudgetStatus == "constrained" and (tonumber(src.recoveryBudgetCopper) or 0) > 0 then
+        headLine = headLine .. " · " .. format(L["已按预算 %s 优化"], PD.RecoveryMoney(src.recoveryBudgetCopper))
+    end
+    PushText(rows, headLine, 16, C_GOLD, 1)
+    if src and src.recoveryBudgetFallback and (tonumber(src.recoveryBudgetCopper) or 0) > 0 and type(src.recoveryBudgetMinCopper) == "number" then
+        local bVal = tonumber(src.recoveryBudgetCopper) or 0
+        local minVal = src.recoveryBudgetMinCopper
+        local shortVal = tonumber(src.recoveryBudgetShortfallCopper) or math.max(0, minVal - bVal)
+        PushText(rows, format(
+            L["预算不足：当前预算 %s 低于全程最低启动资金 %s（还差 %s），已自动展示最低花费路线；可点击顶部「资金预算」调高预算或降低目标等级。"],
+            PD.RecoveryMoney(bVal), PD.RecoveryMoney(minVal), PD.RecoveryMoney(shortVal)
+        ), 12, { 0.98, 0.52, 0.38 }, 1)
+    end
     if planAhRec then
         PushText(rows, format(L["按「本周推荐易卖清单 + 自定义易卖」估价（拍卖行扣 %d%% 手续费），其余产物按卖商人计。"], fee or 5), 12, C_GREY, 1)
     elseif ahRecSetting then
         PushText(rows, L["当前结果仍为纯卖店估价；已开启「拍卖行回血」，请点击「重新计算」应用易卖清单。"], 12, { 0.95, 0.78, 0.42 }, 1)
     else
-        PushText(rows, L["本次路线按全部剩余产物卖给商人计算回血；如需按拍卖行估价，请在顶部开启「拍卖行回血」后重算。"], 12, C_GREY, 1)
+        PushText(rows, L["本次路线按全部剩余产物卖给商人计算回血；如需按拍卖行估价，请在右上角「升级页设置」开启「拍卖行回血」后重算。"], 12, C_GREY, 1)
     end
     if src and src.recoveryEstimated then
         PushText(rows, L["回血暂按历史数据估算；请打开拍卖行完成一次完整扫描，再重新计算路线。"], 12, {0.95, 0.75, 0.4}, 1)
@@ -19833,7 +20640,6 @@ function PD.RowsRecoveryDetail(rows, src)
         return
     end
 
-    -- Build itemID -> spellID map (prefer recipes used in current route steps) for right-click quick custom add
     local itemToSpell = {}
     if wlSupported then
         local ds = getDS()
@@ -20145,7 +20951,7 @@ function PD.RowsAutoShop(rows, data)
         local formulaTotal = data.formulasTotal or data.formulaTotal
         if type(formulaTotal) == "number" then
             local fStr = ra and ra.MoneyStr and ra.MoneyStr(formulaTotal, "copper") or tostring(formulaTotal)
-            local amount=data.formulaComplete==false and (formulaTotal==0 and L["请核对价格"] or (sym("ge", "≥")..fStr))
+            local amount=data.formulaComplete==false and (formulaTotal==0 and L["请核对价格"] or (ns.ProfUISym("ge", "≥")..fStr))
                 or fStr
             PushText(rows, format(training and L["学习支出：%s"] or L["图纸支出：%s"], amount), 14, C_GREY, 2)
         end
@@ -20627,6 +21433,7 @@ PD.SET_MORE = ">"
 PD.SET_GRP_COLOR = { 0.60, 0.66, 0.76 }
 PD.SET_GROUPS = {
     { L["路线计算"], { "autoFromCurrent", "autoStartSkill", "autoUseBagMaterials", "autoRouteRiskMode", "autoCraftTools", "autoSecondaryLeveling" }, 1 },
+    { L["制造台与设施"], { "allowT2CampStations", "allowT3CampStations" }, 1 },
     { L["界面显示"], { "greyPassed", "hlCurrent" }, 1 },
     { L["数据维护"], { "clearScanData" }, 1 },
     { L["材料与配方来源"], { "autoOnlyAH", "autoBuyLimitedFormulas", "autoAllowDropFormulas", "autoAllowCurrencyFormulas", "allowQuestSources", "allowInstanceVendors", "allowInstanceTrainers" }, 2 },
@@ -20685,6 +21492,8 @@ function PD.SettingsResetSpecs(slug)
         specs[#specs + 1] = { k = "autoExcludeQuestVendors", route = true }
         specs[#specs + 1] = { k = "autoExcludeInstanceVendors", route = true }
         specs[#specs + 1] = { k = "autoExcludeInstanceTrainers", route = true }
+        specs[#specs + 1] = { k = "autoExcludeT2CampStations", route = true }
+        specs[#specs + 1] = { k = "autoExcludeT3CampStations", route = true }
     end
     if recModeOn and not fixedOnly and not gatherRoute then
         local ahRecOn = PD.Setting("auctionRecoveryEnabled", slug)
@@ -20735,6 +21544,9 @@ function PD.ResetLevelingSettings(slug)
     end
     if feeForm and feeForm.IsShown and feeForm:IsShown() then
         feeForm:Hide()
+    end
+    if budgetForm and budgetForm.IsShown and budgetForm:IsShown() then
+        budgetForm:Hide()
     end
     local displayChanged, routeChanged = false, false
     for _, spec in ipairs(specs) do
@@ -20902,10 +21714,36 @@ function PD.RowsSettings(rows)
               markRouteDirty()
               return nextAllow
           end },
+        { k = "allowT2CampStations", name = L["允许 T2 营地制造台"],
+          desc = L["允许路线选用需要 T2 营地制造台（纺车、制革架、发酵桶）的配方；主城铁砧不受限制。"],
+          d1 = L["关闭（默认）：排除需要 T2 营地制造台的配方（已学会的图纸也会避开）。"],
+          d2 = L["开启：允许 T2 营地制造台配方参与自动选路。"],
+          togGet = function()
+              return not PD.Setting("autoExcludeT2CampStations", PD.cur)
+          end,
+          togSet = function()
+              local nextAllow = PD.Setting("autoExcludeT2CampStations", PD.cur)
+              PD.ChangeRouteSetting("autoExcludeT2CampStations", not nextAllow, PD.cur)
+              markRouteDirty()
+              return nextAllow
+          end },
+        { k = "allowT3CampStations", name = L["允许 T3 营地制造台"],
+          desc = L["允许路线选用需要 T3 营地制造台（织布机、缝纫机、铁炉、大师级熔炉、炼金实验室、奥术熔炉、工作台等）的配方。"],
+          d1 = L["关闭（默认）：排除需要 T3 营地制造台的配方（已学会的图纸也会避开）；副本内制造台始终禁止。"],
+          d2 = L["开启：允许 T3 营地制造台配方参与自动选路（需自行或借用他人营地设施）。"],
+          togGet = function()
+              return not PD.Setting("autoExcludeT3CampStations", PD.cur)
+          end,
+          togSet = function()
+              local nextAllow = PD.Setting("autoExcludeT3CampStations", PD.cur)
+              PD.ChangeRouteSetting("autoExcludeT3CampStations", not nextAllow, PD.cur)
+              markRouteDirty()
+              return nextAllow
+          end },
         { k = "auctionRecoveryEnabled", name = L["拍卖行回血（易卖清单与自选）"],
           desc = L["决定回血模式里剩余产物是全部卖商人，还是对易卖物品按拍卖行估价。"],
-          d1 = L["关闭（默认）：所有剩余产物统一按卖给商人价格算回血。"],
-          d2 = L["开启：易卖白名单产物与玩家自选回血配方按拍卖行净价算回血，其余仍按卖商人算。"] },
+          d1 = L["开启（默认）：易卖白名单产物与玩家自选回血配方按拍卖行净价算回血，其余仍按卖商人算。"],
+          d2 = L["关闭：所有剩余产物统一按卖给商人价格算回血。"] },
     }
     local byKey = {}
     for _, d in ipairs(defs) do byKey[d.k] = d end
@@ -21043,7 +21881,7 @@ function PD.PlaceSettingsToggles(rows)
                     if miningSmelt then
                         tip[#tip + 1] = { L["不影响模式、备料方式、目标等级、排除项与扫描数据。"], 0.7, 0.7, 0.7 }
                     elseif autoActive then
-                        tip[#tip + 1] = { L["不影响模式、路线方案、目标等级、专精、排除项、易卖清单与扫描数据。"], 0.7, 0.7, 0.7 }
+                        tip[#tip + 1] = { L["不影响模式、路线方案、资金预算、目标等级、专精、排除项、易卖清单与扫描数据。"], 0.7, 0.7, 0.7 }
                     end
                     if not modified then
                         tip[#tip + 1] = { L["当前已全部为默认设置。"], 0.55, 0.85, 0.6 }
@@ -21368,6 +22206,8 @@ PD.plunderSel = nil
 PD.plunderSort = "cost"
 PD.recipeSort = nil
 PD.recipeSortDesc = false
+PD.wlSort = nil
+PD.wlSortDesc = false
 
 local CC = {}
 do

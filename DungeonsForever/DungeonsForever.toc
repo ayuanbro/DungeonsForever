@@ -10,7 +10,7 @@
 ## Notes-enUS: Dungeon handbook: dungeon list / details / maps / loot / quests / guides (profession page on Forever server only)
 ## IconTexture: Interface\AddOns\DungeonsForever\Media\Brand\DungeonsForever.blp
 ## Author: 圆圆
-## Version: 2.1.141
+## Version: 2.2.4
 ## SavedVariables: DungeonsForeverDB
 ## OptionalDeps: EllesmereUI, DF_CNLocale
 ## LoadOnDemand: 0
@@ -86,6 +86,7 @@ Core\TipLines.lua
 Core\MapAreaDraw.lua
 Core\MapUI.lua
 Core\BossKill.lua
+Core\RealTrack.lua
 Core\MapOnWorld.lua
 Core\MapOpenMap.lua
 Core\MapWindow.lua
@@ -99,6 +100,8 @@ Core\CampWatch.lua
 Core\ZoneHint.lua
 Core\BagCleanup.lua
 Core\BagCleanupUI.lua
+Core\InstanceTrack.lua
 Core\ZoneOrb.lua
 Core\ZoneHintList.lua
 Core\Data\Data_MapDetail.lua
+Core\Data\Data_MapCalib.lua

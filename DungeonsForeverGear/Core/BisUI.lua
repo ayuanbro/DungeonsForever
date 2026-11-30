@@ -2316,6 +2316,11 @@ BG.CatRowsFor = CatRowsFor
 BG.UsableAt = UsableAt
 BG.BumpWeights = BumpWeights
 BG.GetUsableCap = function() return UsableCap and UsableCap() or 60 end
+function BG.PoolOK(id)
+    local t = ns.BisBlock
+    if type(t) ~= "table" then return true end
+    return t[id] ~= true
+end
 
 local function ClassRec()
     for _, c in ipairs(CurVol().classes) do
@@ -2374,7 +2379,7 @@ local function RecItem(sp, slotKey)
     while i <= #sides do
         local s = sides[i]
         if type(s) == "table" and type(s[1]) == "number"
-            and not BG.EraBlocked(s[1]) then
+            and not BG.EraBlocked(s[1]) and BG.PoolOK(s[1]) then
             return s[1], s[2], s[3]
         end
         i = i + 1
@@ -3353,6 +3358,7 @@ local function AutoBuckets(job)
         local r = cat[i]
         local kind = AutoKind(r.id)
         if r.s and ClassWear(job.cls, r.c, r.u, job.tspec, r.s, job.cap) and ClsOK(r.id) and (r.req or 0) <= job.cap
+            and BG.PoolOK(r.id)
             and AutoRawOK(r.id, job.cap)
             and not (job.srcSet and not job.srcSet[kind])
             and BG.AutoInstOK(job, r.id, kind) then
@@ -4421,10 +4427,11 @@ local function PaintBrowser()
                 if BG.bwSrcTab ~= nil and kind ~= BG.bwSrcTab then pass = false end
                 if pass and BG.bwSrcTab == nil and BG.bwHidePvpInAll and kind == "pvp" then pass = false end
                 if pass and lv and not UsableAt(r.id, lv, r.req or 0) then pass = false end
-                if pass and kind == "boss" then
+                if pass then
                     if type(BG.bwInstSet) ~= "table" then BG.BWEnsureInstSet() end
                     if not BG.InstAllowed(BG.bwInstSet, r.id) then pass = false end
                 end
+                if pass and not BG.PoolOK(r.id) then pass = false end
             end
             if pass and searching then
                 local s1 = string.lower(tostring(r.name or ""))
@@ -7801,7 +7808,7 @@ function BG.PreRaidPlan()
     for k, v in pairs(raw) do
         local id = (type(v) == "table") and v[1] or v
         if type(id) == "number" and not BG.EraBlocked(id)
-            and not (BG.IsT05(id) and (PlayerLevel() or 60) < 60) then
+            and not (BG.IsT05(id) and (PlayerLevel() or 60) < 60) and BG.PoolOK(id) then
             local dk
             if k == "main" then
                 local s = SlotOfAny(id)

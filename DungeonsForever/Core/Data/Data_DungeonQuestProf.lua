@@ -1,6 +1,7 @@
 local _, ns = ...
 
 ns.DungeonQuestProf = {
+    [4083] = { "mining" },
     [5103] = { "blacksmithing" },
     [5126] = { "blacksmithing" },
     [5127] = { "blacksmithing" },

@@ -178,10 +178,6 @@ local function campReagentText(reagents)
     return table.concat(out, ", ")
 end
 
--- =========================================================================
--- 1. Core Tooltip Rendering Primitives
--- =========================================================================
-
 function TT.SpellTipLines()
     local GT = _G.GameTooltip
     if not (GT and type(GT.NumLines) == "function") then return nil end
@@ -283,10 +279,6 @@ function TT.ShowItemTip(owner, it, extra, title)
     end
 end
 
--- =========================================================================
--- 2. Shared Cost & Material Tooltip Helpers
--- =========================================================================
-
 function TT.MatsCostText(mats)
     local ra = getRA()
     if not (ra and mats and #mats > 0 and type(ra.MatListCost) == "function") then return "—" end
@@ -368,10 +360,6 @@ function TT.MatPriceLines(mats, costTxt, productID)
     end
     return lines
 end
-
--- =========================================================================
--- 3. Global Item Tooltip Content (Exported to Main Addon via ProfMainExports)
--- =========================================================================
 
 local function isTeachingItem(e, id)
     if id == e.pid or id == e.teachingItemID then return true end
@@ -553,10 +541,6 @@ function TT.WritTipLines(id)
                         craftStr, 1, 1, 1 }
     return rows
 end
-
--- =========================================================================
--- 4. Profession Panel Tooltip Content Builders
--- =========================================================================
 
 function TT.RecipeSourceLines(lines, r)
     lines = lines or {}
@@ -835,10 +819,6 @@ function TT.RankReminderTip(slug, target)
     return tip
 end
 
--- =========================================================================
--- 5. Follow HUD & Auction Scanner Tooltips
--- =========================================================================
-
 function TT.ShowFollowButtonTip(owner, title, body)
     TT.TipShow(owner, { { title, 1, 0.82, 0 }, { body } }, "ANCHOR_TOP")
 end
@@ -910,7 +890,7 @@ function TT.ShowFollowMuteTip(owner, muted)
     if type(GT.Show) == "function" then GT:Show() end
 end
 
-function TT.ShowAuctionScanButtonTip(owner, snap, nowTs, cooldownLeft, formatCooldownFn)
+function TT.ShowAuctionScanButtonTip(owner, snap, nowTs, cooldownLeft, formatCooldownFn, extra)
     local tip = _G.GameTooltip
     if type(tip) ~= "table" or type(tip.SetOwner) ~= "function" then return end
     tip:SetOwner(owner, "ANCHOR_BOTTOMLEFT")
@@ -925,9 +905,35 @@ function TT.ShowAuctionScanButtonTip(owner, snap, nowTs, cooldownLeft, formatCoo
     else
         tip:AddLine(L["尚无当前市场的有效扫描快照。"], 0.95, 0.75, 0.4)
     end
+    local cdSource = type(extra) == "table" and extra.cooldownSource or nil
     if type(cooldownLeft) == "number" and cooldownLeft > 0 then
         local cdStr = type(formatCooldownFn) == "function" and formatCooldownFn(cooldownLeft) or tostring(cooldownLeft)
-        tip:AddLine(format(L["服务器冷却剩余：%s（每次全量扫描间隔 15 分钟）"], cdStr), 0.95, 0.55, 0.45)
+        if type(cdSource) == "string" and cdSource ~= "" and cdSource ~= "self" then
+            if cdSource == "external" then
+                tip:AddLine(format(L["服务器冷却剩余：%s（其他拍卖行插件全量扫描已占用冷却）"], cdStr), 0.95, 0.55, 0.45, true)
+            else
+                tip:AddLine(format(L["服务器冷却剩余：%s（%s 全量扫描已占用冷却）"], cdStr, cdSource), 0.95, 0.55, 0.45, true)
+            end
+        else
+            tip:AddLine(format(L["服务器冷却剩余：%s（每次全量扫描间隔 15 分钟）"], cdStr), 0.95, 0.55, 0.45)
+        end
+    end
+    if type(extra) == "table" then
+        if extra.hasUnreadBuffer == true then
+            tip:AddLine(L["检测到客户端已有最新全量缓存，可直接点击读取（不消耗冷却）。"], 0.45, 0.90, 0.55, true)
+        end
+        local ext = type(extra.externalStatus) == "table" and extra.externalStatus or nil
+        if ext and ext.auctionatorReplicate == true then
+            if ext.auctionatorAutoScan == true then
+                tip:AddLine(L["冲突提示：检测到 Auctionator 已开启「复制模式（含自动扫描）」，打开拍卖行会抢占 15 分钟冷却。"], 0.98, 0.72, 0.30, true)
+            else
+                tip:AddLine(L["冲突提示：检测到 Auctionator 已开启「复制模式（备用扫描模式）」，会与本插件共用 15 分钟冷却。"], 0.98, 0.72, 0.30, true)
+            end
+            tip:AddLine(L["建议在 Auctionator → 设置 → 高级 中取消勾选「默认使用较慢的备用扫描模式」。"], 0.85, 0.78, 0.62, true)
+        elseif type(cdSource) == "string" and cdSource ~= "" and cdSource ~= "self" and extra.hasUnreadBuffer ~= true then
+            local srcName = cdSource == "external" and L["其他拍卖行插件"] or cdSource
+            tip:AddLine(format(L["提示：%s 全量扫描会共用 15 分钟冷却；若本次未关闭拍卖行，扫描返回后可直接点击「读取缓存」。"], srcName), 0.85, 0.78, 0.62, true)
+        end
     end
     if type(tip.Show) == "function" then tip:Show() end
 end

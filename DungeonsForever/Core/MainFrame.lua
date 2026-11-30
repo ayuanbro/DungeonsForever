@@ -995,7 +995,7 @@ settingsBtn:SetScript("OnClick", function()
     SyncSettingsGlyph()
 end)
 
-local ENH_CARD_H = 130
+local ENH_CARD_H = 136
 
 settingsPop = CreateFrame("Frame", nil, f, "BackdropTemplate")
 settingsPop:SetFrameLevel(512)
@@ -1203,6 +1203,7 @@ local zoneToggle
 local legacyToggle
 local bgArrowToggle
 local bgArrowScope
+local ahScanToggle
 
 local function BagScopeShort()
     local s = ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope() or nil
@@ -1263,6 +1264,9 @@ local function SyncEnhCard()
             bgArrowScope:Hide()
         end
         if bgArrowScope.lbl then bgArrowScope.lbl:SetText(BagScopeShort()) end
+    end
+    if ahScanToggle then
+        ahScanToggle:SetChecked((ns.AHScanOn and ns.AHScanOn()) and true or false)
     end
 end
 
@@ -1342,18 +1346,18 @@ function BuildEnhCard()
     hd:SetText(L["原生界面增强"])
     hd:SetTextColor(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3])
 
-    spellToggle = EnhCell(card, 2, -34, L["技能页增强"], L["在原生技能书里增加职业技能与训练师页"],
+    spellToggle = EnhCell(card, 2, -30, L["技能页增强"], L["在原生技能书里增加职业技能与训练师页"],
         function()
             if not SpellBlocked() then return nil end
             return { L["其它插件已占用技能书页签，本项暂不可用"],
                      L["两个插件不能同时往技能书里加页；关掉对方的技能页增强并重载后，这里会自动恢复。"] }
         end)
-    talentToggle = EnhCell(card, ENH_COL2, -34, L["天赋页增强"], L["在原生天赋界面增加天赋模拟页与加点序号"])
-    mapToggle = EnhCell(card, 2, -58, L["地图增强"], L["在世界地图上标出各副本入口，并在副本内用手册地图替换原生副本地图"])
-    zoneToggle = EnhCell(card, ENH_COL2, -58, L["地图待办"], L["进入地图时在屏幕左侧显示待办角标"])
-    legacyToggle = EnhCell(card, 2, -82, L["传承点增强"], L["在原生传承界面增加推荐加点卡片与方案页"])
-    instanceMapToggle = EnhCell(card, ENH_COL2, -82, L["副本内地图"], L["进入副本后用手册地图替换原生副本地图，关闭则保留原生副本地图"])
-    bgArrowToggle = EnhCell(card, 2, -106, L["背包提升箭头"], L["在背包/银行物品图标上显示相对当前配装的提升箭头"])
+    talentToggle = EnhCell(card, ENH_COL2, -30, L["天赋页增强"], L["在原生天赋界面增加天赋模拟页与加点序号"])
+    mapToggle = EnhCell(card, 2, -50, L["地图增强"], L["在世界地图上标出各副本入口，并在副本内用手册地图替换原生副本地图"])
+    zoneToggle = EnhCell(card, ENH_COL2, -50, L["地图待办"], L["进入地图时在屏幕左侧显示待办角标"])
+    legacyToggle = EnhCell(card, 2, -70, L["传承点增强"], L["在原生传承界面增加推荐加点卡片与方案页"])
+    instanceMapToggle = EnhCell(card, ENH_COL2, -70, L["副本内地图"], L["进入副本后用手册地图替换原生副本地图，关闭则保留原生副本地图"])
+    bgArrowToggle = EnhCell(card, 2, -90, L["背包提升箭头"], L["在背包/银行物品图标上显示相对当前配装的提升箭头"])
     bgArrowScope = ns.CreateButton(card)
     do
         local afs = bgArrowScope:GetFontString()
@@ -1361,8 +1365,9 @@ function BuildEnhCard()
     end
     bgArrowScope:SetSize(92, 24)
     bgArrowScope:SetPushedTextOffset(0, 0)
-    bgArrowScope:SetPoint("TOPLEFT", card, "TOPLEFT", ENH_COL2, -104)
+    bgArrowScope:SetPoint("TOPLEFT", card, "TOPLEFT", ENH_COL2, -88)
     bgArrowScope.lbl = bgArrowScope:GetFontString()
+    ahScanToggle = EnhCell(card, 2, -110, L["拍卖行扫描"], L["在原生拍卖行窗口显示「扫描行情」按钮与扫描提示条"])
 
     spellToggle:SetScript("OnClick", function(self)
         if SpellBlocked() then return end
@@ -1432,6 +1437,13 @@ function BuildEnhCard()
     end)
     bgArrowScope:SetScript("OnLeave", function()
         GameTooltip:Hide()
+    end)
+    ahScanToggle:SetScript("OnClick", function(self)
+        ns.PlaySound(1)
+        local nv = not (ns.AHScanOn and ns.AHScanOn())
+        self:SetChecked(nv)
+        if ns.SetAHScan then ns.SetAHScan(nv) end
+        SyncEnhCard()
     end)
     SyncEnhCard()
 end

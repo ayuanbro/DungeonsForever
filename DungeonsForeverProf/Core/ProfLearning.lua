@@ -1380,6 +1380,7 @@ local function normalizeDSRecipe(dsRec)
         variableOutput = hi > lo or nil,
         mats = mats,
         requiredAbilityID = dsRec.requiredAbilityID,
+        stationKey = dsRec.stationKey,
         cooldownSeconds = dsRec.cooldownSeconds,
         cooldownGroup = dsRec.cooldownGroup,
     }

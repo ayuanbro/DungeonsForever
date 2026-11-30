@@ -48,10 +48,6 @@ local function fallbackIcon()
         or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
--- =========================================================================
--- 1. Shared Item Name / Icon Memo (UI-independent, synchronized with PD)
--- =========================================================================
-
 local MEMO_POS_CAP = 8192
 local _nmPos, _nmPosN = {}, 0
 local _nmNeg, _nmN = {}, 0
@@ -189,10 +185,6 @@ function EX.PrimeNames(mats)
         end
     end
 end
-
--- =========================================================================
--- 2. Recipe / Pattern / Product / Crate / Writ Queries (Zero UI Dependency)
--- =========================================================================
 
 function EX.ReagentsToMats(reagents)
     if type(reagents) ~= "table" then return {} end
@@ -637,10 +629,6 @@ function EX.CrateNeedOf(id, title)
     if type(prod) == "number" and prod ~= id and set[prod] then return prod end
     return nil
 end
-
--- =========================================================================
--- 3. Outbound Tooltip Bridges & Delegate Registration onto ProfAPI
--- =========================================================================
 
 function EX.PatternTipLines(id, title)
     local tt = getTT()

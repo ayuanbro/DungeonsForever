@@ -279,6 +279,20 @@ function DS.RecipeProfessions()
   return (root and root.recipeProfessions) or newReadOnlyEmpty()
 end
 
+function DS.HasCooldownIndex()
+  local root = getRoot()
+  return type(root) == "table" and type(root.cooldownRecipes) == "table"
+end
+
+function DS.CooldownRecipes(slug)
+  local root = getRoot()
+  local tbl = type(root) == "table" and root.cooldownRecipes or nil
+  if type(tbl) ~= "table" then return nil end
+  if slug == nil then return tbl end
+  if type(slug) ~= "string" then return newReadOnlyEmpty() end
+  return tbl[slug] or newReadOnlyEmpty()
+end
+
 function DS.Recipes(slug)
   return DS.EnsureRecipes(slug)
 end

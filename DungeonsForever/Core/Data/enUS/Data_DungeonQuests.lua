@@ -881,7 +881,9 @@ ns.DungeonQuestPreExtra = {
     [87346] = { 86798, npc = "Ragrol", npcid = 6651, lv = 55 },
     [86798] = { 86797, npc = "Ragrol", npcid = 6651, lv = 55 },
     [86797] = { 86777, 86792, 86796, npc = "Ragrol", npcid = 6651, lv = 53 },
-    [86777] = { npc = "Fedarad", lv = 53 },
+    [86777] = { 86752, npc = "Fedarad", lv = 53 },
+    [86752] = { 86746, npc = "Ekkal", npcid = 235903, lv = 53 },
+    [86746] = { npc = "Ekkal", npcid = 235903, lv = 53 },
     [86792] = { npc = "Ragrol", npcid = 6651, lv = 55 },
     [86796] = { npc = "Ragrol", npcid = 6651, lv = 55 },
     [94744] = { 95428, npc = "Krom'rosh", npcid = 256418, lv = 38 },
@@ -917,6 +919,8 @@ ns.DungeonQuestPreExtra = {
 }
 
 ns.DungeonQuestPreNote = {
+    [86777] = "Hidden requirement before you can accept this: raise Timbermaw Hold reputation from Hostile to Neutral and finish Ekkal's prerequisite chain (see the prerequisite nodes above). Below Neutral, Gatekeeper Rageroar will not offer the quest.",
+    [86752] = "Requires raising Timbermaw Hold reputation from Hostile to Neutral first: kill furbolgs and satyrs in Felwood, Winterspring and Azshara, or clear trash inside the dungeon.",
     [93404] = "The Shen'dralar line has 7 steps starting from 'A Strange Crystal Tower': it begins at a crystal tower in the open world (object-started) and is turned in to Mordant Evershade at the temple; then 'Crystal Tower Fragments', 'Powering the Spire', 'A Brief History Lesson', 'Meeting the Magister', then 'The Forsaken Garden' from Mithera outside the temple, and finally the previous step, 'Whispers in the Woods'. Miss any step and this quest won't appear.",
     [2040] = "Note: quest 2041 is not required — this quest can be taken directly.",
 }
@@ -1633,7 +1637,9 @@ function ns.EnsureDungeonQuestExtInfo()
     [87346] = { lv = 55, lvStd = 58, nm = "Chieftain Bloodmaw", npc = "Gatekeeper Rageroar", npcid = 6651, zone = "Azshara", pre = { 86798 }, goals = { { "i", 236631, 1 } }, obj = "Recover Bloodmaw's Basher.", text = "Step 4 of the long Timbermaw chain.", gains = { xp = 5650, rep = { { 576, 100, "Timbermaw Hold" } } } },
     [86798] = { lv = 55, lvStd = 58, nm = "Timbermaw Reinforcements", npc = "Gatekeeper Rageroar", npcid = 6651, zone = "Timbermaw Hold", pre = { 86797 }, obj = "Ask Timbermaw Hold for reinforcements.", text = "Step 3 of the long Timbermaw chain.", gains = { xp = 560, rep = { { 576, 50, "Timbermaw Hold" } } } },
     [86797] = { lv = 53, lvStd = 56, nm = "Return to Rageroar", npc = "Gatekeeper Rageroar", npcid = 6651, zone = "Azshara", pre = { 86777, 86792, 86796 }, obj = "Return to Gatekeeper Rageroar.", text = "Step 2 of the long Timbermaw chain: only available once all three prerequisites are done.", gains = { xp = 530, rep = { { 576, 25, "Timbermaw Hold" } } } },
-    [86777] = { lv = 53, lvStd = 56, nm = "Master Feardred", zone = "Azshara", obj = "Complete the Master Feardred quest in Azshara.", text = "One of three parallel prerequisites for the long Timbermaw chain." },
+    [86777] = { lv = 53, lvStd = 56, nm = "Master Feardred", zone = "Azshara", obj = "Complete the Master Feardred quest in Azshara.", pre = { 86752 }, text = "One of three parallel prerequisites for the long Timbermaw chain." },
+    [86746] = { lv = 53, lvStd = 56, nm = "The Legashi Threat", npc = "Ekkal", npcid = 235903, zone = "Azshara", obj = "Go to the Ruins of Eldarath and slay 5 Legashi Satyrs, 5 Legashi Rogues and 5 Legashi Hellcallers for Ekkal.", text = "Ekkal gives and takes this at the Ruins of Eldarath in Azshara (42.0,38.8). The 5 Legashi Satyrs, Rogues and Hellcallers are all in the camp among the ruins to the northeast.", gains = { xp = 5250, money = 13990, rep = { { 576, 100, "Timbermaw Hold" } } } },
+    [86752] = { lv = 53, lvStd = 56, nm = "Report to Rageroar", npc = "Ekkal", npcid = 235903, zone = "Azshara", obj = "Travel to Ursolan and speak with Gatekeeper Rageroar.", text = "Ekkal (Ruins of Eldarath 42.0,38.8) sends you to Gatekeeper Rageroar in Ursolan (42.4,20.2). This is the errand step that leads you to Rageroar.", gains = { xp = 530, rep = { { 576, 100, "Timbermaw Hold" } } } },
     [86792] = { lv = 55, lvStd = 58, nm = "Thinning Their Forces", zone = "Azshara", obj = "Thin out the enemy forces in Azshara.", text = "One of three parallel prerequisites for the long Timbermaw chain." },
     [86796] = { lv = 55, lvStd = 58, nm = "Later, Satyr", zone = "Azshara", obj = "Deal with the satyrs in Azshara.", text = "One of three parallel prerequisites for the long Timbermaw chain." },
     [9240] = { lv = 40, lvStd = 50, nm = "Mallet of Zul'Farrak", npc = "Qiaga the Keeper", zone = "The Hinterlands", si = true, opt = true, elite = true, rew = { 9240 }, obj = "Kill Qiaga the Keeper at the Altar of Zul in The Hinterlands, loot the Sacred Mallet, then use it at the altar atop Jintha'Alor to turn it into the Mallet of Zul'Farrak.", text = "Optional; skipping it does not affect the dungeon's main line. The Altar of Zul is in The Hinterlands (48,67); Qiaga the Keeper respawns every 5 minutes and there are 2 elites on top of the altar - clear them together. With the Sacred Mallet, fight your way to the very top of Jintha'Alor (59.7,77.0), find the altar with Elder Torntusk lying on it, and right-click the Sacred Mallet in your bags; when the cast finishes it becomes the Mallet of Zul'Farrak." },

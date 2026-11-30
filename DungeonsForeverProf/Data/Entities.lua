@@ -10858,6 +10858,9 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [4578] = {
+        accessConditions = {
+          { kind = "skill", min = 200, profession = "tailoring" },
+        },
         faction = "H",
         roles = { trainer = true },
         spawns = {
@@ -15041,6 +15044,9 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [9584] = {
+        accessConditions = {
+          { kind = "skill", min = 200, profession = "tailoring" },
+        },
         faction = "A",
         roles = { trainer = true },
         spawns = {

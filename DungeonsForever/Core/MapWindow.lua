@@ -1935,6 +1935,7 @@ function MW.TodoCard()
                 sub = d and d.name or id,
                 icon = tex,
                 slug = id,
+                cfgKey = "mapCard",
                 jump = function()
                     MW.Open(id)
                     return true
@@ -2098,26 +2099,9 @@ if type(hooksecurefunc) == "function" then
             local cok, cands = pcall(Wm.ResolveCandidates)
             if not (cok and type(cands) == "table" and #cands > 0) then return end
             if not inCombat then hideNativeSoon() end
-            if #cands == 1 then
-                MW.Open(cands[1].id)
-                if Wm.NoteInstPick then pcall(Wm.NoteInstPick, cands[1].id) end
-                if inCombat and win and win:IsShown() then win:Raise() end
-                return
-            end
-            if ns.hui and ns.hui.ShowMenu then
-                local items = {}
-                for i = 1, #cands do
-                    items[#items + 1] = {
-                        text = cands[i].name,
-                        func = function()
-                            MW.Open(cands[i].id)
-                            if Wm.NoteInstPick then pcall(Wm.NoteInstPick, cands[i].id) end
-                            if inCombat and win and win:IsShown() then win:Raise() end
-                        end,
-                    }
-                end
-                ns.hui.ShowMenu(items, { owner = UIParent, anchor = UIParent })
-            end
+            MW.Open(cands[1].id)
+            if Wm.NoteInstPick then pcall(Wm.NoteInstPick, cands[1].id) end
+            if inCombat and win and win:IsShown() then win:Raise() end
             return
         end
         if not inCombat then hideNativeSoon() end
@@ -2141,7 +2125,6 @@ zoneDriver:SetScript("OnEvent", function(_, ev)
         if mini and mini:IsShown() then mini:Hide() end
     end
     if not IsInInstance() then return end
-    if ns.DMCoordActive and ns.DMCoordActive() then return end
     C_Timer.After(1.2, function()
         local Wm = ns.MapWorldModule
         if not (Wm and Wm.Resolve) then return end

@@ -351,6 +351,9 @@ local DIAG_KEYS = {
     questVendorExcluded = "未开启任务配方与任务NPC；可在设置中开启「允许任务配方与任务NPC」或使用拍卖行图纸。",
     instanceVendorExcluded = "未开启副本内商人；可在设置中开启「允许副本内商人」或使用拍卖行图纸。",
     instanceTrainerExcluded = "未开启副本内训练师；可在设置中开启「允许副本内训练师」。",
+    t2CampStationExcluded = "未开启 T2 营地制造台（纺车、制革架、发酵桶）；可在设置中开启「允许 T2 营地制造台」。",
+    t3CampStationExcluded = "未开启 T3 营地制造台（织布机、缝纫机、铁炉等）；可在设置中开启「允许 T3 营地制造台」。",
+    instanceStationExcluded = "副本内制造台（黑铁砧、黑熔炉等）不参与自动升级路线。",
     formulaAcquisitionPending = "请先取得并学习所需图纸，再开始制作。",
     formulaAuctionSupplyUnknown = "请打开拍卖行完成一次完整扫描，确认图纸在售后重新计算路线。",
     formulaAuctionSupplyInsufficient = "本次扫描的图纸数量不够；请打开拍卖行完成一次完整扫描后重新计算，或选择其他图纸来源。",
@@ -382,6 +385,7 @@ local DIAG_KEYS = {
     learningConditionFailed = "尚未满足这条学习路径的条件。",
     learningPolicyChanged = "学习资料已更新，请重新计算；执行记录与进度已保留。",
     toolFactsUnknown = "制作工具的配方或产量资料尚未核实。",
+    recoveryBudgetTooLow = "当前资金预算低于全程最低启动资金，已自动回退为最低花费路线。",
 }
 
 local function itemDisplayName(id)
@@ -406,6 +410,28 @@ local function itemDisplayName(id)
     return "#" .. tostring(id)
 end
 
+local function fmtDiagCopper(copper)
+    local ra = getRouteAuto()
+    if ra and type(ra.MoneyStr) == "function" then
+        local ok, s = pcall(ra.MoneyStr, copper, "copper")
+        if ok and type(s) == "string" and s ~= "" then return s end
+    end
+    local n = floor(tonumber(copper) or 0)
+    if n <= 0 then return string.format(tr("%d铜"), 0) end
+    local g = floor(n / 10000)
+    local s = floor(n / 100) % 100
+    local c = n % 100
+    if g > 0 then
+        if s > 0 then return string.format(tr("%d金%d银"), g, s) end
+        return string.format(tr("%d金"), g)
+    end
+    if s > 0 then
+        if c > 0 then return string.format(tr("%d银%d铜"), s, c) end
+        return string.format(tr("%d银"), s)
+    end
+    return string.format(tr("%d铜"), c)
+end
+
 function E.DiagnosticText(d)
     if type(d) == "string" then
         local key = DIAG_KEYS[d]
@@ -421,6 +447,15 @@ function E.DiagnosticText(d)
     end
     if code == "specializationLevelRequired" and type(d.minLevel) == "number" and d.minLevel > 0 then
         return string.format(tr("角色等级不足 %d，暂时无法完成专精入门任务。"), d.minLevel)
+    end
+    if code == "recoveryBudgetTooLow" and type(d.budget) == "number" and type(d.minRequired) == "number" then
+        local short = type(d.shortfall) == "number" and d.shortfall or max(0, d.minRequired - d.budget)
+        return string.format(
+            tr("当前资金预算 %s 低于全程最低启动资金 %s（还差 %s），已自动回退为最低花费路线。"),
+            fmtDiagCopper(d.budget),
+            fmtDiagCopper(d.minRequired),
+            fmtDiagCopper(short)
+        )
     end
     local key = DIAG_KEYS[code]
     return key and tr(key) or code
@@ -1038,6 +1073,11 @@ function E.Normalize(row, slug, kind, spell)
         local fn = (type(cs) == "table" and cs.GetSpellBaseCooldown) or _G.GetSpellBaseCooldown
         local ok, ms = false, nil
         if type(fn) == "function" then ok, ms = pcall(fn, r.spell) end
+        local isSec = _G.issecretvalue
+        if ok and type(isSec) == "function" then
+            local okS, s = pcall(isSec, ms)
+            if okS and s == true then ms = nil end
+        end
         if ok and type(ms) == "number" then
             r.cooldown = ms > 0
         elseif not verifyCooldown then
@@ -1474,6 +1514,105 @@ if type(E.ExcludeInstanceTrainers) ~= "function" then
             or (type(context) == "table" and type(context.snapshot) == "table" and context.snapshot.targetProfession)
         return settingFlagCapture(context, "excludeInstanceTrainers", "autoExcludeInstanceTrainers", slug, slug ~= "enchanting")
     end
+end
+
+if type(E.ExcludeT2CampStations) ~= "function" then
+    function E.ExcludeT2CampStations(context, profession)
+        return settingFlagCapture(context, "excludeT2CampStations", "autoExcludeT2CampStations", profession, true)
+    end
+end
+
+if type(E.ExcludeT3CampStations) ~= "function" then
+    function E.ExcludeT3CampStations(context, profession)
+        return settingFlagCapture(context, "excludeT3CampStations", "autoExcludeT3CampStations", profession, true)
+    end
+end
+
+local BASIC_STATIONS = {
+    anvil = true,
+    forge = true,
+    cooking_fire = true,
+    moonwell = true,
+}
+
+local T2_CAMP_STATIONS = {
+    spinning_wheel = true,
+    tanning_rack = true,
+    fermenter = true,
+}
+
+local T3_CAMP_STATIONS = {
+    loom = true,
+    sewing_machine = true,
+    master_forge = true,
+    alchemy_lab = true,
+    iron_oven = true,
+    arcane_forge = true,
+    anarchists_workbench = true,
+    molten_foundry = true,
+}
+
+function E.StationCategory(stationKey, profession)
+    if type(stationKey) ~= "string" or stationKey == "" then return nil end
+    if BASIC_STATIONS[stationKey] then return "basic" end
+    local DS = getDS()
+    if DS and type(DS.CampByStation) == "function" then
+        local camp = DS.CampByStation(stationKey, profession)
+        if type(camp) == "table" and type(camp.tier) == "number" then
+            if camp.tier == 2 then return "t2_camp" end
+            if camp.tier >= 3 then return "t3_camp" end
+        end
+    end
+    if T2_CAMP_STATIONS[stationKey] then return "t2_camp" end
+    if T3_CAMP_STATIONS[stationKey] then return "t3_camp" end
+    return "instance"
+end
+
+function E.RecipeStationKey(recipe)
+    if type(recipe) ~= "table" then return nil end
+    local stKey = recipe.stationKey
+    if type(stKey) ~= "string" or stKey == "" then
+        stKey = recipe.station
+    end
+    if type(stKey) == "string" and stKey ~= "" then return stKey end
+    local spell = recipe.spell or recipe.spellID or recipe[1]
+    if positiveInteger(spell) then
+        local DS = getDS()
+        local dsRec = DS and type(DS.Recipe) == "function" and DS.Recipe(spell) or nil
+        if type(dsRec) == "table" and type(dsRec.stationKey) == "string" and dsRec.stationKey ~= "" then
+            return dsRec.stationKey
+        end
+    end
+    return nil
+end
+
+function E.StationAllowed(recipe, context, profession)
+    local stKey = E.RecipeStationKey(recipe)
+    if not stKey then return true, nil, nil, nil end
+    local slug = profession or (type(recipe) == "table" and recipe.profession) or nil
+    local cat = E.StationCategory(stKey, slug)
+    if not cat or cat == "basic" then
+        return true, nil, cat, stKey
+    end
+    if type(context) == "table" then
+        local snap = type(context.snapshot) == "table" and context.snapshot or nil
+        if context.ignoreStationRestrictions == true or context.scheme == "fixed"
+            or (snap and (snap.ignoreStationRestrictions == true or snap.scheme == "fixed")) then
+            return true, nil, cat, stKey
+        end
+    end
+    if cat == "t2_camp" then
+        if E.ExcludeT2CampStations(context, slug) then
+            return false, "t2CampStationExcluded", cat, stKey
+        end
+        return true, nil, cat, stKey
+    elseif cat == "t3_camp" then
+        if E.ExcludeT3CampStations(context, slug) then
+            return false, "t3CampStationExcluded", cat, stKey
+        end
+        return true, nil, cat, stKey
+    end
+    return false, "instanceStationExcluded", cat, stKey
 end
 
 if type(E.LimitedFormulaOffer) ~= "function" then
@@ -2393,6 +2532,11 @@ local function baseCapture(slug, opts, tick)
         s.excludeQuestVendors = E.ExcludeQuestVendors(opts, slug)
         s.excludeInstanceVendors = E.ExcludeInstanceVendors(opts, slug)
         s.excludeInstanceTrainers = E.ExcludeInstanceTrainers(opts, slug)
+        s.excludeT2CampStations = E.ExcludeT2CampStations(opts, slug)
+        s.excludeT3CampStations = E.ExcludeT3CampStations(opts, slug)
+        if opts.ignoreStationRestrictions == true or opts.scheme == "fixed" then
+            s.ignoreStationRestrictions = true
+        end
         if s.coverageComplete == nil then s.coverageComplete = false end
         s.essenceConversions = ess and ess.Enabled and ess.Enabled(slug, opts, s) or false
         if s.toolGoals == nil then E.CaptureToolGoals(s, slug, opts) end
@@ -2422,6 +2566,9 @@ local function baseCapture(slug, opts, tick)
         excludeQuestVendors = E.ExcludeQuestVendors(opts, slug),
         excludeInstanceVendors = E.ExcludeInstanceVendors(opts, slug),
         excludeInstanceTrainers = E.ExcludeInstanceTrainers(opts, slug),
+        excludeT2CampStations = E.ExcludeT2CampStations(opts, slug),
+        excludeT3CampStations = E.ExcludeT3CampStations(opts, slug),
+        ignoreStationRestrictions = (opts.ignoreStationRestrictions == true or opts.scheme == "fixed") or nil,
         considerAuctionSupply = opts.considerAuctionSupply,
     }
     if opts.level ~= nil then

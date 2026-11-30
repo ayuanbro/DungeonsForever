@@ -360,10 +360,20 @@ local function PaintRow(r, e, page)
         r.b2:SetScript("OnClick", function()
             ns.PlaySound(1)
             local b = BC()
-            if b and b.DestroyOne then b.DestroyOne(e.bag, e.slot, e.id) end
+            if b and b.DestroyOne then
+                if b.GateDbl then
+                    b.GateDbl("row" .. tostring(e.bag) .. ":" .. tostring(e.slot), function() b.DestroyOne(e.bag, e.slot, e.id) end)
+                else
+                    b.DestroyOne(e.bag, e.slot, e.id)
+                end
+            end
             U.Refresh()
         end)
-        r.b2:SetScript("OnEnter", function() Tip(r.b2, L["摧毁这一件"], nil) end)
+        r.b2:SetScript("OnEnter", function()
+            local b = BC()
+            local extra = (b and b.DblDestroy and b.DblDestroy()) and L["需双击（「双击摧毁」已开启）"] or nil
+            Tip(r.b2, L["摧毁这一件"], extra)
+        end)
         r.b2:SetScript("OnLeave", HideTip)
         r.b2:Show()
         r.b1:ClearAllPoints()

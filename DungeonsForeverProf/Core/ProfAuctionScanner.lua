@@ -41,6 +41,15 @@ local function getTT()
     return ns.ProfTooltips or (type(gns) == "table" and gns.ProfTooltips) or nil
 end
 
+local function ScanEnabled()
+    local f = type(gns) == "table" and gns.AHScanOn
+    if type(f) == "function" then
+        local ok, v = pcall(f)
+        if ok then return v and true or false end
+    end
+    return true
+end
+
 local function getL()
     local b = getBridge()
     return b and type(b.LocaleRaw) == "function" and b.LocaleRaw() or nil
@@ -483,6 +492,22 @@ local currentMarket = false
 local SelectMarket
 local UpdateScanButton
 local UpdateScanBanner
+local StartButtonTicker
+local MaybePromptAuctionatorReplicate
+local extSync = {
+    inSelfCall = false,
+    inFlight = nil,
+    lastEvent = nil,
+    promptShowing = false,
+    auFullScanBusy = nil,
+}
+local IGNORED_STACK_ADDONS = {
+    ["!BugGrabber"] = true,
+    ["BugSack"] = true,
+    ["Ace3"] = true,
+    ["LibStub"] = true,
+}
+local AU_REPLICATE_POPUP = "DF_PROF_AU_REPLICATE_CONFLICT"
 
 local function StoreBatch(batch)
     ClearBatchCaches()
@@ -1116,6 +1141,290 @@ local function ScheduleFullExpiry()
     end)
 end
 
+local function RealAuctionator()
+    local a = _G.Auctionator
+    if type(a) == "table" and a.EasyAuctionCompat == nil then
+        return a
+    end
+    return nil
+end
+
+local function HasEasyAuction()
+    if type(_G.EasyAuction12) == "table" or type(_G.EasyAuctionAPI) == "table"
+        or type(_G.EasyAuctionDB12) == "table" then
+        return true
+    end
+    local a = _G.Auctionator
+    return type(a) == "table" and a.EasyAuctionCompat ~= nil
+end
+
+local function NormalizeAddonName(raw)
+    if type(raw) ~= "string" or raw == "" then return nil end
+    local low = string.lower(raw)
+    if low == "auctionator" then return "Auctionator" end
+    if low:sub(1, 11) == "easyauction" then return "EasyAuction" end
+    if low == "tradeskillmaster" or low == "tsm" then return "TradeSkillMaster" end
+    if low == "auctioneer" or low:sub(1, 4) == "auc-" then return "Auctioneer" end
+    return raw
+end
+
+local function AuctionatorReplicateTimestamp()
+    local a = _G.Auctionator
+    if type(a) == "table" and a.EasyAuctionCompat ~= nil then
+        return 0
+    end
+    local st = (type(a) == "table" and type(a.SavedState) == "table" and a.SavedState)
+        or (type(_G.AUCTIONATOR_SAVEDVARS) == "table" and _G.AUCTIONATOR_SAVEDVARS)
+        or nil
+    local ts = st and tonumber(st.TimeOfLastReplicateScan) or nil
+    if ts and ts > 0 and ts == ts and ts ~= huge then
+        return ts
+    end
+    return 0
+end
+
+local function IsAuctionatorReplicateInProgress(now)
+    local a = RealAuctionator()
+    if not a then return false end
+    local frameRef = type(a.State) == "table" and a.State.FullScanFrameRef or nil
+    if type(frameRef) == "table" and frameRef.inProgress == true then
+        return true
+    end
+    local ts = AuctionatorReplicateTimestamp()
+    if ts > 0 and now and now >= ts and (now - ts) <= 2 then
+        return true
+    end
+    return false
+end
+
+local function DetectExternalSource(now)
+    if type(_G.debugstack) == "function" then
+        local ok, trace = pcall(_G.debugstack, 2, 12, 0)
+        if ok and type(trace) == "string" and trace ~= "" then
+            for line in trace:gmatch("[^\r\n]+") do
+                local addon = line:match("Interface[/\\]AddOns[/\\]([^/\\]+)")
+                if addon and addon ~= ""
+                    and not addon:match("^DungeonsForever")
+                    and not addon:match("^Blizzard_")
+                    and not IGNORED_STACK_ADDONS[addon] then
+                    return NormalizeAddonName(addon) or addon
+                end
+            end
+        end
+    end
+    if IsAuctionatorReplicateInProgress(now) then
+        return "Auctionator"
+    end
+    return "external"
+end
+
+local function FormatExternalSourceLabel(source)
+    if type(source) ~= "string" or source == "" or source == "self" then
+        return nil
+    end
+    if source == "external" then
+        return tr("其他拍卖行插件")
+    end
+    return source
+end
+
+function S.ExternalAHStatus()
+    local a = RealAuctionator()
+    local cfg = a and type(a.Config) == "table" and a.Config or nil
+    local opts = cfg and type(cfg.Options) == "table" and cfg.Options or nil
+    local auInstalled = (a ~= nil)
+    local auReplicate = false
+    local auAutoScan = false
+    local auCanDisable = false
+    if cfg and type(cfg.Get) == "function" and opts and type(opts.REPLICATE_SCAN) == "string" then
+        local okR, repOn = pcall(cfg.Get, opts.REPLICATE_SCAN)
+        if okR and repOn == true then
+            auReplicate = true
+        end
+        if type(opts.AUTOSCAN) == "string" then
+            local okA, autoOn = pcall(cfg.Get, opts.AUTOSCAN)
+            if okA and autoOn == true then
+                auAutoScan = true
+            end
+        end
+        auCanDisable = (type(cfg.Set) == "function")
+    end
+    local meta = ScannerMeta()
+    local extAt = tonumber(meta.externalRequestAt)
+    local extSrc = type(meta.externalRequestSource) == "string" and meta.externalRequestSource ~= ""
+        and meta.externalRequestSource or nil
+    return {
+        auctionatorInstalled = auInstalled,
+        auctionatorReplicate = auReplicate,
+        auctionatorAutoScan = auAutoScan,
+        auctionatorCanDisable = auCanDisable,
+        easyAuctionInstalled = HasEasyAuction(),
+        lastExternalSource = extSrc,
+        lastExternalAt = (extAt and extAt > 0) and extAt or nil,
+    }
+end
+
+S.AuctionatorConflictStatus = S.ExternalAHStatus
+
+function S.DisableAuctionatorReplicateMode()
+    local a = RealAuctionator()
+    local cfg = a and type(a.Config) == "table" and a.Config or nil
+    local opts = cfg and type(cfg.Options) == "table" and cfg.Options or nil
+    if not (cfg and type(cfg.Set) == "function" and opts and type(opts.REPLICATE_SCAN) == "string") then
+        return false
+    end
+    local ok = pcall(cfg.Set, opts.REPLICATE_SCAN, false)
+    if ok then
+        ScanStatusChanged()
+        return true
+    end
+    return false
+end
+
+local function IsExternalScanBusy(now)
+    now = now or Now()
+    local a = RealAuctionator()
+    if a then
+        local frameRef = type(a.State) == "table" and a.State.FullScanFrameRef or nil
+        if type(frameRef) == "table" and frameRef.inProgress == true then
+            return true
+        end
+    end
+    local auBusyAt = extSync.auFullScanBusy
+    if auBusyAt then
+        if (now - auBusyAt) < ScanSilentSec() then
+            return true
+        end
+        extSync.auFullScanBusy = nil
+    end
+    return false
+end
+
+local function OnAuctionatorFullScanEvent(event)
+    local a = RealAuctionator()
+    local ev = a and type(a.FullScan) == "table" and type(a.FullScan.Events) == "table" and a.FullScan.Events or nil
+    if not ev then return end
+    if event == ev.ScanStart then
+        extSync.auFullScanBusy = Now()
+        ScanStatusChanged()
+        if StartButtonTicker then StartButtonTicker() end
+    elseif event == ev.ScanComplete or event == ev.ScanFailed then
+        extSync.auFullScanBusy = nil
+        ScanStatusChanged()
+    end
+end
+
+local function EnsureAuctionatorInitiateHook()
+    S._onAuInitiateScan = function()
+        MaybePromptAuctionatorReplicate()
+    end
+    local a = RealAuctionator()
+    if not a or type(_G.hooksecurefunc) ~= "function" then
+        return false
+    end
+    local mixin = _G.AuctionatorFullScanFrameMixin
+    local frameRef = type(a.State) == "table" and a.State.FullScanFrameRef or nil
+    if type(frameRef) == "table" and type(frameRef.InitiateScan) == "function" then
+        if S._hookedAuFullScanMixin == mixin and type(mixin) == "table" and frameRef.InitiateScan == mixin.InitiateScan then
+            return true
+        end
+        if S._hookedAuFullScanRef == frameRef then
+            return true
+        end
+        local ok = pcall(_G.hooksecurefunc, frameRef, "InitiateScan", function()
+            if type(S._onAuInitiateScan) == "function" then
+                S._onAuInitiateScan()
+            end
+        end)
+        if ok then
+            S._hookedAuFullScanRef = frameRef
+        end
+        return ok
+    end
+    if type(mixin) == "table" and type(mixin.InitiateScan) == "function" then
+        if S._hookedAuFullScanMixin == mixin then
+            return true
+        end
+        local ok = pcall(_G.hooksecurefunc, mixin, "InitiateScan", function()
+            if type(S._onAuInitiateScan) == "function" then
+                S._onAuInitiateScan()
+            end
+        end)
+        if ok then
+            S._hookedAuFullScanMixin = mixin
+        end
+        return ok
+    end
+    return false
+end
+
+local function EnsureAuctionatorEventListener()
+    EnsureAuctionatorInitiateHook()
+    S._onAuFullScanEvent = OnAuctionatorFullScanEvent
+    local a = RealAuctionator()
+    local bus = a and type(a.EventBus) == "table" and type(a.EventBus.Register) == "function" and a.EventBus or nil
+    local ev = a and type(a.FullScan) == "table" and type(a.FullScan.Events) == "table" and a.FullScan.Events or nil
+    if not (bus and ev and ev.ScanStart and ev.ScanComplete and ev.ScanFailed) then
+        return false
+    end
+    if S._auEventBus == bus then
+        return true
+    end
+    local listener = S._auEventListener
+    if type(listener) ~= "table" then
+        listener = {
+            ReceiveEvent = function(_, event)
+                if type(S._onAuFullScanEvent) == "function" then
+                    S._onAuFullScanEvent(event)
+                end
+            end,
+        }
+        S._auEventListener = listener
+    end
+    local ok = pcall(bus.Register, bus, listener, { ev.ScanStart, ev.ScanComplete, ev.ScanFailed })
+    if ok then
+        S._auEventBus = bus
+    end
+    return ok
+end
+
+local function CooldownValues(now)
+    now = now or Now()
+    local meta = ScannerMeta()
+    local bestAt = 0
+    local bestSource = nil
+
+    local ownAt = tonumber(meta.lastRequestAt)
+    if ownAt and ownAt > 0 and ownAt <= now and ownAt >= bestAt then
+        bestAt = ownAt
+        bestSource = "self"
+    end
+
+    local extAt = tonumber(meta.externalRequestAt)
+    if extAt and extAt > 0 and extAt <= now and extAt > bestAt then
+        bestAt = extAt
+        local src = meta.externalRequestSource
+        bestSource = (type(src) == "string" and src ~= "") and src or "external"
+    end
+
+    local auAt = AuctionatorReplicateTimestamp()
+    if auAt > 0 and auAt <= now and auAt > bestAt then
+        bestAt = auAt
+        bestSource = "Auctionator"
+    end
+
+    if bestAt <= 0 then
+        return 0, nil, 0, false
+    end
+    local left = max(0, (bestAt + CooldownSec()) - now)
+    if left <= 0 then
+        return 0, nil, bestAt, false
+    end
+    local fl = extSync.inFlight
+    local inFlight = (fl ~= nil and (now - (fl.startedAt or 0)) < ScanSilentSec()) or IsExternalScanBusy(now)
+    return left, bestSource, bestAt, inFlight
+end
+
 local function CachedReplicateCount()
     local ahFrame = _G.AuctionHouseFrame
     if type(ahFrame) == "table" and type(ahFrame.IsShown) == "function" and not ahFrame:IsShown() then
@@ -1135,21 +1444,291 @@ local function HasUnreadReplicateBuffer()
     if activeScan ~= nil then return false, 0 end
     local count = CachedReplicateCount()
     if count <= 0 then return false, 0 end
-    local lastReq = tonumber(ScannerMeta().lastRequestAt) or 0
-    if fullBatch and type(fullBatch.t) == "number" and lastReq > 0 and fullBatch.t >= lastReq then
+    local mk = MarketKey()
+    if not mk then return false, 0 end
+    local now = Now()
+    if IsExternalScanBusy(now) then
         return false, 0
     end
-    if not MarketKey() then return false, 0 end
+    local fl = extSync.inFlight
+    if fl then
+        if (now - (fl.startedAt or 0)) < ScanSilentSec() then
+            local ev = extSync.lastEvent
+            if not (ev and ev.mk == mk and (ev.at or 0) >= (fl.startedAt or 0)) then
+                return false, 0
+            end
+        else
+            extSync.inFlight = nil
+        end
+    end
+    local _, cdSrc, lastReq = CooldownValues(now)
+    local ev = extSync.lastEvent
+    if cdSrc and cdSrc ~= "self" and lastReq > 0 and (now - lastReq) < ScanSilentSec() then
+        if not (ev and ev.mk == mk and (ev.at or 0) >= lastReq) then
+            return false, 0
+        end
+    end
+    local bufferMark = lastReq or 0
+    if ev and ev.mk == mk and (ev.at or 0) > bufferMark then
+        bufferMark = ev.at
+    end
+    if fullBatch and type(fullBatch.t) == "number" and bufferMark > 0 and fullBatch.t >= bufferMark then
+        return false, 0
+    end
     return true, count
 end
 
 function S.CooldownLeft()
-    local meta = ScannerMeta()
-    local last = tonumber(meta.lastRequestAt)
-    if not last or last <= 0 then return 0 end
+    local left = CooldownValues()
+    return left
+end
+
+function S.CooldownInfo()
     local now = Now()
-    if last > now then return 0 end
-    return max(0, (last + CooldownSec()) - now)
+    local left, source, lastAt, inFlight = CooldownValues(now)
+    local hasBuf = false
+    if left > 0 then
+        hasBuf = HasUnreadReplicateBuffer()
+    end
+    return {
+        left = left,
+        source = source,
+        lastAt = lastAt,
+        inFlight = inFlight,
+        hasUnreadBuffer = hasBuf,
+    }
+end
+
+local function ShouldPromptAuctionatorReplicate()
+    if extSync.promptShowing then return false end
+    local meta = ScannerMeta()
+    if meta.auReplicateDismissed == true then return false end
+    local st = S.ExternalAHStatus()
+    return st.auctionatorReplicate == true and st.auctionatorCanDisable == true
+end
+
+local function EnsureReplicatePromptCheckRow()
+    local row = S._auPromptCheckRow or _G.DFProfAUReplicatePromptCheckRow
+    if type(row) ~= "table" then
+        if type(_G.CreateFrame) ~= "function" then return nil end
+        local ok, f = pcall(_G.CreateFrame, "Frame", "DFProfAUReplicatePromptCheckRow", _G.UIParent)
+        if not ok or type(f) ~= "table" then return nil end
+        row = f
+        if type(row.SetSize) == "function" then row:SetSize(140, 24) end
+        local okCb, cb = pcall(_G.CreateFrame, "CheckButton", nil, row, "UICheckButtonTemplate")
+        if okCb and type(cb) == "table" then
+            if type(cb.SetSize) == "function" then cb:SetSize(22, 22) end
+            if type(cb.SetPoint) == "function" then cb:SetPoint("LEFT", row, "LEFT", 0, 0) end
+            row.checkButton = cb
+        end
+        if type(row.CreateFontString) == "function" then
+            local okLbl, lbl = pcall(row.CreateFontString, row, nil, "OVERLAY", "GameFontHighlightSmall")
+            if okLbl and type(lbl) == "table" then
+                if row.checkButton and type(lbl.SetPoint) == "function" then
+                    lbl:SetPoint("LEFT", row.checkButton, "RIGHT", 4, 0)
+                elseif type(lbl.SetPoint) == "function" then
+                    lbl:SetPoint("CENTER", row, "CENTER", 0, 0)
+                end
+                if type(lbl.SetTextColor) == "function" then
+                    lbl:SetTextColor(0.84, 0.86, 0.90, 1)
+                end
+                row.label = lbl
+            end
+        end
+    end
+    S._auPromptCheckRow = row
+    local lblText = tr("不再提醒")
+    local lw = 64
+    if type(row.label) == "table" then
+        local b = getBridge()
+        local fontPath = b and type(b.Font) == "function" and b.Font() or nil
+        if type(fontPath) == "string" and fontPath ~= "" and type(row.label.SetFont) == "function" then
+            pcall(row.label.SetFont, row.label, fontPath, 12, "")
+        end
+        if type(row.label.SetText) == "function" then
+            pcall(row.label.SetText, row.label, lblText)
+        end
+        if type(row.label.GetStringWidth) == "function" then
+            local okW, w = pcall(row.label.GetStringWidth, row.label)
+            if okW and type(w) == "number" and w > 0 then
+                lw = floor(w + 0.5)
+            end
+        end
+    end
+    if type(row.SetSize) == "function" then
+        row:SetSize(max(100, 22 + 4 + lw + 4), 24)
+    end
+    if type(row.checkButton) == "table" then
+        if type(row.checkButton.SetChecked) == "function" then
+            pcall(row.checkButton.SetChecked, row.checkButton, false)
+        end
+        if type(row.checkButton.SetHitRectInsets) == "function" then
+            pcall(row.checkButton.SetHitRectInsets, row.checkButton, 0, -(lw + 8), -2, -2)
+        end
+    end
+    if type(row.Show) == "function" then row:Show() end
+    return row
+end
+
+local function IsPromptDontRemindChecked()
+    local row = S._auPromptCheckRow
+    local cb = type(row) == "table" and row.checkButton or nil
+    if type(cb) == "table" and type(cb.GetChecked) == "function" then
+        local ok, v = pcall(cb.GetChecked, cb)
+        return ok and (v == true or v == 1) or false
+    end
+    return false
+end
+
+local function ShowAuctionatorReplicatePrompt()
+    local dialogs = _G.StaticPopupDialogs
+    local showFn = _G.StaticPopup_Show
+    if type(dialogs) ~= "table" or type(showFn) ~= "function" then
+        return false
+    end
+    local checkRow = EnsureReplicatePromptCheckRow()
+    extSync.promptShowing = true
+    dialogs[AU_REPLICATE_POPUP] = {
+        text = tr("检测到 Auctionator 正在使用「复制模式（备用扫描模式）」进行完整扫描，会与本插件共用 15 分钟全量扫描冷却，可能导致扫描冲突或扫不到数据。\n\n是否立即为您关闭 Auctionator 的复制模式？"),
+        button1 = tr("是"),
+        button2 = tr("否"),
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+        preferredIndex = 3,
+        OnShow = function(self)
+            local b = getBridge()
+            if b and type(b.SkinPopupFont) == "function" then
+                pcall(b.SkinPopupFont, self)
+            end
+        end,
+        OnHide = function()
+            extSync.promptShowing = false
+            local r = S._auPromptCheckRow
+            if type(r) == "table" and type(r.Hide) == "function" then
+                pcall(r.Hide, r)
+            end
+        end,
+        OnAccept = function()
+            local dontRemind = IsPromptDontRemindChecked()
+            extSync.promptShowing = false
+            local meta = ScannerMeta()
+            meta.auReplicatePrompted = nil
+            meta.auReplicateDismissed = dontRemind and true or nil
+            local disabled = S.DisableAuctionatorReplicateMode()
+            if disabled then
+                Say(tr("已为您关闭 Auctionator 的复制模式（备用扫描模式），下次扫描起不再冲突；本次返回后可点击「读取缓存」直接复用数据。"))
+            end
+        end,
+        OnCancel = function(_, _, reason)
+            local dontRemind = IsPromptDontRemindChecked()
+            extSync.promptShowing = false
+            if reason == "clicked" then
+                local meta = ScannerMeta()
+                meta.auReplicatePrompted = nil
+                meta.auReplicateDismissed = dontRemind and true or nil
+            end
+        end,
+    }
+    showFn(AU_REPLICATE_POPUP, nil, nil, nil, checkRow)
+    return true
+end
+
+MaybePromptAuctionatorReplicate = function()
+    if ShouldPromptAuctionatorReplicate() then
+        return ShowAuctionatorReplicatePrompt()
+    end
+    return false
+end
+
+local function OnExternalReplicateRequest()
+    if extSync.inSelfCall then return end
+    local now = Now()
+    if now <= 0 then return end
+    EnsureAuctionatorEventListener()
+    local source = DetectExternalSource(now)
+    local meta = ScannerMeta()
+    meta.externalRequestAt = now
+    meta.externalRequestSource = source
+    extSync.inFlight = {
+        startedAt = now,
+        prevCount = CachedReplicateCount(),
+        mk = MarketKey(),
+        source = source,
+    }
+    if source == "Auctionator" and S._auEventBus ~= nil then
+        extSync.auFullScanBusy = now
+    end
+    ScanStatusChanged()
+    if StartButtonTicker then StartButtonTicker() end
+    if source == "Auctionator" then
+        MaybePromptAuctionatorReplicate()
+    end
+end
+
+local function EnsureReplicateHook()
+    S._onExternalReplicate = OnExternalReplicateRequest
+    local ah = _G.C_AuctionHouse
+    if type(ah) ~= "table" or type(ah.ReplicateItems) ~= "function" then
+        return false
+    end
+    if S._hookedReplicateAH == ah then
+        return true
+    end
+    if type(_G.hooksecurefunc) ~= "function" then
+        return false
+    end
+    local ok = pcall(_G.hooksecurefunc, ah, "ReplicateItems", function()
+        if type(S._onExternalReplicate) == "function" then
+            S._onExternalReplicate()
+        end
+    end)
+    if ok then
+        S._hookedReplicateAH = ah
+    end
+    return ok
+end
+
+local function OnPassiveReplicateListUpdate()
+    extSync.inFlight = nil
+    local ah = _G.C_AuctionHouse
+    local getNum = type(ah) == "table" and ah.GetNumReplicateItems or nil
+    if type(getNum) ~= "function" then return end
+    local ok, count = pcall(getNum)
+    if not ok or not WholeNumber(count) or count <= 0 then return end
+    local now = Now()
+    local mk = MarketKey()
+    if mk then
+        extSync.lastEvent = { at = now, count = count, mk = mk }
+    end
+    if activeScan ~= nil or (scanState and scanState.status == "noresponse") then
+        return
+    end
+    local meta = ScannerMeta()
+    local ownAt = tonumber(meta.lastRequestAt) or 0
+    local extAt = tonumber(meta.externalRequestAt) or 0
+    local auAt = AuctionatorReplicateTimestamp()
+    local recent = max(ownAt, max(extAt, auAt))
+    local auRecent = IsAuctionatorReplicateInProgress(now)
+    EnsureAuctionatorEventListener()
+    if auRecent and S._auEventBus ~= nil and not extSync.auFullScanBusy then
+        extSync.auFullScanBusy = now
+    end
+    if now > 0 and (recent <= 0 or (now - recent) > ScanSilentSec()) then
+        meta.externalRequestAt = now
+        if auRecent then
+            meta.externalRequestSource = "Auctionator"
+        elseif HasEasyAuction() then
+            meta.externalRequestSource = "EasyAuction"
+        else
+            meta.externalRequestSource = "external"
+        end
+    end
+    ScanStatusChanged()
+    if StartButtonTicker then StartButtonTicker() end
+    if auRecent or meta.externalRequestSource == "Auctionator" then
+        MaybePromptAuctionatorReplicate()
+    end
 end
 
 function S.CanStartScan()
@@ -1429,7 +2008,6 @@ local function OnReplicateListUpdate()
         return
     end
 
-    -- 延迟救援：若等待超时后服务器才把 49 万+ 全量数据传完且拍卖行仍开着，自动接管读取，不浪费 15 分钟冷却
     if not scan and count > 0 and scanState and scanState.status == "noresponse" then
         local mk = MarketKey()
         if not mk then return end
@@ -1480,7 +2058,6 @@ function S.StartScan()
     StopActiveScan(false)
 
     local now = Now()
-    -- 冷却期内但客户端已收到上次请求的全量缓存时，直接读取内存缓存，免再次触发服务器冷却
     if reason == "buffer" then
         local bufCount = CachedReplicateCount()
         if bufCount > 0 then
@@ -1502,8 +2079,10 @@ function S.StartScan()
         end
     end
 
+    EnsureReplicateHook()
     local prevCount = CachedReplicateCount()
     ScannerMeta().lastRequestAt = now
+    extSync.inFlight = nil
     scanGeneration = scanGeneration + 1
     local gen = scanGeneration
     activeScan = {
@@ -1527,19 +2106,19 @@ function S.StartScan()
         scanWatchdog = ct.NewTimer(ScanSilentSec(), function()
             scanWatchdog = nil
             if scanGeneration ~= gen or not activeScan or activeScan.phase ~= "wait" then return end
-            -- 超时前先检查客户端是否已经静默收齐缓存（避免大服刚下完就被误判超时）
             local curCount = CachedReplicateCount()
             if curCount > 0 and (prevCount == 0 or curCount ~= prevCount) then
                 BeginReadFromReplicateBuffer(activeScan, curCount)
                 return
             end
-            -- 保留被动监听：若拍卖行未关闭且服务器稍后才返回，仍自动接管整理
             FailScan("noresponse", true)
         end)
     end
 
     ScanStatusChanged()
+    extSync.inSelfCall = true
     local callOk, err = pcall(ah.ReplicateItems)
+    extSync.inSelfCall = false
     if not callOk then
         FailScan("failed")
         return false, err
@@ -1610,6 +2189,243 @@ local function resolveTitleFont(ahFrame)
     return _G.STANDARD_TEXT_FONT or "Fonts\\ARKai_T.ttf"
 end
 
+local SCAN_LOGO_TEX = "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp"
+
+local function AHLook(ahFrame)
+    local meta = ScannerMeta()
+    local pref = meta and meta.uiStyle
+    if pref == "native" or pref == "dark" then return pref end
+    local EUI = _G.EllesmereUI
+    if type(EUI) == "table" and type(EUI.GetBlizzWindowStyle) == "function" then
+        local ok, style = pcall(EUI.GetBlizzWindowStyle, "auctionhouse")
+        if ok and type(style) == "string" then
+            if style == "off" or style == "blizzard" then return "native" end
+            return "dark"
+        end
+    end
+    local mgr = _G.C_AddOns
+    if type(mgr) == "table" and type(mgr.IsAddOnLoaded) == "function" then
+        local ok2, loaded = pcall(mgr.IsAddOnLoaded, "EllesmereUIBlizzardSkin")
+        if ok2 and loaded then return "dark" end
+    end
+    return "native"
+end
+
+local function themeAccent()
+    local PD = ns.ProfModule or (type(gns) == "table" and gns.ProfModule)
+    if PD and type(PD.NavAccent) == "function" then
+        local ok, r, g, b = pcall(PD.NavAccent)
+        if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" then
+            return r, g, b
+        end
+    end
+    return 0x46 / 255, 0xbf / 255, 0x72 / 255
+end
+
+local function setupNativeButtonVisual(btn, ahFrame)
+    local vis = btn._dfVisual
+    if type(vis) ~= "table" or vis.kind ~= "native" then
+        if type(btn.CreateTexture) ~= "function" then return nil end
+        local okLogo, logo = pcall(btn.CreateTexture, btn, nil, "OVERLAY")
+        local okTrk, track = pcall(btn.CreateTexture, btn, nil, "OVERLAY")
+        local okFill, fill = pcall(btn.CreateTexture, btn, nil, "OVERLAY")
+        if not (okLogo and logo and okTrk and track and okFill and fill) then return nil end
+        logo:SetTexture(SCAN_LOGO_TEX)
+        logo:SetSize(20, 20)
+        logo:SetPoint("LEFT", btn, "LEFT", 6, 0)
+        track:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 3, 1)
+        track:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -3, 1)
+        track:SetHeight(2)
+        setTexColor(track, 0, 0, 0, 0)
+        fill:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 3, 1)
+        fill:SetHeight(2)
+        fill:SetWidth(1)
+        if fill.Hide then fill:Hide() end
+        vis = { kind = "native", logo = logo, track = track, fill = fill }
+        btn._dfVisual = vis
+    end
+    if type(btn.GetFontString) == "function" then
+        local okFs, fs = pcall(btn.GetFontString, btn)
+        if okFs and type(fs) == "table" then
+            if fs.ClearAllPoints then fs:ClearAllPoints() end
+            fs:SetPoint("CENTER", btn, "CENTER", 12, 0)
+            if fs.SetJustifyH then fs:SetJustifyH("CENTER") end
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+            if vis.logo and type(vis.logo.SetPoint) == "function" then
+                if vis.logo.ClearAllPoints then vis.logo:ClearAllPoints() end
+                vis.logo:SetPoint("RIGHT", fs, "LEFT", -4, 0)
+            end
+            if type(fs.SetFontObject) == "function" and _G.GameFontNormalSmall then
+                pcall(fs.SetFontObject, fs, _G.GameFontNormalSmall)
+            end
+        end
+    end
+    return vis
+end
+
+local function applyNativeScanButtonStyle(btn, vis, mode, pct)
+    if type(vis) == "table" then
+        if vis.fill and vis.fill.Hide then vis.fill:Hide() end
+        if vis.track and vis.track.SetAlpha then vis.track:SetAlpha(0) end
+    end
+end
+
+local function fitLabel(fs, text, maxW, fontPath, baseSize)
+    if type(fs) ~= "table" or type(fs.SetText) ~= "function" then return end
+    local sizes = { baseSize, baseSize - 1, baseSize - 2 }
+    for i = 1, #sizes do
+        if fontPath and type(fs.SetFont) == "function" then pcall(fs.SetFont, fs, fontPath, sizes[i], "") end
+        pcall(fs.SetText, fs, text)
+        if type(fs.GetStringWidth) ~= "function" then return end
+        if not maxW or maxW <= 0 or fs:GetStringWidth() <= maxW then return end
+    end
+end
+
+local function applyBronzeFrame(b)
+    if type(b) ~= "table" then return end
+    if type(b._dfBronze) == "table" then return end
+    local parts = {}
+    b._dfBronze = parts
+    local C_T = _G.C_Texture
+    local info
+    if C_T and C_T.GetAtlasInfo then
+        local ok, v = pcall(C_T.GetAtlasInfo, "UI-HUD-ActionBar-Frame")
+        if ok then info = v end
+    end
+    if type(info) == "table" and info.file and info.width and info.height then
+        local file = info.file
+        local l, r, tp, bo = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+        local w, h = info.width, info.height
+        local du, dv = r - l, bo - tp
+        local ml, mt, mr, mb = 16, 20, 16, 20
+        if type(info.sliceData) == "table" and type(info.rawSize) == "table" and (info.rawSize.x or 0) > 0 then
+            local k = w / info.rawSize.x
+            ml = (info.sliceData.marginLeft or 32) * k
+            mr = (info.sliceData.marginRight or 32) * k
+            mt = (info.sliceData.marginTop or 40) * k
+            mb = (info.sliceData.marginBottom or 40) * k
+        end
+        local us = { { 0, ml / w }, { ml / w, 1 - mr / w }, { 1 - mr / w, 1 } }
+        local vs = { { 0, mt / h }, { mt / h, 1 - mb / h }, { 1 - mb / h, 1 } }
+        for i = 1, 9 do
+            local t = b:CreateTexture(nil, "BORDER")
+            local col = ((i - 1) % 3) + 1
+            local row = math.floor((i - 1) / 3) + 1
+            t:SetTexture(file)
+            t:SetTexCoord(l + du * us[col][1], l + du * us[col][2], tp + dv * vs[row][1], tp + dv * vs[row][2])
+            t:SetBlendMode("BLEND")
+            parts[i] = t
+        end
+        local p = parts
+        p[1]:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        p[1]:SetSize(ml, mt)
+        p[3]:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        p[3]:SetSize(mr, mt)
+        p[7]:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        p[7]:SetSize(ml, mb)
+        p[9]:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        p[9]:SetSize(mr, mb)
+        p[2]:SetPoint("TOPLEFT", p[1], "TOPRIGHT", 0, 0)
+        p[2]:SetPoint("BOTTOMRIGHT", p[3], "BOTTOMLEFT", 0, 0)
+        p[8]:SetPoint("TOPLEFT", p[7], "TOPRIGHT", 0, 0)
+        p[8]:SetPoint("BOTTOMRIGHT", p[9], "BOTTOMLEFT", 0, 0)
+        p[4]:SetPoint("TOPLEFT", p[1], "BOTTOMLEFT", 0, 0)
+        p[4]:SetPoint("BOTTOMRIGHT", p[7], "TOPRIGHT", 0, 0)
+        p[6]:SetPoint("TOPLEFT", p[3], "BOTTOMLEFT", 0, 0)
+        p[6]:SetPoint("BOTTOMRIGHT", p[9], "TOPRIGHT", 0, 0)
+        p[5]:Hide()
+    else
+        local br, bg, bb = 0.62, 0.45, 0.22
+        local top = b:CreateTexture(nil, "BORDER")
+        setTexColor(top, br, bg, bb, 0.95)
+        top:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        top:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        top:SetHeight(2)
+        local bot = b:CreateTexture(nil, "BORDER")
+        setTexColor(bot, br, bg, bb, 0.95)
+        bot:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        bot:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        bot:SetHeight(2)
+        local lef = b:CreateTexture(nil, "BORDER")
+        setTexColor(lef, br, bg, bb, 0.95)
+        lef:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        lef:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        lef:SetWidth(2)
+        local rig = b:CreateTexture(nil, "BORDER")
+        setTexColor(rig, br, bg, bb, 0.95)
+        rig:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        rig:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        rig:SetWidth(2)
+        parts[1], parts[2], parts[3], parts[4] = top, bot, lef, rig
+    end
+end
+
+local function EnsureNativeBanner(b, ahFrame)
+    if type(b) ~= "table" then return end
+    local v = b._dfVis
+    if type(v) ~= "table" or v.nativeShell then return end
+    v.nativeShell = true
+    if type(b.SetBackdrop) == "function" then
+        b:SetBackdrop({
+            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            tile = true, tileSize = 16,
+            insets = { left = 5, right = 5, top = 5, bottom = 5 },
+        })
+        b:SetBackdropColor(0, 0, 0, 0.90)
+    end
+    applyBronzeFrame(b)
+    local bannerLogo = b:CreateTexture(nil, "OVERLAY")
+    bannerLogo:SetTexture(SCAN_LOGO_TEX)
+    bannerLogo:SetSize(22, 22)
+    bannerLogo:SetPoint("TOPLEFT", b, "TOPLEFT", 12, -8)
+    v.logo = bannerLogo
+    if v.bg and v.bg.SetAlpha then v.bg:SetAlpha(0) end
+    if v.borders then
+        for _, e in ipairs(v.borders) do
+            if e.SetAlpha then e:SetAlpha(0) end
+            if e.Hide then e:Hide() end
+        end
+    end
+    if v.accent and v.accent.SetAlpha then v.accent:SetAlpha(0) end
+    if v.dot and v.dot.SetAlpha then v.dot:SetAlpha(0) end
+    if v.track then
+        if v.track.ClearAllPoints then v.track:ClearAllPoints() end
+        v.track:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 6, 4)
+        v.track:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -6, 4)
+        v.track:SetHeight(4)
+        setTexColor(v.track, 0, 0, 0, 0.45)
+    end
+    if v.titleFS then
+        if v.titleFS.ClearAllPoints then v.titleFS:ClearAllPoints() end
+        if v.logo then
+            v.titleFS:SetPoint("LEFT", v.logo, "RIGHT", 6, 0)
+        else
+            v.titleFS:SetPoint("TOPLEFT", b, "TOPLEFT", 14, -10)
+        end
+        if v.rightFS then v.titleFS:SetPoint("RIGHT", v.rightFS, "LEFT", -8, 0) end
+        if v.titleFS.SetJustifyH then v.titleFS:SetJustifyH("LEFT") end
+        if v.titleFS.SetWordWrap then v.titleFS:SetWordWrap(false) end
+    end
+    if v.rightFS then
+        if v.rightFS.ClearAllPoints then v.rightFS:ClearAllPoints() end
+        v.rightFS:SetPoint("TOPRIGHT", b, "TOPRIGHT", -14, -12)
+        if v.rightFS.SetJustifyH then v.rightFS:SetJustifyH("RIGHT") end
+    end
+    if v.subFS then
+        if v.subFS.ClearAllPoints then v.subFS:ClearAllPoints() end
+        v.subFS:SetPoint("TOPLEFT", b, "TOPLEFT", 14, -33)
+        v.subFS:SetPoint("TOPRIGHT", b, "TOPRIGHT", -14, -33)
+        if v.subFS.SetJustifyH then v.subFS:SetJustifyH("LEFT") end
+        if v.subFS.SetWordWrap then v.subFS:SetWordWrap(false) end
+    end
+    local gfTitle = _G.GameFontNormal or _G.GameFontHighlight
+    local gfSub = _G.GameFontHighlightSmall or _G.GameFontNormalSmall
+    local gfRight = _G.GameFontNormalSmall or _G.GameFontHighlightSmall
+    if v.titleFS and type(v.titleFS.SetFontObject) == "function" and gfTitle then pcall(v.titleFS.SetFontObject, v.titleFS, gfTitle) end
+    if v.subFS and type(v.subFS.SetFontObject) == "function" and gfSub then pcall(v.subFS.SetFontObject, v.subFS, gfSub) end
+    if v.rightFS and type(v.rightFS.SetFontObject) == "function" and gfRight then pcall(v.rightFS.SetFontObject, v.rightFS, gfRight) end
+end
+
 local function setupScanButtonVisual(btn, ahFrame)
     clearTemplateTextures(btn)
     local vis = btn._dfVisual
@@ -1650,8 +2466,9 @@ local function setupScanButtonVisual(btn, ahFrame)
             right:SetWidth(1)
         end
         if type(dot.SetSize) == "function" and type(dot.SetPoint) == "function" then
-            dot:SetSize(6, 6)
-            dot:SetPoint("LEFT", btn, "LEFT", 8, 0)
+            if type(dot.SetTexture) == "function" then pcall(dot.SetTexture, dot, SCAN_LOGO_TEX) end
+            dot:SetSize(20, 20)
+            dot:SetPoint("LEFT", btn, "LEFT", 6, 0)
         end
         if type(btn.GetFontString) == "function" then
             local okOld, oldFs = pcall(btn.GetFontString, btn)
@@ -1662,11 +2479,14 @@ local function setupScanButtonVisual(btn, ahFrame)
         end
         if type(label.SetPoint) == "function" then
             if label.ClearAllPoints then label:ClearAllPoints() end
-            label:SetPoint("LEFT", dot, "RIGHT", 5, 0)
-            label:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
+            label:SetPoint("CENTER", btn, "CENTER", 12, 0)
             if label.SetJustifyH then label:SetJustifyH("CENTER") end
             if label.SetJustifyV then label:SetJustifyV("MIDDLE") end
             if label.SetWordWrap then label:SetWordWrap(false) end
+            if type(dot.SetPoint) == "function" then
+                if dot.ClearAllPoints then dot:ClearAllPoints() end
+                dot:SetPoint("RIGHT", label, "LEFT", -4, 0)
+            end
         end
         if type(btn.SetFontString) == "function" then
             pcall(btn.SetFontString, btn, label)
@@ -1690,6 +2510,10 @@ end
 local function applyScanButtonStyle(btn, mode, pct)
     local vis = btn._dfVisual
     if type(vis) ~= "table" then return end
+    if vis.kind == "native" then
+        applyNativeScanButtonStyle(btn, vis, mode, pct)
+        return
+    end
     local hovered = btn._hovered == true
     local pressed = btn._pressed == true
     local bgR, bgG, bgB, bgA
@@ -1745,11 +2569,11 @@ local function applyScanButtonStyle(btn, mode, pct)
         if vis.prog and vis.prog.Hide then vis.prog:Hide() end
     end
 
+    if vis.prog and vis.prog.Hide then vis.prog:Hide() end
     setTexColor(vis.bg, bgR, bgG, bgB, bgA)
     for _, edge in ipairs(vis.borders or {}) do
         setTexColor(edge, bdR, bdG, bdB, bdA)
     end
-    setTexColor(vis.dot, dtR, dtG, dtB, 1)
     if vis.label and type(vis.label.SetTextColor) == "function" then
         vis.label:SetTextColor(txR, txG, txB, 1)
     end
@@ -1770,7 +2594,7 @@ local function EnsureScanBanner()
     local existing = scanBanner or _G.DFProfAHScanBanner
     local b = existing
     if type(b) ~= "table" then
-        local ok, created = pcall(_G.CreateFrame, "Frame", "DFProfAHScanBanner", ahFrame)
+        local ok, created = pcall(_G.CreateFrame, "Frame", "DFProfAHScanBanner", ahFrame, "BackdropTemplate")
         if not ok or type(created) ~= "table" then return nil end
         b = created
     end
@@ -1778,7 +2602,7 @@ local function EnsureScanBanner()
     if type(b.CreateTexture) ~= "function" or type(b.CreateFontString) ~= "function" then
         return b
     end
-    b:SetSize(456, 56)
+    b:SetSize(456, 60)
     b:ClearAllPoints()
     b:SetPoint("BOTTOM", ahFrame, "TOP", 0, 8)
     if b.SetFrameLevel and ahFrame.GetFrameLevel then
@@ -1871,7 +2695,7 @@ local function EnsureScanBanner()
         if type(v) ~= "table" or self._dfMode ~= "wait" then return end
         local t = _G.GetTime and _G.GetTime() or 0
         local pulse = 0.50 + 0.50 * (0.5 + 0.5 * math.sin(t * 4.2))
-        if v.dot and v.dot.SetAlpha then v.dot:SetAlpha(pulse) end
+        if v.dot and not v.nativeShell and v.dot.SetAlpha then v.dot:SetAlpha(pulse) end
         local tw = (v.track and v.track.GetWidth and v.track:GetWidth()) or 454
         if tw > 20 and v.fill then
             local barW = floor(tw * 0.28)
@@ -1887,6 +2711,14 @@ local function EnsureScanBanner()
 end
 
 UpdateScanBanner = function(overrideState)
+    if not ScanEnabled() then
+        if scanBanner and scanBanner.Hide then
+            scanBanner._dfMode = "hidden"
+            scanBanner:Hide()
+        end
+        cancelBannerTimer()
+        return
+    end
     local ahFrame = _G.AuctionHouseFrame
     if type(ahFrame) ~= "table" or not (ahFrame.IsShown and ahFrame:IsShown()) then
         if scanBanner and scanBanner.Hide then
@@ -1947,7 +2779,16 @@ UpdateScanBanner = function(overrideState)
         mode = "warn"
         fillFrac = 1
         title = tr("服务器未返回扫描数据")
-        sub = tr("距上次扫描不足 15 分钟时服务器会忽略请求，请冷却后再试。")
+        local extSt = S.ExternalAHStatus()
+        local _, cdSrc = CooldownValues()
+        local srcLabel = FormatExternalSourceLabel(cdSrc)
+        if extSt.auctionatorReplicate then
+            sub = tr("检测到 Auctionator 开启了复制模式，可能已占用 15 分钟冷却，建议在 AU 高级设置中关闭。")
+        elseif srcLabel then
+            sub = format(tr("检测到 %s 近期发起过全量扫描，可能已占用 15 分钟冷却，请冷却后再试。"), srcLabel)
+        else
+            sub = tr("距上次扫描不足 15 分钟时服务器会忽略请求，请冷却后再试。")
+        end
         rightText = tr("扫描冷却 %s"):format(formatCooldown(S.CooldownLeft()))
         acR, acG, acB = 0.94, 0.62, 0.28
         bdR, bdG, bdB, bdA = 0.72, 0.46, 0.22, 0.88
@@ -1980,19 +2821,33 @@ UpdateScanBanner = function(overrideState)
     if not b or type(b._dfVis) ~= "table" then return end
     local v = b._dfVis
     b._dfMode = mode
+    local nativeLook = (AHLook(ahFrame) == "native")
+    if nativeLook then EnsureNativeBanner(b, ahFrame) end
 
-    for _, edge in ipairs(v.borders) do setTexColor(edge, bdR, bdG, bdB, bdA) end
-    setTexColor(v.accent, acR, acG, acB, 0.95)
-    setTexColor(v.dot, acR, acG, acB, 1)
-    if mode ~= "wait" and v.dot.SetAlpha then v.dot:SetAlpha(1) end
-    setTexColor(v.fill, acR, acG, acB, 0.95)
+    if not nativeLook then
+        if v.borders then
+            for _, edge in ipairs(v.borders) do setTexColor(edge, bdR, bdG, bdB, bdA) end
+        end
+        if v.accent then setTexColor(v.accent, acR, acG, acB, 0.95) end
+        if v.dot then
+            setTexColor(v.dot, acR, acG, acB, 1)
+            if mode ~= "wait" and v.dot.SetAlpha then v.dot:SetAlpha(1) end
+        end
+    end
+    if v.fill then
+        local tar, tag, tab = themeAccent()
+        setTexColor(v.fill, tar, tag, tab, 0.95)
+    end
 
     v.titleFS:SetText(title)
     if v.titleFS.SetTextColor then v.titleFS:SetTextColor(0.95, 0.96, 0.98, 1) end
     v.subFS:SetText(sub)
     if v.subFS.SetTextColor then v.subFS:SetTextColor(subR, subG, subB, 1) end
     v.rightFS:SetText(rightText)
-    if v.rightFS.SetTextColor then v.rightFS:SetTextColor(rightR, rightG, rightB, 1) end
+    if v.rightFS.SetTextColor then
+        local tar, tag, tab = themeAccent()
+        v.rightFS:SetTextColor(tar, tag, tab, 1)
+    end
 
     if mode ~= "wait" then
         local tw = (v.track and v.track.GetWidth and v.track:GetWidth()) or 454
@@ -2033,7 +2888,7 @@ UpdateScanButton = function()
         local phase = scanState.phase or activeScan.phase
         if phase == "wait" then
             local elapsed = max(0, Now() - (scanState.startedAt or Now()))
-            labelText = format(tr("等待响应 %ds"), elapsed)
+            labelText = format(tr("等待 %ds"), elapsed)
             mode = "wait"
         else
             local rawPct = tonumber(scanState.pct) or 0
@@ -2053,11 +2908,11 @@ UpdateScanButton = function()
     elseif left > 0 then
         local hasBuf = HasUnreadReplicateBuffer()
         if hasBuf then
-            labelText = tr("读取已缓存行情")
+            labelText = tr("读取缓存")
             mode = "ready"
             if scanBtn.Enable then scanBtn:Enable() end
         else
-            labelText = format(tr("扫描冷却 %s"), formatCooldown(left))
+            labelText = format(tr("冷却 %s"), formatCooldown(left))
             mode = "cooldown"
             if scanBtn.Disable then scanBtn:Disable() end
         end
@@ -2066,9 +2921,22 @@ UpdateScanButton = function()
         mode = "ready"
         if scanBtn.Enable then scanBtn:Enable() end
     end
-    if scanBtn.SetText then scanBtn:SetText(labelText) end
     local vis = scanBtn._dfVisual
-    if vis and vis.label and type(vis.label.SetText) == "function" then
+    if scanBtn.SetText then pcall(scanBtn.SetText, scanBtn, labelText) end
+    local fs
+    if type(scanBtn.GetFontString) == "function" then
+        local ok, got = pcall(scanBtn.GetFontString, scanBtn)
+        if ok and type(got) == "table" then fs = got end
+    end
+    if not fs and vis and vis.label then fs = vis.label end
+    local btnW = (scanBtn.GetWidth and scanBtn:GetWidth()) or 122
+    local logoW = 0
+    if vis and vis.logo and type(vis.logo.GetWidth) == "function" then logoW = vis.logo:GetWidth() or 0
+    elseif vis and vis.dot and type(vis.dot.GetWidth) == "function" then logoW = vis.dot:GetWidth() or 0 end
+    local reserve = (logoW > 0) and (logoW + 4 + 12) or 12
+    local baseSize = (vis and vis.kind == "native") and 11 or 12
+    fitLabel(fs, labelText, btnW - reserve, resolveTitleFont(_G.AuctionHouseFrame), baseSize)
+    if vis and vis.label and type(vis.label.SetText) == "function" and fs ~= vis.label then
         pcall(vis.label.SetText, vis.label, labelText)
     end
     applyScanButtonStyle(scanBtn, mode, pct)
@@ -2081,7 +2949,7 @@ local function StopButtonTicker()
     end
 end
 
-local function StartButtonTicker()
+StartButtonTicker = function()
     if scanTicker then return end
     local ct = _G.C_Timer
     if type(ct) == "table" and type(ct.NewTicker) == "function" then
@@ -2099,9 +2967,28 @@ local function StartButtonTicker()
     end
 end
 
+local function ExecuteButtonScan()
+    local started, reason, left = S.StartScan()
+    if not started and reason == "cooldown" and left then
+        local _, src = CooldownValues()
+        local srcLabel = FormatExternalSourceLabel(src)
+        if srcLabel then
+            Say(format(tr("距离上次扫描不足 15 分钟（%s 已占用冷却），请等待 %s 后再试。"), srcLabel, formatCooldown(left)))
+        else
+            Say(format(tr("距离上次扫描不足 15 分钟，请等待 %s 后再试。"), formatCooldown(left)))
+        end
+    end
+    StartButtonTicker()
+    return started, reason, left
+end
+
+function S.HandleScanButtonClick()
+    return ExecuteButtonScan()
+end
+
 local function configureScanButton(btn, ahFrame)
     scanBtn = btn
-    btn:SetSize(116, 20)
+    btn:SetSize(122, 24)
     btn:ClearAllPoints()
     local closeBtn = ahFrame.CloseButton
     if type(closeBtn) == "table" then
@@ -2119,13 +3006,15 @@ local function configureScanButton(btn, ahFrame)
     if type(btn.SetMotionScriptsWhileDisabled) == "function" then
         pcall(btn.SetMotionScriptsWhileDisabled, btn, true)
     end
-    setupScanButtonVisual(btn, ahFrame)
+    local look = AHLook(ahFrame)
+    btn._dfLook = look
+    if look == "native" then
+        setupNativeButtonVisual(btn, ahFrame)
+    else
+        setupScanButtonVisual(btn, ahFrame)
+    end
     btn:SetScript("OnClick", function()
-        local started, reason, left = S.StartScan()
-        if not started and reason == "cooldown" and left then
-            Say(format(tr("距离上次扫描不足 15 分钟，请等待 %s 后再试。"), formatCooldown(left)))
-        end
-        StartButtonTicker()
+        S.HandleScanButtonClick()
     end)
     btn:SetScript("OnMouseDown", function(self)
         self._pressed = true
@@ -2140,7 +3029,15 @@ local function configureScanButton(btn, ahFrame)
         UpdateScanButton()
         local tt = getTT()
         if tt and type(tt.ShowAuctionScanButtonTip) == "function" then
-            tt.ShowAuctionScanButtonTip(self, S.FullScanSnapshotStatus(), Now(), S.CooldownLeft(), formatCooldown)
+            local now = Now()
+            local left, cdSource = CooldownValues(now)
+            local hasBuf = left > 0 and HasUnreadReplicateBuffer() or false
+            local tipMeta = {
+                cooldownSource = cdSource,
+                hasUnreadBuffer = hasBuf,
+                externalStatus = S.ExternalAHStatus(),
+            }
+            tt.ShowAuctionScanButtonTip(self, S.FullScanSnapshotStatus(), now, left, formatCooldown, tipMeta)
         end
     end)
     btn:SetScript("OnLeave", function(self)
@@ -2153,8 +3050,22 @@ local function configureScanButton(btn, ahFrame)
 end
 
 function S.EnsureScanButton()
+    EnsureReplicateHook()
+    EnsureAuctionatorEventListener()
     local ahFrame = _G.AuctionHouseFrame
     if type(ahFrame) ~= "table" or type(_G.CreateFrame) ~= "function" then return nil end
+    if not ScanEnabled() then
+        if scanBtn and scanBtn.Hide then scanBtn:Hide() end
+        if scanBanner and scanBanner.Hide then
+            scanBanner._dfMode = "hidden"
+            scanBanner:Hide()
+        end
+        StopButtonTicker()
+        return nil
+    end
+    if type(ahFrame.IsShown) == "function" and ahFrame:IsShown() and IsAuctionatorReplicateInProgress(Now()) then
+        MaybePromptAuctionatorReplicate()
+    end
     if scanBtn then
         configureScanButton(scanBtn, ahFrame)
         UpdateScanButton()
@@ -2168,7 +3079,8 @@ function S.EnsureScanButton()
         if S.CooldownLeft() > 0 or activeScan then StartButtonTicker() end
         return existing
     end
-    local ok, btn = pcall(_G.CreateFrame, "Button", "DFProfAHScanButton", ahFrame)
+    local tpl = (AHLook(ahFrame) == "native") and "UIPanelButtonTemplate" or nil
+    local ok, btn = pcall(_G.CreateFrame, "Button", "DFProfAHScanButton", ahFrame, tpl)
     if not ok or type(btn) ~= "table" then return nil end
     configureScanButton(btn, ahFrame)
     if ahFrame.HookScript and not ahFrame._dfScanBtnHooked then
@@ -2191,6 +3103,25 @@ function S.EnsureScanButton()
     UpdateScanBanner()
     if S.CooldownLeft() > 0 or activeScan then StartButtonTicker() end
     return btn
+end
+
+function S.ApplyScanEnabled()
+    if ScanEnabled() then
+        if type(_G.AuctionHouseFrame) == "table" then
+            S.EnsureScanButton()
+            if scanBtn and scanBtn.Show then scanBtn:Show() end
+            UpdateScanBanner()
+            if S.CooldownLeft() > 0 or activeScan then StartButtonTicker() end
+        end
+    else
+        if scanBtn and scanBtn.Hide then scanBtn:Hide() end
+        if scanBanner and scanBanner.Hide then
+            scanBanner._dfMode = "hidden"
+            scanBanner:Hide()
+        end
+        StopButtonTicker()
+        cancelBannerTimer()
+    end
 end
 
 function S.ReplicateScanReady()
@@ -2224,6 +3155,9 @@ SelectMarket = function(preKey)
     supplyRevision = supplyRevision + 1
     ClearBatchCaches()
     StopActiveScan()
+    extSync.inFlight = nil
+    extSync.lastEvent = nil
+    extSync.auFullScanBusy = nil
     if fullExpiryTimer then fullExpiryTimer:Cancel(); fullExpiryTimer = nil end
     fullExpiryToken = nil
     forcedUntil = 0
@@ -2293,10 +3227,26 @@ end
 
 function S.ClearSavedScans()
     StopActiveScan()
+    extSync.inFlight = nil
+    extSync.lastEvent = nil
+    extSync.promptShowing = false
+    extSync.auFullScanBusy = nil
     local db = ScanDB()
+    local oldMeta = type(db.auctionScanner) == "table" and db.auctionScanner or nil
+    local preserved
+    if oldMeta then
+        if oldMeta.auReplicateDismissed == true then
+            preserved = preserved or {}
+            preserved.auReplicateDismissed = true
+        end
+        if oldMeta.uiStyle == "native" or oldMeta.uiStyle == "dark" then
+            preserved = preserved or {}
+            preserved.uiStyle = oldMeta.uiStyle
+        end
+    end
     db.auctionFullScan = nil
     db.auctionFullScans = nil
-    db.auctionScanner = nil
+    db.auctionScanner = preserved
     if fullExpiryTimer then fullExpiryTimer:Cancel(); fullExpiryTimer = nil end
     fullExpiryToken = nil
     forcedUntil = 0
@@ -2316,19 +3266,39 @@ local function InitializeScanner()
     db.auctionReplicateGate = nil
     db.replicateRequiredAfter = nil
     SelectMarket()
+    EnsureReplicateHook()
+    EnsureAuctionatorEventListener()
     S.EnsureScanButton()
     if type(_G.CreateFrame) ~= "function" then return end
-    local ok, frame = pcall(_G.CreateFrame, "Frame")
-    if not ok or type(frame) ~= "table" then return end
-    frame:RegisterEvent("ADDON_LOADED")
-    frame:RegisterEvent("PLAYER_LOGIN")
-    frame:RegisterEvent("AUCTION_HOUSE_SHOW")
+    local frame = S._lifecycleFrame
+    if type(frame) ~= "table" then
+        local ok, created = pcall(_G.CreateFrame, "Frame")
+        if not ok or type(created) ~= "table" then return end
+        frame = created
+        S._lifecycleFrame = frame
+    end
+    pcall(frame.RegisterEvent, frame, "ADDON_LOADED")
+    pcall(frame.RegisterEvent, frame, "PLAYER_LOGIN")
+    pcall(frame.RegisterEvent, frame, "AUCTION_HOUSE_SHOW")
+    pcall(frame.RegisterEvent, frame, "AUCTION_HOUSE_CLOSED")
+    pcall(frame.RegisterEvent, frame, "REPLICATE_ITEM_LIST_UPDATE")
     frame:SetScript("OnEvent", function(_, event, name)
         if event == "PLAYER_LOGIN" then
             SelectMarket()
+            EnsureReplicateHook()
+            EnsureAuctionatorEventListener()
             S.EnsureScanButton()
         elseif event == "AUCTION_HOUSE_SHOW" or (event == "ADDON_LOADED" and name == "Blizzard_AuctionHouseUI") then
+            EnsureReplicateHook()
+            EnsureAuctionatorEventListener()
             S.EnsureScanButton()
+        elseif event == "ADDON_LOADED" and name == "Auctionator" then
+            EnsureAuctionatorEventListener()
+        elseif event == "AUCTION_HOUSE_CLOSED" then
+            extSync.inFlight = nil
+            extSync.auFullScanBusy = nil
+        elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
+            OnPassiveReplicateListUpdate()
         end
     end)
 end

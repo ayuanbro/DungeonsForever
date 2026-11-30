@@ -79,6 +79,16 @@ local function CFG()
     if c.profcd == nil then c.profcd = true end
     if c.onlyTodo == nil then c.onlyTodo = false end
     if c.noZonePopup == nil then c.noZonePopup = true end
+    if c.instCard == nil then c.instCard = true end
+    if c.mapCard == nil then c.mapCard = true end
+    if c.instToast == nil then c.instToast = true end
+    if tonumber(c.instToastSec) == nil then c.instToastSec = 60 end
+    if tonumber(c.instHourLimit) == nil then c.instHourLimit = ns.IsForever and 1 or 5 end
+    if c.instFirstFree == nil then c.instFirstFree = ns.IsForever and true or false end
+    if c.instShowKills == nil then c.instShowKills = true end
+    if c.instShowXp == nil then c.instShowXp = true end
+    if c.instShowGold == nil then c.instShowGold = true end
+    if tonumber(c.instLogCap) == nil then c.instLogCap = 100 end
     if c.mode == nil then c.mode = "auto" end
     if c.dur == nil then c.dur = 12 end
     if c.icon == nil then c.icon = 32 end
@@ -1838,7 +1848,7 @@ local function SleepBagCdLeft()
     local f = (C_Item and C_Item.GetItemCooldown) or GetItemCooldown
     if not f then return 0 end
     local ok, start, dur = pcall(f, SLEEP_BAG_ITEM)
-    if not ok or type(start) ~= "number" or type(dur) ~= "number" or dur <= 0 then return 0 end
+    if not ok or Sealed(start) or Sealed(dur) or type(start) ~= "number" or type(dur) ~= "number" or dur <= 0 then return 0 end
     local now = (GetTime and GetTime()) or 0
     return math.max(0, start + dur - now)
 end

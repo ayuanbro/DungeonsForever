@@ -81,7 +81,6 @@ end
 E.ItemName = itemNameOf
 E.RequestItem = requestItem
 
--- Shared mutable state tables (preserved across hot-reloads)
 E.pendingPlans = type(E.pendingPlans) == "table" and E.pendingPlans or {}
 E.endedPlan = type(E.endedPlan) == "table" and E.endedPlan or {}
 E.bindErrors = type(E.bindErrors) == "table" and E.bindErrors or {}
@@ -549,6 +548,8 @@ local function routeForCalc(slug, skill)
             excludeQuestVendors = pd.Setting("autoExcludeQuestVendors", slug),
             excludeInstanceVendors = pd.Setting("autoExcludeInstanceVendors", slug),
             excludeInstanceTrainers = pd.Setting("autoExcludeInstanceTrainers", slug),
+            excludeT2CampStations = pd.Setting("autoExcludeT2CampStations", slug),
+            excludeT3CampStations = pd.Setting("autoExcludeT3CampStations", slug),
             target = E.RouteTarget(slug),
             scheme = fish and "fishing" or scheme,
         }
@@ -1712,10 +1713,6 @@ function E.Sync()
     end
     return changed, resetView
 end
-
--- =========================================================================
--- Auction Bid Pending Tracking
--- =========================================================================
 
 local BID_TTL = 7 * 24 * 3600
 local BID_SEEN = 30

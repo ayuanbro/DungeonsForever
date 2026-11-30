@@ -539,16 +539,28 @@ function E.ReadRecipe(spell, observedInfo, infoAlreadyRead)
             if r.available == true then r.available = nil end
         end
     end
+    local isSec = _G.issecretvalue
+    local function plainNum(v)
+        if type(v) ~= "number" then return nil end
+        if type(isSec) == "function" then
+            local okS, s = pcall(isSec, v)
+            if okS and s == true then return nil end
+        end
+        return v
+    end
     local baseFn = (_G.C_Spell and _G.C_Spell.GetSpellBaseCooldown) or _G.GetSpellBaseCooldown
     if type(baseFn) == "function" then
         local ok, ms = pcall(baseFn, spell)
-        if ok and type(ms) == "number" then
+        ms = ok and plainNum(ms) or nil
+        if ms then
             if ms > 0 then r.cooldown = true elseif r.cooldown ~= true then r.cooldown = false end
         end
     end
     if api.GetRecipeCooldown then
         local ok, seconds, daily, _, maxCharges = call("C_TradeSkillUI.GetRecipeCooldown", spell)
-        if ok and ((type(seconds) == "number" and seconds > 0) or daily == true or (type(maxCharges) == "number" and maxCharges > 0)) then
+        local secN, chgN = ok and plainNum(seconds) or nil, ok and plainNum(maxCharges) or nil
+        local dailyOk = ok and (type(isSec) ~= "function" or not select(2, pcall(isSec, daily))) and daily == true
+        if ok and ((secN and secN > 0) or dailyOk or (chgN and chgN > 0)) then
             r.cooldown = true
             r.cooldownVerified = true
         end
@@ -719,14 +731,25 @@ function E.ScanRecipes(tick)
                         if complete then r.mats = mats end
                     end
                 end
+                local isSec = _G.issecretvalue
+                local function plainNum(v)
+                    if type(v) ~= "number" then return nil end
+                    if type(isSec) == "function" then
+                        local okS, s = pcall(isSec, v)
+                        if okS and s == true then return nil end
+                    end
+                    return v
+                end
                 if type(_G.GetTradeSkillCooldown) == "function" then
                     local ok, seconds = pcall(_G.GetTradeSkillCooldown, i)
-                    if ok and type(seconds) == "number" and seconds > 0 then r.cooldown = true end
+                    seconds = ok and plainNum(seconds) or nil
+                    if seconds and seconds > 0 then r.cooldown = true end
                 end
                 local baseFn = (_G.C_Spell and _G.C_Spell.GetSpellBaseCooldown) or _G.GetSpellBaseCooldown
                 if type(baseFn) == "function" then
                     local ok, ms = pcall(baseFn, spell)
-                    if ok and type(ms) == "number" and ms > 0 then r.cooldown = true end
+                    ms = ok and plainNum(ms) or nil
+                    if ms and ms > 0 then r.cooldown = true end
                 end
                 r.observedAt = (type(_G.time) == "function" and select(2, pcall(_G.time))) or 0
                 r.source = "client"

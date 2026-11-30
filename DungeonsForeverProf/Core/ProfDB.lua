@@ -27,7 +27,7 @@ DB.LV_DEF = (type(solverCfg) == "table" and type(solverCfg.DEFAULT_TARGET) == "n
 DB.SETTING_DEF = {
     greyPassed = true,
     hlCurrent = true,
-    autoRoute = false,
+    autoRoute = true,
     autoOnlyAH = true,
     autoUseBagMaterials = false,
     autoConsiderAuctionSupply = false,
@@ -39,12 +39,15 @@ DB.SETTING_DEF = {
     autoExcludeQuestVendors = true,
     autoExcludeInstanceVendors = true,
     autoExcludeInstanceTrainers = true,
+    autoExcludeT2CampStations = true,
+    autoExcludeT3CampStations = true,
     autoScheme = "cost",
     autoSecondaryLeveling = false,
     autoRouteRiskMode = "expected",
     autoReserveMode = "safe",
-    auctionRecoveryEnabled = false,
+    auctionRecoveryEnabled = true,
     recoveryFeePercent = (type(pricingCfg) == "table" and type(pricingCfg.DEFAULT_RECOVERY_FEE_PCT) == "number" and pricingCfg.DEFAULT_RECOVERY_FEE_PCT) or 5,
+    recoveryBudgetCopper = 0,
     autoCraftTools = true,
     autoFromCurrent = true,
     autoStartSkill = 1,
@@ -62,6 +65,7 @@ DB.PROF_SETTING_DEF = {
         autoCraftTools = false,
         autoSecondaryLeveling = false,
         auctionRecoveryEnabled = false,
+        recoveryBudgetCopper = 0,
     },
 }
 
@@ -79,12 +83,15 @@ DB.PROF_SETTING_KEYS = {
     autoExcludeQuestVendors = true,
     autoExcludeInstanceVendors = true,
     autoExcludeInstanceTrainers = true,
+    autoExcludeT2CampStations = true,
+    autoExcludeT3CampStations = true,
     autoSecondaryLeveling = true,
     autoFromCurrent = true,
     autoStartSkill = true,
     autoCraftTools = true,
     auctionRecoveryEnabled = true,
     recoveryFeePercent = true,
+    recoveryBudgetCopper = true,
     autoRouteRiskMode = true,
     autoReserveMode = true,
 }
@@ -106,6 +113,14 @@ local function normalizeScheme(scheme, recoveryOn)
         return "net"
     end
     return "cost"
+end
+
+local function normalizeBudgetCopper(v)
+    local n = tonumber(v)
+    if not n or n ~= n or n == math.huge or n == -math.huge or n <= 0 then
+        return 0
+    end
+    return math.floor(n)
 end
 
 local function ensureTable(parent, key)
@@ -335,6 +350,10 @@ function DB.SettingDefault(k, slug)
     if RETIRED_SETTINGS[k] then return nil end
     if k == "target" then return DB.LV_DEF end
     if k == "engChoice" then return "none" end
+    if isFixedOnly(slug) then
+        if k == "autoRoute" then return false end
+        if k == "autoScheme" then return "fixed" end
+    end
     if type(slug) == "string" and type(DB.PROF_SETTING_DEF) == "table" then
         local pdef = DB.PROF_SETTING_DEF[slug]
         if type(pdef) == "table" and pdef[k] ~= nil then
@@ -350,6 +369,7 @@ function DB.SettingRaw(k, slug)
         if k == "autoRoute" then return true end
         if k == "autoScheme" then return "cost" end
         if k == "recoveryEnabled" or k == "auctionRecoveryEnabled" then return false end
+        if k == "recoveryBudgetCopper" then return 0 end
     end
     if k == "recoveryEnabled" then
         if isFixedOnly(slug) then return false end
@@ -358,6 +378,7 @@ function DB.SettingRaw(k, slug)
     if isFixedOnly(slug) then
         if k == "autoRoute" then return false end
         if k == "autoScheme" then return "fixed" end
+        if k == "recoveryBudgetCopper" then return 0 end
     end
     local prof = DB.Get().prof
     if k == "target" then return DB.TargetSkill(slug) end
@@ -376,6 +397,9 @@ function DB.SettingRaw(k, slug)
         if v == nil then return normalizeScheme(DB.SETTING_DEF.autoScheme, recVal) end
         return normalizeScheme(v, recVal)
     end
+    if k == "recoveryBudgetCopper" then
+        return normalizeBudgetCopper(v)
+    end
     if v == nil then return DB.SettingDefault(k, slug) end
     return v
 end
@@ -389,7 +413,8 @@ function DB.SetSettingRaw(k, value, slug)
     if slug == "mining" then
         if k == "autoRoute" then value = true
         elseif k == "autoScheme" then value = "cost"
-        elseif k == "recoveryEnabled" or k == "auctionRecoveryEnabled" then return false end
+        elseif k == "recoveryEnabled" or k == "auctionRecoveryEnabled" then return false
+        elseif k == "recoveryBudgetCopper" then return 0 end
     end
     if k == "recoveryEnabled" then
         if isFixedOnly(slug) then return nil end
@@ -398,9 +423,12 @@ function DB.SetSettingRaw(k, value, slug)
         return on
     end
     if isFixedOnly(slug) and (k == "autoRoute" or k == "autoScheme") then return nil end
+    if isFixedOnly(slug) and k == "recoveryBudgetCopper" then return 0 end
     if k == "target" then return DB.SetTargetSkill(slug, value) end
     if k == "autoScheme" then
         value = (value == "net") and "net" or "cost"
+    elseif k == "recoveryBudgetCopper" then
+        value = normalizeBudgetCopper(value)
     end
     local prof = DB.Get().prof
     if DB.PROF_SETTING_KEYS[k] and type(slug) == "string" and slug ~= "" and slug ~= "__index" then

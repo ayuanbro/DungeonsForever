@@ -43,6 +43,8 @@ local C = {
     barterMaxRank = 2,
     honoredStanding = 6,
     honoredDiscount = 0.10,
+    db2BuyMatchMinRatio = 0.75,
+    db2BuyMatchMaxRatio = 1.25,
   },
   CACHE = {
     quoteTTL = 600,

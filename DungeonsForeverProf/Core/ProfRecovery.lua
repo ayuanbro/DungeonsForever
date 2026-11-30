@@ -640,7 +640,7 @@ function R.Options(opts, slug)
     end
     if opts.auctionRecoveryEnabled == nil then
         local v = readOverride("auctionRecoveryEnabled")
-        if v ~= nil then opts.auctionRecoveryEnabled = v == true else opts.auctionRecoveryEnabled = false end
+        if v ~= nil then opts.auctionRecoveryEnabled = v == true else opts.auctionRecoveryEnabled = (slug ~= "mining") end
     end
     if opts.recoveryFeePercent == nil then
         local v = readOverride("recoveryFeePercent")

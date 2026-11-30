@@ -516,11 +516,24 @@ function M.ApplyVendorDiscounts(itemID, rawPrice, bundleSize, npc, offer, ctx, n
     local DS = getDS()
     local item = DS and type(DS.Item) == "function" and DS.Item(itemID) or nil
     local db2Buy = type(item) == "table" and type(item.buyPriceCopper) == "number" and item.buyPriceCopper > 0 and item.buyPriceCopper or nil
+    local hasRawPrice = type(rawPrice) == "number" and rawPrice == rawPrice and rawPrice >= 0 and rawPrice < math.huge
     local npcFactionID = resolveNpcFactionID(npc, offer, npcFaction)
     local barterMult = preBarterMult ~= nil and preBarterMult or M.LegacyBarterMultiplier(ctx)
     local repMult = 1.0
-    local basePrice = db2Buy or rawPrice
+    local useDb2Buy = false
     if db2Buy then
+        if not hasRawPrice then
+            useDb2Buy = true
+        elseif rawPrice > 0 then
+            local dcfg = discountCfg()
+            local minRatio = tonumber(dcfg.db2BuyMatchMinRatio) or 0.75
+            local maxRatio = tonumber(dcfg.db2BuyMatchMaxRatio) or 1.25
+            local ratio = rawPrice / db2Buy
+            useDb2Buy = (ratio >= minRatio and ratio <= maxRatio)
+        end
+    end
+    local basePrice = useDb2Buy and db2Buy or (hasRawPrice and rawPrice or nil)
+    if useDb2Buy then
         if standingCache and type(npcFactionID) == "number" and npcFactionID > 0 then
             local cached = standingCache[npcFactionID]
             if cached == nil then
