@@ -532,7 +532,7 @@ local function BuildNode(t, i, nd)
     badgeBg:Hide()
 
     local badge = badgeLayer:CreateFontString(nil, 'OVERLAY', nil, 1)
-    badge:SetFont('Fonts\\ARKai_T.ttf', 11, 'OUTLINE')
+    badge:SetFont((ns.SafeFont or tostring)('Fonts\\ARKai_T.ttf'), 11, 'OUTLINE')
     badge:SetTextColor(0.10, 1.00, 0.10)
     badge:SetPoint('BOTTOM', badgeBg, 'BOTTOM', 0, 1)
     badge:Hide()
@@ -562,17 +562,17 @@ local function BuildNode(t, i, nd)
         if cur >= self.nd.max then return end
         local blocker = LinkBlockName and LinkBlockName(self.tree, self.idx)
         if blocker then
-            print('|cff46bf72[天赋]|r ' .. string.format(L['需先点满 %s'], blocker))
+            print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. string.format(L['需先点满 %s'], blocker))
             return
         end
         if not GateOK(self.tree, self.nd.row) then
             local need = (self.nd.row - 1) * 5
             local have = RowAbove(self.tree)[self.nd.row] or 0
-            print('|cff46bf72[天赋]|r ' .. string.format(L['本系第 %d 行需先投入 %d 点，还差 %d 点'], self.nd.row, need, need - have))
+            print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. string.format(L['本系第 %d 行需先投入 %d 点，还差 %d 点'], self.nd.row, need, need - have))
             return
         end
         if TotalSpent() >= MaxPoints() then
-            print('|cff46bf72[天赋]|r ' .. string.format(L['模拟已满 %d 点'], MaxPoints()))
+            print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. string.format(L['模拟已满 %d 点'], MaxPoints()))
             return
         end
         pts[self.idx] = cur + 1
@@ -1095,13 +1095,13 @@ local function BuildSpentCard()
     box:SetFrameLevel(f:GetFrameLevel() + 1)
 
     spentAmount = box:CreateFontString(nil, 'OVERLAY')
-    spentAmount:SetFont('Fonts\\ARKai_T.ttf', 32, '')
+    spentAmount:SetFont((ns.SafeFont or tostring)('Fonts\\ARKai_T.ttf'), 32, '')
     spentAmount:SetTextColor(0.10, 1.00, 0.10)
     spentAmount:SetPoint('CENTER')
     spentAmount:SetText('0')
 
     local label = f:CreateFontString(nil, 'OVERLAY')
-    label:SetFont('Fonts\\ARKai_T.ttf', 15, '')
+    label:SetFont((ns.SafeFont or tostring)('Fonts\\ARKai_T.ttf'), 15, '')
     label:SetTextColor(1, 1, 1)
     label:SetText(L['已投入天赋'])
     label:SetPoint('RIGHT', box, 'LEFT', -6, 0)
@@ -1126,7 +1126,7 @@ local function BuildNeedCard()
     bg:SetPoint('RIGHT', f, 'RIGHT', 0, 0)
 
     local label = f:CreateFontString(nil, 'OVERLAY')
-    label:SetFont('Fonts\\ARKai_T.ttf', 15, '')
+    label:SetFont((ns.SafeFont or tostring)('Fonts\\ARKai_T.ttf'), 15, '')
     label:SetTextColor(1, 1, 1)
     label:SetText(L['等级'])
     label:SetPoint('RIGHT', f, 'RIGHT', -60, 0)
@@ -1137,7 +1137,7 @@ local function BuildNeedCard()
     box:SetFrameLevel(f:GetFrameLevel() + 1)
 
     needAmount = box:CreateFontString(nil, 'OVERLAY')
-    needAmount:SetFont('Fonts\\ARKai_T.ttf', 32, '')
+    needAmount:SetFont((ns.SafeFont or tostring)('Fonts\\ARKai_T.ttf'), 32, '')
     needAmount:SetTextColor(0.10, 1.00, 0.10)
     needAmount:SetPoint('CENTER')
     needAmount:SetText('0')
@@ -1479,7 +1479,7 @@ local function UpdateLists(pending)
         shownRows = shownRows + 1
         local row = planRows[shownRows]
         local it = oop[i]
-        if row.seq then row.seq:SetText('◇') end
+        if row.seq then row.seq:SetText(ns.SYM.dia0) end
         row.ic:SetTexture('Interface\\Icons\\' .. tostring(it.nd.icon))
         row.ic:SetDesaturated(true)
         row.lv:SetText('')
@@ -1700,7 +1700,7 @@ end
 
 local function DoApply(read, queue, cap)
     if InCombat() then
-        print('|cff46bf72[天赋]|r ' .. L['战斗中无法更改天赋'])
+        print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. L['战斗中无法更改天赋'])
         return
     end
     local purchased, failed = 0, nil
@@ -1723,28 +1723,28 @@ local function DoApply(read, queue, cap)
     end
     if failed then
         pcall(Traits.RollbackConfig, read.configID)
-        print('|cffff5040[天赋]|r ' .. string.format(L['学习 %s 失败（已回滚）'], failed))
+        print('|cffff5040[' .. L['天赋'] .. ']|r ' .. string.format(L['学习 %s 失败（已回滚）'], failed))
         return
     end
     local ok, r = pcall(Traits.CommitConfig, read.configID)
     if not ok or r == false then
         pcall(Traits.RollbackConfig, read.configID)
-        print('|cffff5040[天赋]|r ' .. L['提交失败（已回滚）'])
+        print('|cffff5040[' .. L['天赋'] .. ']|r ' .. L['提交失败（已回滚）'])
         return
     end
-    print('|cff46bf72[天赋]|r ' .. string.format(L['已应用到角色，本次 %d 点'], purchased))
+    print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. string.format(L['已应用到角色，本次 %d 点'], purchased))
     NP.SyncFromLive()
     Refresh()
 end
 
 function NP.ApplyLive()
     if InCombat() then
-        print('|cff46bf72[天赋]|r ' .. L['战斗中无法更改天赋'])
+        print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. L['战斗中无法更改天赋'])
         return
     end
     local read = LiveRead()
     if not read then
-        print('|cff46bf72[天赋]|r ' .. L['拿不到角色天赋配置（先打开一次游戏内天赋界面）'])
+        print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. L['拿不到角色天赋配置（先打开一次游戏内天赋界面）'])
         return
     end
     local queue, planned = {}, 0
@@ -1784,12 +1784,12 @@ function NP.ApplyLive()
         end
     end
     if planned <= 0 then
-        print('|cff46bf72[天赋]|r ' .. L['当前方案与角色天赋一致，没有需要学习的点'])
+        print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. L['当前方案与角色天赋一致，没有需要学习的点'])
         return
     end
     local cap = LivePoints() - read.spent
     if cap <= 0 then
-        print('|cff46bf72[天赋]|r ' .. L['当前没有可用的天赋点'])
+        print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. L['当前没有可用的天赋点'])
         return
     end
     local n = math.min(planned, cap)
@@ -1957,7 +1957,7 @@ ShowPlanMenu = function(anchor)
             local ren = CreateFrame('Button', nil, r)
             ren:SetSize(18, 18)
             ren:SetPoint('TOPLEFT', r, 'TOPLEFT', 80, -3)
-            ren:SetText('改')
+            ren:SetText(L['改'])
             local rt = ren:GetFontString()
             if rt then
                 rt:SetFont(ns.FONT, 11, '')
@@ -2154,11 +2154,11 @@ SaveBuild = function()
             db.builds[cls] = db.builds[cls] or {}
             local list = db.builds[cls]
             if #list >= MAX_MENU_ROWS then
-                print('|cff46bf72[天赋]|r ' .. string.format(L['方案数量已达上限 %d 条'], MAX_MENU_ROWS))
+                print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. string.format(L['方案数量已达上限 %d 条'], MAX_MENU_ROWS))
                 return
             end
             list[#list + 1] = { name = name, alloc = PtsAlloc() }
-            print('|cff46bf72[天赋]|r ' .. string.format(L['已保存方案「%s」'], name))
+            print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. string.format(L['已保存方案「%s」'], name))
             if NP.planMenu and NP.planMenuAnchor then ShowPlanMenu(NP.planMenuAnchor) end
         end,
     }
@@ -2192,9 +2192,9 @@ local function BuildStrip()
             DB().cur = nil
             NP.curSeen = nil
             Refresh()
-            print('|cff46bf72[天赋]|r ' .. L['已读取角色当前天赋'])
+            print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. L['已读取角色当前天赋'])
         else
-            print('|cff46bf72[天赋]|r ' .. L['读取失败（先打开一次游戏内天赋界面）'])
+            print('|cff46bf72[' .. L['天赋'] .. ']|r ' .. L['读取失败（先打开一次游戏内天赋界面）'])
         end
     end)
 
