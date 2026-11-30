@@ -2461,9 +2461,84 @@ PD.EscStep = function(s, i)
     return nil
 end
 
+-- 非中文界面按单词换行并用真实字宽量测：逐字换行会把英文单词拦腰截断，0.55 字宽估算也会让行提前折断。
+-- Non-CJK UI: wrap on word boundaries using real string widths. Per-character wrapping splits English
+-- words mid-word, and the 0.55-em estimate breaks lines far too early in a proportional font.
+PD.WrapWords = function(text, fs, width)
+    local out = {}
+    local probe = PD._wrapProbe
+    if not probe and type(UIParent) == "table" and type(UIParent.CreateFontString) == "function" then
+        probe = UIParent:CreateFontString(nil, "OVERLAY")
+        probe:Hide()
+        PD._wrapProbe = probe
+    end
+    local fontOK = false
+    if probe then
+        fontOK = pcall(probe.SetFont, probe, getFont() or STANDARD_TEXT_FONT, fs, "") and probe:GetFont() ~= nil
+    end
+    local function measure(str)
+        if fontOK then
+            probe:SetText(str)
+            local w = probe:GetStringWidth()
+            if type(w) == "number" and w > 0 then return w end
+        end
+        local plain = str:gsub("|T.-|t", "MM"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|H.-|h", ""):gsub("|[rnh]", "")
+        return PD.GlyphLen(plain) * fs * 0.5
+    end
+    local words, cur, i, n = {}, "", 1, #text
+    while i <= n do
+        local two = string.sub(text, i, i + 1)
+        local stop
+        if two == "|T" then
+            local _, e = string.find(text, "|t", i + 2, true)
+            stop = e or n
+        elseif two == "|H" then
+            local _, e1 = string.find(text, "|h", i + 2, true)
+            local e2
+            if e1 then _, e2 = string.find(text, "|h", e1 + 1, true) end
+            stop = e2 or e1 or n
+        end
+        if stop then
+            cur = cur .. string.sub(text, i, stop)
+            i = stop + 1
+        else
+            local ch = string.sub(text, i, i)
+            if ch == " " or ch == "\n" then
+                if cur ~= "" then words[#words + 1] = cur; cur = "" end
+                if ch == "\n" then words[#words + 1] = "\n" end
+            else
+                cur = cur .. ch
+            end
+            i = i + 1
+        end
+    end
+    if cur ~= "" then words[#words + 1] = cur end
+    local line = ""
+    for k = 1, #words do
+        local wd = words[k]
+        if wd == "\n" then
+            out[#out + 1] = line
+            line = ""
+        elseif line == "" then
+            line = wd
+        else
+            local cand = line .. " " .. wd
+            if measure(cand) > width then
+                out[#out + 1] = line
+                line = wd
+            else
+                line = cand
+            end
+        end
+    end
+    if line ~= "" then out[#out + 1] = line end
+    return out
+end
+
 PD.Wrap = function(text, fs, width)
     local out = {}
     if type(text) ~= "string" or text == "" or not width then return out end
+    if ns.ProfUIWide() then return PD.WrapWords(text, fs, width) end
     local toks, pos = {}, 1
     while true do
         local s, e = string.find(text, "|T.-|t", pos)
