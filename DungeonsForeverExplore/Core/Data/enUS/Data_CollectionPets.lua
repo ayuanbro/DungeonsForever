@@ -454,4 +454,271 @@ ns.CollectionPets = {
         284214, "spell_shadow_summoninfernal", nil, "unknown",
         false, false, false, "Source TBD",
     },
+    [66] = {
+        8500, nil, "A", "vendor",
+        1657, 69.4, 45.4, "Sold by vendors",
+        __display = 4615,
+        __species = 68,
+        {
+            { t = "Purchased from Shylenai (Darnassus)", m = { { "Shylenai", 1657, 69.4, 45.4 } } },
+        },
+    },
+    [67] = {
+        10360, nil, "H", "vendor",
+        1637, 18.4, 60.2, "Sold by vendors",
+        __display = 1206,
+        __species = 75,
+        {
+            { t = "Purchased from Xan'tish (Orgrimmar)", m = { { "Xan'tish", 1637, 18.4, 60.2 } } },
+        },
+    },
+    [68] = {
+        10361, nil, "H", "vendor",
+        1637, 18.4, 60.2, "Sold by vendors",
+        __display = 2957,
+        __species = 77,
+        {
+            { t = "Purchased from Xan'tish (Orgrimmar)", m = { { "Xan'tish", 1637, 18.4, 60.2 } } },
+        },
+    },
+    [69] = {
+        10392, nil, "H", "vendor",
+        1637, 18.4, 60.2, "Sold by vendors",
+        __display = 6303,
+        __species = 78,
+        {
+            { t = "Purchased from Xan'tish (Orgrimmar)", m = { { "Xan'tish", 1637, 18.4, 60.2 } } },
+        },
+    },
+    [70] = {
+        10393, nil, "H", "vendor",
+        1497, 67.4, 43.4, "Sold by vendors",
+        __display = 2177,
+        __species = 55,
+        {
+            { t = "Purchased from Jeremiah Payson (Undercity)", m = { { "Jeremiah Payson", 1497, 67.4, 43.4 } } },
+        },
+    },
+    [71] = {
+        10398, nil, nil, "quest",
+        33, 28.2, 76.2, "Quest rewards",
+        __display = 7920,
+        __species = 83,
+        {
+            { t = "In Booty Bay, finish Oglethorpe Obnoticus's \"OOX\" quests, then accept \"An OOX of Your Own\"", m = { { "Oglethorpe Obnoticus", 33, 28.2, 76.2 } } },
+        },
+    },
+    [72] = {
+        10822, nil, nil, "drop",
+        3, 69.0, 52.4, "Creature drop",
+        __display = 6288,
+        __species = 56,
+        {
+            { t = "Dropped by whelps such as Scalding Whelp / Crimson Whelp (Badlands / Dustwallow Marsh)", m = { { "Scalding Whelp", 3, 69.0, 52.4 } } },
+        },
+    },
+    [73] = {
+        11026, nil, nil, "vendor",
+        12, 40.4, 69.4, "Sold by vendors",
+        __display = 6295,
+        __species = 65,
+        {
+            { t = "Purchased from Flik (Darkmoon Faire, Elwynn Forest / Mulgore)", m = { { "Flik", 12, 40.4, 69.4 } } },
+        },
+    },
+    [74] = {
+        11110, nil, nil, "quest",
+        40, 55.6, 30.8, "Quest rewards",
+        __display = 304,
+        __species = 5004,
+        {
+            { t = "In Westfall (55.6,30.8), use /chicken on a chicken repeatedly to trigger the quest \"CLUCK!\", then complete it with Special Chicken Feed", m = { { "Chicken", 40, 55.6, 30.8 } } },
+        },
+    },
+    [75] = {
+        11903, nil, nil, "drop",
+        616, 40.8, 75.9, "Creature drop",
+        __display = 9209,
+        __species = 5006,
+        {
+            { t = "Dropped by Ember Acolytes in Hyjal", m = { { "Ember Acolyte", 616, 40.8, 75.9 } } },
+        },
+    },
+    [76] = {
+        12264, nil, nil, "quest",
+        46, 65.8, 22.0, "Quest rewards",
+        __display = 9563,
+        __species = 89,
+        {
+            { t = "Accept \"Kibler's Exotic Pets\" from Kibler in the Burning Steppes, capture Bloodaxe Worg Pups in Lower Blackrock Spire with the empty cage, and turn it in", m = { { "Kibler", 46, 65.8, 22.0 } } },
+        },
+    },
+    [77] = {
+        12529, nil, nil, "quest",
+        46, 65.8, 22.0, "Quest rewards",
+        __display = 9997,
+        __species = 90,
+        {
+            { t = "Accept \"En-Ay-Es-Tee-Why\" from Kibler in the Burning Steppes, collect 15 Spire Spider Eggs, and turn it in", m = { { "Kibler", 46, 65.8, 22.0 } } },
+        },
+    },
+    [78] = {
+        19054, nil, nil, "unknown",
+        false, false, false, "Source TBD",
+        __display = 14779,
+        __species = 758,
+    },
+    [79] = {
+        19055, nil, nil, "unknown",
+        false, false, false, "Source TBD",
+        __display = 14778,
+        __species = 757,
+    },
+    [80] = {
+        19450, nil, nil, "quest",
+        12, 40.4, 69.4, "Quest rewards",
+        __display = 14938,
+        __species = 106,
+        {
+            { t = "At the Darkmoon Faire, lure the frog to Morja with Dark Iron ale, accept the quest, then keep the \"Unhatched Jubling Egg\" in your bags for 7 days until it hatches", m = { { "Morja", 12, 40.4, 69.4 } } },
+        },
+    },
+    [81] = {
+        20371, nil, nil, "unknown",
+        false, false, false, "Source TBD",
+        __display = 15369,
+        __species = 107,
+    },
+    [82] = {
+        21305, nil, nil, "drop",
+        false, false, false, "Holiday gift box",
+        __display = 15663,
+        __species = 120,
+        {
+            { t = "During the Feast of Winter Veil, open the \"Gaily Wrapped Present\" under the tree in Ironforge / Orgrimmar (summoning requires a Snowball)" },
+        },
+    },
+    [83] = {
+        21308, nil, nil, "drop",
+        1497, 56.4, 33.2, "Holiday drop",
+        __display = 15904,
+        __species = 118,
+        {
+            { t = "During the Feast of Winter Veil, from holiday presents / related targets around the Undercity", m = { { "Archibald", 1497, 56.4, 33.2 } } },
+        },
+    },
+    [84] = {
+        21309, nil, nil, "drop",
+        false, false, false, "Holiday gift box",
+        __display = 15671,
+        __species = 117,
+        {
+            { t = "During the Feast of Winter Veil, open the \"Gaily Wrapped Present\" under the tree in Ironforge / Orgrimmar" },
+        },
+    },
+    [85] = {
+        22114, nil, nil, "unknown",
+        false, false, false, "Source TBD",
+        __display = 15984,
+        __species = 121,
+    },
+    [86] = {
+        22235, nil, nil, "drop",
+        false, false, false, "Holiday gift box",
+        __display = 15992,
+        __species = 122,
+        {
+            { t = "During Love is in the Air, give love tokens to capital city guards / citizens; found in the \"Gift of Adoration / Pledge of Adoration\" rewards" },
+        },
+    },
+    [87] = {
+        22780, nil, nil, "unknown",
+        false, false, false, "Source TBD",
+        __display = 15398,
+        __species = 1073,
+    },
+    [88] = {
+        22781, nil, nil, "unknown",
+        false, false, false, "Source TBD",
+        __display = 16189,
+        __species = 124,
+    },
+    [89] = {
+        23002, nil, nil, "quest",
+        false, false, false, "Quest rewards",
+        __display = 16259,
+        __species = 125,
+        {
+            { t = "Complete the orphan escort quest chain during Children's Week and pick one of the rewards" },
+        },
+    },
+    [90] = {
+        23007, nil, nil, "quest",
+        false, false, false, "Quest rewards",
+        __display = 16257,
+        __species = 126,
+        {
+            { t = "Complete the orphan escort quest chain during Children's Week and pick one of the rewards" },
+        },
+    },
+    [91] = {
+        23015, nil, nil, "quest",
+        false, false, false, "Quest rewards",
+        __display = 148791,
+        __species = 127,
+        {
+            { t = "Complete the orphan escort quest chain during Children's Week and pick one of the rewards" },
+        },
+    },
+    [92] = {
+        23083, nil, nil, "quest",
+        141, 56.4, 92.0, "Quest rewards",
+        __display = 122023,
+        __species = 128,
+        {
+            { t = "During the Midsummer Fire Festival, touch the flames inside dungeons such as Blackrock Spire / Scholomance, then return to the Festival Flamekeeper to claim it", m = { { "Festival Flamekeeper", 141, 56.4, 92.0 } } },
+        },
+    },
+    [93] = {
+        23712, nil, nil, "unknown",
+        false, false, false, "Source TBD",
+        __display = 16942,
+        __species = 1927,
+    },
+    [94] = {
+        23713, nil, nil, "vendor",
+        16591, 78.2, 51.9, "Sold by vendors",
+        __display = 16943,
+        __species = 130,
+        {
+            { t = "Won at the Black Market Auction House (black market merchant in Riverwood)", m = { { "Black Market Auction House", 16591, 78.2, 51.9 } } },
+        },
+    },
+    [95] = {
+        281166, nil, nil, "store",
+        false, false, false, "From the shop",
+        __display = 146955,
+        __species = 5159,
+        {
+            { t = "Reward for buying the \"Azure Epic Pack\" or the \"WoW Forever\" bundle" },
+        },
+    },
+    [96] = {
+        281167, nil, nil, "store",
+        false, false, false, "From the shop",
+        __display = 146954,
+        __species = 5160,
+        {
+            { t = "Reward for buying the \"Azure Epic Pack\" or the \"WoW Forever\" bundle" },
+        },
+    },
+    [97] = {
+        281168, nil, nil, "store",
+        false, false, false, "From the shop",
+        __display = 146956,
+        __species = 5161,
+        {
+            { t = "Reward for buying the \"Azure Epic Pack\" or the \"WoW Forever\" bundle" },
+        },
+    },
 }
