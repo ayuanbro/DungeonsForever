@@ -2552,6 +2552,7 @@ if not PD.built then
     PD.moneyKey = nil
     PD.specKey = nil
     PD.qualityKey = nil
+    PD.favOnly = nil
     PD.perkOpen = {}
     PD.rows, PD.toolBtns = {}, {}
     PD.specs = nil
@@ -2935,6 +2936,12 @@ function PD.Row(i)
                 return
             end
             if not self.__routePolicy then return end
+        end
+        if button == "LeftButton" and PD.tab == "recipe"
+           and type(IsAltKeyDown) == "function" and IsAltKeyDown()
+           and self.__spec and PD.RecipeFavFlip then
+            local _, handled = PD.RecipeFavFlip(self.__spec)
+            if handled then return end
         end
         if button == "LeftButton" and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
             if self.__spell and PD.InsertSpellLink(self.__spell) then return end
@@ -5469,6 +5476,26 @@ function PD.BindRow(r, spec, h)
     if spec.recipeCols then PD.BoundRecipeColumns(r,spec,padL) end
     if spec.priceCols then PD.PaintCrateColumns(r,spec,h,padL) end
     if spec.watchCols then PD.PaintWatchColumns(r,spec,h,padL) end
+    if PD.tab == "recipe" and PD.RecipeFavOn and PD.FavKeyOfSpec then
+        local favOn = PD.RecipeFavOn(spec)
+        if favOn then
+            local fm = PD.FavMark(r)
+            local flags = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
+            fm.lab:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 15, flags)
+            fm.lab:SetText("★")
+            fm.lab:SetTextColor(1, 0.82, 0)
+            fm.__fav = true
+            fm.__tipLines = { { L["收藏"] } }
+            fm.__it = nil
+            fm.__spell = nil
+            fm.__act = function() PD.RecipeFavFlip(spec) end
+            fm:ClearAllPoints()
+            fm:SetPoint("TOPLEFT", r, "TOPLEFT", 1, -1)
+            fm:SetSize(16, 16)
+            fm:SetFrameLevel((r:GetFrameLevel() or 0) + 3)
+            fm:Show()
+        end
+    end
 end
 
 local CAMP_STATION_EXCLUDED = {
@@ -5634,6 +5661,7 @@ function PD.FilterByCampStation(slug, stationKey)
     PD.moneyKey = nil
     PD.specKey = nil
     PD.qualityKey = nil
+    PD.favOnly = nil
     PD.searchQ = ""
     if PD.searchBox then
         PD.searchBox.eb:SetText("")
@@ -7491,6 +7519,10 @@ function PD.Build(page)
             PD.qualityKey = nil
             dirty = true
         end
+        if PD.favOnly then
+            PD.favOnly = nil
+            dirty = true
+        end
         if dirty then
             if PD.scroll then PD.scroll:SetVerticalScroll(0) end
             PD.RequestRender(true)
@@ -8269,6 +8301,9 @@ function PD.PaintTool(list, handler, yoff)
         if def.icon then
             wid[i] = PD.TOOL_H
             txt[i] = ""
+        elseif type(def.w) == "number" then
+            wid[i] = math.max(1, math.floor(def.w))
+            txt[i] = def.text or ""
         elseif def.plain then
             wid[i] = math.ceil(PD.TextW(def.text, 14)) + 6
             txt[i] = def.text
@@ -11054,6 +11089,12 @@ function PD.WireTipZone(z, r)
     end)
     z:SetScript("OnClick", function(self, button)
         local hb = getHostBridge()
+        if button == "LeftButton" and PD.tab == "recipe"
+           and type(IsAltKeyDown) == "function" and IsAltKeyDown()
+           and r and r.__spec and PD.RecipeFavFlip then
+            local _, handled = PD.RecipeFavFlip(r.__spec)
+            if handled then return end
+        end
         if button == "LeftButton" and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
             local sp = self.__spell
             if sp and PD.InsertSpellLink(sp) then return end
@@ -13436,6 +13477,12 @@ function PD.EnchantSpec(en)
         tipExtra = function()
             local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn() })
             tipLines = PD.RecipeSourceLines(tipLines, resolved)
+            local favIsOn = PD.RecipeFavOn and PD.RecipeFavOn({ qItem = outItem, spell = tonumber(spell) })
+            if favIsOn then
+                tipLines[#tipLines + 1] = { L["已收藏 · 按住 ALT 点击移出收藏"], 1, 0.82, 0 }
+            else
+                tipLines[#tipLines + 1] = { L["按住 ALT 点击加入收藏"], 0.65, 0.75, 0.85 }
+            end
             return tipLines
         end,
         lines = lines,
@@ -14153,6 +14200,12 @@ function PD.RecipeSpec(r)
                     lines[#lines + 1] = { L["右键加入自定义易卖清单"], 0.65, 0.75, 0.85 }
                 end
             end
+            local favIsOn = PD.RecipeFavOn and PD.RecipeFavOn({ qItem = outItem, spell = tonumber(spell) })
+            if favIsOn then
+                lines[#lines + 1] = { L["已收藏 · 按住 ALT 点击移出收藏"], 1, 0.82, 0 }
+            else
+                lines[#lines + 1] = { L["按住 ALT 点击加入收藏"], 0.65, 0.75, 0.85 }
+            end
             return lines
         end,
         sub = subText,
@@ -14279,9 +14332,63 @@ PD.DD_TYPE = "__ddtype"
 PD.DD_MONEY = "__ddmoney"
 PD.DD_SPEC = "__ddspec"
 PD.DD_QUALITY = "__ddquality"
+PD.DD_FAV = "__ddfav"
 PD.SPEC_NONE_KEY = "__nospec"
 PD.SPEC_ANY_KEY = "__anyspec"
 PD.DD_WRIT_ZONE = "__ddwritzone"
+
+function PD.RecipeFavBucket()
+    local prof = ProfDB()
+    if type(prof) ~= "table" then return nil end
+    if type(prof.recipeFav) ~= "table" then prof.recipeFav = {} end
+    local slug = PD.cur
+    if type(slug) ~= "string" or slug == "" or slug == "__index" then return nil end
+    local bucket = prof.recipeFav[slug]
+    if type(bucket) ~= "table" then bucket = {}; prof.recipeFav[slug] = bucket end
+    return bucket
+end
+
+function PD.FavKeyOfSpec(spec)
+    if type(spec) ~= "table" then return nil end
+    local id = spec.qItem
+    if type(id) ~= "number" or id <= 0 then
+        id = spec.it and spec.it[1]
+    end
+    if type(id) == "number" and id > 0 then return "i" .. id end
+    if type(spec.spell) == "number" and spec.spell > 0 then return "s" .. spec.spell end
+    if spec.entryKey ~= nil and spec.entryKey ~= "" then return "e" .. tostring(spec.entryKey) end
+    return nil
+end
+
+function PD.RecipeFavGet(key)
+    if type(key) ~= "string" then return nil end
+    local bucket = PD.RecipeFavBucket()
+    return (bucket and bucket[key]) and true or nil
+end
+
+function PD.RecipeFavOn(spec)
+    local key = PD.FavKeyOfSpec(spec)
+    if not key then return nil end
+    return PD.RecipeFavGet(key)
+end
+
+function PD.RecipeFavFlip(spec)
+    local key = PD.FavKeyOfSpec(spec)
+    if not key then return nil, false end
+    local bucket = PD.RecipeFavBucket()
+    if not bucket then return nil, false end
+    local nowOn
+    if bucket[key] then
+        bucket[key] = nil
+        nowOn = nil
+    else
+        bucket[key] = true
+        nowOn = true
+    end
+    playSoundSafe(1)
+    PD.RequestRender(true)
+    return nowOn, true
+end
 
 PD.__curOfFid = {}
 
@@ -15104,7 +15211,7 @@ function PD.RecipeTool(d)
     local scrolls = sortedCatalogOf(d, "scroll")
     local total = #rows + #enchants + #scrolls
     local tool = {}
-    local allOn = (PD.moneyKey == nil and PD.toolKey == "all" and PD.specKey == nil and PD.qualityKey == nil) or false
+    local allOn = (PD.moneyKey == nil and PD.toolKey == "all" and PD.specKey == nil and PD.qualityKey == nil and PD.favOnly == nil) or false
     tool[#tool + 1] = { key = "all", text = format(L["全部 %d"], total), on = allOn }
     if showType then
         local txt = L["类型"]
@@ -15146,6 +15253,8 @@ function PD.RecipeTool(d)
         local def = { key = PD.DD_QUALITY, text = PD.RecipeChipText(txt, L["品质"]), on = qOn, dd = true }
         tool[#tool + 1] = def
     end
+    tool[#tool + 1] = { key = PD.DD_FAV, text = L["收藏"], on = (PD.favOnly and true or nil),
+                        w = math.ceil(PD.TextW(L["收藏"], 14)) + PD.TOOL_PADX }
     return tool, function(k)
         if k == PD.DD_TYPE then
             PD.RecipeMenu(tItems, PD.RecipeChip(PD.DD_TYPE), PD.toolKey or "all", function(v)
@@ -15185,10 +15294,18 @@ function PD.RecipeTool(d)
             end)
             return
         end
+        if k == PD.DD_FAV then
+            PD.favOnly = (not PD.favOnly) and true or nil
+            if PD.scroll then PD.scroll:SetVerticalScroll(0) end
+            playSoundSafe(1)
+            PD.RequestRender(true)
+            return
+        end
         PD.toolKey = k
         PD.moneyKey = nil
         PD.specKey = nil
         PD.qualityKey = nil
+        if k == "all" then PD.favOnly = nil end
         if PD.scroll then PD.scroll:SetVerticalScroll(0) end
         PD.RequestRender(true)
     end
@@ -15628,13 +15745,16 @@ function PD._BuildLazyRecipeList(d, cap, q)
     local allowEnch = (PD.qualityKey == nil)
 
     local function pushStub(kind, raw, recMap)
+        local stub = PD._MakeLazyRecipeStub(kind, raw, slug, recMap)
+        if PD.favOnly and not PD.RecipeFavOn(stub) then return end
         realN = realN + 1
         if #out < cap then
-            out[#out + 1] = PD._MakeLazyRecipeStub(kind, raw, slug, recMap)
+            out[#out + 1] = stub
         end
     end
 
     local function pushSpec(sp)
+        if PD.favOnly and not PD.RecipeFavOn(sp) then return end
         realN = realN + 1
         if #out < cap then
             out[#out + 1] = sp
@@ -15836,6 +15956,11 @@ function PD.RowsRecipe(rows)
         end
     end
     PD.FitRecipeCols(list)
+    if realN == 0 and (not PD.searchQ or PD.searchQ == "") and PD.favOnly then
+        PushGap(rows)
+        PushText(rows, L["还没有收藏的配方 —— 在配方上按住 ALT 点击即可收藏。"], 12, C_GOLD)
+        return
+    end
     if realN == 0 and PD.searchQ and PD.searchQ ~= "" then
         PushGap(rows)
         PushText(rows, format(L["没有名称或材料匹配「%s」的配方 —— 换个关键词再试试。"],
@@ -15855,6 +15980,9 @@ function PD.RowsRecipe(rows)
     end
     local trunc = 0
     if realN > cap then trunc = realN - cap end
+    if realN > 0 and PD.favOnly then
+        PushText(rows, L["这里是收藏的配方 · 按住 ALT 点击任意配方即可加入或移出收藏。"], 12, C_GOLD)
+    end
     if realN > 0 then
         rows[#rows + 1] = { kind = "rechead", h = 26, col = 1, noTip = true, noHover = true }
     end
@@ -22160,7 +22288,8 @@ function PD.PaintCrateColumns(r, spec, h, padL)
 end
 PD.crateSel = nil
 PD.writSel = nil
-PD.writZone = nil
+PD.writZones = {}
+PD.writFavOnly = false
 PD.crateSort = "favor"
 PD.writSort = "rep"
 PD.plunderSel = nil
@@ -22915,14 +23044,39 @@ local function WritOwnList(list)
     return filtered, ownMap
 end
 
-function PD.WritZoneItems()
+local function writKeyOf(w)
+    return w.questID or w.writItemID or w.targetItemID
+end
+
+local function writZoneKeyOf(w)
+    local key = writKeyOf(w)
+    local z = key and PD.WritZoneOf(key)
+    if type(z) == "number" and z > 0 then return z end
+    return "unknown"
+end
+
+function PD.WritFavSet()
+    local db = ProfDB()
+    local s = db.writFavZones
+    if type(s) ~= "table" then s = {}; db.writFavZones = s end
+    return s
+end
+
+function PD.WritFavToggle(key)
+    if key == nil then return end
+    local s = PD.WritFavSet()
+    if s[key] then s[key] = nil else s[key] = true end
+end
+
+function PD.WritZoneCounts()
     local list = sortedWritsList()
     if PD.Setting("writOwnProfessionsOnly") then list = WritOwnList(list) end
-    local counts, order = {}, {}
+    local counts, order, unknown = {}, {}, 0
     for _, w in ipairs(list) do
-        local key = w.questID or w.writItemID or w.targetItemID
-        local z = key and PD.WritZoneOf(key)
-        if z then
+        local z = writZoneKeyOf(w)
+        if z == "unknown" then
+            unknown = unknown + 1
+        else
             if not counts[z] then counts[z] = 0; order[#order + 1] = z end
             counts[z] = counts[z] + 1
         end
@@ -22931,27 +23085,115 @@ function PD.WritZoneItems()
         if counts[a] ~= counts[b] then return counts[a] > counts[b] end
         return (PD.ZoneNameOf(a) or tostring(a)) < (PD.ZoneNameOf(b) or tostring(b))
     end)
-    local items = { { text = format(L["全部地点 %d"], #list) } }
-    for _, z in ipairs(order) do
-        items[#items + 1] = { v = z, text = format("%s %d", PD.ZoneNameOf(z) or tostring(z), counts[z]) }
+    return order, counts, unknown, #list
+end
+
+function PD.WritZoneCleanup()
+    local order, counts, unknown = PD.WritZoneCounts()
+    local valid = {}
+    for _, z in ipairs(order) do valid[z] = true end
+    if unknown > 0 then valid["unknown"] = true end
+    if type(PD.writZones) ~= "table" then PD.writZones = {}; return end
+    for k in pairs(PD.writZones) do
+        if not valid[k] then PD.writZones[k] = nil end
     end
-    return items
+end
+
+function PD.WritZoneMenu(anchor)
+    local hui = getHui()
+    if not (hui and hui.ShowMenu) then return end
+    local order, counts, unknown, total = PD.WritZoneCounts()
+    local sel = PD.writZones or {}
+    local fav = PD.WritFavSet()
+    local function reopen()
+        local h = getHui()
+        if h and h.HideDFMenu then h.HideDFMenu() end
+        PD.RequestRender(true)
+        local chip = PD.RecipeChip(PD.DD_WRIT_ZONE)
+        if chip then PD.WritZoneMenu(chip) end
+    end
+    local function favSelectedAll()
+        local any = false
+        for k in pairs(PD.WritFavSet()) do
+            any = true
+            if not sel[k] then return false end
+        end
+        return any
+    end
+    local items = {}
+    items[#items + 1] = {
+        text = L["勾选收藏"],
+        checked = favSelectedAll(),
+        func = function()
+            if favSelectedAll() then
+                PD.writZones = {}
+            else
+                local nz = {}
+                for k in pairs(PD.WritFavSet()) do nz[k] = true end
+                PD.writZones = nz
+            end
+            reopen()
+        end,
+    }
+    items[#items + 1] = {
+        text = format(L["全部地点 %d"], total),
+        checked = (next(sel) == nil),
+        func = function()
+            PD.writZones = {}
+            if PD.scroll then PD.scroll:SetVerticalScroll(0) end
+            reopen()
+        end,
+    }
+    for _, z in ipairs(order) do
+        local nm = PD.ZoneNameOf(z) or tostring(z)
+        items[#items + 1] = {
+            text = format("%s %d", nm, counts[z]),
+            checked = sel[z] and true or false,
+            star = { on = fav[z] and true or false,
+                     func = function() PD.WritFavToggle(z); reopen() end },
+            func = function()
+                if sel[z] then sel[z] = nil else sel[z] = true end
+                reopen()
+            end,
+        }
+    end
+    if unknown > 0 then
+        items[#items + 1] = {
+            text = format("%s %d", L["未知地点"], unknown),
+            checked = sel["unknown"] and true or false,
+            star = { on = fav["unknown"] and true or false,
+                     func = function() PD.WritFavToggle("unknown"); reopen() end },
+            func = function()
+                if sel["unknown"] then sel["unknown"] = nil else sel["unknown"] = true end
+                reopen()
+            end,
+        }
+    end
+    hui.ShowMenu(items, { owner = anchor, anchor = anchor, columns = 2 })
+end
+
+function PD.WritZoneActive()
+    return next(PD.writZones or {}) ~= nil
+end
+
+function PD.WritZoneChipText()
+    local n, last = 0, nil
+    for k in pairs(PD.writZones or {}) do
+        n = n + 1
+        last = (k == "unknown") and L["未知地点"] or (PD.ZoneNameOf(k) or tostring(k))
+    end
+    if n == 0 then return L["全部地点"] end
+    if n == 1 then return last end
+    return format(L["已选 %d 个地点"], n)
 end
 
 function PD.WritTool()
     local x1 = (PD.subTabEndX or (2 * PD.SUB_STEP)) + 6
     local w1 = PD.ToolSize(L["仅显示本角色专业"], false)
     local x2 = x1 + w1 + PD.TOOL_GAP
-    local zItems = PD.WritZoneItems()
-    if PD.writZone then
-        local ok = false
-        for i = 2, #zItems do
-            if zItems[i].v == PD.writZone then ok = true; break end
-        end
-        if not ok then PD.writZone = nil end
-    end
-    local ztxt = L["全部地点"]
-    if PD.writZone then ztxt = PD.RecipeItemText(zItems, PD.writZone) or L["全部地点"] end
+    if type(PD.writZones) ~= "table" then PD.writZones = {} end
+    PD.WritZoneCleanup()
+    local ztxt = PD.WritZoneChipText()
     local favW = (PD.favBtn and PD.favBtn.GetWidth and PD.favBtn:GetWidth()) or 148
     local room = math.min(PD.TOOL_MAX_W, math.max(76, PD.RIGHT_W - (PD.LIST_PAD + PD.SEARCH_EB_W + favW + 24) - x2))
     return {
@@ -22959,15 +23201,10 @@ function PD.WritTool()
           subRow = x1,
           tip = {{L["按本角色已学专业筛选文书，不要求已学会对应配方。"], 0.85, 0.85, 0.85}} },
         { key = PD.DD_WRIT_ZONE, text = PD.RecipeChipText(ztxt, L["全部地点"], room),
-          on = (PD.writZone ~= nil), dd = true, subRow = x2 },
+          on = PD.WritZoneActive(), dd = true, subRow = x2 },
     }, function(k)
         if k == PD.DD_WRIT_ZONE then
-            PD.RecipeMenu(zItems, PD.RecipeChip(PD.DD_WRIT_ZONE), PD.writZone, function(v)
-                PD.writZone = v
-                if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-                playSoundSafe(1)
-                PD.RequestRender(true)
-            end)
+            PD.WritZoneMenu(PD.RecipeChip(PD.DD_WRIT_ZONE))
             return
         end
         if k ~= "writ_professions" then return end
@@ -23303,12 +23540,12 @@ function PD.WritRows(rows)
             end
         end
     end
-    local zoneKey = PD.writZone
-    if zoneKey then
+    if PD.WritZoneActive() then
         local f = {}
+        local sel = PD.writZones or {}
         for _, w in ipairs(list) do
-            local key = w.questID or w.writItemID or w.targetItemID
-            if key and PD.WritZoneOf(key) == zoneKey then f[#f + 1] = w end
+            local z = writZoneKeyOf(w)
+            if sel[z] then f[#f + 1] = w end
         end
         list = f
     end
@@ -23445,7 +23682,7 @@ function PD.WritRows(rows)
         PushText(rows, L["没有匹配的条目"], 12, C_GREY, 1)
         return
     end
-    if zoneKey and #order == 0 then
+    if PD.WritZoneActive() and #order == 0 then
         PD.__writSelState = nil
         PushText(rows, L["没有匹配的条目"], 12, C_GREY, 1)
         return
@@ -23993,6 +24230,7 @@ function PD.Show(slug, tab, subTab)
         PD.moneyKey = nil
         PD.specKey = nil
         PD.qualityKey = nil
+        PD.favOnly = nil
         PD.tab = "overview"
         PD.setOpen = false
         PD.searchQ = nil
@@ -24067,6 +24305,7 @@ function PD.EnsureCur()
         PD.moneyKey = nil
         PD.specKey = nil
         PD.qualityKey = nil
+        PD.favOnly = nil
         PD.tab = (type(db.lastTab) == "string") and db.lastTab or "overview"
         PD.setOpen = false
     end

@@ -1487,9 +1487,13 @@ do
         local iconGap = 6
         local chkSz = 16
         local chkGap = 7
+        local starW = 20
+        local columns = tonumber(opts.columns) or 1
+        if columns < 1 then columns = 1 end
+        if columns > #items then columns = math.max(1, #items) end
         local measure = popup:CreateFontString(nil, "OVERLAY")
         measure:SetFont(ns.FONT, fsSz, "")
-        local maxW = 0
+        local widths = {}
         for i = 1, #items do
             local it = items[i]
             measure:SetText(it.text or "")
@@ -1500,17 +1504,45 @@ do
             if it.icon then w = w + (it.iconSize or iconSz) + iconGap end
             if it.checked ~= nil then w = w + chkSz + chkGap end
             if it.sub then w = w + 24 end
-            if w > maxW then maxW = w end
+            if it.star then w = w + starW end
+            widths[i] = w
         end
-        maxW = math.max(120, math.min(maxW + 6, 360))
-        popup:SetSize(maxW, #items * rowH + 2)
+        local rowsPerCol = math.ceil(#items / columns)
+        local colW = {}
+        for c = 1, columns do colW[c] = 0 end
+        for i = 1, #items do
+            local c = math.floor((i - 1) / rowsPerCol) + 1
+            if c > columns then c = columns end
+            if widths[i] > colW[c] then colW[c] = widths[i] end
+        end
+        local colGap = 14
+        local totalW = 0
+        for c = 1, columns do
+            totalW = totalW + colW[c]
+            if c > 1 then totalW = totalW + colGap end
+        end
+        local widthCap = tonumber(opts.maxWidth) or (columns > 1 and 760 or 360)
+        totalW = math.max(120, math.min(totalW + 6, widthCap))
+        if columns == 1 then colW[1] = totalW end
+        popup:SetSize(totalW, rowsPerCol * rowH + 2)
 
         local L5 = ns.hui.layer.L5
+        local function colRowOf(i)
+            local c = math.floor((i - 1) / rowsPerCol) + 1
+            if c > columns then c = columns end
+            return c, (i - 1) % rowsPerCol
+        end
+        local function colX(c)
+            local x = 1
+            for k = 1, c - 1 do x = x + colW[k] + colGap end
+            return x
+        end
         for i = 1, #items do
             local it = items[i]
+            local c, r = colRowOf(i)
             local row = CreateFrame("Button", nil, popup)
-            row:SetSize(maxW - 2, rowH)
-            row:SetPoint("TOPLEFT", popup, "TOPLEFT", 1, -1 - (i - 1) * rowH)
+            row:SetSize(colW[c] - 2, rowH)
+            row:SetPoint("TOPLEFT", popup, "TOPLEFT", colX(c), -1 - r * rowH)
             local hl = row:CreateTexture(nil, "BACKGROUND")
             hl:SetAllPoints()
             hl:SetColorTexture(0, 0, 0, 0)
@@ -1615,6 +1647,30 @@ do
                 mh:SetColorTexture(0, 0, 0, 0)
                 more:SetScript("OnEnter", function() mh:SetColorTexture(L5[1], L5[2], L5[3], 1) end)
                 more:SetScript("OnLeave", function() mh:SetColorTexture(0, 0, 0, 0) end)
+            end
+            if it.star then
+                local sb = CreateFrame("Button", nil, row)
+                sb:SetSize(starW, rowH)
+                sb:SetPoint("RIGHT", row, "RIGHT", -1, 0)
+                local sfg = sb:CreateFontString(nil, "OVERLAY")
+                sfg:SetFont(ns.FONT, fsSz + 3, "")
+                sfg:SetPoint("CENTER", sb, "CENTER", 0, 0)
+                local starOn = it.star.on and true or false
+                sfg:SetText(starOn and "★" or "☆")
+                if starOn then
+                    sfg:SetTextColor(1, 0.82, 0.15, 1)
+                else
+                    sfg:SetTextColor(0.5, 0.5, 0.55, 1)
+                end
+                local shl = sb:CreateTexture(nil, "BACKGROUND")
+                shl:SetAllPoints()
+                shl:SetColorTexture(0, 0, 0, 0)
+                sb:SetScript("OnEnter", function() shl:SetColorTexture(L5[1], L5[2], L5[3], 0.8) end)
+                sb:SetScript("OnLeave", function() shl:SetColorTexture(0, 0, 0, 0) end)
+                local sfn = it.star.func
+                sb:SetScript("OnClick", function()
+                    if type(sfn) == "function" then sfn() end
+                end)
             end
         end
 

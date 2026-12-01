@@ -172,6 +172,7 @@ local function seedProfDefaults(prof)
     ensureTable(prof, "customRecoveryRecipes")
     ensureTable(prof, "excludedRecoveryItems")
     ensureTable(prof, "writFav")
+    ensureTable(prof, "recipeFav")
     migrateLegacyFormulaBucket(prof)
     for _, bucket in pairs(ps) do
         migrateLegacyFormulaBucket(bucket)
@@ -200,6 +201,7 @@ local function initFresh(tbl)
         customRecoveryRecipes = {},
         excludedRecoveryItems = {},
         writFav = {},
+        recipeFav = {},
         cookingRoute = "fishing",
         gatherMode = "gather",
     }

@@ -96,7 +96,7 @@ TT.SEC_TAB_Y    = TT.SPEC_TOP + TT.SEC_TAB_GAP
 TT.SEC_DROP     = 16
 TT.SEC_TOP      = TT.SEC_TAB_Y + TT.SEC_TAB_H + TT.SEC_DROP
 TT.SEC_TEXT_W   = TT.FULL_W - 2 * TT.CARD_PAD
-TT.SEC_ORDER = { "changes", "viability", "sw", "beginner", "systems", "stats", "races", "prof" }
+TT.SEC_ORDER = { "viability", "sw", "systems", "stats", "races", "prof" }
 
 TT.CARD_RADIUS = 6
 TT.PAIR_GAP = 12
@@ -315,12 +315,28 @@ local function SpellName(id)
     return format(L["法术 #%d"], id)
 end
 
+local function SpellTex(id)
+    local tex
+    if C_Spell and C_Spell.GetSpellTexture then
+        local ok, t = pcall(C_Spell.GetSpellTexture, id)
+        if ok and t then tex = t end
+    end
+    if (not tex or tex == "") and type(GetSpellInfo) == "function" then
+        local ok, _, _, t = pcall(GetSpellInfo, id)
+        if ok and t then tex = t end
+    end
+    return tex
+end
+
 local function Spellify(text)
     if type(text) ~= "string" or text == "" then return text or "" end
     if not string.find(text, "|s", 1, true) then return text end
     return string.gsub(text, "|s(%d+)|", function(id)
-        local nm = SpellName(tonumber(id))
-        return format("|cff71d5ff|Hspell:%s|h[%s]|h|r", id, nm)
+        local sid = tonumber(id)
+        local nm = SpellName(sid)
+        local tex = SpellTex(sid)
+        local icon = tex and format("|T%s:16:16:0:0:16:16|t ", tex) or ""
+        return format("|cff71d5ff|Hspell:%s|h%s[%s]|h|r", id, icon, nm)
     end)
 end
 
@@ -565,22 +581,29 @@ local PREP_DIV_Y = 44
 local PREP_BODY = 48
 local PREP_PAD = 12
 local PREP_STEP_H = 88
+local PREP_STEP_INSET = 9
 local PREP_DX = TT.RIGHT_X + PREP_W + PREP_GAP
 local PREP_DW = CONTENT_W - TT.EDGE - TT.INSET - PREP_DX
 local PREP_INK = {
     done = { 0.498, 0.690, 0.412 },
+    ready = { 0.150, 0.820, 0.780 },
     active = { 0.906, 0.808, 0.561 },
     todo = { 0.620, 0.620, 0.680 },
+    rep = { 0.620, 0.500, 0.860 },
 }
 local PREP_FILL = {
-    done = { 0.498, 0.690, 0.412 },
-    active = { 0.906, 0.808, 0.561 },
-    todo = { 0.420, 0.455, 0.518 },
+    done = { 0.250, 0.850, 0.350 },
+    ready = { 0.150, 0.820, 0.780 },
+    active = { 1.000, 0.820, 0.000 },
+    todo = { 0.550, 0.550, 0.550 },
+    rep = { 0.620, 0.500, 0.860 },
 }
 local PREP_MARK_INK = {
     done = { 0.043, 0.239, 0.102 },
+    ready = { 0.020, 0.180, 0.172 },
     active = { 0.227, 0.165, 0 },
     todo = { 0.102, 0.102, 0.102 },
+    rep = { 0.180, 0.140, 0.260 },
 }
 local PREP_FAC_TXT = {
     H = { 1.00, 0.36, 0.26 },
@@ -589,9 +612,12 @@ local PREP_FAC_TXT = {
 local PREP_DISC = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc"
 local PREP_MARK = {
     done = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark",
+    ready = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkTurnIn",
     active = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk",
     todo = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkExcl",
+    rep = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk",
 }
+local PREP_GLOW = { 1.00, 0.72, 0.25, 1 }
 
 local PREP_STAGE_NAME = { "护腕", "腰带手套", "靴子腿甲肩甲", "头盔胸甲" }
 local PREP_T05_CLS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
@@ -663,10 +689,32 @@ local function PrepCardBG(f, lvl, hover)
     Cardify(f, 0.03)
 end
 
+local function SetStepGlow(f, on)
+    if not (f and ns.hui and type(ns.hui.SkinShadow) == "function") then return end
+    local pieces = f.__huiShadow
+    if on and not pieces then
+        local ok, v = pcall(ns.hui.SkinShadow, f, 8, 0.85)
+        if ok and type(v) == "table" then pieces = v end
+    end
+    if type(pieces) ~= "table" then return end
+    for i = 1, #pieces do
+        local t = pieces[i]
+        if on then
+            pcall(t.SetVertexColor, t, PREP_GLOW[1], PREP_GLOW[2], PREP_GLOW[3])
+            if t.SetAlpha then t:SetAlpha(0.85) end
+            t:Show()
+        else
+            t:Hide()
+        end
+    end
+end
+
 local function PrepStateText(st)
-    if st == "done" then return L["已完成"] end
-    if st == "active" then return L["进行中"] end
-    return L["未接"]
+    if st == "done" then return L["任务完成"] end
+    if st == "ready" then return L["完成未上交"] end
+    if st == "active" then return L["已接取"] end
+    if st == "rep" then return L["可重复"] end
+    return L["未接取"]
 end
 
 local function PrepStateColor(st)
@@ -676,17 +724,13 @@ end
 
 local function PrepQuestState(qid)
     if not qid then return "todo" end
-    if C_QuestLog and type(C_QuestLog.IsQuestFlaggedCompleted) == "function" then
-        local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, qid)
-        if ok and done then return "done" end
-    end
     if DG and type(DG.QuestTurnedInSaved) == "function" and DG.QuestTurnedInSaved(qid) then return "done" end
-    if C_QuestLog and type(C_QuestLog.IsOnQuest) == "function" then
-        local ok, on = pcall(C_QuestLog.IsOnQuest, qid)
-        if ok and on then return "active" end
-    elseif C_QuestLog and type(C_QuestLog.GetLogIndexForQuestID) == "function" then
-        local ok, idx = pcall(C_QuestLog.GetLogIndexForQuestID, qid)
-        if ok and type(idx) == "number" and idx > 0 then return "active" end
+    local st = (DG and type(DG.QuestState) == "function") and DG.QuestState(qid) or "todo"
+    if st ~= "todo" then return st end
+    if DG and type(DG.QuestRepeat) == "function" and DG.QuestRepeat(qid) then return "rep" end
+    if C_QuestLog and type(C_QuestLog.IsRepeatableQuest) == "function" then
+        local ok, rep = pcall(C_QuestLog.IsRepeatableQuest, qid)
+        if ok and rep == true then return "rep" end
     end
     return "todo"
 end
@@ -700,7 +744,7 @@ local function PrepFlowStates(flow)
     local nextProg = false
     for i = n, 1, -1 do
         if nextProg and st[i] == "todo" then st[i] = "done" end
-        if st[i] == "done" or st[i] == "active" then nextProg = true end
+        if st[i] == "done" or st[i] == "ready" or st[i] == "active" then nextProg = true end
     end
     return st
 end
@@ -813,14 +857,20 @@ function PREP.StateOf(d, side)
         end
     end
     local stt = PrepFlowStates(flow)
-    local prog, total, act = 0, 0, false
+    local prog, total, ready, act, rep = 0, 0, false, false, 0
     for i = 1, #stt do
         total = total + 1
-        if stt[i] == "done" then prog = prog + 1
-        elseif stt[i] == "active" then act = true end
+        local s = stt[i]
+        if s == "done" then prog = prog + 1
+        elseif s == "ready" then ready = true
+        elseif s == "active" then act = true
+        elseif s == "rep" then rep = rep + 1 end
     end
     if total > 0 and prog >= total then return "done" end
-    if prog > 0 or act then return "active" end
+    if act then return "active" end
+    if ready then return "ready" end
+    if prog > 0 then return "active" end
+    if rep > 0 and rep >= total then return "rep" end
     return "todo"
 end
 
@@ -1150,6 +1200,7 @@ function PREP.BuildRight()
     PREP.card = card
 
     local w = PREP_DW - PREP_PAD * 2
+    local cw = w - PREP_STEP_INSET * 2
     local sc = CreateFrame("ScrollFrame", nil, card)
     sc:SetPoint("TOPLEFT", card, "TOPLEFT", PREP_PAD, -PREP_PAD)
     sc:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -PREP_PAD, PREP_PAD)
@@ -1285,11 +1336,17 @@ function PREP.BuildRight()
     ch.sec = MakeFS(ch, 14, C_GOLD, "LEFT")
     ch.sec:SetText(L["路线"])
 
+    ch.jumpBtn = NewButton(ch, L["跳转到当前"], 92, 22, 12)
+    ch.jumpBtn:SetPushedTextOffset(0, 0)
+    ch.jumpBtn:SetScript("OnClick", function() PREP.JumpToCurrent() end)
+    hookWheel(ch.jumpBtn)
+    ch.jumpBtn:Hide()
+
     ch.steps = {}
     for i = 1, 40 do
         local f = CreateFrame("Frame", nil, ch)
-        f:SetSize(w, PREP_STEP_H)
-        PrepCardBG(f, 3, false)
+        f:SetSize(cw, PREP_STEP_H)
+        PrepCardBG(f, 2, false)
         f.disc = f:CreateTexture(nil, "ARTWORK")
         f.disc:SetSize(14, 14)
         f.disc:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -11)
@@ -1298,7 +1355,7 @@ function PREP.BuildRight()
         hookWheel(f)
         f.q = MakeFS(f, 14, C_WHITE, "LEFT")
         f.q:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -10)
-        f.q:SetWidth(w - 230)
+        f.q:SetWidth(cw - 230)
         f.q:SetWordWrap(false)
         f.qid = MakeFS(f, 14, C_DIM, "LEFT")
         f.qid:SetWordWrap(false)
@@ -1306,15 +1363,15 @@ function PREP.BuildRight()
         f.lvl:SetWordWrap(false)
         f.from = MakeFS(f, 14, C_TEXT, "LEFT")
         f.from:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -36)
-        f.from:SetWidth(w - 78)
+        f.from:SetWidth(cw - 78)
         f.from:SetWordWrap(false)
         f.to = MakeFS(f, 14, C_TEXT, "LEFT")
         f.to:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -62)
-        f.to:SetWidth(w - 78)
+        f.to:SetWidth(cw - 78)
         f.to:SetWordWrap(false)
         f.go = MakeFS(f, 14, C_DIM, "LEFT")
         f.go:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -88)
-        f.go:SetWidth(w - 46)
+        f.go:SetWidth(cw - 46)
         f.go:SetWordWrap(true)
         f.mapS = PrepMapBtn(f)
         f.mapS:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -31)
@@ -1384,6 +1441,7 @@ function PREP.PaintRight()
     if not d then return end
     local ch = PREP.rc
     local w = ch:GetWidth() or 1
+    local cw = w - PREP_STEP_INSET * 2
 
     local hH, hA = false, false
     for i = 1, #(d.flow or {}) do
@@ -1441,6 +1499,12 @@ function PREP.PaintRight()
         if (not both) or f.s == side then flow[#flow + 1] = f end
     end
     local istates = PrepFlowStates(flow)
+    local curIdx
+    for i = 1, #flow do
+        if (istates[i] or "todo") ~= "done" then curIdx = i break end
+    end
+    PREP.curStep = curIdx
+    PREP.stepTop = PREP.stepTop or {}
     local first = flow[1] or {}
     local last = flow[#flow] or {}
     local fac
@@ -1479,6 +1543,11 @@ function PREP.PaintRight()
 
     ch.sec:ClearAllPoints()
     ch.sec:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, y)
+    if ch.jumpBtn then
+        ch.jumpBtn:ClearAllPoints()
+        ch.jumpBtn:SetPoint("LEFT", ch.sec, "RIGHT", 12, 0)
+        ch.jumpBtn:SetShown(curIdx ~= nil)
+    end
     y = y - 26
 
     for i = 1, 40 do
@@ -1486,7 +1555,7 @@ function PREP.PaintRight()
         local s = flow[i]
         if s then
             local ist = istates[i] or PrepQuestState(s.id)
-            local mk = (ist == "done") and "done" or "todo"
+            local mk = PREP_MARK[ist] and ist or "todo"
             local fill = PREP_FILL[mk] or PREP_FILL.todo
             local ink = PREP_MARK_INK[mk] or PREP_MARK_INK.todo
             f.disc:SetTexture(PREP_DISC)
@@ -1497,7 +1566,7 @@ function PREP.PaintRight()
             f.q:SetText(qt)
             local qw = f.q:GetStringWidth()
             if type(qw) ~= "number" or qw <= 0 then qw = TextChars(qt) * 14 end
-            if qw > w - 300 then qw = w - 300 end
+            if qw > cw - 300 then qw = cw - 300 end
             local qid = "#" .. tostring(s.id or "")
             f.qid:SetText(qid)
             local qidw = f.qid:GetStringWidth()
@@ -1519,12 +1588,13 @@ function PREP.PaintRight()
             f.to:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", L["结束"], s.t or "", s.tl or ""))
             f.go:SetText(s.go or "")
             local chars = TextChars(s.go or "")
-            local per = math.max(8, math.floor((w - 48) / 14))
+            local per = math.max(8, math.floor((cw - 48) / 14))
             local lines = math.max(1, math.ceil(chars / per))
             local h = 118 + (lines - 1) * 18
             f:SetHeight(h)
             f:ClearAllPoints()
-            f:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, y)
+            f:SetPoint("TOPLEFT", ch, "TOPLEFT", PREP_STEP_INSET, y)
+            PREP.stepTop[i] = -y
             local rl = s.rw or {}
             for k = 1, 2 do
                 local b = f.rw[k]
@@ -1544,6 +1614,7 @@ function PREP.PaintRight()
             f.mapS:SetShown(s.fn ~= nil or s.floc ~= nil)
             f.mapE:SetShown(s.tn ~= nil or s.tloc ~= nil)
             f:Show()
+            SetStepGlow(f, i == curIdx)
             y = y - h - 8
         else
             f:Hide()
@@ -1590,6 +1661,16 @@ prepWatch:SetScript("OnEvent", function()
         end)
     end
 end)
+
+function PREP.JumpToCurrent()
+    local idx = PREP.curStep
+    if not idx then return end
+    local top = PREP.stepTop and PREP.stepTop[idx]
+    if top and PREP.SetV then PREP.SetV(math.max(0, top - 8)) end
+    local f = PREP.rc and PREP.rc.steps and PREP.rc.steps[idx]
+    if f then SetStepGlow(f, true) end
+    if ns.PlaySound then ns.PlaySound(1) end
+end
 
 function PREP.Refresh()
     if not PREP.built then return end
@@ -1870,6 +1951,16 @@ local function BuildSpecPool(parent)
         TT.rowPool[i] = fs
     end
 
+    TT.segPool = {}
+    TT.spellPool = {}
+    TT.iconPool = {}
+    TT.__segs = 0
+    TT.__spells = 0
+    TT.__icons = 0
+    TT.meas = MakeFS(TT.rowHost, 14, C_TEXT, "LEFT")
+    TT.meas:SetWordWrap(false)
+    TT.meas:Hide()
+
     TT.chipPool = {}
     for i = 1, TT.CHIP_MAX do
         local cf = CreateFrame("Frame", nil, child)
@@ -1939,7 +2030,203 @@ local function TakeSpecChip()
     return TT.chipPool[TT.__chips]
 end
 
+local function FlowMeasure(text, size)
+    SetFont(TT.meas, size)
+    TT.meas:SetText(text)
+    return (TT.meas.GetStringWidth and TT.meas:GetStringWidth()) or 0
+end
+
+local function UChars(s)
+    local i, n = 1, #s
+    return function()
+        if i > n then return nil end
+        local b = s:byte(i)
+        local l = 1
+        if b >= 240 then l = 4 elseif b >= 224 then l = 3 elseif b >= 192 then l = 2 end
+        local ch = s:sub(i, i + l - 1)
+        i = i + l
+        return ch
+    end
+end
+
+local function TakeSeg()
+    TT.__segs = (TT.__segs or 0) + 1
+    local fs = TT.segPool[TT.__segs]
+    if not fs then
+        fs = MakeFS(TT.rowHost, 14, C_TEXT, "LEFT")
+        fs:SetWordWrap(false)
+        TT.segPool[TT.__segs] = fs
+    end
+    return fs
+end
+
+local function TakeSpellBtn()
+    TT.__spells = (TT.__spells or 0) + 1
+    local b = TT.spellPool[TT.__spells]
+    if not b then
+        b = CreateFrame("Button", nil, TT.rowHost)
+        b:SetHeight(18)
+        b:EnableMouse(true)
+        b:SetFrameLevel(20)
+        b:SetScript("OnEnter", function(self)
+            if not self.__id then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:ClearLines()
+            local ok = pcall(GameTooltip.SetSpellByID, GameTooltip, self.__id)
+            if not ok or (GameTooltip.NumLines and GameTooltip:NumLines() == 0) then
+                pcall(GameTooltip.SetHyperlink, GameTooltip, "spell:" .. tostring(self.__id))
+            end
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        TT.spellPool[TT.__spells] = b
+    end
+    return b
+end
+
+local function TakeIcon()
+    TT.__icons = (TT.__icons or 0) + 1
+    local tx = TT.iconPool[TT.__icons]
+    if not tx then
+        tx = TT.rowHost:CreateTexture(nil, "ARTWORK")
+        TT.iconPool[TT.__icons] = tx
+    end
+    return tx
+end
+
+local function RichFlow(text, size, color, x, y, w)
+    local card = TT.__cur
+    if not card or not TT.meas then return nil end
+    text = tostring(text or "")
+    text = text:gsub("|l|", "\n")
+    local units = {}
+    local pos = 1
+    while true do
+        local s, e, id = text:find("|s(%d+)|", pos)
+        if not s then
+            for ch in UChars(text:sub(pos)) do units[#units + 1] = { ch = ch } end
+            break
+        end
+        if s > pos then
+            for ch in UChars(text:sub(pos, s - 1)) do units[#units + 1] = { ch = ch } end
+        end
+        units[#units + 1] = { sp = tonumber(id) }
+        pos = e + 1
+    end
+    local lineH = size + 4
+    local ICON = size
+    local GAP = 2
+    local cy = y
+    local segs = {}
+    local function lineW()
+        local s = 0
+        for i = 1, #segs do s = s + segs[i].w + 2 end
+        return s
+    end
+    local function flush()
+        local lx = x
+        for _, sg in ipairs(segs) do
+            if sg.kind == "t" then
+                local fs = TakeSeg()
+                if fs then
+                    SetFont(fs, size)
+                    fs:SetWidth((FlowMeasure(sg.text, size)) + 4)
+                    fs:SetText(sg.text)
+                    fs:SetTextColor(color[1], color[2], color[3])
+                    fs:Show()
+                    fs:ClearAllPoints()
+                    fs:SetPoint("TOPLEFT", card.frame, "TOPLEFT", lx, cy)
+                    fs.__cgen = TT.__renderGen
+                end
+            else
+                local nameW = FlowMeasure(sg.name, size)
+                local fs = TakeSeg()
+                if fs then
+                    SetFont(fs, size)
+                    fs:SetWidth(nameW + 4)
+                    fs:SetText(sg.name)
+                    fs:SetTextColor(0.44, 0.72, 1)
+                    fs:Show()
+                    fs:ClearAllPoints()
+                    fs:SetPoint("TOPLEFT", card.frame, "TOPLEFT", lx + ICON + GAP, cy)
+                    fs.__cgen = TT.__renderGen
+                end
+                local tex = SpellTex(sg.id)
+                local ic = TakeIcon()
+                if ic then
+                    if tex then
+                        ic:SetTexture(tex)
+                        ic:SetSize(ICON, ICON)
+                        ic:ClearAllPoints()
+                        if fs then
+                            ic:SetPoint("RIGHT", fs, "LEFT", -GAP, 0)
+                        else
+                            ic:SetPoint("TOPLEFT", card.frame, "TOPLEFT", lx, cy)
+                        end
+                        ic:Show()
+                    else
+                        ic:Hide()
+                    end
+                end
+                local b = TakeSpellBtn()
+                if b then
+                    b.__id = sg.id
+                    b:SetWidth(sg.w)
+                    b:SetHeight(size + 4)
+                    b:Show()
+                    b:ClearAllPoints()
+                    b:SetPoint("TOPLEFT", card.frame, "TOPLEFT", lx, cy)
+                end
+            end
+            lx = lx + sg.w + 2
+        end
+        segs = {}
+        cy = cy - lineH
+    end
+    for _, u in ipairs(units) do
+        if u.ch == "\n" then
+            if #segs > 0 then flush() else cy = cy - lineH end
+        elseif u.sp then
+            local nm = SpellName(u.sp) or tostring(u.sp)
+            local uw = ICON + GAP + FlowMeasure(nm, size) + 2
+            if lineW() + uw > w and #segs > 0 then flush() end
+            segs[#segs + 1] = { kind = "s", id = u.sp, name = nm, w = uw }
+        else
+            local last = segs[#segs]
+            if last and last.kind == "t" then
+                local nt = last.text .. u.ch
+                local nw = FlowMeasure(nt, size)
+                if lineW() - last.w + nw > w and #segs > 0 then
+                    flush()
+                    last = nil
+                end
+                if last and last.kind == "t" then
+                    last.text = nt
+                    last.w = nw
+                else
+                    local cw = FlowMeasure(u.ch, size)
+                    segs[#segs + 1] = { kind = "t", text = u.ch, w = cw }
+                end
+            else
+                local cw = FlowMeasure(u.ch, size)
+                segs[#segs + 1] = { kind = "t", text = u.ch, w = cw }
+            end
+        end
+    end
+    if #segs > 0 then flush() end
+    card.lastFS = nil
+    card.lastH = y - cy
+    return y - cy
+end
+
 local function PutRow(text, size, color, x, y, w)
+    if type(text) == "string" and string.find(text, "|s", 1, true)
+        and not string.find(text, "|c", 1, true)
+        and not string.find(text, "|T", 1, true)
+        and not string.find(text, "|H", 1, true) then
+        local fh = RichFlow(text, size, color, x, y, w)
+        if fh then return fh end
+    end
     local card = TT.__cur
     local fs = TakeRowFS()
     if not fs then return nil end
@@ -2335,6 +2622,12 @@ RenderSpec = function()
     TT.__cards = 0
     TT.__chips = 0
     TT.__overflow = 0
+    TT.__segs = 0
+    TT.__spells = 0
+    TT.__icons = 0
+    if TT.segPool then for i = 1, #TT.segPool do TT.segPool[i]:Hide() end end
+    if TT.spellPool then for i = 1, #TT.spellPool do TT.spellPool[i]:Hide() end end
+    if TT.iconPool then for i = 1, #TT.iconPool do TT.iconPool[i]:Hide() end end
 
     local keys = PaintSecTabs(data)
 
@@ -2765,6 +3058,15 @@ function TT.HideSpecContent()
         for i = 1, TT.CHIP_MAX do
             if TT.chipPool[i] then TT.chipPool[i].frame:Hide() end
         end
+    end
+    if TT.segPool then
+        for i = 1, #TT.segPool do TT.segPool[i]:Hide() end
+    end
+    if TT.spellPool then
+        for i = 1, #TT.spellPool do TT.spellPool[i]:Hide() end
+    end
+    if TT.iconPool then
+        for i = 1, #TT.iconPool do TT.iconPool[i]:Hide() end
     end
     if TT.specEmpty then TT.specEmpty:Hide() end
 end

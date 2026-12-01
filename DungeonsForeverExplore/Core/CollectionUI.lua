@@ -24,6 +24,9 @@ if type(MOUNTS) ~= "table" or #MOUNTS == 0 then return end
 
 local CG = {}
 ns.CollectionModule = CG
+CG._spCache = {}
+CG._ownCache = {}
+CG._ahCache = {}
 
 local BT = BackdropTemplateMixin and "BackdropTemplate" or nil
 
@@ -110,6 +113,27 @@ local PET_DIFF_COL = {
     pick   = { 0.80, 0.62, 0.40 },
     world  = { 0.62, 0.55, 0.90 },
 }
+
+local SRC_CATS = {
+    { id = "ah",      label = L["拍卖行购买"] },
+    { id = "drop",    label = L["掉落"] },
+    { id = "quest",   label = L["任务"] },
+    { id = "vendor",  label = L["商人"] },
+    { id = "craft",   label = L["制造"] },
+    { id = "store",   label = L["商城"] },
+    { id = "world",   label = L["互动"] },
+    { id = "pick",    label = L["扒窃"] },
+    { id = "explore", label = L["探索"] },
+    { id = "unknown", label = L["待补充"] },
+}
+local SRC_OF = {
+    drop = "drop", quest = "quest", vendor = "vendor", craft = "craft",
+    store = "store", world = "world", pick = "pick",
+    party = "explore", solo = "explore", easy = "explore", unknown = "unknown",
+}
+local function SrcCat(rec)
+    return SRC_OF[rec and rec[4]] or "unknown"
+end
 
 local GROUP_TXT = {
     job     = L["职业任务"],
@@ -199,19 +223,63 @@ local function SpellTip(owner, spellID)
     GameTooltip:Show()
 end
 
+local function PetSpecies(rec)
+    if type(rec) ~= "table" then return nil end
+    local sp = rec.__species
+    if type(sp) == "number" then return sp end
+    local id = rec[1]
+    if type(id) ~= "number" then return nil end
+    local cache = CG._spCache
+    local cached = cache[id]
+    if cached ~= nil then return cached or nil end
+    local species
+    if C_PetJournal and C_PetJournal.GetPetInfoByItemID then
+        local ok, r = pcall(function() return { C_PetJournal.GetPetInfoByItemID(id) } end)
+        if ok and type(r) == "table" and type(r[13]) == "number" then species = r[13] end
+    end
+    if species then cache[id] = species end
+    return species
+end
+
+local function PetInfoBySpecies(sp)
+    if not (sp and C_PetJournal and C_PetJournal.GetPetInfoBySpeciesID) then return nil, nil end
+    local ok, nm, ic = pcall(C_PetJournal.GetPetInfoBySpeciesID, sp)
+    if not ok then return nil, nil end
+    return nm, ic
+end
+
+local function PetCollected(rec)
+    local sp = PetSpecies(rec)
+    if not sp then return false end
+    local cache = CG._ownCache
+    local c = cache[sp]
+    if c ~= nil then return c end
+    local owned = false
+    if C_PetJournal and C_PetJournal.GetNumCollectedInfo then
+        local ok, n = pcall(C_PetJournal.GetNumCollectedInfo, sp)
+        if ok then owned = (tonumber(n) or 0) > 0 end
+    end
+    cache[sp] = owned
+    return owned
+end
+
 local function RecName(rec, isPet)
     if isPet then
-        local nm, got = DG.ItemName(rec[1])
-        if got then return nm, true end
+        local nm = PetInfoBySpecies(PetSpecies(rec))
+        if type(nm) == "string" and nm ~= "" then return nm, true end
+        local iname, got = DG.ItemName(rec[1])
+        if got then return iname, true end
         local o = OVR and OVR.item and OVR.item[rec[1]]
         if o then return o, true end
-        return nm, false
+        return iname, false
     end
     return MountName(rec)
 end
 
 local function RecIcon(rec, isPet)
     if isPet then
+        local _, ic = PetInfoBySpecies(PetSpecies(rec))
+        if type(ic) == "number" or (type(ic) == "string" and ic ~= "") then return ic end
         local tex = DG.ItemIcon(rec[1])
         if type(tex) == "string" and tex ~= "" and tex ~= FALLBACK_ICON then return tex end
         if type(tex) == "number" then return tex end
@@ -233,6 +301,145 @@ local function RecCam(rec, isPet)
     return tonumber(rec[7]) or 1
 end
 
+local COIN_TEX = {
+    g = "Interface\\MoneyFrame\\UI-GoldIcon",
+    s = "Interface\\MoneyFrame\\UI-SilverIcon",
+    c = "Interface\\MoneyFrame\\UI-CopperIcon",
+}
+local function HideCoins(coins)
+    if not coins then return end
+    for _, ck in ipairs({ "g", "s", "c" }) do
+        local c = coins[ck]
+        if c then c.tex:Hide(); c.fs:Hide() end
+    end
+end
+local function PaintCoins(coins, parent, startX, copper)
+    HideCoins(coins)
+    local parts = {
+        { "g", math.floor(copper / 10000) },
+        { "s", math.floor((copper % 10000) / 100) },
+        { "c", copper % 100 },
+    }
+    local cx, any = startX, false
+    for _, pr in ipairs(parts) do
+        if pr[2] > 0 then
+            any = true
+            local coin = coins[pr[1]]
+            coin.tex:SetTexture(COIN_TEX[pr[1]])
+            coin.fs:SetText(pr[2])
+            coin.fs:ClearAllPoints()
+            coin.fs:SetPoint("LEFT", parent, "LEFT", cx, 0)
+            coin.fs:Show()
+            local fw = coin.fs:GetStringWidth() or 12
+            coin.tex:ClearAllPoints()
+            coin.tex:SetPoint("LEFT", coin.fs, "RIGHT", 3, 0)
+            coin.tex:Show()
+            cx = cx + fw + 3 + 16 + 8
+        end
+    end
+    if not any then
+        local coin = coins.c
+        coin.tex:SetTexture(COIN_TEX.c)
+        coin.fs:SetText(0)
+        coin.fs:ClearAllPoints()
+        coin.fs:SetPoint("LEFT", parent, "LEFT", cx, 0)
+        coin.fs:Show()
+        local fw = coin.fs:GetStringWidth() or 8
+        coin.tex:ClearAllPoints()
+        coin.tex:SetPoint("LEFT", coin.fs, "RIGHT", 3, 0)
+        coin.tex:Show()
+        cx = cx + fw + 3 + 16 + 8
+    end
+    return cx
+end
+local function VendorFactionOf(itemID)
+    local m = ns.PetVendorFaction
+    if type(m) ~= "table" then return nil end
+    return m[itemID]
+end
+local function VendorPrice(rec)
+    local cost = rec.cost
+    if type(cost) ~= "number" then return nil, 0 end
+    local fid = VendorFactionOf(rec[1])
+    if fid and C_Reputation and C_Reputation.GetFactionDataByID then
+        local ok, dd = pcall(C_Reputation.GetFactionDataByID, fid)
+        if ok and type(dd) == "table" and type(dd.reaction) == "number" and dd.reaction >= 6 then
+            return math.floor(cost * 0.9 + 0.5), 10
+        end
+    end
+    return cost, 0
+end
+local function AHPrice(itemID)
+    if type(itemID) ~= "number" or itemID <= 0 then return nil end
+    local cache = CG._ahCache
+    local c = cache[itemID]
+    if c ~= nil then
+        if c == false then return nil end
+        return c.p, c.s
+    end
+    local result = false
+    local S = ns.ProfAuctionScanner
+    if S and type(S.GetReferencePrice) == "function" then
+        local ok, p = pcall(S.GetReferencePrice, itemID)
+        if ok and tonumber(p) and tonumber(p) > 0 then result = { p = tonumber(p), s = "self" } end
+    end
+    if result == false then
+        local api = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
+        if api and type(api.GetAuctionPriceByItemID) == "function" then
+            local ok, p = pcall(api.GetAuctionPriceByItemID, "DungeonsForever", itemID)
+            if ok and tonumber(p) and tonumber(p) > 0 then result = { p = tonumber(p), s = "auctionator" } end
+        end
+    end
+    cache[itemID] = result
+    if result == false then return nil end
+    return result.p, result.s
+end
+
+local function HideRowCoins(r)
+    if not r.ahCoins then return end
+    for _, ck in ipairs({ "g", "s", "c" }) do
+        r.ahCoins[ck].tex:Hide()
+        r.ahCoins[ck].fs:Hide()
+    end
+end
+local function PaintRowCoins(r, copper)
+    HideRowCoins(r)
+    copper = math.floor(tonumber(copper) or 0)
+    if copper < 0 then copper = 0 end
+    local g = math.floor(copper / 10000)
+    local s = math.floor((copper % 10000) / 100)
+    local cc = copper % 100
+    local parts = { { "c", cc }, { "s", s }, { "g", g } }
+    local x, any = -8, false
+    for _, pr in ipairs(parts) do
+        if pr[2] > 0 then
+            any = true
+            local coin = r.ahCoins[pr[1]]
+            coin.tex:SetTexture(COIN_TEX[pr[1]])
+            coin.fs:SetText(pr[2])
+            coin.tex:ClearAllPoints()
+            coin.tex:SetPoint("RIGHT", r, "RIGHT", x, 0)
+            coin.tex:Show()
+            coin.fs:ClearAllPoints()
+            coin.fs:SetPoint("RIGHT", coin.tex, "LEFT", -3, 0)
+            coin.fs:Show()
+            local fw = coin.fs:GetStringWidth() or 12
+            x = x - (14 + 3 + fw + 6)
+        end
+    end
+    if not any then
+        local coin = r.ahCoins.c
+        coin.tex:SetTexture(COIN_TEX.c)
+        coin.fs:SetText(0)
+        coin.tex:ClearAllPoints()
+        coin.tex:SetPoint("RIGHT", r, "RIGHT", x, 0)
+        coin.tex:Show()
+        coin.fs:ClearAllPoints()
+        coin.fs:SetPoint("RIGHT", coin.tex, "LEFT", -3, 0)
+        coin.fs:Show()
+    end
+end
+
 local function CurrentList()
     if CG.sub == SUB_PET then
         local pets = CG.Pets() or {}
@@ -250,6 +457,8 @@ local function CurrentFilters()
             { id = "A",   label = L["联盟"] },
             { id = "H",   label = L["部落"] },
             { id = "dual", label = L["双阵营"] },
+            { id = "collected",   label = L["已收集"] },
+            { id = "uncollected", label = L["未收集"] },
         }
     end
     return FILTERS
@@ -285,10 +494,21 @@ local function VisibleList()
     for _, rec in ipairs(CurrentList()) do
         local pass = true
         if isPet then
-            if CG.filter == "A" then pass = (rec[3] == "A")
-            elseif CG.filter == "H" then pass = (rec[3] == "H")
-            elseif CG.filter == "dual" then pass = (rec[3] == nil)
+            local passSrc = true
+            if CG.srcCat then
+                if CG.srcCat == "ah" then
+                    passSrc = (AHPrice(rec[1]) ~= nil)
+                else
+                    passSrc = (SrcCat(rec) == CG.srcCat)
+                end
             end
+            local passColl = true
+            if CG.collMode == "collected" then
+                passColl = PetCollected(rec)
+            elseif CG.collMode == "uncollected" then
+                passColl = not PetCollected(rec)
+            end
+            pass = passSrc and passColl
         else
             pass = (match == nil) or (match[rec[4]] == true)
         end
@@ -502,6 +722,24 @@ local function PaintRow(r, rec)
             r.src:SetText(GROUP_TXT[g] or g)
             r.src:SetTextColor(Unpack(GROUP_COL[g] or C_GREY))
         end
+        local isCollected = (r.__pet and PetCollected(rec)) and true or false
+        if r.chk then
+            if isCollected then
+                r.chk.disc:SetVertexColor(Unpack(C_GREEN))
+                r.chk.tick:SetVertexColor(1, 1, 1, 1)
+                r.chk:Show()
+            else
+                r.chk:Hide()
+            end
+        end
+        if r.ahCoins then
+            if r.__pet and CG.srcCat == "ah" and not isCollected then
+                local p = AHPrice(rec[1])
+                if p then PaintRowCoins(r, p) else HideRowCoins(r) end
+            else
+                HideRowCoins(r)
+            end
+        end
         local selOn = (CG.sel == rec)
         if not (ns.hui and ns.hui.PaintRowSelect and ns.hui.PaintRowSelect(r, selOn, "Interface\\AddOns\\DungeonsForever\\Media\\Common\\DF_RowSelGradColl")) then
             SetOutline(r, selOn, ThemeAccent())
@@ -517,6 +755,8 @@ local function PaintRow(r, rec)
     else
         r.__rec = nil
         r.__pet = nil
+        if r.chk then r.chk:Hide() end
+        HideRowCoins(r)
         r:Hide()
     end
 end
@@ -646,57 +886,33 @@ local function PaintDetail()
         if d.zoneHit then d.zoneHit:SetShown(type(area) == "number") end
         local baseY = -(8 + MODEL_H + 70)
         local cost = rec.cost
+        local ahPrice, ahSrc = AHPrice(rec[1])
         if d.costRow then
-            local okCost = (type(cost) == "number" and cost >= 0)
-                or (type(cost) == "table" and type(cost[1]) == "number" and (cost[2] == "c" or cost[2] == "i"))
+            local okNum = (type(cost) == "number" and cost >= 0)
+            local okCur = (type(cost) == "table" and type(cost[1]) == "number" and (cost[2] == "c" or cost[2] == "i"))
+            local okCost = okNum or okCur or (ahPrice ~= nil)
             d.costRow:SetShown(okCost)
             if okCost then
                 baseY = -(8 + MODEL_H + 96)
-                for _, ck in ipairs({ "g", "s", "c" }) do
-                    d.coins[ck].tex:Hide()
-                    d.coins[ck].fs:Hide()
-                end
+                HideCoins(d.coins)
+                if d.ahCoins then HideCoins(d.ahCoins) end
                 d.curIcon:Hide()
                 d.curTx:Hide()
-                if type(cost) == "number" then
-                    local COIN_TEX = {
-                        g = "Interface\\MoneyFrame\\UI-GoldIcon",
-                        s = "Interface\\MoneyFrame\\UI-SilverIcon",
-                        c = "Interface\\MoneyFrame\\UI-CopperIcon",
-                    }
-                    local parts = {
-                        { "g", math.floor(cost / 10000) },
-                        { "s", math.floor((cost % 10000) / 100) },
-                        { "c", cost % 100 },
-                    }
-                    local cx = 46
-                    local any = false
-                    for _, pr in ipairs(parts) do
-                        if pr[2] > 0 then
-                            any = true
-                            local coin = d.coins[pr[1]]
-                            coin.tex:SetTexture(COIN_TEX[pr[1]])
-                            coin.tex:ClearAllPoints()
-                            coin.tex:SetPoint("LEFT", d.costRow, "LEFT", cx, 0)
-                            coin.tex:Show()
-                            coin.fs:ClearAllPoints()
-                            coin.fs:SetPoint("LEFT", coin.tex, "RIGHT", 3, 0)
-                            coin.fs:SetText(pr[2])
-                            coin.fs:Show()
-                            cx = cx + 19 + coin.fs:GetStringWidth() + 8
-                        end
+                if d.ahLab then d.ahLab:Hide() end
+                if d.ahSrcFs then d.ahSrcFs:Hide() end
+                if d.discFs then d.discFs:Hide() end
+                local cx = 46
+                if okNum then
+                    local shown, offPct = VendorPrice(rec)
+                    cx = PaintCoins(d.coins, d.costRow, cx, shown)
+                    if offPct and offPct > 0 and d.discFs then
+                        d.discFs:SetText("（" .. L["声望折扣"] .. " " .. offPct .. "%）")
+                        d.discFs:ClearAllPoints()
+                        d.discFs:SetPoint("LEFT", d.costRow, "LEFT", cx, 0)
+                        d.discFs:Show()
+                        cx = cx + d.discFs:GetStringWidth() + 10
                     end
-                    if not any then
-                        d.coins.c.tex:SetTexture(COIN_TEX.c)
-                        d.coins.c.tex:ClearAllPoints()
-                        d.coins.c.tex:SetPoint("LEFT", d.costRow, "LEFT", cx, 0)
-                        d.coins.c.tex:Show()
-                        d.coins.c.fs:ClearAllPoints()
-                        d.coins.c.fs:SetPoint("LEFT", d.coins.c.tex, "RIGHT", 3, 0)
-                        d.coins.c.fs:SetText(0)
-                        d.coins.c.fs:Show()
-                    end
-                else
+                elseif okCur then
                     local amt, kind, id = cost[1], cost[2], cost[3]
                     d.curIcon:ClearAllPoints()
                     d.curIcon:SetPoint("LEFT", d.costRow, "LEFT", 46, 0)
@@ -726,6 +942,21 @@ local function PaintDetail()
                     d.curIcon:Show()
                     d.curTx:SetText(amt)
                     d.curTx:Show()
+                    cx = 46 + 24 + (d.curTx:GetStringWidth() or 0) + 8
+                end
+                if ahPrice and d.ahLab and d.ahCoins then
+                    cx = cx + 14
+                    d.ahLab:ClearAllPoints()
+                    d.ahLab:SetPoint("LEFT", d.costRow, "LEFT", cx, 0)
+                    d.ahLab:Show()
+                    cx = cx + d.ahLab:GetStringWidth() + 6
+                    cx = PaintCoins(d.ahCoins, d.costRow, cx, ahPrice)
+                    if ahSrc == "auctionator" and d.ahSrcFs then
+                        d.ahSrcFs:SetText("（Auctionator）")
+                        d.ahSrcFs:ClearAllPoints()
+                        d.ahSrcFs:SetPoint("LEFT", d.costRow, "LEFT", cx, 0)
+                        d.ahSrcFs:Show()
+                    end
                 end
             end
         end
@@ -1018,6 +1249,7 @@ end
 function CG.OnItemData(itemID)
     if not (CG.built and ns.PageVisible(CG.page)) then return end
     if not itemID then return end
+    if CG._spCache then CG._spCache[itemID] = nil end
     local hit = 0
     for i = 1, #(CG.rows or {}) do
         local r = CG.rows[i]
@@ -1075,11 +1307,30 @@ function MakeRow(parent)
     r.icon:SetPoint("LEFT", r, "LEFT", 6, 0)
     r.name = MakeFS(r, 14, C_TEXT, "LEFT")
     r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 46, -5)
-    r.name:SetWidth(LIST_W - 2 * PAD - 46 - 4)
+    r.name:SetWidth(LIST_W - 2 * PAD - 46 - 28)
     r.name:SetWordWrap(false)
     r.src = MakeFS(r, 12, C_GREY, "LEFT")
     r.src:SetPoint("TOPLEFT", r, "TOPLEFT", 46, -25)
     r.src:SetWordWrap(false)
+    r.chk = CreateFrame("Frame", nil, r)
+    r.chk:SetSize(18, 18)
+    r.chk:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+    r.chk.disc = r.chk:CreateTexture(nil, "ARTWORK")
+    r.chk.disc:SetAllPoints()
+    r.chk.disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
+    r.chk.tick = r.chk:CreateTexture(nil, "OVERLAY")
+    r.chk.tick:SetAllPoints()
+    r.chk.tick:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark")
+    r.chk:Hide()
+    r.ahCoins = {}
+    for _, ck in ipairs({ "g", "s", "c" }) do
+        local tex = r:CreateTexture(nil, "OVERLAY")
+        tex:SetSize(14, 14)
+        tex:Hide()
+        local fs = MakeFS(r, 12, C_WHITE, "RIGHT")
+        fs:Hide()
+        r.ahCoins[ck] = { tex = tex, fs = fs }
+    end
     MakeOutline(r, ThemeAccent())
     r:SetScript("OnEnter", function(self)
         if self.__hover and not (self.__rec and self.__rec == CG.sel) then
@@ -1139,6 +1390,8 @@ local function BuildListPanel(page)
             if CG.sub ~= t.id then
                 CG.sub = t.id
                 CG.filter = "all"
+                CG.srcCat = nil
+                CG.collMode = nil
                 CG.search = ""
                 if CG.searchBox then CG.searchBox:SetText("") end
                 CG.PaintFilters()
@@ -1195,13 +1448,187 @@ local function BuildListPanel(page)
         end)
         CG.filterBtns[i] = bt
     end
+
+    CG.petBar = {}
+    local pbAll = NewButton(p, L["全部"], 58, 22, 14)
+    pbAll:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, -66)
+    local pbSrc = NewButton(p, L["来源"], 130, 22, 14)
+    pbSrc:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + 62, -66)
+    local pbCol = NewButton(p, L["收集"], 116, 22, 14)
+    pbCol:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + 62 + 134, -66)
+    pbAll.lbl, pbSrc.lbl, pbCol.lbl = pbAll:GetFontString(), pbSrc:GetFontString(), pbCol:GetFontString()
+    CG.petBar.all, CG.petBar.src, CG.petBar.col = pbAll, pbSrc, pbCol
+
+    local function MakeMenu(anchor, rightAlign)
+        local m = CreateFrame("Frame", nil, p, "BackdropTemplate")
+        m:SetFrameStrata("FULLSCREEN_DIALOG")
+        m:SetFrameLevel(p:GetFrameLevel() + 60)
+        m:SetWidth(196)
+        if ns.hui and ns.hui.BuildRoundedBG then
+            ns.hui.BuildRoundedBG(m, 6, ns.hui.layer.L3, "both", true, 1)
+        else
+            m:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+            m:SetBackdropColor(0, 0, 0, 0.92)
+            m:SetBackdropBorderColor(1, 1, 1, 0.16)
+        end
+        m.rows = {}
+        if rightAlign then
+            m:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -2)
+        else
+            m:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+        end
+        m:Hide()
+        return m
+    end
+    CG.srcMenu = MakeMenu(pbSrc, false)
+    CG.colMenu = MakeMenu(pbCol, true)
+
+    local function MenuRow(menu, i)
+        local r = menu.rows[i]
+        if not r then
+            r = CreateFrame("Button", nil, menu)
+            r:SetHeight(22)
+            r:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * 22)
+            r:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -6, -6 - (i - 1) * 22)
+            r.tx = MakeFS(r, 13, C_TEXT, "LEFT")
+            r.tx:SetPoint("LEFT", r, "LEFT", 4, 0)
+            r.cnt = MakeFS(r, 12, C_GREY, "RIGHT")
+            r.cnt:SetPoint("RIGHT", r, "RIGHT", -4, 0)
+            r:SetScript("OnEnter", function(self) self.tx:SetTextColor(1, 0.82, 0) end)
+            r:SetScript("OnLeave", function(self) self.tx:SetTextColor(Unpack(C_TEXT)) end)
+            r:SetScript("OnClick", function(self) if self.__fn then self.__fn() end end)
+            menu.rows[i] = r
+        end
+        return r
+    end
+
+    local function SrcCounts()
+        local c = {}
+        for _, cat in ipairs(SRC_CATS) do c[cat.id] = { got = 0, total = 0 } end
+        for _, rec in ipairs(CG.Pets()) do
+            local collected = PetCollected(rec)
+            if c["ah"] and AHPrice(rec[1]) ~= nil then
+                c["ah"].total = c["ah"].total + 1
+                if collected then c["ah"].got = c["ah"].got + 1 end
+            end
+            local e = c[SrcCat(rec)]
+            if e then
+                e.total = e.total + 1
+                if collected then e.got = e.got + 1 end
+            end
+        end
+        return c
+    end
+
+    local function FillSrcMenu()
+        CG._ahCache = {}
+        local counts = SrcCounts()
+        local m = CG.srcMenu
+        local shown = 0
+        local function AddRow(label, cnt, fn)
+            shown = shown + 1
+            local r = MenuRow(m, shown)
+            r.tx:SetText(label)
+            r.cnt:SetText(cnt or "")
+            r.__fn = fn
+            r:Show()
+        end
+        AddRow(L["全部来源"], "", function()
+            CG.srcCat = nil
+            m:Hide()
+            CG.RequestRender()
+            ns.PlaySound(1)
+        end)
+        for _, cat in ipairs(SRC_CATS) do
+            local e = counts[cat.id] or { got = 0, total = 0 }
+            if e.total > 0 then
+                local cid, clabel = cat.id, cat.label
+                AddRow(clabel, format("%d/%d", e.got, e.total), function()
+                    CG.srcCat = cid
+                    m:Hide()
+                    CG.RequestRender()
+                    ns.PlaySound(1)
+                end)
+            end
+        end
+        for i = shown + 1, #m.rows do m.rows[i]:Hide() end
+        m:SetHeight(12 + shown * 22)
+    end
+
+    local function FillColMenu()
+        local total, got = 0, 0
+        for _, rec in ipairs(CG.Pets()) do
+            total = total + 1
+            if PetCollected(rec) then got = got + 1 end
+        end
+        local m = CG.colMenu
+        local shown = 0
+        local function AddRow(label, cnt, fn)
+            shown = shown + 1
+            local r = MenuRow(m, shown)
+            r.tx:SetText(label)
+            r.cnt:SetText(cnt or "")
+            r.__fn = fn
+            r:Show()
+        end
+        AddRow(L["全部"], "", function()
+            CG.collMode = nil
+            m:Hide()
+            CG.RequestRender()
+            ns.PlaySound(1)
+        end)
+        AddRow(L["未收集"], format("%d/%d", total - got, total), function()
+            CG.collMode = "uncollected"
+            m:Hide()
+            CG.RequestRender()
+            ns.PlaySound(1)
+        end)
+        AddRow(L["已收集"], format("%d/%d", got, total), function()
+            CG.collMode = "collected"
+            m:Hide()
+            CG.RequestRender()
+            ns.PlaySound(1)
+        end)
+        for i = shown + 1, #m.rows do m.rows[i]:Hide() end
+        m:SetHeight(12 + shown * 22)
+    end
+
+    pbAll:SetScript("OnClick", function()
+        CG.srcCat = nil
+        CG.collMode = nil
+        if CG.srcMenu then CG.srcMenu:Hide() end
+        if CG.colMenu then CG.colMenu:Hide() end
+        CG.RequestRender()
+        ns.PlaySound(1)
+    end)
+    pbSrc:SetScript("OnClick", function()
+        if CG.srcMenu:IsShown() then
+            CG.srcMenu:Hide()
+        else
+            FillSrcMenu()
+            CG.colMenu:Hide()
+            CG.srcMenu:Show()
+        end
+        ns.PlaySound(1)
+    end)
+    pbCol:SetScript("OnClick", function()
+        if CG.colMenu:IsShown() then
+            CG.colMenu:Hide()
+        else
+            FillColMenu()
+            CG.srcMenu:Hide()
+            CG.colMenu:Show()
+        end
+        ns.PlaySound(1)
+    end)
     coroutine.yield()
 
     function CG.PaintFilters()
+        local isPet = CG.sub == SUB_PET
         local list = CurrentFilters()
         for i, bt in ipairs(CG.filterBtns) do
             local f = list[i]
-            if f then
+            if (not isPet) and f then
                 local sel = (f.id == (CG.filter or "all"))
                 bt.__id = f.id
                 bt:SetText(f.label)
@@ -1218,6 +1645,35 @@ local function BuildListPanel(page)
             else
                 bt.__id = nil
                 bt:Hide()
+            end
+        end
+        local bar = CG.petBar
+        if bar then
+            if isPet then
+                bar.all:Show()
+                bar.src:Show()
+                bar.col:Show()
+                local sl = L["来源"]
+                if CG.srcCat then
+                    for _, cat in ipairs(SRC_CATS) do
+                        if cat.id == CG.srcCat then sl = L["来源"] .. "：" .. cat.label end
+                    end
+                end
+                local cl = L["收集"]
+                if CG.collMode then
+                    cl = L["收集"] .. "：" .. ((CG.collMode == "collected") and L["已收集"] or L["未收集"])
+                end
+                bar.src:SetText(sl)
+                bar.col:SetText(cl)
+                SetButtonSelected(bar.all, (CG.srcCat == nil) and (CG.collMode == nil))
+                SetButtonSelected(bar.src, CG.srcCat ~= nil)
+                SetButtonSelected(bar.col, CG.collMode ~= nil)
+            else
+                bar.all:Hide()
+                bar.src:Hide()
+                bar.col:Hide()
+                if CG.srcMenu then CG.srcMenu:Hide() end
+                if CG.colMenu then CG.colMenu:Hide() end
             end
         end
         if CG.searchPH then
@@ -1590,6 +2046,20 @@ local function BuildDetailPanel(page)
     curIcon:SetSize(18, 18)
     local curTx = MakeFS(costRow, 13, C_WHITE, "LEFT")
     curTx:SetPoint("LEFT", curIcon, "RIGHT", 4, 0)
+    local ahCoins = {}
+    for _, ck in ipairs({ "g", "s", "c" }) do
+        local tex = costRow:CreateTexture(nil, "OVERLAY")
+        tex:SetSize(16, 16)
+        local fs = MakeFS(costRow, 13, C_WHITE, "LEFT")
+        ahCoins[ck] = { tex = tex, fs = fs }
+    end
+    local ahLab = MakeFS(costRow, 12, C_DIM, "LEFT")
+    ahLab:SetText(L["拍卖行"])
+    ahLab:Hide()
+    local ahSrcFs = MakeFS(costRow, 12, C_DIM, "LEFT")
+    ahSrcFs:Hide()
+    local discFs = MakeFS(costRow, 12, C_DIM, "LEFT")
+    discFs:Hide()
     costRow:SetScript("OnEnter", function(self)
         local rec = CG.sel
         local cost = rec and rec.cost
@@ -1671,6 +2141,7 @@ local function BuildDetailPanel(page)
         zoneTx = zoneTx, zoneHit = zoneHit,
         locChip = locChip, locChipTx = locChipTx,
         costRow = costRow, costLab = costLab, coins = coins,
+        ahCoins = ahCoins, ahLab = ahLab, ahSrcFs = ahSrcFs, discFs = discFs,
         curIcon = curIcon, curTx = curTx,
         gotoBtn = gotoBtn,
         desc = desc, empty = empty, hintTxt = hint,
@@ -1686,6 +2157,8 @@ function CG.Build(page)
     CG.page = page
     CG.sub = SUB_MOUNT
     CG.filter = "all"
+    CG.srcCat = nil
+    CG.collMode = nil
     CG.search = ""
     BuildListPanel(page)
     coroutine.yield()
@@ -1712,6 +2185,8 @@ function CG.ShowSub(key)
     if CG.sub ~= key then
         CG.sub = key
         CG.filter = "all"
+        CG.srcCat = nil
+        CG.collMode = nil
         CG.search = ""
         if CG.searchBox then CG.searchBox:SetText("") end
         if CG.PaintFilters then CG.PaintFilters() end
