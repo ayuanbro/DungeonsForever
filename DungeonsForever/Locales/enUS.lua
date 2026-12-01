@@ -5094,3 +5094,5 @@ L["已永久关闭背包清理提醒"] = "Bag cleanup reminder turned off perman
 L["方案说明"] = "Build notes"
 L["该方案暂无说明"] = "No notes for this build yet"
 L["选择方案后在此显示说明"] = "Select a build to see its notes here"
+L["声望折扣"] = "Reputation discount"
+L["全部来源"] = "All sources"
