@@ -2824,7 +2824,7 @@ __holdDrv:SetScript("OnUpdate", function(self, el)
                     if frac < 0 then frac = 0 elseif frac > 1 then frac = 1 end
                     local trackW = (hb.bar:GetWidth() or 200) - 2
                     hb.fill:SetWidth(math.max(1, trackW * frac))
-                    hb.txt:SetText(string.format("手动浏览中 · %d 秒后回到你所在地图", math.ceil(remain)))
+                    hb.txt:SetText(string.format(L["手动浏览中 · %d 秒后回到你所在地图"], math.ceil(remain)))
                     hb.bg:Show()
                 end
             elseif hb then
