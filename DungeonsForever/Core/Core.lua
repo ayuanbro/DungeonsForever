@@ -601,9 +601,9 @@ do
                 local shown = r:GetText()
                 local full = r.__fullText
                 local cut = r.IsTruncated and r:IsTruncated()
-                -- 只有当前显示的文字确实是 __fullText 的截短形式（或被引擎截断）才用它；过期的 __fullText 一律忽略
-                -- use __fullText only when what is shown really is a shortened form of it (or the engine cut it); a stale value is ignored
-                if type(full) == "string" and full ~= "" and full ~= shown and (cut or Shortened(shown, full)) then return full end
+                -- 只有当前显示的文字确实是 __fullText 的截短形式才用它；过期的 __fullText 一律忽略，引擎截断时显示当前文字本身
+                -- use __fullText only when what is shown really is a shortened form of it; a stale value is ignored, and engine-truncated text shows its own current text
+                if type(full) == "string" and full ~= "" and full ~= shown and Shortened(shown, full) then return full end
                 if shown and shown ~= "" and cut then return shown end
             end
         end
