@@ -687,12 +687,33 @@ local function ownedItem(snapshot, id)
     return 0
 end
 
-local function evaluateTrainers(route, condCtx, playerFaction, excludeQuestTrainers, excludeInstanceTrainers)
+local function requiredSkillFromConditions(conditions, profSlug)
+    if type(conditions) ~= "table" or type(profSlug) ~= "string" or profSlug == "" then return 0 end
+    local DS = getDS()
+    local req = 0
+    for _, c in ipairs(conditions) do
+        if type(c) == "table" and (c.kind == "skill" or c.type == "skill") then
+            local minVal = tonumber(c.min)
+            if minVal and minVal > req then
+                local cProf = c.profession
+                if not cProf and type(c.skillLineID) == "number" and DS and type(DS.SkillLineToSlug) == "function" then
+                    cProf = DS.SkillLineToSlug(c.skillLineID)
+                end
+                if cProf == profSlug then
+                    req = minVal
+                end
+            end
+        end
+    end
+    return req
+end
+
+local function evaluateTrainers(route, condCtx, playerFaction, excludeQuestTrainers, excludeInstanceTrainers, profSlug)
     local trainers = route.trainers
     if type(trainers) ~= "table" or #trainers == 0 then
         local ids = route.trainerIDs
         if type(ids) ~= "table" or #ids == 0 then
-            return true, nil, nil
+            return true, nil, nil, 0
         end
         trainers = {}
         for i = 1, #ids do trainers[i] = { npcID = ids[i] } end
@@ -700,6 +721,7 @@ local function evaluateTrainers(route, condCtx, playerFaction, excludeQuestTrain
     local DS = getDS()
     local Cond = getCond()
     local accessible = {}
+    local minTrainerSkill
     local anyNil, firstFailReason, anySourceUnknown = false, nil, false
     local excludedQuest, excludedInstance = false, false
     for _, t in ipairs(trainers) do
@@ -726,6 +748,13 @@ local function evaluateTrainers(route, condCtx, playerFaction, excludeQuestTrain
             end
             if npcPass and edgePass and not npcPending and not edgePending then
                 accessible[#accessible + 1] = npcID
+                local trMin = math.max(
+                    requiredSkillFromConditions(type(npc) == "table" and npc.accessConditions or nil, profSlug),
+                    requiredSkillFromConditions(type(t) == "table" and t.conditions or nil, profSlug)
+                )
+                if minTrainerSkill == nil or trMin < minTrainerSkill then
+                    minTrainerSkill = trMin
+                end
             elseif not npcPass or not edgePass then
                 firstFailReason = firstFailReason or npcReason or edgeReason or "learningConditionFailed"
             else
@@ -734,11 +763,11 @@ local function evaluateTrainers(route, condCtx, playerFaction, excludeQuestTrain
             end
         end
     end
-    if #accessible > 0 then return true, accessible, nil end
-    if anyNil then return nil, nil, anySourceUnknown and "learningDataMissing" or "clientDataPending" end
-    if excludedQuest then return false, nil, "questTrainerExcluded" end
-    if excludedInstance then return false, nil, "instanceTrainerExcluded" end
-    return false, nil, firstFailReason or "learningConditionFailed"
+    if #accessible > 0 then return true, accessible, nil, minTrainerSkill or 0 end
+    if anyNil then return nil, nil, anySourceUnknown and "learningDataMissing" or "clientDataPending", nil end
+    if excludedQuest then return false, nil, "questTrainerExcluded", nil end
+    if excludedInstance then return false, nil, "instanceTrainerExcluded", nil end
+    return false, nil, firstFailReason or "learningConditionFailed", nil
 end
 
 local function quoteTeachingItem(id, recipe, route, snapshot, remaining, purchaseSource, state, pricingContext, condCtx, playerFaction, common)
@@ -1299,9 +1328,9 @@ function E.SelectLearningRoute(recipe, snapshot, state, remaining, purchaseSourc
                 elseif pending then
                     if not failure then failure, failureReason = detail, sourceUnknown and "learningDataMissing" or "clientDataPending" end
                 else
-                    local trainersOK, accessibleTrainers, trainerWhy = true, nil, nil
+                    local trainersOK, accessibleTrainers, trainerWhy, trainerMinSkill = true, nil, nil, 0
                     if route.kind == "trainer" then
-                        trainersOK, accessibleTrainers, trainerWhy = evaluateTrainers(route, condCtx, playerFaction, exclQuestTrainers, exclInstTrainers)
+                        trainersOK, accessibleTrainers, trainerWhy, trainerMinSkill = evaluateTrainers(route, condCtx, playerFaction, exclQuestTrainers, exclInstTrainers, recipe.profession)
                     end
                     if trainersOK == false then
                         detail.status = "blocked"
@@ -1310,12 +1339,20 @@ function E.SelectLearningRoute(recipe, snapshot, state, remaining, purchaseSourc
                         detail.status = "unknown"
                         if not failure then failure, failureReason = detail, trainerWhy end
                     else
+                        local routeMinSkill = math.max(
+                            positiveInteger(route.minSkillRank) and route.minSkillRank or 0,
+                            requiredSkillFromConditions(conds, recipe.profession),
+                            requiredSkillFromConditions(recipe.learningConstraints, recipe.profession),
+                            type(trainerMinSkill) == "number" and trainerMinSkill or 0
+                        )
+                        if routeMinSkill > 0 then detail.minSkill = routeMinSkill end
                         local quote = routeQuote(recipe, route, snapshot, remaining, purchaseSource, state, pricingContext, condCtx, playerFaction, accessibleTrainers)
                         detail.quote = quote
                         if quote and quote.usable then
                             detail.missingReasons = {}
                             if type(quote.cost) == "number" and not quote.acquisitionPending then
-                                if not bestCost or quote.cost < bestCost then
+                                if not bestCost or quote.cost < bestCost
+                                    or (quote.cost == bestCost and (detail.minSkill or 0) < (best.minSkill or 0)) then
                                     best, bestCost = detail, quote.cost
                                 end
                             elseif not unpriced then
