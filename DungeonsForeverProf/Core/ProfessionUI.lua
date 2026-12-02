@@ -56,6 +56,15 @@ local function hostMedia(key)
   local hb = getHostBridge()
   return hb and hb.Media and hb.Media(key) or ""
 end
+function ns.ProfUISym(key, dflt)
+  local hb = getHostBridge()
+  if hb and type(hb.Sym) == "function" then return hb.Sym(key, dflt) end
+  return dflt
+end
+function ns.ProfUIWide()
+  local hb = getHostBridge()
+  return (hb and type(hb.WideUI) == "function" and hb.WideUI()) and true or false
+end
 local function hostLocale()
   local hb = getHostBridge()
   return hb and hb.Locale and hb.Locale() or "zhCN"
@@ -2452,9 +2461,84 @@ PD.EscStep = function(s, i)
     return nil
 end
 
+-- 非中文界面按单词换行并用真实字宽量测：逐字换行会把英文单词拦腰截断，0.55 字宽估算也会让行提前折断。
+-- Non-CJK UI: wrap on word boundaries using real string widths. Per-character wrapping splits English
+-- words mid-word, and the 0.55-em estimate breaks lines far too early in a proportional font.
+PD.WrapWords = function(text, fs, width)
+    local out = {}
+    local probe = PD._wrapProbe
+    if not probe and type(UIParent) == "table" and type(UIParent.CreateFontString) == "function" then
+        probe = UIParent:CreateFontString(nil, "OVERLAY")
+        probe:Hide()
+        PD._wrapProbe = probe
+    end
+    local fontOK = false
+    if probe then
+        fontOK = pcall(probe.SetFont, probe, getFont() or STANDARD_TEXT_FONT, fs, "") and probe:GetFont() ~= nil
+    end
+    local function measure(str)
+        if fontOK then
+            probe:SetText(str)
+            local w = probe:GetStringWidth()
+            if type(w) == "number" and w > 0 then return w end
+        end
+        local plain = str:gsub("|T.-|t", "MM"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|H.-|h", ""):gsub("|[rnh]", "")
+        return PD.GlyphLen(plain) * fs * 0.5
+    end
+    local words, cur, i, n = {}, "", 1, #text
+    while i <= n do
+        local two = string.sub(text, i, i + 1)
+        local stop
+        if two == "|T" then
+            local _, e = string.find(text, "|t", i + 2, true)
+            stop = e or n
+        elseif two == "|H" then
+            local _, e1 = string.find(text, "|h", i + 2, true)
+            local e2
+            if e1 then _, e2 = string.find(text, "|h", e1 + 1, true) end
+            stop = e2 or e1 or n
+        end
+        if stop then
+            cur = cur .. string.sub(text, i, stop)
+            i = stop + 1
+        else
+            local ch = string.sub(text, i, i)
+            if ch == " " or ch == "\n" then
+                if cur ~= "" then words[#words + 1] = cur; cur = "" end
+                if ch == "\n" then words[#words + 1] = "\n" end
+            else
+                cur = cur .. ch
+            end
+            i = i + 1
+        end
+    end
+    if cur ~= "" then words[#words + 1] = cur end
+    local line = ""
+    for k = 1, #words do
+        local wd = words[k]
+        if wd == "\n" then
+            out[#out + 1] = line
+            line = ""
+        elseif line == "" then
+            line = wd
+        else
+            local cand = line .. " " .. wd
+            if measure(cand) > width then
+                out[#out + 1] = line
+                line = wd
+            else
+                line = cand
+            end
+        end
+    end
+    if line ~= "" then out[#out + 1] = line end
+    return out
+end
+
 PD.Wrap = function(text, fs, width)
     local out = {}
     if type(text) ~= "string" or text == "" or not width then return out end
+    if ns.ProfUIWide() then return PD.WrapWords(text, fs, width) end
     local toks, pos = {}, 1
     while true do
         local s, e = string.find(text, "|T.-|t", pos)
@@ -5465,6 +5549,7 @@ function PD.BindRow(r, spec, h)
             local avail = (r:GetWidth() or 0) - x - rightW - 6
             local subTxt = r.b:GetText() or ""
             if avail > 40 then
+                r.b.__fullText = subTxt
                 r.b:SetText(PD.Fit(subTxt, 11, avail))
             else
                 r.b:SetText("")
@@ -5482,7 +5567,7 @@ function PD.BindRow(r, spec, h)
             local fm = PD.FavMark(r)
             local flags = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
             fm.lab:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 15, flags)
-            fm.lab:SetText("★")
+            fm.lab:SetText(ns.ProfUISym("star", "★"))
             fm.lab:SetTextColor(1, 0.82, 0)
             fm.__fav = true
             fm.__tipLines = { { L["收藏"] } }
@@ -5878,6 +5963,11 @@ function PD.FillTrainerBoard()
                             c.xy:SetText("")
                         end
                         c.xy:Show()
+                        -- 名字/地区不压到坐标上 / keep name and zone clear of the coordinates
+                        c.n:SetWidth(COL_W - 16)
+                        c.n:SetWordWrap(false)
+                        c.l:SetWidth(math.max(40, COL_W - 16 - (c.xy:GetStringWidth() or 60) - 6))
+                        c.l:SetWordWrap(false)
                         c.__tr = tr
                         c:SetScript("OnClick", function()
                             if sp and sp.uiMapID and sp.x and sp.y then
@@ -6903,7 +6993,7 @@ function PD.Build(page)
     PD.trFacBtns = {}
     for i = 1, 2 do
         local k = (i == 1) and "A" or "H"
-        local bt = NewButton(page, k == "A" and L["联盟"] or L["部落"], 64, PD.SUB_H, 14)
+        local bt = NewButton(page, k == "A" and L["联盟"] or L["部落"], ns.ProfUIWide() and 84 or 64, PD.SUB_H, 14)
         bt.__huiKeepTextColor = true
         SetButtonSelected(bt, false)
         local bfs = bt:GetFontString()
@@ -7141,6 +7231,7 @@ function PD.Build(page)
         f.fs:SetTextColor(r or 0.95, g or 0.75, b or 0.4, 1)
         local w = FSW(f.fs)
         if w > maxW then
+            f.fs.__fullText = text
             f.fs:SetText(PD.Fit(text, 12, maxW))
             w = FSW(f.fs, w)
         end
@@ -7154,7 +7245,7 @@ function PD.Build(page)
         if not text or text == "" then f:Hide() return end
         f:SetText(text)
         local w = math.max(60, (card:GetWidth() or 240) - 28)
-        if FSW(f) > w then f:SetText(PD.Fit(text, 12, w)) end
+        if FSW(f) > w then f.__fullText = text; f:SetText(PD.Fit(text, 12, w)) end
         f:Show()
     end
     function PD.PlaceCards(n)
@@ -8003,6 +8094,16 @@ function PD.PickNav()
             bt.__lv:Hide()
             bt:GetFontString():SetTextColor(Unpack(sel and C_GOLD or C_DIM))
         end
+        local hbFit = ns.ProfUIWide() and getHostBridge() or nil
+        if hbFit and type(hbFit.FitFS) == "function" then
+            -- 英文专业名较长：名字缩字让出右侧技能值
+            -- Long English profession names: shrink the name to leave room for the skill value
+            local fs = bt:GetFontString()
+            local lvW = lv and ((bt.__lv:GetStringWidth() or 0) + 6) or 0
+            fs:SetWidth(0)
+            fs.__fullText = bt.__name
+            hbFit.FitFS(fs, (bt:GetWidth() or PD.NAV_W) - (5 + PD.NAV_ICON + 5) - 6 - lvW, 11)
+        end
         bt.__icon:SetDesaturated(not sel and not lv)
     end
     for _, slug in ipairs(PD.navOrder or {}) do
@@ -8237,7 +8338,7 @@ function PD.PickTabs()
                     bt:ClearAllPoints()
                     local kx = (k == "H") and 0 or 1
                     bt:SetPoint("TOPLEFT", PD.page, "TOPLEFT",
-                                PD.RIGHT_X + PD.RIGHT_W - PD.LIST_PAD - 64 - kx * 72,
+                                PD.RIGHT_X + PD.RIGHT_W - PD.LIST_PAD - (bt:GetWidth() or 64) - kx * ((bt:GetWidth() or 64) + 8),
                                 -PD.SUB_Y)
                     SetButtonSelected(bt, sel)
                     local bf = bt:GetFontString()
@@ -11538,7 +11639,7 @@ function PD.LearningGapText(diagnostic)
     if diagnostic and not diagnostic.item then
         for _,id in ipairs(diagnostic.missingItemIDs or {}) do identity=identity.." · "..format(L["教材 #%d"],id) end
     end
-    return identity.."："..table.concat(parts,"；")
+    return identity..L["："]..table.concat(parts,L["；"])
 end
 
 PD.CARD_FIXW = nil
@@ -11873,7 +11974,7 @@ function PD.ExtraSourceLines(extras)
             local locPart = ""
             if zt and zn ~= "" then locPart = "[" .. zt .. "·" .. zn .. "]"
             elseif zn ~= "" then locPart = zn end
-            local parts = { kindLab .. "：" .. target }
+            local parts = { kindLab .. L["："] .. target }
             if locPart ~= "" then parts[#parts + 1] = locPart end
             if type(e.dropRatePct) == "number" and e.dropRatePct > 0 then
                 parts[#parts + 1] = format("%.1f%%", e.dropRatePct)
@@ -13365,7 +13466,7 @@ function PD.EnchantSpec(en)
         if total <= 0 or unpriced >= #mats then
             costStr = "—"
         else
-            costStr = (unpriced > 0 and "≈" or "") .. ra.MoneyStr(total, "copper")
+            costStr = (unpriced > 0 and ns.ProfUISym("approx", "≈") or "") .. ra.MoneyStr(total, "copper")
         end
     end
     local outItem = resolved.item or (isV2 and en.outputItemID) or (not isV2 and en[15])
@@ -13876,7 +13977,7 @@ function PD.SourceQuestText(kind, npc, itemID, conditions)
         end
     end
     if not hasQuest then return end
-    local suffix = #qNames > 0 and ("（" .. table.concat(qNames, " / ") .. "）") or ""
+    local suffix = #qNames > 0 and (L["（"] .. table.concat(qNames, " / ") .. L["）"]) or ""
     if cond and cond.Evaluate then
         local ok = cond.Evaluate(conditions)
         if ok == true then return L["任务解锁：已完成"] .. suffix end
@@ -14155,7 +14256,7 @@ function PD.RecipeSpec(r)
         if total <= 0 or unpriced >= #mats then
             costStr = "—"
         else
-            costStr = (unpriced > 0 and "≈" or "") .. ra.MoneyStr(total, "copper")
+            costStr = (unpriced > 0 and ns.ProfUISym("approx", "≈") or "") .. ra.MoneyStr(total, "copper")
         end
     end
     local ahStr
@@ -14166,7 +14267,7 @@ function PD.RecipeSpec(r)
     local gapStr, gapColor
     if ah and total and total > 0 and ra and ra.MoneyStr then
         local diff = ah - total
-        gapStr = ((unpriced and unpriced > 0) and "≈" or "") .. (diff < 0 and "-" or "+") .. ra.MoneyStr(math.abs(diff), "copper")
+        gapStr = ((unpriced and unpriced > 0) and ns.ProfUISym("approx", "≈") or "") .. (diff < 0 and "-" or "+") .. ra.MoneyStr(math.abs(diff), "copper")
         if diff > 0 then gapColor = AH_PCT_RED elseif diff < 0 then gapColor = AH_PCT_GREEN else gapColor = { 0.75, 0.75, 0.75 } end
     end
     local rowName = outItem and PD.ItemName(outItem) or SpellName(spell)
@@ -14277,7 +14378,7 @@ function PD.FavorSpec(f, recipes)
         if total <= 0 or unpriced >= #mats then
             costStr = "—"
         else
-            costStr = (unpriced > 0 and "≈" or "") .. ra.MoneyStr(total, "copper")
+            costStr = (unpriced > 0 and ns.ProfUISym("approx", "≈") or "") .. ra.MoneyStr(total, "copper")
         end
     end
     local ahStr
@@ -16048,7 +16149,7 @@ function PD.RowsFishing(rows)
             end
             rows[#rows + 1] = {
                 kind = "row", h = PD.ROW_H1,
-                text = #znames > 0 and table.concat(PD.UniqList(znames), "、") or format(L["%d – %d"], st.from or 0, st.to or 0),
+                text = #znames > 0 and table.concat(PD.UniqList(znames), L["、"]) or format(L["%d – %d"], st.from or 0, st.to or 0),
                 right = format(L["技能 %s"], tostring(st.from or 0)),
             }
         end
@@ -16155,7 +16256,7 @@ function PD.RowsFishing(rows)
                 if #areas == 0 then
                     subText = L["暂无可钓地点"]
                 else
-                    subText = table.concat(preview, "、")
+                    subText = table.concat(preview, L["、"])
                     if isOpen then
                         subText = subText .. " · " .. L["收起地点"]
                     elseif #areas > 4 then
@@ -16300,9 +16401,9 @@ function PD.RowsFishAreas(rows, fish, areas, col, tkey)
         local canFold = #combined > 0
         rows[#rows + 1] = {
             kind = "row", h = PD.ROW_H1, fs = 14, col = col,
-            text = format(L["自行钓取：%s"], PD.JoinTop(names, PD.REC_LIST_TOP, "、")),
+            text = format(L["自行钓取：%s"], PD.JoinTop(names, PD.REC_LIST_TOP, L["、"])),
             nameColor = {0.42, 0.84, 0.95},
-            lines = { { table.concat(PD.UniqList(names), "、"), 0.7, 0.7, 0.7 } },
+            lines = { { table.concat(PD.UniqList(names), L["、"]), 0.7, 0.7, 0.7 } },
             right = canFold and (open and L["收起钓鱼区"] or L["展开钓鱼区"]) or nil,
             rightColor = canFold and C_GREY or nil,
             act = canFold and function()
@@ -16364,10 +16465,10 @@ function PD.RowsFishingLevelRoute(rows, curLv)
         end
         rows[#rows + 1] = {
             kind = "row", h = PD.ROW_H, text = format(L["%d – %d"], lo, hi),
-            sub = #fish > 0 and PD.JoinTop(fish, PD.REC_LIST_TOP, "、") or nil,
+            sub = #fish > 0 and PD.JoinTop(fish, PD.REC_LIST_TOP, L["、"]) or nil,
             nameColor = active and {0.4, 0.9, 0.45} or nil,
             right = active and L["◆ 推荐当前就练这一档"] or nil,
-            lines = #fish > 0 and { { table.concat(PD.UniqList(fish), "、"), 0.7, 0.7, 0.7 } } or nil,
+            lines = #fish > 0 and { { table.concat(PD.UniqList(fish), L["、"]), 0.7, 0.7, 0.7 } } or nil,
         }
         if step.note then PushText(rows, L[step.note] or step.note, 11, C_GREY) end
         PD.RowsFishAreas(rows, nil, step.areas)
@@ -16989,12 +17090,12 @@ function PD.PlanCostText(plan)
     if plan.referenceOnly then
         if not plan.referenceShopping then return L["配方资料待补全"] end
         if not plan.referenceQuoted then return L["请扫描拍卖行"] end
-        return L["材料参考价"].." "..(plan.referenceCostComplete and "" or "≥")..(ra and ra.MoneyStr and ra.MoneyStr(plan.matTotal or 0,"copper") or tostring(plan.matTotal or 0))
+        return L["材料参考价"].." "..(plan.referenceCostComplete and "" or ns.ProfUISym("ge", "≥"))..(ra and ra.MoneyStr and ra.MoneyStr(plan.matTotal or 0,"copper") or tostring(plan.matTotal or 0))
     end
     if PD.PlanLearningBlocked(plan) and (plan.total or 0)==0 then return L["路线尚未完整，费用待确认"] end
     if plan.completeCost==false and (plan.total or 0)==0 then return L["请扫描拍卖行"] end
     local floor = (plan.completeCost==false) or ((plan.np or 0) > 0)
-    return (floor and "≥" or "")..(ra and ra.MoneyStr and ra.MoneyStr(plan.total or 0,"copper") or tostring(plan.total or 0))
+    return (floor and ns.ProfUISym("ge", "≥") or "")..(ra and ra.MoneyStr and ra.MoneyStr(plan.total or 0,"copper") or tostring(plan.total or 0))
 end
 
 function PD.CopyPlanSummary(plan)
@@ -17500,7 +17601,7 @@ function PD.SpecQuestLines(goal)
     local out = {}
     out[#out + 1] = { format(L["%s入门任务"], PD.SpecQuestBranch(goal)), 1, 0.82, 0.35 }
     if goal.questName and goal.questName ~= "" then
-        out[#out + 1] = { format(L["任务名：%s"], "《" .. tostring(goal.questName) .. "》"), 0.82, 0.82, 0.82 }
+        out[#out + 1] = { format(L["任务名：%s"], L["《"] .. tostring(goal.questName) .. L["》"]), 0.82, 0.82, 0.82 }
     end
     out[#out + 1] = { format(L["接取地点：%s"], PD.SpecQuestWhere(goal)), 0.75, 0.75, 0.75 }
     local mats = {}
@@ -17509,7 +17610,7 @@ function PD.SpecQuestLines(goal)
         mats[#mats + 1] = format("%s ×%d", nm, input[2] or 1)
     end
     if #mats > 0 then
-        out[#out + 1] = { format(L["需要材料：%s"], table.concat(mats, "、")), 0.75, 0.75, 0.75 }
+        out[#out + 1] = { format(L["需要材料：%s"], table.concat(mats, L["、"])), 0.75, 0.75, 0.75 }
     end
     local G = getGates()
     local prerequisites=(G and G.PrerequisiteText and G.PrerequisiteText(goal)) or ""
@@ -17540,9 +17641,9 @@ function PD.RowsSpecQuest(rows)
         local qn = (type(goal.questName) == "string" and goal.questName ~= "") and goal.questName or nil
         local primary
         if qn and qn ~= branch then
-            primary = branch .. " · 《" .. qn .. "》"
+            primary = branch .. " · " .. L["《"] .. qn .. L["》"]
         elseif qn then
-            primary = "《" .. qn .. "》"
+            primary = L["《"] .. qn .. L["》"]
         else
             primary = branch
         end
@@ -18568,7 +18669,7 @@ function PD.RouteHistoryCost(entry)
     local ra = raMod()
     local val = tonumber(entry.total) or 0
     local text = (ra and ra.MoneyStr and ra.MoneyStr(val, "copper")) or tostring(val)
-    if entry.complete == false then text = "≥" .. text end
+    if entry.complete == false then text = ns.ProfUISym("ge", "≥") .. text end
     return text
 end
 
@@ -18672,7 +18773,7 @@ function PD.BuildRouteHistoryPopup()
             local slug = PD.histOpenSlug or PD.cur
             PD.HideRouteHistory()
             local res, why = PD.RestoreHistoryPlan(entry)
-            local head = "|cff33ff99无限副本手册:|r "
+            local head = "|cff33ff99" .. L["无限副本手册"] .. ":|r "
             if DEFAULT_CHAT_FRAME then
                 if res and why == "pending" then
                     DEFAULT_CHAT_FRAME:AddMessage(head .. format(L["正在按 %s 那版重算，完成后自动切回。"],
@@ -19100,7 +19201,7 @@ function PD.RowsLeveling(rows)
                 ranges[#ranges + 1] = format("%d–%d", b.from or 0, b.to or 0)
             end
             warning(format(L["有 %d 个步骤受专精限制（%s）：%s；请在配方页核对专精要求后重新计算。"], #shownSum.blockedSteps,
-                table.concat(names, " / "), table.concat(ranges, "、")), 0.95, 0.75, 0.4)
+                table.concat(names, " / "), table.concat(ranges, L["、"])), 0.95, 0.75, 0.4)
         end
     end
     do
@@ -19136,7 +19237,7 @@ function PD.RowsLeveling(rows)
                 whyLong[st]=L["固定攻略参考；逐配方资料待补全。"]
             elseif st.unpricedFallback then
                 if st.cost and st.cost > 0 then
-                    cost = "≥" .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
+                    cost = ns.ProfUISym("ge", "≥") .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
                 else
                     cost = L["请扫描拍卖行"]
                 end
@@ -19144,7 +19245,7 @@ function PD.RowsLeveling(rows)
                 whyLong[st] = PD.UnpriceWhy(st)
             elseif st.unpriced or st.cost == nil then
                 if st.cost and st.cost > 0 then
-                    cost = "≥" .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
+                    cost = ns.ProfUISym("ge", "≥") .. (ra and ra.MoneyStr and ra.MoneyStr(st.cost) or tostring(st.cost))
                 else
                     cost = L["请核对价格"]
                 end
@@ -19161,7 +19262,7 @@ function PD.RowsLeveling(rows)
                     local cc = ra.StepConsumeCost(st)
                     if cc and cc > 0 then shown, consumeOnly = cc, true end
                 end
-                cost = (st.est and "≈" or "") .. (ra and ra.MoneyStr and ra.MoneyStr(shown) or tostring(shown))
+                cost = (st.est and ns.ProfUISym("approx", "≈") or "") .. (ra and ra.MoneyStr and ra.MoneyStr(shown) or tostring(shown))
                 if consumeOnly then
                     whyLong[st] = spend > 0
                         and format(L["本步显示消耗材料的价值；本步实际新增采购支出 %s。"], ra and ra.MoneyStr and ra.MoneyStr(spend) or tostring(spend))
@@ -19596,7 +19697,7 @@ function PD.FormulaBlockedText(entry)
         end
     end
     if reason=="learningDataMissing" or reason=="learningRequirementsUnknown" then
-        return L["资料待补"].."："..PD.LearningGapText({spell=entry.spell,item=entry.id,missingReasons=entry.missingReasons})
+        return L["资料待补"]..L["："]..PD.LearningGapText({spell=entry.spell,item=entry.id,missingReasons=entry.missingReasons})
     elseif reason=="formulaLimited" or reason=="limitedFormulaDisabled" then
         return L["限量商人图纸未开启；可在设置中开启「允许限量商人图纸」，或使用拍卖行图纸。"]
     end
@@ -19759,8 +19860,16 @@ function PD.RowsFormulaShop(rows, data, foldKey, represented)
         local acquisitionCost=selected=="acquire" and
             ((type(entry.cost)=="number" and entry.cost>0 and (money(entry.cost).." · ") or "")
                 ..L["获取或兑换总成本未确认"])
+        local nmW = (PD.splitLW or PD.COL_LW) - 130
+        if ns.ProfUIWide() and PD.TextW then
+            -- 英文徽章较宽：名字宽度按实际徽章宽度让位，避免压住右侧价格
+            -- English badges are wider: size the name around the real badge widths so it stays clear of the price
+            nmW = (PD.splitLW or PD.COL_LW) - 120 - (PD.TextW(tag or "", 11) + 16)
+                - (chipText and (PD.TextW(chipText, 11) + 18) or 0)
+            if nmW < 60 then nmW = 60 end
+        end
         rows[#rows + 1] = {kind = "row", h = PD.ROW_H, col = 1, it = id and {id} or nil,
-            text = PD.Fit(id and PD.ItemName(id) or L["未知图纸"], 13, (PD.splitLW or PD.COL_LW) - 130),
+            text = PD.Fit(id and PD.ItemName(id) or L["未知图纸"], 13, nmW),
             chip = chipText and {text = chipText} or nil,
             links = links,
             tag = {text = tag, color = PD.TAG_INK[tagKind]}, right = format("×%d", count),
@@ -20226,7 +20335,7 @@ function PD.WatchlistTool()
     local _ds = getDS()
     local _rec = getRec()
     local _updatedAt = _ds and _ds.MarketWatchlistUpdatedAt and _ds.MarketWatchlistUpdatedAt() or nil
-    local _marketLabel = (_rec and _rec.MarketCodeLabel and _rec.MarketCodeLabel(marketCode)) or L["当前市场"]
+    local _marketLabel = (_rec and _rec.MarketCodeLabel and L[_rec.MarketCodeLabel(marketCode)]) or L["当前市场"]
     local _info = _updatedAt
         and format(L["当前市场：%s · 清单更新于 %s"], _marketLabel, _updatedAt)
         or format(L["当前市场：%s"], _marketLabel)
@@ -20291,7 +20400,7 @@ function PD.RowsWatchlist(rows)
     local updatedAt = ds and ds.MarketWatchlistUpdatedAt and ds.MarketWatchlistUpdatedAt() or nil
     local profRecipes, profItems, rr = CollectWatchlistRecipes(slug)
     local marketCode = rec and rec.ResolveMarketCode and rec.ResolveMarketCode(nil, nil) or nil
-    local marketLabel = (rec and rec.MarketCodeLabel and rec.MarketCodeLabel(marketCode)) or L["当前市场"]
+    local marketLabel = (rec and rec.MarketCodeLabel and L[rec.MarketCodeLabel(marketCode)]) or L["当前市场"]
     local weeklyMap = (ds and marketCode and ds.MarketWatchlist and ds.MarketWatchlist(marketCode)) or {}
     local customMap = (rec and rec.GetCustomRecipes and rec.GetCustomRecipes(slug)) or {}
     local excludedMap = (rec and rec.GetExcludedItems and rec.GetExcludedItems(slug)) or {}
@@ -20435,7 +20544,7 @@ function PD.RowsWatchlist(rows)
             local itemID = w.item
             local tipLines = {
                 { w.name, 1, 0.82, 0 },
-                { format(L["所属市场：%s%s"], marketLabel, updatedAt and (" · 更新于 " .. updatedAt) or ""), 0.7, 0.7, 0.7 },
+                { format(L["所属市场：%s%s"], marketLabel, updatedAt and (L[" · 更新于 "] .. updatedAt) or ""), 0.7, 0.7, 0.7 },
                 { format(L["卖店价：%s · 拍卖行净价（扣 %d%%）：%s"], fmtM(w.npc), fee, fmtM(w.ahNet)), 0.8, 0.9, 0.8 },
                 { isExcluded and L["当前已屏蔽：该物品改按卖商人算；点击恢复参与拍卖行回血。"]
                     or L["当前已启用：开启拍卖行回血后将按拍卖行净价估算；点击可单独屏蔽。"],
@@ -20997,7 +21106,7 @@ function PD.RowsAutoShop(rows, data)
             local nm = PD.ItemName(it.id)
             parts[#parts + 1] = format("%s ×%d", nm or ("#" .. tostring(it.id)), it.lack)
         end
-        PushText(rows, format(L["当前制作步骤背包还缺：%s"], table.concat(parts, "、")), 12, { 0.95, 0.75, 0.4 }, 1)
+        PushText(rows, format(L["当前制作步骤背包还缺：%s"], table.concat(parts, L["、"])), 12, { 0.95, 0.75, 0.4 }, 1)
     end
     local represented
     if follow and follow.ShoppingForPlan and data.planVersion == 2 then
@@ -21042,7 +21151,7 @@ function PD.RowsAutoShop(rows, data)
         local formulaTotal = data.formulasTotal or data.formulaTotal
         if type(formulaTotal) == "number" then
             local fStr = ra and ra.MoneyStr and ra.MoneyStr(formulaTotal, "copper") or tostring(formulaTotal)
-            local amount=data.formulaComplete==false and (formulaTotal==0 and L["请核对价格"] or ("≥"..fStr))
+            local amount=data.formulaComplete==false and (formulaTotal==0 and L["请核对价格"] or (ns.ProfUISym("ge", "≥")..fStr))
                 or fStr
             PushText(rows, format(training and L["学习支出：%s"] or L["图纸支出：%s"], amount), 14, C_GREY, 2)
         end
@@ -22148,6 +22257,7 @@ function PD.PaintCrateColumns(r, spec, h, padL)
     r.a:SetWidth(nameW)
     r.a:SetWordWrap(false)
     local _, afs = r.a:GetFont()
+    r.a.__fullText = r.a:GetText() or ""
     r.a:SetText(PD.Fit(r.a:GetText() or "", afs or 13, nameW))
     r.b:SetWidth(nameW)
     if not head then
@@ -22188,6 +22298,7 @@ function PD.PaintCrateColumns(r, spec, h, padL)
             local chipX = math.max(0, nameW - chipW)
             local subTxt = r.b:GetText() or ""
             if PD.TextW(subTxt, 11) > chipX then
+                r.b.__fullText = subTxt
                 r.b:SetText(PD.Fit(subTxt, 11, chipX))
             end
             r.tagChip:ClearAllPoints()
@@ -22246,7 +22357,7 @@ function PD.PaintCrateColumns(r, spec, h, padL)
                 fm.__fav = nil
                 fm.__act = nil
             else
-                fm.lab:SetText("★")
+                fm.lab:SetText(ns.ProfUISym("star", "★"))
                 fm.__fav = spec.fav and true or false
                 if spec.fav then
                     fm.lab:SetTextColor(1, 0.82, 0)
@@ -24665,7 +24776,7 @@ local function pfWhere()
         local s = bt:GetText()
         if type(s) == "string" and s ~= "" then who = s end
     end
-    return string.format("「%s·%s」", tostring(who),
+    return string.format(L["「%s·%s」"], tostring(who),
                          PD.setOpen and "设置" or tostring(PD.tab or "?"))
 end
 
