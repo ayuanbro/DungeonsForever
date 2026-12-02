@@ -14839,12 +14839,6 @@ function PD.RecipeTypeItems(d)
         end
         if wn > 0 then items[#items + 1] = { v = "__writ", text = format(L["工匠文书 %d"], wn) } end
     end
-    if #items > PD.TOOL_MAX then
-        local keep = PD.TOOL_MAX - 1
-        local rest = #items - keep
-        for i = #items, keep + 1, -1 do table.remove(items, i) end
-        items[#items + 1] = { v = "__rest", text = format(L["其他 %d"], rest) }
-    end
     local campStations = (ds and ds.CampStationsByProfession and ds.CampStationsByProfession(PD.cur)) or {}
     if #campStations > 0 then
         local stCounts = {}
@@ -14973,7 +14967,9 @@ function PD.RecipeMenu(items, owner, cur, pick)
         end
         list[#list + 1] = row
     end
-    hui.ShowMenu(list, { owner = owner, anchor = owner })
+    local opts = { owner = owner, anchor = owner }
+    if #list > 18 then opts.columns = math.min(3, math.ceil(#list / 18)) end
+    hui.ShowMenu(list, opts)
 end
 
 do
@@ -15385,7 +15381,7 @@ function PD.RecipeList(limit, q)
         end
         return out
     end
-    if #enchants > 0 and #rows == 0 and key ~= "__rest" then
+    if #enchants > 0 and #rows == 0 then
         local want = (key and key ~= "all") and tostring(key) or nil
         local hasSlot, hasScroll = false, false
         if want then
@@ -15441,7 +15437,7 @@ function PD.RecipeList(limit, q)
         end
     end
     if #scrolls > 0 and allowNoSpecCatalog and #out < cap then
-        local want = (fk and fk ~= "all" and fk ~= "__rest") and tostring(fk) or nil
+        local want = (fk and fk ~= "all") and tostring(fk) or nil
         for _, sc in ipairs(scrolls) do
             local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
             if ((not want) or tk == want) and PD.QualityHit(sc.itemID) and PD.LvStartHit(sc.reqSkill) then
@@ -15504,7 +15500,7 @@ end
 
 function PD.EffKeyFilter(d, rows, scrolls, enchants)
     local key = PD.toolKey
-    if not key or key == "all" or key == "__rest" then return nil end
+    if not key or key == "all" then return nil end
     if not rows then rows = sortedRecipesOf(d) end
     if not scrolls then scrolls = sortedCatalogOf(d, "scroll") end
     if type(key) == "string" and key:sub(1, #STATION_KEY_PREFIX) == STATION_KEY_PREFIX then
@@ -15615,7 +15611,7 @@ function PD.ScanRecipe()
         end
         return n, maxW
     end
-    if #enchants > 0 and #rows == 0 and key ~= "__rest" then
+    if #enchants > 0 and #rows == 0 then
         return nil
     end
     local fk = PD.EffKeyFilter(d, rows, scrolls, enchants)
@@ -15638,7 +15634,7 @@ function PD.ScanRecipe()
         end
     end
     if #scrolls > 0 and allowNoSpecCatalog then
-        local want = (fk and fk ~= "all" and fk ~= "__rest") and tostring(fk) or nil
+        local want = (fk and fk ~= "all") and tostring(fk) or nil
         for _, sc in ipairs(scrolls) do
             local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
             if ((not want) or tk == want) and PD.QualityHit(sc.itemID) and PD.LvStartHit(sc.reqSkill) then
@@ -15832,7 +15828,7 @@ function PD._BuildLazyRecipeList(d, cap, q)
         return out, realN
     end
 
-    if #enchants > 0 and #rows == 0 and key ~= "__rest" then
+    if #enchants > 0 and #rows == 0 then
         local want = (key and key ~= "all") and tostring(key) or nil
         local hasSlot, hasScroll = false, false
         if want then
@@ -15882,7 +15878,7 @@ function PD._BuildLazyRecipeList(d, cap, q)
         end
     end
     if #scrolls > 0 and allowNoSpecCatalog then
-        local want = (fk and fk ~= "all" and fk ~= "__rest") and tostring(fk) or nil
+        local want = (fk and fk ~= "all") and tostring(fk) or nil
         for _, sc in ipairs(scrolls) do
             local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
             if ((not want) or tk == want) and PD.QualityHit(sc.itemID) and PD.LvStartHit(sc.reqSkill) then
