@@ -49,7 +49,6 @@ Core\ProfPricingEngine.lua
 Core\ProfDB.lua
 Core\ProfPaint.lua
 Core\ProfDataStore.lua
-Core\ProfLocaleFill.lua
 Core\ProfConditions.lua
 Core\ProfAPI.lua
 Core\ProfPolicies.lua

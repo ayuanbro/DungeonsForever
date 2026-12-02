@@ -586,6 +586,12 @@ do
 
     -- 悬停在被截断的文字上时，用提示框显示完整内容（只在没有其他提示框时）
     -- Hovering truncated text shows the full text in a tooltip (only when no other tooltip is up)
+    local function Shortened(shown, full)
+        if type(shown) ~= "string" or shown == "" then return false end
+        local stem = shown:gsub("\226\128\166$", ""):gsub("%.%.%.?$", ""):gsub("%s+$", "")
+        if stem == shown or stem == "" or #stem >= #full then return false end
+        return full:sub(1, #stem) == stem
+    end
     local function TruncatedUnderMouse(frame)
         local regions = { frame:GetRegions() }
         if frame.GetFontString and frame:GetFontString() then regions[#regions + 1] = frame:GetFontString() end
@@ -594,8 +600,11 @@ do
                 and (not r.IsMouseOver or r:IsMouseOver()) then
                 local shown = r:GetText()
                 local full = r.__fullText
-                if type(full) == "string" and full ~= "" and full ~= shown then return full end
-                if shown and shown ~= "" and r.IsTruncated and r:IsTruncated() then return shown end
+                local cut = r.IsTruncated and r:IsTruncated()
+                -- 只有当前显示的文字确实是 __fullText 的截短形式（或被引擎截断）才用它；过期的 __fullText 一律忽略
+                -- use __fullText only when what is shown really is a shortened form of it (or the engine cut it); a stale value is ignored
+                if type(full) == "string" and full ~= "" and full ~= shown and (cut or Shortened(shown, full)) then return full end
+                if shown and shown ~= "" and cut then return shown end
             end
         end
     end
@@ -615,6 +624,8 @@ do
         acc = acc + el
         if acc < 0.15 then return end
         acc = 0
+        -- 仅英文等宽布局客户端启用；中文客户端不运行 / wide-layout (non-CJK) clients only; CJK clients skip this
+        if not ns.WIDE_UI then return end
         local root = ns.MainFrame
         if not (root and root:IsShown()) then return end
         local focus

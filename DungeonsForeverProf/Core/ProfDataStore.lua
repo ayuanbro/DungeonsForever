@@ -187,12 +187,6 @@ function DS.RawText(domain, key, field)
   local dt = type(locales[loc]) == "table" and locales[loc][domain] or nil
   local s = extractField(type(dt) == "table" and dt[key] or nil, field)
   if s ~= nil then return s end
-  if loc ~= "zhCN" and loc ~= "zhTW" then
-    local fill = ns.ProfEnFill or (type(gns) == "table" and gns.ProfEnFill) or nil
-    local fdt = type(fill) == "table" and fill[domain] or nil
-    s = extractField(type(fdt) == "table" and fdt[key] or nil, field)
-    if s ~= nil then return s end
-  end
   if loc ~= "enUS" then
     local edt = type(locales.enUS) == "table" and locales.enUS[domain] or nil
     s = extractField(type(edt) == "table" and edt[key] or nil, field)
