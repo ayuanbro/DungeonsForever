@@ -36,8 +36,9 @@ TT.NAV_ITEM_STEP = TT.NAV_ITEM_H + TT.NAV_ITEM_GAP
 TT.NAV_HEAD_Y  = TT.NAV_TOP + 2
 TT.NAV_RANK_Y  = TT.NAV_TOP + 22
 TT.NAV_PREP_Y  = TT.NAV_TOP + 54
-TT.NAV_GROUP_Y = TT.NAV_TOP + 88
-TT.NAV_FIRST_Y = TT.NAV_TOP + 114
+TT.NAV_ENCHANT_Y = TT.NAV_TOP + 82
+TT.NAV_GROUP_Y = TT.NAV_TOP + 112
+TT.NAV_FIRST_Y = TT.NAV_TOP + 138
 TT.NAV_HEAD_FS = 16
 TT.TAB_FS = 14
 TT.CLASS_ICON_DIR = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\CLASS\\"
@@ -141,7 +142,7 @@ local function DB()
         ns.ClassDB().tier = s
     end
     if not s.tab then s.tab = T.pages[1].key end
-    if s.nav ~= "spec" and s.nav ~= "prep" then s.nav = "rank" end
+    if s.nav ~= "spec" and s.nav ~= "prep" and s.nav ~= "enchant" then s.nav = "rank" end
     if s.mode ~= "rotation" and s.mode ~= "macro" and s.mode ~= "talents" and s.mode ~= "cq" and s.mode ~= "bis" then s.mode = "text" end
     return s
 end
@@ -463,6 +464,26 @@ local function BuildNav(page)
         ns.PlaySound(1)
     end)
     TT.navPrepBtn = pb
+
+    local eb = NewButton(page, L["头腿附魔"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
+    eb:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD, -TT.NAV_ENCHANT_Y)
+    SetButtonSelected(eb, false, "tab")
+    eb.__name = L["头腿附魔"]
+    local efs = eb:GetFontString()
+    efs:ClearAllPoints()
+    efs:SetPoint("LEFT", eb, "LEFT", 5 + TT.NAV_ICON + 5, 0)
+    efs:SetJustifyH("LEFT")
+    local etile, eicon = MakeIconTile(eb, TT.NAV_ICON)
+    etile:SetPoint("LEFT", eb, "LEFT", 5, 0)
+    SetIcon(eicon, "Interface\\Icons\\INV_Enchant_Disenchant")
+    eb.__tile = etile
+    eb.__icon = eicon
+    eb:SetScript("OnClick", function()
+        DB().nav = "enchant"
+        TT.RequestRender()
+        ns.PlaySound(1)
+    end)
+    TT.navEnchantBtn = eb
 
     G = EnsureCG()
     if not G then return end
@@ -2951,10 +2972,12 @@ end
 function TT.PaintNav()
     local db = DB()
     local prepMode = (db.nav == "prep")
+    local enchantMode = (db.nav == "enchant")
     local specMode = (db.nav == "spec") and (EnsureCG() ~= nil) or false
-    local rankSel = not specMode and not prepMode
+    local rankSel = not specMode and not prepMode and not enchantMode
     SetButtonSelected(TT.navBtn, rankSel, "tab")
     if TT.navPrepBtn then SetButtonSelected(TT.navPrepBtn, prepMode, "tab") end
+    if TT.navEnchantBtn then SetButtonSelected(TT.navEnchantBtn, enchantMode, "tab") end
     if TT.classBtns then
         for cls, cb in pairs(TT.classBtns) do
             local sel = specMode and (cls == db.cls)
@@ -3106,6 +3129,19 @@ function TT.Render()
     if not TT.built then return end
     TT.__renderGen = (TT.__renderGen or 0) + 1
     local db0 = DB()
+    if db0.nav == "enchant" then
+        TT.PaintNav()
+        TT.HideRank()
+        TT.HideSpec()
+        if TT.HidePrep then TT.HidePrep() end
+        TT.__mode = "enchant"
+        if TT.scroll then TT.scroll:Hide() end
+        if TT.sbarTrack then TT.sbarTrack:Hide() end
+        if TT.sbarThumb then TT.sbarThumb:Hide() end
+        if ns.EnchantUI then ns.EnchantUI.Render() end
+        return
+    end
+    if ns.EnchantUI then ns.EnchantUI.Hide() end
     if db0.nav == "prep" then
         TT.PaintNav()
         TT.HideRank()

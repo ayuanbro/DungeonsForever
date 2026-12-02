@@ -6046,13 +6046,33 @@ function MC.CurrentSlug()
     local id = instanceID()
     if not id then return end
     local W = ns.SubzoneWing
-    if type(W) ~= "table" then return end
-    local t = W[id]
-    if type(t) ~= "table" then return end
-    local st = (type(GetSubZoneText) == "function") and GetSubZoneText() or nil
-    local zn = (type(GetMinimapZoneText) == "function") and GetMinimapZoneText() or nil
-    if st and t[st] then return t[st] end
-    if zn and t[zn] then return t[zn] end
+    local bySub
+    if type(W) == "table" and type(W[id]) == "table" then
+        local t = W[id]
+        local st = (type(GetSubZoneText) == "function") and GetSubZoneText() or nil
+        local zn = (type(GetMinimapZoneText) == "function") and GetMinimapZoneText() or nil
+        if st and t[st] then bySub = t[st] elseif zn and t[zn] then bySub = t[zn] end
+    end
+    local db = DungeonsForeverDB
+    local list = (type(db) == "table" and db.mapZones) and db.mapZones[id]
+    local DN = ns.PathLocator
+    if bySub and type(list) == "table" and DN and DN.IsRunning and DN.IsRunning() then
+        local x, y, z, h, age = DN.Get()
+        if type(x) == "number" and (not age or age < 2) then
+            local bd, bestSlug, dSelf
+            for i = 1, #list do
+                local s = list[i]
+                if type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" then
+                    local dx, dy, dz = x - s.x, y - s.y, z - s.z
+                    local dd = dx * dx + dy * dy + dz * dz
+                    if not bd or dd < bd then bd = dd; bestSlug = s.slug end
+                    if s.slug == bySub and (not dSelf or dd < dSelf) then dSelf = dd end
+                end
+            end
+            if bestSlug and dSelf and math.sqrt(bd) < math.sqrt(dSelf) - 12 then return bestSlug end
+        end
+    end
+    return bySub
 end
 
 function MC.Keep(on)

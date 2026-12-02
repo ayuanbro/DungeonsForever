@@ -1439,10 +1439,38 @@ local CLS_BIT = { warrior = 1, paladin = 2, hunter = 4, rogue = 8, priest = 16,
                   warlock = 256, monk = 512, druid = 1024 }
 local function ClsOK(id)
     local m = ns.GearCls and ns.GearCls[id]
-    if not m then return true end
     local b = CLS_BIT[BG.cls]
-    if not b then return true end
-    return bit.band(m, b) ~= 0
+    if m and b and bit.band(m, b) == 0 then return false end
+    if type(ns.GearSrcQ) ~= "table" and type(ns.EnsureGearData) == "function" then ns.EnsureGearData() end
+    local q = ns.GearSrcQ and ns.GearSrcQ[id]
+    if type(q) == "number" and b then
+        local qc = BG.__qclass
+        if not qc then
+            qc = {}
+            BG.__qclass = qc
+            local chains = ns.ClassQuestChains
+            if type(chains) == "table" then
+                for clsTok, list in pairs(chains) do
+                    local bb = CLS_BIT[string.lower(tostring(clsTok))]
+                    if bb then
+                        local function addq(steps)
+                            if type(steps) ~= "table" then return end
+                            for _, qq in ipairs(steps) do
+                                if type(qq) == "number" then qc[qq] = qc[qq] or bb
+                                elseif type(qq) == "table" then addq(qq) end
+                            end
+                        end
+                        for _, chain in ipairs(list) do
+                            if type(chain) == "table" then addq(chain.steps) end
+                        end
+                    end
+                end
+            end
+        end
+        local qcl = qc[q]
+        if qcl ~= nil then return qcl == b end
+    end
+    return true
 end
 
 local catItems, catKey = nil, nil
@@ -7783,24 +7811,44 @@ function BG.PreRaidPlan()
     if BG.__preKey == key then return BG.__preVal end
     BG.__preKey = key
     BG.__preVal = nil
-    local src = ns.BisPreset
-    if type(src) ~= "table" or type(BG.tspec) ~= "string" then return nil end
+    if type(BG.tspec) ~= "string" then return nil end
     local raw
-    for i = 1, #src do
-        local cl = src[i]
-        if type(cl) == "table" and cl.slug == BG.cls then
-            local list = cl.specs
-            if type(list) == "table" then
-                for j = 1, #list do
-                    local sp = list[j]
-                    if type(sp) == "table" and sp.key == BG.tspec then
-                        local pr = sp.presets and sp.presets[1]
-                        if type(pr) == "table" then raw = pr.items end
+    local R = ns.BisRank
+    local rk = R and R[BG.cls] and R[BG.cls][BG.tspec]
+    if type(rk) == "table" then
+        raw = {}
+        for slot, rows in pairs(rk) do
+            if type(rows) == "table" then
+                for ri = 1, #rows do
+                    local id = rows[ri] and rows[ri][1]
+                    if id ~= nil and (not BG.PoolOK or BG.PoolOK(id)) then
+                        raw[slot] = id
                         break
                     end
                 end
             end
-            break
+        end
+    end
+    if type(raw) ~= "table" then
+        local src = ns.BisPreset
+        if type(src) == "table" then
+            for i = 1, #src do
+                local cl = src[i]
+                if type(cl) == "table" and cl.slug == BG.cls then
+                    local list = cl.specs
+                    if type(list) == "table" then
+                        for j = 1, #list do
+                            local sp = list[j]
+                            if type(sp) == "table" and sp.key == BG.tspec then
+                                local pr = sp.presets and sp.presets[1]
+                                if type(pr) == "table" then raw = pr.items end
+                                break
+                            end
+                        end
+                    end
+                    break
+                end
+            end
         end
     end
     if type(raw) ~= "table" then return nil end
