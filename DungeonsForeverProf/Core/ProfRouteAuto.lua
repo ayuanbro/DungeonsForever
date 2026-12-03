@@ -535,13 +535,26 @@ function RA.VendorPrice(itemID, ctx)
 end
 
 local function pureVendorUnit(itemID, ctx)
-    local vp = RA.VendorPrice(itemID, ctx)
-    if not vp or not isPureOffer(vp) then return nil end
-    local u = vp.unitCopper
-    if type(u) == "number" and u == u and u >= 0 and u < math.huge then
-        return u
+    if type(itemID) ~= "number" or itemID <= 0 then return nil end
+    local strictMissingFaction = type(ctx) == "table" and ctx.strict == true and normalizeFaction(ctx.faction) == nil
+    local sup = getSupply()
+    if not strictMissingFaction and sup and type(sup.UnlimitedVendorUnit) == "function" then
+        return sup.UnlimitedVendorUnit(itemID, ctx)
     end
-    return nil
+    local list = evalStandaloneOffers(itemID, ctx, false)
+    if type(list) ~= "table" then return nil end
+    local bestUnit
+    for i = 1, #list do
+        local e = list[i]
+        if e.unlimited == true and isPureOffer(e)
+            and type(e.unitCopper) == "number" and e.unitCopper == e.unitCopper
+            and e.unitCopper >= 0 and e.unitCopper < math.huge then
+            if not bestUnit or e.unitCopper < bestUnit then
+                bestUnit = e.unitCopper
+            end
+        end
+    end
+    return bestUnit
 end
 
 function RA.AHPriceOf(itemID, ctx)
