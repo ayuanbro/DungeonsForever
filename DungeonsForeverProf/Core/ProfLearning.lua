@@ -798,7 +798,8 @@ local function quoteTeachingItem(id, recipe, route, snapshot, remaining, purchas
         pcall(supplyMod.FormulaFacts, id)
     end
 
-    local rawOffers = (type(context.formulaOffers) == "table" and context.formulaOffers[id])
+    local fromFormulaOffers = type(context.formulaOffers) == "table" and context.formulaOffers[id] ~= nil
+    local rawOffers = (fromFormulaOffers and context.formulaOffers[id])
         or (DS and type(DS.VendorOffers) == "function" and (DS.VendorOffers(id) or {}).offers)
         or {}
 
@@ -837,6 +838,10 @@ local function quoteTeachingItem(id, recipe, route, snapshot, remaining, purchas
                     local hasExt = o.hasExtendedCost == true or (tonumber(o.currencyID) or 0) > 0
                     local isExchange = hasCurrencies or hasCostItems or hasExt
                     local price = tonumber(o.priceCopper ~= nil and o.priceCopper or o.price)
+                    if not fromFormulaOffers and not isExchange and supplyMod and type(supplyMod.ApplyVendorDiscounts) == "function" then
+                        local dp = supplyMod.ApplyVendorDiscounts(id, price, bundle, npc, o, context, side)
+                        if type(dp) == "number" then price = dp end
+                    end
                     local unlimited = o.unlimited == true or o.maxStock == -1 or o.stock == -1
                     if not unlimited and not allowLimited then
                         limitedDisabled = true

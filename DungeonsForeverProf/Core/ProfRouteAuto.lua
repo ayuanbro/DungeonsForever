@@ -464,6 +464,10 @@ local function evalStandaloneOffers(itemID, ctx, withCurrency)
                                 finalPrice, unitCopper = dp, du
                                 hasPrice = true
                             end
+                        elseif mixed and hasPrice and rawPrice > 0 and sup and type(sup.LegacyBarterMultiplier) == "function" then
+                            local bm = sup.LegacyBarterMultiplier(ctx)
+                            finalPrice = math.max(1, math.floor(rawPrice * bm + 0.5))
+                            unitCopper = finalPrice / bundle
                         end
                         list[#list + 1] = {
                             npcID = npcID,
@@ -1279,13 +1283,17 @@ function RA.MoneyStrTip(copper)
     return format("%d%s", c, ICON_C)
 end
 
-local function Gain(skill, c)
+local function Gain(skill, c, ctx)
     if skill < c.learn or (c.orange and skill < c.orange) or skill >= c.grey then return nil end
-    if skill < c.yellow then return 1.0 end
+    if skill <= c.yellow then return 1.0 end
     local span = c.grey - c.yellow
     if span <= 0 then return nil end
     local p = (c.grey - skill) / span
     if p <= 0 then return nil end
+    local sup = getSupply()
+    if sup and type(sup.LegacyOvertimeMultiplier) == "function" then
+        p = p * sup.LegacyOvertimeMultiplier(ctx)
+    end
     return p > 1.0 and 1.0 or p
 end
 
