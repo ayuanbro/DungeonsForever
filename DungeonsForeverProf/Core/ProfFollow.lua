@@ -151,7 +151,6 @@ local C_OK   = { 0.27, 0.75, 0.45 }
 local C_BAD  = { 0.85, 0.30, 0.30 }
 local C_HEAD = { 0.95, 0.78, 0.35 }
 
--- 英文界面加宽，避免材料名/来源被截断 / Wider on English UI so material names and sources aren't truncated
 local WIDE_UI = (ns.WIDE_UI or (type(gns) == "table" and gns.WIDE_UI)) and true or false
 local W_BASE = WIDE_UI and 470 or 375
 local W = W_BASE

@@ -2461,9 +2461,6 @@ PD.EscStep = function(s, i)
     return nil
 end
 
--- 非中文界面按单词换行并用真实字宽量测：逐字换行会把英文单词拦腰截断，0.55 字宽估算也会让行提前折断。
--- Non-CJK UI: wrap on word boundaries using real string widths. Per-character wrapping splits English
--- words mid-word, and the 0.55-em estimate breaks lines far too early in a proportional font.
 PD.WrapWords = function(text, fs, width)
     local out = {}
     local probe = PD._wrapProbe
@@ -2513,19 +2510,61 @@ PD.WrapWords = function(text, fs, width)
         end
     end
     if cur ~= "" then words[#words + 1] = cur end
+    local function splitWide(wd)
+        local parts, part, color, p, m = {}, "", nil, 1, #wd
+        while p <= m do
+            local two = string.sub(wd, p, p + 1)
+            local stop
+            local visible = true
+            if two == "|T" then
+                local _, e = string.find(wd, "|t", p + 2, true)
+                stop = e or m
+            elseif two == "|H" then
+                local _, e1 = string.find(wd, "|h", p + 2, true)
+                local e2
+                if e1 then _, e2 = string.find(wd, "|h", e1 + 1, true) end
+                stop = e2 or e1 or m
+            elseif two == "|c" then
+                stop = math.min(m, p + 9)
+                visible = false
+            elseif two == "|r" then
+                stop = p + 1
+                visible = false
+            else
+                local b = string.byte(wd, p)
+                local len = (b >= 240 and 4) or (b >= 224 and 3) or (b >= 192 and 2) or 1
+                stop = math.min(m, p + len - 1)
+            end
+            local atom = string.sub(wd, p, stop)
+            if visible and part ~= "" and part ~= color and measure(part .. atom) > width then
+                parts[#parts + 1] = part .. (color and "|r" or "")
+                part = (color or "") .. atom
+            else
+                part = part .. atom
+            end
+            if two == "|c" then color = atom elseif two == "|r" then color = nil end
+            p = stop + 1
+        end
+        if part ~= "" then parts[#parts + 1] = part end
+        return parts
+    end
     local line = ""
     for k = 1, #words do
         local wd = words[k]
         if wd == "\n" then
             out[#out + 1] = line
             line = ""
-        elseif line == "" then
-            line = wd
         else
-            local cand = line .. " " .. wd
-            if measure(cand) > width then
+            local cand = (line == "") and wd or (line .. " " .. wd)
+            if line ~= "" and measure(cand) > width then
                 out[#out + 1] = line
-                line = wd
+                line = ""
+                cand = wd
+            end
+            if line == "" and measure(cand) > width then
+                local parts = splitWide(wd)
+                for q = 1, #parts - 1 do out[#out + 1] = parts[q] end
+                line = parts[#parts] or ""
             else
                 line = cand
             end
@@ -5967,8 +6006,6 @@ function PD.FillTrainerBoard()
                         end
                         c.xy:Show()
                         if ns.ProfUIWide() then
-                            -- 仅英文界面：名字/地区不压到坐标上；中文界面保持原样
-                            -- English UI only: keep name and zone clear of the coordinates; Chinese UI is unchanged
                             c.n:SetWidth(COL_W - 16)
                             c.n:SetWordWrap(false)
                             c.l:SetWidth(math.max(40, COL_W - 16 - (c.xy:GetStringWidth() or 60) - 6))
@@ -8102,8 +8139,6 @@ function PD.PickNav()
         end
         local hbFit = ns.ProfUIWide() and getHostBridge() or nil
         if hbFit and type(hbFit.FitFS) == "function" then
-            -- 英文专业名较长：名字缩字让出右侧技能值
-            -- Long English profession names: shrink the name to leave room for the skill value
             local fs = bt:GetFontString()
             local lvW = lv and ((bt.__lv:GetStringWidth() or 0) + 6) or 0
             fs:SetWidth(0)
@@ -9172,7 +9207,7 @@ function PD.PaintLvTiles()
             local nm = (getRA() and getRA().SchemeLabel) and getRA().SchemeLabel(sk) or sk
             local head = curK and "|cffffd100" or "|cffffffff"
             schemeLines[#schemeLines + 1] = {
-                head .. nm .. "|r|cff8f8f8f：|r|cffb3b3b3" .. (schemeDesc[sk] or "") .. "|r",
+                head .. nm .. "|r|cff8f8f8f" .. L["："] .. "|r|cffb3b3b3" .. (schemeDesc[sk] or "") .. "|r",
                 1, 1, 1,
             }
         end
@@ -9202,9 +9237,9 @@ function PD.PaintLvTiles()
         end)
         TipOn(tiles.budget, {
             { L["调整购物清单里黄、绿配方的材料购买量，不影响升级路线。"], 0.85, 0.85, 0.85 },
-            { (isSafe and "|cffffd100" or "|cffffffff") .. L["多备余量"] .. "|r|cff8f8f8f：|r|cffb3b3b3"
+            { (isSafe and "|cffffd100" or "|cffffffff") .. L["多备余量"] .. "|r|cff8f8f8f" .. L["："] .. "|r|cffb3b3b3"
                 .. L["多买一些备用材料，尽量一次买齐冲完，少跑拍卖行补货。"] .. "|r", 1, 1, 1 },
-            { ((not isSafe) and "|cffffd100" or "|cffffffff") .. L["基础用量"] .. "|r|cff8f8f8f：|r|cffb3b3b3"
+            { ((not isSafe) and "|cffffd100" or "|cffffffff") .. L["基础用量"] .. "|r|cff8f8f8f" .. L["："] .. "|r|cffb3b3b3"
                 .. L["只按平均消耗采购，前期花钱更少，运气差时可能需要补买。"] .. "|r", 1, 1, 1 },
             { L["点击切换备料方式"], 0.7, 0.7, 0.7 },
         })
@@ -18959,9 +18994,14 @@ function PD.RowsLeveling(rows)
             if not PD.FoldOn("scan_diag") then
                 for i=2,#scanCheck do
                     local text=scanCheck[i][1] or ""
-                    local cut=text:find("：",1,true)
+                    local sep="："
+                    local cut=text:find(sep,1,true)
+                    if not cut and ns.ProfUIWide() then
+                        sep=L["："]
+                        cut=text:find(sep,1,true)
+                    end
                     local label,value=text,""
-                    if cut then label,value=text:sub(1,cut-1),text:sub(cut+3) end
+                    if cut then label,value=text:sub(1,cut-1),text:sub(cut+#sep) end
                     rows[#rows+1]={kind="row",col=1,h=PD.ROW_H1,fs=14,
                         text=label,color={0.7,0.74,0.82},
                         right=value,rightColor=scanCheck[i][2]}
@@ -19864,8 +19904,6 @@ function PD.RowsFormulaShop(rows, data, foldKey, represented)
                 ..L["获取或兑换总成本未确认"])
         local nmW = (PD.splitLW or PD.COL_LW) - 130
         if ns.ProfUIWide() and PD.TextW then
-            -- 英文徽章较宽：名字宽度按实际徽章宽度让位，避免压住右侧价格
-            -- English badges are wider: size the name around the real badge widths so it stays clear of the price
             nmW = (PD.splitLW or PD.COL_LW) - 120 - (PD.TextW(tag or "", 11) + 16)
                 - (chipText and (PD.TextW(chipText, 11) + 18) or 0)
             if nmW < 60 then nmW = 60 end
@@ -24779,7 +24817,7 @@ local function pfWhere()
         if type(s) == "string" and s ~= "" then who = s end
     end
     return string.format(L["「%s·%s」"], tostring(who),
-                         PD.setOpen and "设置" or tostring(PD.tab or "?"))
+                         PD.setOpen and (ns.ProfUIWide() and L["设置"] or "设置") or tostring(PD.tab or "?"))
 end
 
 local function pfEntry(key, label)

@@ -509,9 +509,6 @@ do
 end
 
 do
-    -- 符号字形：游戏英文字体没有 ★≈≥ 等字形（显示为方块）。中文界面原样，其他界面换成贴图或 ASCII。
-    -- Symbol glyphs: the English game font lacks ★≈≥ etc. (renders as boxes).
-    -- Chinese UI keeps them; other UIs get inline textures or ASCII stand-ins.
     local l0 = DF_Locale()
     local cjk = (l0 == "zhCN" or l0 == "zhTW")
     local STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t"
@@ -523,12 +520,8 @@ do
         dia = cjk and "◆" or "\226\128\162", dia0 = cjk and "◇" or "o", tri = cjk and "▽" or "v",
         n = cjk and { "①", "②", "③", "④", "⑤", "⑥", "⑦" } or { "1.", "2.", "3.", "4.", "5.", "6.", "7." },
     }
-    -- 非中文界面：英文词更长，部分固定宽度布局需要放宽
-    -- Non-Chinese UI: English labels run longer, so some fixed-width layouts widen
     ns.WIDE_UI = not cjk
 
-    -- 文字超出给定宽度时先缩小字号（最小 minSize），仍放不下则截断为省略号
-    -- Shrink a FontString's font (down to minSize) until it fits maxW; truncate with "..." as a last resort
     function ns.FitFS(fs, maxW, minSize)
         if not (fs and fs.GetStringWidth and maxW and maxW > 0) then return end
         local path, size, flags = fs:GetFont()
