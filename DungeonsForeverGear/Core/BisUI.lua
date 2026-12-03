@@ -2339,7 +2339,20 @@ BG.GetUsableCap = function() return UsableCap and UsableCap() or 60 end
 function BG.PoolOK(id)
     local t = ns.BisBlock
     if type(t) ~= "table" then return true end
-    return t[id] ~= true
+    if t[id] ~= true then return true end
+    local c = BG.__priceOK
+    if type(c) ~= "table" then c = {}; BG.__priceOK = c end
+    local v = c[id]
+    if v == nil then
+        v = false
+        local api = ns.ProfAPI
+        if api and type(api.AHPriceOf) == "function" then
+            local ok, p = pcall(api.AHPriceOf, id)
+            if ok and type(p) == "number" and p > 0 and p < math.huge then v = true end
+        end
+        c[id] = v
+    end
+    return v
 end
 
 local function ClassRec()
