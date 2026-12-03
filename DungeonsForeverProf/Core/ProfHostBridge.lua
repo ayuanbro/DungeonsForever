@@ -110,8 +110,6 @@ local localeProxy = setmetatable({}, {
     end,
 })
 
--- 英文客户端适配：主插件的符号替换与宽版布局工具（Prof 私有命名空间取不到 ns.SYM / ns.WIDE_UI）
--- English-client helpers from the main addon (the Prof private namespace cannot see ns.SYM / ns.WIDE_UI)
 function B.Sym(key, dflt)
     local t = mainFrom("SYM")
     local v = type(t) == "table" and t[key] or nil
