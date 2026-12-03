@@ -464,6 +464,10 @@ local function evalStandaloneOffers(itemID, ctx, withCurrency)
                                 finalPrice, unitCopper = dp, du
                                 hasPrice = true
                             end
+                        elseif mixed and hasPrice and rawPrice > 0 and sup and type(sup.LegacyBarterMultiplier) == "function" then
+                            local bm = sup.LegacyBarterMultiplier(ctx)
+                            finalPrice = math.max(1, math.floor(rawPrice * bm + 0.5))
+                            unitCopper = finalPrice / bundle
                         end
                         list[#list + 1] = {
                             npcID = npcID,
@@ -531,13 +535,26 @@ function RA.VendorPrice(itemID, ctx)
 end
 
 local function pureVendorUnit(itemID, ctx)
-    local vp = RA.VendorPrice(itemID, ctx)
-    if not vp or not isPureOffer(vp) then return nil end
-    local u = vp.unitCopper
-    if type(u) == "number" and u == u and u >= 0 and u < math.huge then
-        return u
+    if type(itemID) ~= "number" or itemID <= 0 then return nil end
+    local strictMissingFaction = type(ctx) == "table" and ctx.strict == true and normalizeFaction(ctx.faction) == nil
+    local sup = getSupply()
+    if not strictMissingFaction and sup and type(sup.UnlimitedVendorUnit) == "function" then
+        return sup.UnlimitedVendorUnit(itemID, ctx)
     end
-    return nil
+    local list = evalStandaloneOffers(itemID, ctx, false)
+    if type(list) ~= "table" then return nil end
+    local bestUnit
+    for i = 1, #list do
+        local e = list[i]
+        if e.unlimited == true and isPureOffer(e)
+            and type(e.unitCopper) == "number" and e.unitCopper == e.unitCopper
+            and e.unitCopper >= 0 and e.unitCopper < math.huge then
+            if not bestUnit or e.unitCopper < bestUnit then
+                bestUnit = e.unitCopper
+            end
+        end
+    end
+    return bestUnit
 end
 
 function RA.AHPriceOf(itemID, ctx)
@@ -1279,13 +1296,17 @@ function RA.MoneyStrTip(copper)
     return format("%d%s", c, ICON_C)
 end
 
-local function Gain(skill, c)
+local function Gain(skill, c, ctx)
     if skill < c.learn or (c.orange and skill < c.orange) or skill >= c.grey then return nil end
-    if skill < c.yellow then return 1.0 end
+    if skill <= c.yellow then return 1.0 end
     local span = c.grey - c.yellow
     if span <= 0 then return nil end
     local p = (c.grey - skill) / span
     if p <= 0 then return nil end
+    local sup = getSupply()
+    if sup and type(sup.LegacyOvertimeMultiplier) == "function" then
+        p = p * sup.LegacyOvertimeMultiplier(ctx)
+    end
     return p > 1.0 and 1.0 or p
 end
 

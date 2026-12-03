@@ -461,14 +461,30 @@ function E.DiagnosticText(d)
     return key and tr(key) or code
 end
 
-function E.Gain(r, skill)
+function E.Gain(r, skill, ctxOrRank)
     if type(r) ~= "table" then return 0 end
     if not E.HasGainThresholds(r) then return 0 end
     local yellow, grey = r.yellow, r.grey
     if skill < r.learn or (r.orange and skill < r.orange) or skill >= grey then return 0 end
     if skill <= yellow then return 1 end
     if grey <= yellow then return 0 end
-    return (grey - skill) / (grey - yellow)
+    local base = (grey - skill) / (grey - yellow)
+    local mult = 1
+    if type(ctxOrRank) == "number" then
+        local rk = math.max(0, math.min(5, math.floor(ctxOrRank)))
+        if rk > 0 then mult = 1 + 0.04 * rk end
+    else
+        local sup = getSupply()
+        if sup and type(sup.LegacyOvertimeMultiplier) == "function" then
+            mult = sup.LegacyOvertimeMultiplier(ctxOrRank)
+        elseif type(ctxOrRank) == "table" and (ctxOrRank.overtimeRank ~= nil or ctxOrRank.overtime_rank ~= nil) then
+            local rk = tonumber(ctxOrRank.overtimeRank ~= nil and ctxOrRank.overtimeRank or ctxOrRank.overtime_rank) or 0
+            rk = math.max(0, math.min(5, math.floor(rk)))
+            if rk > 0 then mult = 1 + 0.04 * rk end
+        end
+    end
+    local boosted = base * mult
+    return boosted > 1 and 1 or boosted
 end
 
 function E.RouteRiskMode(mode)
@@ -2692,6 +2708,8 @@ local function baseCapture(slug, opts, tick)
         reputations = hasRepFacts and s.reputations or nil,
         abilities = vendorAbilities,
         strict = opts.strict,
+        barterRank = opts.barterRank,
+        overtimeRank = opts.overtimeRank,
         learningSourcesRequired = s.learningSourcesRequired,
     }
     s.auctionPriceInputs = {}
@@ -2699,6 +2717,8 @@ local function baseCapture(slug, opts, tick)
     s.auctionDepth = {}
     s.auctionDepthInputs = {}
     local supMod = getSupply()
+    s.overtimeRank = (supMod and type(supMod.LegacyOvertimeRank) == "function") and supMod.LegacyOvertimeRank(vendorContext)
+        or (tonumber(opts.overtimeRank) and math.max(0, math.min(5, math.floor(tonumber(opts.overtimeRank)))) or 0)
     s.vendorDiscountSig = (supMod and type(supMod.DiscountSignature) == "function") and supMod.DiscountSignature(vendorContext) or nil
     for id in pairs(items) do
         if E.NonAuctionableItem(id) then s.nonAuctionable[id] = true end

@@ -103,6 +103,78 @@ local function discountCfg()
     return type(cfg) == "table" and type(cfg.VENDOR_DISCOUNT) == "table" and cfg.VENDOR_DISCOUNT or {}
 end
 
+local function overtimeCfg()
+    local sc = ns.SolverConfig or (type(gns) == "table" and gns.SolverConfig) or nil
+    return type(sc) == "table" and type(sc.LEGACY_OVERTIME) == "table" and sc.LEGACY_OVERTIME or {}
+end
+
+local function readTraitNodeRank(info)
+    if type(info) ~= "table" then return nil end
+    local a = tonumber(info.activeRank)
+    if a and a > 0 then return a end
+    local c = tonumber(info.currentRank)
+    if c and c > 0 then return c end
+    local p = tonumber(info.ranksPurchased)
+    if p and p > 0 then return p end
+    if a or c or p then return 0 end
+    return nil
+end
+
+local function configHasTree(ct, configID, treeID)
+    if type(ct.GetConfigInfo) ~= "function" then return nil end
+    local ok, info = pcall(ct.GetConfigInfo, configID)
+    if not ok or type(info) ~= "table" or type(info.treeIDs) ~= "table" then return false end
+    for i = 1, #info.treeIDs do
+        if info.treeIDs[i] == treeID then return true end
+    end
+    return false
+end
+
+local function resolveLegacyTraitRank(treeID, nodeID, maxRank)
+    local ct = _G.C_Traits
+    if type(ct) == "table" and type(ct.GetNodeInfo) == "function" then
+        if type(ct.GetConfigIDByTreeID) == "function" then
+            local okCfg, configID = pcall(ct.GetConfigIDByTreeID, treeID)
+            if okCfg and type(configID) == "number" and configID > 0 then
+                local okNode, info = pcall(ct.GetNodeInfo, configID, nodeID)
+                local rank = okNode and readTraitNodeRank(info) or nil
+                if rank ~= nil then
+                    return math.max(0, math.min(maxRank, math.floor(rank)))
+                end
+            end
+        end
+        if type(ct.GetConfigsByType) == "function" then
+            local genericType = (_G.Enum and _G.Enum.TraitConfigType and _G.Enum.TraitConfigType.Generic) or 3
+            local okList, list = pcall(ct.GetConfigsByType, genericType)
+            if okList and type(list) == "table" then
+                local fallbackRank = nil
+                for i = 1, #list do
+                    local cid = list[i]
+                    if type(cid) == "number" and cid > 0 then
+                        local matchesTree = configHasTree(ct, cid, treeID)
+                        if matchesTree ~= false then
+                            local okNode, info = pcall(ct.GetNodeInfo, cid, nodeID)
+                            local rank = okNode and readTraitNodeRank(info) or nil
+                            if rank ~= nil then
+                                if matchesTree == true then
+                                    return math.max(0, math.min(maxRank, math.floor(rank)))
+                                end
+                                if fallbackRank == nil or rank > fallbackRank then
+                                    fallbackRank = rank
+                                end
+                            end
+                        end
+                    end
+                end
+                if fallbackRank ~= nil then
+                    return math.max(0, math.min(maxRank, math.floor(fallbackRank)))
+                end
+            end
+        end
+    end
+    return 0
+end
+
 function M.LegacyBarterRank(ctx)
     local dcfg = discountCfg()
     local maxRank = tonumber(dcfg.barterMaxRank) or 2
@@ -112,20 +184,31 @@ function M.LegacyBarterRank(ctx)
             return math.max(0, math.min(maxRank, math.floor(r)))
         end
     end
-    local ct = _G.C_Traits
-    if type(ct) == "table" and type(ct.GetConfigIDByTreeID) == "function" and type(ct.GetNodeInfo) == "function" then
-        local treeID = tonumber(dcfg.legacyTreeID) or 1187
-        local nodeID = tonumber(dcfg.barterNodeID) or 110286
-        local okCfg, configID = pcall(ct.GetConfigIDByTreeID, treeID)
-        if okCfg and type(configID) == "number" and configID > 0 then
-            local okNode, info = pcall(ct.GetNodeInfo, configID, nodeID)
-            if okNode and type(info) == "table" then
-                local rank = tonumber(info.activeRank or info.currentRank or info.ranksPurchased) or 0
-                return math.max(0, math.min(maxRank, math.floor(rank)))
-            end
+    local treeID = tonumber(dcfg.legacyTreeID) or 1187
+    local nodeID = tonumber(dcfg.barterNodeID) or 110286
+    return resolveLegacyTraitRank(treeID, nodeID, maxRank)
+end
+
+function M.LegacyOvertimeRank(ctx)
+    local ocfg = overtimeCfg()
+    local maxRank = tonumber(ocfg.overtimeMaxRank) or 5
+    if type(ctx) == "table" and (ctx.overtimeRank ~= nil or ctx.overtime_rank ~= nil) then
+        local r = tonumber(ctx.overtimeRank ~= nil and ctx.overtimeRank or ctx.overtime_rank)
+        if r and r == r then
+            return math.max(0, math.min(maxRank, math.floor(r)))
         end
     end
-    return 0
+    local treeID = tonumber(ocfg.legacyTreeID) or 1187
+    local nodeID = tonumber(ocfg.overtimeNodeID) or 110290
+    return resolveLegacyTraitRank(treeID, nodeID, maxRank)
+end
+
+function M.LegacyOvertimeMultiplier(ctx)
+    local ocfg = overtimeCfg()
+    local perRank = tonumber(ocfg.overtimePerRank) or 0.04
+    local rank = M.LegacyOvertimeRank(ctx)
+    local mult = 1 + rank * perRank
+    return mult < 1 and 1 or mult
 end
 
 function M.LegacyBarterMultiplier(ctx)
@@ -214,7 +297,7 @@ local function getLiveCache(playerFaction)
     if liveCache and liveCacheFaction == playerFaction and liveCacheStamp and (now - liveCacheStamp) <= quietMs() then
         return liveCache
     end
-    liveCache = { vp = {}, disp = {}, form = {} }
+    liveCache = { vp = {}, uvp = {}, disp = {}, form = {} }
     liveCacheStamp = now
     liveCacheFaction = playerFaction
     return liveCache
@@ -392,7 +475,10 @@ M.ResolveNpcFactionID = resolveNpcFactionID
 function M.DiscountSignature(ctx)
     local dcfg = discountCfg()
     local minStanding = tonumber(dcfg.honoredStanding) or 6
-    local parts = { "b=" .. tostring(M.LegacyBarterRank(ctx)) }
+    local parts = {
+        "b=" .. tostring(M.LegacyBarterRank(ctx)),
+        "o=" .. tostring(M.LegacyOvertimeRank(ctx)),
+    }
     for i = 1, #TRACKED_DISCOUNT_FACTIONS do
         local fid = TRACKED_DISCOUNT_FACTIONS[i]
         local st = M.FactionStanding(fid, ctx)
@@ -609,11 +695,11 @@ local function normalizeOffer(itemID, offer, index, DS, Cond, ctx, playerFaction
         finalPrice, unitCopper, basePriceCopper, repMult, barterMult, npcFactionID =
             M.ApplyVendorDiscounts(itemID, hasRawPrice and rawPrice or nil, bundleSize, npc, offer, ctx, npcFaction, preBarterMult, standingCache)
     elseif hasRawPrice then
-        finalPrice = rawPrice
-        unitCopper = rawPrice / bundleSize
-        basePriceCopper = rawPrice
+        barterMult = preBarterMult ~= nil and preBarterMult or M.LegacyBarterMultiplier(ctx)
         repMult = 1.0
-        barterMult = 1.0
+        basePriceCopper = rawPrice
+        finalPrice = rawPrice == 0 and 0 or math.max(1, math.floor(rawPrice * barterMult + 0.5))
+        unitCopper = finalPrice / bundleSize
     end
     local hasPrice = type(finalPrice) == "number" and finalPrice == finalPrice and finalPrice >= 0 and finalPrice < math.huge
 
@@ -806,6 +892,32 @@ function M.VendorPrice(itemID, ctx)
     return res
 end
 
+function M.UnlimitedVendorUnit(itemID, ctx)
+    if not Int(itemID, 1) then return nil end
+    local lc
+    if isEmptyCtx(ctx) then
+        lc = getLiveCache(resolvePlayerFaction(nil))
+        if lc then
+            local hit = lc.uvp[itemID]
+            if hit ~= nil then return hit ~= false and hit or nil end
+        end
+    end
+    local list = buildOfferList(itemID, false, ctx, true)
+    local bestUnit = nil
+    if type(list) == "table" then
+        for i = 1, #list do
+            local e = list[i]
+            if e.unlimited == true and type(e.unitCopper) == "number" and e.unitCopper >= 0 and e.unitCopper < math.huge then
+                if not bestUnit or e.unitCopper < bestUnit then
+                    bestUnit = e.unitCopper
+                end
+            end
+        end
+    end
+    if lc then lc.uvp[itemID] = bestUnit or false end
+    return bestUnit
+end
+
 function M.Price(itemID, ctx)
     if not Int(itemID, 1) then return nil end
     local list = buildOfferList(itemID, false, ctx, true)
@@ -856,18 +968,9 @@ function M.EffectiveCost(itemID, qtyOrCtx, ctxOrNil)
     end
     if qty <= 0 then return 0 end
 
-    local vp = M.VendorPrice(itemID, ctx)
-    local vendorUnit = nil
-    if vp then
-        local pure = vp.hasExtendedCost ~= true
-            and not (type(vp.offer) == "table" and vp.offer.hasExtendedCost == true)
-            and (type(vp.currencies) ~= "table" or #vp.currencies == 0)
-            and (type(vp.costItems) ~= "table" or #vp.costItems == 0)
-        if pure and type(vp.unitCopper) == "number" then
-            vendorUnit = vp.unitCopper
-        end
-    end
+    local vendorUnit = M.UnlimitedVendorUnit(itemID, ctx)
     local ahUnit = M.AHPriceOf(itemID, ctx)
+    if type(ahUnit) ~= "number" or ahUnit <= 0 or ahUnit >= math.huge then ahUnit = nil end
     local bestUnit
     if type(vendorUnit) == "number" and type(ahUnit) == "number" then
         bestUnit = math.min(vendorUnit, ahUnit)
@@ -1003,6 +1106,7 @@ local function registerDelegate()
         for k, v in pairs(prev) do impl[k] = v end
     end
     impl.VendorPrice = M.VendorPrice
+    impl.UnlimitedVendorUnit = M.UnlimitedVendorUnit
     impl.EffectiveCost = M.EffectiveCost
     impl.MatPriceOf = M.MatPriceOf
     local prevInv = type(prev) == "table" and type(prev.Invalidate) == "function" and prev.Invalidate or nil
@@ -1035,6 +1139,7 @@ if type(_G.CreateFrame) == "function" then
     local DISCOUNT_EVENTS = {
         PLAYER_ENTERING_WORLD = true,
         UPDATE_FACTION = true,
+        TRAIT_CONFIG_CREATED = true,
         TRAIT_CONFIG_UPDATED = true,
         TRAIT_CONFIG_LIST_UPDATED = true,
     }
@@ -1051,6 +1156,7 @@ if type(_G.CreateFrame) == "function" then
         for _, ev in ipairs({
             "PLAYER_ENTERING_WORLD",
             "UPDATE_FACTION",
+            "TRAIT_CONFIG_CREATED",
             "TRAIT_CONFIG_UPDATED",
             "TRAIT_CONFIG_LIST_UPDATED",
             "QUEST_TURNED_IN",

@@ -114,7 +114,7 @@ ns.Data._loaders["commerce"] = function()
           { count = 10, itemID = 3818 },
           { count = 10, itemID = 3821 },
         },
-        rewardAmount = 20,
+        rewardAmount = 15,
         tier = 3,
       },
       [248691] = {
@@ -127,7 +127,7 @@ ns.Data._loaders["commerce"] = function()
           { count = 20, itemID = 8831 },
           { count = 10, itemID = 8836 },
         },
-        rewardAmount = 20,
+        rewardAmount = 15,
         tier = 3,
       },
       [248692] = {
@@ -138,7 +138,7 @@ ns.Data._loaders["commerce"] = function()
           { count = 10, itemID = 2776 },
           { count = 20, itemID = 3858 },
         },
-        rewardAmount = 20,
+        rewardAmount = 15,
         tier = 3,
       },
       [248693] = {
@@ -149,7 +149,7 @@ ns.Data._loaders["commerce"] = function()
           { count = 20, itemID = 4234 },
           { count = 40, itemID = 4338 },
         },
-        rewardAmount = 20,
+        rewardAmount = 15,
         tier = 3,
       },
       [248694] = {
@@ -162,7 +162,7 @@ ns.Data._loaders["commerce"] = function()
           { count = 6, itemID = 11177 },
           { count = 2, itemID = 11178 },
         },
-        rewardAmount = 20,
+        rewardAmount = 15,
         tier = 3,
       },
       [248695] = {
@@ -176,8 +176,8 @@ ns.Data._loaders["commerce"] = function()
           { count = 10, itemID = 8846 },
           { count = 10, itemID = 13464 },
         },
-        rewardAmount = 40,
-        tier = 1,
+        rewardAmount = 20,
+        tier = 4,
       },
       [248696] = {
         currencyID = 3402,
@@ -189,8 +189,8 @@ ns.Data._loaders["commerce"] = function()
           { count = 20, itemID = 13466 },
           { count = 20, itemID = 13467 },
         },
-        rewardAmount = 40,
-        tier = 1,
+        rewardAmount = 20,
+        tier = 4,
       },
       [248697] = {
         currencyID = 3402,
@@ -201,8 +201,8 @@ ns.Data._loaders["commerce"] = function()
           { count = 20, itemID = 10620 },
           { count = 20, itemID = 11370 },
         },
-        rewardAmount = 40,
-        tier = 1,
+        rewardAmount = 20,
+        tier = 4,
       },
       [248698] = {
         currencyID = 3402,
@@ -213,8 +213,8 @@ ns.Data._loaders["commerce"] = function()
           { count = 20, itemID = 8170 },
           { count = 40, itemID = 14047 },
         },
-        rewardAmount = 40,
-        tier = 1,
+        rewardAmount = 20,
+        tier = 4,
       },
       [248699] = {
         currencyID = 3402,
@@ -226,8 +226,8 @@ ns.Data._loaders["commerce"] = function()
           { count = 6, itemID = 14343 },
           { count = 2, itemID = 14344 },
         },
-        rewardAmount = 40,
-        tier = 1,
+        rewardAmount = 20,
+        tier = 4,
       },
       [248702] = {
         currencyID = 3402,
@@ -308,7 +308,7 @@ ns.Data._loaders["commerce"] = function()
           { count = 2, itemID = 4236 },
           { count = 8, itemID = 4339 },
         },
-        rewardAmount = 40,
+        rewardAmount = 30,
         tier = 3,
       },
       [248709] = {
@@ -320,7 +320,7 @@ ns.Data._loaders["commerce"] = function()
           { count = 15, itemID = 3859 },
           { count = 20, itemID = 3860 },
         },
-        rewardAmount = 40,
+        rewardAmount = 30,
         tier = 3,
       },
       [248710] = {
@@ -333,7 +333,7 @@ ns.Data._loaders["commerce"] = function()
           { count = 12, itemID = 10560 },
           { count = 5, itemID = 10561 },
         },
-        rewardAmount = 40,
+        rewardAmount = 30,
         tier = 3,
       },
       [248711] = {
@@ -344,8 +344,8 @@ ns.Data._loaders["commerce"] = function()
           { count = 2, itemID = 8172 },
           { count = 8, itemID = 14048 },
         },
-        rewardAmount = 80,
-        tier = 1,
+        rewardAmount = 40,
+        tier = 4,
       },
       [248712] = {
         currencyID = 3402,
@@ -356,8 +356,8 @@ ns.Data._loaders["commerce"] = function()
           { count = 2, itemID = 11371 },
           { count = 20, itemID = 12359 },
         },
-        rewardAmount = 80,
-        tier = 1,
+        rewardAmount = 40,
+        tier = 4,
       },
       [248713] = {
         currencyID = 3402,
@@ -368,8 +368,8 @@ ns.Data._loaders["commerce"] = function()
           { count = 2, itemID = 16000 },
           { count = 5, itemID = 18631 },
         },
-        rewardAmount = 80,
-        tier = 1,
+        rewardAmount = 40,
+        tier = 4,
       },
     },
     marketWatchlist = {
