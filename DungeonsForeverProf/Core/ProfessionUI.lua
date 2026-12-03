@@ -3028,12 +3028,15 @@ function PD.Row(i)
             if handled then return end
         end
         if button == "LeftButton" and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
-            if self.__spell and PD.InsertSpellLink(self.__spell) then return end
             if self.__it then
                 local hb = getHostBridge()
-                if hb and hb.ItemShiftClick then hb.ItemShiftClick(self, button) end
-                return
+                if hb and hb.ItemShiftClick and hb.ItemShiftClick(self, button) then
+                    playSoundSafe(1)
+                    return
+                end
             end
+            if self.__spell and PD.InsertSpellLink(self.__spell) then return end
+            if self.__it then return end
         end
         if self.__act then self.__act(self, button) end
         playSoundSafe(1)

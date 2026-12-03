@@ -22,11 +22,11 @@ local LOGO = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForeve
 local LOGO_GAP = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DF_Blank.tga:16:16:0:0:32:32:0:32:0:32|t "
 
 local TIP_VER = 1
-local TIP_KEYS = { "src", "bis", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec" }
+local TIP_KEYS = { "src", "bis", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant" }
 local TIP_DEF = {
     src = true, bis = false, bisScore = true, wish = false,
     quest = false, ilvl = true, need = true, price = true, matPrice = true,
-    prodPrice = false, prodOwnOnly = true, vendorRec = true,
+    prodPrice = false, prodOwnOnly = true, vendorRec = true, disenchant = false,
 }
 
 local function Cfg()
@@ -506,6 +506,230 @@ local function BookNeedRows(id)
 end
 TL.BookNeedRows = BookNeedRows
 
+local C_DISEN_DIM = { 0.55, 0.55, 0.55 }
+
+local DM_STRANGE, DM_SOUL, DM_VISION, DM_DREAM, DM_ILLUSION = 10940, 11083, 11137, 11176, 16204
+local DM_LMAGIC, DM_GMAGIC = 10938, 10939
+local DM_LAST, DM_GAST = 10998, 11082
+local DM_LMYST, DM_GMYST = 11134, 11135
+local DM_LNETH, DM_GNETH = 11174, 11175
+local DM_LELTR, DM_GELTR = 16202, 16203
+local DM_SGLIM, DM_LGLIM = 10978, 11084
+local DM_SGLOW, DM_LGLOW = 11138, 11139
+local DM_SRAD, DM_LRAD = 11177, 11178
+local DM_SBRIL, DM_LBRIL = 14343, 14344
+local DM_NEXUS = 20725
+
+local DM_PAIRS = {
+    [DM_LMAGIC] = { DM_GMAGIC, 1 / 3 }, [DM_GMAGIC] = { DM_LMAGIC, 3 },
+    [DM_LAST] = { DM_GAST, 1 / 3 }, [DM_GAST] = { DM_LAST, 3 },
+    [DM_LMYST] = { DM_GMYST, 1 / 3 }, [DM_GMYST] = { DM_LMYST, 3 },
+    [DM_LNETH] = { DM_GNETH, 1 / 3 }, [DM_GNETH] = { DM_LNETH, 3 },
+    [DM_LELTR] = { DM_GELTR, 1 / 3 }, [DM_GELTR] = { DM_LELTR, 3 },
+}
+
+local DM_ARMOR = {
+    { 5, 15, { 80, 1, 2, DM_STRANGE }, { 20, 1, 2, DM_LMAGIC } },
+    { 16, 20, { 75, 2, 3, DM_STRANGE }, { 20, 1, 2, DM_GMAGIC }, { 5, 1, 1, DM_SGLIM } },
+    { 21, 25, { 75, 4, 6, DM_STRANGE }, { 15, 1, 2, DM_LAST }, { 10, 1, 1, DM_SGLIM } },
+    { 26, 30, { 75, 1, 2, DM_SOUL }, { 20, 1, 2, DM_GAST }, { 5, 1, 1, DM_LGLIM } },
+    { 31, 35, { 75, 2, 5, DM_SOUL }, { 20, 1, 2, DM_LMYST }, { 5, 1, 1, DM_SGLOW } },
+    { 36, 40, { 75, 1, 2, DM_VISION }, { 20, 1, 2, DM_GMYST }, { 5, 1, 1, DM_LGLOW } },
+    { 41, 45, { 75, 2, 5, DM_VISION }, { 20, 1, 2, DM_LNETH }, { 5, 1, 1, DM_SRAD } },
+    { 46, 50, { 75, 1, 2, DM_DREAM }, { 20, 1, 2, DM_GNETH }, { 5, 1, 1, DM_LRAD } },
+    { 51, 55, { 75, 2, 5, DM_DREAM }, { 20, 1, 2, DM_LELTR }, { 5, 1, 1, DM_SBRIL } },
+    { 56, 60, { 75, 1, 2, DM_ILLUSION }, { 20, 1, 2, DM_GELTR }, { 5, 1, 1, DM_LBRIL } },
+    { 61, 99, { 75, 2, 5, DM_ILLUSION }, { 20, 2, 3, DM_GELTR }, { 5, 1, 1, DM_LBRIL } },
+}
+
+local DM_WEAPON = {
+    { 5, 15, { 80, 1, 2, DM_LMAGIC }, { 20, 1, 2, DM_STRANGE } },
+    { 16, 20, { 75, 1, 2, DM_GMAGIC }, { 20, 2, 3, DM_STRANGE }, { 5, 1, 1, DM_SGLIM } },
+    { 21, 25, { 75, 1, 2, DM_LAST }, { 15, 4, 6, DM_STRANGE }, { 10, 1, 1, DM_SGLIM } },
+    { 26, 30, { 75, 1, 2, DM_GAST }, { 20, 1, 2, DM_SOUL }, { 5, 1, 1, DM_LGLIM } },
+    { 31, 35, { 75, 1, 2, DM_LMYST }, { 20, 2, 5, DM_SOUL }, { 5, 1, 1, DM_SGLOW } },
+    { 36, 40, { 75, 1, 2, DM_GMYST }, { 20, 1, 2, DM_VISION }, { 5, 1, 1, DM_LGLOW } },
+    { 41, 45, { 75, 1, 2, DM_LNETH }, { 20, 2, 5, DM_VISION }, { 5, 1, 1, DM_SRAD } },
+    { 46, 50, { 75, 1, 2, DM_GNETH }, { 20, 1, 2, DM_DREAM }, { 5, 1, 1, DM_LRAD } },
+    { 51, 55, { 75, 1, 2, DM_LELTR }, { 22, 2, 5, DM_DREAM }, { 3, 1, 1, DM_SBRIL } },
+    { 56, 60, { 75, 1, 2, DM_GELTR }, { 22, 1, 2, DM_ILLUSION }, { 3, 1, 1, DM_LBRIL } },
+    { 61, 99, { 75, 2, 3, DM_GELTR }, { 22, 2, 5, DM_ILLUSION }, { 3, 1, 1, DM_LBRIL } },
+}
+
+local DM_RARE = {
+    { 5, 15, { 100, 1, 1, DM_SGLIM }, unconfirmed = true },
+    { 16, 20, { 100, 1, 1, DM_SGLIM } },
+    { 21, 25, { 100, 1, 1, DM_SGLIM } },
+    { 26, 30, { 100, 1, 1, DM_LGLIM } },
+    { 31, 35, { 100, 1, 1, DM_SGLOW } },
+    { 36, 40, { 100, 1, 1, DM_LGLOW } },
+    { 41, 45, { 100, 1, 1, DM_SRAD } },
+    { 46, 50, { 100, 1, 1, DM_LRAD } },
+    { 51, 55, { 100, 1, 1, DM_SBRIL } },
+    { 56, 60, { 100, 1, 1, DM_LBRIL } },
+    { 61, 99, { 99, 1, 1, DM_LBRIL }, { 1, 1, 1, DM_NEXUS } },
+}
+
+local DM_EPIC = {
+    { 40, 45, { 100, 2, 4, DM_SRAD } },
+    { 46, 50, { 100, 2, 4, DM_LRAD } },
+    { 51, 55, { 100, 2, 4, DM_SBRIL } },
+    { 56, 60, { 95, 1, 1, DM_NEXUS }, { 5, 2, 2, DM_NEXUS } },
+    { 61, 99, { 95, 1, 1, DM_NEXUS }, { 5, 2, 2, DM_NEXUS } },
+}
+
+local DM_TABLES = {
+    [2] = { [2] = DM_WEAPON, [3] = DM_RARE, [4] = DM_EPIC },
+    [4] = { [2] = DM_ARMOR, [3] = DM_RARE, [4] = DM_EPIC },
+}
+
+local function DisenFind(classID, quality, level)
+    local byQ = DM_TABLES[classID]
+    local rows = byQ and quality and byQ[quality]
+    if not rows or not level then return nil end
+    for i = 1, #rows do
+        local r = rows[i]
+        if level >= r[1] and level <= r[2] then return r end
+    end
+    return nil
+end
+
+local function DisenMoney(copper)
+    copper = math.floor((tonumber(copper) or 0) + 0.5)
+    local g = math.floor(copper / 10000)
+    local s = math.floor((copper % 10000) / 100)
+    local c = copper % 100
+    local parts = {}
+    if g > 0 then parts[#parts + 1] = g .. "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0|t" end
+    if s > 0 then parts[#parts + 1] = s .. "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0|t" end
+    if c > 0 or #parts == 0 then parts[#parts + 1] = c .. "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0|t" end
+    return table.concat(parts, " ")
+end
+
+local function DisenPct(p)
+    p = tonumber(p) or 0
+    if p == math.floor(p) then return format("%d%%", p) end
+    return format("%.1f%%", p)
+end
+
+local function DisenItemInfo(id)
+    local gi = C_Item and C_Item.GetItemInfo
+    if type(gi) ~= "function" then return nil end
+    local ok, name, _, q, il, _, _, _, _, eq, _, sp, classID = pcall(gi, id)
+    if not ok then return nil end
+    if type(name) ~= "string" or name == "" or IsSecret(name) then return nil end
+    if IsSecret(q) or IsSecret(il) then return nil end
+    return { name = name, quality = q, ilvl = il, classID = classID, equipLoc = eq, sellPrice = sp }
+end
+
+local function DisenPrice(api, itemID)
+    if not api then return nil end
+    local p
+    if type(api.MatPriceOf) == "function" then p = api.MatPriceOf(itemID) end
+    if type(p) ~= "number" or p <= 0 then
+        if type(api.AHPriceOf) == "function" then p = api.AHPriceOf(itemID) end
+    end
+    if type(p) == "number" and p > 0 then return p end
+    local pair = DM_PAIRS[itemID]
+    if pair then
+        local other
+        if type(api.MatPriceOf) == "function" then other = api.MatPriceOf(pair[1]) end
+        if type(other) ~= "number" or other <= 0 then
+            if type(api.AHPriceOf) == "function" then other = api.AHPriceOf(pair[1]) end
+        end
+        if type(other) == "number" and other > 0 then return other * pair[2] end
+    end
+    return nil
+end
+
+local function DisenValue(row, api)
+    local total, complete = 0, not row.unconfirmed
+    for i = 3, #row do
+        local e = row[i]
+        local chance, low, high, itemID = e[1], e[2], e[3], e[4]
+        local each = DisenPrice(api, itemID)
+        if each and not row.unconfirmed then
+            total = total + chance / 100 * (low + high) / 2 * each
+        else
+            complete = false
+        end
+    end
+    return total, complete
+end
+
+local function DisenMatName(mid)
+    local gi = C_Item and C_Item.GetItemInfo
+    if type(gi) == "function" then
+        local ok, nm = pcall(gi, mid)
+        if ok and type(nm) == "string" and nm ~= "" and not IsSecret(nm) then return nm end
+    end
+    if C_Item and type(C_Item.RequestLoadItemDataByID) == "function" then pcall(C_Item.RequestLoadItemDataByID, mid) end
+    return format(L["物品 #%d"], mid)
+end
+
+local function DisenQty(low, high)
+    low = math.floor((tonumber(low) or 1) + 0.5)
+    high = math.floor((tonumber(high) or tonumber(low) or 1) + 0.5)
+    if low >= high then return tostring(low) end
+    return format("%d-%d", low, high)
+end
+
+local function DisenchantRows(id)
+    if type(id) ~= "number" then return nil end
+    local info = DisenItemInfo(id)
+    if not info then return nil end
+    local q = tonumber(info.quality)
+    if not q or q < 2 or q > 4 then return nil end
+    local cls = tonumber(info.classID)
+    if cls ~= 2 and cls ~= 4 then return nil end
+    if type(info.equipLoc) ~= "string" or info.equipLoc == "" then return nil end
+    local vendorVal = tonumber(info.sellPrice) or 0
+    if vendorVal <= 0 then return nil end
+    local level = tonumber(info.ilvl) or 0
+    local row = DisenFind(cls, q, level)
+    if not row then return nil end
+    local api = getProfAPI()
+    local total, complete = DisenValue(row, api)
+    local itemVal = api and api.AHPriceOf and api.AHPriceOf(id) or nil
+    local verdicts = {}
+    if total > 0 then
+        if type(itemVal) == "number" and itemVal > 0 then
+            if total > itemVal then verdicts[#verdicts + 1] = "|cff78d973" .. L["分解>拍卖行"] .. "|r"
+            else verdicts[#verdicts + 1] = "|cffeb6b61" .. L["拍卖行>分解"] .. "|r" end
+        end
+        if vendorVal > 0 then
+            if total > vendorVal then verdicts[#verdicts + 1] = "|cff78d973" .. L["分解>商人"] .. "|r"
+            else verdicts[#verdicts + 1] = "|cffeb6b61" .. L["商人>分解"] .. "|r" end
+        end
+    end
+    local head = L["分解收益"]
+    if #verdicts > 0 then head = head .. "  " .. table.concat(verdicts, "  ") end
+    local rows = {}
+    rows[#rows + 1] = { head, C_SRC[1], C_SRC[2], C_SRC[3] }
+    local count = #row - 2
+    local shown = math.min(count, 4)
+    for i = 1, shown do
+        local e = row[i + 2]
+        local chance, low, high, itemID = e[1], e[2], e[3], e[4]
+        local right = row.unconfirmed and L["未确认"] or DisenPct(chance)
+        rows[#rows + 1] = { DisenMatName(itemID) .. " " .. DisenQty(low, high), 0.85, 0.85, 0.85, true, false,
+            right, 0.62, 0.62, 0.62 }
+    end
+    if count > shown then
+        rows[#rows + 1] = { format(L["等 %d 种"], count), C_DISEN_DIM[1], C_DISEN_DIM[2], C_DISEN_DIM[3], true }
+    end
+    if total > 0 then
+        rows[#rows + 1] = { L["分解价值"], 0.65, 0.9, 1, true, false, DisenMoney(total) .. (complete and "" or " +?"), 1, 1, 1 }
+        if type(itemVal) == "number" and itemVal > 0 then
+            rows[#rows + 1] = { L["市场价"], 0.65, 0.9, 1, true, false, DisenMoney(itemVal), 0.9, 0.9, 0.9 }
+        end
+    else
+        rows[#rows + 1] = { L["（无价格数据）"], C_DISEN_DIM[1], C_DISEN_DIM[2], C_DISEN_DIM[3], true }
+    end
+    return rows
+end
+TL.DisenchantRows = DisenchantRows
+
 local function ExtraRows(id, title, opts)
     local cfg = Cfg()
     local skipCraft = type(opts) == "table" and opts.skipCraftPrice == true
@@ -563,6 +787,13 @@ local function ExtraRows(id, title, opts)
         if rows then
             out = out or {}
             for i = 1, #rows do out[#out + 1] = rows[i] end
+        end
+    end
+    if cfg.disenchant then
+        local drows = DisenchantRows(id)
+        if drows then
+            out = out or {}
+            for i = 1, #drows do out[#out + 1] = drows[i] end
         end
     end
     return out
