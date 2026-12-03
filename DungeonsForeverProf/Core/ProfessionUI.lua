@@ -5963,11 +5963,14 @@ function PD.FillTrainerBoard()
                             c.xy:SetText("")
                         end
                         c.xy:Show()
-                        -- 名字/地区不压到坐标上 / keep name and zone clear of the coordinates
-                        c.n:SetWidth(COL_W - 16)
-                        c.n:SetWordWrap(false)
-                        c.l:SetWidth(math.max(40, COL_W - 16 - (c.xy:GetStringWidth() or 60) - 6))
-                        c.l:SetWordWrap(false)
+                        if ns.ProfUIWide() then
+                            -- 仅英文界面：名字/地区不压到坐标上；中文界面保持原样
+                            -- English UI only: keep name and zone clear of the coordinates; Chinese UI is unchanged
+                            c.n:SetWidth(COL_W - 16)
+                            c.n:SetWordWrap(false)
+                            c.l:SetWidth(math.max(40, COL_W - 16 - (c.xy:GetStringWidth() or 60) - 6))
+                            c.l:SetWordWrap(false)
+                        end
                         c.__tr = tr
                         c:SetScript("OnClick", function()
                             if sp and sp.uiMapID and sp.x and sp.y then
