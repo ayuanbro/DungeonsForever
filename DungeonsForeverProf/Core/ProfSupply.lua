@@ -298,7 +298,7 @@ local function getLiveCache(playerFaction)
     if liveCache and liveCacheFaction == playerFaction and liveCacheStamp and (now - liveCacheStamp) <= quietMs() then
         return liveCache
     end
-    liveCache = { vp = {}, disp = {}, form = {} }
+    liveCache = { vp = {}, uvp = {}, disp = {}, form = {} }
     liveCacheStamp = now
     liveCacheFaction = playerFaction
     return liveCache
@@ -893,6 +893,32 @@ function M.VendorPrice(itemID, ctx)
     return res
 end
 
+function M.UnlimitedVendorUnit(itemID, ctx)
+    if not Int(itemID, 1) then return nil end
+    local lc
+    if isEmptyCtx(ctx) then
+        lc = getLiveCache(resolvePlayerFaction(nil))
+        if lc then
+            local hit = lc.uvp[itemID]
+            if hit ~= nil then return hit ~= false and hit or nil end
+        end
+    end
+    local list = buildOfferList(itemID, false, ctx, true)
+    local bestUnit = nil
+    if type(list) == "table" then
+        for i = 1, #list do
+            local e = list[i]
+            if e.unlimited == true and type(e.unitCopper) == "number" and e.unitCopper >= 0 and e.unitCopper < math.huge then
+                if not bestUnit or e.unitCopper < bestUnit then
+                    bestUnit = e.unitCopper
+                end
+            end
+        end
+    end
+    if lc then lc.uvp[itemID] = bestUnit or false end
+    return bestUnit
+end
+
 function M.Price(itemID, ctx)
     if not Int(itemID, 1) then return nil end
     local list = buildOfferList(itemID, false, ctx, true)
@@ -943,18 +969,9 @@ function M.EffectiveCost(itemID, qtyOrCtx, ctxOrNil)
     end
     if qty <= 0 then return 0 end
 
-    local vp = M.VendorPrice(itemID, ctx)
-    local vendorUnit = nil
-    if vp then
-        local pure = vp.hasExtendedCost ~= true
-            and not (type(vp.offer) == "table" and vp.offer.hasExtendedCost == true)
-            and (type(vp.currencies) ~= "table" or #vp.currencies == 0)
-            and (type(vp.costItems) ~= "table" or #vp.costItems == 0)
-        if pure and type(vp.unitCopper) == "number" then
-            vendorUnit = vp.unitCopper
-        end
-    end
+    local vendorUnit = M.UnlimitedVendorUnit(itemID, ctx)
     local ahUnit = M.AHPriceOf(itemID, ctx)
+    if type(ahUnit) ~= "number" or ahUnit <= 0 or ahUnit >= math.huge then ahUnit = nil end
     local bestUnit
     if type(vendorUnit) == "number" and type(ahUnit) == "number" then
         bestUnit = math.min(vendorUnit, ahUnit)
@@ -1090,6 +1107,7 @@ local function registerDelegate()
         for k, v in pairs(prev) do impl[k] = v end
     end
     impl.VendorPrice = M.VendorPrice
+    impl.UnlimitedVendorUnit = M.UnlimitedVendorUnit
     impl.EffectiveCost = M.EffectiveCost
     impl.MatPriceOf = M.MatPriceOf
     local prevInv = type(prev) == "table" and type(prev.Invalidate) == "function" and prev.Invalidate or nil

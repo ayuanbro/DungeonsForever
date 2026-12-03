@@ -318,6 +318,15 @@ function TT.FavorIconTex(px)
     return format("|T%d:%d:%d|t", favorIco, px, px)
 end
 
+local function formatMatCostRight(ra, p, n)
+    if not (p and ra and ra.MoneyStrTip) then return "—" end
+    local sub = ra.MoneyStrTip(p * n)
+    if type(n) == "number" and n > 1 then
+        return format("|cff99a2b0%s ×%d =|r %s", ra.MoneyStrTip(p), n, sub)
+    end
+    return sub
+end
+
 function TT.MatPriceLines(mats, costTxt, productID)
     local lines = {}
     if not (mats and #mats > 0) then return lines end
@@ -329,7 +338,7 @@ function TT.MatPriceLines(mats, costTxt, productID)
         local m = mats[i]
         local n = m[2] or 1
         local p = ra and ra.MatPriceOf and ra.MatPriceOf(m[1]) or nil
-        local sub = p and ra and ra.MoneyStrTip and ra.MoneyStrTip(p * n) or "—"
+        local sub = formatMatCostRight(ra, p, n)
         lines[#lines + 1] = { format("%s ×%d", tostring(itemNameOf(m[1]) or "?"), n),
                               1, 1, 1, nil, nil, sub, 1, 1, 1 }
     end
@@ -681,7 +690,7 @@ function TT.PriceTipLines(itemID, mats, opts)
                 local p = ra and ra.MatPriceOf and ra.MatPriceOf(m[1]) or nil
                 lines[#lines + 1] = { format("%s ×%d", tostring(itemNameOf(m[1]) or "?"), n),
                                       0.92, 0.92, 0.92, false, nil,
-                                      (p and ra and ra.MoneyStrTip and ra.MoneyStrTip(p * n)) or "—", 1, 1, 1 }
+                                      formatMatCostRight(ra, p, n), 1, 1, 1 }
             end
             if nMats > showN then
                 lines[#lines + 1] = { format("… +%d", nMats - showN), 0.72, 0.76, 0.82 }

@@ -746,11 +746,7 @@ local function resolvePlayerFaction(ctx)
   return nil
 end
 
-function API.VendorPrice(itemID, ctx)
-  local pricing = delegates.pricing
-  if pricing and type(pricing.VendorPrice) == "function" then
-    return pricing.VendorPrice(itemID, ctx)
-  end
+local function scanVendorPrice(itemID, ctx, pureUnlimitedOnly)
   local DS = getDS()
   local Cond = getCond()
   if not DS or not Cond or type(itemID) ~= "number" then return nil end
@@ -762,49 +758,62 @@ function API.VendorPrice(itemID, ctx)
   for i = 1, #vo.offers do
     local offer = vo.offers[i]
     if type(offer) == "table" and offer.maxStock ~= 0 and type(offer.priceCopper) == "number" and offer.priceCopper >= 0 then
-      local npc = type(offer.npcID) == "number" and DS.Npc(offer.npcID) or nil
-      local npcFaction = npc and normalizeFaction(npc.faction) or nil
-      local npcOk = true
-      if playerFaction and (npcFaction == "A" or npcFaction == "H") and playerFaction ~= npcFaction then
-        npcOk = false
-      end
-      if npcOk and npc and type(npc.accessConditions) == "table" and #npc.accessConditions > 0 then
-        npcOk = Cond.IsMet(npc.accessConditions, ctx)
-      end
-      local offerOk = true
-      if npcOk and type(offer.conditions) == "table" and #offer.conditions > 0 then
-        offerOk = Cond.IsMet(offer.conditions, ctx)
-      end
-      if npcOk and offerOk then
-        local bundle = (type(offer.bundleSize) == "number" and offer.bundleSize >= 1) and offer.bundleSize or 1
-        local unit = offer.priceCopper / bundle
-        local isPure = (type(offer.currencies) ~= "table" or #offer.currencies == 0)
-          and (type(offer.costItems) ~= "table" or #offer.costItems == 0)
-        local cand = {
-          priceCopper = offer.priceCopper,
-          unitCopper = unit,
-          bundleSize = bundle,
-          npcID = offer.npcID,
-          optionIndex = offer.optionIndex,
-          currencies = offer.currencies,
-          costItems = offer.costItems,
-          maxStock = offer.maxStock,
-          priceVerified = offer.priceVerified == true,
-          offer = offer,
-        }
-        if isPure then
-          if not bestPure or cand.unitCopper < bestPure.unitCopper then
-            bestPure = cand
-          end
-        else
-          if not bestMixed or cand.unitCopper < bestMixed.unitCopper then
-            bestMixed = cand
+      local isPure = (type(offer.currencies) ~= "table" or #offer.currencies == 0)
+        and (type(offer.costItems) ~= "table" or #offer.costItems == 0)
+        and offer.hasExtendedCost ~= true
+      local stockOk = (not pureUnlimitedOnly) or (offer.maxStock == -1 and isPure)
+      if stockOk then
+        local npc = type(offer.npcID) == "number" and DS.Npc(offer.npcID) or nil
+        local npcFaction = npc and normalizeFaction(npc.faction) or nil
+        local npcOk = true
+        if playerFaction and (npcFaction == "A" or npcFaction == "H") and playerFaction ~= npcFaction then
+          npcOk = false
+        end
+        if npcOk and npc and type(npc.accessConditions) == "table" and #npc.accessConditions > 0 then
+          npcOk = Cond.IsMet(npc.accessConditions, ctx)
+        end
+        local offerOk = true
+        if npcOk and type(offer.conditions) == "table" and #offer.conditions > 0 then
+          offerOk = Cond.IsMet(offer.conditions, ctx)
+        end
+        if npcOk and offerOk then
+          local bundle = (type(offer.bundleSize) == "number" and offer.bundleSize >= 1) and offer.bundleSize or 1
+          local unit = offer.priceCopper / bundle
+          local cand = {
+            priceCopper = offer.priceCopper,
+            unitCopper = unit,
+            bundleSize = bundle,
+            npcID = offer.npcID,
+            optionIndex = offer.optionIndex,
+            currencies = offer.currencies,
+            costItems = offer.costItems,
+            maxStock = offer.maxStock,
+            priceVerified = offer.priceVerified == true,
+            offer = offer,
+          }
+          if isPure then
+            if not bestPure or cand.unitCopper < bestPure.unitCopper then
+              bestPure = cand
+            end
+          elseif not pureUnlimitedOnly then
+            if not bestMixed or cand.unitCopper < bestMixed.unitCopper then
+              bestMixed = cand
+            end
           end
         end
       end
     end
   end
+  if pureUnlimitedOnly then return bestPure end
   return bestPure or bestMixed
+end
+
+function API.VendorPrice(itemID, ctx)
+  local pricing = delegates.pricing
+  if pricing and type(pricing.VendorPrice) == "function" then
+    return pricing.VendorPrice(itemID, ctx)
+  end
+  return scanVendorPrice(itemID, ctx, false)
 end
 
 function API.AHPriceOf(itemID, ctx)
@@ -835,16 +844,17 @@ function API.EffectiveCost(itemID, qtyOrCtx, ctxOrNil)
     return pricing.EffectiveCost(itemID, qty, ctx)
   end
 
-  local vp = API.VendorPrice(itemID, ctx)
   local vendorUnit = nil
-  if vp then
-    local pure = (type(vp.currencies) ~= "table" or #vp.currencies == 0)
-      and (type(vp.costItems) ~= "table" or #vp.costItems == 0)
-    if pure and type(vp.unitCopper) == "number" then
+  if pricing and type(pricing.UnlimitedVendorUnit) == "function" then
+    vendorUnit = pricing.UnlimitedVendorUnit(itemID, ctx)
+  else
+    local vp = scanVendorPrice(itemID, ctx, true)
+    if vp and type(vp.unitCopper) == "number" then
       vendorUnit = vp.unitCopper
     end
   end
   local ahUnit = API.AHPriceOf(itemID, ctx)
+  if type(ahUnit) ~= "number" or ahUnit <= 0 or ahUnit >= math.huge then ahUnit = nil end
   local bestUnit
   if type(vendorUnit) == "number" and type(ahUnit) == "number" then
     bestUnit = math.min(vendorUnit, ahUnit)
