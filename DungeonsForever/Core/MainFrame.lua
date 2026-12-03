@@ -1632,6 +1632,7 @@ function BuildTipCard()
         { key = "matPrice", label = L["配方"] .. " · " .. L["材料"] .. " " .. L["价格"] },
         { key = "prodPrice", label = L["产物"] .. " · " .. L["材料"] .. " " .. L["价格"], sub = true },
         { key = "vendorRec", label = L["推荐直接卖商人"] },
+        { key = "disenchant", label = L["分解预测"] },
     }
 
     local TIP_PROD_ITEMS = {

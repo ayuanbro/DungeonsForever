@@ -60,6 +60,7 @@ local host, card, page, Model
 local cols, nodes, strip = {}, {}, {}
 local linkObjs, byNode = {}, {}
 local presetIdx = 1
+local customAlloc = {}
 local built = false
 local ticking
 
@@ -67,6 +68,10 @@ local BuildStrip
 local BuildLinks
 local Refresh
 local Emblem
+local IsCustom
+local CustomClick
+local ApplyCustom
+local ShowTip
 
 local function FS(parent, size, color, font)
     local f = parent:CreateFontString(nil, 'OVERLAY')
@@ -235,9 +240,274 @@ local function FindNode(m, it)
     return NodeAt(m, it.tree or it[1], it.row or it[2], it.col or it[3])
 end
 
+local function PlanCount()
+    return #(Plans or {})
+end
+
+IsCustom = function()
+    return presetIdx > PlanCount()
+end
+
 local function Preset()
     local list = Plans or {}
+    if presetIdx > #list then return nil end
     return list[presetIdx] or list[1]
+end
+
+local function CharKey()
+    local n = (type(UnitName) == 'function' and UnitName('player')) or '?'
+    local realm
+    if type(UnitFullName) == 'function' then
+        local _, r = UnitFullName('player')
+        realm = r
+    end
+    if realm == nil or realm == '' then
+        if type(GetNormalizedRealmName) == 'function' then realm = GetNormalizedRealmName() end
+        if realm == nil or realm == '' then
+            realm = (type(GetRealmName) == 'function' and GetRealmName()) or '?'
+        end
+    end
+    return n .. '-' .. realm
+end
+
+local function LegacyStore()
+    if not ns.ClassDB then return nil end
+    local root = ns.ClassDB()
+    if type(root) ~= 'table' then return nil end
+    if type(root.legacy) ~= 'table' then root.legacy = {} end
+    return root.legacy
+end
+
+local function LoadCustom()
+    local out = {}
+    local st = LegacyStore()
+    if st and type(st.custom) == 'table' then
+        local mine = st.custom[CharKey()]
+        if type(mine) == 'table' then
+            for k, v in pairs(mine) do
+                if type(k) == 'number' and type(v) == 'number' and v >= 0 then out[k] = v end
+            end
+        end
+    end
+    return out
+end
+
+local function SaveCustom()
+    local st = LegacyStore()
+    if not st then return end
+    if type(st.custom) ~= 'table' then st.custom = {} end
+    local key = CharKey()
+    local copy, any = {}, false
+    for k, v in pairs(customAlloc) do
+        if type(k) == 'number' and type(v) == 'number' and v >= 0 then
+            copy[k] = v
+            any = true
+        end
+    end
+    if not any then
+        st.custom[key] = nil
+        return
+    end
+    st.custom[key] = copy
+end
+
+local function NodeFinal(nd)
+    local t = customAlloc[nd.nid]
+    if type(t) ~= 'number' then t = nd.cur end
+    if t < 0 then t = 0 end
+    if t > nd.max then t = nd.max end
+    return t
+end
+
+local function TreePreviewSpent(m, ti, skip)
+    local tree = m and m.trees[ti]
+    local sum = 0
+    if not tree then return sum end
+    for i = 1, #tree.nodes do
+        local nd = tree.nodes[i]
+        if nd ~= skip then sum = sum + NodeFinal(nd) end
+    end
+    return sum
+end
+
+local function ExtraTotal(m)
+    local sum = 0
+    for ti = 1, 3 do
+        local tree = m and m.trees[ti]
+        if tree then
+            for i = 1, #tree.nodes do
+                local nd = tree.nodes[i]
+                local fin = NodeFinal(nd)
+                if fin > nd.cur then sum = sum + (fin - nd.cur) end
+            end
+        end
+    end
+    return sum
+end
+
+local function RemovedTotal(m)
+    local sum = 0
+    for ti = 1, 3 do
+        local tree = m and m.trees[ti]
+        if tree then
+            for i = 1, #tree.nodes do
+                local nd = tree.nodes[i]
+                local fin = NodeFinal(nd)
+                if fin < nd.cur then sum = sum + (nd.cur - fin) end
+            end
+        end
+    end
+    return sum
+end
+
+local function LiveSpent(m)
+    local s = 0
+    for t = 1, 3 do
+        s = s + ((m.trees[t] and m.trees[t].spent) or 0)
+    end
+    return s
+end
+
+local function SimTotal(m)
+    local sum = 0
+    for ti = 1, 3 do
+        local tree = m and m.trees[ti]
+        if tree then
+            for i = 1, #tree.nodes do sum = sum + NodeFinal(tree.nodes[i]) end
+        end
+    end
+    return sum
+end
+
+function CustomClick(b, button)
+    local m = Model
+    if not m then return end
+    local nd = b.nd
+    if button == 'RightButton' then
+        local target = NodeFinal(nd)
+        if target <= 0 then return end
+        target = target - 1
+        if target == nd.cur then customAlloc[nd.nid] = nil else customAlloc[nd.nid] = target end
+        SaveCustom()
+        Refresh()
+        if b.IsMouseOver and b:IsMouseOver() then ShowTip(b) end
+        return
+    end
+    local target = NodeFinal(nd)
+    if target >= nd.max then return end
+    local req = nd.req or 0
+    if req > 0 and TreePreviewSpent(m, nd.t, nd) < req then
+        print('|cff46bf72[传承]|r ' .. string.format(L['需本树先投入 %d 点'], req))
+        return
+    end
+    if SimTotal(m) >= SEASON_CAP then
+        print('|cff46bf72[传承]|r ' .. string.format(L['模拟点数已达上限 %d 点'], SEASON_CAP))
+        return
+    end
+    target = target + 1
+    if target == nd.cur then customAlloc[nd.nid] = nil else customAlloc[nd.nid] = target end
+    SaveCustom()
+    Refresh()
+    if b.IsMouseOver and b:IsMouseOver() then ShowTip(b) end
+end
+
+local function DoApplyCustom(m, cap)
+    local got, purchased = {}, 0
+    local all = {}
+    for t = 1, 3 do
+        local tree = m.trees[t]
+        if tree then
+            for i = 1, #tree.nodes do all[#all + 1] = tree.nodes[i] end
+        end
+    end
+    local target = {}
+    for i = 1, #all do target[all[i].nid] = NodeFinal(all[i]) end
+    for _ = 1, 200 do
+        local moved = false
+        for i = 1, #all do
+            if purchased >= cap then break end
+            local nd = all[i]
+            local want = target[nd.nid] or 0
+            if want > 0 then
+                local okn, ni = pcall(Traits.GetNodeInfo, m.cid, nd.nid)
+                if okn and type(ni) == 'table' then
+                    local cur = tonumber(ni.ranksPurchased) or 0
+                    local have = math.max(cur, got[nd.nid] or 0)
+                    if have < want then
+                        local eid = type(ni.activeEntry) == 'table' and ni.activeEntry.entryID or nil
+                        local okc, can = pcall(Traits.CanPurchaseRank, m.cid, nd.nid, eid)
+                        if okc and can then
+                            local okp, r = pcall(Traits.PurchaseRank, m.cid, nd.nid)
+                            if okp and r ~= false then
+                                got[nd.nid] = have + 1
+                                purchased = purchased + 1
+                                moved = true
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if purchased >= cap or not moved then break end
+    end
+    if purchased <= 0 then
+        print('|cff46bf72[传承]|r ' .. L['没有可以投入的点数'])
+        return 0
+    end
+    local okc, r = pcall(Traits.CommitConfig, m.cid)
+    if not okc or r == false then
+        pcall(Traits.RollbackConfig, m.cid)
+        print('|cffff5040[传承]|r ' .. L['提交失败，已回滚'])
+        return 0
+    end
+    print('|cff46bf72[传承]|r ' .. string.format(L['已按自定义投入 %d 点'], purchased))
+    Refresh()
+    return purchased
+end
+
+ApplyCustom = function()
+    local m = BuildModel()
+    if not m then
+        print('|cff46bf72[传承]|r ' .. L['读不到传承配置'])
+        return
+    end
+    Model = m
+    local extra = ExtraTotal(m)
+    local cut = RemovedTotal(m)
+    if extra <= 0 then
+        if cut > 0 then
+            print('|cff46bf72[传承]|r ' .. L['模拟减少的点不会真实退还，没有需要增加的传承点'])
+        else
+            print('|cff46bf72[传承]|r ' .. L['当前方案已经达成'])
+        end
+        return
+    end
+    local spent = LiveSpent(m)
+    local left = math.max(0, SEASON_CAP - spent)
+    local spend = math.min(extra, left)
+    if spend <= 0 then
+        print('|cff46bf72[传承]|r ' .. L['本赛季点数已经用满'])
+        return
+    end
+    local msg = string.format(L['将按自定义计划投入 %d 点（本赛季上限 %d 点，已投 %d 点，本次计划共需 %d 点）。'], spend, SEASON_CAP, spent, extra)
+    if cut > 0 then
+        msg = msg .. '\n' .. string.format(L['模拟中减少的 %d 点不会真实退还，只按增加的 %d 点投入。'], cut, spend)
+    end
+    msg = msg .. '\n' .. L['传承点数投入后不可退还，确定继续？']
+    StaticPopupDialogs['DF_LEGACY_CUSTOM_APPLY'] = {
+        text = msg,
+        button1 = L['确定'],
+        button2 = L['取消'],
+        OnShow = function(self)
+            if ns.SkinPopupFont then ns.SkinPopupFont(self) end
+        end,
+        OnAccept = function() DoApplyCustom(m, spend) end,
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+        preferredIndex = 3,
+    }
+    StaticPopup_Show('DF_LEGACY_CUSTOM_APPLY')
 end
 
 local function MapPreset(m, p)
@@ -268,18 +538,63 @@ local function NodeState(rec, cur)
     return 'todo'
 end
 
-local function ShowTip(b)
+local function TraitDescAt(nd, r)
+    if not nd then return nil end
+    if nd.entry and type(Traits) == 'table' and Traits.GetTraitDescription then
+        if r < 1 then r = 1 end
+        if nd.max and nd.max > 0 and r > nd.max then r = nd.max end
+        local ok, d = pcall(Traits.GetTraitDescription, nd.entry, r)
+        if ok and type(d) == 'string' and d ~= '' then return d end
+    end
+    if nd.spell and C_Spell and C_Spell.GetSpellDescription then
+        local ok, d = pcall(C_Spell.GetSpellDescription, nd.spell)
+        if ok and type(d) == 'string' and d ~= '' then return d end
+    end
+    return nil
+end
+
+ShowTip = function(b)
     local nd = b.nd
     GameTooltip:SetOwner(b, 'ANCHOR_RIGHT')
     GameTooltip:SetText(nd.name, 1, 0.82, 0)
-    local desc
-    if nd.spell and C_Spell.GetSpellDescription then desc = C_Spell.GetSpellDescription(nd.spell) end
-    if type(desc) == 'string' and desc ~= '' then
-        GameTooltip:AddLine(desc, 1, 1, 1, true)
+    local shownRank = b.shownRank
+    if type(shownRank) ~= 'number' then shownRank = b.rec or nd.cur or 0 end
+    local maxRank = nd.max or 0
+    local curR = shownRank
+    if curR < 0 then curR = 0 end
+    if curR > maxRank then curR = maxRank end
+    if maxRank <= 0 then
+        local d = TraitDescAt(nd, 1)
+        if d then GameTooltip:AddLine(d, 1, 1, 1, true) end
+    else
+        GameTooltip:AddLine(L['当前'], 1, 0.82, 0)
+        if curR >= 1 then
+            local d = TraitDescAt(nd, curR)
+            GameTooltip:AddLine(d or L['无'], 1, 1, 1, true)
+        else
+            GameTooltip:AddLine(L['未学习'], 0.7, 0.7, 0.7)
+        end
+        GameTooltip:AddLine(L['下一级'], 0.65, 0.85, 1)
+        if curR < maxRank then
+            local d = TraitDescAt(nd, curR + 1)
+            GameTooltip:AddLine(d or L['无'], 1, 1, 1, true)
+        else
+            GameTooltip:AddLine(L['已满'], 0.7, 0.7, 0.7)
+        end
     end
     local rec = b.rec or 0
     GameTooltip:AddLine(' ')
-    if rec > 0 then
+    if IsCustom() then
+        if rec > nd.cur then
+            GameTooltip:AddLine(string.format(L['计划 %d/%d'], rec, nd.max) .. '   ' .. string.format(L['本次将加 %d 点'], rec - nd.cur), GREEN[1], GREEN[2], GREEN[3])
+        elseif rec < nd.cur then
+            GameTooltip:AddLine(string.format(L['计划 %d/%d'], rec, nd.max) .. '   ' .. string.format(L['本次将取消 %d 点'], nd.cur - rec), RED[1], RED[2], RED[3])
+        elseif rec > 0 then
+            GameTooltip:AddLine(string.format(L['计划 %d/%d'], rec, nd.max), GOLD[1], GOLD[2], GOLD[3])
+        else
+            GameTooltip:AddLine(L['未选节点'], GREY[1], GREY[2], GREY[3])
+        end
+    elseif rec > 0 then
         local color = (b.state == 'done') and GOLD or GREEN
         GameTooltip:AddLine(string.format(L['推荐 %d/%d'], rec, nd.max), color[1], color[2], color[3])
         if b.order then
@@ -343,7 +658,13 @@ local function BuildNode(parent, nd)
     b.nd = nd
     b:SetScript('OnEnter', ShowTip)
     b:SetScript('OnLeave', function() GameTooltip:Hide() end)
-    b:SetScript('OnClick', function(self) ShowTip(self) end)
+    b:SetScript('OnClick', function(self, button)
+        if IsCustom() then
+            CustomClick(self, button)
+        else
+            ShowTip(self)
+        end
+    end)
     return b
 end
 
@@ -536,17 +857,29 @@ BuildStrip = function()
     local list = Plans or {}
     for i = 1, #list do
         local b = CreateFrame('Button', nil, page, 'UIPanelButtonTemplate')
-        b:SetSize(84, ROW_H)
-        b:SetPoint('TOPLEFT', page, 'TOPLEFT', LEFT0 + 58 + (i - 1) * 90, ROW_Y)
+        b:SetSize(64, ROW_H)
+        b:SetPoint('TOPLEFT', page, 'TOPLEFT', LEFT0 + 58 + (i - 1) * 68, ROW_Y)
         b:SetText(L[list[i].label] or list[i].label)
         b:SetScript('OnClick', function()
             presetIdx = i
-            local db = ns.ClassDB and ns.ClassDB().legacy
-            if db then db.preset = i end
+            local store = LegacyStore()
+            if store then store.preset = i end
             Refresh()
         end)
         w.tabs[i] = b
     end
+    local ci = #list + 1
+    local cb = CreateFrame('Button', nil, page, 'UIPanelButtonTemplate')
+    cb:SetSize(64, ROW_H)
+    cb:SetPoint('TOPLEFT', page, 'TOPLEFT', LEFT0 + 58 + (#list) * 68, ROW_Y)
+    cb:SetText(L['自定义'])
+    cb:SetScript('OnClick', function()
+        presetIdx = ci
+        local store = LegacyStore()
+        if store then store.preset = ci end
+        Refresh()
+    end)
+    w.tabs[ci] = cb
 
     w.status = FS(page, 12, GREY)
     w.status:SetPoint('TOPRIGHT', page, 'TOPLEFT', PAGE_W - LEFT0 - 158, ROW_Y - 4)
@@ -566,13 +899,16 @@ Refresh = function()
     local m = BuildModel()
     if not m then return end
     Model = m
-    local p = Preset()
+    local customMode = IsCustom()
+    local p = (not customMode) and Preset() or nil
     local curMode = (p ~= nil and p.key == 'cur')
-    local map, cum, total = MapPreset(m, p)
-    local spent = 0
-    for t = 1, 3 do
-        spent = spent + ((m.trees[t] and m.trees[t].spent) or 0)
+    local map, cum, total
+    if customMode then
+        map, cum, total = {}, {}, 0
+    else
+        map, cum, total = MapPreset(m, p)
     end
+    local spent = LiveSpent(m)
     local left = math.max(0, SEASON_CAP - spent)
 
     for t = 1, 3 do
@@ -580,9 +916,16 @@ Refresh = function()
         local c = cols[t]
         if tree and c then
             local recSum = 0
-            for i = 1, #tree.nodes do
-                local r = map[tree.nodes[i].nid]
-                if r then recSum = recSum + r.rank end
+            if customMode then
+                for i = 1, #tree.nodes do
+                    local fin = NodeFinal(tree.nodes[i])
+                    if fin > 0 then recSum = recSum + fin end
+                end
+            else
+                for i = 1, #tree.nodes do
+                    local r = map[tree.nodes[i].nid]
+                    if r then recSum = recSum + r.rank end
+                end
             end
             if c.total then
                 if curMode then
@@ -602,28 +945,52 @@ Refresh = function()
         local list = nodes[t] or {}
         for i = 1, #list do
             local b = list[i]
-            local nd = b.nd
-            local r = tree and map[nd.nid] or nil
+            local nd = (m.byNode and b.nd and m.byNode[b.nd.nid]) or b.nd
+            b.nd = nd
+            local r = (not customMode) and tree and map[nd.nid] or nil
             local rec = r and r.rank or 0
-            local st
-            if curMode then
-                if nd.cur <= 0 then
-                    st = 'none'
-                elseif nd.cur >= nd.max then
-                    st = 'over'
-                else
+            local st, order, gate, over
+            if customMode then
+                local fin = NodeFinal(nd)
+                rec = fin
+                if nd.max > 0 and fin >= nd.max then
+                    st = 'done'
+                elseif fin > nd.cur then
                     st = 'todo'
+                elseif fin < nd.cur then
+                    st = 'cut'
+                elseif fin > 0 then
+                    st = 'have'
+                else
+                    st = 'none'
                 end
+                order = nil
+                gate = (nd.req and nd.req > 0 and TreePreviewSpent(m, nd.t, nd) < nd.req) and nd.req or nil
+                over = nil
             else
-                st = NodeState(rec, nd.cur)
-                if st == 'over' then st = 'none' end
+                if curMode then
+                    if nd.cur <= 0 then
+                        st = 'none'
+                    elseif nd.cur >= nd.max then
+                        st = 'over'
+                    else
+                        st = 'todo'
+                    end
+                else
+                    st = NodeState(rec, nd.cur)
+                    if st == 'over' then st = 'none' end
+                end
+                order = r and r.order or nil
+                gate = (tree and nd.req > tree.spent) and nd.req or nil
+                local cval = cum[nd.nid]
+                over = (not curMode) and (cval and cval > left) and (cval - left) or nil
             end
             b.rec = rec
             b.state = st
-            b.order = r and r.order or nil
-            b.gate = (tree and nd.req > tree.spent) and nd.req or nil
-            local cval = cum[nd.nid]
-            b.over = (not curMode) and (cval and cval > left) and (cval - left) or nil
+            b.order = order
+            b.gate = gate
+            b.over = over
+            b.shownRank = curMode and nd.cur or rec
 
             if curMode then
                 b.rank:SetText(nd.cur .. '/' .. nd.max)
@@ -653,6 +1020,18 @@ Refresh = function()
                 b.ring:SetAtlas(ART_FULL)
                 b.icon:SetDesaturated(false)
                 b.icon:SetAlpha(1)
+            elseif st == 'have' then
+                b.rank:SetTextColor(WHITE_TXT[1], WHITE_TXT[2], WHITE_TXT[3])
+                b.bg:SetAtlas(ART_FULL)
+                b.ring:SetAtlas(ART_FULL)
+                b.icon:SetDesaturated(false)
+                b.icon:SetAlpha(1)
+            elseif st == 'cut' then
+                b.rank:SetTextColor(RED[1], RED[2], RED[3])
+                b.bg:SetAtlas(ART_NONE)
+                b.ring:SetAtlas(ART_LOCK)
+                b.icon:SetDesaturated(true)
+                b.icon:SetAlpha(0.38)
             else
                 b.rank:SetTextColor(0.72, 0.72, 0.72)
                 b.bg:SetAtlas(ART_NONE)
@@ -668,11 +1047,23 @@ Refresh = function()
     if strip.status then
         if curMode then
             strip.status:SetText(string.format(L['上限 %d · 已投 %d · 可投 %d'], SEASON_CAP, spent, left))
+        elseif customMode then
+            local sim = SimTotal(m)
+            local add = ExtraTotal(m)
+            local cut = RemovedTotal(m)
+            if cut > 0 then
+                strip.status:SetText(string.format(L['上限 %d · 已模拟 %d · +%d / -%d'], SEASON_CAP, sim, add, cut))
+            else
+                strip.status:SetText(string.format(L['上限 %d · 已模拟 %d · 可加 %d'], SEASON_CAP, sim, math.max(0, SEASON_CAP - sim)))
+            end
         else
             strip.status:SetText(string.format(L['上限 %d · 可投 %d · 方案还需 %d'], SEASON_CAP, left, total))
         end
     end
-    if strip.apply then strip.apply:SetShown(not curMode) end
+    if strip.apply then
+        strip.apply:SetShown(not curMode)
+        strip.apply:SetText(customMode and L['应用自定义加点'] or L['按方案加点'])
+    end
     for i = 1, #(strip.tabs or {}) do
         local b = strip.tabs[i]
         local on = (i == presetIdx)
@@ -871,6 +1262,7 @@ local function DoApply(m, p, cap)
 end
 
 function LP.Apply()
+    if IsCustom() then return ApplyCustom() end
     local m = BuildModel()
     if not m then
         print('|cff46bf72[传承]|r ' .. L['读不到传承配置'])
@@ -921,6 +1313,8 @@ local function Ensure()
         and page:GetParent() == tp.LegacyTreeTraitPanel then return true end
     Model = BuildModel()
     if not Model then return false end
+    if presetIdx < 1 or presetIdx > PlanCount() + 1 then presetIdx = 1 end
+    customAlloc = LoadCustom()
     if page then pcall(page.Hide, page) end
     if card then pcall(card.Hide, card) end
     BuildCard()
@@ -948,8 +1342,8 @@ end
 
 function LP.Attach(frame)
     host = frame
-    local db = ns.ClassDB and ns.ClassDB().legacy
-    if db and type(db.preset) == 'number' and Plans and Plans[db.preset] then
+    local db = LegacyStore()
+    if db and type(db.preset) == 'number' and db.preset >= 1 and db.preset <= PlanCount() + 1 then
         presetIdx = db.preset
     end
     if not frame.__dfLegacyHook then

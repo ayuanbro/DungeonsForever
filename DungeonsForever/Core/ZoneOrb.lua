@@ -1140,7 +1140,7 @@ local function PaintInstanceCard(card, it)
     if card.ichips then
         for q = 1, #card.ichips do card.ichips[q]:Hide() end
     end
-    SetOffOverlay(card, card.icon, "instToast", nil, L["已永久关闭新副本提示"])
+    SetOffOverlay(card, card.icon, "instCard", nil, L["已永久关闭副本追踪卡"])
     local ch = (-topY) + math.max(Hc, rcH) + 4
     return ch
 end
