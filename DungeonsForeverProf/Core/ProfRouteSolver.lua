@@ -503,6 +503,7 @@ local OptimizerCore = (function()
         specialization_ability_ids = p.specialization_ability_ids or {},
         unlocked_stations = p.unlocked_stations or {},
         use_owned_inventory = (p.use_owned_inventory == nil) and true or (p.use_owned_inventory and true or false),
+        barter_rank = math_max(0, math_min(2, math_floor(tonumber(p.barter_rank) or 0))),
       }
     end
 
@@ -592,6 +593,7 @@ local OptimizerCore = (function()
         return true
       end
 
+      local barter_mult = 1.0 - 0.05 * (p_ctx.barter_rank or 0)
       local vendor_supply = {}
       for raw_iid, vo in pairs(vendor_offers) do
         local iid = tonumber(raw_iid)
@@ -610,8 +612,9 @@ local OptimizerCore = (function()
                   local bsize = math_max(1, tonumber(off.bundleSize) or 1)
                   local max_q = (stock == nil or stock < 0) and math_huge or (stock * bsize)
                   if max_q > 0 then
+                    local eff_price = (price == 0) and 0 or math_max(1, math_floor(price * barter_mult + 0.5))
                     item_tiers[#item_tiers + 1] = {
-                      unit_price = price / bsize,
+                      unit_price = eff_price / bsize,
                       max_qty = max_q,
                       bundle_size = bsize,
                       source = "vendor",

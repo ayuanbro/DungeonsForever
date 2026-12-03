@@ -464,6 +464,10 @@ local function evalStandaloneOffers(itemID, ctx, withCurrency)
                                 finalPrice, unitCopper = dp, du
                                 hasPrice = true
                             end
+                        elseif mixed and hasPrice and rawPrice > 0 and sup and type(sup.LegacyBarterMultiplier) == "function" then
+                            local bm = sup.LegacyBarterMultiplier(ctx)
+                            finalPrice = math.max(1, math.floor(rawPrice * bm + 0.5))
+                            unitCopper = finalPrice / bundle
                         end
                         list[#list + 1] = {
                             npcID = npcID,
