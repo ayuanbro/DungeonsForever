@@ -607,6 +607,28 @@ memoDriver:SetScript("OnEvent", function()
     INST_PICK, INST_N = {}, 0
 end)
 
+local function coordWing(instID, bySlug)
+    if not instID then return end
+    local DNS = ns.PathLocator
+    if not (DNS and DNS.IsRunning and DNS.IsRunning()) then return end
+    local db = rawget(_G, "DungeonsForeverDB")
+    local list = (type(db) == "table" and db.mapZones) and db.mapZones[instID]
+    if type(list) ~= "table" then return end
+    local x, y, z, h, age = DNS.Get()
+    if type(x) ~= "number" or (age and age >= 2) then return end
+    local bd, bestSlug, dSelf
+    for i = 1, #list do
+        local s = list[i]
+        if type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" then
+            local dx, dy, dz = x - s.x, y - s.y, z - s.z
+            local dd = dx * dx + dy * dy + dz * dz
+            if not bd or dd < bd then bd = dd; bestSlug = s.slug end
+            if s.slug == bySlug and (not dSelf or dd < dSelf) then dSelf = dd end
+        end
+    end
+    if bestSlug and dSelf and math.sqrt(bd) < math.sqrt(dSelf) - 12 then return bestSlug end
+end
+
 local function resolveCore()
     if not enabled() then return nil end
     local IM = mapTable()
@@ -634,6 +656,8 @@ local function resolveCore()
         local row = M.INSTANCE_SUBZONE[instID]
         local sid = type(row) == "table" and row[sk] or nil
         if sid and hasArt(sid) then
+            local alt = coordWing(instID, sid)
+            if alt and hasArt(alt) then sid = alt end
             if cur == sid then return cur, "cur" end
             return sid, "sub"
         end

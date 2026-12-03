@@ -532,6 +532,20 @@ local OptimizerCore = (function()
       local learning_routes = sources.learningRoutes or {}
       local vendor_offers = sources.vendorOffers or {}
 
+      local function required_skill_from_conds(conds)
+        if not conds then return 0 end
+        local req = 0
+        for i = 1, #conds do
+          local c = conds[i]
+          local ctype = c.type or c.kind
+          if ctype == "skill" and c.profession == profession then
+            local val = tonumber(c.min) or 0
+            if val > req then req = val end
+          end
+        end
+        return req
+      end
+
       local function conds_satisfied(conds)
         if not conds then return true end
         for i = 1, #conds do
@@ -728,7 +742,7 @@ local OptimizerCore = (function()
                   for i = 1, #routes do
                     local rt = routes[i]
                     local rkind = tostring(rt.kind or "")
-                    local rmin = tonumber(rt.minSkillRank) or 0
+                    local rmin = math_max(tonumber(rt.minSkillRank) or 0, required_skill_from_conds(rt.conditions))
                     if not (rkind == "quest" and not opts.allow_quest_rep_recipes) and conds_satisfied(rt.conditions) then
                       local c_cand, k_cand, ti_cand = nil, nil, nil
                       if rkind == "autoGrant" then
@@ -738,12 +752,24 @@ local OptimizerCore = (function()
                         local tr_ok = true
                         if trs and #trs > 0 then
                           tr_ok = false
+                          local best_tr_skill = nil
                           for j = 1, #trs do
                             local tr = trs[j]
-                            if tr.npcID and npc_accessible(tonumber(tr.npcID)) and conds_satisfied(tr.conditions) then
+                            local tid = tr.npcID and tonumber(tr.npcID)
+                            if tid and npc_accessible(tid) and conds_satisfied(tr.conditions) then
                               tr_ok = true
-                              break
+                              local npc = npcs[tid] or npcs[tostring(tid)]
+                              local tr_skill = math_max(
+                                required_skill_from_conds(tr.conditions),
+                                required_skill_from_conds(npc and npc.accessConditions or nil)
+                              )
+                              if best_tr_skill == nil or tr_skill < best_tr_skill then
+                                best_tr_skill = tr_skill
+                              end
                             end
+                          end
+                          if tr_ok and best_tr_skill and best_tr_skill > rmin then
+                            rmin = best_tr_skill
                           end
                         end
                         if tr_ok then
@@ -774,7 +800,7 @@ local OptimizerCore = (function()
                         c_cand, k_cand = 0.0, "quest"
                       end
 
-                      if c_cand ~= nil and (best_cost == nil or c_cand < best_cost - EPS) then
+                      if c_cand ~= nil and (best_cost == nil or c_cand < best_cost - EPS or (math.abs(c_cand - best_cost) <= EPS and rmin < route_min_skill)) then
                         best_cost = c_cand
                         unlock_cost = c_cand
                         learn_kind = k_cand
@@ -6764,7 +6790,7 @@ function S.NewJob(slug, opts)
         return j.snap.essenceConversions and ess and ess.ForItem(id)
     end
 
-    local function allowed(r, s, reason, ignoreSkillGate)
+    local function allowed(r, s, reason, ignoreSkillGate, probeSkill)
         if slug ~= "__purchase" and r.profession ~= slug and not opts.allowSecondaryLeveling then
             fail("secondaryDisabled", r)
             return false
@@ -6794,9 +6820,12 @@ function S.NewJob(slug, opts)
         local learning
         if eligibility then
             local probeState = s
-            if ignoreSkillGate and skill < r.learn then
-                probeState = clone(s)
-                writable(probeState, "skill")[r.profession] = max(skill, r.learn, j.target)
+            if ignoreSkillGate then
+                local targetProbe = max(skill, tonumber(probeSkill) or j.target or 0)
+                if targetProbe > skill then
+                    probeState = clone(s)
+                    writable(probeState, "skill")[r.profession] = targetProbe
+                end
             end
             local ok, why, detail = eligibility(r, j.snap, probeState)
             if not ok then
@@ -7433,8 +7462,9 @@ function S.NewJob(slug, opts)
             local isMatCand = r.item and r.count and r.count > 0 and (r.learn or 1) <= targetSk
             if isLevelCand or isMatCand then
                 local reason = isLevelCand and "level" or "material"
-                local okU, learning = allowed(r, stateAtStart, reason, true)
-                if okU then
+                local okU, learning = allowed(r, stateAtStart, reason, true, targetSk)
+                local effLearn = okU and max(1, floor(r.learn or 1), floor((learning and learning.minSkill) or 0)) or nil
+                if okU and ((isLevelCand and effLearn < targetSk) or (isMatCand and effLearn <= targetSk)) then
                     learningBySpell[r.spell] = learning
                     recipeBySpell[r.spell] = r
                     local f = (learning and learning.quote) or (j.formulaByRecipe and j.formulaByRecipe[r.key])
@@ -7471,7 +7501,7 @@ function S.NewJob(slug, opts)
                         spell_id = r.spell,
                         kind = "craft",
                         name = tostring(r.spell),
-                        min_skill = max(1, floor(r.learn or 1)),
+                        min_skill = effLearn,
                         orange = r.orange or r.learn or 1,
                         yellow = r.yellow or r.learn or 1,
                         green = r.green or r.yellow or r.learn or 1,

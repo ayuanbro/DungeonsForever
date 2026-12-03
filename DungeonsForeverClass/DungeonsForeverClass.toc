@@ -18,6 +18,7 @@
 
 Core\ModuleInit.lua
 Core\Data\Data_ClassGuide.lua
+Core\Data\Data_ClassEnchant.lua
 Core\Data\Data_ClassTier.lua
 Core\Data\Data_ClassCombat.lua
 Core\Data\Data_ClassQuest.lua
@@ -33,6 +34,7 @@ Core\Data\enUS\Data_ClassGuide.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_ClassTier.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_ClassCombat.lua [AllowLoadTextLocale enUS]
 Core\TierUI.lua
+Core\EnchantUI.lua
 Core\ClassCombatUI.lua
 Core\ClassQuestUI.lua
 Core\TalentTabUI.lua

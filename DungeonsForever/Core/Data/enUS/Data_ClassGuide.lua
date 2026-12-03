@@ -1,27 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 if (type(DF_Locale) ~= "function") or DF_Locale() ~= "enUS" then return end
 
 local _, ns = ...
@@ -1264,6 +1240,42 @@ ns.ClassGuide = {
                         { t = "p", v = "It's currently unclear which professions will benefit the Feral Druid the most. Throughout every Classic expansion, 工程学 has always been the strongest alternative. Tanks have always had issues with getting threat on mobs from a distance, which can be solved with grenades crafted by Engineers." },
                         { t = "p", v = "All professions but Engineering, however, get access to a special bonus through stats. Whether those stats outweigh the benefit of Engineering remains to be seen." },
                         { t = "p", v = "It is likely a strong bet to start the expansion with 采矿 and 工程学 or 工程学 ." },
+                    } },
+                },
+            },
+            bear = {
+                updated = "2026/12/01",
+                sections = {
+                    { key = "changes", flow = {
+                        { t = "p", v = "Historically, Feral druids have been handicapped by the limited scaling of their combat forms. This limitation was ultimately overcome by players putting their heads together and pummeling the problem into submission. Yet, ingenious as these workarounds were, they were never going to last Forever." },
+                        { t = "p", v = "With this new spin on feral druids, shapeshifts now allow for consumable usage, shapeshift abilities now scale with weapon damage, and the changes to |s17056| seemingly eliminate power shifting altogether, only to replace it with |s1322605| as one of the specs new capstone talents. So while it may still be too early to predict plummeting property values around Gnomeregan, it’s already clear that Forever is aiming for a more modern take on traditional Feral values." },
+                        { t = "p", v = "Bears in particular also receive major upgrades to their toolkit in the form of |s407995| and |s414644|, resulting in a much more proactive playstyle." },
+                        { t = "p", v = "Feral Tanks receive a number of significant new abilities and talents that round out their tanking toolkit, with some of the most impactful options now becoming available at different points in the talent tree." },
+                        { t = "tb", v = { { "|s407995|", "Now the 31-point Feral capstone talent. A powerful Bear Form attack with a short cooldown that generates a high amount of threat." }, { "|s414644|", "Now a 16-point Feral talent. Provides a low-cost, short-duration, stackable bleed effect and generates a high amount of threat." }, { "|s1322605|", "Powershifting by another name. A 31-point Feral talent with an 8-second cooldown, only affecting cat form." }, { "|s437138|", "All Druids now gain access to a baseline, out-of-combat resurrection spell." }, { "|s417051|", "Increases your Dodge Chance and allows dodges to generate additional Rage." }, { "|s1223246|", "Increases damage done by your melee abilities against bleeding targets." }, { "|s1328613|", "New talent that changes how Ferocious Bite interacts with excess Energy." }, { "|s1223242|", "Increases the critical strike damage bonus of your melee abilities. Also increases your healing by a percentage of your Intellect." }, { "|s16819|", "Improves your chance to hit with melee attacks and spells." }, { "|s17069|", "Increases all damage you deal." }, { "|s1328621|", "Bloom provides additional healing when Rejuvenation or Regrowth expires. Available relatively early in the Restoration tree." }, { "|s18562|", "Provides a powerful instant heal when your Rejuvenation or Regrowth is active. Available at 15 points in Restoration, allowing Feral Druids to pick it up." } } },
+                        { t = "tb", v = { { "|s770|", "Feral Faerie Fire has been merged into the baseline spell. Casting it while shapeshifted incurs a 6-second cooldown and generates threat in Bear Form. Its Armor reduction no longer stacks with |s16231|." }, { "|s9853|", "Entangling Roots can now be used indoors." }, { "|s16813|", "Has become a baseline ability and can be cast while shapeshifted." }, { "|s16864|", "Now a baseline passive ability available to all Druid specializations." }, { "|s5487| |s9634| |s768|", "Bear Form and Cat Form now support consumable usage while shapeshifted, and their associated combat abilities scale with weapon damage. Bear Forms also generate additional threat and Rage." }, { "|s17056|", "Furor has been reworked and moved to the first row of the Feral tree. It retains its previous functionality for Bear Forms while changing how Energy is handled when shifting into Cat Form. Swapped places with Heart of the Wild." }, { "|s1238122|", "Feral Charge now also grants access to a Cat Form version, providing additional mobility and gap-closing options in both forms." }, { "|s17003|", "Heart of the Wild has been moved from the Feral tree to the Restoration tree." }, { "|s17007|", "Leader of the Pack is now available at 21 points and provides a raid-wide critical strike bonus that also affects spells." }, { "|s17002|", "Moved earlier into the talent tree. Its movement speed bonus now also works indoors. The Dodge bonus applies regardless of form." }, { "|s16929|", "Reworked to grant additional Armor based on Defense skill bonuses, which are further amplified by Bear Form's Armor multiplier." }, { "|s16940|", "Brutal Impact now also reduces the cooldown of Bash." }, { "|s1223081|", "Increases the periodic damage and healing done by your spells and abilities." }, { "|s467|", "Now scales with the caster's current Spell Power." }, { "|s22812|", "Barkskin can now be cast while shapeshifted." } } },
+                    } },
+                    { key = "sw", flow = {
+                        { t = "p", v = "For Feral Tanks, it is difficult to single out specific strengths or weaknesses in the current state of beta. Their greatest compromise lies at the design level: their versatility is a major strength, but often comes at the expense of their core combat prowess and the depth of their toolkit." },
+                        { t = "good", v = { "Jack of all Trades The ability to shift between combat forms allows feral druids to quickly adapt to combat situations as they arise.", "Easy to Pick Up The hybrid nature of the class and simple baseline rotation makes the class easy to pick up." } },
+                        { t = "bad", v = { "Master of None Due to different stat requirements, the best loadout for a particular job often greatly compromises its versatility, while typically still not matching up to other classes", "Hard to Master Due to the simplicity of a Druid's mono-form toolkit, top-end play has always involved some sort of shenanigans." } },
+                    } },
+                    { key = "beginner", flow = {
+                        { t = "p", v = "Druids in general are great starting points for new players. The class's hybrid nature and high versatility make it easy to fit into groups. But even on your own, there's nothing to fear: having access to healing, stealth, and tanking prowess at a moment's notice makes any potentially threatening open world situation a breeze to handle." },
+                        { t = "p", v = "New Feral Tanks in particular also benefit from the class's simplified toolset: there's a very limited number of buttons to press for each situation" },
+                    } },
+                    { key = "races", flow = {
+                        { t = "p", v = "Druid is only available for a few races and especially for Classic; the idea of having an actual choice is new - that is, if you happen to purchase the new Skyborne race unique to Forever." },
+                        { t = "races", v = { { race = "Night Elf", side = "alliance", mark = "tick" }, { race = "Tauren", side = "horde", mark = "tick" }, { race = "Skyborne", side = "alliance", mark = "star" } } },
+                        { t = "p", v = "New Class-Race Combinations Available for Forever" },
+                        { t = "h4", v = "Alliance / Horde Skyborne" },
+                        { t = "p", v = "Your can opt to play a Skyborne Druid on either faction. Their new combat-relevant racial abilities consist of passive damage boosts in the form of |s1259710| and the more situational |s1259707|. Additionally, they get access to unique traversal abilities with a directed gliding option |s1259416|, and a casted movement speed boost through |s1259686| for the elves joining the Horde, while their Alliance counterparts instead get |s1259705| to increase their Health and Mana regeneration." },
+                        { t = "h4", v = "Alliance Night Elf" },
+                        { t = "p", v = "Night elves gain passive movement speed, dodge, and stealth increases through |s20582| and an active damage cooldown in |s1259799|. However, the lack of an effective cooldown reduces this talents potency. |s20580| can be used while tanking to force tank swaps or cancel incoming spell casts, as well as providing a unique way to escape threatening situations. And |s20585| provides a flavorful way to deal with the consequences if you're ultimately unable to do so." },
+                        { t = "h4", v = "Horde Tauren" },
+                        { t = "p", v = "Tauren get a passive boost to Stamina thanks to their |s20550|. Their |s20549| serves as a reliable AoE crowd control ability. |s1259918| provides a very interesting passive movement speed boost. As of the current release patch, this movement speed boost persists through shapeshifts but is limited by damage taken and standing still reducing stacks. |s20552| is a herb-farmers' dream come true and provides an interesting little benefit for a class which has little to no issues traversing the open world." },
+                    } },
+                    { key = "prof", flow = {
+                        { t = "p", v = "As of the current early state of WoW Forever, professions are afforded a much greater deal of attention by the developers, with numerous redesigns shaking up both the crafts and the additional benefits provided to their crafters. Given our current very limited knowledge, Engineering benefits are now available without limitations in many cases. As we approach raid release it remains to be seen whether this reflects a broader trend in the profession redesign." },
                     } },
                 },
             },
