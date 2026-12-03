@@ -103,6 +103,11 @@ local function discountCfg()
     return type(cfg) == "table" and type(cfg.VENDOR_DISCOUNT) == "table" and cfg.VENDOR_DISCOUNT or {}
 end
 
+local function overtimeCfg()
+    local sc = ns.SolverConfig or (type(gns) == "table" and gns.SolverConfig) or nil
+    return type(sc) == "table" and type(sc.LEGACY_OVERTIME) == "table" and sc.LEGACY_OVERTIME or {}
+end
+
 local function readTraitNodeRank(info)
     if type(info) ~= "table" then return nil end
     local a = tonumber(info.activeRank)
@@ -125,19 +130,9 @@ local function configHasTree(ct, configID, treeID)
     return false
 end
 
-function M.LegacyBarterRank(ctx)
-    local dcfg = discountCfg()
-    local maxRank = tonumber(dcfg.barterMaxRank) or 2
-    if type(ctx) == "table" and ctx.barterRank ~= nil then
-        local r = tonumber(ctx.barterRank)
-        if r and r == r then
-            return math.max(0, math.min(maxRank, math.floor(r)))
-        end
-    end
+local function resolveLegacyTraitRank(treeID, nodeID, maxRank)
     local ct = _G.C_Traits
     if type(ct) == "table" and type(ct.GetNodeInfo) == "function" then
-        local treeID = tonumber(dcfg.legacyTreeID) or 1187
-        local nodeID = tonumber(dcfg.barterNodeID) or 110286
         if type(ct.GetConfigIDByTreeID) == "function" then
             local okCfg, configID = pcall(ct.GetConfigIDByTreeID, treeID)
             if okCfg and type(configID) == "number" and configID > 0 then
@@ -179,6 +174,42 @@ function M.LegacyBarterRank(ctx)
         end
     end
     return 0
+end
+
+function M.LegacyBarterRank(ctx)
+    local dcfg = discountCfg()
+    local maxRank = tonumber(dcfg.barterMaxRank) or 2
+    if type(ctx) == "table" and ctx.barterRank ~= nil then
+        local r = tonumber(ctx.barterRank)
+        if r and r == r then
+            return math.max(0, math.min(maxRank, math.floor(r)))
+        end
+    end
+    local treeID = tonumber(dcfg.legacyTreeID) or 1187
+    local nodeID = tonumber(dcfg.barterNodeID) or 110286
+    return resolveLegacyTraitRank(treeID, nodeID, maxRank)
+end
+
+function M.LegacyOvertimeRank(ctx)
+    local ocfg = overtimeCfg()
+    local maxRank = tonumber(ocfg.overtimeMaxRank) or 5
+    if type(ctx) == "table" and (ctx.overtimeRank ~= nil or ctx.overtime_rank ~= nil) then
+        local r = tonumber(ctx.overtimeRank ~= nil and ctx.overtimeRank or ctx.overtime_rank)
+        if r and r == r then
+            return math.max(0, math.min(maxRank, math.floor(r)))
+        end
+    end
+    local treeID = tonumber(ocfg.legacyTreeID) or 1187
+    local nodeID = tonumber(ocfg.overtimeNodeID) or 110290
+    return resolveLegacyTraitRank(treeID, nodeID, maxRank)
+end
+
+function M.LegacyOvertimeMultiplier(ctx)
+    local ocfg = overtimeCfg()
+    local perRank = tonumber(ocfg.overtimePerRank) or 0.04
+    local rank = M.LegacyOvertimeRank(ctx)
+    local mult = 1 + rank * perRank
+    return mult < 1 and 1 or mult
 end
 
 function M.LegacyBarterMultiplier(ctx)
@@ -445,7 +476,10 @@ M.ResolveNpcFactionID = resolveNpcFactionID
 function M.DiscountSignature(ctx)
     local dcfg = discountCfg()
     local minStanding = tonumber(dcfg.honoredStanding) or 6
-    local parts = { "b=" .. tostring(M.LegacyBarterRank(ctx)) }
+    local parts = {
+        "b=" .. tostring(M.LegacyBarterRank(ctx)),
+        "o=" .. tostring(M.LegacyOvertimeRank(ctx)),
+    }
     for i = 1, #TRACKED_DISCOUNT_FACTIONS do
         local fid = TRACKED_DISCOUNT_FACTIONS[i]
         local st = M.FactionStanding(fid, ctx)

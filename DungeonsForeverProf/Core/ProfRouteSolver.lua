@@ -199,7 +199,7 @@ local OptimizerCore = (function()
       end
     end
 
-    function M.skill_up_prob(recipe, skill)
+    function M.skill_up_prob(recipe, skill, overtime_rank)
       if not recipe.grey or skill < recipe.min_skill or skill >= recipe.grey then
         return 0.0
       end
@@ -210,7 +210,16 @@ local OptimizerCore = (function()
       if recipe.grey <= yellow then
         return 0.0
       end
-      return (recipe.grey - skill) / (recipe.grey - yellow)
+      local base = (recipe.grey - skill) / (recipe.grey - yellow)
+      local rk = tonumber(overtime_rank)
+      if rk and rk > 0 then
+        if rk > 5 then rk = 5 else rk = math_floor(rk) end
+        if rk > 0 then
+          local boosted = base * (1.0 + 0.04 * rk)
+          return (boosted > 1.0) and 1.0 or boosted
+        end
+      end
+      return base
     end
 
     function M.compute_step_quantiles_from(probs, confidence)
@@ -504,6 +513,7 @@ local OptimizerCore = (function()
         unlocked_stations = p.unlocked_stations or {},
         use_owned_inventory = (p.use_owned_inventory == nil) and true or (p.use_owned_inventory and true or false),
         barter_rank = math_max(0, math_min(2, math_floor(tonumber(p.barter_rank) or 0))),
+        overtime_rank = math_max(0, math_min(5, math_floor(tonumber(p.overtime_rank) or 0))),
       }
     end
 
@@ -917,6 +927,7 @@ local OptimizerCore = (function()
     function M.solve_profession_route(problem, market, player, options, start_skill, target_skill)
       local p_ctx = normalize_player(player)
       local opts = normalize_options(options)
+      local overtime_rank = p_ctx.overtime_rank or 0
       local tick = opts.tick
       local s0 = math_max(1, tonumber(start_skill) or 1)
       local starget = math_min(tonumber(problem.max_skill_cap) or 300, tonumber(target_skill) or problem.max_skill_cap or 300)
@@ -1135,7 +1146,7 @@ local OptimizerCore = (function()
           local lo = math_max(s0, r.min_skill)
           local hi = math_min(starget, r.grey)
           for s = lo, hi - 1 do
-            local p = M.skill_up_prob(r, s)
+            local p = M.skill_up_prob(r, s, overtime_rank)
             if p > 0.0 then
               local c_bound
               if p >= 1.0 - 1e-12 then
@@ -1316,7 +1327,7 @@ local OptimizerCore = (function()
             local hi_s = math_min(starget, rec.grey)
             local span_crafts = 0.0
             for s_chk = lo_s, hi_s - 1 do
-              local p_chk = M.skill_up_prob(rec, s_chk)
+              local p_chk = M.skill_up_prob(rec, s_chk, overtime_rank)
               if p_chk > 0.0 then
                 if is_step_q_init and p_chk < 1.0 - 1e-12 then
                   span_crafts = span_crafts + 1.0 + math_floor(log_omc / math_log(1.0 - p_chk))
@@ -1886,7 +1897,7 @@ local OptimizerCore = (function()
           local lo = math_max(s0, r.min_skill)
           local hi = math_min(starget, r.grey)
           for s = lo, hi - 1 do
-            local p = M.skill_up_prob(r, s)
+            local p = M.skill_up_prob(r, s, overtime_rank)
             if p > 0.0 and (1.0 / p) <= rmax_c + EPS then skill_has_recipe[s] = true end
           end
         end
@@ -2032,7 +2043,7 @@ local OptimizerCore = (function()
               local is_kn2 = p_ctx.known_recipes[sid2] or p_ctx.known_recipes[tostring(sid2)] or (r2.learn_kind == "autoGrant")
               local ul2 = is_kn2 and 0.0 or r2.unlock_cost_copper
               for s = lo2, hi2 - 1 do
-                local p2 = M.skill_up_prob(r2, s)
+                local p2 = M.skill_up_prob(r2, s, overtime_rank)
                 if p2 >= 0.50 - 1e-9 and (1.0 / p2) <= rmax2 + EPS then
                   local pp2 = cm2 / p2 + ul2 / span2
                   if pp2 < best_safe_pp[s] then best_safe_pp[s] = pp2 end
@@ -2050,7 +2061,7 @@ local OptimizerCore = (function()
               local lo_r = math_max(s0, r.min_skill)
               local hi_r = math_min(reached, r.grey or 0)
               for s = lo_r, hi_r - 1 do
-                local p = M.skill_up_prob(r, s)
+                local p = M.skill_up_prob(r, s, overtime_rank)
                 if p < 0.50 - 1e-9 and best_safe_pp[s] <= 2.5 * (cm / math_max(1e-6, p)) + EPS then
                   eff_grey[sid] = s
                   break
@@ -2066,7 +2077,7 @@ local OptimizerCore = (function()
             for _, sid in ipairs(usable_sids) do
               local r = usable_recipes[sid]
               if r.min_skill <= s and s < eff_grey[sid] then
-                local p = M.skill_up_prob(r, s)
+                local p = M.skill_up_prob(r, s, overtime_rank)
                 if p > 0.0 and (1.0 / p) <= (recipe_max_crafts[sid] or math_huge) + EPS then
                   ok_s = true
                   break
@@ -2114,7 +2125,7 @@ local OptimizerCore = (function()
         local wh = (cm > EPS) and (cm / (cm + 10000.0)) or 0.0
         for idx_k = 0, span_full - 1 do
           local sk = r.min_skill + idx_k
-          local p = M.skill_up_prob(r, sk)
+          local p = M.skill_up_prob(r, sk, overtime_rank)
           local c1 = (p > 0.0) and (1.0 / p) or 0.0
           local v1 = (p > 0.0) and ((1.0 - p) / (p * p)) or 0.0
           local fp1 = 0.0
@@ -2140,7 +2151,7 @@ local OptimizerCore = (function()
           local acc_c = 0.0
           local cap_s2 = lo_r
           for sk = lo_r, hi_r - 1 do
-            local p = M.skill_up_prob(r, sk)
+            local p = M.skill_up_prob(r, sk, overtime_rank)
             if p <= 0.0 then break end
             local c_need
             if p >= 1.0 - 1e-12 then
@@ -2211,7 +2222,7 @@ local OptimizerCore = (function()
                 if not (math_abs(a[5] - b[5]) <= 1e-9 and math_abs(a[6] - b[6]) <= 1e-9 and math_abs(a[7] - b[7]) <= 1e-9 and math_abs(a[9] - b[9]) <= 1e-9 and a[1] > b[1]) then
                   local all_p = true
                   for s = b[2], b[3] - 1 do
-                    if M.skill_up_prob(a[8], s) < M.skill_up_prob(b[8], s) - 1e-12 then
+                    if M.skill_up_prob(a[8], s, overtime_rank) < M.skill_up_prob(b[8], s, overtime_rank) - 1e-12 then
                       all_p = false
                       break
                     end
@@ -2308,7 +2319,7 @@ local OptimizerCore = (function()
                       local acc_tmp = 0.0
                       cap_end = s_cur
                       for sk_t = s_cur, hi_r - 1 do
-                        local p_t = M.skill_up_prob(r, sk_t)
+                        local p_t = M.skill_up_prob(r, sk_t, overtime_rank)
                         if p_t <= 0.0 then break end
                         local c_t = (p_t >= 1.0 - 1e-12) and 1.0
                           or (use_step_q and (1.0 + math_floor(log_omc / math_log(1.0 - p_t))) or (1.0 / p_t))
@@ -2352,7 +2363,7 @@ local OptimizerCore = (function()
             and not det_sids[trec.spell_id] then
             local lo_t = math_max(s0, trec.min_skill)
             local hi_t = math_min(reached, eff_grey[trec.spell_id] or 0)
-            if lo_t < hi_t and M.skill_up_prob(trec, lo_t) >= 1.0 - 1e-12 then
+            if lo_t < hi_t and M.skill_up_prob(trec, lo_t, overtime_rank) >= 1.0 - 1e-12 then
               det_sids[trec.spell_id] = true
               det_cnt = det_cnt + 1
             end
@@ -2406,7 +2417,7 @@ local OptimizerCore = (function()
                 local rmax_c = recipe_max_crafts[sid] or math_huge
                 if not use_step_q then
                   for s = lo, hi - 1 do
-                    local p = M.skill_up_prob(r, s)
+                    local p = M.skill_up_prob(r, s, overtime_rank)
                     if p > 0.0 then
                       local c1 = 1.0 / p
                       if (not (prod_bop and c1 > 1.0 + EPS)) and c1 <= rmax_c + EPS then
@@ -2419,7 +2430,7 @@ local OptimizerCore = (function()
                   end
                 else
                   local probs_full = {}
-                  for s = lo, hi - 1 do probs_full[#probs_full + 1] = M.skill_up_prob(r, s) end
+                  for s = lo, hi - 1 do probs_full[#probs_full + 1] = M.skill_up_prob(r, s, overtime_rank) end
                   local first_green = 0
                   while first_green < #probs_full and probs_full[first_green + 1] >= 1.0 - 1e-12 do
                     first_green = first_green + 1
@@ -2522,7 +2533,7 @@ local OptimizerCore = (function()
                   if not pbop then
                     local rmax_c = recipe_max_crafts[sid] or math_huge
                     for s_nxt = cur_s + 1, hi - 1 do
-                      local p = M.skill_up_prob(rec, s_nxt)
+                      local p = M.skill_up_prob(rec, s_nxt, overtime_rank)
                       if p <= 0.0 then break end
                       acc_c = acc_c + 1.0 / p
                       if acc_c > rmax_c + EPS then break end
@@ -2949,7 +2960,7 @@ local OptimizerCore = (function()
                       local rec_obj = usable_recipes[sid]
                       local acc_rc, acc_cr, acc_vr = rc1, c1, v1
                       for s_nxt = s + 1, hi_r - 1 do
-                        local p_n = M.skill_up_prob(rec_obj, s_nxt)
+                        local p_n = M.skill_up_prob(rec_obj, s_nxt, overtime_rank)
                         if p_n <= 0.0 then break end
                         local cn = 1.0 / p_n
                         if acc_cr + cn > rmax_c + EPS then break end
@@ -5172,7 +5183,7 @@ local OptimizerCore = (function()
               raw_safe[i] = pc
             else
               local probs = {}
-              for s = a.s1, a.s2 - 1 do probs[#probs + 1] = M.skill_up_prob(rec, s) end
+              for s = a.s1, a.s2 - 1 do probs[#probs + 1] = M.skill_up_prob(rec, s, overtime_rank) end
               local q_arr = M.compute_step_quantiles_from(probs, eff_prep_conf)
               local q_val = (#q_arr > 0) and q_arr[#q_arr] or pc
               local rmax = recipe_max_crafts[a.spell_id] or math_huge
@@ -5918,7 +5929,7 @@ local function buildReserveSummary(job, out, state, tick)
                 if r then
                     local probs = {}
                     for sk = step[1], step[2] - 1 do
-                        local p = E.Gain(r, sk)
+                        local p = E.Gain(r, sk, job.snap)
                         if p > 0 then probs[#probs + 1] = p end
                     end
                     if #probs > 0 then
@@ -7697,6 +7708,7 @@ function S.NewJob(slug, opts)
             owned_tools = ownedTools,
             known_recipes = knownSpells,
             use_owned_inventory = next(ownedItems) ~= nil,
+            overtime_rank = tonumber(j.snap and j.snap.overtimeRank) or 0,
         }
 
         local requiredEndTools = {}

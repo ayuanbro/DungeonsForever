@@ -338,8 +338,9 @@ function P.Compute(opts)
     end
 
     local function gainOf(r, skill)
+        local gCtx = (type(snap) == "table" and snap.overtimeRank ~= nil) and snap or opts
         if E and type(E.Gain) == "function" then
-            return E.Gain(r, skill)
+            return E.Gain(r, skill, gCtx)
         end
         return gainFallback(r, skill, solverCfg)
     end

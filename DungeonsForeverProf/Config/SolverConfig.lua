@@ -41,6 +41,12 @@ local C = {
       net = "回血净花费",
     },
   },
+  LEGACY_OVERTIME = {
+    legacyTreeID = 1187,
+    overtimeNodeID = 110290,
+    overtimePerRank = 0.04,
+    overtimeMaxRank = 5,
+  },
   COROUTINE_BUDGET = {
     cpuLimitMs = 8000,
     maxFrontier = 20000,
