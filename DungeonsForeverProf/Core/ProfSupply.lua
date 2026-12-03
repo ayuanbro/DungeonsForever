@@ -143,7 +143,6 @@ local function resolveLegacyTraitRank(treeID, nodeID, maxRank)
                 end
             end
         end
-        -- Legacy trees use Generic trait configs (TraitConfigType.Generic = 3); GetConfigIDByTreeID may return nil.
         if type(ct.GetConfigsByType) == "function" then
             local genericType = (_G.Enum and _G.Enum.TraitConfigType and _G.Enum.TraitConfigType.Generic) or 3
             local okList, list = pcall(ct.GetConfigsByType, genericType)
