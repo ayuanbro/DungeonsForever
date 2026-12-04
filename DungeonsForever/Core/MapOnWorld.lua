@@ -1264,6 +1264,51 @@ local function syncPins(view, id, floor, cw, ch)
     if ns.MapPlayer then ns.MapPlayer.Set(view, id, floor) end
 end
 
+function W.ViewSig(view, id, idx, floor, cw, ch)
+    local p = {}
+    p[#p + 1] = tostring(id)
+    p[#p + 1] = tostring(idx)
+    p[#p + 1] = tostring(floor)
+    p[#p + 1] = string.format("%.1f,%.1f", cw or 0, ch or 0)
+    p[#p + 1] = tostring((ns.MapZoom and ns.MapZoom.k) or 1)
+    p[#p + 1] = tostring(M.detailEn)
+    p[#p + 1] = tostring(M.hideBossPins) .. tostring(M.hideQuestPins) .. tostring(M.hideNotePins)
+        .. tostring(M.hideOtherPins) .. tostring(M.hideSelf)
+    p[#p + 1] = tostring(M.routeOff) .. tostring(M.routeThin) .. tostring(M.routePalette)
+    p[#p + 1] = tostring(M.sideTask)
+    if id then p[#p + 1] = (M.HasRoute and M.HasRoute(id)) and "1" or "0" end
+    if id and floor then
+        if M.RouteVisibleCount then
+            local vis, tot = M.RouteVisibleCount(id, floor)
+            p[#p + 1] = tostring(vis) .. "/" .. tostring(tot)
+        end
+        local segs = ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
+        if type(segs) == "table" then
+            local b = {}
+            for si = 1, #segs do
+                b[#b + 1] = (M.routeHidden and M.routeHidden[M.RouteSegKey(id, floor, si)]) and "0" or "1"
+            end
+            p[#p + 1] = table.concat(b)
+        end
+    end
+    local list = id and floor and pinList(id, floor) or nil
+    if list then
+        p[#p + 1] = "#" .. tostring(#list)
+        for i = 1, #list do
+            local pn = list[i]
+            local kind = pn.kind or "boss"
+            local extra = ""
+            if kind == "quest" and pn.id then
+                extra = tostring(DG.QuestState(pn.id))
+            elseif kind == "boss" and pn.en and M.BossKilled then
+                extra = M.BossKilled(id, pn.en) and "K" or "A"
+            end
+            p[#p + 1] = kind .. tostring(pn.en or pn.id or "") .. extra
+        end
+    end
+    return table.concat(p, "|")
+end
+
 local function syncBar(view, id, layers, idx)
     local panel = view.floorPanel
     local n = layers and #layers or 0
@@ -3859,6 +3904,7 @@ W.Render = {
     syncPins = syncPins,
     syncBar = syncBar,
     syncButtons = syncButtons,
+    viewSig = W.ViewSig,
     routeToggle = routeToggle,
     ndBtn = ndBtn,
     buildPinPool = buildPinPool,

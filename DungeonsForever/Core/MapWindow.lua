@@ -1050,7 +1050,7 @@ local function ensure()
         self.__t = (self.__t or 0) + dt
         if self.__t < 0.3 then return end
         self.__t = 0
-        MW.Sync()
+        MW.TickSync()
     end)
 
     local store = M.MapStore and M.MapStore()
@@ -2012,6 +2012,46 @@ function MW.Sync()
             view.side:Show()
         end
     end
+    if Rl.viewSig then
+        view.__viewSig = Rl.viewSig(view, id, MW.curLayer or 1, floor, cw, ch)
+    end
+end
+
+function MW.TickSync()
+    local id = MW.curId
+    if not (win and view and view:IsShown() and id) then
+        if view then view.__viewSig = nil end
+        return
+    end
+    local Rl = R or (ns.MapWorldModule and ns.MapWorldModule.Render)
+    if not Rl then return end
+    if not Rl.hasArt(id) then
+        MW.Close()
+        return
+    end
+    local cw, ch = view.zw or 0, view.zh or 0
+    if cw <= 0 or ch <= 0 then
+        MW.Sync()
+        return
+    end
+    local idx = MW.curLayer or 1
+    local layers = M.LayersFor(id)
+    if layers then
+        if idx < 1 or idx > #layers then
+            idx = 1
+            MW.curLayer = idx
+        end
+    end
+    local floor = Rl.floorNumAt and Rl.floorNumAt(id, idx) or nil
+    local sig = Rl.viewSig and Rl.viewSig(view, id, idx, floor, cw, ch) or nil
+    if sig and sig == view.__viewSig then
+        if ns.MapPlayer and ns.MapPlayer.Set then ns.MapPlayer.Set(view, id, floor) end
+        if M.RefreshPulse then M.RefreshPulse(view) end
+        if M.ResolvePendingArrive then M.ResolvePendingArrive(view) end
+        return
+    end
+    view.__viewSig = sig
+    MW.Sync()
 end
 
 function MW.Open(id, layer)
