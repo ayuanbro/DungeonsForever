@@ -31,6 +31,7 @@ local FOOT_H = 52
 local PAD = 14
 local GAP = 26
 local SCROLL_W = WIN_W - LEFT_W - 30
+local PAGE_H = WIN_H - 96 - FOOT_H - 8
 
 local win, sidebar, contentScroll, contentChild, titleFS, subFS, tabBar, searchBox, searchHolder
 local pages = {}
@@ -51,6 +52,23 @@ H.sel = 0
 H.searchActive = false
 H.DROP_ROWS = 8
 H.DROP_ROW_H = 38
+
+H.PAGE_MASTERS = {
+    tooltip = { label = "提示框",
+        get = function() return H.tip().global end,
+        set = function(v) local c = H.tip(); c.global = v; if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end end },
+    reminders = { label = "地图待办",
+        get = function() return H.zone().on end,
+        set = function(v) local c = H.zone(); c.on = v; if ns.ZoneHint and ns.ZoneHint.CheckNow then pcall(ns.ZoneHint.CheckNow, "manual") end end },
+}
+
+function H.syncPageMaster()
+    local m = currentPage and H.PAGE_MASTERS[currentPage.key]
+    if not (m and H.pageMaster) then if H.pageMaster then H.pageMaster:Hide() end return end
+    H.pageMasterLabel:SetText(T(m.label))
+    H.pageMasterTog:SetChecked(m.get() and true or false)
+    H.pageMaster:Show()
+end
 
 local function ping()
     if ns.PlaySound then ns.PlaySound(1) end
@@ -1351,7 +1369,7 @@ end
 local DFScan
 local function ensureDFScan()
     if not DFScan then
-        DFScan = CreateFrame("GameTooltip", nil, WorldFrame, "GameTooltipTemplate")
+        DFScan = CreateFrame("GameTooltip", "DFScanTip", WorldFrame, "GameTooltipTemplate")
         DFScan:SetOwner(WorldFrame, "ANCHOR_NONE")
     end
     return DFScan
@@ -1366,6 +1384,7 @@ function H.itemReady(id)
 end
 
 function H.ensureItemCached(id, cb)
+    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
     local scan = ensureDFScan()
     scan:ClearLines()
     scan:SetOwner(WorldFrame, "ANCHOR_NONE")
@@ -1385,7 +1404,7 @@ function H.ensureItemCached(id, cb)
             if H.itemReady(id) then
                 if ticker then ticker:Cancel() end
                 hit()
-            elseif elapsed >= 1.2 then
+            elseif elapsed >= 3 then
                 if ticker then ticker:Cancel() end
                 hit()
             end
@@ -1396,13 +1415,37 @@ function H.ensureItemCached(id, cb)
             elapsed = elapsed + 0.05
             if H.itemReady(id) then
                 hit()
-            elseif elapsed >= 1.2 then
+            elseif elapsed >= 3 then
                 hit()
             else
                 C_Timer.After(0.05, poll)
             end
         end
         C_Timer.After(0.05, poll)
+    end
+end
+
+function H.tipSetShown(tt, on)
+    if not tt then return end
+    if on then
+        if tt.SetOwner then pcall(tt.SetOwner, tt, tt.__card or UIParent, "ANCHOR_NONE") end
+        if tt.ClearLines then pcall(tt.ClearLines, tt) end
+        if tt.rec_id and tt.SetItemByID then pcall(tt.SetItemByID, tt, tt.rec_id) end
+        if ns.TipLines and ns.TipLines.Augment then pcall(ns.TipLines.Augment, tt) end
+        tt:SetFrameStrata("TOOLTIP")
+        tt:SetAlpha(1)
+        if tt.__card and tt.__card.__tips then
+            H.layoutCard(tt.__card)
+        else
+            tt:ClearAllPoints()
+            if tt.__card then tt:SetPoint("TOPLEFT", tt.__card, "TOPLEFT", tt.__px or 0, -32) end
+            tt:SetScale(0.62)
+        end
+    else
+        tt:ClearAllPoints()
+        tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
+        tt:SetAlpha(0)
+        if tt.SetOwner then pcall(tt.SetOwner, tt, UIParent, "ANCHOR_NONE") end
     end
 end
 
@@ -1420,32 +1463,35 @@ function H.previewTip(pf, y, w)
     local xs = { 16, 250, 478 }
     local st = { filled = 0, maxScaled = 0 }
     card.__tipst = st
+    H.__tipPrevSeq = (H.__tipPrevSeq or 0)
     for i = 1, #ids do
         local id = ids[i]
+        H.__tipPrevSeq = H.__tipPrevSeq + 1
         pcall(function()
             local anchor = CreateFrame("Frame", nil, card)
             anchor:SetSize(1, 1)
             anchor:SetPoint("TOPLEFT", card, "TOPLEFT", xs[i], -32)
-            local tt = CreateFrame("GameTooltip", nil, UIParent, "GameTooltipTemplate")
+            local tt = CreateFrame("GameTooltip", "DFSettingsTipPrev" .. H.__tipPrevSeq, UIParent, "GameTooltipTemplate")
+            tt.__card = card
+            tt.__px = xs[i]
+            tt.rec_id = id
             tt:SetOwner(anchor, "ANCHOR_NONE")
             tt:SetScale(0.62)
             tt:SetFrameStrata("TOOLTIP")
-            tt:Hide()
-            tt.rec_id = id
+            tt:SetAlpha(0)
+            tt:ClearAllPoints()
+            tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
+            if ns.TipLines and ns.TipLines.HookTip then pcall(ns.TipLines.HookTip, tt) end
+            if not tt.__reg then
+                tt.__reg = true
+                pf.__tips[#pf.__tips + 1] = tt
+                H.activeTips[#H.activeTips + 1] = tt
+            end
             H.ensureItemCached(id, function()
                 pcall(function()
                     if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
-                    tt:ClearLines()
-                    tt:SetItemByID(id)
-                    tt:SetPoint("TOPLEFT", card, "TOPLEFT", xs[i], -32)
-                    tt:SetScale(0.62)
-                    tt:SetFrameStrata("TOOLTIP")
-                    if not tt.__reg then
-                        tt.__reg = true
-                        pf.__tips[#pf.__tips + 1] = tt
-                        H.activeTips[#H.activeTips + 1] = tt
-                    end
-                    if pf:IsShown() then tt:Show() else tt:Hide() end
+                    tt.rec_id = id
+                    H.tipSetShown(tt, (pf:IsShown() and win and win:IsShown()) and true or false)
                     st.filled = st.filled + 1
                     local hh = (tt:GetHeight() or 0) * 0.62
                     if hh > st.maxScaled then st.maxScaled = hh end
@@ -1480,12 +1526,230 @@ end
 
 function H.refreshPreviewTips(pf)
     if not pf or not pf.__tips then return end
-    for _, tt in ipairs(pf.__tips) do
-        if tt.rec_id then
-            pcall(tt.ClearLines, tt)
-            pcall(tt.SetItemByID, tt, tt.rec_id)
-        end
+    for _, tt in ipairs(pf.__tips or {}) do
+        H.tipSetShown(tt, (tt.__card and tt.__card:IsShown() and win and win:IsShown()) and true or false)
     end
+end
+
+function H.layoutCard(card)
+    if not card or not card.__tips then return end
+    local tips = card.__tips
+    local n = #tips
+    if n == 0 then return end
+    local U = card.__U or 100
+    local P = card.__P or 14
+    local G = card.__G or 14
+    local topPad = card.__topPad or 32
+    if n >= 2 then
+        local t1 = tips[1]
+        local t2 = tips[2]
+        t1:ClearAllPoints()
+        t1:SetPoint("TOPLEFT", card, "TOPLEFT", P, -topPad)
+        t2:ClearAllPoints()
+        t2:SetPoint("TOPLEFT", t1, "TOPRIGHT", G, 0)
+        local w1 = t1:GetWidth() or 0
+        local w2 = t2:GetWidth() or 0
+        local den = w1 + w2
+        if den > 0 then
+            local s = math.min(0.62, (U - G) / den)
+            if s <= 0 then s = 0.35 end
+            t1:SetScale(s)
+            t2:SetScale(s)
+        elseif (card.__fitTries or 0) < 6 then
+            card.__fitTries = (card.__fitTries or 0) + 1
+            C_Timer.After(0, function() H.layoutCard(card) end)
+        end
+    else
+        local t1 = tips[1]
+        t1:ClearAllPoints()
+        t1:SetPoint("TOPLEFT", card, "TOPLEFT", P, -topPad)
+        local w1 = t1:GetWidth() or 0
+        local s = 0.62
+        if w1 > 0 and w1 * s > U then s = U / w1 end
+        if s <= 0 then s = 0.35 end
+        t1:SetScale(s)
+    end
+end
+
+function H.previewSample(body, x, y, w, itemOrKind, pageFrame)
+    if H.indexing then return y - 20 end
+    pageFrame = pageFrame or body
+    local itemId = itemOrKind
+    if type(itemOrKind) ~= "number" then itemId = H.tipSampleId(itemOrKind) end
+    local card = H.card(body, x or 0, y, w)
+    local H0 = 340
+    card:SetHeight(H0)
+    card.__h0 = H0
+    local t = H.fs(card, 11, C.hdr)
+    t:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -10)
+    t:SetText(T("预览（原生 · 真实物品）"))
+    H.activeTips = H.activeTips or {}
+    pageFrame.__tips = pageFrame.__tips or {}
+    H.__tipPrevSeq = (H.__tipPrevSeq or 0) + 1
+    local tt = CreateFrame("GameTooltip", "DFSettingsTipPrev" .. H.__tipPrevSeq, UIParent, "GameTooltipTemplate")
+    tt.__card = card
+    tt.__px = 14
+    tt.rec_id = itemId
+    tt:SetScale(0.62)
+    tt:SetFrameStrata("TOOLTIP")
+    tt:SetAlpha(0)
+    tt:ClearAllPoints()
+    tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
+    if ns.TipLines and ns.TipLines.HookTip then pcall(ns.TipLines.HookTip, tt) end
+    if not tt.__reg then
+        tt.__reg = true
+        pageFrame.__tips[#pageFrame.__tips + 1] = tt
+        H.activeTips[#H.activeTips + 1] = tt
+    end
+    H.ensureItemCached(itemId, function()
+        pcall(function()
+            if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemId) end
+            tt.rec_id = itemId
+            H.tipSetShown(tt, (pageFrame:IsShown() and win and win:IsShown()) and true or false)
+        end)
+    end)
+    local lab = H.fs(card, 10, C.note)
+    lab:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 14, 8)
+    lab:SetWidth(w - 28)
+    lab:SetJustifyH("LEFT")
+    lab:SetText(T("以上为客户端原生提示框；开启右侧对应开关后，会在真实物品提示里追加相应行。"))
+    return y - H0 - 14
+end
+
+function H.previewArea(body, x, y, w, ids, pageFrame, cardH)
+    if H.indexing then return y - 20 end
+    pageFrame = pageFrame or body
+    local card = H.card(body, x or 0, y, w)
+    card:SetHeight(cardH or 340)
+    card.__tips = {}
+    card.__U = w - 28
+    card.__P = 14
+    card.__G = 14
+    card.__topPad = 32
+    local t = H.fs(card, 11, C.hdr)
+    t:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -10)
+    t:SetText(T("预览（原生 · 真实物品）"))
+    H.activeTips = H.activeTips or {}
+    pageFrame.__tips = pageFrame.__tips or {}
+    for i = 1, #ids do
+        local idOrKind = ids[i]
+        local itemId = idOrKind
+        if type(idOrKind) ~= "number" then itemId = H.tipSampleId(idOrKind) end
+        H.__tipPrevSeq = (H.__tipPrevSeq or 0) + 1
+        local tt = CreateFrame("GameTooltip", "DFSettingsTipPrev" .. H.__tipPrevSeq, UIParent, "GameTooltipTemplate")
+        tt.__card = card
+        tt.__px = card.__P
+        tt.rec_id = itemId
+        tt:SetScale(0.62)
+        tt:SetFrameStrata("TOOLTIP")
+        tt:SetAlpha(0)
+        tt:ClearAllPoints()
+        tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
+        if ns.TipLines and ns.TipLines.HookTip then pcall(ns.TipLines.HookTip, tt) end
+        if not tt.__reg then
+            tt.__reg = true
+            pageFrame.__tips[#pageFrame.__tips + 1] = tt
+            H.activeTips[#H.activeTips + 1] = tt
+        end
+        card.__tips[#card.__tips + 1] = tt
+        H.ensureItemCached(itemId, function()
+            pcall(function()
+                if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, itemId) end
+                tt.rec_id = itemId
+                H.tipSetShown(tt, (pageFrame:IsShown() and win and win:IsShown()) and true or false)
+            end)
+        end)
+    end
+    local lab = H.fs(card, 10, C.note)
+    lab:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 14, 8)
+    lab:SetWidth(w - 28)
+    lab:SetJustifyH("LEFT")
+    lab:SetText(T("以上为客户端原生提示框；开启右侧对应开关后，会在真实物品提示里追加相应行。"))
+    return y - cardH - 14
+end
+
+function H.tipSampleId(kind)
+    local api
+    if type(ns.EnsureProfAPI) == "function" then
+        local ok, a = pcall(ns.EnsureProfAPI)
+        if ok and type(a) == "table" then api = a end
+    end
+    if not api and type(ns.ProfAPI) == "table" then api = ns.ProfAPI end
+    if kind == "recipe" and api then
+        if type(api.EnsureRecipes) == "function" then pcall(api.EnsureRecipes) end
+        if type(api.PatternIndex) == "function" and type(api.PatternTipLines) == "function" then
+            local ok, idx = pcall(api.PatternIndex)
+            if ok and type(idx) == "table" then
+                local n = 0
+                for id, e in pairs(idx) do
+                    n = n + 1
+                    if n > 300 then break end
+                    if type(e) == "table" and type(e.r) == "table" and type(e.r[12]) == "table" then
+                        local cnt = #e.r[12]
+                        if cnt >= 2 and cnt <= 3 then
+                            local okr, rows = pcall(api.PatternTipLines, id, nil)
+                            if okr and type(rows) == "table" and #rows > 0 then return id end
+                        end
+                    end
+                end
+            end
+        end
+        return 11684
+    end
+    if kind == "crate" and api then
+        if type(api.CratesList) == "function" and type(api.CrateTipLines) == "function" then
+            local ok, cr = pcall(api.CratesList)
+            if ok and type(cr) == "table" then
+                for i = 1, #cr do
+                    local c = cr[i]
+                    local cid = type(c) == "table" and (c.itemID or c.id) or nil
+                    if type(cid) == "number" then
+                        local okr, rows = pcall(api.CrateTipLines, cid)
+                        if okr and type(rows) == "table" and #rows > 0 then return cid end
+                    end
+                end
+            end
+        end
+        if type(api.WritsList) == "function" and type(api.WritTipLines) == "function" then
+            local ok, wr = pcall(api.WritsList)
+            if ok and type(wr) == "table" then
+                for i = 1, #wr do
+                    local w = wr[i]
+                    local wid = type(w) == "table" and (w.writItemID or w.item) or nil
+                    if type(wid) == "number" then
+                        local okr, rows = pcall(api.WritTipLines, wid)
+                        if okr and type(rows) == "table" and #rows > 0 then return wid end
+                    end
+                end
+            end
+        end
+        return 11684
+    end
+    return 11684
+end
+
+function H.tipToggle(k, label, pageFrame)
+    return {
+        kind = "toggle", label = label,
+        get = function() return H.tip()[k] end,
+        set = function(v)
+            local c = H.tip(); c[k] = v
+            if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end
+            if pageFrame then pcall(H.refreshPreviewTips, pageFrame) end
+        end,
+    }
+end
+
+function H.tipShared(body, pageFrame, y, rightW, x)
+    return H.section(body, y, rightW, {
+        title = "预览 / 刷新", single = true,
+        rows = {
+            { kind = "button", label = "刷新提示框预览", full = true, text = "刷新", onClick = function()
+                if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end
+                if pageFrame then pcall(H.refreshPreviewTips, pageFrame) end
+            end },
+        },
+    }, x)
 end
 
 function H.previewReminders(pf, y, w)
@@ -1709,8 +1973,8 @@ function H.drawSelf(inner, w, h)
         if SW.selfMark then SW.selfMark:Hide() end
         return
     end
-    local s = tonumber(H.db().mapLocSize) or 26
-    if s < 6 then s = 6 end
+    local s = (tonumber(H.db().mapLocSize) or 26) * (w / 760)
+    if s < 10 then s = 10 end
     if not SW.selfMark then
         local bt = CreateFrame("Frame", nil, UIParent)
         bt:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -2142,7 +2406,6 @@ P.enhance = function(pf, w)
         { kind = "toggle", label = "技能页增强", get = function() return ns.SpellEnhOn and ns.SpellEnhOn() end, set = function(v) if ns.SetSpellEnh then ns.SetSpellEnh(v) end end },
         { kind = "toggle", label = "天赋页增强", help = "重载生效", get = function() return ns.TalentEnhOn and ns.TalentEnhOn() end, set = function(v) if ns.SetTalentEnh then ns.SetTalentEnh(v) end end },
         { kind = "toggle", label = "地图增强", get = function() return ns.MapEntryOn and ns.MapEntryOn() end, set = function(v) if ns.SetMapEntry then ns.SetMapEntry(v) end end },
-        { kind = "toggle", label = "地图待办", get = function() return H.zone().on end, set = function(v) local c = H.zone(); c.on = v; if ns.ZoneHint and ns.ZoneHint.CheckNow then ns.ZoneHint.CheckNow("manual") end end },
         { kind = "toggle", label = "传承点增强", help = "重载生效", get = function() return ns.LegacyEnhOn and ns.LegacyEnhOn() end, set = function(v) if ns.SetLegacyEnh then ns.SetLegacyEnh(v) end end },
         { kind = "toggle", label = "副本内地图", get = function() return ns.InstanceMapOn and ns.InstanceMapOn() end, set = function(v) if ns.SetInstanceMap then ns.SetInstanceMap(v) end end },
         { kind = "toggle", label = "背包提升箭头", get = function() return ns.BagArrow and ns.BagArrow.On and ns.BagArrow.On() end, set = function(v) if ns.BagArrow and ns.BagArrow.SetOn then ns.BagArrow.SetOn(v) end end },
@@ -2154,29 +2417,73 @@ P.enhance = function(pf, w)
     return -y + 6
 end
 
-P.tooltip = function(pf, w)
+P.tooltipProf = function(body, w)
+    local pageFrame = body.__page or body
+    local leftW = math.floor(w * 0.56)
+    local rightW = w - leftW - 16
+    local xr = leftW + 16
+    local yL = H.previewArea(body, 0, -2, leftW, { 12360, 14526 }, pageFrame, PAGE_H)
     local y = -2
-    local filters = {
-        { "src", "掉落来源" }, { "bis", "BIS 推荐" }, { "bisScore", "BIS 评分" }, { "wish", "心愿标记" },
-        { "quest", "任务来源" }, { "ilvl", "物品等级" }, { "need", "材料用处" }, { "price", "板条箱·工匠文书 价格" },
-        { "matPrice", "配方·材料 价格" }, { "prodPrice", "产物·材料 价格" }, { "vendorRec", "推荐直接卖商人" }, { "disenchant", "分解预测" },
+    y = H.tipShared(body, pageFrame, y, rightW, xr)
+    local rows = {
+        H.tipToggle("matPrice", "配方·材料 价格", pageFrame),
+        H.tipToggle("prodPrice", "产物·材料 价格", pageFrame),
+        H.tipToggle("prodOwnOnly", "只显示已学专业", pageFrame),
     }
-    local rows = {}
-    for _, it in ipairs(filters) do
-        local k, label = it[1], it[2]
-        rows[#rows + 1] = {
-            kind = "toggle", label = label,
-            get = function() return H.tip()[k] end,
-            set = function(v) local c = H.tip(); c[k] = v; if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end; if currentPage then H.refreshPreviewTips(H.ensureFrame(currentPage, currentTab)) end end,
-        }
-    end
-    rows[#rows + 1] = { kind = "toggle", label = "只显示已学专业", full = true, get = function() return H.tip().prodOwnOnly end, set = function(v) local c = H.tip(); c.prodOwnOnly = v; if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end; if currentPage then H.refreshPreviewTips(H.ensureFrame(currentPage, currentTab)) end end }
-    rows[#rows + 1] = { kind = "button", label = "预览提示框", full = true, text = "预览", onClick = function()
-        if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end
-        if currentPage then H.refreshPreviewTips(H.ensureFrame(currentPage, currentTab)) end
-    end }
-    y = H.section(pf, y, w, { title = "提示框内容", masterGet = function() return H.tip().global end, masterSet = function(v) local c = H.tip(); c.global = v; if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end; if currentPage then H.refreshPreviewTips(H.ensureFrame(currentPage, currentTab)) end end, rows = rows })
-    return -y + 6
+    y = H.section(body, y, rightW, { title = "专业", rows = rows, single = true }, xr)
+    return -math.min(yL, y) + 6
+end
+
+P.tooltipGear = function(body, w)
+    local pageFrame = body.__page or body
+    local leftW = math.floor(w * 0.56)
+    local rightW = w - leftW - 16
+    local xr = leftW + 16
+    local yL = H.previewArea(body, 0, -2, leftW, { 276072 }, pageFrame, PAGE_H)
+    local y = -2
+    y = H.tipShared(body, pageFrame, y, rightW, xr)
+    local rows = {
+        H.tipToggle("ilvl", "物品等级", pageFrame),
+        H.tipToggle("bis", "BIS 推荐", pageFrame),
+        H.tipToggle("bisScore", "BIS 评分", pageFrame),
+        H.tipToggle("wish", "心愿标记", pageFrame),
+        H.tipToggle("src", "掉落来源", pageFrame),
+        H.tipToggle("disenchant", "分解预测", pageFrame),
+        H.tipToggle("vendorRec", "推荐直接卖商人", pageFrame),
+        H.tipToggle("quest", "任务来源", pageFrame),
+    }
+    y = H.section(body, y, rightW, { title = "装备", rows = rows, single = true }, xr)
+    return -math.min(yL, y) + 6
+end
+
+P.tooltipCrate = function(body, w)
+    local pageFrame = body.__page or body
+    local leftW = math.floor(w * 0.56)
+    local rightW = w - leftW - 16
+    local xr = leftW + 16
+    local yL = H.previewArea(body, 0, -2, leftW, { 248683, 264038 }, pageFrame, PAGE_H)
+    local y = -2
+    y = H.tipShared(body, pageFrame, y, rightW, xr)
+    local rows = {
+        H.tipToggle("price", "板条箱·工匠文书 价格", pageFrame),
+    }
+    y = H.section(body, y, rightW, { title = "板条箱 · 工匠文书", rows = rows, single = true }, xr)
+    return -math.min(yL, y) + 6
+end
+
+P.tooltipOther = function(body, w)
+    local pageFrame = body.__page or body
+    local leftW = math.floor(w * 0.56)
+    local rightW = w - leftW - 16
+    local xr = leftW + 16
+    local yL = H.previewArea(body, 0, -2, leftW, { 9240, 17191 }, pageFrame, PAGE_H)
+    local y = -2
+    y = H.tipShared(body, pageFrame, y, rightW, xr)
+    local rows = {
+        H.tipToggle("need", "材料用处", pageFrame),
+    }
+    y = H.section(body, y, rightW, { title = "其他", rows = rows, single = true }, xr)
+    return -math.min(yL, y) + 6
 end
 
 P.modules = function(pf, w)
@@ -3284,7 +3591,7 @@ H.addPage("常规", "appearance", "外观", "主界面共用的主题色与图�
     { name = "图标描边", build = P.appearanceRing, preview = "ring" },
 })
 H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "增强", build = P.enhance } })
-H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。", { { name = "内容", build = P.tooltip, preview = "tooltip" } })
+H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther } })
 H.addPage("功能", "modules", "模块加载", "各子模块（子插件）的加载开关，需重载界面生效。", { { name = "模块", build = P.modules } })
 H.addPage("地图", "maps", "地图与标记", "副本地图与图钉，分开设置。", {
     { name = "副本地图", build = P.mapsDungeon },
@@ -3321,6 +3628,7 @@ function H.ensureFrame(page, ti)
     local body = CreateFrame("Frame", nil, pf)
     body:SetPoint("TOPLEFT", pf, "TOPLEFT", 0, bodyTop)
     body:SetWidth(SCROLL_W)
+    body.__page = pf
     pf.__body = body
     pf.__bodyTop0 = bodyTop
     pf.__ti = ti
@@ -3367,14 +3675,14 @@ function SW.SelectTab(ti)
     currentTab = ti
     SW.currentTab = ti
     if H.detachMiniMap then H.detachMiniMap() end
-    for _, tt in ipairs(H.activeTips or {}) do tt:Hide() end
+    for _, tt in ipairs(H.activeTips or {}) do H.tipSetShown(tt, false) end
     for ck, f in pairs(tabFrames) do
         if f:GetParent() == contentChild then f:Hide() end
     end
     local pf = H.ensureFrame(currentPage, ti)
     pf:Show()
     if pf.__tips then
-        for _, tt in ipairs(pf.__tips) do tt:Show() end
+        for _, tt in ipairs(pf.__tips) do H.tipSetShown(tt, (win and win:IsShown()) and true or false) end
     end
     contentChild:SetHeight(pf:GetHeight())
     contentScroll:SetVerticalScroll(0)
@@ -3416,6 +3724,7 @@ function SW.Select(key)
     SW.curKey = key
     titleFS:SetText(p.title)
     subFS:SetText(p.sub or "")
+    if H.syncPageMaster then H.syncPageMaster() end
     currentTab = 1
     SW.SelectTab(1)
     setActiveNav(key)
@@ -3486,6 +3795,8 @@ local function buildWindow()
             pcall(ns.MapWindowModule.EndRenderPreview)
         end
     end)
+    win:HookScript("OnHide", function() for _, tt in ipairs(H.activeTips or {}) do H.tipSetShown(tt, false) end end)
+    win:HookScript("OnShow", function() for _, tt in ipairs(H.activeTips or {}) do H.tipSetShown(tt, false) end if currentPage and currentTab and tabFrames[currentPage.key .. "#" .. currentTab] and tabFrames[currentPage.key .. "#" .. currentTab].__tips and win:IsShown() then for _, tt in ipairs(tabFrames[currentPage.key .. "#" .. currentTab].__tips) do H.tipSetShown(tt, true) end end end)
     if ns.hui and ns.hui.SkinPopup then
         ns.hui.SkinPopup(win, 10, nil, ns.hui.layer and ns.hui.layer.L1 or nil)
         if ns.hui.SkinShadow then ns.hui.SkinShadow(win) end
@@ -3514,6 +3825,25 @@ local function buildWindow()
     subFS:SetPoint("TOPLEFT", titleFS, "BOTTOMLEFT", 0, -4)
     subFS:SetWidth(WIN_W - LEFT_W - 40)
     subFS:SetJustifyH("LEFT")
+
+    H.pageMaster = CreateFrame("Frame", nil, win)
+    H.pageMaster:SetSize(200, 26)
+    H.pageMaster:SetPoint("LEFT", titleFS, "RIGHT", 16, 0)
+    H.pageMasterLabel = H.fs(H.pageMaster, 13, C.hdr)
+    H.pageMasterLabel:SetPoint("LEFT", H.pageMaster, "LEFT", 0, 0)
+    H.pageMasterTog = CreateFrame("CheckButton", nil, H.pageMaster)
+    H.pageMasterTog:SetSize(40, 20)
+    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(H.pageMasterTog, 40, 20) end
+    H.pageMasterTog:SetPoint("LEFT", H.pageMasterLabel, "RIGHT", 10, 0)
+    H.pageMasterTog:SetScript("OnClick", function(self)
+        local m = currentPage and H.PAGE_MASTERS[currentPage.key]
+        if not m then return end
+        ping()
+        m.set(not (m.get() and true or false))
+        self:SetChecked(m.get() and true or false)
+        if H.syncPageMaster then H.syncPageMaster() end
+    end)
+    H.pageMaster:Hide()
 
     local close = CreateFrame("Button", nil, win, "BackdropTemplate")
     close:SetSize(30, 30)
@@ -3649,7 +3979,7 @@ function SW.Close()
     if ns.MapWindowModule and ns.MapWindowModule.EndRenderPreview then
         pcall(ns.MapWindowModule.EndRenderPreview)
     end
-    for _, tt in ipairs(H.activeTips or {}) do tt:Hide() end
+    for _, tt in ipairs(H.activeTips or {}) do H.tipSetShown(tt, false) end
     if win then win:Hide() end
 end
 
