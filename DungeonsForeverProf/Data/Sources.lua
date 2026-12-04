@@ -1555,6 +1555,11 @@ ns.Data._loaders["sources"] = function()
         { areaID = 16591, dropRatePct = 0.49, itemID = 8387, maxLevel = 46, minLevel = 46, npcID = 256892, sampleCount = 204 },
         { areaID = 440, dropRatePct = 0.339, itemID = 8387, maxLevel = 44, minLevel = 43, npcID = 5647, sampleCount = 295 },
       },
+      [8388] = {
+        { areaID = 16651, dropRatePct = 1.604, itemID = 8388, maxLevel = 43, minLevel = 42, npcID = 253524, sampleCount = 748 },
+        { areaID = 16651, dropRatePct = 1.183, itemID = 8388, maxLevel = 43, minLevel = 42, npcID = 253526, sampleCount = 1352 },
+        { areaID = 16651, dropRatePct = 0.679, itemID = 8388, maxLevel = 43, minLevel = 42, npcID = 253525, sampleCount = 442 },
+      },
       [8389] = {
         { areaID = 16591, dropRatePct = 1.471, itemID = 8389, maxLevel = 43, minLevel = 42, npcID = 272315, sampleCount = 68 },
         { areaID = 405, dropRatePct = 0.431, itemID = 8389, maxLevel = 41, minLevel = 40, npcID = 11781, sampleCount = 464 },
@@ -2220,6 +2225,11 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1583, dropRatePct = 2.234, itemID = 12728, maxLevel = 61, minLevel = 61, npcID = 10899, sampleCount = 1164 },
         { areaID = 10, dropRatePct = 1.779, itemID = 12728, maxLevel = 9999, minLevel = 9999, npcID = 14890, sampleCount = 562 },
         { areaID = 10, dropRatePct = 1.628, itemID = 12728, maxLevel = 9999, minLevel = 9999, npcID = 14887, sampleCount = 430 },
+      },
+      [12735] = {
+        { areaID = 2017, dropRatePct = 84.447, itemID = 12735, maxLevel = 61, minLevel = 61, npcID = 10439, sampleCount = 778 },
+        { areaID = 2017, dropRatePct = 36.782, itemID = 12735, maxLevel = 61, minLevel = 60, npcID = 10417, sampleCount = 1218 },
+        { areaID = 2017, dropRatePct = 34.158, itemID = 12735, maxLevel = 60, minLevel = 59, npcID = 10416, sampleCount = 404 },
       },
       [12753] = {
         { areaID = 2057, dropRatePct = 37.349, itemID = 12753, maxLevel = 59, minLevel = 58, npcID = 10491, sampleCount = 1403 },
@@ -3695,6 +3705,31 @@ ns.Data._loaders["sources"] = function()
         { areaID = 1581, dropRatePct = 0.659, itemID = 251349, maxLevel = 21, minLevel = 21, npcID = 639, sampleCount = 6679 },
         { areaID = 717, dropRatePct = 0.637, itemID = 251349, maxLevel = 24, minLevel = 24, npcID = 1696, sampleCount = 4865 },
       },
+      [251350] = {
+        { areaID = 719, dropRatePct = 1.197, itemID = 251350, maxLevel = 28, minLevel = 28, npcID = 12876, sampleCount = 1587 },
+        { areaID = 717, dropRatePct = 0.789, itemID = 251350, maxLevel = 28, minLevel = 28, npcID = 1717, sampleCount = 2536 },
+        { areaID = 491, dropRatePct = 0.757, itemID = 251350, maxLevel = 30, minLevel = 30, npcID = 4428, sampleCount = 3037 },
+      },
+      [251351] = {
+        { areaID = 796, dropRatePct = 1.52, itemID = 251351, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 329 },
+        { areaID = 721, dropRatePct = 0.865, itemID = 251351, maxLevel = 30, minLevel = 30, npcID = 7079, sampleCount = 2890 },
+        { areaID = 796, dropRatePct = 0.779, itemID = 251351, maxLevel = 34, minLevel = 34, npcID = 3974, sampleCount = 3853 },
+      },
+      [251352] = {
+        { areaID = 796, dropRatePct = 1.361, itemID = 251352, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 294 },
+        { areaID = 796, dropRatePct = 0.98, itemID = 251352, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 306 },
+        { areaID = 719, dropRatePct = 0.882, itemID = 251352, maxLevel = 28, minLevel = 28, npcID = 12876, sampleCount = 1587 },
+      },
+      [251353] = {
+        { areaID = 796, dropRatePct = 1.701, itemID = 251353, maxLevel = 33, minLevel = 33, npcID = 6488, sampleCount = 294 },
+        { areaID = 491, dropRatePct = 1.008, itemID = 251353, maxLevel = 32, minLevel = 32, npcID = 4425, sampleCount = 595 },
+        { areaID = 796, dropRatePct = 0.912, itemID = 251353, maxLevel = 33, minLevel = 33, npcID = 6489, sampleCount = 329 },
+      },
+      [251354] = {
+        { areaID = 719, dropRatePct = 1.008, itemID = 251354, maxLevel = 28, minLevel = 28, npcID = 12876, sampleCount = 1587 },
+        { areaID = 796, dropRatePct = 0.98, itemID = 251354, maxLevel = 33, minLevel = 33, npcID = 6490, sampleCount = 306 },
+        { areaID = 491, dropRatePct = 0.725, itemID = 251354, maxLevel = 30, minLevel = 30, npcID = 4424, sampleCount = 3448 },
+      },
       [251385] = {
         { areaID = 400, dropRatePct = 1.48, itemID = 251385, maxLevel = 30, minLevel = 29, npcID = 4101, sampleCount = 13037 },
       },
@@ -4369,6 +4404,18 @@ ns.Data._loaders["sources"] = function()
       },
       [254140] = {
         { areaID = 2017, dropRatePct = 3.835, itemID = 254140, maxLevel = 61, minLevel = 60, npcID = 10417, sampleCount = 2842 },
+      },
+      [254681] = {
+        { areaID = 405, dropRatePct = 0.766, itemID = 254681, maxLevel = 40, minLevel = 39, npcID = 4658, sampleCount = 261 },
+      },
+      [254684] = {
+        { areaID = 15, dropRatePct = 1.554, itemID = 254684, maxLevel = 44, minLevel = 43, npcID = 4334, sampleCount = 386 },
+      },
+      [254685] = {
+        { areaID = 51, dropRatePct = 1.257, itemID = 254685, maxLevel = 45, minLevel = 43, npcID = 5856, sampleCount = 2069 },
+      },
+      [254686] = {
+        { areaID = 357, dropRatePct = 1.444, itemID = 254686, maxLevel = 45, minLevel = 44, npcID = 5333, sampleCount = 4156 },
       },
       [255007] = {
         { areaID = 10, dropRatePct = 34.07, itemID = 255007, maxLevel = 18, minLevel = 17, npcID = 115, sampleCount = 2671 },
@@ -7500,6 +7547,10 @@ ns.Data._loaders["sources"] = function()
       [12938] = {
         { dropRatePct = 100, itemID = 12938, sampleCount = 212, sourceKind = "contained_in_object", targetID = 176213, targetType = "object" },
       },
+      [13180] = {
+        { avgStack = 1.41, dropRatePct = 100, itemID = 13180, sampleCount = 461, sourceKind = "contained_in_object", targetID = 181085, targetType = "object" },
+        { avgStack = 1.49, dropRatePct = 84.288, itemID = 13180, sampleCount = 2705, sourceKind = "contained_in_object", targetID = 176224, targetType = "object" },
+      },
       [13422] = {
         { avgStack = 4, dropRatePct = 8.197, itemID = 13422, sampleCount = 61, sourceKind = "contained_in_item", targetID = 272151, targetType = "item" },
         { avgStack = 2.01, dropRatePct = 15.414, itemID = 13422, sampleCount = 8531, sourceKind = "fished", targetID = 16, targetType = "zone" },
@@ -8502,6 +8553,10 @@ ns.Data._loaders["sources"] = function()
       [287069] = {
         { avgStack = 1.52, dropRatePct = 79.31, itemID = 287069, sampleCount = 29, sourceKind = "disenchant", targetID = 11134, targetType = "item" },
         { avgStack = 3.5, dropRatePct = 13.793, itemID = 287069, sampleCount = 29, sourceKind = "disenchant", targetID = 11083, targetType = "item" },
+      },
+      [288206] = {
+        { dropRatePct = 0.033, itemID = 288206, sampleCount = 3022, sourceKind = "fished", targetID = 616, targetType = "zone" },
+        { dropRatePct = 0.017, itemID = 288206, sampleCount = 22897, sourceKind = "fished", targetID = 440, targetType = "zone" },
       },
     },
     learningRoutes = {
@@ -17203,6 +17258,15 @@ ns.Data._loaders["sources"] = function()
         },
         spellID = 10548,
       },
+      [10550] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "leatherworking",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:8388", status = "confirmed", teachingItemID = 8388 },
+        },
+        spellID = 10550,
+      },
       [10552] = {
         coverage = "complete",
         missingReasons = _E,
@@ -17697,6 +17761,15 @@ ns.Data._loaders["sources"] = function()
           },
         },
         spellID = 11400,
+      },
+      [11447] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "alchemy",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:288206", status = "confirmed", teachingItemID = 288206 },
+        },
+        spellID = 11447,
       },
       [11448] = {
         coverage = "complete",
@@ -18313,6 +18386,31 @@ ns.Data._loaders["sources"] = function()
         },
         spellID = 12061,
       },
+      [12062] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "tailoring",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:254681", status = "confirmed", teachingItemID = 254681 },
+        },
+        spellID = 12062,
+      },
+      [12063] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "tailoring",
+        routes = {
+          {
+            conditionsKnown = true,
+            kind = "item",
+            questIDs = { 92814 },
+            routeKey = "item:254682",
+            status = "confirmed",
+            teachingItemID = 254682,
+          },
+        },
+        spellID = 12063,
+      },
       [12064] = {
         coverage = "complete",
         missingReasons = _E,
@@ -18376,6 +18474,15 @@ ns.Data._loaders["sources"] = function()
           },
         },
         spellID = 12067,
+      },
+      [12068] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "tailoring",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:254683", status = "confirmed", teachingItemID = 254683 },
+        },
+        spellID = 12068,
       },
       [12069] = {
         coverage = "complete",
@@ -18616,6 +18723,15 @@ ns.Data._loaders["sources"] = function()
         },
         spellID = 12082,
       },
+      [12083] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "tailoring",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:254684", status = "confirmed", teachingItemID = 254684 },
+        },
+        spellID = 12083,
+      },
       [12084] = {
         coverage = "complete",
         missingReasons = _E,
@@ -18650,6 +18766,15 @@ ns.Data._loaders["sources"] = function()
         },
         spellID = 12086,
       },
+      [12087] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "tailoring",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:254685", status = "confirmed", teachingItemID = 254685 },
+        },
+        spellID = 12087,
+      },
       [12088] = {
         coverage = "complete",
         missingReasons = _E,
@@ -18678,6 +18803,15 @@ ns.Data._loaders["sources"] = function()
           { conditionsKnown = true, kind = "item", routeKey = "item:10323", status = "confirmed", teachingItemID = 10323 },
         },
         spellID = 12089,
+      },
+      [12090] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "tailoring",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:254686", status = "confirmed", teachingItemID = 254686 },
+        },
+        spellID = 12090,
       },
       [12091] = {
         coverage = "complete",
@@ -20246,6 +20380,28 @@ ns.Data._loaders["sources"] = function()
         },
         spellID = 13689,
       },
+      [13693] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "enchanting",
+        routes = {
+          {
+            conditionsKnown = true,
+            kind = "trainer",
+            routeKey = "trainer",
+            status = "confirmed",
+            totalTrainerCount = 5,
+            trainers = {
+              { npcID = 11073 },
+              { npcID = 11074 },
+              { npcID = 11072 },
+              { npcID = 259287 },
+              { npcID = 251978 },
+            },
+          },
+        },
+        spellID = 13693,
+      },
       [13695] = {
         coverage = "complete",
         missingReasons = _E,
@@ -20276,6 +20432,28 @@ ns.Data._loaders["sources"] = function()
           { conditionsKnown = true, kind = "item", routeKey = "item:11166", status = "confirmed", teachingItemID = 11166 },
         },
         spellID = 13698,
+      },
+      [13700] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "enchanting",
+        routes = {
+          {
+            conditionsKnown = true,
+            kind = "trainer",
+            routeKey = "trainer",
+            status = "confirmed",
+            totalTrainerCount = 5,
+            trainers = {
+              { npcID = 11073 },
+              { npcID = 11074 },
+              { npcID = 11072 },
+              { npcID = 259287 },
+              { npcID = 251978 },
+            },
+          },
+        },
+        spellID = 13700,
       },
       [13702] = {
         coverage = "complete",
@@ -26797,6 +26975,24 @@ ns.Data._loaders["sources"] = function()
         },
         spellID = 424641,
       },
+      [1213622] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "enchanting",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:249536", status = "confirmed", teachingItemID = 249536 },
+        },
+        spellID = 1213622,
+      },
+      [1213626] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "enchanting",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:249534", status = "confirmed", teachingItemID = 249534 },
+        },
+        spellID = 1213626,
+      },
       [1219577] = {
         coverage = "complete",
         missingReasons = _E,
@@ -27568,6 +27764,22 @@ ns.Data._loaders["sources"] = function()
         },
         spellID = 1248497,
       },
+      [1248498] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "enchanting",
+        routes = {
+          {
+            conditionsKnown = true,
+            kind = "item",
+            questIDs = { 92755 },
+            routeKey = "item:249489",
+            status = "confirmed",
+            teachingItemID = 249489,
+          },
+        },
+        spellID = 1248498,
+      },
       [1248500] = {
         coverage = "complete",
         missingReasons = _E,
@@ -27846,6 +28058,15 @@ ns.Data._loaders["sources"] = function()
           { conditionsKnown = true, kind = "item", routeKey = "item:249502", status = "confirmed", teachingItemID = 249502 },
         },
         spellID = 1249057,
+      },
+      [1249058] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "enchanting",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:249503", status = "confirmed", teachingItemID = 249503 },
+        },
+        spellID = 1249058,
       },
       [1249059] = {
         coverage = "complete",
@@ -29059,6 +29280,51 @@ ns.Data._loaders["sources"] = function()
           { conditionsKnown = true, kind = "item", routeKey = "item:251349", status = "confirmed", teachingItemID = 251349 },
         },
         spellID = 1252246,
+      },
+      [1252247] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "blacksmithing",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:251350", status = "confirmed", teachingItemID = 251350 },
+        },
+        spellID = 1252247,
+      },
+      [1252248] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "blacksmithing",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:251351", status = "confirmed", teachingItemID = 251351 },
+        },
+        spellID = 1252248,
+      },
+      [1252249] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "blacksmithing",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:251352", status = "confirmed", teachingItemID = 251352 },
+        },
+        spellID = 1252249,
+      },
+      [1252250] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "blacksmithing",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:251353", status = "confirmed", teachingItemID = 251353 },
+        },
+        spellID = 1252250,
+      },
+      [1252251] = {
+        coverage = "complete",
+        missingReasons = _E,
+        profession = "blacksmithing",
+        routes = {
+          { conditionsKnown = true, kind = "item", routeKey = "item:251354", status = "confirmed", teachingItemID = 251354 },
+        },
+        spellID = 1252251,
       },
       [1252252] = {
         coverage = "complete",
@@ -41563,6 +41829,34 @@ ns.Data._loaders["sources"] = function()
           },
         },
       },
+      [249489] = {
+        offers = {
+          {
+            conditions = {
+              { factionID = 93, kind = "reputation", minStanding = 8 },
+            },
+            costItems = {
+              { count = 60, itemID = 254432 },
+            },
+            maxStock = -1,
+            npcID = 253139,
+            priceCopper = 0,
+            priceVerified = true,
+          },
+          {
+            conditions = {
+              { factionID = 92, kind = "reputation", minStanding = 6 },
+            },
+            costItems = {
+              { count = 15, itemID = 254432 },
+            },
+            maxStock = -1,
+            npcID = 253140,
+            priceCopper = 0,
+            priceVerified = true,
+          },
+        },
+      },
       [249493] = {
         offers = {
           {
@@ -47234,6 +47528,34 @@ ns.Data._loaders["sources"] = function()
             maxStock = -1,
             npcID = 256629,
             priceCopper = 0,
+          },
+        },
+      },
+      [254682] = {
+        offers = {
+          {
+            conditions = {
+              { factionID = 93, kind = "reputation", minStanding = 8 },
+            },
+            costItems = {
+              { count = 60, itemID = 254432 },
+            },
+            maxStock = -1,
+            npcID = 253139,
+            priceCopper = 0,
+            priceVerified = true,
+          },
+          {
+            conditions = {
+              { factionID = 92, kind = "reputation", minStanding = 6 },
+            },
+            costItems = {
+              { count = 15, itemID = 254432 },
+            },
+            maxStock = -1,
+            npcID = 253140,
+            priceCopper = 0,
+            priceVerified = true,
           },
         },
       },

@@ -27,7 +27,7 @@ local function _freeze(tbl, seen)
 end
 Data._freeze = _freeze
 
-Data.meta = _freeze({ branch = "forever", contractVersion = 1, fingerprint = "sha256:5aaee9bf174c59189b2620f79ace87efe7ab7d6baaad3e36341f62fb37cb92b2", foreverBuild = "1.60.1.71139" })
+Data.meta = _freeze({ branch = "forever", contractVersion = 1, fingerprint = "sha256:71abdd388e367c888231f9e2513591eefb1d37c1726aa45a3c31fdbb98b0b24d", foreverBuild = "1.60.1.71139" })
 
 Data.professions = _freeze({
   alchemy = {
