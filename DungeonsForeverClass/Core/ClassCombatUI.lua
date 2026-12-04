@@ -3192,7 +3192,8 @@ end
 local RT = {}
 CB.Route = RT
 
-RT.SLOT_W = 64
+-- 英文部位名更长（Main Hand 等）/ English slot names run longer (Main Hand etc.)
+RT.SLOT_W = ns.WIDE_UI and 84 or 64
 RT.PAD = 8
 RT.GAP = 6
 RT.LINE_H = 30
@@ -3204,6 +3205,10 @@ RT.LABEL_MAX = 20
 RT.MORE_MAX = 90
 RT.RANK = { "S", "A", "B", "C", "D" }
 RT.SRC_SHORT = { q = "任务", c = "专业", b = "副本", v = "商人", w = "世界", r = "稀有", n = "未知" }
+-- 非中文界面：图标上的来源角标用短英文 / Non-Chinese UI: short English source badge over the icon
+if ns.WIDE_UI then
+    RT.SRC_SHORT = { q = "Qst", c = "Prof", b = "Dng", v = "Vend", w = "Wrld", r = "Rare", n = "?" }
+end
 RT.SRC_NEUTRAL = {
     q = { 0.90, 0.86, 0.70 },
     c = { 0.85, 0.70, 0.55 },
@@ -3446,7 +3451,7 @@ function CB.PaintRouteChip(bt, rec, idx)
     end
     if CB.routeGroup == "tier" then
         local ink = RT.SRC_NEUTRAL[k] or RT.SRC_NEUTRAL.n
-        bt.rk:SetText(RT.SRC_SHORT[k] or "未知")
+        bt.rk:SetText(RT.SRC_SHORT[k] or RT.SRC_SHORT.n)
         bt.rk:SetTextColor(ink[1], ink[2], ink[3])
         if bt.__rfont then bt.rk:SetFont(bt.__rfont, 11, "OUTLINE") end
     else
