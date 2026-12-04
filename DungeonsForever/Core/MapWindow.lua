@@ -1785,6 +1785,7 @@ function MW.RenderPreview(host, id, w, h)
     if mw <= 1 or mh <= 1 then mw, mh = 320, 215 end
     local k = math.min((w - 8) / mw, h / mh)
     if k <= 0 then k = 1 end
+    MW.__rpScale = k
     shell:ClearAllPoints()
     shell:SetScale(k)
     shell:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -1926,10 +1927,39 @@ function MW.MiniOpen()
     if view and view.route then view.route:Hide() end
     win:Hide()
     MiniRestorePos()
+    if not MW.__mDrv then
+        MW.__mDrv = CreateFrame("Frame")
+        MW.__mDrv:Hide()
+        MW.__mDrv:SetScript("OnUpdate", function(self)
+            local q = MW.__mQ
+            if not q or #q == 0 then self:Hide(); return end
+            local f = table.remove(q, 1)
+            if f and f.Show then f:Show() end
+            if #q == 0 then self:Hide() end
+        end)
+    end
+    local mk = {}
+    if mview then
+        for _, c in ipairs({ mview:GetChildren() }) do
+            if c:IsShown() then mk[#mk + 1] = c end
+        end
+        for i = 1, #mk do pcall(mk[i].Hide, mk[i]) end
+        mview:Hide()
+    end
     mini:Show()
+    local mkey = tostring(MW.curId) .. "|" .. tostring(MW.curLayer)
+    if MW.__miniKey ~= mkey then
+        MW.__miniKey = mkey
+        MW.MiniSync()
+    end
     applyMiniAlpha()
     if ns.MapZoom then ns.MapZoom.Reset() end
-    MW.MiniSync()
+    if mview then
+        local q = { mview }
+        for i = 1, #mk do q[#q + 1] = mk[i] end
+        MW.__mQ = q
+        MW.__mDrv:Show()
+    end
 end
 
 function MW.SubzoneLayerFor(id)
@@ -2061,7 +2091,7 @@ end
 
 function MW.Sync()
     local id = MW.curId
-    if not (win and view and view:IsShown() and id) then return end
+    if not (win and view and (view:IsShown() or MW.__progOpen) and id) then return end
     local Rl = R or (ns.MapWorldModule and ns.MapWorldModule.Render)
     if not Rl then return end
     if not Rl.hasArt(id) then
@@ -2181,46 +2211,47 @@ function MW.Open(id, layer)
     M.detailEn = nil
     view.__detailEn = nil
     view.__routeDone = nil
-    if mini and mini:IsShown() then mini:Hide() end
     local openKey = tostring(id) .. "|" .. tostring(MW.curLayer) .. "|" .. tostring(MW.winScale or 1)
-    if not MW.__revealDrv then
-        MW.__revealDrv = CreateFrame("Frame")
-        MW.__revealDrv:Hide()
-        MW.__revealDrv:SetScript("OnUpdate", function(self)
-            local q = MW.__revealQ
+    local warm = MW.__rvKids ~= nil and MW.__rvKey == openKey
+    if mini and mini:IsShown() then mini:Hide() end
+    if not MW.__rvDrv then
+        MW.__rvDrv = CreateFrame("Frame")
+        MW.__rvDrv:Hide()
+        MW.__rvDrv:SetScript("OnUpdate", function(self)
+            local q = MW.__rvQ
             if not q or #q == 0 then self:Hide(); return end
-            local n = 0
-            while #q > 0 and n < 36 do
-                local f = table.remove(q, 1)
-                if f and f.Show then f:Show() end
-                n = n + 1
-            end
+            local f = table.remove(q, 1)
+            if f and f.Show then f:Show() end
             if #q == 0 then self:Hide() end
         end)
     end
-    if MW.__revealSet and MW.__lastKey == openKey then
-        for i = 1, #MW.__revealSet do
-            local f = MW.__revealSet[i]
-            if f and f.Hide then f:Hide() end
-        end
+    if warm then
+        local kids = MW.__rvKids
+        for i = 1, #kids do pcall(kids[i].Hide, kids[i]) end
+        view:Hide()
         win:Show()
-        local q = {}
-        for i = 1, #MW.__revealSet do q[i] = MW.__revealSet[i] end
-        MW.__revealQ = q
-        MW.__revealDrv:Show()
+        local q = { view }
+        for i = 1, #kids do q[#q + 1] = kids[i] end
+        MW.__rvQ = q
+        MW.__rvDrv:Show()
     else
         if view.side then view.side:Show() end
-        win:Show()
+        MW.__progOpen = true
         MW.Sync()
-        MW.__lastKey = openKey
-        local set = {}
-        local function walk(f)
-            for _, c in ipairs({ f:GetChildren() }) do
-                if c:IsShown() then set[#set + 1] = c; walk(c) end
-            end
+        MW.__progOpen = nil
+        MW.__rvKey = openKey
+        local kids = {}
+        for _, c in ipairs({ view:GetChildren() }) do
+            if c:IsShown() then kids[#kids + 1] = c end
         end
-        if view then walk(view) end
-        MW.__revealSet = set
+        MW.__rvKids = kids
+        for i = 1, #kids do pcall(kids[i].Hide, kids[i]) end
+        view:Hide()
+        win:Show()
+        local q = { view }
+        for i = 1, #kids do q[#q + 1] = kids[i] end
+        MW.__rvQ = q
+        MW.__rvDrv:Show()
     end
 end
 
@@ -3068,15 +3099,26 @@ do
         if want then pcall(SetOverrideBindingClick, keyButton, true, want, keyButton:GetName()) end
     end
     ensureKeyButton()
+    MW.Prebuild = function()
+        if win then return end
+        pcall(ensure)
+        if win then
+            local a = win:GetAlpha()
+            win:SetAlpha(0)
+            pcall(win.Show, win)
+            pcall(win.Hide, win)
+            win:SetAlpha(a)
+        end
+    end
     MW.ApplyMapKey = applyMapKey
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("PLAYER_LOGIN")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
     ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-    ev:SetScript("OnEvent", function() applyMapKey() end)
+    ev:SetScript("OnEvent", function() if MW.Prebuild then pcall(MW.Prebuild) end; applyMapKey() end)
     if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-        C_Timer.After(1, applyMapKey)
+        C_Timer.After(1, function() if MW.Prebuild then pcall(MW.Prebuild) end; applyMapKey() end)
         C_Timer.After(3, applyMapKey)
         C_Timer.After(6, applyMapKey)
     else

@@ -1041,6 +1041,9 @@ local function HookTip(tt, withSetItem)
     end
 end
 
+TL.HookTip = HookTip
+TL.Augment = Augment
+
 local SAMPLE_CAP_WISH = 64
 local SAMPLE_CAP_CUR = 64
 local SAMPLE_CAP_QUEST = 128
