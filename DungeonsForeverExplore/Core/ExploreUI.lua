@@ -524,7 +524,14 @@ function EG.CountInBags(id)
     return n
 end
 
-function EG.ScanAuto()
+function EG.ScanAuto(force)
+    local now = GetTime and GetTime() or 0
+    if not force then
+        if EG.__scanCache and EG.__scanDirty ~= true then return end
+        if EG.__scanAt and (now - EG.__scanAt) < 1.0 then return end
+    end
+    EG.__scanDirty = false
+    EG.__scanAt = now
     local t = {}
     if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
         for _, rec in ipairs(B) do
@@ -542,6 +549,7 @@ function EG.ScanAuto()
         end
     end
     EG._auto = t
+    EG.__scanCache = true
 end
 
 local function IsFound(id)
@@ -6229,7 +6237,8 @@ Y()
         if ev.RegisterEvent then
             pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
             pcall(ev.RegisterEvent, ev, "QUEST_LOG_UPDATE")
-            ev:SetScript("OnEvent", function()
+            ev:SetScript("OnEvent", function(_, event)
+                if event == "BAG_UPDATE_DELAYED" then EG.__scanDirty = true end
                 C_Timer.After(0, function()
                     if not EG.built or not ns.PageVisible(EG.page) then return end
                     EG.ScanAuto()
