@@ -2042,7 +2042,9 @@ local function Init()
         pcall(autoEv.RegisterEvent, autoEv, "QUEST_LOG_UPDATE")
         pcall(autoEv.RegisterEvent, autoEv, "PLAYER_ENTERING_WORLD")
         pcall(autoEv.RegisterEvent, autoEv, "ZONE_CHANGED_NEW_AREA")
+        pcall(autoEv.RegisterEvent, autoEv, "QUEST_TURNED_IN")
         autoEv:SetScript("OnEvent", function(_, event)
+            if EG and (event == "BAG_UPDATE_DELAYED" or event == "QUEST_TURNED_IN") then EG.__scanDirty = true end
             if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
                 miniCache, miniLastSig = nil, nil
                 miniLastX, miniLastY = nil, nil

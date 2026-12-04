@@ -990,6 +990,7 @@ settingsBtn:SetScript("OnLeave", function()
 end)
 settingsBtn:SetScript("OnClick", function()
     ns.PlaySound(1)
+    if ns.SettingsWindow and ns.SettingsWindow.Toggle then ns.SettingsWindow.Toggle() return end
     local show = not settingsPop:IsShown()
     if show then
         about:Hide()

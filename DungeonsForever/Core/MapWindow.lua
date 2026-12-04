@@ -1064,7 +1064,7 @@ local function ensure()
     tinsert(UISpecialFrames, "DungeonsForeverMapWindow")
     if f.HookScript then
         pcall(f.HookScript, f, "OnShow", function()
-            if applySkin then applySkin(SKIN) end
+            if applySkin and win.__appliedSkin ~= SKIN then applySkin(SKIN) end
         end)
     end
     if applySkin then applySkin(skinFromStore()) end
@@ -1124,6 +1124,7 @@ applySkin = function(mode)
     end
     if layout then layout() end
     if MW.Sync then MW.Sync() end
+    win.__appliedSkin = SKIN
 end
 
 function MW.SetSkin(mode)
@@ -1767,15 +1768,100 @@ local function ensureMini()
     return mview
 end
 
+function MW.RenderPreview(host, id, w, h)
+    if not ensureMini() then return false end
+    if not (R and mini and id and host) then return false end
+    if MW.__rpOldId == nil then
+        MW.__rpOldId = MW.curId
+        MW.__rpOldShown = (miniShell and miniShell:IsShown()) or false
+    end
+    MW.curId = id
+    MW.curLayer = 1
+    local shell = miniShell or mini
+    mini:Show()
+    pcall(MW.MiniSync, true)
+    local mw = (mini:GetWidth() or 0)
+    local mh = (mini:GetHeight() or 0)
+    if mw <= 1 or mh <= 1 then mw, mh = 320, 215 end
+    local k = math.min((w - 8) / mw, h / mh)
+    if k <= 0 then k = 1 end
+    shell:ClearAllPoints()
+    shell:SetScale(k)
+    shell:SetFrameStrata("FULLSCREEN_DIALOG")
+    shell:SetFrameLevel(1000)
+    shell:SetPoint("TOPLEFT", host, "TOPLEFT", (w - mw * k) / 2, -(h - mh * k) / 2)
+    shell:Show()
+    return true
+end
+
+function MW.EndRenderPreview()
+    if not miniShell then return end
+    if MW.__rpOldId ~= nil then
+        MW.curId = MW.__rpOldId
+        MW.__rpOldId = nil
+    end
+    pcall(MiniRestorePos)
+    miniShell:SetScale(1)
+    miniShell:SetFrameStrata("MEDIUM")
+    miniShell:SetFrameLevel(0)
+    if not MW.__rpOldShown then miniShell:Hide() end
+end
+
+function MW.RenderFull(host, id, w, h)
+    if not R then R = ns.MapWorldModule and ns.MapWorldModule.Render end
+    if not (R and buildMapContent and id and host) then return false end
+    if not MW.__fv then
+        local f = CreateFrame("Frame", nil, UIParent)
+        f:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+        f:SetFrameStrata("FULLSCREEN_DIALOG")
+        f:SetFrameLevel(1010)
+        local stage = CreateFrame("Frame", nil, f)
+        stage:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+        stage:SetClipsChildren(true)
+        stage:Show()
+        local content = buildMapContent(stage)
+        local v = { stage = stage }
+        if type(content) == "table" then
+            for k, val in pairs(content) do v[k] = val end
+        end
+        v.__mapWin = true
+        MW.__fv = { frame = f, view = v }
+    end
+    local f, v = MW.__fv.frame, MW.__fv.view
+    local AW, AH = 1002, 668
+    local S = math.min(w / AW, h / AH)
+    if S <= 0 then S = 1 end
+    local dw = math.floor(AW * S + 0.5)
+    local dh = math.floor(AH * S + 0.5)
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", host, "TOPLEFT", (w - dw) / 2, -(h - dh) / 2)
+    f:SetSize(dw, dh)
+    v.stage:SetSize(dw, dh)
+    v.cw, v.ch, v.zw, v.zh = dw, dh, dw, dh
+    v.__syncSig = nil
+    R.miniView = v
+    MW.miniStage = v.stage
+    MW.winStage = v.stage
+    local idx = 1
+    local floor = (R.floorNumAt and R.floorNumAt(id, idx)) or idx
+    R.paintArt(v, id, idx, dw, dh)
+    if R.paintArea then R.paintArea(v, id, floor, dw, dh) end
+    if R.syncRoute then R.syncRoute(v, id, floor, dw, dh) end
+    if R.syncPins then R.syncPins(v, id, floor, dw, dh) end
+    f:Show()
+    return true
+end
+
+function MW.EndRenderFull()
+    if MW.__fv and MW.__fv.frame then MW.__fv.frame:Hide() end
+end
+
 function MW.MiniSync(force)
     local id = MW.curId
     if not (mini and mview and mini:IsShown() and id) then
-        mview = mview or nil
         if mview then mview.__sig = nil end
         return
     end
-    syncWingBar()
-    syncMiniFloorBar()
     local Rl = R or (ns.MapWorldModule and ns.MapWorldModule.Render)
     if not Rl then return end
     if not Rl.hasArt(id) then
@@ -1783,16 +1869,22 @@ function MW.MiniSync(force)
         mview.__sig = nil
         return
     end
-    layoutMini()
-    local cw, ch = mview.zw or mview.cw or 0, mview.zh or mview.ch or 0
-    if cw <= 0 or ch <= 0 then return end
     local idx = MW.curLayer or 1
+    local cw, ch = mview.zw or mview.cw or 0, mview.zh or mview.ch or 0
+    local sig
     if not force then
         local dg = ns.DungeonUI
-        local sig = tostring(id) .. "|" .. tostring(idx) .. "|" .. cw .. "|" .. ch
+        sig = tostring(id) .. "|" .. tostring(idx) .. "|" .. cw .. "|" .. ch
             .. "|" .. tostring(mview.zw) .. "|" .. tostring(mview.zh)
             .. "|" .. tostring(dg and dg.questRev)
-        if mview.__sig == sig and (GetTime() - (mview.__sigT or 0)) < 10 then return end
+        if mview.__sig == sig then return end
+    end
+    syncWingBar()
+    syncMiniFloorBar()
+    layoutMini()
+    cw, ch = mview.zw or mview.cw or 0, mview.zh or mview.ch or 0
+    if cw <= 0 or ch <= 0 then return end
+    if not force then
         mview.__sig, mview.__sigT = sig, GetTime()
     else
         mview.__sig, mview.__sigT = nil, nil
@@ -1831,12 +1923,13 @@ function MW.MiniOpen()
     MW.miniClosed = nil
     M.SideHost = nil
     M.detailEn = nil
+    if view and view.route then view.route:Hide() end
     win:Hide()
     MiniRestorePos()
     mini:Show()
     applyMiniAlpha()
     if ns.MapZoom then ns.MapZoom.Reset() end
-    MW.MiniSync(true)
+    MW.MiniSync()
 end
 
 function MW.SubzoneLayerFor(id)
@@ -1985,10 +2078,14 @@ function MW.Sync()
         MW.curLayer = idx
     end
     local floor = Rl.floorNumAt(id, idx)
+    local dgS = ns.DungeonUI
+    local baseSig = Rl.viewSig and Rl.viewSig(view, id, idx, floor, cw, ch) or nil
+    local gateSig = tostring(baseSig) .. "|" .. tostring(view.sideQuests) .. "|" .. tostring(view.__detailEn) .. "|" .. tostring(M.detailEn) .. "|" .. tostring(dgS and dgS.questRev)
+    local sameContent = view.__syncSig ~= nil and view.__syncSig == gateSig
     Rl.paintArt(view, id, idx, cw, ch)
     Rl.paintArea(view, id, floor, cw, ch)
     Rl.syncRoute(view, id, floor, cw, ch)
-    Rl.syncPins(view, id, floor, cw, ch)
+    if not sameContent then Rl.syncPins(view, id, floor, cw, ch) end
     Rl.syncButtons(view, id)
     for _, b in ipairs({ view.routeBtn, view.pinBtn }) do
         local fs = b and b.GetFontString and b:GetFontString()
@@ -2007,14 +2104,13 @@ function MW.Sync()
     end
     if view.side then
         M.SideHost = view
-        M.SyncSide()
+        if not sameContent then M.SyncSide() end
         if not view.side:IsShown() and not M.sideTask and (view.sideAvail or 0) >= 120 then
             view.side:Show()
         end
     end
-    if Rl.viewSig then
-        view.__viewSig = Rl.viewSig(view, id, MW.curLayer or 1, floor, cw, ch)
-    end
+    view.__syncSig = gateSig
+    if Rl.viewSig then view.__viewSig = baseSig end
 end
 
 function MW.TickSync()
@@ -2063,8 +2159,7 @@ function MW.Open(id, layer)
         local pick = autoSkinPick()
         if pick ~= SKIN then applySkin(pick) end
     end
-    if mini and mini:IsShown() then mini:Hide() end
-    MW.miniClosed = nil
+    if MW.miniClosed ~= nil then MW.miniClosed = nil end
     if MW.curId ~= id then MW.subFollow = true end
     if not layer then MW.subFollow = true end
     MW.curId = id
@@ -2085,9 +2180,48 @@ function MW.Open(id, layer)
     M.sideTask = nil
     M.detailEn = nil
     view.__detailEn = nil
-    if view.side then view.side:Show() end
-    win:Show()
-    MW.Sync()
+    view.__routeDone = nil
+    if mini and mini:IsShown() then mini:Hide() end
+    local openKey = tostring(id) .. "|" .. tostring(MW.curLayer) .. "|" .. tostring(MW.winScale or 1)
+    if not MW.__revealDrv then
+        MW.__revealDrv = CreateFrame("Frame")
+        MW.__revealDrv:Hide()
+        MW.__revealDrv:SetScript("OnUpdate", function(self)
+            local q = MW.__revealQ
+            if not q or #q == 0 then self:Hide(); return end
+            local n = 0
+            while #q > 0 and n < 36 do
+                local f = table.remove(q, 1)
+                if f and f.Show then f:Show() end
+                n = n + 1
+            end
+            if #q == 0 then self:Hide() end
+        end)
+    end
+    if MW.__revealSet and MW.__lastKey == openKey then
+        for i = 1, #MW.__revealSet do
+            local f = MW.__revealSet[i]
+            if f and f.Hide then f:Hide() end
+        end
+        win:Show()
+        local q = {}
+        for i = 1, #MW.__revealSet do q[i] = MW.__revealSet[i] end
+        MW.__revealQ = q
+        MW.__revealDrv:Show()
+    else
+        if view.side then view.side:Show() end
+        win:Show()
+        MW.Sync()
+        MW.__lastKey = openKey
+        local set = {}
+        local function walk(f)
+            for _, c in ipairs({ f:GetChildren() }) do
+                if c:IsShown() then set[#set + 1] = c; walk(c) end
+            end
+        end
+        if view then walk(view) end
+        MW.__revealSet = set
+    end
 end
 
 function MW.Toggle(id)
@@ -2130,6 +2264,12 @@ if type(hooksecurefunc) == "function" then
         if type(IsInInstance) ~= "function" or not IsInInstance() then return end
         local inCombat = type(InCombatLockdown) == "function" and InCombatLockdown() or false
         local Wm = ns.MapWorldModule
+        if win and win:IsShown() then
+            local toMini = (not s or s.closeToMini ~= false) and not MW.miniSkip and (MW.curId ~= nil)
+            if not inCombat then hideNativeSoon() end
+            if toMini then MW.MiniOpen() else MW.Close() end
+            return
+        end
         if mini and mini:IsShown() then
             if not inCombat then hideNativeSoon() end
             if MW.curId then
@@ -2874,3 +3014,72 @@ __holdDrv:SetScript("OnUpdate", function(self, el)
     end
     if not holding then MW.holdT = nil end
 end)
+
+do
+    local keyButton
+    local keysApplied
+    local function mapApplicable()
+        if type(IsInInstance) ~= "function" or not IsInInstance() then return false end
+        local Wm = ns.MapWorldModule
+        if not (Wm and Wm.Resolve) then return false end
+        local ok, id = pcall(Wm.Resolve)
+        return ok and id and true or false
+    end
+    local function toggleOurMap()
+        if win and win:IsShown() then
+            local s = M.MapStore and M.MapStore()
+            local toMini = (not s or s.closeToMini ~= false) and not MW.miniSkip and (MW.curId ~= nil)
+            if toMini then MW.MiniOpen() else MW.Close() end
+            return
+        end
+        local id = MW.curId
+        if not id then
+            local Wm = ns.MapWorldModule
+            if Wm and Wm.Resolve then
+                local ok, r = pcall(Wm.Resolve)
+                if ok then id = r end
+            end
+        end
+        if id then MW.Open(id) end
+    end
+    local function ensureKeyButton()
+        if keyButton then return end
+        keyButton = CreateFrame("Button", "DungeonsForeverMapKeyButton", UIParent)
+        keyButton:RegisterForClicks("AnyDown", "AnyUp")
+        keyButton:SetScript("OnClick", function(self, _, down)
+            if down then
+                self.pressed = true
+                toggleOurMap()
+            elseif self.pressed then
+                self.pressed = false
+            else
+                toggleOurMap()
+            end
+        end)
+    end
+    local function applyMapKey()
+        if not keyButton then return end
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+        local key = type(GetBindingKey) == "function" and GetBindingKey("TOGGLEWORLDMAP") or nil
+        local want = mapApplicable() and key or nil
+        if (keysApplied or "") == (want or "") then return end
+        keysApplied = want
+        pcall(ClearOverrideBindings, keyButton)
+        if want then pcall(SetOverrideBindingClick, keyButton, true, want, keyButton:GetName()) end
+    end
+    ensureKeyButton()
+    MW.ApplyMapKey = applyMapKey
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("PLAYER_LOGIN")
+    ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+    ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+    ev:SetScript("OnEvent", function() applyMapKey() end)
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(1, applyMapKey)
+        C_Timer.After(3, applyMapKey)
+        C_Timer.After(6, applyMapKey)
+    else
+        applyMapKey()
+    end
+end
