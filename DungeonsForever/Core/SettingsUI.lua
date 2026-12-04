@@ -5,6 +5,14 @@ if not ns or not ns.IsTitan then return end
 
 local FONT = ns.FONT
 
+-- 非中文界面：文案经 ns.L 查表，并替换英文字体缺失的符号；中文界面原样返回
+-- Non-Chinese UI: look text up in ns.L and swap glyphs the English font lacks; Chinese UI gets it back untouched
+local function T(s)
+    if not ns.WIDE_UI or type(s) ~= "string" then return s end
+    s = ns.L[s]
+    return ns.Sym and ns.Sym(s) or s
+end
+
 local SW = {}
 ns.SettingsWindow = SW
 
@@ -117,9 +125,9 @@ function H.setTab(key, v)
             if ns.ConfirmReload then
                 local nm = (ns.L and ns.L[key]) or key
                 if want then
-                    ns.ConfirmReload("「" .. nm .. "」已开启，重载界面后生效")
+                    ns.ConfirmReload(T("「") .. nm .. T("」已开启，重载界面后生效"))
                 else
-                    ns.ConfirmReload("「" .. nm .. "」已关闭，重载后整套不再加载")
+                    ns.ConfirmReload(T("「") .. nm .. T("」已关闭，重载后整套不再加载"))
                 end
             end
         end
@@ -155,6 +163,7 @@ function H.toggle(card, spec, w)
         hl:SetWidth(w - 52)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        r.__helpFS = hl
     end
     r.__labelFS = l
     return r
@@ -173,6 +182,7 @@ function H.note(card, spec, w)
     l:SetJustifyH("LEFT")
     l:SetWordWrap(true)
     l:SetText(spec.text or "")
+    r.__noteFS = l
     return r
 end
 
@@ -194,7 +204,7 @@ function H.select(card, spec, w)
     end
     local function paint()
         local fs = btn:GetFontString()
-        if fs then fs:SetFont(FONT, 12, ""); fs:SetTextColor(C.txt[1], C.txt[2], C.txt[3]); fs:SetText(labelOf(spec.get and spec.get())) end
+        if fs then fs:SetFont(FONT, 12, ""); fs:SetTextColor(C.txt[1], C.txt[2], C.txt[3]); fs:SetText(labelOf(spec.get and spec.get())); if ns.WIDE_UI and ns.FitFS then ns.FitFS(fs, bw - 10, 9) end end
     end
     paint()
     btn:SetScript("OnClick", function(self)
@@ -217,6 +227,7 @@ function H.select(card, spec, w)
         hl:SetWidth(w - 52)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        r.__helpFS = hl
     end
     r.__labelFS = l
     return r
@@ -265,6 +276,7 @@ function H.stepper(card, spec, w)
         hl:SetWidth(w - 100)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        r.__helpFS = hl
     end
     r.__labelFS = l
     return r
@@ -287,7 +299,7 @@ function H.button(card, spec, w)
             fs:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
             local txt = spec.text
             if type(txt) == "function" then txt = txt() end
-            fs:SetText(txt or "打开")
+            fs:SetText(T(txt or "打开"))
         end
     end
     paint()
@@ -305,6 +317,7 @@ function H.button(card, spec, w)
         hl:SetWidth(w - 154)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        r.__helpFS = hl
     end
     r.paint = paint
     r.__labelFS = l
@@ -357,7 +370,50 @@ function H.swatch(card, spec, w)
     return r
 end
 
+-- 非中文界面：行的文案在建行前统一查表（搜索索引也因此是译文）
+-- Non-Chinese UI: translate a row's text once before it is built, so the search index holds the translation too
+function H.loc(spec)
+    if not ns.WIDE_UI or type(spec) ~= "table" or spec.__loc then return end
+    spec.__loc = true
+    spec.label = T(spec.label)
+    spec.help = T(spec.help)
+    if type(spec.text) == "string" then spec.text = T(spec.text) end
+    if type(spec.options) == "table" then
+        for _, o in ipairs(spec.options) do
+            if type(o) == "table" then o[2] = T(o[2]) end
+        end
+    end
+end
+
+-- 非中文界面：译文更长，标签放不下先缩字号，说明文字折行时把行加高
+-- Non-Chinese UI: text runs longer, so shrink a label that does not fit and grow the row when its help wraps
+function H.fitRow(rf, kind, w)
+    local res
+    if kind == "toggle" then res = 52
+    elseif kind == "select" then res = math.max(72, math.min(96, math.floor(w * 0.42))) + 14
+    elseif kind == "stepper" then res = 122
+    elseif kind == "button" then res = 154 end
+    if res and rf.__labelFS and ns.FitFS then ns.FitFS(rf.__labelFS, w - res - 6, 10) end
+    local nt = rf.__noteFS
+    if nt and nt.GetStringHeight and rf.__h then
+        local need = math.ceil(nt:GetStringHeight() or 0) + 10
+        if need > rf.__h then
+            rf.__h = need
+            rf:SetHeight(need)
+        end
+    end
+    local hl = rf.__helpFS
+    if hl and hl.GetStringHeight and rf.__h then
+        local extra = math.ceil((hl:GetStringHeight() or 0) - 13)
+        if extra > 0 then
+            rf.__h = rf.__h + extra
+            rf:SetHeight(rf.__h)
+        end
+    end
+end
+
 function H.row(card, spec, w)
+    H.loc(spec)
     local kind = spec.kind
     local rf
     if kind == "note" then rf = H.note(card, spec, w)
@@ -367,6 +423,7 @@ function H.row(card, spec, w)
     elseif kind == "button" then rf = H.button(card, spec, w)
     elseif kind == "swatch" then rf = H.swatch(card, spec, w)
     else rf = H.note(card, spec, w) end
+    if rf and ns.WIDE_UI then H.fitRow(rf, kind, w) end
     if rf and H.building and H.indexing and kind ~= "note" then H.recordIndex(rf, spec) end
     return rf
 end
@@ -596,13 +653,13 @@ end
 
 function H.valueText(rec)
     if not rec then return "" end
-    if rec.kind == "button" then return "动作" end
+    if rec.kind == "button" then return T("动作") end
     if not rec.get then return "" end
     local ok, v = pcall(rec.get)
     if not ok then return "" end
     if rec.kind == "toggle" then
-        if v then return "开" end
-        return "关"
+        if v then return T("开") end
+        return T("关")
     end
     if rec.kind == "select" or rec.kind == "swatch" then
         if rec.options then
@@ -789,7 +846,7 @@ function H.renderDrop(q)
                 row:Hide()
             end
         end
-        H.dropFoot.fs:SetText("查看全部 " .. n .. " 项结果  ·  ↑↓ 选择 · Enter 跳转 · Esc 关闭")
+        H.dropFoot.fs:SetText(T("查看全部 ") .. n .. T(" 项结果  ·  ↑↓ 选择 · Enter 跳转 · Esc 关闭"))
         H.layoutDrop(shown)
         if H.sel < 1 then H.sel = 1 end
         if H.sel > shown then H.sel = shown end
@@ -935,7 +992,7 @@ function H.seeGetRow(i)
     go:SetPoint("TOPRIGHT", row, "TOPRIGHT", -10, -6)
     go:SetWidth(64)
     go:SetJustifyH("RIGHT")
-    go:SetText("跳转 ›")
+    go:SetText(T("跳转 ›"))
     row.goFS = go
     row:SetScript("OnClick", function() if row.rec then H.jump(row.rec) end end)
     row:SetScript("OnEnter", function() if row.rec then row.hl:Show() end end)
@@ -978,7 +1035,7 @@ function H.buildSeeAll()
     if bfs then
         bfs:SetFont(FONT, 12, "")
         bfs:SetTextColor(1, 1, 1)
-        bfs:SetText("返回")
+        bfs:SetText(T("返回"))
     end
     back:SetScript("OnClick", function() H.closeSeeAll() end)
     local sf = CreateFrame("ScrollFrame", nil, f)
@@ -1010,13 +1067,13 @@ function H.openSeeAll()
     local toks = H.effectiveTokens(q)
     local matches = H.search(q)
     H.hideDrop()
-    H.seeTitle:SetText("搜索：" .. (q ~= "" and q or "（空）"))
-    local sub = #matches .. " 项设置匹配"
-    if #toks > 0 then sub = sub .. "（关键词：" .. table.concat(toks, " / ") .. "）" end
+    H.seeTitle:SetText(T("搜索：") .. (q ~= "" and q or T("（空）")))
+    local sub = #matches .. T(" 项设置匹配")
+    if #toks > 0 then sub = sub .. T("（关键词：") .. table.concat(toks, " / ") .. T("）") end
     H.seeSub:SetText(sub)
     local entries = {}
     if #matches == 0 then
-        entries[1] = { header = true, title = "没有找到匹配的设置。" }
+        entries[1] = { header = true, title = T("没有找到匹配的设置。") }
     else
         local order = {}
         local gmap = {}
@@ -1058,7 +1115,7 @@ function H.openSeeAll()
             row.labelFS:SetText(H.markText(e.rec.label, toks))
             row.crumbFS:SetText(e.rec.section or "")
             row.valFS:SetText(H.valueText(e.rec))
-            row.goFS:SetText("跳转 ›")
+            row.goFS:SetText(T("跳转 ›"))
             row.rec = e.rec
         end
         row:SetPoint("TOPLEFT", H.seeChild, "TOPLEFT", 0, -y)
@@ -1128,7 +1185,7 @@ function H.buildSearchUI()
     empty:SetPoint("TOPLEFT", df, "TOPLEFT", 12, -14)
     empty:SetWidth(356)
     empty:SetJustifyH("LEFT")
-    empty:SetText("没有找到匹配的设置，试试更短的关键词、英文或拼音首字母。")
+    empty:SetText(T("没有找到匹配的设置，试试更短的关键词、英文或拼音首字母。"))
     empty:Hide()
     H.dropEmpty = empty
     local foot = CreateFrame("Button", nil, df)
@@ -1147,6 +1204,7 @@ end
 function H.section(pf, y, w, sec, xoff)
     local card = H.card(pf, xoff or 0, y, w)
     card.__isSection = true
+    sec.title = T(sec.title)
     if H.building then H.building.section = sec.title end
     card.__secTitle = sec.title
     local hd = H.fs(card, 14, C.hdr)
@@ -1199,7 +1257,7 @@ function H.previewTheme(pf, y, w)
     card:SetHeight(100)
     local t = H.fs(card, 11, C.hdr)
     t:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -10)
-    t:SetText("示例控件 · 强调色随主题实时变化")
+    t:SetText(T("示例控件 · 强调色随主题实时变化"))
     local xs = { 20, 190, 360 }
     local labs = { "开关一", "开关二", "开关三" }
     for i = 1, 3 do
@@ -1210,11 +1268,11 @@ function H.previewTheme(pf, y, w)
         cb:SetChecked(i ~= 2)
         local l = H.fs(card, 12, C.txt)
         l:SetPoint("RIGHT", cb, "LEFT", -8, 0)
-        l:SetText(labs[i])
+        l:SetText(T(labs[i]))
     end
     local lab = H.fs(card, 10, C.note)
     lab:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 14, 8)
-    lab:SetText("这些就是插件里真实使用的开关样式。")
+    lab:SetText(T("这些就是插件里真实使用的开关样式。"))
     return y - 100 - 14
 end
 
@@ -1248,13 +1306,13 @@ function H.makeLootCard(parent, id, x, y, mode, modeLabel)
     nameFS:SetPoint("TOPLEFT", icon, "TOPRIGHT", 10, -2)
     nameFS:SetWidth(116)
     nameFS:SetJustifyH("LEFT")
-    nameFS:SetText("物品 #" .. id)
+    nameFS:SetText(T("物品 #") .. id)
     local ilvlFS = H.fs(card, 10, C.dim)
     ilvlFS:SetPoint("TOPLEFT", nameFS, "BOTTOMLEFT", 0, -4)
     ilvlFS:SetText("")
     local modeFS = H.fs(card, 11, C.txt)
     modeFS:SetPoint("TOP", icon, "BOTTOM", 0, -8)
-    modeFS:SetText(modeLabel or "")
+    modeFS:SetText(T(modeLabel or ""))
     local function paint()
         local nm, _, q, ilvl
         if C_Item and C_Item.GetItemInfo then nm, _, q, ilvl = C_Item.GetItemInfo(id) end
@@ -1266,7 +1324,7 @@ function H.makeLootCard(parent, id, x, y, mode, modeLabel)
         if ns.hui and ns.hui.QColor then r, g, b = ns.hui.QColor(q or 3) end
         nameFS:SetTextColor(r, g, b)
         if ring then ring:SetVertexColor(r, g, b) end
-        if ilvl and ilvl > 0 then ilvlFS:SetText("物品等级 " .. ilvl) else ilvlFS:SetText("") end
+        if ilvl and ilvl > 0 then ilvlFS:SetText(T("物品等级 ") .. ilvl) else ilvlFS:SetText("") end
     end
     paint()
     if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
@@ -1281,7 +1339,7 @@ function H.previewRing(pf, y, w)
     card:SetHeight(ch)
     local t = H.fs(card, 11, C.hdr)
     t:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -10)
-    t:SetText("图标描边预览 · 三种样式（真实 5人本掉落装备卡，图标已按插件规则裁剪圆角）")
+    t:SetText(T("图标描边预览 · 三种样式（真实 5人本掉落装备卡，图标已按插件规则裁剪圆角）"))
     local specs = { { 11684, "glow", "柔光" }, { 12940, "line", "实线" }, { 17182, "none", "无描边" } }
     local xs = { 24, 226, 428 }
     for i, s in ipairs(specs) do
@@ -1355,7 +1413,7 @@ function H.previewTip(pf, y, w)
     card.__h0 = H0
     local t = H.fs(card, 11, C.hdr)
     t:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -10)
-    t:SetText("提示框预览（原生 · 真实物品）：5人本掉落装备")
+    t:SetText(T("提示框预览（原生 · 真实物品）：5人本掉落装备"))
     H.activeTips = H.activeTips or {}
     pf.__tips = pf.__tips or {}
     local ids = { 11684, 12940, 17182 }
@@ -1398,7 +1456,7 @@ function H.previewTip(pf, y, w)
     end
     local lab = H.fs(card, 10, C.note)
     lab:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 14, 8)
-    lab:SetText("以上均为客户端原生提示框；开启对应内容开关后，会在真实物品提示里追加相应行。")
+    lab:SetText(T("以上均为客户端原生提示框；开启对应内容开关后，会在真实物品提示里追加相应行。"))
     return y - H0 - 14
 end
 
@@ -1436,7 +1494,7 @@ function H.previewReminders(pf, y, w)
     card:SetHeight(ch)
     local t = H.fs(card, 11, C.hdr)
     t:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -10)
-    t:SetText("地图待办提醒预览")
+    t:SetText(T("地图待办提醒预览"))
     local orb = CreateFrame("Frame", nil, card)
     orb:SetSize(48, 48)
     orb:SetPoint("TOPLEFT", card, "TOPLEFT", 30, -36)
@@ -1448,7 +1506,7 @@ function H.previewReminders(pf, y, w)
     on:SetText("3")
     local ol = H.fs(card, 10, C.note)
     ol:SetPoint("TOP", orb, "BOTTOM", 0, -6)
-    ol:SetText("待办圆球")
+    ol:SetText(T("待办圆球"))
     local box = CreateFrame("Frame", nil, card, "BackdropTemplate")
     box:SetSize(w - 150, ch - 40)
     box:SetPoint("TOPLEFT", card, "TOPLEFT", 110, -30)
@@ -1468,7 +1526,7 @@ function H.previewReminders(pf, y, w)
     for _, ln in ipairs(lines) do
         local l = H.fs(box, 11, ln[2])
         l:SetPoint("TOPLEFT", box, "TOPLEFT", 10, yy)
-        l:SetText(ln[1])
+        l:SetText(T(ln[1]))
         yy = yy - 24
     end
     return y - ch - 14
@@ -1482,6 +1540,8 @@ function H.preview(pf, y, w, kind)
 end
 
 function H.addPage(group, key, title, sub, tabs, preview)
+    group, title, sub = T(group), T(title), T(sub)
+    for _, t in ipairs(tabs) do t.name = T(t.name) end
     pages[#pages + 1] = { group = group, key = key, title = title, sub = sub, tabs = tabs, preview = preview }
 end
 
@@ -1589,7 +1649,7 @@ function H.quickRowsInto(panel, w, specs)
     if #specs == 0 then
         local e = H.fs(panel, 12, C.dim)
         e:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, ry)
-        e:SetText("快捷栏当前为空")
+        e:SetText(T("快捷栏当前为空"))
         rows[#rows + 1] = e
         ry = ry - 18
     end
@@ -1608,7 +1668,7 @@ function H.quickPreview(pf, x, y, w)
     end
     local t = H.fs(panel, 13, C.hdr)
     t:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -9)
-    t:SetText("快捷栏（真实内容）")
+    t:SetText(T("快捷栏（真实内容）"))
     local line = panel:CreateTexture(nil, "ARTWORK")
     line:SetColorTexture(1, 1, 1, 0.08)
     line:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -31)
@@ -1762,10 +1822,10 @@ function H.mapBandDungeon(pf, y, w, id)
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         card:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
     end
-    local zn = (GetRealZoneText and GetRealZoneText()) or "副本地图"
+    local zn = (GetRealZoneText and GetRealZoneText()) or T("副本地图")
     local t = H.fs(card, 12, C.hdr)
     t:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -9)
-    t:SetText("副本地图 · " .. zn .. "（真实地图）")
+    t:SetText(T("副本地图 · ") .. zn .. T("（真实地图）"))
     local M = ns.MapModule
     local pad = 10
     local iw = w - 20
@@ -1925,7 +1985,7 @@ function H.mapBand(pf, y, w, pins, forceMapID)
     end
     local t = H.fs(card, 12, C.hdr)
     t:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -9)
-    t:SetText(pins and "副本地图 · 图钉示意（真实地图）" or "副本地图 · 内容示意（真实地图）")
+    t:SetText(T(pins and "副本地图 · 图钉示意（真实地图）" or "副本地图 · 内容示意（真实地图）"))
     local mapID = forceMapID or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")) or (GetCurrentMapAreaID and GetCurrentMapAreaID())
     local texs, lw, lh, tw, th
     if mapID and C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayerTextures then
@@ -2131,7 +2191,7 @@ P.modules = function(pf, w)
     local rows = {}
     for _, m in ipairs(mods) do
         local k, label, folder = m[1], m[2], m[3]
-        rows[#rows + 1] = { kind = "toggle", label = label, help = "子插件 " .. folder, get = function() return H.quick().tabs[k] ~= false end, set = function(v) H.setTab(k, v) end }
+        rows[#rows + 1] = { kind = "toggle", label = label, help = T("子插件 ") .. folder, get = function() return H.quick().tabs[k] ~= false end, set = function(v) H.setTab(k, v) end }
     end
     rows[#rows + 1] = { kind = "toggle", label = "技能页增强", help = "子插件 DungeonsForeverSpell", get = function() return ns.SpellEnhOn and ns.SpellEnhOn() end, set = function(v) if ns.SetSpellEnh then ns.SetSpellEnh(v) end end }
     y = H.section(pf, y, w, { title = "子模块加载", rows = rows })
@@ -2269,7 +2329,7 @@ P.mapsDungeon = function(pf, w)
         end
         local ht = H.fs(holder, 12, C.hdr)
         ht:SetPoint("TOPLEFT", holder, "TOPLEFT", 12, -9)
-        ht:SetText("副本地图 · 塑造者之台")
+        ht:SetText(T("副本地图 · 塑造者之台"))
         local inner = CreateFrame("Frame", nil, holder)
         local innerX = 6 + math.floor((innerW - fitW) / 2)
         local innerY = -26 - math.floor((availH - fitH) / 2)
@@ -2456,6 +2516,22 @@ H.REM = {
     },
 }
 
+-- 非中文界面：提醒条目的文案在载入时查表；色块里的单字改用标题首字母
+-- Non-Chinese UI: translate the reminder entries once at load; the one-character badge becomes the label's initial
+if ns.WIDE_UI then
+    for _, list in pairs(H.REM) do
+        for _, it in ipairs(list) do
+            it.label = T(it.label)
+            it.desc = T(it.desc)
+            it.pvName = T(it.pvName)
+            it.short = string.upper(string.sub(it.label or "", 1, 1))
+            if it.btns then
+                for i, b in ipairs(it.btns) do it.btns[i] = T(b) end
+            end
+        end
+    end
+end
+
 function H.remCard(parent, it, w, y, x)
     local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     c:SetSize(w, 56)
@@ -2579,9 +2655,10 @@ function H.coinText(c)
     local s = math.floor((c % 10000) / 100)
     local b = c % 100
     local o = ""
-    if g > 0 then o = o .. g .. "金" end
-    if s > 0 then o = o .. s .. "银" end
-    if b > 0 then o = o .. b .. "铜" end
+    local wide = ns.WIDE_UI
+    if g > 0 then o = o .. g .. (wide and "g " or "金") end
+    if s > 0 then o = o .. s .. (wide and "s " or "银") end
+    if b > 0 then o = o .. b .. (wide and "c" or "铜") end
     if o == "" then o = "0" end
     return o
 end
@@ -2657,6 +2734,10 @@ function H.remItemInline(parent, it, w, y)
     ss:SetWidth(w - textLeft - 40)
     ss:SetJustifyH("LEFT")
     ss:SetText(it.desc or "")
+    if ns.WIDE_UI then
+        if ns.FitFS then ns.FitFS(tt, w - textLeft - 12, 10) end
+        ss:SetWordWrap(false)
+    end
     local xg = H.fs(c, 13, { 0.6, 0.6, 0.62 })
     xg:SetPoint("RIGHT", c, "RIGHT", -8, 0)
     xg:SetText("×")
@@ -2669,7 +2750,7 @@ function H.remItemInline(parent, it, w, y)
             bt:SetSize(54, 18)
             bt:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", bx, 6)
             local f = bt:GetFontString()
-            if f then f:SetFont(FONT, 11, ""); f:SetText(label); f:SetTextColor(0.85, 0.85, 0.85) end
+            if f then f:SetFont(FONT, 11, ""); f:SetText(label); f:SetTextColor(0.85, 0.85, 0.85); if ns.WIDE_UI and ns.FitFS then ns.FitFS(f, 48, 8) end end
             bx = bx - 58
         end
     end
@@ -2692,7 +2773,7 @@ function H.instCard(parent, w, y)
         if ok then snap = s end
     end
     local s = (snap and snap.has) and snap or {}
-    local name = s.name or (GetRealZoneText and GetRealZoneText()) or "副本"
+    local name = s.name or (GetRealZoneText and GetRealZoneText()) or T("副本")
     local icon = c:CreateTexture(nil, "ARTWORK")
     icon:SetSize(32, 32)
     icon:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -10)
@@ -2707,21 +2788,21 @@ function H.instCard(parent, w, y)
     title:SetText(name)
     local rec = H.fs(c, 12, { 0.85, 0.72, 0.36 })
     rec:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -9)
-    rec:SetText("副本记录")
+    rec:SetText(T("副本记录"))
     local labels, values = {}, {}
-    labels[#labels + 1] = "击杀"
+    labels[#labels + 1] = T("击杀")
     values[#values + 1] = tostring(tonumber(s.kills) or 0)
     local lv = (type(UnitLevel) == "function") and (UnitLevel("player") or 0) or 0
     if lv < 60 then
-        labels[#labels + 1] = "经验"
+        labels[#labels + 1] = T("经验")
         values[#values + 1] = "+" .. tostring(tonumber(s.xp) or 0)
     end
-    labels[#labels + 1] = "金币"
+    labels[#labels + 1] = T("金币")
     values[#values + 1] = "+" .. H.coinText(s.money or 0)
     local d = (ns.ZoneOrb and ns.ZoneOrb.FindDungeon) and ns.ZoneOrb.FindDungeon(name) or nil
     local dropsReal = d and d.id and ns.RealTrack and ns.RealTrack.DungeonDropsReal and ns.RealTrack.DungeonDropsReal(d.id)
     if dropsReal then
-        labels[#labels + 1] = "雷亚尔"
+        labels[#labels + 1] = T("雷亚尔")
         values[#values + 1] = tostring(tonumber(s.real) or 0)
     end
     local nRows = #labels
@@ -2743,10 +2824,10 @@ function H.instCard(parent, w, y)
     div:SetSize(1, math.max(Hc, Lh + 54) + 2)
     local dur = H.fs(c, 12, C.dim)
     dur:SetPoint("TOPLEFT", c, "TOPLEFT", 178, -28)
-    dur:SetText("用时 " .. H.mmss(s.seconds))
+    dur:SetText(T("用时 ") .. H.mmss(s.seconds))
     local rLab = H.fs(c, 11, C.dim)
     rLab:SetPoint("TOPLEFT", c, "TOPLEFT", 178, -28 - Lh)
-    rLab:SetText("重置次数")
+    rLab:SetText(T("重置次数"))
     local hc = tonumber(s.hourCount) or 0
     local hl = tonumber(s.hourLimit) or 1
     local rBig = H.fs(c, 16, { 0.85, 0.72, 0.36 })
@@ -2761,7 +2842,7 @@ function H.instCard(parent, w, y)
     end
     local rCd = H.fs(c, 11, C.dim)
     rCd:SetPoint("TOPLEFT", rBig, "BOTTOMLEFT", 0, -3)
-    rCd:SetText(s.canEnter and "可进入" or "暂不可进入")
+    rCd:SetText(T(s.canEnter and "可进入" or "暂不可进入"))
     local height = 28 + math.max(Hc, Lh + 52) + 4
     c:SetSize(w, height)
     c.__title = title
@@ -2797,11 +2878,11 @@ function H.targetCard(parent, w, y)
     tag:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -46)
     tag:SetWidth(40)
     tag:SetJustifyH("CENTER")
-    tag:SetText("导入目标")
-    local sn = (ns.DB and ns.DB().ui.statusCard and ns.DB().ui.statusCard.targetName) or "未设置"
+    tag:SetText(T("导入目标"))
+    local sn = (ns.DB and ns.DB().ui.statusCard and ns.DB().ui.statusCard.targetName) or T("未设置")
     local t = H.fs(c, 14, { 0.95, 0.96, 0.98 })
     t:SetPoint("TOPLEFT", c, "TOPLEFT", 50, -9)
-    t:SetText("标记目标  " .. sn)
+    t:SetText(T("标记目标  ") .. sn)
     local box = CreateFrame("Frame", nil, c, "BackdropTemplate")
     box:SetSize(w - 60, 22)
     box:SetPoint("TOPLEFT", c, "TOPLEFT", 50, -30)
@@ -2816,7 +2897,7 @@ function H.targetCard(parent, w, y)
     bt:SetText(sn)
     local hint = H.fs(c, 12, C.dim)
     hint:SetPoint("TOPLEFT", c, "TOPLEFT", 50, -56)
-    hint:SetText("填好名字后，右键待办圆球")
+    hint:SetText(T("填好名字后，右键待办圆球"))
     c.__title = t
     return c, 78
 end
@@ -2831,7 +2912,7 @@ function H.newInstBox(parent, x, y, w)
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         b:SetBackdropColor(0.10, 0.11, 0.13, 0.98)
     end
-    local zone = (GetRealZoneText and GetRealZoneText()) or "当前副本"
+    local zone = (GetRealZoneText and GetRealZoneText()) or T("当前副本")
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(36, 36)
     icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -10)
@@ -2840,7 +2921,7 @@ function H.newInstBox(parent, x, y, w)
     t1:SetPoint("TOPLEFT", b, "TOPLEFT", 58, -10)
     t1:SetWidth(w - 68)
     t1:SetJustifyH("LEFT")
-    t1:SetText(zone .. " 是新副本吗？ (本小时第 1 次)")
+    t1:SetText(zone .. T(" 是新副本吗？ (本小时第 1 次)"))
     local labels = { { "是 60s", 74 }, { "不是", 46 }, { "永久关闭", 76 } }
     local bx = 58
     for _, l in ipairs(labels) do
@@ -2848,7 +2929,7 @@ function H.newInstBox(parent, x, y, w)
         bt:SetSize(l[2], 18)
         bt:SetPoint("TOPLEFT", b, "TOPLEFT", bx, -30)
         local f = bt:GetFontString()
-        if f then f:SetFont(FONT, 11, ""); f:SetText(l[1]); f:SetTextColor(0.85, 0.75, 0.45) end
+        if f then f:SetFont(FONT, 11, ""); f:SetText(T(l[1])); f:SetTextColor(0.85, 0.75, 0.45); if ns.WIDE_UI and ns.FitFS then ns.FitFS(f, l[2] - 6, 8) end end
         bx = bx + l[2] + 6
     end
     return b, 64
@@ -2873,14 +2954,14 @@ function H.realBox(parent, x, y, w)
     t1:SetPoint("TOPLEFT", b, "TOPLEFT", 58, -10)
     t1:SetWidth(w - 68)
     t1:SetJustifyH("LEFT")
-    t1:SetText("拾取“盲眼猎手”雷亚尔")
+    t1:SetText(T("拾取“盲眼猎手”雷亚尔"))
     local labels = { { "不再提示", 58 }, { "本次关闭", 140 } }
     for _, l in ipairs(labels) do
         local bt = ns.CreateButton(b)
         bt:SetSize(76, 18)
         bt:SetPoint("TOPLEFT", b, "TOPLEFT", l[2], -30)
         local f = bt:GetFontString()
-        if f then f:SetFont(FONT, 11, ""); f:SetText(l[1]); f:SetTextColor(0.80, 0.80, 0.80) end
+        if f then f:SetFont(FONT, 11, ""); f:SetText(T(l[1])); f:SetTextColor(0.80, 0.80, 0.80); if ns.WIDE_UI and ns.FitFS then ns.FitFS(f, 70, 8) end end
     end
     return b, 64
 end
@@ -2956,11 +3037,11 @@ function H.renderLiveTodo(pf, x, y, w)
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         panel:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
     end
-    local zone = (GetZoneText and GetZoneText()) or "当前地图"
-    if zone == "" then zone = "当前地图" end
+    local zone = (GetZoneText and GetZoneText()) or T("当前地图")
+    if zone == "" then zone = T("当前地图") end
     local title = H.fs(panel, 13, { 0.95, 0.96, 0.98 })
     title:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -9)
-    title:SetText(zone .. "   本图待办 " .. total)
+    title:SetText(zone .. T("   本图待办 ") .. total)
     local cl = H.fs(panel, 15, { 0.72, 0.74, 0.78 })
     cl:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -13, -8)
     cl:SetText("×")
@@ -2980,7 +3061,7 @@ function H.renderLiveTodo(pf, x, y, w)
             if sec.title and sec.title ~= "" then
                 local sh = H.fs(panel, 13, { 0.88, 0.78, 0.50 })
                 sh:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, ry)
-                sh:SetText(sec.title .. "  " .. #subs .. " 个")
+                sh:SetText(sec.title .. "  " .. #subs .. T(" 个"))
                 ry = ry - 20
             end
             for _, sub in ipairs(subs) do
@@ -3004,7 +3085,7 @@ function H.renderLiveTodo(pf, x, y, w)
                     pcall(function() ibg:SetTexture(sub.icon or "Interface\\Icons\\INV_Misc_QuestionMark") end)
                     ibg:SetTexCoord(0.07, 0.93, 0.07, 0.93)
                 end
-                local nm = sub.name or sub.title or "提醒"
+                local nm = sub.name or sub.title or T("提醒")
                 local tt = H.fs(c, 14, { 0.95, 0.96, 0.98 })
                 tt:SetPoint("TOPLEFT", c, "TOPLEFT", textLeft, -6)
                 tt:SetText(nm)
@@ -3028,7 +3109,7 @@ function H.renderLiveTodo(pf, x, y, w)
     if ry == -34 then
         local e = H.fs(panel, 12, C.dim)
         e:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, ry)
-        e:SetText("当前没有待办提醒")
+        e:SetText(T("当前没有待办提醒"))
         ry = ry - 20
     end
     local height = (-ry) + 10
@@ -3088,10 +3169,10 @@ function H.remDrawer(pf, x, y, w, items, cards)
         panel:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     local zone = (GetZoneText and GetZoneText()) or ""
-    if zone == "" then zone = "当前地图" end
+    if zone == "" then zone = T("当前地图") end
     local title = H.fs(panel, 13, { 0.95, 0.96, 0.98 })
     title:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -9)
-    title:SetText(zone .. "   本图待办 " .. onCount)
+    title:SetText(zone .. T("   本图待办 ") .. onCount)
     local function hdrTex(path, xoff, sz)
         local tx = panel:CreateTexture(nil, "ARTWORK")
         tx:SetTexture(path)
@@ -3134,7 +3215,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
         b:SetSize(76, 24)
         b:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", bx, 8)
         local f = b:GetFontString()
-        if f then f:SetFont(FONT, 11, ""); f:SetTextColor(0.8, 0.8, 0.8); f:SetText(lb) end
+        if f then f:SetFont(FONT, 11, ""); f:SetTextColor(0.8, 0.8, 0.8); f:SetText(T(lb)); if ns.WIDE_UI and ns.FitFS then ns.FitFS(f, 70, 8) end end
         bx = bx + 82
     end
     return total
@@ -3269,6 +3350,7 @@ function H.renderTabs(page)
         local fs = H.fs(bt, 13, C.dim)
         fs:SetPoint("CENTER")
         fs:SetText(t.name)
+        if ns.WIDE_UI and ns.FitFS then ns.FitFS(fs, 88, 9) end
         bt.fs = fs
         if i == currentTab then
             bg:SetColorTexture(0.24, 0.22, 0.15, 1)
@@ -3415,10 +3497,10 @@ local function buildWindow()
 
     local brand = H.fs(win, 15, { 0.95, 0.96, 0.98 })
     brand:SetPoint("TOPLEFT", win, "TOPLEFT", 18, -14)
-    brand:SetText("无限副本手册")
+    brand:SetText(T("无限副本手册"))
     local bs = H.fs(win, 11, C.dim)
     bs:SetPoint("TOPLEFT", brand, "BOTTOMLEFT", 0, -2)
-    bs:SetText("设置")
+    bs:SetText(T("设置"))
 
     local vline = win:CreateTexture(nil, "ARTWORK")
     vline:SetColorTexture(1, 1, 1, 0.06)
@@ -3458,7 +3540,7 @@ local function buildWindow()
     searchHolder = H.fs(shHolderFrame, 12, C.note)
     searchHolder:SetDrawLayer("OVERLAY", 7)
     searchHolder:SetPoint("LEFT", shHolderFrame, "LEFT", 12, 0)
-    searchHolder:SetText("搜索全部设置：例如 提示框 / 缩放 / 图钉")
+    searchHolder:SetText(T("搜索全部设置：例如 提示框 / 缩放 / 图钉"))
     searchBox:SetScript("OnTextChanged", function(self)
         local q = self:GetText() or ""
         searchHolder:SetShown(q == "")
@@ -3544,9 +3626,9 @@ local function buildWindow()
         bt:SetScript("OnClick", function() ping(); onClick() end)
         return bt
     end
-    footBtn("关闭", 80, -14, function() SW.Close() end)
-    footBtn("重载界面", 96, -102, function() if ReloadUI then ReloadUI() end end)
-    footBtn("重置本页", 96, -206, function() if ns.ShowTopToast then ns.ShowTopToast("部分项目需在对应专用面板重置") end end)
+    footBtn((ns.WIDE_UI and CLOSE) or "关闭", 80, -14, function() SW.Close() end)
+    footBtn(T("重载界面"), 96, -102, function() if ReloadUI then ReloadUI() end end)
+    footBtn(T("重置本页"), 96, -206, function() if ns.ShowTopToast then ns.ShowTopToast(T("部分项目需在对应专用面板重置")) end end)
 
     buildNav()
     SW.Select("general")
