@@ -2757,7 +2757,7 @@ end
 local __holdBars = {}
 local function __holdStage(frame)
     if frame and frame == _G.DungeonsForeverMapWindow and MW.winStage then return MW.winStage end
-    if frame and frame == _G.DungeonsForeverMapMini and MW.miniStage then return MW.miniStage end
+    if frame and frame == _G.DungeonsForeverMapMini then return frame.view or frame end
     return frame
 end
 local function __buildHoldBar(frame)

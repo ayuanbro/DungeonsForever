@@ -2321,7 +2321,8 @@ ns.DungeonLoot = {
         { "Verek", "維雷克", "55 級", "9042", {
             { 11755, 8.1, false },
             { 22242, 7.7, false },
-        } },
+        
+                { 276884, nil, false },} },
         { "Watchman Doomgrip", "衛兵杜格瑞普", "", "8655", {
             { 22205, nil, false },
             { 22255, nil, false },
@@ -2363,6 +2364,7 @@ ns.DungeonLoot = {
             { 11822, 37, false },
             { 11669, 9.5, false },
             { 11819, 8.9, false },
+            { 273127, nil, true },
         } },
         { "Guzzler", "黑鐵酒吧", "55 級", "", {
             { 11735, 7.6, false },
@@ -3551,6 +3553,10 @@ ns.DungeonLoot = {
         } },
         { "Crimson Hammersmith", "紅衣鑄錘師", "60 級", "", {
             { 18781, 63, false },
+            { 276419, nil, true },
+            { 13351, nil, true },
+            { 276403, nil, true },
+            { 276404, nil, true },
         } },
         { "Ezra Grimm", "艾茲拉·格里姆", "61 級", "", {
             { 276396, nil, true },
@@ -3683,6 +3689,10 @@ ns.DungeonLoot = {
         } },
         { "Black Guard Swordsmith", "黑衣守衛鑄劍師", "62 級", "11121", {
             { 18783, 42, false },
+            { 13350, nil, true },
+            { 276455, nil, true },
+            { 276456, nil, true },
+            { 276434, nil, true },
         } },
         { "Nerub'enkan", "奈魯布恩坎", "60 級", "9793", {
             { 16675, 18, false },

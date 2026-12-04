@@ -2538,6 +2538,7 @@ local function CurItem(sp, slotKey)
 end
 
 local ENCH_SLOTS = {
+    [ns.DL("头部")] = { "head" },
     [ns.DL("颈部")] = { "neck" }, [ns.DL("背部")] = { "back" }, [ns.DL("胸部")] = { "chest" },
     [ns.DL("手腕")] = { "wrist" }, [ns.DL("手部")] = { "hands" }, [ns.DL("腿部")] = { "legs" },
     [ns.DL("脚")] = { "feet" }, [ns.DL("肩部")] = { "shoulder" }, [ns.DL("双手武器")] = { "two-hand" },
@@ -2560,6 +2561,29 @@ local V2_ENCH_SLOT = {
 }
 
 local ENCH_DB = nil
+
+function BG.MaxEnchOn()
+    local lv = (UnitLevel and UnitLevel("player")) or 0
+    if lv < 55 then return false end
+    if DF_Locale and DF_Locale() ~= "zhCN" then return false end
+    return type(ns.BISMaxEnch) == "table"
+end
+
+function BG.MaxEnchList(sp)
+    if not BG.MaxEnchOn() or not sp or not sp.tspec then return nil end
+    local t = ns.BISMaxEnch[BG.cls]
+    if not t then return nil end
+    return t[sp.tspec]
+end
+
+function BG.MaxEnchFor(sp, dk)
+    local l = BG.MaxEnchList(sp)
+    if not l or not dk then return nil end
+    for i = 1, #l do
+        if l[i].key == dk then return l[i] end
+    end
+    return nil
+end
 
 local function GetProfAPI()
     if type(ns.EnsureProfAPI) == "function" then
@@ -2654,6 +2678,30 @@ local function EnchRowsFor(sp, dk)
             return tostring(a.name or a.eff or "") < tostring(b.name or b.eff or "")
         end)
     end
+    local ovl = BG.MaxEnchList and BG.MaxEnchList(sp)
+    if ovl then
+        local pre = {}
+        for i = 1, #ovl do
+            local e = ovl[i]
+            if e.key == dk then
+                local tl = e.tiers
+                local names = (type(tl) == "table" and #tl > 0) and tl or { e.name }
+                for ti = 1, #names do
+                    local tn = tostring(names[ti] or "")
+                    if tn ~= "" then
+                        local dup = false
+                        for j = 1, #out do
+                            if tostring(out[j].name or out[j].eff or "") == tn then dup = true break end
+                        end
+                        if not dup then
+                            pre[#pre + 1] = { slot = dk, name = names[ti], eff = e.eff, lvl = e.lvl, __guide = true }
+                        end
+                    end
+                end
+            end
+        end
+        for i = #pre, 1, -1 do table.insert(out, 1, pre[i]) end
+    end
     return out
 end
 
@@ -2675,6 +2723,7 @@ local function EnchMatchFilter(e)
 end
 
 local function EnchToken(e)
+    if e.__guide then return e.name end
     return e.item or e.eff
 end
 
@@ -2727,6 +2776,8 @@ local function CurEnch(sp, dk, lvOverride)
     if ap and ap.noEnch then return nil end
     local pl = BG.usingPlan
     if pl and pl.enchs and pl.enchs[dk] then return pl.enchs[dk] end
+    local ge = BG.MaxEnchFor and BG.MaxEnchFor(sp, dk)
+    if ge then return ge.name end
     local pe = PlanEnch(sp, dk)
     if pe then return pe.eff or EnchToken(pe) end
     local capSel = lvOverride and lvOverride * 5 or nil
