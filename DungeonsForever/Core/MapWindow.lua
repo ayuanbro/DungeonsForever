@@ -2182,9 +2182,46 @@ function MW.Open(id, layer)
     view.__detailEn = nil
     view.__routeDone = nil
     if mini and mini:IsShown() then mini:Hide() end
-    if view.side then view.side:Show() end
-    win:Show()
-    MW.Sync()
+    local openKey = tostring(id) .. "|" .. tostring(MW.curLayer) .. "|" .. tostring(MW.winScale or 1)
+    if not MW.__revealDrv then
+        MW.__revealDrv = CreateFrame("Frame")
+        MW.__revealDrv:Hide()
+        MW.__revealDrv:SetScript("OnUpdate", function(self)
+            local q = MW.__revealQ
+            if not q or #q == 0 then self:Hide(); return end
+            local n = 0
+            while #q > 0 and n < 36 do
+                local f = table.remove(q, 1)
+                if f and f.Show then f:Show() end
+                n = n + 1
+            end
+            if #q == 0 then self:Hide() end
+        end)
+    end
+    if MW.__revealSet and MW.__lastKey == openKey then
+        for i = 1, #MW.__revealSet do
+            local f = MW.__revealSet[i]
+            if f and f.Hide then f:Hide() end
+        end
+        win:Show()
+        local q = {}
+        for i = 1, #MW.__revealSet do q[i] = MW.__revealSet[i] end
+        MW.__revealQ = q
+        MW.__revealDrv:Show()
+    else
+        if view.side then view.side:Show() end
+        win:Show()
+        MW.Sync()
+        MW.__lastKey = openKey
+        local set = {}
+        local function walk(f)
+            for _, c in ipairs({ f:GetChildren() }) do
+                if c:IsShown() then set[#set + 1] = c; walk(c) end
+            end
+        end
+        if view then walk(view) end
+        MW.__revealSet = set
+    end
 end
 
 function MW.Toggle(id)
@@ -2977,3 +3014,72 @@ __holdDrv:SetScript("OnUpdate", function(self, el)
     end
     if not holding then MW.holdT = nil end
 end)
+
+do
+    local keyButton
+    local keysApplied
+    local function mapApplicable()
+        if type(IsInInstance) ~= "function" or not IsInInstance() then return false end
+        local Wm = ns.MapWorldModule
+        if not (Wm and Wm.Resolve) then return false end
+        local ok, id = pcall(Wm.Resolve)
+        return ok and id and true or false
+    end
+    local function toggleOurMap()
+        if win and win:IsShown() then
+            local s = M.MapStore and M.MapStore()
+            local toMini = (not s or s.closeToMini ~= false) and not MW.miniSkip and (MW.curId ~= nil)
+            if toMini then MW.MiniOpen() else MW.Close() end
+            return
+        end
+        local id = MW.curId
+        if not id then
+            local Wm = ns.MapWorldModule
+            if Wm and Wm.Resolve then
+                local ok, r = pcall(Wm.Resolve)
+                if ok then id = r end
+            end
+        end
+        if id then MW.Open(id) end
+    end
+    local function ensureKeyButton()
+        if keyButton then return end
+        keyButton = CreateFrame("Button", "DungeonsForeverMapKeyButton", UIParent)
+        keyButton:RegisterForClicks("AnyDown", "AnyUp")
+        keyButton:SetScript("OnClick", function(self, _, down)
+            if down then
+                self.pressed = true
+                toggleOurMap()
+            elseif self.pressed then
+                self.pressed = false
+            else
+                toggleOurMap()
+            end
+        end)
+    end
+    local function applyMapKey()
+        if not keyButton then return end
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+        local key = type(GetBindingKey) == "function" and GetBindingKey("TOGGLEWORLDMAP") or nil
+        local want = mapApplicable() and key or nil
+        if (keysApplied or "") == (want or "") then return end
+        keysApplied = want
+        pcall(ClearOverrideBindings, keyButton)
+        if want then pcall(SetOverrideBindingClick, keyButton, true, want, keyButton:GetName()) end
+    end
+    ensureKeyButton()
+    MW.ApplyMapKey = applyMapKey
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("PLAYER_LOGIN")
+    ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+    ev:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+    ev:SetScript("OnEvent", function() applyMapKey() end)
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(1, applyMapKey)
+        C_Timer.After(3, applyMapKey)
+        C_Timer.After(6, applyMapKey)
+    else
+        applyMapKey()
+    end
+end
