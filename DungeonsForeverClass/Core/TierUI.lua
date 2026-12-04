@@ -142,8 +142,15 @@ local function DB()
     end
     if not s.tab then s.tab = T.pages[1].key end
     if s.nav ~= "spec" and s.nav ~= "prep" and s.nav ~= "enchant" then s.nav = "rank" end
+    if s.mode == "route" then s.mode = "bis" end
     if s.mode ~= "rotation" and s.mode ~= "macro" and s.mode ~= "talents" and s.mode ~= "cq" and s.mode ~= "bis" then s.mode = "text" end
     return s
+end
+
+function TT.SetMode(key)
+    local s = DB()
+    s.mode = key
+    TT.RequestRender()
 end
 
 local function PageFor(key)
