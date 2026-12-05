@@ -74,7 +74,7 @@ function ns.ModulePaint(prefix)
             end
             if not ok then
                 _G.DF_LAST_PAINT_ERR = tostring(err)
-                print("|cffff5040[无限副本手册] 页面渲染出错（已停止该次渲染）：|r" .. tostring(err))
+                print("|cffff5040[" .. (ns.L and ns.L["无限副本手册"] or "DungeonsForever") .. ns.L["] 页面渲染出错（已停止该次渲染）：|r"] .. tostring(err))
                 break
             end
             if coroutine.status(j.co) == "dead" then break end
@@ -253,7 +253,7 @@ function ns.ModulePaint(prefix)
                     _G.DF_LAST_BUILD_ERR = tostring(err)
                     if Gate and Gate.Finish then pcall(Gate.Finish) end
                     if type(onFail) == "function" then pcall(onFail) end
-                    print("|cffff5040[无限副本手册] 分帧构建出错（已跳过该块）：|r" .. tostring(err))
+                    print("|cffff5040[" .. (ns.L and ns.L["无限副本手册"] or "DungeonsForever") .. ns.L["] 分帧构建出错（已跳过该块）：|r"] .. tostring(err))
                     return true
                 end
                 if Gate and Gate.Advance then pcall(Gate.Advance, 1) end

@@ -1568,11 +1568,11 @@ function DG.Gate.Begin(n)
                 local L0 = DG.Loader
                 local fps = L0.__dt and L0.__dt > 0 and math.floor(1000 / L0.__dt) or -1
                 local pct = DG.Gate.total > 0 and math.floor(DG.Gate.done / DG.Gate.total * 100 + 0.5) or 0
-                local msg = "|cff46bf72[无限副本手册] 载入中|r "
-                    .. DG.Gate.done .. "/" .. DG.Gate.total .. "（" .. pct .. "%）"
-                    .. " fps～" .. tostring(fps)
-                    .. " 切片～" .. (L0.__sliceMs and math.floor(L0.__sliceMs * 10) / 10 or "?") .. "ms"
-                    .. " 预算～" .. math.floor(L0.CurCap(DG.Gate.total - DG.Gate.done)) .. "ms"
+                local msg = "|cff46bf72[" .. L["无限副本手册"] .. L["] 载入中|r "]
+                    .. DG.Gate.done .. "/" .. DG.Gate.total .. L["（"] .. pct .. L["%）"]
+                    .. L[" fps～"] .. tostring(fps)
+                    .. L[" 切片～"] .. (L0.__sliceMs and math.floor(L0.__sliceMs * 10) / 10 or "?") .. "ms"
+                    .. L[" 预算～"] .. math.floor(L0.CurCap(DG.Gate.total - DG.Gate.done)) .. "ms"
                 print(msg)
             end
             if DG.Gate.done ~= self.__lastDone then
@@ -1583,7 +1583,7 @@ function DG.Gate.Begin(n)
                 if self.__stall > 6000 then
                     self:SetScript("OnUpdate", nil)
                     DG.Gate.Finish()
-                    print("|cffffaa40[无限副本手册] 载入停滞已跳过，可重新打开界面重试|r")
+                    print("|cffffaa40[" .. L["无限副本手册"] .. L["] 载入停滞已跳过，可重新打开界面重试|r"])
                 end
             end
     end)
@@ -1635,8 +1635,8 @@ if type(SlashCmdList) == "table" then
                     if IsAddOnLoaded(i) then n = n + 1 end
                 end
             end
-            local msg = "|cff46bf72[无限副本手册] 载入诊断|r"
-                .. " fps～" .. tostring(fps)
+            local msg = "|cff46bf72[" .. L["无限副本手册"] .. "] 载入诊断|r"
+                .. L[" fps～"] .. tostring(fps)
                 .. " 切片～" .. (L0.__sliceMs and math.floor(L0.__sliceMs * 10) / 10 or "?") .. "ms"
                 .. " 预算～" .. math.floor(L0.CurCap(DG.Gate.total - DG.Gate.done)) .. "ms"
                 .. " 进度～" .. tostring(DG.Gate.done) .. "/" .. tostring(DG.Gate.total)
@@ -1652,7 +1652,7 @@ if type(SlashCmdList) == "table" then
     SLASH_DUNGEONSFOREVERCPU1 = "/dfcpu"
     SlashCmdList["DUNGEONSFOREVERCPU"] = function()
         if not (ResetCPUUsage and UpdateAddOnCPUUsage and GetAddOnCPUUsage and C_Timer) then
-            print("|cffff5040[无限副本手册]|r 本客户端不支持 CPU 采样")
+            print("|cffff5040[" .. L["无限副本手册"] .. "]|r 本客户端不支持 CPU 采样")
             return
         end
         local function NOW()
@@ -1671,7 +1671,7 @@ if type(SlashCmdList) == "table" then
             end)
             if restoreRender then ns.__dfcpuBusy = true end
         end
-        print("|cff46bf72[无限副本手册]|r CPU 采样 5 秒，请停在当前页面不要操作")
+        print("|cff46bf72[" .. L["无限副本手册"] .. "]|r CPU 采样 5 秒，请停在当前页面不要操作")
         C_Timer.After(5, function()
             if restoreRender and ns.__dfcpuBusy then
                 restoreRender()
@@ -1692,7 +1692,7 @@ if type(SlashCmdList) == "table" then
                 end
             end
             print(string.format(
-                "|cff46bf72[无限副本手册]|r %.0f 秒内：本插件 %.1fms（%.2f%% 单核）｜专业页重绘 %d 次｜其他最高 %s %.1fms｜fps %.0f",
+                "|cff46bf72[" .. L["无限副本手册"] .. "]|r %.0f 秒内：本插件 %.1fms（%.2f%% 单核）｜专业页重绘 %d 次｜其他最高 %s %.1fms｜fps %.0f",
                 dt, me, me / dt / 10, renders, topName, top, GetFramerate and GetFramerate() or -1))
         end)
     end
@@ -1703,13 +1703,13 @@ if type(SlashCmdList) == "table" then
         local k = tostring(msg or ""):lower():gsub("%s+", "")
         if DG.LOADER_PRESETS[k] then
             DG.Loader.SetBudget(k)
-            print("|cff46bf72[无限副本手册]|r " .. L["载入速度"] .. " = "
-                  .. (DG.LOADER_LABEL[k] or k) .. "（" .. math.floor(DG.Loader.CurCap()) .. "ms/帧）")
+            print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["载入速度"] .. " = "
+                  .. (DG.LOADER_LABEL[k] or k) .. L["（"] .. math.floor(DG.Loader.CurCap()) .. "ms/帧）")
             return
         end
-        print("|cff46bf72[无限副本手册]|r " .. L["载入速度"] .. "："
+        print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["载入速度"] .. L["："]
               .. L["省电"] .. " / " .. L["标准"] .. " / " .. L["激进"]
-              .. "（" .. L["当前"] .. " = " .. (DG.LOADER_LABEL[DG.Loader.preset] or "standard") .. "）")
+              .. L["（"] .. L["当前"] .. " = " .. (DG.LOADER_LABEL[DG.Loader.preset] or "standard") .. L["）"])
     end
 end
 
@@ -1818,22 +1818,22 @@ if type(SlashCmdList) == "table" then
         local a = tostring(msg or ""):lower():gsub("%s+", "")
         if a == "demo" then
             if not U.dungeonDetailCur then
-                print("|cff46bf72[无限副本手册]|r " .. L["先点开一个副本的掉落页，再运行这个命令。"])
+                print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["先点开一个副本的掉落页，再运行这个命令。"])
                 return
             end
             DG.Loader.StartDemo()
-            print("|cff46bf72[无限副本手册]|r " .. L["演示：每帧只建 2 行，进度条会走完一遍。"])
+            print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["演示：每帧只建 2 行，进度条会走完一遍。"])
             return
         end
         if a == "off" then
             DG.Loader.EndDemo()
-            print("|cff46bf72[无限副本手册]|r " .. L["已还原。"])
+            print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["已还原。"])
             return
         end
         local pool = U.dungeonDetailPool
         local n = (pool and pool.item) and #pool.item or 0
-        print("|cff46bf72[无限副本手册]|r " .. L["载入速度"] .. " = "
-              .. (DG.LOADER_LABEL[DG.Loader.preset] or DG.Loader.preset) .. "（" .. math.floor(DG.Loader.CurCap()) .. "ms/帧）")
+        print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["载入速度"] .. " = "
+              .. (DG.LOADER_LABEL[DG.Loader.preset] or DG.Loader.preset) .. L["（"] .. math.floor(DG.Loader.CurCap()) .. "ms/帧）")
         print("  " .. L["进度条"] .. " " .. DG.Gate.done .. "/" .. DG.Gate.total
               .. " · " .. L["待建行"] .. " " .. #DG.__pendRows
               .. " · " .. L["行池"] .. " " .. n)
@@ -1858,7 +1858,7 @@ function DG.RunSteps()
             local fn = table.remove(DG.pendingSteps, 1)
             local ok, err = pcall(fn)
             if not ok then
-                print("|cffff5040[无限副本手册] 分帧构建出错（已跳过该块）：|r" .. tostring(err))
+                print("|cffff5040[" .. L["无限副本手册"] .. L["] 分帧构建出错（已跳过该块）：|r"] .. tostring(err))
             end
         end
         finish()
@@ -1898,7 +1898,7 @@ function DG.RunSteps()
                 DG.Loader.__sliceMs = (DG.Loader.__sliceMs or sm) * 0.7 + sm * 0.3
             end
             if not ok then
-                print("|cffff5040[无限副本手册] 分帧构建出错（已跳过该块）：|r" .. tostring(err))
+                print("|cffff5040[" .. L["无限副本手册"] .. L["] 分帧构建出错（已跳过该块）：|r"] .. tostring(err))
             end
             if s1 and (s1 - t0) >= cap then break end
         end
@@ -1961,7 +1961,7 @@ ns.PhasedStart = function(total, body, onFail)
                 .. " || " .. (type(debugstack) == "function" and debugstack(co, 2, 1, 12) or "")
             DG.Gate.Finish()
             if type(onFail) == "function" then pcall(onFail) end
-            print("|cffff5040[无限副本手册] 分帧构建出错（已跳过该块）：|r" .. tostring(err))
+            print("|cffff5040[" .. L["无限副本手册"] .. L["] 分帧构建出错（已跳过该块）：|r"] .. tostring(err))
             return
         end
         if done then
@@ -4569,7 +4569,7 @@ function DG.EnsureDetailBuilt()
     U.dungeonDetailHero = hero
     U.dungeonDetailBase = hero:GetFrameLevel()
 
-    local back = NewButton(detail, L["副本"], 76, 24, 14)
+    local back = NewButton(detail, L["副本"], ns.WIDE_UI and 100 or 76, 24, 14)
     back:SetFrameLevel(hero:GetFrameLevel() + 1)
     back:SetPoint("TOPLEFT", detail, "TOPLEFT", 8, -8)
     back:SetScript("OnClick", function()
@@ -4780,7 +4780,7 @@ function DG.RefreshFilterRow()
     end)
     DG.__chromeOnly = nil
     if not ok then
-        print("|cffff5040[无限副本手册] 分帧构建出错（已跳过该块）：|r" .. tostring(err))
+        print("|cffff5040[" .. L["无限副本手册"] .. L["] 分帧构建出错（已跳过该块）：|r"] .. tostring(err))
     end
 end
 
@@ -4827,9 +4827,13 @@ function DG.ApplyDetailChrome(cur)
             if bt then
                 local bx = DG.Q_PAD
                 for k = 1, i - 1 do bx = bx + ((k <= 2) and 92 or 50) end
+                local bw = (i <= 2) and 84 or 42
+                if ns.WIDE_UI and DG.Q_BTN_EN[i] then
+                    bx, bw = DG.Q_PAD + DG.Q_BTN_EN[i][1], DG.Q_BTN_EN[i][2]
+                end
                 bt:ClearAllPoints()
                 bt:SetPoint("TOPLEFT", plateL, "TOPLEFT", bx, -DG.Q_PAD)
-                bt:SetWidth((i <= 2) and 84 or 42)
+                bt:SetWidth(bw)
                 bt:SetFrameLevel(plateL:GetFrameLevel() + 5)
             end
         end
@@ -6053,6 +6057,7 @@ function DG.ApplyLootDropdownChrome()
             lab = lab .. " " .. tostring(DG.__filterCounts and DG.__filterCounts[filter] or 0)
         end
         bt1:SetWidth(DG.LOOT_BOSS_W)
+        bt1.__fullText = L["类型："] .. lab
         bt1:SetText(DG.FitText(L["类型："] .. lab, 14, DG.LOOT_DD_TEXT_W))
         if bt1.__em then bt1.__em:Hide() end
         local bfs = bt1.GetFontString and bt1:GetFontString()
@@ -6474,7 +6479,7 @@ end
 local function PaintWishStar(bt, id)
     local gm = ns.GearModule
     local on = gm and gm.WishIs and id and gm.WishIs(id)
-    bt.star:SetText(on and "★" or "☆")
+    bt.star:SetText(on and ns.SYM.star or ns.SYM.star0)
     if on then
         bt.star:SetTextColor(1, 0.82, 0, 1)
     else
@@ -6671,6 +6676,8 @@ function U:RenderDungeonLoot()
         r.tag:SetPoint("TOPRIGHT", r, "TOPRIGHT", -30, -6)
         r.tp = MakeFS(r, DG.LOOT_FS_SUB, C_GREY, "LEFT")
         r.tp:SetPoint("TOPLEFT", r, "TOPLEFT", tx, -26)
+        -- 类型文字不能压到右侧掉率上 / keep the item type clear of the drop-chance column
+        r.tp:SetWordWrap(false)
         r.ch = MakeFS(r, DG.LOOT_FS_SUB, C_GREY, "RIGHT")
         r.ch:SetPoint("TOPRIGHT", r, "TOPRIGHT", -30, -26)
         r.note = MakeFS(r, DG.LOOT_FS_META, C_GREY, "LEFT")
@@ -6734,8 +6741,9 @@ function U:RenderDungeonLoot()
                 hdr[nH] = hd
             end
             local en = s[1] or ""
+            if en == s[2] then en = "" end
             local sub = s[3] or ""
-            if sub ~= "" then en = (en ~= "" and (en .. " · " .. sub) or sub) end
+            if sub ~= "" and sub ~= s[2] then en = (en ~= "" and (en .. " · " .. sub) or sub) end
             hd.name:SetText(s[2] .. (en ~= "" and ("  " .. DG.Hex(C_GREY) .. en .. "|r") or ""))
             hd.name:ClearAllPoints()
             hd.name:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
@@ -6781,6 +6789,7 @@ function U:RenderDungeonLoot()
                     end
                     local nm, hasName = DG.ItemName(it[1])
                     local nbudget = it[3] and (cw - tx - DG.LOOT_TAG_W) or (cw - tx - DG.LOOT_TEXT_R)
+                    r.name.__fullText = nm
                     r.name:SetText(DG.FitText(nm, DG.LOOT_FS_NAME, nbudget))
                     if hasName then
                         r.name:SetTextColor(DG.QColor(DG.QualOf(it[1])))
@@ -6796,7 +6805,7 @@ function U:RenderDungeonLoot()
                         r.name:SetWidth(cw - tx - DG.LOOT_TEXT_R)
                         r.tag:Hide()
                     end
-                    r.tp:SetText(DG.ItemMeta(it[1]))
+                    r.tp:SetWidth(cw - tx - 78); r.tp:SetText(DG.ItemMeta(it[1]))
                     r.tp:Show()
                     r.ch:SetText(DG.Pct(it[2]) or "")
                     r.ch:Show()
@@ -6974,6 +6983,7 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
         card.hit:SetPoint("TOPRIGHT", card, "TOPRIGHT", 0, 0)
         card.arrD:SetShown(not closed)
         card.arrU:SetShown(closed)
+        card.name.__fullText = s[2] or ""
         card.name:SetText(DG.FitText(s[2] or "", DG.LOOT_FS_HDR, nameW))
         card.name:SetWidth(nameW)
         card.cnt:SetText(format(L["%d 件"], closed and #u.all or #items))
@@ -7001,6 +7011,7 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
                 end
                 local nm, hasName = DG.ItemName(it[1])
                 local nbudget = it[3] and (rowW - ix - DG.LOOT_TAG_W) or (rowW - ix - DG.LOOT_TEXT_R)
+                r.name.__fullText = nm
                 r.name:SetText(DG.FitText(nm, DG.LOOT_FS_NAME, nbudget))
                 if hasName then
                     r.name:SetTextColor(DG.QColor(DG.QualOf(it[1])))
@@ -7016,7 +7027,7 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
                     r.name:SetWidth(rowW - ix - DG.LOOT_TEXT_R)
                     r.tag:Hide()
                 end
-                r.tp:SetText(DG.ItemMeta(it[1]))
+                r.tp:SetWidth(rowW - ix - 78); r.tp:SetText(DG.ItemMeta(it[1]))
                 r.tp:Show()
                 r.ch:SetText(DG.Pct(it[2]) or "")
                 r.ch:Show()
@@ -7793,7 +7804,7 @@ function DG.QuestObjectives(id)
     for _, ob in ipairs(list) do
         local need = ob[3]
         if need > 0 and not ob[1]:find("%d+/%d+") then
-            parts[#parts + 1] = format("%s（%d/%d）", ob[1], ob[2], need)
+            parts[#parts + 1] = format(L["%s（%d/%d）"], ob[1], ob[2], need)
         else
             parts[#parts + 1] = ob[1]
         end
@@ -7885,7 +7896,7 @@ function DG.NeedObjectivesText(questID, items)
         end
         if not taken then
             if ob[3] > 0 and not ob[1]:find("%d+/%d+") then
-                parts[#parts + 1] = format("%s（%d/%d）", ob[1], ob[2], ob[3])
+                parts[#parts + 1] = format(L["%s（%d/%d）"], ob[1], ob[2], ob[3])
             else
                 parts[#parts + 1] = ob[1]
             end
@@ -7921,9 +7932,10 @@ function DG.GainsSegs(q)
     if money then
         local go, si, co = math.floor(money / 10000), math.floor((money % 10000) / 100), money % 100
         local ms = ""
-        if go > 0 then ms = ms .. go .. L["金"] end
-        if si > 0 then ms = ms .. si .. L["银"] end
-        if co > 0 or ms == "" then ms = ms .. co .. L["铜"] end
+        local sp = ns.WIDE_UI and " " or ""
+        if go > 0 then ms = ms .. go .. sp .. L["金"] end
+        if si > 0 then ms = ms .. (ms ~= "" and sp or "") .. si .. sp .. L["银"] end
+        if co > 0 or ms == "" then ms = ms .. (ms ~= "" and sp or "") .. co .. sp .. L["铜"] end
         seg[#seg + 1] = ms
     end
     if g and g.rep and #g.rep > 0 then
@@ -7931,7 +7943,7 @@ function DG.GainsSegs(q)
         for _, rr in ipairs(g.rep) do
             rs[#rs + 1] = rr[3] .. " +" .. rr[2]
         end
-        seg[#seg + 1] = table.concat(rs, "、")
+        seg[#seg + 1] = table.concat(rs, L["、"])
     end
     return seg
 end
@@ -8149,7 +8161,7 @@ function DG.ShowQuestTip(owner, q)
             end
         end
         if #parts > 0 then
-            GameTooltip:AddLine(L["前置："] .. table.concat(parts, "、"), 0.75, 0.75, 0.75, true)
+            GameTooltip:AddLine(L["前置："] .. table.concat(parts, L["、"]), 0.75, 0.75, 0.75, true)
         end
         if #optParts > 0 then
             GameTooltip:AddLine(L["可选前置："] .. table.concat(optParts, "、"), C_GREY[1], C_GREY[2], C_GREY[3], true)
@@ -8230,7 +8242,7 @@ DG.Q_MARK_INK = {
 }
 DG.Q_FLOW_SEC_GAP = 6
 DG.Q_FLOW_ST_GAP = 3
-DG.Q_FLOW_IDEO = "\227\128\128" .. " "
+DG.Q_FLOW_IDEO = ns.Sym("\227\128\128") .. " "
 DG.Q_LINK_ITEM = { 1, 0.92, 0.72 }
 DG.C_FAC_A = { 0.45, 0.65, 1 }
 DG.C_FAC_H = { 1, 0.40, 0.40 }
@@ -9006,6 +9018,10 @@ function DG.PaintQListRow(r, st)
     end
 end
 
+-- 英文客户端：阵营/总览/列表按钮总宽不变，重新分配给更长的英文标签 {x, 宽}
+-- English UI: same total width for Faction/Overview/List buttons, redistributed for longer labels {x, width}
+DG.Q_BTN_EN = { { 0, 86 }, { 90, 86 }, { 180, 62 }, { 246, 34 } }
+
 function U:RenderDungeonQuests()
     local d = U.dungeonDetailCur
     DG.EnsureQuestLane()
@@ -9071,7 +9087,7 @@ function U:RenderDungeonQuests()
                 key, label = "qlist", L["列表"]
             end
             bt.__mode, bt.__key = "quest", key
-            bt:SetWidth((i <= 2) and 84 or 42)
+            bt:SetWidth((ns.WIDE_UI and DG.Q_BTN_EN[i]) and DG.Q_BTN_EN[i][2] or ((i <= 2) and 84 or 42))
             if n then
                 bt:SetText(label .. " " .. n)
             else
@@ -9116,6 +9132,10 @@ function U:RenderDungeonQuests()
                     bfs:SetPoint("CENTER", bt, "CENTER", 0, 0)
                 end
                 bfs:SetJustifyH("CENTER")
+                if ns.WIDE_UI and ns.FitFS then
+                    ns.FullText(bfs, bt:GetText())
+                    ns.FitFS(bfs, (bt:GetWidth() or 40) - (tex and 28 or 6), 10)
+                end
             end
         end
     end
@@ -9174,7 +9194,7 @@ function U:RenderDungeonQuests()
         local q = list[i]
         if q[2] == side or not q[2] then
             local qn = q[5] or ""
-            local isItem = qn:find("^由物品", 1, true) ~= nil
+            local isItem = qn:find("^由物品", 1, true) ~= nil or qn:find("^Started by item", 1, true) ~= nil
                 or (qn == "" and q[8] and true or false)
             local gate = (ns.DungeonQuestGateDone and ns.DungeonQuestGateDone[q[1]]) and true or false
             local key = DG.IsOptQuest(q[1]) and 4 or (gate and 5 or (isItem and 3 or (q[8] and 2 or 1)))
@@ -9420,7 +9440,17 @@ function U:RenderDungeonQuests()
                 end
                 local stag = DG.Q_STATUS_TAG[st]
                 if st == "todo" and DG.QuestPreLocked(q[1]) then stag = L["前置未完成"] end
+                -- 英文状态较长：列表行用短词，完整状态在右侧详情
+                -- English statuses are long: short words in list rows; full status shows in the detail pane
+                if ns.WIDE_UI then
+                    if st == "ready" then stag = L["待上交"]
+                    elseif st == "todo" and DG.QuestPreLocked(q[1]) then stag = L["缺前置"] end
+                end
                 r.meta:SetText(hasName and (stag or "") or L["暂时没有客户端数据"])
+                if ns.WIDE_UI and ns.FitFS then
+                    r.meta:SetWidth(0)
+                    ns.FitFS(r.meta, 92, 10)
+                end
                 r.__metaCol = hasName and col or C_DARKGREY
                 r.meta:SetTextColor(Unpack(r.__metaCol))
                 r.meta:Show()
@@ -9576,7 +9606,7 @@ DG.Q_END_INSTANCE = {
 
 function DG.TriggerItemName(s)
     if type(s) ~= "string" or s == "" then return nil end
-    local inner = s:match("由物品%[(.-)%]")
+    local inner = s:match("由物品%[(.-)%]") or s:match("^Started by item %[(.-)%]")
     if inner and inner ~= "" then return inner end
     if s == "物品触发" or s == "未收录" then return nil end
     if DG.ITEM_TAG_SKIP[s] then return nil end
@@ -10019,7 +10049,7 @@ function DG.FlowLine(child, pool, seg, x0, xEnd, y)
                 b.ic:SetTexture(DG.ItemIcon(tk.id))
                 b.ic:SetVertexColor(1, 1, 1, 1)
                 b.ic:Show()
-                txt = format("「%s%s」", DG.Q_FLOW_IDEO, inm)
+                txt = format(L["「%s%s」"], DG.Q_FLOW_IDEO, inm)
                 ob = "「"
             else
                 local nm, hasName = DG.QuestName(tk.id)
@@ -10030,11 +10060,11 @@ function DG.FlowLine(child, pool, seg, x0, xEnd, y)
                     local st = DG.QuestBadgeState(tk.id)
                     local mc = DG.QStateColor(st)
                     DG.FlowMark(b, st, mc)
-                    txt = format("《%s%s》", DG.Q_FLOW_IDEO, nm)
+                    txt = format(L["《%s%s》"], DG.Q_FLOW_IDEO, nm)
                     ob = "《"
                 else
                     DG.FlowMark(b, nil)
-                    txt = format("《%s》", nm)
+                    txt = format(L["《%s》"], nm)
                 end
             end
             b.__col = col
@@ -10110,11 +10140,11 @@ function DG.FlowStepText(seg)
             elseif tk.q then
                 local nm = DG.QuestName(tk.id)
                 if not nm or nm == "" then nm = tk.q end
-                s = format("《%s》", nm)
+                s = format(L["《%s》"], nm)
             elseif tk.i then
                 local nm, hasName = DG.ItemName(tk.id)
                 if not hasName or not nm or nm == "" then nm = tk.i end
-                s = format("「%s」", nm)
+                s = format(L["「%s」"], nm)
             else
                 s = tk.t
             end
@@ -10859,14 +10889,14 @@ function U:RenderQuestDetail()
     do
         local push = DG.QLCall("IsPushableQuest", q[1])
         if push ~= nil then
-            shareSeg = DG.Hex(C_GREY) .. L["共享"] .. "：|r"
+            shareSeg = DG.Hex(C_GREY) .. L["共享"] .. L["：|r"]
                 .. (push and DG.Hex(C_GREEN) .. L["可分享"] .. "|r"
                         or DG.Hex(C_RED) .. L["不可共享"] .. "|r")
         end
     end
     if lvTxt ~= "" then
         local f = takeKv()
-        f:SetText(DG.Hex(C_GREY) .. L["可接等级"] .. "：|r" .. lvTxt
+        f:SetText(DG.Hex(C_GREY) .. L["可接等级"] .. L["：|r"] .. lvTxt
             .. (shareSeg and " · " .. shareSeg or ""))
         put(f, 24)
     elseif shareSeg then
@@ -10881,7 +10911,7 @@ function U:RenderQuestDetail()
             parts[#parts + 1] = DG.Hex(dc) .. tostring(d[1]) .. "|r"
         end
         local f = takeKv()
-        f:SetText(DG.Hex(C_GREY) .. L["任务难度"] .. "：|r" .. table.concat(parts, "  "))
+        f:SetText(DG.Hex(C_GREY) .. L["任务难度"] .. L["：|r"] .. table.concat(parts, "  "))
         put(f, 24)
     end
     local startNpcID = q[16]
@@ -11015,7 +11045,7 @@ function U:RenderQuestDetail()
             if #pts > 0 then
                 local zone = slr[6] or ""
                 local hf = takeKv()
-                hf:SetText(DG.Hex(C_GREY) .. L["刷新位置"] .. "：" .. zone .. "|r")
+                hf:SetText(DG.Hex(C_GREY) .. L["刷新位置"] .. L["："] .. zone .. "|r")
                 put(hf, 22)
                 local npcID = tonumber(slr[1])
                 local indent = 16
@@ -11115,14 +11145,14 @@ function U:RenderQuestDetail()
         else
             fac = L["双阵营共有"]
         end
-        f:SetText(DG.Hex(C_GREY) .. L["阵营"] .. "：|r"
+        f:SetText(DG.Hex(C_GREY) .. L["阵营"] .. L["：|r"]
             .. (facCol and DG.Hex(facCol) .. fac .. "|r" or fac))
         put(f, 24)
     end
     if q[15] then
         local f = takeKv()
         local lab = format(L["%s专属"], q[15])
-        f:SetText(DG.Hex(C_GREY) .. L["职业"] .. "：|r"
+        f:SetText(DG.Hex(C_GREY) .. L["职业"] .. L["：|r"]
             .. DG.Hex(DG.QClassColor(q[15])) .. lab .. "|r")
         put(f, 24)
     end
@@ -11624,7 +11654,7 @@ function U:RenderDungeonGuide()
             for i = 1, #g.bosses do
                 local b = g.bosses[i]
                 local cn = DG.GuideBossName(d.id, b.en)
-                rows[#rows + 1] = { t = (cn ~= b.en) and (cn .. "（" .. b.en .. "）") or b.en,
+                rows[#rows + 1] = { t = (cn ~= b.en) and (cn .. L["（"] .. b.en .. L["）"]) or b.en,
                                     c = C_GOLD, x = 0, gap = 3 }
                 rows[#rows + 1] = { t = b.text, c = C_TEXT, x = 0, gap = 9 }
             end
@@ -11774,6 +11804,17 @@ local function BuildSubTabs()
         }) do
             defs[#defs + 1] = { key = t.key, text = t.text, width = DG.CAPSULE_W }
         end
+    end
+    if ns.WIDE_UI then
+        -- 英文标签更长：按文字宽度给每个页签定宽 / English labels are longer: size each tab to its text
+        local probe = U.panel:CreateFontString()
+        probe:SetFont(Fnt(14))
+        for _, t in ipairs(defs) do
+            probe:SetText(t.text)
+            local w = probe:GetStringWidth() or 0
+            if type(w) == "number" and w > 0 then t.width = math.max(56, math.ceil(w) + 18) end
+        end
+        probe:Hide()
     end
     local BTN_H = IsHui() and 20 or 26
     local GAP = IsHui() and 0 or 6
@@ -12224,7 +12265,7 @@ ns.Init(function()
             if not ok then
                 U.building = false
                 U.built = false
-                print("|cff46bf72[无限副本手册] 界面构建出错：|r" .. tostring(err))
+                print("|cff46bf72[" .. L["无限副本手册"] .. L["] 界面构建出错：|r"] .. tostring(err))
                 return
             end
         end

@@ -780,7 +780,7 @@ OpenPlanPop = function()
             local ren = CreateFrame("Button", nil, bt)
             ren:SetSize(18, 18)
             ren:SetPoint("TOPLEFT", bt, "TOPLEFT", 80, -3)
-            ren:SetText("改")
+            ren:SetText(L["改"])
             ren:GetFontString():SetFont(ns.FONT, 11, "")
             ren:GetFontString():SetTextColor(0.6, 0.8, 1, 1)
             ren:SetScript("OnClick", function()
@@ -937,7 +937,7 @@ end
 
 function UI.LiveApplyPlan()
     if not LAvailable() then
-        print("|cff46bf72[天赋]|r " .. L["客户端天赋接口不可用"])
+        print("|cff46bf72[" .. L["天赋"] .. "]|r " .. L["客户端天赋接口不可用"])
         return
     end
     if not UI.liveBase then
@@ -945,7 +945,7 @@ function UI.LiveApplyPlan()
     end
     local read = UI.liveBase
     if not read then
-        print("|cff46bf72[天赋]|r " .. L["拿不到天赋配置（先打开一次游戏内天赋界面）"])
+        print("|cff46bf72[" .. L["天赋"] .. "]|r " .. L["拿不到天赋配置（先打开一次游戏内天赋界面）"])
         return
     end
     local savedView = UI.planViewMode
@@ -954,14 +954,14 @@ function UI.LiveApplyPlan()
     UI.planViewMode = savedView
     local remain = UI.liveMode and UI.remainSeq or nil
     if not remain or #remain <= 0 then
-        print("|cff46bf72[天赋]|r " .. L["没有待学习的点（方案与当前天赋一致）"])
+        print("|cff46bf72[" .. L["天赋"] .. "]|r " .. L["没有待学习的点（方案与当前天赋一致）"])
         return
     end
     local planned = #remain
     local lv = (UnitLevel and UnitLevel("player")) or 0
     local keep = math.min(planned, 51 - read.spent, lv - 9 - read.spent)
     if keep <= 0 then
-        print("|cff46bf72[天赋]|r " .. L["没有可应用的点（当前没有可用的天赋点）"])
+        print("|cff46bf72[" .. L["天赋"] .. "]|r " .. L["没有可应用的点（当前没有可用的天赋点）"])
         return
     end
     local lines, shown = {}, 0
@@ -1008,7 +1008,7 @@ function UI.LiveDoApply(read, remain, keep, planned)
         if type(Traits.RollbackConfig) == "function" then
             SafeCall(Traits.RollbackConfig, read.configID)
         end
-        print("|cffff5040[天赋]|r " .. msg .. L["（已回滚）"])
+        print("|cffff5040[" .. L["天赋"] .. "]|r " .. msg .. L["（已回滚）"])
     end
     for _, it in ipairs(remain) do
         if done >= keep then break end
@@ -1028,9 +1028,9 @@ function UI.LiveDoApply(read, remain, keep, planned)
         return
     end
     if done < planned then
-        print(format("|cff46bf72[天赋]|r " .. L["已应用（本次 %d / %d 点，其余需升级后再点）"], done, planned))
+        print(format("|cff46bf72[" .. L["天赋"] .. "]|r " .. L["已应用（本次 %d / %d 点，其余需升级后再点）"], done, planned))
     else
-        print("|cff46bf72[天赋]|r " .. L["已应用"])
+        print("|cff46bf72[" .. L["天赋"] .. "]|r " .. L["已应用"])
     end
     UI.liveBase = ReadLiveTalents()
     UpdatePlanRows()
@@ -1134,6 +1134,7 @@ local function FitPlanName(fs, s, vv, w)
     fs:SetWidth(maxw)
     local DG = Host.DG
     if DG and DG.FitText then
+        fs.__fullText = s
         fs:SetText(DG.FitText(s, 14, maxw))
     else
         fs:SetText(s)
@@ -1154,7 +1155,7 @@ local function BuildPlanRows(parent, w)
             bt:SetSize(w - 4, ROW_H - 2)
             bt:ClearAllPoints()
             bt:SetPoint("TOPLEFT", parent, "TOPLEFT", 2, -(y))
-            bt.num:SetText("◇")
+            bt.num:SetText(ns.SYM.dia0)
             bt.ic:SetTexture("Interface\\Icons\\" .. op.nd.icon)
             bt.ic:SetDesaturated(true)
             bt.bg = bt.bg or bt:CreateTexture(nil, "BACKGROUND")

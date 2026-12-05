@@ -636,7 +636,7 @@ function CU.RenderRotation()
     Reset()
     local d = Combat()
     local y = CU.TOP_PAD
-    y = PutLabel(L["自上而下 = 优先级，用第一个就绪的"] .. "，" .. L["金色 = 以后才解锁"]
+    y = PutLabel(L["自上而下 = 优先级，用第一个就绪的"] .. L["，"] .. L["金色 = 以后才解锁"]
         .. " · " .. L["点击拣起放入动作条"], C_DIM, y, 0, TT.FULL_W - 2 * CU.PAD)
     y = y + CU.GAP
     local rot = d and d.rotation and d.rotation[cls] and d.rotation[cls][spec]
@@ -722,7 +722,7 @@ local function MacroCard(d, cls, m)
     if #missing > 0 then
         color = CU.WARN
         state = L["还缺技能"]
-        tip = format(L["还缺技能：%s"], table.concat(missing, "、"))
+        tip = format(L["还缺技能：%s"], table.concat(missing, L["、"]))
     end
     local icon
     local firstKey = (m.body or ""):match("{(.-)}")
@@ -898,6 +898,9 @@ CB.SRC_CAT = {
     ["专业制作"] = "c", ["任务奖励"] = "q", ["商人"] = "v",
     ["世界掉落"] = "w", ["首领掉落"] = "b", ["任何敌人"] = "b",
     ["Tribute"] = "b", ["稀有"] = "b",
+    -- 英文数据的来源前缀 / English source prefixes
+    ["Crafted"] = "c", ["Quest reward"] = "q", ["Quest:"] = "q", ["Vendor"] = "v",
+    ["World drop"] = "w", ["Boss drop"] = "b", ["Any enemy"] = "b", ["Rare spawn"] = "b", ["Rare"] = "b",
 }
 
 function CB.GearSrcRaw(id)
@@ -3215,7 +3218,8 @@ end
 local RT = {}
 CB.Route = RT
 
-RT.SLOT_W = 64
+-- 英文部位名更长（Main Hand 等）/ English slot names run longer (Main Hand etc.)
+RT.SLOT_W = ns.WIDE_UI and 84 or 64
 RT.PAD = 8
 RT.GAP = 6
 RT.LINE_H = 30
@@ -3227,6 +3231,10 @@ RT.LABEL_MAX = 20
 RT.MORE_MAX = 90
 RT.RANK = { "S", "A", "B", "C", "D" }
 RT.SRC_SHORT = { q = "任务", c = "专业", b = "副本", v = "商人", w = "世界", r = "稀有", n = "未知" }
+-- 非中文界面：图标上的来源角标用短英文 / Non-Chinese UI: short English source badge over the icon
+if ns.WIDE_UI then
+    RT.SRC_SHORT = { q = "Qst", c = "Prof", b = "Dng", v = "Vend", w = "Wrld", r = "Rare", n = "?" }
+end
 RT.SRC_NEUTRAL = {
     q = { 0.90, 0.86, 0.70 },
     c = { 0.85, 0.70, 0.55 },
@@ -3484,7 +3492,7 @@ function CB.PaintRouteChip(bt, rec, idx)
     end
     if CB.routeGroup == "tier" then
         local ink = RT.SRC_NEUTRAL[k] or RT.SRC_NEUTRAL.n
-        bt.rk:SetText(RT.SRC_SHORT[k] or "未知")
+        bt.rk:SetText(RT.SRC_SHORT[k] or RT.SRC_SHORT.n)
         bt.rk:SetTextColor(ink[1], ink[2], ink[3])
         if bt.__rfont then bt.rk:SetFont(bt.__rfont, 11, "OUTLINE") end
     else
