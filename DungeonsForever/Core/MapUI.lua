@@ -4330,15 +4330,17 @@ function M.ShowPinMenu(owner)
             end,
         }
     end
-    items[#items + 1] = {
-        text = L["自身位置"],
-        checked = not M.hideSelf,
-        color = M.hideSelf and "|cff7a6a52" or nil,
-        func = function()
-            M.ToggleSelf()
-            M.ShowPinMenu(owner)
-        end,
-    }
+    if ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled() then
+        items[#items + 1] = {
+            text = L["自身位置"],
+            checked = not M.hideSelf,
+            color = M.hideSelf and "|cff7a6a52" or nil,
+            func = function()
+                M.ToggleSelf()
+                M.ShowPinMenu(owner)
+            end,
+        }
+    end
     ns.hui.ShowMenu(items, { owner = owner, anchor = owner })
 end
 
@@ -6353,6 +6355,10 @@ end
 
 SLASH_DFPOS1 = "/dfpos"
 SlashCmdList["DFPOS"] = function(msg)
+    if not (ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled()) then
+        print("|cffff8080[DF]|r 副本内定位已停用")
+        return
+    end
     msg = (msg or ""):lower():gsub("%s+", "")
     if msg == "" or msg == "cal" then MC.Begin()
     elseif msg == "add" then MC.Add()
