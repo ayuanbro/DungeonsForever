@@ -111,7 +111,9 @@ function BG.ProgShow(pct, label)
     if pct < 0 then pct = 0 end
     if pct > 1 then pct = 1 end
     p.fill:SetWidth(math.max(1, p.w * pct))
-    p.txt:SetText((label or "正在准备装备数据") .. "  " .. math.floor(pct * 100 + 0.5) .. "%")
+    local shown = label or "正在准备装备数据"
+    shown = L[shown] or shown
+    p.txt:SetText(shown .. "  " .. math.floor(pct * 100 + 0.5) .. "%")
 end
 function BG.ProgHide()
     if BG.__prog then BG.__prog.f:Hide() end
