@@ -6009,7 +6009,7 @@ function PD.FillTrainerBoard()
         local nm = PD.VendorItemName(bookID) or L["教材"]
         bc.__bookID, bc.__bookName = bookID, nm
         bc.n:SetText(L["拍卖行可直接购买"])
-        bc.l:SetText(format("《%s》", nm))
+        bc.l:SetText(format(L["《%s》"], nm))
         bc:Hide()
     elseif root.__bookChip then
         root.__bookChip:Hide()
