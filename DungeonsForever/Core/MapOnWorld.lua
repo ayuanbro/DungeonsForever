@@ -915,11 +915,34 @@ local function cancelRouteJob(view)
 end
 
 local function syncRoute(view, id, floor, cw, ch)
+    local key = tostring(id) .. "|" .. tostring(floor) .. "|" .. tostring(cw) .. "|" .. tostring(ch)
+        .. "|" .. tostring(M.routeOff) .. "|" .. tostring(view.__uiK)
+    local segs0 = ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
+    if type(segs0) == "table" then
+        local b = {}
+        for si = 1, #segs0 do
+            b[#b + 1] = (M.routeHidden[M.RouteSegKey(id, floor, si)]) and "0" or "1"
+        end
+        key = key .. "|" .. table.concat(b)
+    end
+    if view.__routeDone == key then return end
+    if view.__routeDrawing and view.__routeKey == key then return end
     if ns.PaintJob then ns.PaintJob.Cancel(routeJobKey(view)) end
+    view.__routeKey = key
+    view.__routeDone = nil
     local hv = M.NewSegHover(view.route, function(si, on) paintSegWorld(view, si, on) end)
     if hv.seg then hv:Set(nil) end
     view.routeUsed = 0
+    for i = 1, #view.routePool do
+        local e = view.routePool[i]
+        if e then
+            e.o:Hide()
+            e.c:Hide()
+        end
+    end
+    if view.route then view.route:Show() end
     local canYield = ns.PaintJob and true or false
+    view.__routeDrawing = true
     local body = function()
         local n = 0
         if id and floor and M.RouteOn(id) and not M.routeOff then
@@ -980,7 +1003,7 @@ local function syncRoute(view, id, floor, cw, ch)
                                         local cr, cg, cb = M.RouteColor(t)
                                         routeDot(view, a[1] + dx * u, a[2] + dy * u, cr, cg, cb, si)
                                         batch = batch + 1
-                                        if canYield and batch >= 64 then
+                                        if canYield and batch >= 1 then
                                             batch = 0
                                             coroutine.yield()
                                         end
@@ -1010,9 +1033,10 @@ local function syncRoute(view, id, floor, cw, ch)
         view.route:SetShown(n > 0 or (nb or 0) > 0)
     end
     if canYield then
-        ns.PaintJob.Run(routeJobKey(view), body, nil, 4)
+        ns.PaintJob.Run(routeJobKey(view), body, function() view.__routeDrawing = nil; view.__routeDone = view.__routeKey end, 0.1)
     else
         body()
+        view.__routeDrawing = nil
     end
 end
 
@@ -1075,6 +1099,7 @@ local function syncPins(view, id, floor, cw, ch)
         end
     end
     if list then
+        if view.ensurePins then view.ensurePins(math.min(#list, MAX_PINS)) end
         for i = 1, #list do
             if i > MAX_PINS then break end
             local p = list[i]
@@ -1262,6 +1287,51 @@ local function syncPins(view, id, floor, cw, ch)
     M.RefreshPulse(view)
     M.ResolvePendingArrive(view)
     if ns.MapPlayer then ns.MapPlayer.Set(view, id, floor) end
+end
+
+function W.ViewSig(view, id, idx, floor, cw, ch)
+    local p = {}
+    p[#p + 1] = tostring(id)
+    p[#p + 1] = tostring(idx)
+    p[#p + 1] = tostring(floor)
+    p[#p + 1] = string.format("%.1f,%.1f", cw or 0, ch or 0)
+    p[#p + 1] = tostring((ns.MapZoom and ns.MapZoom.k) or 1)
+    p[#p + 1] = tostring(M.detailEn)
+    p[#p + 1] = tostring(M.hideBossPins) .. tostring(M.hideQuestPins) .. tostring(M.hideNotePins)
+        .. tostring(M.hideOtherPins) .. tostring(M.hideSelf)
+    p[#p + 1] = tostring(M.routeOff) .. tostring(M.routeThin) .. tostring(M.routePalette)
+    p[#p + 1] = tostring(M.sideTask)
+    if id then p[#p + 1] = (M.HasRoute and M.HasRoute(id)) and "1" or "0" end
+    if id and floor then
+        if M.RouteVisibleCount then
+            local vis, tot = M.RouteVisibleCount(id, floor)
+            p[#p + 1] = tostring(vis) .. "/" .. tostring(tot)
+        end
+        local segs = ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
+        if type(segs) == "table" then
+            local b = {}
+            for si = 1, #segs do
+                b[#b + 1] = (M.routeHidden and M.routeHidden[M.RouteSegKey(id, floor, si)]) and "0" or "1"
+            end
+            p[#p + 1] = table.concat(b)
+        end
+    end
+    local list = id and floor and pinList(id, floor) or nil
+    if list then
+        p[#p + 1] = "#" .. tostring(#list)
+        for i = 1, #list do
+            local pn = list[i]
+            local kind = pn.kind or "boss"
+            local extra = ""
+            if kind == "quest" and pn.id then
+                extra = tostring(DG.QuestState(pn.id))
+            elseif kind == "boss" and pn.en and M.BossKilled then
+                extra = M.BossKilled(id, pn.en) and "K" or "A"
+            end
+            p[#p + 1] = kind .. tostring(pn.en or pn.id or "") .. extra
+        end
+    end
+    return table.concat(p, "|")
 end
 
 local function syncBar(view, id, layers, idx)
@@ -3154,10 +3224,10 @@ local function buildPinPool(view)
     pinText:SetAllPoints()
     pinText:SetFrameLevel(pins:GetFrameLevel() + 1)
     local btns = {}
-    for i = 1, MAX_PINS do
+    local function makePin(idx)
         local bt = CreateFrame("Button", nil, pins)
         bt:SetSize(M.PIN_SIZE, M.PIN_SIZE)
-        bt.__idx = i
+        bt.__idx = idx
         bt.nm = makeFS(pinText, 12, C_GOLD, "CENTER")
         bt.nm:SetFont(fontPath(), 12, PIN_FLAGS)
         bt.nm:SetShadowColor(0, 0, 0, 1)
@@ -3248,8 +3318,14 @@ local function buildPinPool(view)
             M.PinOnLeave()
         end)
         bt:Hide()
-        btns[i] = bt
+        return bt
     end
+    local function ensurePins(n)
+        if n > MAX_PINS then n = MAX_PINS end
+        for k = #btns + 1, n do btns[k] = makePin(k) end
+    end
+    ensurePins(16)
+    view.ensurePins = ensurePins
     view.pinBtns = btns
 end
 
@@ -3859,6 +3935,7 @@ W.Render = {
     syncPins = syncPins,
     syncBar = syncBar,
     syncButtons = syncButtons,
+    viewSig = W.ViewSig,
     routeToggle = routeToggle,
     ndBtn = ndBtn,
     buildPinPool = buildPinPool,

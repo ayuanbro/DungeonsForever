@@ -127,6 +127,12 @@ local AGE_WEIGHT = 3
 local Locator = {}
 ns.PathLocator = Locator
 
+local ENABLED = false
+
+function Locator.Enabled()
+    return ENABLED
+end
+
 local driver = CreateFrame("Frame")
 driver:Hide()
 
@@ -744,6 +750,9 @@ local function Restore(state)
 end
 
 function Locator.Available()
+    if not ENABLED then
+        return false
+    end
     return C_SuperTrack ~= nil and C_SuperTrack.SetSuperTrackedMapPin ~= nil and C_Navigation ~= nil
         and C_Navigation.GetDistance ~= nil and ns.PathAnchors ~= nil
 end

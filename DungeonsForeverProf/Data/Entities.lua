@@ -15,6 +15,8 @@ ns.Data._loaders["entities"] = function()
     },
     factions = {
       [59] = { factionID = 59, side = "N" },
+      [92] = { factionID = 92, side = "N" },
+      [93] = { factionID = 93, side = "N" },
       [270] = { factionID = 270, side = "N" },
       [529] = { factionID = 529, side = "N" },
       [576] = { factionID = 576, side = "N" },
@@ -960,6 +962,7 @@ ns.Data._loaders["entities"] = function()
       [8191] = { bindType = 2, icon = 133142, quality = 2, sellPriceCopper = 7780 },
       [8192] = { bindType = 2, icon = 135038, quality = 2, sellPriceCopper = 4782 },
       [8193] = { bindType = 2, icon = 134591, quality = 2, sellPriceCopper = 8708 },
+      [8195] = { bindType = 2, icon = 133755, quality = 2, sellPriceCopper = 5263 },
       [8197] = { bindType = 2, icon = 132539, quality = 2, sellPriceCopper = 7158 },
       [8198] = { bindType = 2, icon = 132605, quality = 2, sellPriceCopper = 4013 },
       [8200] = { bindType = 2, icon = 132666, quality = 2, sellPriceCopper = 7275 },
@@ -996,6 +999,7 @@ ns.Data._loaders["entities"] = function()
       [8385] = { bindType = 1, buyPriceCopper = 3500, icon = 134939, nonAuctionable = true, quality = 1, sellPriceCopper = 875 },
       [8386] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 1000 },
       [8387] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 1000 },
+      [8388] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 1250 },
       [8389] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 1250 },
       [8390] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 1250 },
       [8395] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 1000 },
@@ -1016,6 +1020,7 @@ ns.Data._loaders["entities"] = function()
       [8544] = { bindType = 0, icon = 133689, quality = 1, sellPriceCopper = 400 },
       [8545] = { bindType = 0, icon = 133690, quality = 1, sellPriceCopper = 600 },
       [8766] = { bindType = 0, buyPriceCopper = 4000, icon = 134712, quality = 1, sellPriceCopper = 200 },
+      [8827] = { bindType = 0, icon = 134776, quality = 1, sellPriceCopper = 125 },
       [8831] = { bindType = 0, icon = 134198, quality = 1, sellPriceCopper = 300 },
       [8836] = { bindType = 0, icon = 134194, quality = 1, sellPriceCopper = 95 },
       [8838] = { bindType = 0, icon = 134199, quality = 1, sellPriceCopper = 60 },
@@ -1087,8 +1092,11 @@ ns.Data._loaders["entities"] = function()
       [10007] = { bindType = 2, icon = 135013, quality = 2, sellPriceCopper = 5799 },
       [10008] = { bindType = 2, icon = 133132, quality = 2, sellPriceCopper = 3492 },
       [10009] = { bindType = 2, icon = 134586, quality = 2, sellPriceCopper = 5284 },
+      [10010] = { bindType = 2, icon = 134593, quality = 2, sellPriceCopper = 5729, setKey = "set:1972" },
+      [10011] = { bindType = 2, icon = 132951, quality = 2, sellPriceCopper = 2875, setKey = "set:1972" },
       [10018] = { bindType = 2, icon = 132953, quality = 2, sellPriceCopper = 3275 },
       [10019] = { bindType = 2, icon = 132952, quality = 3, sellPriceCopper = 3944 },
+      [10020] = { bindType = 2, icon = 132649, quality = 2, sellPriceCopper = 6597, setKey = "set:1972" },
       [10021] = { bindType = 2, icon = 132683, quality = 3, sellPriceCopper = 7946 },
       [10023] = { bindType = 2, icon = 132943, quality = 2, sellPriceCopper = 3334 },
       [10024] = { bindType = 2, icon = 133693, quality = 2, sellPriceCopper = 5421 },
@@ -1099,10 +1107,13 @@ ns.Data._loaders["entities"] = function()
       [10029] = { bindType = 2, icon = 135054, quality = 2, sellPriceCopper = 5391 },
       [10030] = { bindType = 2, icon = 133131, quality = 2, sellPriceCopper = 6007 },
       [10031] = { bindType = 2, icon = 132539, quality = 2, sellPriceCopper = 6030 },
+      [10032] = { bindType = 2, icon = 133132, quality = 2, sellPriceCopper = 6052, setKey = "set:1972" },
       [10033] = { bindType = 2, icon = 133694, quality = 2, sellPriceCopper = 6075 },
       [10034] = { bindType = 0, icon = 135012, quality = 1, sellPriceCopper = 2000 },
       [10035] = { bindType = 0, icon = 134581, quality = 1, sellPriceCopper = 1735 },
       [10036] = { bindType = 0, icon = 135022, quality = 1, sellPriceCopper = 1741 },
+      [10038] = { bindType = 2, icon = 135056, quality = 2, sellPriceCopper = 6620, setKey = "set:1972" },
+      [10039] = { bindType = 2, icon = 132539, quality = 2, sellPriceCopper = 7110, setKey = "set:1972" },
       [10040] = { bindType = 0, icon = 132645, quality = 1, sellPriceCopper = 1767 },
       [10041] = { bindType = 2, icon = 132767, quality = 3, sellPriceCopper = 8593 },
       [10042] = { bindType = 2, icon = 132666, quality = 2, sellPriceCopper = 6644 },
@@ -1415,6 +1426,7 @@ ns.Data._loaders["entities"] = function()
       [12726] = { bindType = 1, icon = 134941, nonAuctionable = true, quality = 3, sellPriceCopper = 15000 },
       [12727] = { bindType = 1, icon = 134941, nonAuctionable = true, quality = 3, sellPriceCopper = 15000 },
       [12728] = { bindType = 0, icon = 134939, quality = 4, sellPriceCopper = 20000 },
+      [12735] = { bindType = 1, icon = 134365, nonAuctionable = true, quality = 2, sellPriceCopper = 0 },
       [12753] = { bindType = 1, icon = 134430, nonAuctionable = true, quality = 2, sellPriceCopper = 0 },
       [12773] = { bindType = 1, icon = 132403, nonAuctionable = true, quality = 2, sellPriceCopper = 33079 },
       [12774] = { bindType = 2, icon = 132396, quality = 3, sellPriceCopper = 36044 },
@@ -1456,6 +1468,7 @@ ns.Data._loaders["entities"] = function()
       [12839] = { bindType = 0, icon = 134939, quality = 3, sellPriceCopper = 20000 },
       [12938] = { bindType = 1, icon = 134813, nonAuctionable = true, quality = 1, sellPriceCopper = 0 },
       [12958] = { bindType = 0, buyPriceCopper = 50000, icon = 134939, quality = 1, sellPriceCopper = 12500 },
+      [13180] = { bindType = 1, icon = 134855, nonAuctionable = true, quality = 1, sellPriceCopper = 0 },
       [13287] = { bindType = 0, buyPriceCopper = 2500, icon = 134939, quality = 2, sellPriceCopper = 625 },
       [13288] = { bindType = 0, buyPriceCopper = 2500, icon = 134939, quality = 2, sellPriceCopper = 625 },
       [13308] = { bindType = 1, buyPriceCopper = 1800, icon = 134939, nonAuctionable = true, quality = 1, sellPriceCopper = 450 },
@@ -2590,6 +2603,7 @@ ns.Data._loaders["entities"] = function()
       [249486] = { bindType = 1, buyPriceCopper = 10000, icon = 134327, nonAuctionable = true, quality = 2, sellPriceCopper = 2000 },
       [249487] = { bindType = 1, icon = 134327, nonAuctionable = true, quality = 2, sellPriceCopper = 2000 },
       [249488] = { bindType = 1, icon = 134327, nonAuctionable = true, quality = 2, sellPriceCopper = 2000 },
+      [249489] = { bindType = 1, buyPriceCopper = 10000, icon = 134327, nonAuctionable = true, quality = 2, sellPriceCopper = 2000 },
       [249493] = { bindType = 1, buyPriceCopper = 5250, icon = 134327, nonAuctionable = true, quality = 3, sellPriceCopper = 1050 },
       [249494] = { bindType = 1, buyPriceCopper = 5250, icon = 134327, nonAuctionable = true, quality = 3, sellPriceCopper = 1050 },
       [249495] = { bindType = 1, buyPriceCopper = 5250, icon = 134327, nonAuctionable = true, quality = 3, sellPriceCopper = 1050 },
@@ -2758,6 +2772,11 @@ ns.Data._loaders["entities"] = function()
       [250495] = { bindType = 1, icon = 134657, nonAuctionable = true, quality = 3, sellPriceCopper = 965 },
       [250496] = { bindType = 1, icon = 134669, nonAuctionable = true, quality = 3, sellPriceCopper = 965 },
       [250497] = { bindType = 1, icon = 134665, nonAuctionable = true, quality = 3, sellPriceCopper = 1004 },
+      [250498] = { bindType = 1, icon = 133141, nonAuctionable = true, quality = 3, sellPriceCopper = 1274 },
+      [250499] = { bindType = 1, icon = 133140, nonAuctionable = true, quality = 3, sellPriceCopper = 1262 },
+      [250500] = { bindType = 1, icon = 133141, nonAuctionable = true, quality = 3, sellPriceCopper = 1274 },
+      [250501] = { bindType = 1, icon = 133138, nonAuctionable = true, quality = 3, sellPriceCopper = 1262 },
+      [250502] = { bindType = 1, icon = 133139, nonAuctionable = true, quality = 3, sellPriceCopper = 1274 },
       [250503] = { bindType = 1, icon = 132546, nonAuctionable = true, quality = 3, sellPriceCopper = 1054 },
       [250504] = { bindType = 1, icon = 132544, nonAuctionable = true, quality = 3, sellPriceCopper = 1057 },
       [250505] = { bindType = 1, icon = 132546, nonAuctionable = true, quality = 3, sellPriceCopper = 1061 },
@@ -2944,6 +2963,11 @@ ns.Data._loaders["entities"] = function()
       [251347] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 300 },
       [251348] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 300 },
       [251349] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 300 },
+      [251350] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 500 },
+      [251351] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 500 },
+      [251352] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 500 },
+      [251353] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 500 },
+      [251354] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 500 },
       [251355] = { bindType = 1, buyPriceCopper = 2125, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 425 },
       [251356] = { bindType = 1, buyPriceCopper = 2125, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 425 },
       [251357] = { bindType = 1, buyPriceCopper = 2125, icon = 134939, nonAuctionable = true, quality = 3, sellPriceCopper = 425 },
@@ -3243,7 +3267,6 @@ ns.Data._loaders["entities"] = function()
       [252604] = { bindType = 2, icon = 133077, quality = 4, sellPriceCopper = 31823 },
       [252605] = { bindType = 2, icon = 133077, quality = 4, sellPriceCopper = 31936 },
       [252606] = { bindType = 2, icon = 367075, quality = 4, sellPriceCopper = 42548 },
-      [252683] = { bindType = 0, icon = 1046255, quality = 1 },
       [252761] = { bindType = 0, buyPriceCopper = 500, icon = 134942, quality = 3, sellPriceCopper = 125 },
       [252762] = { bindType = 0, buyPriceCopper = 500, icon = 134942, quality = 3, sellPriceCopper = 125 },
       [252763] = { bindType = 0, buyPriceCopper = 500, icon = 134942, quality = 3, sellPriceCopper = 125 },
@@ -3423,7 +3446,6 @@ ns.Data._loaders["entities"] = function()
       [252940] = { bindType = 0, icon = 134942, quality = 4, sellPriceCopper = 7500 },
       [252941] = { bindType = 1, buyPriceCopper = 5875, icon = 134942, nonAuctionable = true, quality = 2, sellPriceCopper = 1175 },
       [252942] = { bindType = 0, buyPriceCopper = 5500, icon = 134942, quality = 2, sellPriceCopper = 1375 },
-      [252948] = { bindType = 1, icon = 4279015, nonAuctionable = true, quality = 1, sellPriceCopper = 0 },
       [253664] = { bindType = 2, icon = 348520, quality = 1, sellPriceCopper = 200 },
       [253665] = { bindType = 0, buyPriceCopper = 150, icon = 134939, quality = 2, sellPriceCopper = 30 },
       [253667] = { bindType = 2, icon = 348520, quality = 1, sellPriceCopper = 1250 },
@@ -3685,6 +3707,12 @@ ns.Data._loaders["entities"] = function()
       [254139] = { bindType = 2, icon = 133622, quality = 1, sellPriceCopper = 200 },
       [254140] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 7500 },
       [254432] = { bindType = 0, icon = 442743, quality = 2, sellPriceCopper = 0 },
+      [254681] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 1375 },
+      [254682] = { bindType = 1, buyPriceCopper = 6875, icon = 134939, nonAuctionable = true, quality = 2, sellPriceCopper = 1375 },
+      [254683] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 1500 },
+      [254684] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 1875 },
+      [254685] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 2000 },
+      [254686] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 2125 },
       [255007] = { bindType = 0, icon = 4548890, quality = 1, sellPriceCopper = 22 },
       [255645] = { bindType = 0, icon = 134343, quality = 1, sellPriceCopper = 370 },
       [255715] = { bindType = 0, icon = 132104, quality = 1, sellPriceCopper = 125 },
@@ -4530,6 +4558,7 @@ ns.Data._loaders["entities"] = function()
       [286152] = { bindType = 0, icon = 133890, quality = 1, sellPriceCopper = 8 },
       [286153] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 1, sellPriceCopper = 0 },
       [287069] = { bindType = 1, icon = 135425, nonAuctionable = true, quality = 2, sellPriceCopper = 4932 },
+      [288206] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 500 },
       [289560] = { bindType = 1, buyPriceCopper = 6200, icon = 134327, nonAuctionable = true, quality = 2, sellPriceCopper = 1550 },
     },
     npcs = {
@@ -10686,6 +10715,12 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [4424] = {
+        areaIDs = { 491 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
       [4425] = {
         areaIDs = { 491 },
         classification = 2,
@@ -10693,6 +10728,12 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [4427] = {
+        areaIDs = { 491 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
+      [4428] = {
         areaIDs = { 491 },
         classification = 1,
         faction = "N",
@@ -11010,6 +11051,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 405, uiMapID = 1443, x = 67.8, y = 50.5 },
+        },
+      },
+      [4658] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 405, uiMapID = 1443, x = 28.8, y = 58 },
+          { uiMapID = 1414, x = 38.3, y = 57.7 },
         },
       },
       [4660] = {
@@ -11574,6 +11623,13 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 357, uiMapID = 1444, x = 23.6, y = 55.2 },
+        },
+      },
+      [5333] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 357, uiMapID = 1444, x = 24.4, y = 64.1 },
         },
       },
       [5336] = {
@@ -12225,6 +12281,13 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 51, uiMapID = 1427, x = 24.4, y = 52.8 },
+        },
+      },
+      [5856] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 51, uiMapID = 1427, x = 58.2, y = 71.5 },
         },
       },
       [5858] = {
@@ -13283,6 +13346,12 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 267, uiMapID = 1424, x = 13, y = 82.2 },
         },
+      },
+      [7079] = {
+        areaIDs = { 721 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
       },
       [7087] = {
         faction = "H",
@@ -15361,6 +15430,12 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [10416] = {
+        areaIDs = { 2017 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
       [10417] = {
         areaIDs = { 2017 },
         classification = 1,
@@ -15404,6 +15479,12 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [10438] = {
+        areaIDs = { 2017 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
+      [10439] = {
         areaIDs = { 2017 },
         classification = 1,
         faction = "N",
@@ -19192,6 +19273,27 @@ ns.Data._loaders["entities"] = function()
           { areaID = 40, uiMapID = 1436, x = 51.4, y = 32.2 },
         },
       },
+      [253524] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16651, uiMapID = 2652, x = 60.4, y = 18.4 },
+        },
+      },
+      [253525] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16651, uiMapID = 2652, x = 63.2, y = 39.6 },
+        },
+      },
+      [253526] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16651, uiMapID = 2652, x = 58, y = 16.3 },
+        },
+      },
       [254089] = {
         faction = "N",
         roles = { vendor = true },
@@ -21630,6 +21732,11 @@ ns.Data._loaders["entities"] = function()
         objectID = 181069,
         objectType = -4,
         reqSkill = 305,
+      },
+      [181085] = {
+        areaIDs = { 2017 },
+        objectID = 181085,
+        objectType = 3,
       },
       [181109] = {
         areaIDs = { 361 },

@@ -1017,8 +1017,16 @@ local function PaintInstanceCard(card, it)
     local labels, values = {}, {}
     labels[#labels + 1] = LHEX .. L["击杀"] .. "|r"
     values[#values + 1] = CVAL .. tostring(tonumber(s.kills) or 0) .. "|r"
-    labels[#labels + 1] = LHEX .. L["经验"] .. "|r"
-    values[#values + 1] = CVAL .. "+" .. fmtNum(s.xp) .. "|r"
+    local lvNow = (type(UnitLevel) == "function") and (UnitLevel("player") or 0) or 0
+    local capNow = 60
+    if type(GetMaxPlayerLevel) == "function" then
+        local okCap, vCap = pcall(GetMaxPlayerLevel)
+        if okCap and type(vCap) == "number" and vCap > 0 then capNow = vCap end
+    end
+    if lvNow < capNow then
+        labels[#labels + 1] = LHEX .. L["经验"] .. "|r"
+        values[#values + 1] = CVAL .. "+" .. fmtNum(s.xp) .. "|r"
+    end
     labels[#labels + 1] = LHEX .. L["金币"] .. "|r"
     values[#values + 1] = CVAL .. "+" .. coinStr(s.money) .. "|r"
     local d = (O.FindDungeon and O.FindDungeon(s.name)) or nil
@@ -4573,6 +4581,21 @@ function O.SayReal(kind, bossName, qty)
         b.t2:SetWidth(PANEL_W)
         b.t2:SetWordWrap(false)
         b.t2:SetTextColor(DIM[1], DIM[2], DIM[3])
+        local once = ns.CreateButton(b)
+        once:SetSize(76, 18)
+        once:SetPoint("TOPLEFT", b, "TOPLEFT", 140, -28)
+        once:SetText(L["本次关闭"])
+        once:SetScript("OnClick", function()
+            ns.PlaySound(1)
+            b.fadeAt = nil
+            b.swT = 0
+            b:Hide()
+        end)
+        once:SetScript("OnEnter", function()
+            Tip(once, L["本次关闭"], L["只关闭这一次提示，不改变设置，下次击杀仍会提醒"])
+        end)
+        once:SetScript("OnLeave", HideTip)
+        b.onceBtn = once
         local close = ns.CreateButton(b)
         close:SetSize(76, 18)
         close:SetPoint("TOPLEFT", b, "TOPLEFT", 58, -28)
@@ -4635,21 +4658,23 @@ function O.SayReal(kind, bossName, qty)
     f.t1:SetText(title)
     f.t1:SetTextColor(r, g, bc)
     f.t1:SetWidth(400)
-    local tw = (f.t1:GetStringWidth() or 120) + 58 + 10
-    local bw = tw
+    local tw = f.t1:GetStringWidth() or 120
+    local bw
     if showBtn then
         f.t2:Hide()
         f.closeBtn:Show()
-        bw = math.max(bw, 58 + 76 + 10)
+        f.onceBtn:Show()
+        bw = math.max(58 + tw + 10, 58 + 76 + 6 + 76 + 10)
     else
         f.t2:SetText(sub)
         f.t2:Show()
         f.t2:SetWidth(400)
-        local sw = (f.t2:GetStringWidth() or 40) + 58 + 10
-        bw = math.max(bw, sw)
         f.closeBtn:Hide()
+        f.onceBtn:Hide()
+        local sw = f.t2:GetStringWidth() or 40
+        bw = math.max(58 + tw + 10, 58 + sw + 10)
     end
-    if bw < 160 then bw = 160 end
+    if bw < 180 then bw = 180 end
     f:SetWidth(bw)
     f.t1:SetWidth(bw - 58 - 10)
     f.t2:SetWidth(bw - 58 - 10)

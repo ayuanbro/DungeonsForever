@@ -8,6 +8,8 @@ local HOUR = 3600
 local DAY = 86400
 local KEEP = 90000
 local KEY = "instanceTrack"
+local EMPTY_SEC = 10
+local REUSE_SEC = 10
 
 local HEROIC = { [174]=true, [2]=true, [5]=true, [6]=true, [11]=true, [15]=true, [39]=true, [149]=true, [237]=true }
 local MYTHIC = { [8]=true, [16]=true, [23]=true, [40]=true }
@@ -173,13 +175,19 @@ local function finalize(s)
     end
     if money < 0 then money = 0 end
     local real = realRun(c)
+    local kills = math.max(tonumber(c.kills) or 0, tonumber(c.pkills) or 0)
+    local xp = tonumber(c.xp) or 0
+    if secs <= EMPTY_SEC and kills == 0 and xp == 0 and money <= 0 and (tonumber(real) or 0) <= 0 then
+        s.cur = nil
+        return
+    end
     s.last = {
         name = c.name,
         slug = c.slug,
         diffLabel = c.diffLabel,
         seconds = secs,
-        kills = math.max(tonumber(c.kills) or 0, tonumber(c.pkills) or 0),
-        xp = tonumber(c.xp) or 0,
+        kills = kills,
+        xp = xp,
         money = money,
         real = real,
         bossKills = tonumber(c.bossKills) or 0,
@@ -209,11 +217,63 @@ local function finalize(s)
     s.cur = nil
 end
 
+local function sanitize(s)
+    if type(s) ~= "table" then return end
+    local log = s.log
+    if type(log) == "table" then
+        for i = #log, 1, -1 do
+            local e = log[i]
+            if type(e) == "table" then
+                local secs = tonumber(e.seconds) or 0
+                local kills = tonumber(e.kills) or 0
+                local xp = tonumber(e.xp) or 0
+                local money = tonumber(e.money) or 0
+                local real = tonumber(e.real) or 0
+                if secs <= EMPTY_SEC and kills == 0 and xp == 0 and money <= 0 and real <= 0 then
+                    table.remove(log, i)
+                end
+            end
+        end
+    end
+    local enter = s.enter
+    if type(enter) == "table" then
+        local lastT = {}
+        local dup = {}
+        for i = 1, #enter do
+            local e = enter[i]
+            if type(e) == "table" and type(e.name) == "string" then
+                local et = eTime(e)
+                local pt = lastT[e.name]
+                if pt and et > pt and (et - pt) <= 3 then
+                    dup[i] = true
+                else
+                    lastT[e.name] = et
+                end
+            end
+        end
+        for i = #enter, 1, -1 do
+            if dup[i] then table.remove(enter, i) end
+        end
+    end
+end
+
 local function startRun(name, diffID, itype)
     local s = store()
-    if not s then return nil end
-    if type(s.cur) == "table" then finalize(s) end
+    if not s then return nil, false end
     local t = now()
+    local prevc = s.cur
+    if type(prevc) == "table" and prevc.name == name then
+        local age = t - (tonumber(prevc.enteredAt) or t)
+        local prog = (tonumber(prevc.kills) or 0) + (tonumber(prevc.pkills) or 0) + (tonumber(prevc.xp) or 0)
+        if age >= 0 and age <= REUSE_SEC and prog == 0 then
+            prevc.diffID = diffID
+            prevc.diffLabel = diffLabel(diffID)
+            prevc.itype = itype
+            prevc.sig = name .. "#" .. tostring(diffID)
+            return prevc, false
+        end
+    end
+    if type(prevc) == "table" then finalize(s) end
     local lvl = (type(UnitLevel) == "function") and (UnitLevel("player") or 0) or 0
     local xp = (type(UnitXP) == "function") and (UnitXP("player") or 0) or 0
     local money = (type(GetMoney) == "function") and (GetMoney() or 0) or 0
@@ -237,7 +297,7 @@ local function startRun(name, diffID, itype)
     }
     s.enter[#s.enter + 1] = { t = t, name = name, diffLabel = diffLabel(diffID) }
     prune(s)
-    return s.cur
+    return s.cur, true
 end
 
 local function lockInfo(s, t, limit, firstFree)
@@ -311,8 +371,8 @@ local function detect()
     if type(s.cur) == "table" and s.cur.sig == sig and (now() - (tonumber(s.cur.enteredAt) or 0) < 21600) then
         return
     end
-    startRun(name, diffID, itype)
-    notifyNew(s)
+    local _, fresh = startRun(name, diffID, itype)
+    if fresh then notifyNew(s) end
 end
 
 function M.Ensure()
@@ -554,6 +614,8 @@ end
 local frame
 function M.Init()
     if frame then return end
+    local s0 = store()
+    if s0 then sanitize(s0) end
     frame = CreateFrame("Frame")
     frame:RegisterEvent("PLAYER_ENTERING_WORLD")
     frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")

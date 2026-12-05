@@ -982,6 +982,22 @@ function CB.GearSrc(id)
     return "n", segs[1], ""
 end
 
+function CB.FixRec(rec)
+    if type(rec) ~= "table" then return rec end
+    local id = rec[1]
+    if type(id) ~= "number" then return rec end
+    local gk, gp, gb = CB.GearSrc(id)
+    if gk ~= nil then
+        rec[2] = gk
+        rec[3] = gp or ""
+        rec[4] = gb or ""
+    end
+    local q, lv = CB.ItemMeta(id)
+    if type(q) == "number" and q > 0 then rec[6] = q end
+    if type(lv) == "number" and lv > 0 then rec[5] = lv end
+    return rec
+end
+
 local vendFacIdx = nil
 local function FacIdByName(place)
     local fd = ns.FactionsData
@@ -1122,6 +1138,13 @@ local function Ensure()
         bt.nm:SetWordWrap(false)
         bt.sub = MakeFS2(bt, 12, GREY, "LEFT")
         bt.sub:SetWordWrap(false)
+        if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH then
+            bt.ownChip = ns.hui.MakeSolidChip(bt, (bt:GetFrameLevel() or 1) + 2, ns.hui.ChipH(11))
+            bt.ownChip:Hide()
+        else
+            bt.ownTxt = MakeFS2(bt, 11, GREY, "RIGHT")
+            bt.ownTxt:Hide()
+        end
         bt:SetScript("OnEnter", function(self)
             self.__hover = true
             CB.PaintState(self)
@@ -1469,6 +1492,8 @@ local function Ensure()
     CB.jump:SetScript("OnClick", function(self)
         if self.__q then CB.JumpSearch(self.__q) end
     end)
+
+    CB.BuildViewButtons()
 end
 
 function CB.JumpSearch(target)
@@ -1866,6 +1891,47 @@ function CB.Owned(id)
     return false
 end
 
+function CB.OwnState(slot, curId)
+    if curId and CB.Owned(curId) then return "own" end
+    local rows = CB.RankList(CB.slug, CB.skey, slot)
+    if type(rows) == "table" then
+        for i = 1, #rows do
+            local id = tonumber(rows[i][1])
+            if id and id ~= curId and CB.Owned(id) then return "alt" end
+        end
+    end
+    return nil
+end
+
+function CB.HideOwnChip(bt)
+    if not bt then return end
+    if bt.ownChip then bt.ownChip:Hide() end
+    if bt.ownTxt then bt.ownTxt:Hide() end
+end
+
+function CB.PaintOwnChip(bt, slot, curId)
+    if not bt then return end
+    local state = CB.OwnState(slot, curId)
+    if not state then
+        CB.HideOwnChip(bt)
+        return
+    end
+    local label = (state == "own") and T("已拥有", "已拥有") or T("备选已拥有", "备选已拥有")
+    local ink = (state == "own") and { 0.42, 0.94, 0.62 } or { 0.55, 0.78, 0.95 }
+    if bt.ownChip and ns.hui and ns.hui.PaintSolidChip then
+        ns.hui.PaintSolidChip(bt.ownChip, label, ink, nil, 11)
+        bt.ownChip:ClearAllPoints()
+        bt.ownChip:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -6, 6)
+        bt.ownChip:Show()
+    elseif bt.ownTxt then
+        bt.ownTxt:SetText(label)
+        bt.ownTxt:SetTextColor(ink[1], ink[2], ink[3])
+        bt.ownTxt:ClearAllPoints()
+        bt.ownTxt:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -6, 6)
+        bt.ownTxt:Show()
+    end
+end
+
 local function AHOpen()
     local api = GetProfAPI()
     if not (api and type(api.AHAvailable) == "function") then return false end
@@ -2060,6 +2126,13 @@ end
 function CB.Paint()
     local fr = CB.frame
     if not fr then return end
+    if CB.view == "route" then
+        CB.ShowRoute()
+        CB.PaintViewButtons()
+        return
+    end
+    if CB.Route and CB.Route.frame then CB.Route.frame:Hide() end
+    CB.PaintViewButtons()
     local list = SpecList(CB.slug)
     local sp
     if list then
@@ -2076,12 +2149,10 @@ function CB.Paint()
 
     local presets = nil
     local guideMode = false
-    if sp then
+    presets = sp and CB.PresetList(CB.slug, sp.key) or nil
+    if not (presets and #presets > 0) then
         local gp = CB.GuidePresetFromRank(CB.slug, sp.key)
         if gp then presets = { gp } guideMode = true end
-    end
-    if not (presets and #presets > 0) then
-        presets = sp and CB.PresetList(CB.slug, sp.key) or nil
     end
     if not (presets and #presets > 0) then
         local gp2 = sp and CB.GuidePreset(sp) or nil
@@ -2170,8 +2241,7 @@ function CB.Paint()
     end
     local nrow = math.max(#left, #right)
     local cellW = math.floor((CB.LEFT_W - CB.GAP) / 2)
-    local gridTop = top
-    if CB.selOn then gridTop = top + CB.SEL_H + CB.SEL_GAP end
+    local gridTop = top + CB.SEL_H + CB.SEL_GAP
     local gH = H - (gridTop - top)
     local cellH = math.floor((gH - (nrow - 1) * CB.GAP) / nrow)
     if cellH < CB.CELL_MIN then cellH = CB.CELL_MIN end
@@ -2226,6 +2296,7 @@ function CB.Paint()
                 bt.__idx = i
                 bt.__it = it
                 boxRow[key] = it
+                CB.PaintOwnChip(bt, key, it[1])
             else
                 bt.nm:ClearAllPoints()
                 bt.nm:SetPoint("TOPLEFT", bt, "TOPLEFT", txtX, -iconTop)
@@ -2237,6 +2308,7 @@ function CB.Paint()
                 bt.ic:SetAlpha(0.25)
                 bt.__idx = nil
                 bt.__it = nil
+                CB.HideOwnChip(bt)
             end
             bt.__sel = (it ~= nil and i == CB.slotIdx)
             CB.PaintState(bt)
@@ -2245,6 +2317,7 @@ function CB.Paint()
             bt.__idx = nil
             bt.__it = nil
             bt.__sel = false
+            CB.HideOwnChip(bt)
             bt:Hide()
         end
     end
@@ -2290,6 +2363,7 @@ function CB.Paint()
                         rec = { id, "n", "", "", lv > 0 and lv or "", q }
                     end
                 end
+                CB.FixRec(rec)
                 rec[CB.TIER_F] = tonumber(r[2]) or 5
                 list2[#list2 + 1] = rec
             end
@@ -2302,6 +2376,7 @@ function CB.Paint()
             if id and CB.Resolvable(id) and CB.ClassUsable(id) then
                 local rec = {}
                 for nn = 1, 7 do rec[nn] = row[nn] end
+                CB.FixRec(rec)
                 rec[CB.TIER_F] = math.min(i, 5)
                 list2[#list2 + 1] = rec
             end
@@ -2327,9 +2402,27 @@ function CB.Paint()
                             rec = { id, "n", "", "", lv > 0 and lv or "", q }
                         end
                     end
+                    CB.FixRec(rec)
                     rec[CB.TIER_F] = 1
                     list2[#list2 + 1] = rec
                 end
+            end
+        end
+    end
+    do
+        local pidsSet = (preset and type(preset.items) == "table") and preset.items[key] or nil
+        local pidSet = (type(pidsSet) == "table") and tonumber(pidsSet[1]) or nil
+        if pidSet and CB.Resolvable(pidSet) then
+            local have = false
+            for i = 1, #list2 do
+                if tonumber(list2[i][1]) == pidSet then have = true break end
+            end
+            if not have then
+                local qs, lvs = CB.ItemMeta(pidSet)
+                local rset = { pidSet, "n", "", "", (lvs and lvs > 0) and lvs or "", qs }
+                CB.FixRec(rset)
+                rset[CB.TIER_F] = 1
+                table.insert(list2, 1, rset)
             end
         end
     end
@@ -2357,6 +2450,17 @@ function CB.Paint()
             end
         end
         if CB.optView then CB.optView:SetVerticalScroll(0) end
+    end
+    if CB.__routeJump then
+        local jid = CB.__routeJump
+        CB.__routeJump = nil
+        for i = 1, nopt do
+            if list2[i] and tonumber(list2[i][1]) == jid then
+                CB.optIdx = i
+                CB.optFocus = i
+                break
+            end
+        end
     end
     local focus = CB.optFocus
     local expandIdx = (type(focus) == "number" and focus > 0) and focus or nil
@@ -2550,6 +2654,30 @@ function CB.OnItemData(itemID)
     if not itemID then return end
     local fr = CB.frame
     if not (fr and fr:IsShown()) then return end
+    if CB.view == "route" then
+        local hitR = false
+        local RT2 = CB.Route
+        if RT2 and RT2.chips then
+            for i = 1, #RT2.chips do
+                local bt = RT2.chips[i]
+                local it = bt and bt.__it
+                if it and it[1] == itemID then hitR = true break end
+            end
+        end
+        if not hitR then return end
+        if CB.__srcRepaint then return end
+        CB.__srcRepaint = true
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0.15, function()
+                CB.__srcRepaint = nil
+                local f2 = CB.frame
+                if f2 and f2:IsShown() and CB.view == "route" then pcall(CB.PaintRoute, CB) end
+            end)
+        else
+            CB.__srcRepaint = nil
+        end
+        return
+    end
     local hit = false
     for i = 1, CB.MAX_SLOT do
         local bt = CB.slots[i]
@@ -3057,4 +3185,473 @@ function CB.PaintSrc(it, zh)
         if cur > maxS and CB.detScroll then CB.detScroll:SetVerticalScroll(maxS) end
     end
 end
+
+local RT = {}
+CB.Route = RT
+
+RT.SLOT_W = 64
+RT.PAD = 8
+RT.GAP = 6
+RT.LINE_H = 30
+RT.CHIP_H = 28
+RT.HDR_Y = 30
+RT.SCROLL_Y = 52
+RT.CHIP_MAX = 150
+RT.LABEL_MAX = 20
+RT.MORE_MAX = 90
+RT.RANK = { "S", "A", "B", "C", "D" }
+RT.SRC_SHORT = { q = "任务", c = "专业", b = "副本", v = "商人", w = "世界", r = "稀有", n = "未知" }
+RT.SRC_NEUTRAL = {
+    q = { 0.90, 0.86, 0.70 },
+    c = { 0.85, 0.70, 0.55 },
+    b = { 0.70, 0.80, 0.88 },
+    v = { 0.66, 0.84, 0.76 },
+    w = { 0.78, 0.78, 0.82 },
+    r = { 0.80, 0.72, 0.86 },
+    n = { 0.72, 0.74, 0.78 },
+}
+RT.SLOT_ORDER = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist",
+                  "legs", "feet", "finger", "trinket", "main", "off", "ranged" }
+
+RT.SRC_COLS = {
+    { key = "q", label = T("任务", "任务") },
+    { key = "c", label = T("专业制作", "专业制作") },
+    { key = "b", label = T("五人副本", "五人副本") },
+    { key = "v", label = T("声望·商人", "声望·商人") },
+    { key = "w", label = T("稀有·世界", "稀有·世界"), wide = true },
+}
+RT.TIER_COLS = {
+    { key = 5, label = "D" },
+    { key = 4, label = "C" },
+    { key = 3, label = "B" },
+    { key = 2, label = "A" },
+    { key = 1, label = "S" },
+}
+
+RT.slotIdx = {}
+do
+    local n = 0
+    for _, k in ipairs(CB.SLOT_LEFT) do n = n + 1 RT.slotIdx[k] = n end
+    for _, k in ipairs(CB.SLOT_RIGHT) do n = n + 1 RT.slotIdx[k] = n end
+end
+
+function CB.BuildRouteUI()
+    if RT.frame then return end
+    local fr = CB.frame
+    if not fr then return end
+    local rt = CreateFrame("Frame", nil, fr)
+    rt:Hide()
+    RT.frame = rt
+
+    RT.btnSrc = NewButton(rt, T("获取途径", "获取途径"), 84, 20, 12)
+    RT.btnSrc:SetPoint("TOPLEFT", rt, "TOPLEFT", RT.PAD, -4)
+    RT.btnTier = NewButton(rt, T("强度阶梯", "强度阶梯"), 84, 20, 12)
+    RT.btnTier:SetPoint("TOPLEFT", RT.btnSrc, "TOPLEFT", 90, 0)
+    RT.btnUnow = NewButton(rt, T("只看未拥有", "只看未拥有"), 96, 20, 12)
+    RT.btnUnow:SetPoint("TOPLEFT", RT.btnTier, "TOPLEFT", 90, 0)
+    RT.btnSrc:SetScript("OnClick", function() CB.routeGroup = "source" CB.PaintRoute() end)
+    RT.btnTier:SetScript("OnClick", function() CB.routeGroup = "tier" CB.PaintRoute() end)
+    RT.btnUnow:SetScript("OnClick", function() CB.routeUnowned = not CB.routeUnowned CB.PaintRoute() end)
+
+    RT.hdr = {}
+    for i = 1, 6 do
+        local fs = MakeFS(rt, 12, GREY, "CENTER")
+        fs:SetWordWrap(false)
+        fs:Hide()
+        RT.hdr[i] = fs
+    end
+
+    local sc = CreateFrame("ScrollFrame", nil, rt)
+    sc:SetPoint("TOPLEFT", rt, "TOPLEFT", 0, -RT.SCROLL_Y)
+    sc:SetPoint("BOTTOMRIGHT", rt, "BOTTOMRIGHT", 0, 0)
+    if sc.SetClipsChildren then sc:SetClipsChildren(true) end
+    sc:EnableMouseWheel(true)
+    sc:SetScript("OnMouseWheel", function(_, d) CB.RouteWheel(d) end)
+    local ch = CreateFrame("Frame", nil, sc)
+    ch:SetSize(1, 10)
+    ch:EnableMouseWheel(true)
+    ch:SetScript("OnMouseWheel", function(_, d) CB.RouteWheel(d) end)
+    sc:SetScrollChild(ch)
+    RT.scroll = sc
+    RT.child = ch
+
+    RT.seps = {}
+    for i = 1, 20 do
+        local tx = ch:CreateTexture(nil, "ARTWORK")
+        tx:SetColorTexture(1, 1, 1, 0.08)
+        tx:SetHeight(1)
+        tx:Hide()
+        RT.seps[i] = tx
+    end
+
+    RT.expCard = CreateFrame("Frame", nil, ch)
+    if ns.hui and ns.hui.BuildRoundedBG then
+        pcall(ns.hui.BuildRoundedBG, RT.expCard, 6, { 1, 1, 1, 0.10 }, "both", true, 1)
+    else
+        local ecbg = RT.expCard:CreateTexture(nil, "BACKGROUND")
+        ecbg:SetAllPoints()
+        ecbg:SetColorTexture(1, 1, 1, 0.10)
+    end
+    RT.expCard:Hide()
+
+    RT.labels = {}
+    for i = 1, RT.LABEL_MAX do
+        local bt = CreateFrame("Button", nil, ch, "BackdropTemplate")
+        bt:RegisterForClicks("LeftButtonUp")
+        Card(bt, 5, 1)
+        bt.nm = MakeFS(bt, 12, TXT, "LEFT")
+        bt.nm:SetWordWrap(false)
+        bt.nm:SetPoint("LEFT", bt, "LEFT", 10, 0)
+        bt:SetScript("OnClick", function(self)
+            if CB.routeExp == self.__slot then
+                CB.routeExp = nil
+            else
+                CB.routeExp = self.__slot
+            end
+            CB.PaintRoute()
+        end)
+        bt:Hide()
+        RT.labels[i] = bt
+    end
+
+    RT.chips = {}
+    for i = 1, RT.CHIP_MAX do
+        local bt = CreateFrame("Button", nil, ch, "BackdropTemplate")
+        bt:RegisterForClicks("LeftButtonUp")
+        Card(bt, 5, 1)
+        bt.ic = bt:CreateTexture(nil, "ARTWORK")
+        bt.ic:SetSize(20, 20)
+        bt.ic:SetPoint("BOTTOMLEFT", bt, "BOTTOMLEFT", 4, 3)
+        bt.ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        bt.ic:SetTexture(FALLBACK_ICON)
+        bt.rk = MakeFS(bt, 20, C_WHITE, "CENTER")
+        bt.rk:SetPoint("CENTER", bt.ic, "CENTER", 0, 0)
+        bt.__rfont = bt.rk:GetFont()
+        if bt.__rfont then bt.rk:SetFont(bt.__rfont, 20, "OUTLINE") end
+        bt.nm = MakeFS(bt, 13, TXT, "LEFT")
+        bt.nm:SetWordWrap(false)
+        bt.nm:SetPoint("LEFT", bt, "LEFT", 28, -2)
+        bt:SetScript("OnEnter", function(self) CB.Tip(self, true) end)
+        bt:SetScript("OnLeave", function(self) CB.Tip(self, false) end)
+        bt:SetScript("OnClick", function(self, button)
+            if CB.ModClick(self, button) then return end
+            local slot = self.__slot
+            if slot and RT.slotIdx[slot] then
+                CB.slotIdx = RT.slotIdx[slot]
+            end
+            local rec = self.__it
+            if rec then CB.__routeJump = rec[1] end
+            CB.optAuto = false
+            CB.optFocus = nil
+            CB.view = "overview"
+            CB.Paint()
+        end)
+        bt:Hide()
+        RT.chips[i] = bt
+    end
+
+    RT.mores = {}
+    for i = 1, RT.MORE_MAX do
+        local mb = NewButton(ch, "+1", 28, 20, 12)
+        mb:SetScript("OnClick", function(self)
+            if self.__slot then
+                CB.routeExp = self.__slot
+                CB.PaintRoute()
+            end
+        end)
+        mb:SetScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:ClearLines()
+            GameTooltip:AddLine(T("展开", "展开"), 1, 0.82, 0)
+            GameTooltip:AddLine(format(T("还有 %d 件同部位装备，点击展开", "还有 %d 件同部位装备，点击展开"), self.__n or 0), 0.88, 0.88, 0.88)
+            GameTooltip:Show()
+        end)
+        mb:SetScript("OnLeave", function()
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+        mb:Hide()
+        RT.mores[i] = mb
+    end
+end
+
+function CB.RouteWheel(d)
+    local sc = RT.scroll
+    local ch = RT.child
+    if not (sc and ch) then return end
+    local vh = sc:GetHeight() or 0
+    local chh = ch:GetHeight() or 0
+    local maxs = math.max(0, chh - vh)
+    local s = (sc:GetVerticalScroll() or 0) - (d or 0) * 48
+    if s < 0 then s = 0 elseif s > maxs then s = maxs end
+    sc:SetVerticalScroll(s)
+end
+
+function CB.RouteRows(slot)
+    local R = CB.RankList(CB.slug, CB.skey, slot)
+    if type(R) ~= "table" then return nil end
+    local out = {}
+    for i = 1, #R do
+        local r = R[i]
+        local id = (type(r) == "table") and tonumber(r[1]) or nil
+        local tier = (type(r) == "table") and tonumber(r[2]) or 5
+        if id and CB.Resolvable(id) and CB.ClassUsable(id) then
+            local q, lv = CB.ItemMeta(id)
+            local k, pl, bs = CB.GearSrc(id)
+            local rec = { id, k or "n", pl or "", bs or "", (lv and lv > 0) and lv or "", q }
+            rec[CB.TIER_F] = tier
+            out[#out + 1] = rec
+        end
+    end
+    return out
+end
+
+function CB.RouteColItems(list, col)
+    local out = {}
+    if CB.routeGroup == "tier" then
+        for i = 1, #list do
+            if (list[i][CB.TIER_F] or 5) == col.key then out[#out + 1] = list[i] end
+        end
+    else
+        for i = 1, #list do
+            local k = list[i][2]
+            local hit
+            if col.wide then
+                hit = (k == "w" or k == "r" or k == "n")
+            else
+                hit = (k == col.key)
+            end
+            if hit then out[#out + 1] = list[i] end
+        end
+    end
+    table.sort(out, function(a, b) return (a[CB.TIER_F] or 5) < (b[CB.TIER_F] or 5) end)
+    return out
+end
+
+function CB.PaintRouteChip(bt, rec, idx)
+    local tier = tonumber(rec[CB.TIER_F]) or 5
+    local k = rec[2]
+    if DG and DG.RequestItem and type(rec[1]) == "number" then pcall(DG.RequestItem, rec[1]) end
+    bt.ic:SetTexture(ItemIcon(rec[1]))
+    bt.nm:SetText(NameOf(rec[1]))
+    local cr, cg, cb = QColor(rec[6])
+    local owned = CB.Owned(rec[1])
+    if owned then
+        bt.nm:SetTextColor(cr * 0.6 + 0.15, cg * 0.6 + 0.15, cb * 0.6 + 0.15)
+    else
+        bt.nm:SetTextColor(cr, cg, cb)
+    end
+    if CB.routeGroup == "tier" then
+        local ink = RT.SRC_NEUTRAL[k] or RT.SRC_NEUTRAL.n
+        bt.rk:SetText(RT.SRC_SHORT[k] or "未知")
+        bt.rk:SetTextColor(ink[1], ink[2], ink[3])
+        if bt.__rfont then bt.rk:SetFont(bt.__rfont, 11, "OUTLINE") end
+    else
+        local ink = CB.TIER_INK[tier] or CB.TIER_INK[5]
+        bt.rk:SetText(RT.RANK[tier] or "")
+        bt.rk:SetTextColor(ink[1], ink[2], ink[3])
+        if bt.__rfont then bt.rk:SetFont(bt.__rfont, 20, "OUTLINE") end
+    end
+    if tier <= 1 then
+        if not bt.__glowPieces and ns.hui and type(ns.hui.SkinShadow) == "function" then
+            local ok, v = pcall(ns.hui.SkinShadow, bt, 8, 0.85)
+            if ok and type(v) == "table" then bt.__glowPieces = v end
+        end
+        if type(bt.__glowPieces) == "table" then
+            for gi = 1, #bt.__glowPieces do
+                local t = bt.__glowPieces[gi]
+                pcall(t.SetVertexColor, t, 1.0, 0.82, 0.0)
+                if t.SetAlpha then t:SetAlpha(0.85) end
+                t:Show()
+            end
+        end
+    elseif type(bt.__glowPieces) == "table" then
+        for gi = 1, #bt.__glowPieces do bt.__glowPieces[gi]:Hide() end
+    end
+    bt.__it = rec
+    bt.__idx = idx
+    bt:SetAlpha(owned and 0.55 or 1)
+    bt:Show()
+end
+
+function CB.PaintRoute()
+    local rt = RT.frame
+    if not (rt and CB.slug) then return end
+    local W = rt:GetWidth() or TT.RIGHT_W
+    local cols = (CB.routeGroup == "tier") and RT.TIER_COLS or RT.SRC_COLS
+    local colw = math.floor((W - 2 * RT.PAD - RT.SLOT_W - 5 * RT.GAP) / 5)
+    if colw < 70 then colw = 70 end
+    RT.COLW = colw
+
+    SetButtonSelected(RT.btnSrc, CB.routeGroup == "source", "tab")
+    SetButtonSelected(RT.btnTier, CB.routeGroup == "tier", "tab")
+    SetButtonSelected(RT.btnUnow, CB.routeUnowned and true or false, "tab")
+
+    local hdr = RT.hdr
+    hdr[1]:ClearAllPoints()
+    hdr[1]:SetPoint("TOPLEFT", rt, "TOPLEFT", RT.PAD, -RT.HDR_Y)
+    hdr[1]:SetWidth(RT.SLOT_W)
+    hdr[1]:SetText(T("部位", "部位"))
+    hdr[1]:Show()
+    for ci = 1, 5 do
+        local x = RT.PAD + RT.SLOT_W + RT.GAP + (ci - 1) * (colw + RT.GAP)
+        local fs = hdr[ci + 1]
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", rt, "TOPLEFT", x, -RT.HDR_Y)
+        fs:SetWidth(colw)
+        fs:SetText(cols[ci].label)
+        fs:Show()
+    end
+
+    local y = 0
+    local chipN = 0
+    local moreN = 0
+    local sepN = 0
+    local slotN = 0
+    local expShown = false
+    for _, slot in ipairs(RT.SLOT_ORDER) do
+        local list = CB.RouteRows(slot)
+        if list then
+            local colItems = {}
+            local lines = 1
+            local exp = (CB.routeExp == slot)
+            for ci = 1, 5 do
+                colItems[ci] = CB.RouteColItems(list, cols[ci])
+                if exp and #colItems[ci] > lines then lines = #colItems[ci] end
+            end
+            if exp and RT.expCard then
+                expShown = true
+                RT.expCard:ClearAllPoints()
+                RT.expCard:SetPoint("TOPLEFT", RT.child, "TOPLEFT", RT.PAD - 4, -(y - 4))
+                RT.expCard:SetSize(math.max(60, W - 2 * RT.PAD + 8), lines * RT.LINE_H + 6)
+                RT.expCard:SetFrameLevel((RT.child:GetFrameLevel() or 1) - 1)
+                RT.expCard:Show()
+            end
+            slotN = slotN + 1
+            sepN = sepN + 1
+            local sep = RT.seps and RT.seps[sepN]
+            if sep then
+                sep:ClearAllPoints()
+                sep:SetPoint("TOPLEFT", RT.child, "TOPLEFT", RT.PAD, -(y - 1))
+                sep:SetSize(math.max(40, W - 2 * RT.PAD), 1)
+                sep:Show()
+            end
+            local lb = RT.labels[slotN]
+            if lb then
+                lb:ClearAllPoints()
+                lb:SetPoint("TOPLEFT", RT.child, "TOPLEFT", RT.PAD, -y)
+                lb:SetSize(RT.SLOT_W, lines * RT.LINE_H)
+                lb:SetFrameLevel((RT.child:GetFrameLevel() or 1) + 2)
+                lb.__slot = slot
+                lb.nm:SetText(CB.SLOT_ZH[slot] or slot)
+                lb.nm:SetWidth(RT.SLOT_W - 16)
+                lb:Show()
+            end
+            local prevY = {}
+            for ci = 1, 5 do
+                local arr = colItems[ci]
+                local count = exp and #arr or (#arr > 0 and 1 or 0)
+                local extra = 0
+                if (not exp) and #arr > 1 then extra = #arr - 1 end
+                local cwid = colw
+                if extra > 0 then cwid = colw - 34 end
+                prevY[ci] = y
+                for li = 1, count do
+                    local rec = arr[li]
+                    if rec then
+                        local owned = CB.Owned(rec[1])
+                        if not (CB.routeUnowned and owned) then
+                            chipN = chipN + 1
+                            local bt = RT.chips[chipN]
+                            if bt then
+                                local x = RT.PAD + RT.SLOT_W + RT.GAP + (ci - 1) * (colw + RT.GAP)
+                                local yy = y + (li - 1) * RT.LINE_H
+                                bt:ClearAllPoints()
+                                bt:SetPoint("TOPLEFT", RT.child, "TOPLEFT", x, -(yy + 2))
+                                bt:SetSize(cwid, RT.CHIP_H)
+                                bt:SetFrameLevel((RT.child:GetFrameLevel() or 1) + 2)
+                                bt.__slot = slot
+                                CB.PaintRouteChip(bt, rec, ((li - 1) * 5) + ci)
+                                bt.nm:SetWidth(math.max(24, cwid - 32))
+                                prevY[ci] = yy
+                            end
+                        end
+                    end
+                end
+                if extra > 0 then
+                    moreN = moreN + 1
+                    local mb = RT.mores[moreN]
+                    if mb then
+                        local x = RT.PAD + RT.SLOT_W + RT.GAP + (ci - 1) * (colw + RT.GAP)
+                        mb:ClearAllPoints()
+                        mb:SetPoint("TOPLEFT", RT.child, "TOPLEFT", x + colw - 30, -(prevY[ci] + 4))
+                        mb:SetSize(28, 20)
+                        mb:SetFrameLevel((RT.child:GetFrameLevel() or 1) + 3)
+                        mb.__slot = slot
+                        mb.__n = extra
+                        mb:SetText("+" .. tostring(extra))
+                        SetButtonSelected(mb, true, "tab")
+                        mb:Show()
+                    end
+                end
+            end
+            y = y + lines * RT.LINE_H + 2
+        end
+    end
+    for i = slotN + 1, RT.LABEL_MAX do RT.labels[i]:Hide() end
+    for i = chipN + 1, RT.CHIP_MAX do RT.chips[i]:Hide() end
+    if RT.mores then
+        for i = moreN + 1, RT.MORE_MAX do RT.mores[i]:Hide() end
+    end
+    if RT.seps then
+        for i = sepN + 1, #RT.seps do RT.seps[i]:Hide() end
+    end
+    if RT.expCard and not expShown then RT.expCard:Hide() end
+    local cw = (RT.scroll and RT.scroll:GetWidth()) or W
+    RT.child:SetWidth(cw)
+    RT.child:SetHeight(math.max(y + 4, 1))
+    if CB.routeExp == nil and RT.scroll then RT.scroll:SetVerticalScroll(0) end
+end
+
+function CB.BuildViewButtons()
+    if CB.btnOverview then return end
+    local fr = CB.frame
+    if not fr then return end
+    local b1 = NewButton(fr, T("列表", "列表"), 64, 22, 12)
+    b1:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -72, -2)
+    b1:SetFrameLevel((fr:GetFrameLevel() or 1) + 25)
+    b1:SetScript("OnClick", function() CB.view = "overview" CB.Paint() end)
+    CB.btnOverview = b1
+    local b2 = NewButton(fr, T("总览", "总览"), 64, 22, 12)
+    b2:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -4, -2)
+    b2:SetFrameLevel((fr:GetFrameLevel() or 1) + 25)
+    b2:SetScript("OnClick", function() CB.view = "route" CB.Paint() end)
+    CB.btnRoute = b2
+end
+
+function CB.PaintViewButtons()
+    if CB.btnOverview then SetButtonSelected(CB.btnOverview, CB.view ~= "route", "tab") end
+    if CB.btnRoute then SetButtonSelected(CB.btnRoute, CB.view == "route", "tab") end
+end
+
+function CB.ShowRoute()
+    local fr = CB.frame
+    if not fr then return end
+    CB.BuildRouteUI()
+    if CB.selRow then CB.selRow:Hide() end
+    if CB.optView then CB.optView:Hide() end
+    if CB.optTrack then CB.optTrack:Hide() end
+    if CB.box then CB.box:Hide() end
+    if CB.empty then CB.empty:Hide() end
+    for i = 1, CB.MAX_SLOT do if CB.slots[i] then CB.slots[i]:Hide() end end
+    for i = 1, CB.MAX_OPT do if CB.opts[i] then CB.opts[i]:Hide() end end
+    local rt = RT.frame
+    rt:ClearAllPoints()
+    rt:SetPoint("TOPLEFT", fr, "TOPLEFT", 0, 0)
+    rt:SetSize(fr:GetWidth(), fr:GetHeight())
+    rt:Show()
+    CB.PaintRoute()
+end
+
+
 

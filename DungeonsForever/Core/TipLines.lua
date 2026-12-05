@@ -970,13 +970,7 @@ local function Augment(tt, data)
     local cfg = Cfg()
     if not cfg.global then return end
     local id, link = TipItemID(tt)
-    if not id and type(data) == "table" then
-        if type(data.hyperlink) == "string" and not IsSecret(data.hyperlink) then
-            id = tonumber(data.hyperlink:match("item:(%d+)"))
-            link = data.hyperlink
-        end
-        if not id and type(data.id) == "number" and not IsSecret(data.id) then id = data.id end
-    end
+    if type(data) == "table" and type(data.id) == "number" then id = data.id; if type(data.hyperlink) == "string" then link = data.hyperlink end end
     if not id then return end
     if augStamp[tt] == id then
         return
@@ -1040,6 +1034,9 @@ local function HookTip(tt, withSetItem)
         pcall(tt.HookScript, tt, "OnTooltipSetItem", function() Augment(tt) end)
     end
 end
+
+TL.HookTip = HookTip
+TL.Augment = Augment
 
 local SAMPLE_CAP_WISH = 64
 local SAMPLE_CAP_CUR = 64

@@ -1688,10 +1688,10 @@ local function BuildPins()
     pinText:SetAllPoints()
     pinText:SetFrameLevel(pins:GetFrameLevel() + 1)
     frame.pinText = pinText
-    for i = 1, M.MAX_PINS do
+    local function makePin(idx)
         local bt = CreateFrame("Button", nil, pins)
         bt:SetSize(M.PIN_SIZE, M.PIN_SIZE)
-        bt.__idx = i
+        bt.__idx = idx
         bt.nm = MakeFS(pinText, 12, C_GOLD, "CENTER")
         bt.nm:SetFont(FPath(bt.nm), 12, "OUTLINE")
         bt.nm:SetShadowColor(0, 0, 0, 1)
@@ -1737,8 +1737,14 @@ local function BuildPins()
         bt.nm:SetPoint("TOP", bt.dot, "BOTTOM", 0, -2)
         bt:SetScript("OnClick", function(self) M.Select(self.__en) end)
         bt:Hide()
-        pinBtns[i] = bt
+        return bt
     end
+    local function ensurePins(n)
+        if n > M.MAX_PINS then n = M.MAX_PINS end
+        for k = #pinBtns + 1, n do pinBtns[k] = makePin(k) end
+    end
+    ensurePins(16)
+    frame.ensurePins = ensurePins
     frame.pinBtns = pinBtns
     if ns.MapPlayer then ns.MapPlayer.Attach(frame) end
 end
@@ -1749,7 +1755,8 @@ local function BuildListRows(host)
     frame.__listReady = true
     local listChild, innerW = frame.listChild, frame.innerW
     local listRows = {}
-    for i = 1, M.MAX_LIST do        local r = CreateFrame("Button", nil, listChild)
+    local function makeListRow(idx)
+        local r = CreateFrame("Button", nil, listChild)
         r:SetSize(innerW, M.LIST_H)
         r.__av = CreateFrame("Frame", nil, r)
         r.__av:SetSize(32, 32)
@@ -1779,7 +1786,7 @@ local function BuildListRows(host)
                 { 1, 1, 1, DG.LOOT_CARD_BG_HOVER }, "both"))
             PiecesSetShown(r.__hl, false)
         end
-        r.__idx = i
+        r.__idx = idx
         r.__frame = frame
         r:SetScript("OnClick", function(self) M.Select(self.__en, self.__frame) end)
         r:SetScript("OnEnter", function(self)
@@ -1791,8 +1798,14 @@ local function BuildListRows(host)
             PiecesSetShown(self.__hl, false)
         end)
         r:Hide()
-        listRows[i] = r
+        return r
     end
+    local function ensureListRows(n)
+        if n > M.MAX_LIST then n = M.MAX_LIST end
+        for k = #listRows + 1, n do listRows[k] = makeListRow(k) end
+    end
+    ensureListRows(8)
+    frame.ensureListRows = ensureListRows
     if frame.qToggleOK then
         local qToggle = Host.NewButton(listChild, L["任务"], 96, 20, 14)
         qToggle:SetPoint("TOPRIGHT", listChild, "TOPRIGHT", 0, 0)
@@ -1808,9 +1821,11 @@ local function BuildListRows(host)
         qToggle:SetScript("OnClick", function()
             if not frame then return end
             frame.sideQuests = true
+            frame.__syncSig = nil
             if frame.__mapWin then frame.__detailEn = nil else M.detailEn = nil end
             ns.PlaySound(1)
-            M.SyncSide(frame)
+            local MWm = ns.MapWindowModule
+            if frame.__mapWin and MWm and MWm.Sync then MWm.Sync() else M.SyncSide(frame) end
         end)
         frame.qToggle = MakePair(frame, qToggle, listChild, 96, 22)
     end
@@ -2006,7 +2021,7 @@ local function BuildQuestRows(host)
     qNote:SetText(L["尚未接取与这个副本相关的任务"])
     qNote:Hide()
     local rows = {}
-    for i = 1, M.MAX_QLIST do
+    local function makeQuestRow()
         local r = CreateFrame("Button", nil, listChild)
         r:SetSize(innerW, 40)
         r:RegisterForClicks("LeftButtonUp")
@@ -2078,8 +2093,13 @@ local function BuildQuestRows(host)
             if self.__qid and M.GotoQuest then M.GotoQuest(self.__qid, true) end
         end)
         r:Hide()
-        rows[i] = r
+        return r
     end
+    local function ensureQuestRows(n)
+        if n > M.MAX_QLIST then n = M.MAX_QLIST end
+        for k = #rows + 1, n do rows[k] = makeQuestRow() end
+    end
+    frame.ensureQuestRows = ensureQuestRows
     frame.qBack = MakePair(frame, qBack, listChild, 96, 22)
     frame.qNote = qNote
     frame.questRows = rows
@@ -3693,6 +3713,7 @@ function M.SyncPins()
             end
         end
         local cw, ch = frame.pinW, frame.pinH
+        if frame.ensurePins then frame.ensurePins(math.min(#list, M.MAX_PINS)) end
         for i = 1, #list do
             if i > M.MAX_PINS then break end
             n = n + 1
@@ -3867,13 +3888,13 @@ function M.SyncPins()
             end
         end
     end
-    for i = n + 1, M.MAX_PINS do
+    for i = n + 1, #frame.pinBtns do
         frame.pinBtns[i]:Hide()
         frame.pinBtns[i].nm:SetText("")
     end
     local show = (n > 0)
     if not show then
-        for i = 1, M.MAX_PINS do
+        for i = 1, #frame.pinBtns do
             frame.pinBtns[i]:Hide()
             frame.pinBtns[i].nm:SetText("")
         end
@@ -4309,15 +4330,17 @@ function M.ShowPinMenu(owner)
             end,
         }
     end
-    items[#items + 1] = {
-        text = L["自身位置"],
-        checked = not M.hideSelf,
-        color = M.hideSelf and "|cff7a6a52" or nil,
-        func = function()
-            M.ToggleSelf()
-            M.ShowPinMenu(owner)
-        end,
-    }
+    if ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled() then
+        items[#items + 1] = {
+            text = L["自身位置"],
+            checked = not M.hideSelf,
+            color = M.hideSelf and "|cff7a6a52" or nil,
+            func = function()
+                M.ToggleSelf()
+                M.ShowPinMenu(owner)
+            end,
+        }
+    end
     ns.hui.ShowMenu(items, { owner = owner, anchor = owner })
 end
 
@@ -4480,7 +4503,7 @@ function M.SyncSide(forceFrame)
         frame.listHdr:SetText(L["任务"])
         frame.qBack:Show()
         if frame.qToggle then frame.qToggle:Hide() end
-        for i = 1, M.MAX_LIST do frame.listRows[i]:Hide() end
+        for i = 1, #frame.listRows do frame.listRows[i]:Hide() end
         frame.listNote:Hide()
         local d = sideD
         local okRows, rows = pcall(DG.QuestRows, d)
@@ -4500,6 +4523,7 @@ function M.SyncSide(forceFrame)
                 local st = qid and DG.QuestState(qid) or nil
                 if (st == "active" or st == "ready") and n < M.MAX_QLIST then
                     n = n + 1
+                    if frame.ensureQuestRows then frame.ensureQuestRows(n) end
                     local r = frame.questRows[n]
                     local nm = DG.QuestName(qid)
                     r.name:SetText(format(L["《%s》"], nm or tostring(qid)))
@@ -4586,7 +4610,7 @@ function M.SyncSide(forceFrame)
                 end
             end
         end
-        for i = n + 1, M.MAX_QLIST do frame.questRows[i]:Hide() end
+        for i = n + 1, #frame.questRows do frame.questRows[i]:Hide() end
         frame.qNote:SetShown(n == 0)
         frame.listChild:SetHeight(math.max(30, -y + 8))
         local listSig = "q|" .. tostring(id) .. "|" .. tostring(n)
@@ -4776,11 +4800,12 @@ function M.SyncSide(forceFrame)
     if frame.qBack then frame.qBack:Hide() end
     if frame.qToggle then frame.qToggle:Show() end
     if frame.questRows then
-        for i = 1, M.MAX_QLIST do frame.questRows[i]:Hide() end
+        for i = 1, #frame.questRows do frame.questRows[i]:Hide() end
     end
     if frame.qNote then frame.qNote:Hide() end
     if M.hoverQuestId then M.QuestPinHint(nil, false) end
     frame.listHdr:SetText(L["首领"])
+    if frame.ensureListRows then frame.ensureListRows(math.min(#(bosses or {}), M.MAX_LIST)) end
     local n = 0
     local y = -26
     for i = 1, #(bosses or {}) do
@@ -4843,7 +4868,7 @@ function M.SyncSide(forceFrame)
         r:Show()
         y = y - (M.LIST_H + M.LIST_GAP)
     end
-    for i = n + 1, M.MAX_LIST do frame.listRows[i]:Hide() end
+    for i = n + 1, #frame.listRows do frame.listRows[i]:Hide() end
     local det = M.DetailOf(id)
     frame.listNote:SetShown(n == 0 and not (det and det.noList))
     frame.listChild:SetHeight(math.max(30, -y + 8))
@@ -6330,6 +6355,10 @@ end
 
 SLASH_DFPOS1 = "/dfpos"
 SlashCmdList["DFPOS"] = function(msg)
+    if not (ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled()) then
+        print("|cffff8080[DF]|r 副本内定位已停用")
+        return
+    end
     msg = (msg or ""):lower():gsub("%s+", "")
     if msg == "" or msg == "cal" then MC.Begin()
     elseif msg == "add" then MC.Add()
