@@ -472,14 +472,6 @@ local function showSettingsMenu(btn)
             end,
         },
         {
-            text = format(L["自身圆点大小：%d"], (ns.MapPlayer and ns.MapPlayer.Size and ns.MapPlayer.Size()) or 26),
-            color = "|cffe0c060",
-            func = function()
-                if ns.MapPlayer and ns.MapPlayer.CycleSize then ns.MapPlayer.CycleSize() end
-                showSettingsMenu(btn)
-            end,
-        },
-        {
             text = L["副本地图自动打开迷你地图"],
             checked = not (s and s.autoMini == false),
             func = function()
@@ -542,6 +534,16 @@ local function showSettingsMenu(btn)
             end,
         },
     }
+    if ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled() then
+        items[#items + 1] = {
+            text = format(L["自身圆点大小：%d"], (ns.MapPlayer and ns.MapPlayer.Size and ns.MapPlayer.Size()) or 26),
+            color = "|cffe0c060",
+            func = function()
+                if ns.MapPlayer and ns.MapPlayer.CycleSize then ns.MapPlayer.CycleSize() end
+                showSettingsMenu(btn)
+            end,
+        }
+    end
     local Mx = ns.MapModule
     if Mx and Mx.RouteSetItems then
         local extra = Mx.RouteSetItems(function() showSettingsMenu(btn) end)
@@ -2839,6 +2841,10 @@ local function __DMCoord()
     end)
     SLASH_DFDM1 = "/dfdm"
     SlashCmdList["DFDM"] = function(msg)
+        if not (ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled()) then
+            print("|cffff8080[DF]|r 副本内定位已停用")
+            return
+        end
         msg = (msg or ""):lower():gsub("%s+", "")
         if msg == "add" then
             local ok, info = ns.DMZones_Add()

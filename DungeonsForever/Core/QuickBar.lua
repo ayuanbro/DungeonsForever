@@ -203,16 +203,22 @@ function QB:Collect()
 
     if cfg.groups.dungeon then
         out[#out + 1] = { text = L["全部副本"], act = "page", key = "Dungeons", gold = true }
-        out[#out + 1] = { grp = L["推荐五人本"] }
         local lv = PlayerLevel()
-        for _, d in ipairs((ns.DungeonData and ns.DungeonData.dungeons) or {}) do
-            if DG and d.levelMin and DG.GroupOf(d, lv) == "rec" then
-                out[#out + 1] = DungeonRow(d)
-                n.dungeon = n.dungeon + 1
+        if cfg.dungeonCustom then
+            out[#out + 1] = { grp = L["自定义五人本"] }
+            local sel = cfg.customDungeons or {}
+            local cnt = 0
+            for _, d in ipairs((ns.DungeonData and ns.DungeonData.dungeons) or {}) do
+                local key = d.key or d.id or d.name
+                if key ~= nil and sel[key] then out[#out + 1] = DungeonRow(d); cnt = cnt + 1 end
             end
-        end
-        if n.dungeon == 0 then
-            out[#out + 1] = { text = L["当前等级暂无推荐副本"], dead = true }
+            if cnt == 0 then out[#out + 1] = { text = L["未选择自定义副本"], dead = true } end
+        else
+            out[#out + 1] = { grp = L["推荐五人本"] }
+            for _, d in ipairs((ns.DungeonData and ns.DungeonData.dungeons) or {}) do
+                if DG and d.levelMin and DG.GroupOf(d, lv) == "rec" then out[#out + 1] = DungeonRow(d); n.dungeon = n.dungeon + 1 end
+            end
+            if n.dungeon == 0 then out[#out + 1] = { text = L["当前等级暂无推荐副本"], dead = true } end
         end
     end
 

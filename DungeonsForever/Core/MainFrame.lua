@@ -47,6 +47,11 @@ f:SetScript("OnKeyDown", function(self, key)
                 C_Timer.After(0, DFResetKeyboardPropagate)
             end
         end
+        local sw = ns.SettingsWindow
+        if sw and type(sw.IsOpen) == "function" and sw.IsOpen() then
+            if type(sw.Close) == "function" then pcall(sw.Close) else if sw.Hide then sw:Hide() end end
+            return
+        end
         local up = ns.UpdatePopup
         if up and up:IsShown() then
             if ns.UpdatePopupClose then
@@ -2458,6 +2463,8 @@ local function ChipCalibReset()
     ChipCalibRefresh()
 end
 
+ns.ChipCalib = { step = ChipCalibStep, reset = ChipCalibReset, dy = ChipCalibDy, lineH = ChipCalibLineH }
+
 function ns.OpenChipCalib()
     if not chipCalib then
         local p = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
@@ -2482,6 +2489,7 @@ function ns.OpenChipCalib()
             p:SetBackdropBorderColor(1, 1, 1, 0.12)
         end
         chipCalib = p
+        pcall(p.SetFrameLevel, p, 200)
 
         local title = p:CreateFontString(nil, "OVERLAY")
         title:SetFont(ns.FONT, 16, "")

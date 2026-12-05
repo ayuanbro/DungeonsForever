@@ -60,6 +60,9 @@ H.PAGE_MASTERS = {
     reminders = { label = "地图待办",
         get = function() return H.zone().on end,
         set = function(v) local c = H.zone(); c.on = v; if ns.ZoneHint and ns.ZoneHint.CheckNow then pcall(ns.ZoneHint.CheckNow, "manual") end end },
+    quickbar = { label = "快捷按钮栏",
+        get = function() return H.quick().on end,
+        set = function(v) local q = H.quick(); q.on = v; if H.applyQuick then H.applyQuick() end end },
 }
 
 function H.syncPageMaster()
@@ -154,7 +157,7 @@ function H.setTab(key, v)
 end
 
 function H.toggle(card, spec, w)
-    local h = spec.help and 44 or 30
+    local h = (spec.help and not spec.inlineHelp) and 44 or 30
     local r = CreateFrame("Frame", nil, card)
     r:SetWidth(w)
     r:SetHeight(h)
@@ -172,14 +175,26 @@ function H.toggle(card, spec, w)
         H.__last = spec; if H.onChange then H.onChange() end
         self:SetChecked((spec.get and spec.get()) and true or false)
     end)
+    r.__cb = cb
+    if spec.onCheckButton then spec.onCheckButton(cb) end
     local l = H.fs(r, 13, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
     if spec.help then
         local hl = H.fs(r, 11, C.dim)
-        hl:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
-        hl:SetWidth(w - 52)
-        hl:SetJustifyH("LEFT")
+        if spec.inlineHelp then
+            hl:SetPoint("LEFT", l, "RIGHT", 8, 0)
+            hl:SetJustifyH("LEFT")
+            if hl.SetWordWrap then hl:SetWordWrap(false) end
+            local lw = tonumber(l:GetStringWidth()) or 0
+            local maxw = (w - 52) - lw - 8
+            if maxw < 20 then maxw = 20 end
+            hl:SetWidth(maxw)
+        else
+            hl:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
+            hl:SetWidth(w - 52)
+            hl:SetJustifyH("LEFT")
+        end
         hl:SetText(spec.help)
         r.__helpFS = hl
     end
@@ -1232,7 +1247,7 @@ function H.section(pf, y, w, sec, xoff)
         local cb = CreateFrame("CheckButton", nil, card)
         cb:SetSize(40, 20)
         if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(cb, 40, 20) end
-        cb:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, -8)
+        cb:SetPoint("TOPRIGHT", card, "TOPRIGHT", -(PAD + 4), -8)
         cb:SetChecked(sec.masterGet() and true or false)
         cb:SetScript("OnClick", function(self)
             ping()
@@ -1267,7 +1282,7 @@ function H.section(pf, y, w, sec, xoff)
     for i = 2, ncols do if colY[i] < bottom then bottom = colY[i] end end
     local height = (-bottom) + PAD
     card:SetHeight(height)
-    return y - height - 14
+    return y - height - 8
 end
 
 function H.previewTheme(pf, y, w)
@@ -1291,7 +1306,7 @@ function H.previewTheme(pf, y, w)
     local lab = H.fs(card, 10, C.note)
     lab:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 14, 8)
     lab:SetText(T("这些就是插件里真实使用的开关样式。"))
-    return y - 100 - 14
+    return y - 100 - 8
 end
 
 function H.makeLootCard(parent, id, x, y, mode, modeLabel)
@@ -1363,7 +1378,7 @@ function H.previewRing(pf, y, w)
     for i, s in ipairs(specs) do
         H.makeLootCard(card, s[1], xs[i], -34, s[2], s[3])
     end
-    return y - ch - 14
+    return y - ch - 8
 end
 
 local DFScan
@@ -1793,7 +1808,7 @@ function H.previewReminders(pf, y, w)
         l:SetText(T(ln[1]))
         yy = yy - 24
     end
-    return y - ch - 14
+    return y - ch - 8
 end
 
 function H.preview(pf, y, w, kind)
@@ -1838,8 +1853,6 @@ P.general = function(pf, w)
           get = function() return H.uiDB().strata or "HIGH" end,
           set = function(v) local db = ns.DB(); db.ui.strata = v; if ns.MainFrame then ns.MainFrame:SetFrameStrata(v) end end,
           options = { { "LOW", "低层" }, { "MEDIUM", "中层" }, { "HIGH", "高层" }, { "DIALOG", "对话框层" } } },
-        { kind = "button", label = "卡片对齐校准", text = "打开校准",
-          onClick = function() if ns.OpenChipCalib then ns.OpenChipCalib() end end },
     } })
     y = H.section(pf, y, w, { title = "快捷按钮栏", masterGet = function() return H.quick().on end, masterSet = function(v) local q = H.quick(); q.on = v; H.applyQuick() end, rows = {
         { kind = "toggle", label = "快捷按钮栏", get = function() return H.quick().on end, set = function(v) local q = H.quick(); q.on = v; H.applyQuick() end },
@@ -1862,8 +1875,6 @@ P.generalInterface = function(pf, w)
           get = function() return H.uiDB().strata or "HIGH" end,
           set = function(v) local db = ns.DB(); db.ui.strata = v; if ns.MainFrame then ns.MainFrame:SetFrameStrata(v) end end,
           options = { { "LOW", "低层" }, { "MEDIUM", "中层" }, { "HIGH", "高层" }, { "DIALOG", "对话框层" } } },
-        { kind = "button", label = "卡片对齐校准", text = "打开校准",
-          onClick = function() if ns.OpenChipCalib then ns.OpenChipCalib() end end },
     } })
     return -y + 6
 end
@@ -1880,13 +1891,20 @@ end
 function H.quickRowsInto(panel, w, specs)
     local rows = {}
     local ry = -34
-    for _, s in ipairs(specs) do
+    for i, s in ipairs(specs) do
         if s.grp then
-            local h = H.fs(panel, 12, { 0.85, 0.72, 0.36 })
-            h:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, ry)
-            h:SetText(s.grp)
-            rows[#rows + 1] = h
-            ry = ry - 18
+            local hasRow = false
+            for j = i + 1, #specs do
+                local nx = specs[j]
+                if nx.grp then break elseif nx.text then hasRow = true; break end
+            end
+            if hasRow then
+                local h = H.fs(panel, 12, { 0.85, 0.72, 0.36 })
+                h:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, ry)
+                h:SetText(s.grp)
+                rows[#rows + 1] = h
+                ry = ry - 18
+            end
         elseif s.text then
             local row = CreateFrame("Frame", nil, panel, "BackdropTemplate")
             row:SetSize(w - 16, 26)
@@ -1940,10 +1958,21 @@ function H.quickPreview(pf, x, y, w)
     line:SetHeight(1)
     local rows, height = H.quickRowsInto(panel, w, H.quickCollect())
     panel:SetHeight(height)
+    local maxH = (PAGE_H or 524) - 8
+    local effH = height
+    if height > maxH then
+        local sc = maxH / height
+        if sc < 0.5 then sc = 0.5 end
+        panel:SetScale(sc)
+        effH = height * sc
+    else
+        panel:SetScale(1)
+    end
     SW.quickPanel = panel
     SW.quickW = w
     SW.quickRows = rows
-    return height
+    SW.quickMaxH = maxH
+    return effH
 end
 
 function H.refreshQuick()
@@ -1955,6 +1984,14 @@ function H.refreshQuick()
     local rows, height = H.quickRowsInto(panel, SW.quickW or panel:GetWidth(), H.quickCollect())
     SW.quickRows = rows
     panel:SetHeight(height)
+    local maxH = SW.quickMaxH or ((PAGE_H or 524) - 8)
+    if height > maxH then
+        local sc = maxH / height
+        if sc < 0.5 then sc = 0.5 end
+        panel:SetScale(sc)
+    else
+        panel:SetScale(1)
+    end
 end
 
 function H.applyMapFlags()
@@ -1969,6 +2006,10 @@ end
 
 function H.drawSelf(inner, w, h)
     if not inner then return end
+    if not (ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled()) then
+        if SW.selfMark then SW.selfMark:Hide() end
+        return
+    end
     if H.dg().mapSelfHidden then
         if SW.selfMark then SW.selfMark:Hide() end
         return
@@ -2329,38 +2370,64 @@ P.generalQuick = function(pf, w)
     local rightX = leftW + 16
     local rightW = w - rightX
     local ph = H.quickPreview(pf, 0, 0, leftW)
-    local y = -2
     local function q() return H.quick() end
     local function qa() if H.applyQuick then H.applyQuick() end end
-    y = H.section(pf, y, rightW, { title = "快捷按钮栏", single = true, masterGet = function() return q().on end, masterSet = function(v) q().on = v; qa() end, rows = {
-        { kind = "toggle", label = "快捷按钮栏", get = function() return q().on end, set = function(v) q().on = v; qa() end },
-    } }, rightX)
-    y = H.section(pf, y, rightW, { title = "显示分组", single = true, rows = {
-        { kind = "toggle", label = "推荐五人本", get = function() return q().groups.dungeon end, set = function(v) q().groups.dungeon = v; qa() end },
-        { kind = "toggle", label = "专业", get = function() return q().groups.prof end, set = function(v) q().groups.prof = v; qa() end },
-        { kind = "toggle", label = "探索", get = function() return q().groups.explore end, set = function(v) q().groups.explore = v; qa() end },
-        { kind = "toggle", label = "职业指南", get = function() return q().groups.tier end, set = function(v) q().groups.tier = v; qa() end },
-    } }, rightX)
-    y = H.section(pf, y, rightW, { title = "专业分组", single = true, rows = {
+    local colGap = 12
+    local rcolW = math.floor((rightW - colGap) / 2)
+    local x1 = rightX
+    local x2 = rightX + rcolW + colGap
+    local y1 = -2
+    local y2 = -2
+    local cbRec, cbCus
+    local function syncDungeonToggles()
+        local d = q()
+        local rec = (d.groups.dungeon and not d.dungeonCustom) and true or false
+        local cus = (d.groups.dungeon and d.dungeonCustom) and true or false
+        if cbRec and cbRec.SetChecked then cbRec:SetChecked(rec) end
+        if cbCus and cbCus.SetChecked then cbCus:SetChecked(cus) end
+    end
+    y1 = H.section(pf, y1, rcolW, { title = "5人本", single = true, rows = {
+        { kind = "toggle", label = "推荐五人本", get = function() local d = q(); return (d.groups.dungeon and not d.dungeonCustom) and true or false end, set = function(v) local d = q(); if v then d.groups.dungeon = true; d.dungeonCustom = false else if not d.dungeonCustom then d.groups.dungeon = false end end; qa(); syncDungeonToggles() end, onCheckButton = function(cb) cbRec = cb end },
+        { kind = "toggle", label = "自定义五人本", get = function() local d = q(); return (d.groups.dungeon and d.dungeonCustom) and true or false end, set = function(v) local d = q(); if v then d.groups.dungeon = true; d.dungeonCustom = true else d.groups.dungeon = false end; qa(); syncDungeonToggles() end, onCheckButton = function(cb) cbCus = cb end },
+        { kind = "button", label = "选择要显示的 5 人本", repaint = true, text = function() local c = 0; local s = q().customDungeons or {}; for _ in pairs(s) do c = c + 1 end; if ns.WIDE_UI then return c > 0 and string.format(T("已选 %d 个"), c) or T("未选择") end; return c > 0 and ("已选 " .. c .. " 个") or "未选择" end, onClick = function(self)
+            local function MenuItems()
+                local items = {}
+                local s = q().customDungeons
+                if type(s) ~= "table" then s = {}; q().customDungeons = s end
+                for _, d in ipairs((ns.DungeonData and ns.DungeonData.dungeons) or {}) do
+                    local key = d.key or d.id or d.name
+                    if key ~= nil and d.name then
+                        items[#items + 1] = { text = d.name or d.cn or tostring(key), checked = (s[key] and true or false), func = function() local s2 = q().customDungeons; if type(s2) ~= "table" then s2 = {}; q().customDungeons = s2 end; s2[key] = not s2[key]; qa(); if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(MenuItems(), { owner = self, anchor = self }) end end }
+                    end
+                end
+                return items
+            end
+            if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(MenuItems(), { owner = self, anchor = self }) end
+        end },
+    } }, x1)
+    y2 = H.section(pf, y2, rcolW, { title = "专业分组", single = true, masterGet = function() return q().groups.prof end, masterSet = function(v) q().groups.prof = v; qa() end, rows = {
         { kind = "select", label = "显示范围", options = { { "learned", "只看已学" }, { "all", "全部" } },
           get = function() local m = q().profMode; if m ~= "all" then m = "learned" end return m end, set = function(v) q().profMode = v; qa() end },
         { kind = "toggle", label = "板条箱", get = function() return q().profCrate and true or false end, set = function(v) q().profCrate = v; qa() end },
-    } }, rightX)
-    y = H.section(pf, y, rightW, { title = "探索分组", single = true, rows = {
+    } }, x2)
+    y2 = H.section(pf, y2, rcolW, { title = "探索分组", single = true, masterGet = function() return q().groups.explore end, masterSet = function(v) q().groups.explore = v; qa() end, rows = {
         { kind = "toggle", label = "40本书", get = function() local e = q().expl or {}; return e.books ~= false end,
           set = function(v) local e = q().expl; if type(e) ~= "table" then e = {}; q().expl = e end; e.books = v; qa() end },
         { kind = "toggle", label = "睡袋", get = function() local e = q().expl or {}; return e.bag ~= false end,
           set = function(v) local e = q().expl; if type(e) ~= "table" then e = {}; q().expl = e end; e.bag = v; qa() end },
-    } }, rightX)
-    y = H.section(pf, y, rightW, { title = "职业指南分组", single = true, rows = {
+    } }, x2)
+    y2 = H.section(pf, y2, rcolW, { title = "职业指南分组", single = true, masterGet = function() return q().groups.tier end, masterSet = function(v) q().groups.tier = v; qa() end, rows = {
         { kind = "toggle", label = "本职业", get = function() local t = q().tier or {}; return t["class"] ~= false end,
           set = function(v) local t = q().tier; if type(t) ~= "table" then t = {}; q().tier = t end; t["class"] = v; qa() end },
         { kind = "toggle", label = "团本前装备推荐", get = function() local t = q().tier or {}; return t.bis ~= false end,
           set = function(v) local t = q().tier; if type(t) ~= "table" then t = {}; q().tier = t end; t.bis = v; qa() end },
         { kind = "toggle", label = "团本前推荐任务", get = function() local t = q().tier or {}; return t.prep ~= false end,
           set = function(v) local t = q().tier; if type(t) ~= "table" then t = {}; q().tier = t end; t.prep = v; qa() end },
-    } }, rightX)
-    return math.max(ph + 4, -y + 2)
+    } }, x2)
+    local total = math.max(ph + 4, -math.min(y1, y2) + 2)
+    local limit = (PAGE_H or 524) - 6
+    if total > limit then total = limit end
+    return total
 end
 
 P.appearance = function(pf, w)
@@ -2400,13 +2467,79 @@ P.appearanceRing = function(pf, w)
     return -y + 6
 end
 
+P.appearanceCalib = function(pf, w)
+    local y = -2
+    local card = H.card(pf, 0, y, w)
+    local pad = 16
+    local t = H.fs(card, 14, C.hdr)
+    t:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -10)
+    t:SetText(T("卡片与文字对齐"))
+    local desc = H.fs(card, 12, C.dim)
+    desc:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -34)
+    desc:SetWidth(w - pad * 2)
+    desc:SetJustifyH("LEFT")
+    desc:SetText(T("对照下面这行，把卡片调到与文字上下齐平。"))
+    local host = CreateFrame("Frame", nil, card)
+    host:SetSize(math.min(388, w - pad * 2), 34)
+    host:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -60)
+    local main = H.fs(host, 14, { 0.95, 0.96, 0.98 })
+    main:SetPoint("LEFT", host, "LEFT", 0, 0)
+    main:SetText(T("寻找背包"))
+    local chip
+    if ns.hui and ns.hui.MakeSolidChip then
+        chip = ns.hui.MakeSolidChip(host, (host:GetFrameLevel() or 0) + 2, (ns.hui.ChipH and ns.hui.ChipH(14)) or 14)
+    end
+    local function dy()
+        if ns.ChipCalib and ns.ChipCalib.dy then return ns.ChipCalib.dy() end
+        local k = (ns.hui and ns.hui.ChipK and ns.hui.ChipK()) or 0
+        local lh = (ns.hui and ns.hui.ChipLineH and ns.hui.ChipLineH(14)) or 14
+        return k * lh
+    end
+    local val = H.fs(card, 13, { 0.85, 0.93, 1.0 })
+    val:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -104)
+    local function repaint()
+        if chip then
+            chip:ClearAllPoints()
+            chip:SetPoint("LEFT", main, "RIGHT", 6, dy())
+            if ns.hui and ns.hui.PaintSolidChip then ns.hui.PaintSolidChip(chip, T("可共享"), { 0.45, 0.86, 0.55 }) end
+        end
+        val:SetText(string.format(T("当前偏移 %+.2f"), dy()))
+    end
+    local function stepFn(s)
+        return function()
+            if ns.ChipCalib and ns.ChipCalib.step then pcall(ns.ChipCalib.step, s) end
+            repaint()
+        end
+    end
+    local function resetFn()
+        if ns.ChipCalib and ns.ChipCalib.reset then pcall(ns.ChipCalib.reset) end
+        repaint()
+    end
+    repaint()
+    local hint = H.fs(card, 11, C.note)
+    hint:SetPoint("TOPLEFT", card, "TOPLEFT", pad, -128)
+    hint:SetWidth(w - pad * 2)
+    hint:SetJustifyH("LEFT")
+    hint:SetText(T("默认已对齐，一般不用动；只有换到字形差别很大的字体时才需微调。"))
+    card:SetHeight(164)
+    y = y - 164 - 14
+    y = H.section(pf, y, w, { title = "微调", rows = {
+        { kind = "button", label = "上移 0.5", text = "上移 0.5", onClick = stepFn(0.5) },
+        { kind = "button", label = "上移 0.1", text = "上移 0.1", onClick = stepFn(0.1) },
+        { kind = "button", label = "下移 0.5", text = "下移 0.5", onClick = stepFn(-0.5) },
+        { kind = "button", label = "下移 0.1", text = "下移 0.1", onClick = stepFn(-0.1) },
+        { kind = "button", label = "重置", text = "重置", full = true, onClick = resetFn },
+    } })
+    return -y + 6
+end
+
 P.enhance = function(pf, w)
     local y = -2
     y = H.section(pf, y, w, { title = "原生界面增强", rows = {
         { kind = "toggle", label = "技能页增强", get = function() return ns.SpellEnhOn and ns.SpellEnhOn() end, set = function(v) if ns.SetSpellEnh then ns.SetSpellEnh(v) end end },
-        { kind = "toggle", label = "天赋页增强", help = "重载生效", get = function() return ns.TalentEnhOn and ns.TalentEnhOn() end, set = function(v) if ns.SetTalentEnh then ns.SetTalentEnh(v) end end },
+        { kind = "toggle", label = "天赋页增强", help = "重载生效", inlineHelp = true, get = function() return ns.TalentEnhOn and ns.TalentEnhOn() end, set = function(v) if ns.SetTalentEnh then ns.SetTalentEnh(v) end end },
         { kind = "toggle", label = "地图增强", get = function() return ns.MapEntryOn and ns.MapEntryOn() end, set = function(v) if ns.SetMapEntry then ns.SetMapEntry(v) end end },
-        { kind = "toggle", label = "传承点增强", help = "重载生效", get = function() return ns.LegacyEnhOn and ns.LegacyEnhOn() end, set = function(v) if ns.SetLegacyEnh then ns.SetLegacyEnh(v) end end },
+        { kind = "toggle", label = "传承点增强", help = "重载生效", inlineHelp = true, get = function() return ns.LegacyEnhOn and ns.LegacyEnhOn() end, set = function(v) if ns.SetLegacyEnh then ns.SetLegacyEnh(v) end end },
         { kind = "toggle", label = "副本内地图", get = function() return ns.InstanceMapOn and ns.InstanceMapOn() end, set = function(v) if ns.SetInstanceMap then ns.SetInstanceMap(v) end end },
         { kind = "toggle", label = "背包提升箭头", get = function() return ns.BagArrow and ns.BagArrow.On and ns.BagArrow.On() end, set = function(v) if ns.BagArrow and ns.BagArrow.SetOn then ns.BagArrow.SetOn(v) end end },
         { kind = "button", label = "箭头作用范围",
@@ -2606,10 +2739,12 @@ P.mapsDungeon = function(pf, w)
         { kind = "toggle", live = "pins", label = "未接取任务图钉", get = function() return not H.dg().mapQuestHidden end, set = function(v) H.dg().mapQuestHidden = not v end },
         { kind = "toggle", live = "pins", label = "提示图钉", get = function() return not H.dg().mapNoteHidden end, set = function(v) H.dg().mapNoteHidden = not v end },
         { kind = "toggle", live = "pins", label = "非未接取任务", get = function() return not H.dg().mapOtherHidden end, set = function(v) H.dg().mapOtherHidden = not v end },
-        { kind = "toggle", live = "pins", label = "自身位置", get = function() return not H.dg().mapSelfHidden end, set = function(v) H.dg().mapSelfHidden = not v end },
-        { kind = "stepper", live = "self", label = "自身圆点大小", min = 12, max = 48, step = 2,
-          get = function() return H.db().mapLocSize or 26 end, set = function(v) H.db().mapLocSize = v end },
     }
+    if ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled() then
+        pinRows[#pinRows + 1] = { kind = "toggle", live = "pins", label = "自身位置", get = function() return not H.dg().mapSelfHidden end, set = function(v) H.dg().mapSelfHidden = not v end }
+        pinRows[#pinRows + 1] = { kind = "stepper", live = "self", label = "自身圆点大小", min = 12, max = 48, step = 2,
+          get = function() return H.db().mapLocSize or 26 end, set = function(v) H.db().mapLocSize = v end }
+    end
     local routeRows = {
         { kind = "select", live = "route", label = "路线配色", options = { { "rainbow", "彩虹渐变" }, { "sunset", "落日渐变" }, { "lime", "青柠渐变" }, { "nebula", "蓝紫渐变" }, { "aurora", "极光渐变" } },
           get = function() return H.dg().mapRoutePal or "sunset" end, set = function(v) H.dg().mapRoutePal = v end },
@@ -3589,6 +3724,7 @@ H.addPage("常规", "quickbar", "快捷栏", "快捷按钮栏与主界面入口�
 H.addPage("常规", "appearance", "外观", "主界面共用的主题色与图标描边。", {
     { name = "主题", build = P.appearanceTheme, preview = "theme" },
     { name = "图标描边", build = P.appearanceRing, preview = "ring" },
+    { name = "卡片对齐", build = P.appearanceCalib },
 })
 H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "增强", build = P.enhance } })
 H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther } })
@@ -3648,25 +3784,23 @@ function H.renderTabs(page)
     if #page.tabs <= 1 then return end
     local x = 0
     for i, t in ipairs(page.tabs) do
-        local bt = CreateFrame("Button", nil, tabBar)
-        bt:SetSize(96, 26)
-        bt:SetPoint("TOPLEFT", tabBar, "TOPLEFT", x, 0)
-        local bg = bt:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetColorTexture(0.16, 0.17, 0.20, 1)
-        bt.bg = bg
-        local fs = H.fs(bt, 13, C.dim)
-        fs:SetPoint("CENTER")
-        fs:SetText(t.name)
-        if ns.WIDE_UI and ns.FitFS then ns.FitFS(fs, 88, 9) end
-        bt.fs = fs
-        if i == currentTab then
-            bg:SetColorTexture(0.24, 0.22, 0.15, 1)
-            fs:SetTextColor(1, 1, 1)
+        local bt = ns.CreateButton(tabBar)
+        local fs = bt.GetFontString and bt:GetFontString()
+        local tw = 72
+        if fs then
+            fs:SetFont(FONT, 13, "")
+            fs:SetText(t.name)
+            local sw = tonumber(fs:GetStringWidth()) or 40
+            tw = math.max(72, sw + 30)
         end
+        bt:SetSize(tw, 26)
+        bt:SetPoint("TOPLEFT", tabBar, "TOPLEFT", x, 0)
         bt:SetScript("OnClick", function() ping(); SW.SelectTab(i) end)
+        if ns.hui and ns.hui.SetButtonSelected then
+            ns.hui.SetButtonSelected(bt, i == currentTab, "tab")
+        end
         tabButtons[#tabButtons + 1] = bt
-        x = x + 100
+        x = x + tw + 6
     end
 end
 
@@ -3708,12 +3842,23 @@ function SW.SelectTab(ti)
     end
 end
 
+local navSel
+
 local function setActiveNav(key)
     for k, b in pairs(navButtons) do
         if b.fs then
             if k == key then b.fs:SetTextColor(1, 1, 1) else b.fs:SetTextColor(C.nav[1], C.nav[2], C.nav[3]) end
         end
-        if b.hl then b.hl:SetShown(k == key) end
+    end
+    local sel = navButtons[key]
+    if sel and navSel then
+        navSel:ClearAllPoints()
+        navSel:SetPoint("TOPLEFT", sel, "TOPLEFT", 0, 0)
+        navSel:SetSize(sel:GetWidth(), sel:GetHeight())
+        if ns.hui and ns.hui.SetButtonSelected then pcall(ns.hui.SetButtonSelected, navSel, true, "tab") end
+        navSel:Show()
+    elseif navSel then
+        navSel:Hide()
     end
 end
 
@@ -3736,6 +3881,11 @@ local function buildNav()
         if not groups[p.group] then groups[p.group] = {}; order[#order + 1] = p.group end
         table.insert(groups[p.group], p)
     end
+    navSel = ns.CreateButton(sidebar)
+    navSel:SetSize(LEFT_W - 20, 26)
+    navSel:EnableMouse(false)
+    if navSel.SetFrameLevel then navSel:SetFrameLevel(1) end
+    navSel:Hide()
     local y = -6
     for _, gname in ipairs(order) do
         local gl = H.fs(sidebar, 11, C.dim)
@@ -3746,24 +3896,12 @@ local function buildNav()
             local bt = CreateFrame("Button", nil, sidebar)
             bt:SetSize(LEFT_W - 20, 26)
             bt:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 10, y)
-            local hl = bt:CreateTexture(nil, "BACKGROUND")
-            hl:SetAllPoints()
-            hl:SetColorTexture(0.83, 0.66, 0.33, 0.16)
-            hl:Hide()
-            local bar = bt:CreateTexture(nil, "ARTWORK")
-            bar:SetSize(2, 18)
-            bar:SetPoint("LEFT", bt, "LEFT", 0, 0)
-            bar:SetColorTexture(0.88, 0.70, 0.36, 0.9)
-            bar:Hide()
+            if bt.SetFrameLevel then bt:SetFrameLevel(2) end
             local fs = H.fs(bt, 13, C.nav)
-            fs:SetPoint("LEFT", bt, "LEFT", 14, 0)
+            fs:SetPoint("LEFT", bt, "LEFT", 12, 0)
             fs:SetText(p.title)
             bt.fs = fs
-            bt.hl = hl
-            bt.bar = bar
             bt:SetScript("OnClick", function() ping(); SW.Select(p.key) end)
-            bt:SetScript("OnEnter", function() if currentPage ~= p then fs:SetTextColor(1, 1, 1) end end)
-            bt:SetScript("OnLeave", function() if currentPage ~= p then fs:SetTextColor(C.nav[1], C.nav[2], C.nav[3]) end end)
             navButtons[p.key] = bt
             y = y - 27
         end
@@ -3981,6 +4119,10 @@ function SW.Close()
     end
     for _, tt in ipairs(H.activeTips or {}) do H.tipSetShown(tt, false) end
     if win then win:Hide() end
+end
+
+function SW.IsOpen()
+    return (win and win:IsShown()) and true or false
 end
 
 function SW.Toggle()

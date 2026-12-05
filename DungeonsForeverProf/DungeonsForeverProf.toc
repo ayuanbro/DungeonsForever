@@ -27,6 +27,7 @@ Data\Commerce.lua
 Data\MarketWatchlist.lua
 Data\Sources.lua
 Data\Guides.lua
+Data\LegacyTrainers.lua
 Data\Recipes\alchemy.lua
 Data\Recipes\blacksmithing.lua
 Data\Recipes\comprehension.lua
