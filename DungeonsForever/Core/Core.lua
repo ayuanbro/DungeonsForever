@@ -514,6 +514,39 @@ do
 end
 
 do
+    local l0 = DF_Locale()
+    local cjk = (l0 == "zhCN" or l0 == "zhTW")
+    local STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t"
+    local STAR0 = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0:0:0:0:64:64:0:64:0:64:120:120:120|t"
+    ns.SYM = {
+        star = cjk and "★" or STAR, star0 = cjk and "☆" or STAR0,
+        dot = cjk and "●" or "\226\128\162", arrow = cjk and "→" or "->",
+        approx = cjk and "≈" or "~", ge = cjk and "≥" or ">=",
+        dia = cjk and "◆" or "\226\128\162", dia0 = cjk and "◇" or "o", tri = cjk and "▽" or "v",
+        n = cjk and { "①", "②", "③", "④", "⑤", "⑥", "⑦" } or { "1.", "2.", "3.", "4.", "5.", "6.", "7." },
+    }
+    ns.WIDE_UI = not cjk
+
+    function ns.FitFS(fs, maxW, minSize)
+        if not (fs and fs.GetStringWidth and maxW and maxW > 0) then return end
+        local path, size, flags = fs:GetFont()
+        if not path or not size then return end
+        fs.__fitBase = fs.__fitBase or size
+        size = fs.__fitBase
+        if fs:GetFont() ~= nil then pcall(fs.SetFont, fs, path, size, flags or "") end
+        local floor = minSize or math.max(9, size - 3)
+        while (fs:GetStringWidth() or 0) > maxW and size > floor do
+            size = size - 1
+            pcall(fs.SetFont, fs, path, size, flags or "")
+        end
+        if (fs:GetStringWidth() or 0) > maxW then
+            fs:SetWidth(maxW)
+            if fs.SetWordWrap then fs:SetWordWrap(false) end
+        end
+    end
+end
+
+do
     local hit
     function ns.NDuiB()
         if hit then return hit end
