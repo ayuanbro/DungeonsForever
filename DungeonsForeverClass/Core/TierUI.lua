@@ -3311,6 +3311,7 @@ function TT.RenderRank()
                     cell.own = false
                     cell:Hide()
                 end
+                if c % 2 == 0 then PY() end
             end
             ui.frame:Show()
             y = y + h + TT.CARD_GAP

@@ -1118,6 +1118,7 @@ local function Ensure()
     local child = TT.child
     if not child then return end
     CB.built = true
+    local function y() if coroutine.running() then coroutine.yield() end end
 
     local fr = CreateFrame("Frame", nil, child)
     fr:SetWidth(TT.RIGHT_W)
@@ -1169,7 +1170,9 @@ local function Ensure()
             end
         end)
         CB.slots[i] = bt
+        if i % 2 == 0 then y() end
     end
+    y()
 
     CB.selRow = CreateFrame("Frame", nil, fr)
     CB.selRow:SetSize(CB.LEFT_W, CB.SEL_H)
@@ -1193,6 +1196,7 @@ local function Ensure()
         end)
         CB.selBtns[i] = bt
     end
+    y()
 
     if not CB.optView then
         local v = CreateFrame("ScrollFrame", nil, fr)
@@ -1327,12 +1331,15 @@ local function Ensure()
             end
         end)
         CB.opts[i] = bt
+        if i % 2 == 0 then y() end
     end
+    y()
 
     local box = CreateFrame("Frame", nil, CB.optChild, "BackdropTemplate")
     box:SetPoint("TOPLEFT", CB.optChild, "TOPLEFT", 0, 0)
     Card(box, 6, 2)
     CB.box = box
+    y()
 
     CB.boxLb = MakeFS2(box, 14, GREY, "LEFT")
     CB.boxLb:SetPoint("TOPLEFT", box, "TOPLEFT", 10, -10)
@@ -1368,6 +1375,7 @@ local function Ensure()
     if dsf.SetScrollChild then dsf:SetScrollChild(dsc) end
     CB.detScroll = dsf
     CB.detChild = dsc
+    y()
     box:EnableMouseWheel(true)
     box:SetScript("OnMouseWheel", function(_, delta) CB.WheelDetail(delta) end)
 
@@ -1392,6 +1400,7 @@ local function Ensure()
         if GameTooltip then GameTooltip:Hide() end
     end)
     CB.bossHit = bob
+    y()
 
     CB.kv = {}
     for i = 1, CB.KV_MAX do
@@ -1401,6 +1410,7 @@ local function Ensure()
         v:SetWidth(CB.VAL_W)
         CB.kv[i] = { k = k, v = v }
     end
+    y()
 
     CB.matLb = MakeFS2(dsc, 14, GREY, "LEFT")
     CB.matLb:SetText(T("材料", "材料"))
@@ -1417,6 +1427,7 @@ local function Ensure()
     CB.matHost = CreateFrame("Frame", nil, dsc)
     CB.matHost:SetHeight(1)
     CB.mats = {}
+    y()
     for i = 1, CB.MAT_MAX do
         local fr = CreateFrame("Frame", nil, CB.matHost)
         fr:SetSize(CB.MAT_W, CB.MAT_ROW_H)
@@ -1440,7 +1451,9 @@ local function Ensure()
         fr:SetScript("OnMouseWheel", function(_, delta) CB.WheelDetail(delta) end)
         fr:Hide()
         CB.mats[i] = fr
+        if i % 3 == 0 then y() end
     end
+    y()
 
     CB.qrow = {}
     CB.pin = {}
@@ -2023,7 +2036,18 @@ function CB.WheelDetail(delta)
 end
 
 function CB.Render()
-    Ensure()
+    if CB.__ensuring then return end
+    if not CB.built then
+        local child = TT.child
+        if not child then return end
+        CB.__ensuring = true
+        ns.ClassPhased(40, coroutine.create(function()
+            Ensure()
+            CB.__ensuring = false
+            pcall(CB.Render)
+        end), function() CB.__ensuring = false end)
+        return
+    end
     local fr = CB.frame
     if not fr then return end
     local cls, want = TT.PaintHeader()
@@ -2031,6 +2055,7 @@ function CB.Render()
     local slug = SlugOf(cls)
     local list = SpecList(slug)
     if not list then list = {} end
+    if #list == 0 then return end
     CB.slug = slug
     local wantKey = CB.WantKey(slug, want)
     local pick
@@ -2135,6 +2160,7 @@ function CB.Paint()
         return
     end
     if CB.Route and CB.Route.frame then CB.Route.frame:Hide() end
+    if CB.HideRoute then CB.HideRoute() end
     CB.PaintViewButtons()
     local list = SpecList(CB.slug)
     local sp
@@ -3243,10 +3269,7 @@ do
     for _, k in ipairs(CB.SLOT_RIGHT) do n = n + 1 RT.slotIdx[k] = n end
 end
 
-function CB.BuildRouteUI()
-    if RT.frame then return end
-    local fr = CB.frame
-    if not fr then return end
+function CB.__BuildRouteBody(fr)
     local rt = CreateFrame("Frame", nil, fr)
     rt:Hide()
     RT.frame = rt
@@ -3260,6 +3283,7 @@ function CB.BuildRouteUI()
     RT.btnSrc:SetScript("OnClick", function() CB.routeGroup = "source" CB.PaintRoute() end)
     RT.btnTier:SetScript("OnClick", function() CB.routeGroup = "tier" CB.PaintRoute() end)
     RT.btnUnow:SetScript("OnClick", function() CB.routeUnowned = not CB.routeUnowned CB.PaintRoute() end)
+    coroutine.yield()
 
     RT.hdr = {}
     for i = 1, 6 do
@@ -3268,6 +3292,7 @@ function CB.BuildRouteUI()
         fs:Hide()
         RT.hdr[i] = fs
     end
+    coroutine.yield()
 
     local sc = CreateFrame("ScrollFrame", nil, rt)
     sc:SetPoint("TOPLEFT", rt, "TOPLEFT", 0, -RT.SCROLL_Y)
@@ -3291,6 +3316,7 @@ function CB.BuildRouteUI()
         tx:Hide()
         RT.seps[i] = tx
     end
+    coroutine.yield()
 
     RT.expCard = CreateFrame("Frame", nil, ch)
     if ns.hui and ns.hui.BuildRoundedBG then
@@ -3301,6 +3327,7 @@ function CB.BuildRouteUI()
         ecbg:SetColorTexture(1, 1, 1, 0.10)
     end
     RT.expCard:Hide()
+    coroutine.yield()
 
     RT.labels = {}
     for i = 1, RT.LABEL_MAX do
@@ -3320,6 +3347,7 @@ function CB.BuildRouteUI()
         end)
         bt:Hide()
         RT.labels[i] = bt
+        if i % 8 == 0 then coroutine.yield() end
     end
 
     RT.chips = {}
@@ -3356,6 +3384,7 @@ function CB.BuildRouteUI()
         end)
         bt:Hide()
         RT.chips[i] = bt
+        if i % 5 == 0 then coroutine.yield() end
     end
 
     RT.mores = {}
@@ -3380,7 +3409,19 @@ function CB.BuildRouteUI()
         end)
         mb:Hide()
         RT.mores[i] = mb
+        if i % 4 == 0 then coroutine.yield() end
     end
+    RT.building = false
+    RT.built = true
+    if CB.view == "route" then pcall(CB.ShowRoute) end
+end
+
+function CB.BuildRouteUI()
+    if RT.built or RT.building then return end
+    local fr = CB.frame
+    if not fr then return end
+    RT.building = true
+    ns.ClassPhased(24, coroutine.create(function() CB.__BuildRouteBody(fr) end))
 end
 
 function CB.RouteWheel(d)
@@ -3642,6 +3683,10 @@ function CB.PaintViewButtons()
     if CB.btnRoute then SetButtonSelected(CB.btnRoute, CB.view == "route", "tab") end
 end
 
+function CB.HideRoute()
+    if RT.frame then RT.frame:Hide() end
+end
+
 function CB.ShowRoute()
     local fr = CB.frame
     if not fr then return end
@@ -3654,11 +3699,12 @@ function CB.ShowRoute()
     for i = 1, CB.MAX_SLOT do if CB.slots[i] then CB.slots[i]:Hide() end end
     for i = 1, CB.MAX_OPT do if CB.opts[i] then CB.opts[i]:Hide() end end
     local rt = RT.frame
+    if not rt then return end
     rt:ClearAllPoints()
     rt:SetPoint("TOPLEFT", fr, "TOPLEFT", 0, 0)
     rt:SetSize(fr:GetWidth(), fr:GetHeight())
     rt:Show()
-    CB.PaintRoute()
+    if RT.built then CB.PaintRoute() end
 end
 
 

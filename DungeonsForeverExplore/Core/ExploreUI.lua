@@ -552,6 +552,22 @@ function EG.ScanAuto(force)
     EG.__scanCache = true
 end
 
+function EG.PersistAutoFound()
+    if type(EG._auto) ~= "table" then return false end
+    local f = EG.found
+    if type(f) ~= "table" then f = Found(); EG.found = f end
+    local seed = EG.seed
+    local changed = false
+    for id in pairs(EG._auto) do
+        if f[id] == nil and not (type(seed) == "table" and seed[id] ~= nil) then
+            f[id] = true
+            changed = true
+        end
+    end
+    if changed and EG.RequestRender then EG.RequestRender() end
+    return changed
+end
+
 local function IsFound(id)
     local m = FoundOf(id)
     if m then return m end
@@ -3668,6 +3684,7 @@ function EG.Render()
     EG.seed = EG.LegacyFound()
     EG.view = View()
     EG.ScanAuto()
+    EG.PersistAutoFound()
     EG.PickFilter()
 
     local sub = CurSub()
