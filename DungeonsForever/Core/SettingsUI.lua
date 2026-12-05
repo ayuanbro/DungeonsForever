@@ -1373,7 +1373,7 @@ function H.tipSetShown(tt, on)
         if tt.SetOwner then pcall(tt.SetOwner, tt, tt.__card or UIParent, "ANCHOR_NONE") end
         if tt.ClearLines then pcall(tt.ClearLines, tt) end
         if tt.rec_id and tt.SetItemByID then pcall(tt.SetItemByID, tt, tt.rec_id) end
-        if ns.TipLines and ns.TipLines.Augment then pcall(ns.TipLines.Augment, tt) end
+        if ns.TipLines and ns.TipLines.Augment then pcall(ns.TipLines.Augment, tt, { id = tt.rec_id }) end
         tt:SetFrameStrata("TOOLTIP")
         tt:SetAlpha(1)
         if tt.__card and tt.__card.__tips then
