@@ -6009,7 +6009,7 @@ function PD.FillTrainerBoard()
         local nm = PD.VendorItemName(bookID) or L["教材"]
         bc.__bookID, bc.__bookName = bookID, nm
         bc.n:SetText(L["拍卖行可直接购买"])
-        bc.l:SetText(format("《%s》", nm))
+        bc.l:SetText(format(L["《%s》"], nm))
         bc:Hide()
     elseif root.__bookChip then
         root.__bookChip:Hide()
@@ -6030,12 +6030,13 @@ function PD.FillTrainerBoard()
         if not h1 then h1 = MakeFS(root, 14, C_GOLD, "LEFT"); root.__fs[fsN] = h1 end
         h1:ClearAllPoints()
         h1:SetPoint("TOPLEFT", root, "TOPLEFT", x0, 0)
-        local rkName = rk and ((locale == "zhTW") and rk.tw or rk.zh) or nil
+        local rkName = rk and ((locale == "zhTW") and rk.tw or (locale == "enUS") and rk.en or rk.zh) or nil
         if rkLo then
-            local loName = (locale == "zhTW") and rkLo.tw or rkLo.zh
+            local loName = (locale == "zhTW") and rkLo.tw or (locale == "enUS") and rkLo.en or rkLo.zh
             if loName and loName ~= "" then rkName = loName .. "/" .. (rkName or "") end
         end
         h1:SetText((rkName and (rkName .. " ") or "") .. rng)
+        if ns.ProfUIWide() then h1:SetWidth(COL_W); h1:SetWordWrap(false) end
         h1:Show()
         fsN = fsN + 1
         local h2 = root.__fs[fsN]
@@ -6131,7 +6132,7 @@ function PD.FillTrainerBoard()
                             local lines = { { t.en, 1, 0.82, 0 } }
                             local loc2 = LocOf(t)
                             if loc2 and loc2 ~= "" then lines[#lines + 1] = { loc2 } end
-                            if t.note and t.note ~= "" then lines[#lines + 1] = { t.note, 0.7, 0.7, 0.7 } end
+                            if t.note and t.note ~= "" then lines[#lines + 1] = { (ns.ProfUIWide() and L[t.note]) or t.note, 0.7, 0.7, 0.7 } end
                             lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
                             PD.TipShow(self, lines)
                         end)
