@@ -160,42 +160,70 @@ local function ApplyFacIcon(r, id)
         r.facIcon:Hide()
     end
 end
-local function EnsureGD()
-    if not GD then
-        local fn = ns.EnsureGearData
-        GD = type(fn) == "function" and fn() or nil
-        GD_ITEMS = GD and GD.items or {}
-        local fsrc = ns.EnsureGearSrc
-        GD_SRC = (type(fsrc) == "function" and fsrc()) or (GD and GD.src) or nil
-        GD_SRC_Q = type(ns.GearSrcQ) == "table" and ns.GearSrcQ or nil
-        GD_WDLV = type(ns.GearWDLv) == "table" and ns.GearWDLv or nil
-        GD_SRC_LV = type(ns.GearSrcQLv) == "table" and ns.GearSrcQLv or nil
-        GD_QMAP = type(ns.GearQuestMap) == "table" and ns.GearQuestMap or nil
-        GD_QLOC2 = type(ns.GearQuestLoc2) == "table" and ns.GearQuestLoc2 or nil
-        GD_CHAIN = type(ns.GearQuestChain) == "table" and ns.GearQuestChain or nil
-        GD_SRC_RACE = type(ns.GearQuestRace) == "table" and ns.GearQuestRace or nil
-        GD_SLOTS = type(ns.GearSlots) == "table" and ns.GearSlots or nil
-        for _, pair in ipairs(GD and GD.cls or {}) do
-            CLS_LABEL[pair[1]] = pair[2]
-            local arr
-            local subs = GD.sub and GD.sub[pair[1]]
-            if subs then
-                arr = {}
-                for _, sp in ipairs(subs) do
-                    arr[#arr + 1] = sp
-                    SUB_LABEL[pair[1] .. ":" .. sp[1]] = sp[2]
-                end
+local function EnsureGDCache()
+    if GD then return end
+    local fn = ns.EnsureGearData
+    GD = type(fn) == "function" and fn() or nil
+    GD_ITEMS = GD and GD.items or {}
+    local fsrc = ns.EnsureGearSrc
+    GD_SRC = (type(fsrc) == "function" and fsrc()) or (GD and GD.src) or nil
+    GD_SRC_Q = type(ns.GearSrcQ) == "table" and ns.GearSrcQ or nil
+    GD_WDLV = type(ns.GearWDLv) == "table" and ns.GearWDLv or nil
+    GD_SRC_LV = type(ns.GearSrcQLv) == "table" and ns.GearSrcQLv or nil
+    GD_QMAP = type(ns.GearQuestMap) == "table" and ns.GearQuestMap or nil
+    GD_QLOC2 = type(ns.GearQuestLoc2) == "table" and ns.GearQuestLoc2 or nil
+    GD_CHAIN = type(ns.GearQuestChain) == "table" and ns.GearQuestChain or nil
+    GD_SRC_RACE = type(ns.GearQuestRace) == "table" and ns.GearQuestRace or nil
+    GD_SLOTS = type(ns.GearSlots) == "table" and ns.GearSlots or nil
+    for _, pair in ipairs(GD and GD.cls or {}) do
+        CLS_LABEL[pair[1]] = pair[2]
+        local arr
+        local subs = GD.sub and GD.sub[pair[1]]
+        if subs then
+            arr = {}
+            for _, sp in ipairs(subs) do
+                arr[#arr + 1] = sp
+                SUB_LABEL[pair[1] .. ":" .. sp[1]] = sp[2]
             end
-            SUB_OF[pair[1]] = arr
         end
+        SUB_OF[pair[1]] = arr
     end
+end
+
+local function EnsureGD()
+    EnsureGDCache()
     local gm = ns.GearModule
-    if gm and not gm.catalog and not gm.__building and type(gm.BuildCatalog) == "function" then
-        gm.__building = true
-        gm.__noYield = true
-        pcall(gm.BuildCatalog, gm)
-        gm.__noYield = nil
-        gm.__building = nil
+    if gm and not gm.catalog and not gm.__building and not gm.__catalogQueued and type(gm.BuildCatalog) == "function" then
+        gm.__catalogQueued = true
+        local function runBuild()
+            gm.__catalogQueued = nil
+            if gm.catalog or gm.__building then return end
+            if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.70, "⑥.5目录建") end
+            local function body()
+                gm.BuildCatalog()
+            end
+            local Phased = ns.GearPhased
+            if type(Phased) == "function" and coroutine.running() == nil then
+                Phased(1, body, function() gm.__catalogQueued = nil end)
+            else
+                gm.__building = true
+                gm.__noYield = true
+                pcall(gm.BuildCatalog, gm)
+                gm.__noYield = nil
+                gm.__building = nil
+            end
+            if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.76, "⑥.6目录毕") end
+            local B = ns.BisModule
+            if B and B.built and B.RequestRender then B.RequestRender() end
+            if B and B.built and B.__wantDefault then B.__wantDefault = nil; if B.UseAutoPlan then B.UseAutoPlan("dungeon") end end
+        end
+        if type(ns.GearStep) == "table" and type(ns.GearStep.Push) == "function" then
+            ns.GearStep.Push(runBuild)
+        elseif type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            C_Timer.After(0, runBuild)
+        else
+            runBuild()
+        end
     end
     return GD
 end
@@ -874,30 +902,37 @@ local function SetBonusOf(s)
         return parsed
     end
     pend[s.sid] = true
-    local ticks, asked = 0, 0
-    if ns.GearIdle then
+    local asked = 0
+    local function step()
+        asked = asked + 1
+        if asked > 150 then
+            pend[s.sid] = nil
+            cache[s.sid] = false
+            BumpView()
+            return
+        end
+        local got = probe()
+        if got then
+            cache[s.sid] = got
+            pend[s.sid] = nil
+            BumpView()
+            if G.Refresh then pcall(G.Refresh) end
+            return
+        end
+        if C_Item and C_Item.RequestLoadItemDataByID then
+            G.AskItem(targets[1 + asked % #targets])
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(0.2, step) end
+    end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0.05, step)
+    elseif ns.GearIdle then
+        local ticks = 0
         ns.GearIdle.Urgent(function()
             ticks = ticks + 1
             if ticks % 6 ~= 0 then return false end
-            asked = asked + 1
-            if asked > 300 then
-                pend[s.sid] = nil
-                cache[s.sid] = false
-                BumpView()
-                return true
-            end
-            local got = probe()
-            if got then
-                cache[s.sid] = got
-                pend[s.sid] = nil
-                BumpView()
-                if G.Refresh then pcall(G.Refresh) end
-                return true
-            end
-            if C_Item and C_Item.RequestLoadItemDataByID then
-                G.AskItem(targets[1 + asked % #targets])
-            end
-            return false
+            step()
+            return pend[s.sid] == nil
         end)
     else
         pend[s.sid] = nil
@@ -3759,6 +3794,7 @@ local function SortedCatalog()
             end
             local useIlvl = (mode == "ilvl")
             for i = 1, #c do
+                if i % 1500 == 0 and coroutine.running() then coroutine.yield() end
                 local r = c[i]
                 local k = useIlvl and r.ilvl or r.req
                 if type(k) ~= "number" then k = 0 end
@@ -3767,15 +3803,16 @@ local function SortedCatalog()
                 b[#b + 1] = r
             end
             local w = 0
+            local __fc = 0
             if dir == -1 then
                 for k = 255, 0, -1 do
                     local b = bk[k]
-                    for i = 1, #b do w = w + 1; arr[w] = b[i] end
+                    for i = 1, #b do w = w + 1; arr[w] = b[i]; __fc = __fc + 1; if __fc % 1500 == 0 and coroutine.running() then coroutine.yield() end end
                 end
             else
                 for k = 0, 255 do
                     local b = bk[k]
-                    for i = 1, #b do w = w + 1; arr[w] = b[i] end
+                    for i = 1, #b do w = w + 1; arr[w] = b[i]; __fc = __fc + 1; if __fc % 1500 == 0 and coroutine.running() then coroutine.yield() end end
                 end
             end
             for i = w + 1, #arr do arr[i] = nil end
@@ -3795,7 +3832,7 @@ local function SortedCatalog()
 end
 
 local function StartViewPipeline(gen, full)
-    local out, i, stage, src
+    local out, i, stage, src, sortCo
     local cCounts, cTotal, cidx
     if G.cat == "WISH" then
         out = WishViewEntries()
@@ -3827,7 +3864,19 @@ local function StartViewPipeline(gen, full)
             return
         end
         if stage == "sortfirst" then
-            src = SortedCatalog()
+            sortCo = coroutine.create(SortedCatalog)
+            stage = "sorting"
+            return
+        end
+        if stage == "sorting" then
+            local t0 = debugprofilestop()
+            while coroutine.status(sortCo) ~= "dead" do
+                local ok, res = coroutine.resume(sortCo)
+                if not ok then sortCo = nil; stage = "filter"; return end
+                if res then src = res end
+                if debugprofilestop() - t0 > 4 then return end
+            end
+            sortCo = nil
             stage = "filter"
             return
         end
@@ -3891,7 +3940,9 @@ function G.Refresh(full)
     local nowT = debugprofilestop()
     if not full and G.__lastRefreshT and nowT - G.__lastRefreshT < 150 then return end
     G.__lastRefreshT = nowT
+
     local sig = ViewSig()
+
     if not full and sig == G.__viewSig and G.__viewReady and G.view and G.pagesData
             and G.__paintedSig == sig then
         return
@@ -4200,16 +4251,24 @@ function G.StartDataWarm()
 end
 
 function G.BuildCatalog()
-    EnsureGD()
+    if G.__building then return end
+    if EnsureGDCache then EnsureGDCache() end
+    if not GD_ITEMS then
+        local fn = ns.EnsureGearData
+        GD = type(fn) == "function" and fn() or nil
+        GD_ITEMS = GD and GD.items or {}
+    end
+    G.__building = true
     for k in pairs(recs) do recs[k] = nil end
     for i = 1, #GD_ITEMS do
         local it = GD_ITEMS[i]
         setmetatable(it, ROW_MT)
         recs[it[1]] = it
-        if not G.__noYield and i % 2000 == 0 and coroutine.running() then coroutine.yield() end
+        if not G.__noYield and i % 60 == 0 and coroutine.running() then coroutine.yield() end
     end
     local srcOf = {}
     local order = {}
+    local __bc = 0
     if ns.DungeonData and type(ns.DungeonData.dungeons) == "table" then
         for _, d in ipairs(ns.DungeonData.dungeons) do order[#order + 1] = d end
     end
@@ -4224,7 +4283,7 @@ function G.BuildCatalog()
         if loot then
             for _, s in ipairs(loot) do
                 local its = s[5]
-                for k = 1, #(its or {}) do NoteSrc(its[k][1], d, s[2] or "") end
+                for k = 1, #(its or {}) do __bc = __bc + 1; if not G.__noYield and __bc % 60 == 0 and coroutine.running() then coroutine.yield() end; NoteSrc(its[k][1], d, s[2] or "") end
             end
         end
     end
@@ -4234,31 +4293,31 @@ function G.BuildCatalog()
         if not known then
             for _, s in ipairs(loot) do
                 local its = s[5]
-                for k = 1, #(its or {}) do NoteSrc(its[k][1], nil, s[2] or "") end
+                for k = 1, #(its or {}) do __bc = __bc + 1; if not G.__noYield and __bc % 60 == 0 and coroutine.running() then coroutine.yield() end; NoteSrc(its[k][1], nil, s[2] or "") end
             end
         end
     end
     G.srcOf = srcOf
     G.catalog = GD_ITEMS
     autoCache = nil
+    G.__building = false
 end
 
 local function RefreshSoon()
     if G.__refreshQueued then return end
     G.__refreshQueued = true
-    if ns.GearIdle then
-        ns.GearIdle.Urgent(function()
-            G.__refreshQueued = nil
-            if G.__lastRefreshT and debugprofilestop() - G.__lastRefreshT < 250 then
-                return true
-            end
-            G.Refresh()
-            G.__lastRefreshT = debugprofilestop()
-            return true
-        end)
-    else
+    local function doRefresh()
         G.__refreshQueued = nil
+        if G.__lastRefreshT and debugprofilestop() - G.__lastRefreshT < 250 then return end
         G.Refresh()
+        G.__lastRefreshT = debugprofilestop()
+    end
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0, doRefresh)
+    elseif ns.GearIdle then
+        ns.GearIdle.Urgent(function() doRefresh() return true end)
+    else
+        doRefresh()
     end
 end
 

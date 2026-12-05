@@ -38,5 +38,6 @@ Core\Data\enUS\Data_Gear.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_GearVendorGoods.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_BIS.lua [AllowLoadTextLocale enUS]
 Core\GearUI.lua
+Core\BisProgress.lua
 Core\BisUI.lua
 Core\BagArrow.lua

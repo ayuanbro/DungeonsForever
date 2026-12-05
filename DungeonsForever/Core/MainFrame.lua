@@ -122,10 +122,13 @@ do
         end
         toast.__ver = (toast.__ver or 0) + 1
         local ver = toast.__ver
+        local wasVisible = toast:IsShown() and not toast.__fadingOut and (toast:GetAlpha() or 0) > 0.95
         toast.__fadingOut = false
         toastText:SetText(text)
-        toast:SetAlpha(0)
-        toast:Show()
+        if not wasVisible then
+            toast:SetAlpha(0)
+            toast:Show()
+        end
         C_Timer.After(5, function()
             if toast.__ver ~= ver then return end
             toast.__fadingOut = true
@@ -134,6 +137,10 @@ do
                 toast:Hide()
             end)
         end)
+    end
+
+    function ns.HideTopToast()
+        if toast then toast.__ver = (toast.__ver or 0) + 1; toast.__fadingOut = true end
     end
 end
 

@@ -8,6 +8,31 @@ local L = ns.L
 local Host = ns.ProfHost
 if not Host then return end
 
+ns.__ysT = {}
+function ns.__yslice()
+    local co = coroutine.running and coroutine.running()
+    if not co then
+        if _G.DF_PROBE then _G.DF_PROBE.ysNoCo = (_G.DF_PROBE.ysNoCo or 0) + 1 end
+        return
+    end
+    local t = ns.__ysT[co]
+    if t == nil then
+        ns.__ysT[co] = debugprofilestop()
+        return
+    end
+    local __gap = debugprofilestop() - t
+    if _G.DF_PROBE and __gap > 30 then
+        if __gap > (_G.DF_PROBE.ysGapMax or 0) then
+            _G.DF_PROBE.ysGapMax = __gap
+            _G.DF_PROBE.ysGapSec = _G.DF_SECDISP
+        end
+    end
+    if __gap > 0.3 then
+        ns.__ysT[co] = nil
+        coroutine.yield()
+    end
+end
+
 local DG = Host.DG
 local MakeFS = Host.MakeFS
 local NewButton, MakeOutline = Host.NewButton, Host.MakeOutline
@@ -47,6 +72,50 @@ local N_USER = 7
 
 local BG = {}
 ns.BisModule = BG
+
+function BG.EnsureProg()
+    if BG.__prog then return BG.__prog end
+    local host = ns.MainFrame or UIParent
+    local f = CreateFrame("Frame", "DFBisProgress", host, "BackdropTemplate")
+    f:SetSize(380, 72)
+    f:SetPoint("CENTER", host, "CENTER", 0, 40)
+    f:SetFrameStrata("DIALOG")
+    if f.SetBackdrop then
+        f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+        f:SetBackdropColor(0.05, 0.06, 0.09, 0.96)
+        f:SetBackdropBorderColor(0.25, 0.6, 0.95, 1)
+    end
+    local bar = CreateFrame("Frame", nil, f)
+    bar:SetSize(340, 14)
+    bar:SetPoint("TOP", f, "TOP", 0, -26)
+    local bgtex = bar:CreateTexture(nil, "BACKGROUND")
+    bgtex:SetAllPoints()
+    bgtex:SetColorTexture(0.13, 0.14, 0.17, 1)
+    local fill = bar:CreateTexture(nil, "ARTWORK")
+    fill:SetPoint("LEFT")
+    fill:SetHeight(14)
+    fill:SetWidth(1)
+    fill:SetColorTexture(0.25, 0.65, 1, 1)
+    local txt = f:CreateFontString(nil, "OVERLAY")
+    txt:SetPoint("TOP", f, "TOP", 0, -8)
+    if ns.FONT then txt:SetFont(ns.FONT, 13, "") elseif txt.SetFontObject then txt:SetFontObject(GameFontNormal) end
+    txt:SetTextColor(0.9, 0.9, 0.92)
+    BG.__prog = { f = f, fill = fill, txt = txt, w = 340 }
+    f:Hide()
+    return BG.__prog
+end
+function BG.ProgShow(pct, label)
+    local p = BG.EnsureProg()
+    p.f:Show()
+    pct = pct or 0
+    if pct < 0 then pct = 0 end
+    if pct > 1 then pct = 1 end
+    p.fill:SetWidth(math.max(1, p.w * pct))
+    p.txt:SetText((label or "正在准备装备数据") .. "  " .. math.floor(pct * 100 + 0.5) .. "%")
+end
+function BG.ProgHide()
+    if BG.__prog then BG.__prog.f:Hide() end
+end
 
 local function DefaultVol()
     EnsureBIS()
@@ -773,6 +842,7 @@ local tipStatCache = {}
 
 local function ScanStatsTip(id)
     if type(id) ~= "number" or BG.__dpsDead then return nil end
+    if BG.__noScan then return nil end
     local c = tipStatCache[id]
     if c == false then return nil end
     if c ~= nil then return c end
@@ -993,7 +1063,7 @@ end
 
 local function ItemScore(id, w, link, armorRef)
     if not id then return nil end
-    local k = BG.cls .. ":" .. BG.spec .. ":" .. (BG.wGen or 0) .. ":" .. dpsGen
+    local k = BG.cls .. ":" .. BG.spec .. ":" .. (BG.wGen or 0) .. ":" .. dpsGen .. ":" .. tostring(armorRef)
     if scoreKey ~= k then
         scoreCache, scoreKey = {}, k
     end
@@ -1004,17 +1074,20 @@ local function ItemScore(id, w, link, armorRef)
             if lsum > 0 then return lsum end
         end
     end
-    if armorRef == nil then
-        local v = scoreCache[id]
-        if v ~= nil then return v end
+    local v = scoreCache[id]
+    if v ~= nil then
+        if v == false then return nil end
+        return v
     end
     local st = ItemStatsOf(id)
-    if BG.StatlessArmor(st) then return nil end
+    if st == nil then return nil end
+    if BG.StatlessArmor(st) then scoreCache[id] = false; return nil end
     local sum = BG.ScoreOfStats(st, id, w, armorRef)
-    if sum <= 0 then return nil end
-    if armorRef == nil then scoreCache[id] = sum end
+    if sum <= 0 then scoreCache[id] = false; return nil end
+    scoreCache[id] = sum
     return sum
 end
+BG.ClearScoreCache = function() scoreCache, scoreKey = {}, nil end
 
 local W_ICONS = {
     "Interface\\Icons\\Trade_Engineering", "Interface\\Icons\\INV_Misc_Gear_01",
@@ -1471,6 +1544,7 @@ local function EnsureCatalog()
     local gm = ns.GearModule
     if not (gm and gm.catalog) then
         if gm and gm.BuildCatalog and ns.EnsureGearData then
+            if type(gm.EnsureGDCache) == "function" then gm.EnsureGDCache() end
             ns.EnsureGearData()
             gm.BuildCatalog()
         end
@@ -1479,23 +1553,80 @@ local function EnsureCatalog()
 end
 
 local UsableCap
+function BG.EnsureSlotBucketFor(cat)
+    if BG.__slotBucket and (BG.__slotBucketCat == cat or (cat and BG.__slotBucketN == #cat)) then return BG.__slotBucket end
+    local bk = {}
+    if cat then
+        local __bi = 0
+        local __c0 = 0
+        if _G.DF_PROBE then _G.DF_PROBE.bucketCo = coroutine.running() and "co" or "main"; _G.DF_PROBE.bucketN = #cat end
+        for i = 1, #cat do
+            __bi = __bi + 1
+            if __bi % 500 == 1 then __c0 = debugprofilestop() end
+            local r = cat[i]
+            local s = r.s
+            if s and s ~= "" then
+                local b = bk[s]
+                if not b then b = {}; bk[s] = b end
+                b[#b + 1] = r
+            end
+            if __bi % 500 == 0 then
+                if _G.DF_PROBE then local __d = debugprofilestop() - __c0; if __d > (_G.DF_PROBE.bucketChunkMax or 0) then _G.DF_PROBE.bucketChunkMax = __d end end
+            end
+            if (__bi % 16 == 0) and coroutine.running() then
+                ns.__ysT[coroutine.running()] = nil
+                coroutine.yield()
+            end
+        end
+    end
+    BG.__slotBucket, BG.__slotBucketCat, BG.__slotBucketN = bk, cat, (cat and #cat or 0)
+    return bk
+end
 local function CatRowsFor(rkey)
     if BG.bwArmorSel == nil and BG.EnsureArmorSel then BG.EnsureArmorSel() end
+    ns.__yslice()
     local cap = UsableCap and UsableCap() or 60
+    local __am0 = _G.DF_PROBE and debugprofilestop()
     local key = rkey .. ":" .. tostring(cap) .. ":" .. BG.cls .. ":" .. tostring(BG.instGen or 0)
         .. ":" .. tostring(BG.tspec or "") .. ":" .. tostring(BG.ArmorMask())
+    if _G.DF_PROBE and __am0 then local __d = debugprofilestop() - __am0; if __d > (_G.DF_PROBE.armorMaskMax or 0) then _G.DF_PROBE.armorMaskMax = __d end end
     if catKey == key then return catItems end
     local slots = SLOT_GEAR[rkey]
     local out = {}
+    _G.DF_SECDISP = "catEnsure"
+    local __ec0 = _G.DF_PROBE and debugprofilestop()
     local cat = EnsureCatalog()
+    if _G.DF_PROBE and __ec0 then local __d = debugprofilestop() - __ec0; if __d > (_G.DF_PROBE.ensureCatMax or 0) then _G.DF_PROBE.ensureCatMax = __d end end
+    ns.__yslice()
+    _G.DF_SECDISP = "catBucket"
     if cat and slots then
-        for i = 1, #cat do
-            local r = cat[i]
-            if r.s and InList(slots, r.s) and ClassWear(BG.cls, r.c, r.u, BG.tspec, r.s, cap) and ClsOK(r.id)
-                and (r.req or 0) <= cap then
-                out[#out + 1] = r
+        local __eb0 = _G.DF_PROBE and debugprofilestop()
+        local bk = BG.EnsureSlotBucketFor(cat)
+        if _G.DF_PROBE and __eb0 then local __d = debugprofilestop() - __eb0; if __d > (_G.DF_PROBE.ensureBucketMax or 0) then _G.DF_PROBE.ensureBucketMax = __d end end
+        ns.__yslice()
+        if not bk then _G.DF_SECDISP = nil; return out end
+        _G.DF_SECDISP = "catLoop"
+        local __ci2 = 0
+        local __cl0 = _G.DF_PROBE and debugprofilestop()
+        for si = 1, #slots do
+            local b = bk[slots[si]]
+            if b then
+                for i = 1, #b do
+                    __ci2 = __ci2 + 1
+                    ns.__yslice()
+                    if _G.DF_PROBE and __cl0 then
+                        local __el = debugprofilestop() - __cl0
+                        if __el > (_G.DF_PROBE.catElapsedMax or 0) then _G.DF_PROBE.catElapsedMax = __el; _G.DF_PROBE.catElapsedAt = __ci2 end
+                    end
+                    local r = b[i]
+                    if ClassWear(BG.cls, r.c, r.u, BG.tspec, r.s, cap) and ClsOK(r.id)
+                        and (r.req or 0) <= cap then
+                        out[#out + 1] = r
+                    end
+                end
             end
         end
+        _G.DF_SECDISP = "catAfter"
     end
     catItems, catKey = out, key
     return out
@@ -1843,13 +1974,17 @@ function BG.InstBuild()
     local map = {}
     local gs = ns.EnsureGearSrc and ns.EnsureGearSrc()
     if type(gs) == "table" then
+        local ikey = {}
         for id, src in pairs(gs) do
             if type(src) == "string" and src ~= "" then
                 local ck = CatKind(id)
                 if ck == "boss" or ck == "quest" then
                     local kind, place = string.match(src, "^(.-)|(.*)$")
                     if not kind then kind, place = src, "" end
-                    local k = BG.InstKeysOf(place, kind, def)
+                    local ck2 = kind .. "\1" .. place
+                    local k = ikey[ck2]
+                    if k == nil then k = BG.InstKeysOf(place, kind, def) or false; ikey[ck2] = k end
+                    if k == false then k = nil end
                     if k then
                         map[id] = k
                         if ck == "boss" then
@@ -2023,6 +2158,7 @@ local function BuildPanels(page)
             Cardify(p, 0.05, 0.12)
         end
         BG.panels[i] = p
+        ns.__yslice()
     end
 end
 
@@ -2137,8 +2273,10 @@ local function LoadFilterPrefs()
     for _, f in ipairs(FILTERS) do
         BG.srcSet[f.id] = (s.fSrcSet[f.id] == true)
     end
+    if coroutine.running() then coroutine.yield() end
     local defs = BG.InstDefs()
     local defOn = BG.DefaultInstOn(defs)
+    if coroutine.running() then coroutine.yield() end
     local known = (type(s.fInstKnown) == "table") and s.fInstKnown or {}
     local stored = (type(s.fInstSet) == "table") and s.fInstSet or {}
     if s.fInstVer ~= 2 then
@@ -2147,8 +2285,11 @@ local function LoadFilterPrefs()
     end
     BG.instSet = {}
     local anySecured = false
+    local __il = 0
     for _, list in pairs(defs) do
         for i = 1, #list do
+            __il = __il + 1
+            ns.__yslice()
             local e = list[i]
             if known[e.key] == nil then
                 known[e.key] = true
@@ -2253,6 +2394,7 @@ function BG.IsT05(id)
         local nameOf, pref = {}, {}
         if type(cat) == "table" then
             for i = 1, #cat do
+                ns.__yslice()
                 local r = cat[i]
                 local nm = r and r.name
                 if type(nm) == "string" and nm ~= "" then nameOf[r.id] = nm end
@@ -2285,6 +2427,7 @@ function BG.IsT05(id)
         if type(cat) == "table" and #pref > 0 then
             local src = ns.GearSrc
             for i = 1, #cat do
+                ns.__yslice()
                 local r = cat[i]
                 local nm = r and r.name
                 local rid = r and r.id
@@ -2603,6 +2746,7 @@ local function EnsureEnchDB()
     end
     if api and type(api.EnchantEntries) == "function" then
         for _, e in ipairs(api.EnchantEntries() or {}) do
+            ns.__yslice()
             local slot = V2_ENCH_SLOT[e.enchantSlot]
             if slot then
                 AddEntry({
@@ -2648,6 +2792,9 @@ end
 local function EnchRowsFor(sp, dk)
     local out = {}
     if not dk then return out end
+    local ck = tostring(BG.cls) .. ":" .. tostring(sp and sp.id or BG.spec) .. ":" .. tostring(dk)
+    local cache = BG.__enchRowsCache
+    if cache and cache[ck] then return cache[ck] end
     local db = EnsureEnchDB()
     local list = db[BG.cls .. ":" .. (sp and sp.id or BG.spec)]
     if list and #list > 0 then
@@ -2694,6 +2841,8 @@ local function EnchRowsFor(sp, dk)
         end
         for i = #pre, 1, -1 do table.insert(out, 1, pre[i]) end
     end
+    BG.__enchRowsCache = BG.__enchRowsCache or {}
+    BG.__enchRowsCache[ck] = out
     return out
 end
 
@@ -2734,21 +2883,36 @@ end
 
 local function EnchFind(sp, tok)
     local db = EnsureEnchDB()
-    local list = db[BG.cls .. ":" .. (sp and sp.id or BG.spec)]
-    for _, e in ipairs(list or {}) do
-        if e.eff == tok then return e end
+    local key = BG.cls .. ":" .. (sp and sp.id or BG.spec)
+    BG.__enchIdx = BG.__enchIdx or {}
+    local idx = BG.__enchIdx[key]
+    if not idx then
+        idx = {}
+        for _, e in ipairs(db[key] or {}) do
+            if e.eff ~= nil and idx[e.eff] == nil then idx[e.eff] = e end
+        end
+        BG.__enchIdx[key] = idx
     end
-    return nil
+    return idx[tok]
 end
 
 local function EnchText(sp, tok)
     if tok == nil then return "" end
+    local ck = tostring(sp and sp.id or BG.spec) .. "|" .. tostring(tok)
+    local c = BG.__enchTextCache
+    if c and c[ck] ~= nil then return c[ck] end
     local e = EnchFind(sp, tok)
+    local res
     if e then
-        return e.name or EnchName(e) or e.eff or ""
+        res = e.name or EnchName(e) or e.eff or ""
+    elseif type(tok) == "string" then
+        res = tok
+    else
+        res = DG.ItemName(tok)
     end
-    if type(tok) == "string" then return tok end
-    return DG.ItemName(tok)
+    BG.__enchTextCache = BG.__enchTextCache or {}
+    BG.__enchTextCache[ck] = res
+    return res
 end
 
 local function PlanEnch(sp, dk)
@@ -2774,13 +2938,18 @@ local function CurEnch(sp, dk, lvOverride)
     if pe then return pe.eff or EnchToken(pe) end
     local capSel = lvOverride and lvOverride * 5 or nil
     local cap = EnchCap(lvOverride)
+    local ck = tostring(BG.cls) .. ":" .. tostring(sp and sp.id or BG.spec) .. ":" .. tostring(dk) .. ":" .. tostring(lvOverride)
+    local cc = BG.__curEnchCache
+    if cc and cc[ck] ~= nil then return cc[ck] ~= false and cc[ck] or nil end
     local rec
     for _, e in ipairs(EnchRowsFor(sp, dk)) do
         if not (cap and e.req and e.req > cap)
            and not (capSel and e.lvl and e.lvl > capSel) then rec = e break end
     end
-    if rec then return EnchToken(rec) end
-    return nil
+    local rv = rec and EnchToken(rec) or nil
+    BG.__curEnchCache = BG.__curEnchCache or {}
+    BG.__curEnchCache[ck] = rv or false
+    return rv
 end
 
 local CLASS_CN = {
@@ -2938,6 +3107,7 @@ local function SumStats()
     local seen = {}
     local dkMain, dkOff = BG.MainDisp(sp), OffKey(sp)
     for _, key in ipairs(ALL_SLOT_KEYS) do
+        ns.__yslice()
         local dk = key
         if key == "two-hand" or key == "main-hand" then
             dk = dkMain
@@ -2989,19 +3159,28 @@ local function PaintTopbar()
 end
 
 local function PaintDoll()
+    ns.__yslice()
     local sp = SpecRec()
     if not sp then return end
     local mk = BG.MainDisp(sp)
     local ok2 = (mk == "two-hand") and "off-hand" or OffKey(sp)
+    ns.__yslice()
+    local __dc = 0
     for key, cell in pairs(BG.dollCells) do
+        __dc = __dc + 1
+        ns.__yslice()
+        local __c0 = _G.DF_PROBE and debugprofilestop()
         local dkey = key
         if key == "main" then dkey = mk end
         if key == "off" then dkey = ok2 end
         if key == "ranged" then dkey = "ranged" end
         cell.__dkey = dkey
+        local __d0 = _G.DF_PROBE and debugprofilestop()
         local id, q, ench = CurItem(sp, key)
+        if _G.DF_PROBE and __d0 then local __d = debugprofilestop() - __d0; if __d > (_G.DF_PROBE.curItemMax or 0) then _G.DF_PROBE.curItemMax = __d; _G.DF_PROBE.curItemKey = tostring(key) end end
         local empty = not id
         if key == "off" and mk == "two-hand" then empty = true end
+        local __ic0 = _G.DF_PROBE and debugprofilestop()
         if empty then
             cell.icon:SetTexture(SLOT_EMPTY[key] or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Chest")
             cell.icon:SetTexCoord(SLOT_EMPTY_CROP, 1 - SLOT_EMPTY_CROP, SLOT_EMPTY_CROP, 1 - SLOT_EMPTY_CROP)
@@ -3012,31 +3191,51 @@ local function PaintDoll()
         else
             cell.icon:SetTexture(ItemIcon(id))
             cell.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+            ns.__yslice()
             if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(cell.icon, { ns.hui.QColor(ItemQuality(sp, id, q)) }) end
+            ns.__yslice()
             local nm, named = DG.ItemName(id)
             cell.name:SetText(nm)
             if not named then
                 BG.needNames = true
                 if DG.RequestItem then DG.RequestItem(id) end
             end
+            ns.__yslice()
             cell.name:SetTextColor(Unpack(QColor(ItemQuality(sp, id, q))))
         end
+        if _G.DF_PROBE and __ic0 then local __d = debugprofilestop() - __ic0; if __d > (_G.DF_PROBE.iconNameMax or 0) then _G.DF_PROBE.iconNameMax = __d end end
+        ns.__yslice()
         local capLv = nil
         if BG.usingPlan then capLv = BG.usingPlan.vol end
+        local __en0 = _G.DF_PROBE and debugprofilestop()
         if empty then
             cell.ench:SetText("")
+        elseif BG.__noScan then
+            local cc = BG.__dollEnchQ and BG.__dollEnchQ[key]
+            cell.ench:SetText(cc or "")
         else
-            cell.ench:SetText(EnchText(sp, CurEnch(sp, dkey, capLv)))
+            local tx = EnchText(sp, CurEnch(sp, dkey, capLv))
+            BG.__dollEnchQ = BG.__dollEnchQ or {}
+            BG.__dollEnchQ[key] = tx
+            cell.ench:SetText(tx)
         end
+        if _G.DF_PROBE and __en0 then local __d = debugprofilestop() - __en0; if __d > (_G.DF_PROBE.enchTextMax or 0) then _G.DF_PROBE.enchTextMax = __d end end
+        if __d0 then local __dd = debugprofilestop() - __d0; if __dd > (_G.DF_PROBE.dDataMax or 0) then _G.DF_PROBE.dDataMax = __dd end end
+        ns.__yslice()
         local sel = BG.sel ~= nil and BG.sel == key
         cell.__sel = sel
+        local __hui0 = _G.DF_PROBE and debugprofilestop()
         if cell.__huiCard then
             ns.hui.HuiCardState(cell, (sel or cell:IsMouseOver()) and "hover" or "norm")
         end
+        if _G.DF_PROBE and __hui0 then local __d = debugprofilestop() - __hui0; if __d > (_G.DF_PROBE.huiCardMax or 0) then _G.DF_PROBE.huiCardMax = __d; _G.DF_PROBE.huiCardKey = tostring(key) end end
+        ns.__yslice()
         cell.dot:SetShown(not empty and BG.cur[dkey] ~= nil)
         if cell.detBt then
             cell.detBt:SetShown((not empty) and cell.IsMouseOver and cell:IsMouseOver() and true or false)
         end
+        if __c0 then local __cd = debugprofilestop() - __c0; if __cd > (_G.DF_PROBE.dollCellMax or 0) then _G.DF_PROBE.dollCellMax = __cd; _G.DF_PROBE.dollCellKey = tostring(key) end end
+        if coroutine.running() then ns.__ysT[coroutine.running()] = nil; coroutine.yield() end
     end
     if BG.oneHandTg then
         local show = BG.OneOnlyShown()
@@ -3053,9 +3252,12 @@ local function PaintDoll()
 end
 
 local function PaintStats()
+    local __ss0 = _G.DF_PROBE and debugprofilestop()
     local acc = SumStats()
+    if _G.DF_PROBE and __ss0 then local __d = debugprofilestop() - __ss0; if __d > (_G.DF_PROBE.sumStatsMax or 0) then _G.DF_PROBE.sumStatsMax = __d end end
     local n = 0
     for i, row in ipairs(BG.statRows) do
+        ns.__yslice()
         local col = (i > 5) and 2 or 1
         local r = (col == 1) and (i - 1) or (i - 6)
         local ry = 32 + r * ((ENCH_CARD_H - 60) / 4)
@@ -3093,7 +3295,7 @@ local AUTO_SRC_KNOWN = { craft = true, quest = true, boss = true, rare = true, v
 local AUTO_SRC_DQ = { boss = true, quest = true }
 local AUTO_SRC_DG = { boss = true }
 local AUTO_SNAP_MAX = 6
-local AUTO_BUDGET_MS = 6
+local AUTO_BUDGET_MS = 1
 local AUTO_TOP_N = 40
 
 BG.AUTO_SRC = { dungeon = AUTO_SRC_DG, known = AUTO_SRC_KNOWN, dq = AUTO_SRC_DQ }
@@ -3639,7 +3841,7 @@ local function AutoPump(jobId)
     BG.PaintAutoProg(frac)
     local wait = job.needWait and 0.25 or 0
     job.needWait = nil
-    C_Timer.After(wait, function() AutoPump(jobId) end)
+    C_Timer.After(wait, function() local __t = debugprofilestop(); AutoPump(jobId); if _G.DF_PROBE then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.autoPumpMax or 0) then _G.DF_PROBE.autoPumpMax = __d end end end)
 end
 
 function BG.AutoInstCopy()
@@ -3675,7 +3877,7 @@ local function AutoJobStart(mode, cap, sig, srcSet)
     BG.emptySeq = (BG.emptySeq or 0) + 1
     BG.PaintAutoProg(0)
     local id = autoJobSeq
-    C_Timer.After(0, function() AutoPump(id) end)
+    C_Timer.After(0, function() local __t = debugprofilestop(); AutoPump(id); if _G.DF_PROBE then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.autoPumpMax or 0) then _G.DF_PROBE.autoPumpMax = __d end end end)
 end
 
 function BG.AutoJobState()
@@ -3751,13 +3953,21 @@ end
 local function PresetList()
     local out = {}
     local src = BG.AUTO_SRC or {}
-    out[#out + 1] = { auto = "dungeon", lv = BG.AutoLevel(), srcSet = src.dungeon }
-    out[#out + 1] = { auto = "known", lv = BG.AutoLevel(), srcSet = src.known }
-    out[#out + 1] = { auto = "dq", lv = BG.AutoLevel(), srcSet = src.dq }
-    if BG.PreRaidPlan and BG.PreRaidPlan() then
+    local __t1 = _G.DF_PROBE and debugprofilestop()
+    local __lv = BG.AutoLevel()
+    if _G.DF_PROBE and __t1 then local __d = debugprofilestop() - __t1; if __d > (_G.DF_PROBE.autoLvlMax or 0) then _G.DF_PROBE.autoLvlMax = __d end end
+    out[#out + 1] = { auto = "dungeon", lv = __lv, srcSet = src.dungeon }
+    out[#out + 1] = { auto = "known", lv = __lv, srcSet = src.known }
+    out[#out + 1] = { auto = "dq", lv = __lv, srcSet = src.dq }
+    local __t2 = _G.DF_PROBE and debugprofilestop()
+    local __pr = BG.PreRaidPlan and BG.PreRaidPlan()
+    if _G.DF_PROBE and __t2 then local __d = debugprofilestop() - __t2; if __d > (_G.DF_PROBE.preRaidMax or 0) then _G.DF_PROBE.preRaidMax = __d end end
+    if __pr then
         out[#out + 1] = { fixed = "preraid", lv = 60 }
     end
+    local __t3 = _G.DF_PROBE and debugprofilestop()
     local mp = BG.ManualPlan()
+    if _G.DF_PROBE and __t3 then local __d = debugprofilestop() - __t3; if __d > (_G.DF_PROBE.manualMax or 0) then _G.DF_PROBE.manualMax = __d end end
     if mp then
         out[#out + 1] = { manual = true, type = L["手动过滤生成的BIS结果"],
                           srcSet = mp.srcSet or BG.srcSet }
@@ -3800,11 +4010,16 @@ function BG.PaintSrcChips(r, set)
             used = used + 1
             local c = cs[used]
             if not c then
+                local __m0 = _G.DF_PROBE and debugprofilestop()
                 c = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 2, ns.hui.ChipH(13))
+                if _G.DF_PROBE and __m0 then local __d = debugprofilestop() - __m0; if __d > (_G.DF_PROBE.makeChipMax or 0) then _G.DF_PROBE.makeChipMax = __d end end
                 cs[used] = c
             end
+            local __pc0 = _G.DF_PROBE and debugprofilestop()
             ns.hui.PaintSolidChip(c, f.label, inks[f.id] or inks.other)
             ws[used] = c:GetWidth() or 24
+            if _G.DF_PROBE and __pc0 then local __d = debugprofilestop() - __pc0; if __d > (_G.DF_PROBE.paintChipMax or 0) then _G.DF_PROBE.paintChipMax = __d end end
+            ns.__yslice()
         end
     end
     local tail = cs[7]
@@ -3908,11 +4123,19 @@ function BG.FitPlanRows()
 end
 
 local function PaintPlans()
+    local __p0 = _G.DF_PROBE and debugprofilestop()
     local plans = PlansFor(BG.cls)
+    if _G.DF_PROBE and __p0 then local __d = debugprofilestop() - __p0; if __d > (_G.DF_PROBE.plansForMax or 0) then _G.DF_PROBE.plansForMax = __d end end
+    ns.__yslice()
     local rows = BG.planRows
     local y = 0
+    local __p1 = _G.DF_PROBE and debugprofilestop()
     local presets = PresetList()
+    if _G.DF_PROBE and __p1 then local __d = debugprofilestop() - __p1; if __d > (_G.DF_PROBE.presetMax or 0) then _G.DF_PROBE.presetMax = __d end end
+    ns.__yslice()
+    if coroutine.running() then coroutine.yield() end
     for i = 1, N_PRESET do
+        ns.__yslice()
         local r = rows[i]
         local pe = presets[i]
         if pe then
@@ -3933,8 +4156,10 @@ local function PaintPlans()
                 r:SetHeight(rh)
                 r.title:ClearAllPoints()
                 if chip then
+                    local __cc0 = _G.DF_PROBE and debugprofilestop()
                     local c = PlanChip(r)
                     c:Show()
+                    if _G.DF_PROBE and __cc0 then local __d = debugprofilestop() - __cc0; if __d > (_G.DF_PROBE.planChipMax or 0) then _G.DF_PROBE.planChipMax = __d end end
                     r.title:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -4)
                     r.title:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -(c:GetWidth() or 29) - 13, 22)
                 else
@@ -3965,12 +4190,16 @@ local function PaintPlans()
             elseif gb and gb:IsShown() then
                 gb:Hide()
             end
+            local __pt0 = _G.DF_PROBE and debugprofilestop()
             local short, full = PresetText(pe)
             r.title:SetText(full or short)
             if full and (r.title:GetStringWidth() or 0) > 168 then
                 r.title:SetText(short)
             end
+            if _G.DF_PROBE and __pt0 then local __d = debugprofilestop() - __pt0; if __d > (_G.DF_PROBE.planTextMax or 0) then _G.DF_PROBE.planTextMax = __d end end
+            local __pc0 = _G.DF_PROBE and debugprofilestop()
             BG.PaintSrcChips(r, chip and pe.srcSet or nil)
+            if _G.DF_PROBE and __pc0 then local __d = debugprofilestop() - __pc0; if __d > (_G.DF_PROBE.planChipsMax or 0) then _G.DF_PROBE.planChipsMax = __d end end
             r.dot:SetShown(active)
             r.__plan = nil
             r.__vol = nil
@@ -4006,6 +4235,7 @@ local function PaintPlans()
         if shown >= N_USER then break end
         if p.tspec == nil or p.tspec == BG.tspec then
             shown = shown + 1
+            ns.__yslice()
             local r = rows[N_PRESET + shown]
             if not r:IsShown() then r:Show() end
             r.title:SetText(p.name)
@@ -4108,6 +4338,7 @@ function BG.BindBwWindow(first)
     end
     local pitch = BG.ROW_PITCH
     for k = 1, n do
+        ns.__yslice()
         local r = rows[k]
         local idx = first + k - 1
         local row = list[idx]
@@ -4153,7 +4384,7 @@ local function CullBwRows()
         if BG.BwVirtualOn() then BG.BindBwWindow(1) end
         for _, r in ipairs(BG.bwRows or {}) do
             if r.__active then
-                if not r.__painted then FillBwRow(r) end
+                if not r.__painted then local __f0 = debugprofilestop(); FillBwRow(r); if _G.DF_PROBE then local __fd = debugprofilestop() - __f0; if __fd > (_G.DF_PROBE.fillMax or 0) then _G.DF_PROBE.fillMax = __fd end end; if coroutine.running() then coroutine.yield() end end
                 r:Show()
             else
                 r:Hide()
@@ -4176,7 +4407,10 @@ local function CullBwRows()
         if first ~= BG.bwFirst then BG.BindBwWindow(first) end
     end
     local vTop, vBot = v - viewH - 2, v + viewH * 2 + 2
+    local __ci = 0
     for _, r in ipairs(BG.bwRows or {}) do
+        __ci = __ci + 1
+        ns.__yslice()
         if not r.__active then
             r:Hide()
         else
@@ -4184,7 +4418,7 @@ local function CullBwRows()
             if type(cy) == "number" then
                 local ch = r.__vh or ROW_H
                 if (cy + ch) > vTop and cy < vBot then
-                    if not r.__painted then FillBwRow(r) end
+                    if not r.__painted then local __f0 = debugprofilestop(); FillBwRow(r); if _G.DF_PROBE then local __fd = debugprofilestop() - __f0; if __fd > (_G.DF_PROBE.fillMax or 0) then _G.DF_PROBE.fillMax = __fd end end; if coroutine.running() then coroutine.yield() end end
                     r:Show()
                 else
                     r:Hide()
@@ -4193,6 +4427,59 @@ local function CullBwRows()
         end
     end
     if BG.needNames or BG.needScores then BG.ScheduleSweep() end
+end
+
+function BG.BindEnchWindow(first)
+    local rows = BG.enchRows
+    local list = BG.enchList or {}
+    local sp = BG.enchSp or SpecRec()
+    local dk = BG.enchDk
+    local cap = BG.enchCap
+    local n = #rows
+    if first == nil then first = BG.enchFirst or 1 end
+    if first < 1 then first = 1 end
+    if #list > 0 then
+        local maxFirst = #list - n + 1
+        if maxFirst < 1 then maxFirst = 1 end
+        if first > maxFirst then first = maxFirst end
+    end
+    BG.enchFirst = first
+    local capLv = nil
+    if BG.usingPlan then capLv = BG.usingPlan.vol end
+    for k = 1, n do
+        ns.__yslice()
+        local r = rows[k]
+        local e = list[first + k - 1]
+        if e then
+            local absY = (first + k - 2) * 38
+            r.__ench = e
+            r.__enchOn = true
+            r.__vtop = absY
+            r.__vh = 36
+            local over = cap and e.req and e.req > cap
+            r.name:SetText(EnchName(e))
+            if e.item then
+                r.lvl:SetText(e.req and format(L["%d 级可用"], e.req) or "")
+            else
+                r.lvl:SetText(e.lvl and format(L["附魔 %d"], e.lvl) or "")
+            end
+            r.note:SetText(e.eff or "")
+            r.note:SetTextColor(Unpack(over and C_DIM or C_TEXT))
+            local sel = CurEnch(sp, dk, capLv) == EnchToken(e)
+            r.__sel = sel
+            if r.__huiCard then
+                ns.hui.HuiCardState(r, (sel or r:IsMouseOver()) and "hover" or "norm")
+            end
+            r.name:SetTextColor(Unpack(over and not sel and C_DIM or (sel and C_GOLD or C_TEXT)))
+            r:SetPoint("TOPLEFT", BG.enchChild, "TOPLEFT", 0, -absY)
+            r:SetPoint("RIGHT", BG.enchChild, "RIGHT", 0, 0)
+            r:Show()
+        else
+            r.__ench = nil
+            r.__enchOn = false
+            r:Hide()
+        end
+    end
 end
 
 local function CullEnchRows()
@@ -4208,19 +4495,21 @@ local function CullEnchRows()
     end
     local v = sc.GetVerticalScroll and sc:GetVerticalScroll() or 0
     if type(v) ~= "number" then v = 0 end
+    local nRows = #(BG.enchRows or {})
+    local list = BG.enchList or {}
+    if nRows > 0 and #list > 0 and BG.BindEnchWindow then
+        local first = math.floor(v / 38) + 1
+        if first < 1 then first = 1 end
+        local maxFirst = #list - nRows + 1
+        if maxFirst < 1 then maxFirst = 1 end
+        if first > maxFirst then first = maxFirst end
+        if first ~= BG.enchFirst then BG.BindEnchWindow(first) end
+    end
     for _, r in ipairs(BG.enchRows or {}) do
         if not r.__enchOn then
             r:Hide()
         else
-            local cy = r.__vtop
-            local ch = r.__vh or 36
-            local top = (type(cy) == "number") and cy or nil
-            local bot = (type(cy) == "number" and type(ch) == "number") and (cy + ch) or nil
-            if top and bot and bot > v - 2 and top < v + viewH + 2 then
-                r:Show()
-            else
-                r:Hide()
-            end
+            r:Show()
         end
     end
 end
@@ -4247,6 +4536,19 @@ local function ScanOwned()
     return t
 end
 
+ns.GearBisOwnedDrop = function() BG.__ownedCache = nil end
+ns.EvtPool = ns.EvtPool or {}
+if not ns.EvtPool.bisOwned then
+    ns.EvtPool.bisOwned = CreateFrame("Frame")
+    ns.EvtPool.bisOwned:RegisterEvent("BAG_UPDATE_DELAYED")
+    ns.EvtPool.bisOwned:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+    ns.EvtPool.bisOwned:SetScript("OnEvent", function() if ns.GearBisOwnedDrop then ns.GearBisOwnedDrop() end end)
+end
+function BG.Owned()
+    if BG.__ownedCache then return BG.__ownedCache end
+    BG.__ownedCache = ScanOwned()
+    return BG.__ownedCache
+end
 local CHIP_WISH_BG = { 0.78, 0.60, 0.10, 1 }
 local CHIP_UP_BG = { 0.16, 0.52, 0.26, 1 }
 local CHIP_DOWN_BG = { 0.36, 0.39, 0.44, 1 }
@@ -4430,6 +4732,42 @@ function FillBwRow(r)
     r.__painted = true
 end
 
+function BG.SortPool(arr, less)
+    local n = #arr
+    if n < 2 then return arr end
+    local src = arr
+    local dst = BG.__sortDst
+    if dst then for i = #dst, 1, -1 do dst[i] = nil end else dst = {}; BG.__sortDst = dst end
+    local width = 1
+    local __mc = 0
+    while width < n do
+        local i = 1
+        while i <= n do
+            local mid = i + width - 1
+            if mid > n then mid = n end
+            local hi = i + 2 * width - 1
+            if hi > n then hi = n end
+            local li, ri, o = i, mid + 1, i
+            while li <= mid and ri <= hi do
+                __mc = __mc + 1
+                ns.__yslice()
+                if less(src[ri], src[li]) then dst[o] = src[ri]; ri = ri + 1 else dst[o] = src[li]; li = li + 1 end
+                o = o + 1
+            end
+            while li <= mid do dst[o] = src[li]; li = li + 1; o = o + 1 end
+            while ri <= hi do dst[o] = src[ri]; ri = ri + 1; o = o + 1 end
+            i = i + 2 * width
+            ns.__yslice()
+        end
+        src, dst = dst, src
+        width = width * 2
+    end
+    if src ~= arr then
+        for i = 1, n do arr[i] = src[i] end
+    end
+    return arr
+end
+
 local function PaintBrowser()
     local sp = SpecRec()
     if not sp then return end
@@ -4450,23 +4788,37 @@ local function PaintBrowser()
     else
         BG.bwTitle:SetText(L["点左侧部位查看备选"])
     end
+    _G.DF_SECDISP = "bwA"
     local list = {}
     BG.wornId, BG.wornScore = nil, nil
     if BG.sel and rkey and not offLocked then
+        local __efw0 = _G.DF_PROBE and debugprofilestop()
         local w = EffWeights()
+        if _G.DF_PROBE and __efw0 then local __d = debugprofilestop() - __efw0; if __d > (_G.DF_PROBE.effWeightsMax or 0) then _G.DF_PROBE.effWeightsMax = __d end end
+        ns.__yslice()
         local lv = BG.onlyUsable and (BG.filterLv or PlayerLevel() or 60) or nil
         local aref = BG.ArmorRefOf(lv or 60)
         local baseId = CurItem(sp, BG.sel)
-        BG.baseScore = baseId and ItemScore(baseId, w, nil, aref) or nil
+        if BG.__noScan then BG.baseScore = nil else BG.baseScore = baseId and ItemScore(baseId, w, nil, aref) or nil end
         BG.baseId = baseId
+        ns.__yslice()
         local wornSlot = BG.sel
         if wornSlot == "off-wep" or wornSlot == "shield" or wornSlot == "held" then wornSlot = "off-hand" end
         local wornId = (BG.EquippedInSlot and wornSlot) and BG.EquippedInSlot(wornSlot) or nil
         BG.wornId = wornId
-        BG.wornScore = wornId and ItemScore(wornId, w, nil, aref) or nil
-        local pool = {}
+        if BG.__noScan then BG.wornScore = nil else BG.wornScore = wornId and ItemScore(wornId, w, nil, aref) or nil end
+        ns.__yslice()
+        local pool = BG.__pPool
+        if pool then for i = #pool, 1, -1 do pool[i] = nil end else pool = {}; BG.__pPool = pool end
         local searching = BG.search ~= ""
-        for _, r in ipairs(mainBoth and BG.CatRowsForMain() or CatRowsFor(rkey)) do
+        local __pbi = 0
+        _G.DF_SECDISP = "bwCat"
+        local __bwRowsSrc = mainBoth and BG.CatRowsForMain() or CatRowsFor(rkey)
+        _G.DF_SECDISP = "bwFilter"
+        for _, r in ipairs(__bwRowsSrc) do
+            __pbi = __pbi + 1
+            ns.__yslice()
+            local __fi0 = _G.DF_PROBE and debugprofilestop()
             local pass = true
             local eraKey = BG.EraLockOf(r.id)
             if eraKey == "unavail" and BG.InstOf(r.id) == "unavail" then
@@ -4480,7 +4832,7 @@ local function PaintBrowser()
                     if type(BG.bwInstSet) ~= "table" then BG.BWEnsureInstSet() end
                     if not BG.InstAllowed(BG.bwInstSet, r.id) then pass = false end
                 end
-                if pass and not BG.PoolOK(r.id) then pass = false end
+                if pass then local __po0 = _G.DF_PROBE and debugprofilestop(); local __pok = BG.PoolOK(r.id); if _G.DF_PROBE and __po0 then local __d = debugprofilestop() - __po0; if __d > (_G.DF_PROBE.poolOkMax or 0) then _G.DF_PROBE.poolOkMax = __d end end; if not __pok then pass = false end end
             end
             if pass and searching then
                 local s1 = string.lower(tostring(r.name or ""))
@@ -4489,18 +4841,41 @@ local function PaintBrowser()
                     or string.find(s2, BG.search, 1, true) ~= nil
             end
             if pass then pool[#pool + 1] = r end
+            if _G.DF_PROBE and __fi0 then local __d = debugprofilestop() - __fi0; if __d > (_G.DF_PROBE.filtIterMax or 0) then _G.DF_PROBE.filtIterMax = __d end end
         end
         local wishOf = ns.GearModule and ns.GearModule.WishIs
-        local sMap = {}
+        local sMap = BG.__pSMap
+        if sMap then for k in pairs(sMap) do sMap[k] = nil end else sMap = {}; BG.__pSMap = sMap end
+        _G.DF_SECDISP = "bwScore"
         BG.scanBudget = 0
+        local _scN = 0
         for i = 1, #pool do
+            ns.__yslice()
             local r = pool[i]
-            sMap[r] = ItemScore(r.id, w, nil, aref)
+            if statCache[r.id] ~= nil then
+                local __is0 = debugprofilestop(); sMap[r] = ItemScore(r.id, w, nil, aref); if _G.DF_PROBE then local __isd = debugprofilestop() - __is0; if __isd > (_G.DF_PROBE.isMax or 0) then _G.DF_PROBE.isMax = __isd end; _G.DF_PROBE.isSum = (_G.DF_PROBE.isSum or 0) + __isd end
+            else
+                _scN = _scN + 1
+            end
         end
+        if _scN > 0 then BG.needScores = true end
         BG.scanBudget = nil
-        table.sort(pool, function(a, b)
-            if wishOf then
-                local wa, wb = wishOf(a.id), wishOf(b.id)
+        local wmap
+        if wishOf then
+            local wids = ns.GearModule.WishIDs and ns.GearModule.WishIDs()
+            local wset = BG.__pWSet
+            if wset then for k in pairs(wset) do wset[k] = nil end else wset = {}; BG.__pWSet = wset end
+            if type(wids) == "table" then for i = 1, #wids do wset[wids[i]] = true end end
+            wmap = BG.__pWMap
+            if wmap then for k in pairs(wmap) do wmap[k] = nil end else wmap = {}; BG.__pWMap = wmap end
+            for i = 1, #pool do local r = pool[i]; wmap[r] = wset[r.id] == true end
+        end
+        _G.DF_SECDISP = "bwSort"
+        if _G.DF_PROBE then _G.DF_PROBE.sortN = #pool end
+        local __ts = debugprofilestop()
+        BG.SortPool(pool, function(a, b)
+            if wmap then
+                local wa, wb = wmap[a], wmap[b]
                 if wa ~= wb then return wa end
             end
             local sa, sb = sMap[a], sMap[b]
@@ -4508,6 +4883,7 @@ local function PaintBrowser()
             if sa or sb then return sa ~= nil end
             return (a.req or 0) < (b.req or 0)
         end)
+        if _G.DF_PROBE then local __d = debugprofilestop() - __ts; if __d > (_G.DF_PROBE.pbSortMax or 0) then _G.DF_PROBE.pbSortMax = __d end end
         local isWep = rkey == "main-hand" or rkey == "two-hand"
             or rkey == "off-hand" or rkey == "off-wep" or rkey == "ranged"
         BG.baseWep = isWep
@@ -4532,14 +4908,15 @@ local function PaintBrowser()
             end
         end
     end
+    if coroutine.running() then coroutine.yield() end
+    _G.DF_SECDISP = "bwTail"
     BG.pool = list
-    BG.owned = ScanOwned()
+    BG.owned = BG.Owned()
     local rows = BG.bwRows
     BG.bwEquipped = BG.wornId
     local y = #list * BG.ROW_PITCH
     for i = 1, #rows do
         local rr = rows[i]
-        rr:Hide()
         rr.__active = false
         rr.__painted = false
         rr.__idx = nil
@@ -4547,10 +4924,18 @@ local function PaintBrowser()
     if BG.sel and #list == 0 then y = ROW_H end
     BG.bwList = list
     BG.bwFirst = nil
+    local __tb = debugprofilestop()
     BG.BindBwWindow(1)
+    if _G.DF_PROBE then local __d = debugprofilestop() - __tb; if __d > (_G.DF_PROBE.pbBindMax or 0) then _G.DF_PROBE.pbBindMax = __d end end
+    local __th = _G.DF_PROBE and debugprofilestop()
     BG.bwChild:SetHeight(y + LIST_PAD)
+    if _G.DF_PROBE and __th then local __d = debugprofilestop() - __th; if __d > (_G.DF_PROBE.pbSetHMax or 0) then _G.DF_PROBE.pbSetHMax = __d end end
+    local __tbar = _G.DF_PROBE and debugprofilestop()
     if BG.bwBar then BG.bwBar.Update() end
+    if _G.DF_PROBE and __tbar then local __d = debugprofilestop() - __tbar; if __d > (_G.DF_PROBE.pbBarMax or 0) then _G.DF_PROBE.pbBarMax = __d end end
+    local __tc = debugprofilestop()
     CullBwRows()
+    if _G.DF_PROBE then local __d = debugprofilestop() - __tc; if __d > (_G.DF_PROBE.pbCullMax or 0) then _G.DF_PROBE.pbCullMax = __d end end
     if BG.needNames or BG.needScores then BG.ScheduleSweep() end
 end
 
@@ -4578,44 +4963,14 @@ local function PaintEnchs()
         end
         list = f
     end
-    local y = 0
     local cap = EnchCap(nil)
-    for i, e in ipairs(list) do
-        if i > #rows then break end
-        local r = rows[i]
-        r:Show()
-        r.__ench = e
-        r.__enchOn = true
-        r.__vtop = y
-        r.__vh = 36
-        if e.item then
-            local _, okn = DG.ItemName(e.item)
-            if not okn then
-                BG.needNames = true
-                DG.RequestItem(e.item)
-            end
-        end
-        local over = cap and e.req and e.req > cap
-        r.name:SetText(EnchName(e))
-        if e.item then
-            r.lvl:SetText(e.req and format(L["%d 级可用"], e.req) or "")
-        else
-            r.lvl:SetText(e.lvl and format(L["附魔 %d"], e.lvl) or "")
-        end
-        r.note:SetText(e.eff or "")
-        r.note:SetTextColor(Unpack(over and C_DIM or C_TEXT))
-        local capLv = nil
-        if BG.usingPlan then capLv = BG.usingPlan.vol end
-        local sel = CurEnch(sp, dk, capLv) == EnchToken(e)
-        r.__sel = sel
-        if r.__huiCard then
-            ns.hui.HuiCardState(r, (sel or r:IsMouseOver()) and "hover" or "norm")
-        end
-        r.name:SetTextColor(Unpack(over and not sel and C_DIM or (sel and C_GOLD or C_TEXT)))
-        r:SetPoint("TOPLEFT", BG.enchChild, "TOPLEFT", 0, -y)
-        r:SetPoint("RIGHT", BG.enchChild, "RIGHT", 0, 0)
-        y = y + 38
-    end
+    BG.enchList = list
+    BG.enchSp = sp
+    BG.enchDk = dk
+    BG.enchCap = cap
+    local y = 0
+    BG.BindEnchWindow()
+    y = #list * 38
     if #list == 0 and rows[1] then
         local r = rows[1]
         r:Show()
@@ -4647,16 +5002,40 @@ local function PaintEnchs()
 end
 
 local function PY()
-    if coroutine.running and coroutine.running() then coroutine.yield() end
+    if coroutine.running and coroutine.running() then
+        ns.__ysT[coroutine.running()] = nil
+        coroutine.yield()
+    elseif _G.DF_PROBE then _G.DF_PROBE.pyNoCo = (_G.DF_PROBE.pyNoCo or 0) + 1 end
 end
 
 function BG.Render()
     if not BG.built then return end
+    if not coroutine.running() then
+        if _G.DF_PROBE then _G.DF_PROBE.renderNoCo = (_G.DF_PROBE.renderNoCo or 0) + 1 end
+        if not BG.__renderDefer then
+            BG.__renderDefer = true
+            if type(C_Timer) == "table" and C_Timer.After then
+                C_Timer.After(0, function() BG.__renderDefer = false; if BG.built then BG.RequestRender() end end)
+            end
+        end
+        return
+    end
+    coroutine.yield()
+    if BG.__gcFirst and _G.DF_SGC ~= false then pcall(collectgarbage, "stop") end
+    if _G.DF_PROBE then _G.DF_PROBE.sTopbar=0; _G.DF_PROBE.sDoll=0; _G.DF_PROBE.sStats=0; _G.DF_PROBE.sPlans=0; _G.DF_PROBE.sBrowser=0; _G.DF_PROBE.sEnchs=0; _G.DF_PROBE.sSetup=0; _G.DF_PROBE.renders=(_G.DF_PROBE.renders or 0)+1 end
+    local __st = _G.DF_PROBE and debugprofilestop()
     EnsureBIS()
+    if _G.DF_PROBE and __st then local __d = debugprofilestop() - __st; if __d > (_G.DF_PROBE.ensureBisMax or 0) then _G.DF_PROBE.ensureBisMax = __d end; __st = debugprofilestop() end
+    ns.__yslice()
     BG.FixWeaponPair(BG.cur)
+    if _G.DF_PROBE and __st then local __d = debugprofilestop() - __st; if __d > (_G.DF_PROBE.fixWeapMax or 0) then _G.DF_PROBE.fixWeapMax = __d end; __st = debugprofilestop() end
+    ns.__yslice()
     BG.FixDupTrinket(BG.cur)
-    if not BG.vol then BG.vol = DefaultVol() end
+    if _G.DF_PROBE and __st then local __sd = debugprofilestop() - __st; if __sd > (_G.DF_PROBE.fixDupMax or 0) then _G.DF_PROBE.fixDupMax = __sd end end
+    ns.__yslice()
+    local __t = _G.DF_PROBE and debugprofilestop(); if not BG.vol then BG.vol = DefaultVol() end; if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.dvolMax or 0) then _G.DF_PROBE.dvolMax = __d end end
     if not BG.sel then BG.sel = SLOTS_LEFT[1] end
+    ns.__yslice()
     if not BG.tspec and BG.__tspecSV then
         for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
             if sr.key == BG.__tspecSV then BG.tspec = sr.key break end
@@ -4673,23 +5052,43 @@ function BG.Render()
             BG.tspec = (BG.spec == "tank" and tk) or nt
         end
     end
-    PaintTopbar()
-    PY()
-    PaintDoll()
-    PY()
-    PaintStats()
-    PY()
-    PaintPlans()
-    PY()
-    PaintBrowser()
-    PY()
-    PaintEnchs()
+    if _G.DF_NSKIP then return end
+    local __ph = BG.__phase
+    if _G.DF_PROBE then
+        local t
+        if __ph == nil or __ph == 1 then
+            _G.DF_SECDISP = "topbar"; t = debugprofilestop(); PaintTopbar(); _G.DF_PROBE.sTopbar = (_G.DF_PROBE.sTopbar or 0) + (debugprofilestop() - t); PY()
+            _G.DF_SECDISP = "doll"; t = debugprofilestop(); if not _G.DF_SDOL then PaintDoll() end; _G.DF_PROBE.sDoll = (_G.DF_PROBE.sDoll or 0) + (debugprofilestop() - t); PY()
+        end
+        if __ph == nil or __ph == 2 then
+            _G.DF_SECDISP = "stats"; t = debugprofilestop(); if not _G.DF_SSTATS then PaintStats() end; _G.DF_PROBE.sStats = (_G.DF_PROBE.sStats or 0) + (debugprofilestop() - t); PY()
+        end
+        if __ph == nil or __ph == 3 then
+            _G.DF_SECDISP = "plans"; t = debugprofilestop(); if not _G.DF_SPLANS then PaintPlans() end; _G.DF_PROBE.sPlans = (_G.DF_PROBE.sPlans or 0) + (debugprofilestop() - t); PY()
+        end
+        if __ph == nil or __ph == 4 then
+            _G.DF_SECDISP = "browser"; t = debugprofilestop(); if not _G.DF_NB then PaintBrowser() end; _G.DF_PROBE.sBrowser = (_G.DF_PROBE.sBrowser or 0) + (debugprofilestop() - t); PY()
+        end
+        if __ph == nil or __ph == 5 then
+            _G.DF_SECDISP = "enchs"; t = debugprofilestop(); if not _G.DF_SENCH then PaintEnchs() end; _G.DF_PROBE.sEnchs = (_G.DF_PROBE.sEnchs or 0) + (debugprofilestop() - t)
+            _G.DF_SECDISP = nil
+        end
+    else
+        if __ph == nil or __ph == 1 then
+            PaintTopbar(); PY(); PaintDoll(); PY()
+        end
+        if __ph == nil or __ph == 2 then PaintStats(); PY() end
+        if __ph == nil or __ph == 3 then PaintPlans(); PY() end
+        if __ph == nil or __ph == 4 then if not _G.DF_NB then PaintBrowser() end; PY() end
+        if __ph == nil or __ph == 5 then PaintEnchs() end
+    end
+    if BG.__gcFirst then BG.__gcFirst = nil; if _G.DF_SGC ~= false then pcall(collectgarbage, "restart") end end
 end
 
 function BG.RequestRender()
     if not BG.built then return end
     if not (ns.GearPaint and ns.GearIdle) then
-        BG.RequestRender()
+        BG.Render()
         return
     end
     if ns.GearPaint.Active("Bis") then
@@ -4697,15 +5096,17 @@ function BG.RequestRender()
         return
     end
     ns.GearPaint.Run("Bis", function() BG.Render() end, function()
+        if _G.DF_BisProgress then _G.DF_BisProgress.Hide() end
         if BG.__pend then
             BG.__pend = false
             BG.RequestRender()
         end
-    end)
+    end, 1)
 end
 
 function BG.Open()
     if not BG.built then return end
+    BG.__phase = nil
     if BG.SyncFilterPop then BG.SyncFilterPop() end
     BG._sweepFails = 0
     BG.__wantDefault = nil
@@ -4716,6 +5117,7 @@ end
 
 function BG.Refresh()
     if not BG.built then return end
+    BG.__phase = nil
     BG.RequestRender()
 end
 
@@ -4958,61 +5360,82 @@ function BG.SweepNames()
     end
     BG.needNames = false
     BG.needScores = false
-    local dpsScanN = 0
-    local miss = 0
+    local dpsScanN = BG.__swDps or 0
+    local miss = BG.__swMiss or 0
     local sp = SpecRec()
     BG.scanBudget = 14
+    local __resume = BG.__swI ~= nil
     if sp then
-        for _, key in ipairs(ALL_SLOT_KEYS) do
-            local id = CurItem(sp, key)
-            if id then
-                local _, ok = DG.ItemName(id)
-                if not ok then
-                    miss = miss + 1
-                    BG.needNames = true
-                    DG.RequestItem(id)
+        if not __resume then
+            for _, key in ipairs(ALL_SLOT_KEYS) do
+                local id = CurItem(sp, key)
+                if id then
+                    local _, ok = DG.ItemName(id)
+                    if not ok then
+                        miss = miss + 1
+                        BG.needNames = true
+                        DG.RequestItem(id)
+                    end
                 end
-            end
-            local eid = CurEnch(sp, key)
-            if eid then
-                local _, ok = DG.ItemName(eid)
-                if not ok then
-                    miss = miss + 1
-                    BG.needNames = true
-                    DG.RequestItem(eid)
+                local eid = CurEnch(sp, key)
+                if eid then
+                    local _, ok = DG.ItemName(eid)
+                    if not ok then
+                        miss = miss + 1
+                        BG.needNames = true
+                        DG.RequestItem(eid)
+                    end
                 end
             end
         end
-        for _, row in ipairs(BG.pool or {}) do
-            local _, ok = DG.ItemName(row.item)
-            if not ok then
-                miss = miss + 1
-                BG.needNames = true
-                DG.RequestItem(row.item)
-            end
-            if row.cat and statCache[row.item] == nil then
-                if not askedItem[row.item] then
-                    askedItem[row.item] = true
-                    local gm = ns.GearModule
-                    if gm and gm.AskItem then gm.AskItem(row.item) end
+        local __pool = BG.pool or {}
+        local __i = BG.__swI or 1
+        local __stop = math.min(#__pool, __i + 19)
+        for k = __i, __stop do
+            local row = __pool[k]
+            if row then
+                local _, ok = DG.ItemName(row.item)
+                if not ok then
+                    miss = miss + 1
+                    BG.needNames = true
+                    DG.RequestItem(row.item)
                 end
-                if ItemScore(row.item, EffWeights()) then
-                    BG.needScores = true
+                if row.cat and statCache[row.item] == nil then
+                    if not askedItem[row.item] then
+                        askedItem[row.item] = true
+                        local gm = ns.GearModule
+                        if gm and gm.AskItem then gm.AskItem(row.item) end
+                    end
+                    if ItemScore(row.item, EffWeights()) then
+                        BG.needScores = true
+                    end
                 end
-            end
-            if row.isWep and row.cat and dpsCache[row.item] == nil and not dpsMiss[row.item] then
-                if dpsScanN < 12 then
-                    dpsScanN = dpsScanN + 1
-                    ScanDps(row.item)
-                else
-                    BG.needScores = true
+                if row.isWep and row.cat and dpsCache[row.item] == nil and not dpsMiss[row.item] then
+                    if dpsScanN < 12 then
+                        dpsScanN = dpsScanN + 1
+                        ScanDps(row.item)
+                    else
+                        BG.needScores = true
+                    end
                 end
-            end
-            if row.src and row.src.t == "quest" and row.src.q then
-                local qid = tonumber(row.src.q)
-                if qid and not QuestTitle(qid) then miss = miss + 1; BG.needNames = true end
+                if row.src and row.src.t == "quest" and row.src.q then
+                    local qid = tonumber(row.src.q)
+                    if qid and not QuestTitle(qid) then miss = miss + 1; BG.needNames = true end
+                end
             end
         end
+        if __stop < #__pool then
+            BG.__swI = __stop + 1
+            BG.__swMiss = miss
+            BG.__swDps = dpsScanN
+            BG.scanBudget = nil
+            BG._sweepQueued = true
+            if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(0, function() BG._sweepQueued = false; BG.SweepNames() end) end
+            return
+        end
+        BG.__swI = nil
+        BG.__swMiss = nil
+        BG.__swDps = nil
         if BG.baseWep and BG.baseId and dpsCache[BG.baseId] == nil and not dpsMiss[BG.baseId] then
             if dpsScanN < 12 then
                 dpsScanN = dpsScanN + 1
@@ -5042,7 +5465,7 @@ function BG.SweepNames()
         end
     end
     local onScreen = ns.PageVisible(BG.page)
-    if not prevMiss or miss < prevMiss or (miss > 0 and onScreen) then BG.RequestRender() end
+    if not prevMiss or miss < prevMiss or (miss > 0 and onScreen) or BG.needScores or BG.needNames then BG.RequestRender() end
     if (BG.needNames or BG.needScores) and (BG._sweepFails or 0) < 6 then
         BG.ScheduleSweep()
     end
@@ -5065,6 +5488,9 @@ end
 function BG.OnItemData()
     if not BG.built then return end
     BG.needNames = true
+    BG.needScores = true
+    BG._sweepFails = 0
+    if BG.ClearScoreCache then BG.ClearScoreCache() end
     if not ns.PageVisible(BG.page) then return end
     if BG._itemRepaint then return end
     local nowMs = 0
@@ -5369,7 +5795,9 @@ end
 local function BuildDoll(parent, lt)
     BG.dollCells = {}
     local w, lh = 177, 52
+    ns.__yslice()
     for i, key in ipairs(SLOTS_LEFT) do
+        ns.__yslice()
         local c = MakeCell(parent, w, SLOT_NAMES[key] or key, false)
         c.__key = key
         c:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, -(lt + (i - 1) * lh))
@@ -5378,6 +5806,7 @@ local function BuildDoll(parent, lt)
     end
     local rx = 8 + w + 8
     for i, key in ipairs(SLOTS_RIGHT) do
+        ns.__yslice()
         local c = MakeCell(parent, w, SLOT_NAMES[key] or key, true)
         c.__key = key
         c:SetPoint("TOPLEFT", parent, "TOPLEFT", rx, -(lt + (i - 1) * lh))
@@ -5565,6 +5994,7 @@ end
 
 local function BuildMid(m1, m2)
     local x, w = 8, 208
+    ns.__yslice()
     BG.planHead = MakeFS(m1, 16, C_WHITE, "LEFT")
     BG.planHead:SetPoint("TOPLEFT", m1, "TOPLEFT", x, -8)
     BG.planHead:SetText(L["方案"])
@@ -5640,7 +6070,7 @@ local function BuildMid(m1, m2)
     BG.planScroll, BG.planChild = pool, child
     BG.planRows = {}
     for i = 1, N_PRESET + N_USER + 1 do
-        if i % 2 == 0 then coroutine.yield() end
+        ns.__yslice()
         local r = MakePlanRow(child)
         BG.planRows[i] = r
     end
@@ -5651,7 +6081,7 @@ local function BuildMid(m1, m2)
     BG.statHead:SetText(L["属性汇总"])
     BG.statRows = {}
     for i, sr in ipairs(STAT_ROWS) do
-        if i % 3 == 0 then coroutine.yield() end
+        ns.__yslice()
         local ry = 32 + (i - 1) * 24
         local lab = MakeFS(m2, 14, C_GREY, "LEFT")
         lab:SetPoint("TOPLEFT", m2, "TOPLEFT", x, -ry)
@@ -5667,11 +6097,13 @@ end
 
 local function BuildBrowser(parent)
     local x, w = 8, 309
+    ns.__yslice()
     BG.bwTitle = MakeFS(parent, 16, C_WHITE, "LEFT")
     BG.bwTitle:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -8)
     BG.bwTitle:SetWidth(w - 16 - 258)
     BG.bwTitle:SetWordWrap(false)
 
+    ns.__yslice()
     local eb = ns.CreateEditBox and ns.CreateEditBox(parent, 150) or CreateFrame("EditBox", nil, parent)
     eb:SetSize(150, 22)
     eb:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -x, -8)
@@ -5792,7 +6224,7 @@ local function BuildBrowser(parent)
     local poolN = BG.BwPoolSize()
     BG.bwPoolN = poolN
     for i = 1, poolN do
-        if i % 2 == 0 then coroutine.yield() end
+        ns.__yslice()
         local r = CreateFrame("Button", nil, child, BT)
         r:SetHeight(ROW_H)
         local hfx = ns.hui and ns.hui.HuiCardFX or nil
@@ -5945,7 +6377,7 @@ local function BuildBrowser(parent)
             DG.WheelScroll(scroll, child, delta)
         end)
         BG.bwRows[i] = r
-        if i % 15 == 0 then coroutine.yield() end
+        ns.__yslice()
     end
 
     local function NotifyFilter()
@@ -6005,6 +6437,7 @@ end
 
 local function BuildEnchCard(parent)
     local x, w = 8, 309
+    ns.__yslice()
     local baseLv = (parent.GetFrameLevel and type(parent:GetFrameLevel()) == "number")
         and parent:GetFrameLevel() or 0
     local clip = CreateFrame("Frame", nil, parent)
@@ -6017,12 +6450,14 @@ local function BuildEnchCard(parent)
         Cardify(clip, 0.05, 0.12)
     end
     BG.enchClip = clip
+    ns.__yslice()
     local hdr = CreateFrame("Frame", nil, parent)
     hdr:SetAllPoints(parent)
     hdr:SetFrameLevel(baseLv + 10)
     BG.enchHead = MakeFS(hdr, 16, C_WHITE, "LEFT")
     BG.enchHead:SetPoint("TOPLEFT", hdr, "TOPLEFT", x, -8)
     BG.enchHead:SetText(L["附魔"])
+    ns.__yslice()
     local eb2 = ns.CreateEditBox and ns.CreateEditBox(hdr, 150) or CreateFrame("EditBox", nil, hdr)
     eb2:SetSize(150, 22)
     eb2:SetPoint("TOPRIGHT", hdr, "TOPRIGHT", -8, -8)
@@ -6078,10 +6513,11 @@ local function BuildEnchCard(parent)
     end)
     escroll:SetScript("OnVerticalScroll", function() CullEnchRows() end)
     BG.enchScroll, BG.enchChild = escroll, echild
+    ns.__yslice()
     BG.enchBar = BuildVBar(escroll, echild, CullEnchRows)
     BG.enchRows = {}
-    for i = 1, 40 do
-        if i % 2 == 0 then coroutine.yield() end
+    for i = 1, 6 do
+        ns.__yslice()
         local r = CreateFrame("Button", nil, echild, BT)
         r:SetHeight(36)
         r:RegisterForClicks("LeftButtonUp")
@@ -6125,7 +6561,7 @@ local function BuildEnchCard(parent)
             ns.PlaySound(1)
         end)
         BG.enchRows[i] = r
-        if i % 10 == 0 then coroutine.yield() end
+        ns.__yslice()
     end
 
 end
@@ -7380,14 +7816,85 @@ function BG.Build(page)
     if BG.built or BG.building then return end
     BG.building = true
     BG.__buildTag = 2
+    if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.03, "准备中") end
     ns.OpenPerf.Begin("BIS")
     ns.GearPhased(25, coroutine.create(function()
+    if _G.DF_SGC ~= false and type(collectgarbage) == "function" then pcall(collectgarbage, "stop") end
+    _G.DF_CURSEC = "pre_ensure"
+    local __eb = _G.DF_PROBE and debugprofilestop()
     EnsureBIS()
-    if not BG.vol then BG.vol = DefaultVol() end
-    MigratePlans()
-    MigrateTSpec()
-    LoadFilterPrefs()
-    LoadWeightPrefs()
+    if _G.DF_PROBE and __eb then local __d = debugprofilestop() - __eb; if __d > (_G.DF_PROBE.ensureBisMax or 0) then _G.DF_PROBE.ensureBisMax = __d end end
+    pcall(EnsureEnchDB)
+    if coroutine.running() then coroutine.yield() end
+    local __gm = ns.GearModule
+    if __gm and __gm.BuildCatalog and not __gm.catalog and not __gm.__building then __gm.BuildCatalog(__gm) end
+    if coroutine.running() then coroutine.yield() end
+    if __gm and __gm.catalog then BG.EnsureSlotBucketFor(__gm.catalog) end
+    if coroutine.running() then coroutine.yield() end
+    if not BG.__qclass then
+        local qc = {}
+        BG.__qclass = qc
+        local chains = ns.ClassQuestChains
+        if type(chains) == "table" then
+            for clsTok, list in pairs(chains) do
+                ns.__yslice()
+                local bb = CLS_BIT[string.lower(tostring(clsTok))]
+                if bb then
+                    local function addq(steps)
+                        if type(steps) ~= "table" then return end
+                        for _, qq in ipairs(steps) do
+                            if type(qq) == "number" then qc[qq] = qc[qq] or bb
+                            elseif type(qq) == "table" then addq(qq) end
+                        end
+                    end
+                    for _, chain in ipairs(list) do
+                        if type(chain) == "table" then addq(chain.steps) end
+                    end
+                end
+            end
+        end
+    end
+    if coroutine.running() then coroutine.yield() end
+    _G.DF_CURSEC = "dfltvol"
+    local __t = _G.DF_PROBE and debugprofilestop(); if not BG.vol then BG.vol = DefaultVol() end; if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.dvolMax or 0) then _G.DF_PROBE.dvolMax = __d end end
+    if coroutine.running() then coroutine.yield() end
+    _G.DF_CURSEC = "migplans"
+    local __t = _G.DF_PROBE and debugprofilestop(); MigratePlans(); if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.migPlansMax or 0) then _G.DF_PROBE.migPlansMax = __d end end
+    if coroutine.running() then coroutine.yield() end
+    _G.DF_CURSEC = "migtspec"
+    local __t = _G.DF_PROBE and debugprofilestop(); MigrateTSpec(); if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.migTSpecMax or 0) then _G.DF_PROBE.migTSpecMax = __d end end
+    if coroutine.running() then coroutine.yield() end
+    do
+        pcall(function() if BG.EnsureArmorSel then BG.EnsureArmorSel() end end)
+        local sp0 = SpecRec and SpecRec()
+        if sp0 then
+            local cap0 = BG.usingPlan and BG.usingPlan.vol or nil
+            local dkSet = {}
+            local function warm(dk0)
+                if dk0 == nil or dkSet[dk0] then return end
+                dkSet[dk0] = true
+                local ok0, e0 = pcall(CurEnch, sp0, dk0, cap0)
+                if ok0 and e0 ~= nil then pcall(EnchText, sp0, e0) end
+            end
+            for _, key0 in ipairs(ALL_SLOT_KEYS) do
+                local dk0 = key0
+                if key0 == "two-hand" or key0 == "main-hand" then dk0 = BG.MainDisp(sp0) end
+                warm(dk0)
+            end
+            warm(BG.MainDisp(sp0))
+            warm(OffKey(sp0))
+            warm("ranged")
+            for _, key0 in ipairs(SLOTS_LEFT) do warm(key0) end
+            for _, key0 in ipairs(SLOTS_RIGHT) do warm(key0) end
+        end
+    end
+    _G.DF_CURSEC = "ldfilter"
+    local __t = _G.DF_PROBE and debugprofilestop(); LoadFilterPrefs(); if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.ldFilterMax or 0) then _G.DF_PROBE.ldFilterMax = __d end end
+    if coroutine.running() then coroutine.yield() end
+    _G.DF_CURSEC = "ldweight"
+    local __t = _G.DF_PROBE and debugprofilestop(); LoadWeightPrefs(); if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.ldWeightMax or 0) then _G.DF_PROBE.ldWeightMax = __d end end
+    if coroutine.running() then coroutine.yield() end
+    _G.DF_CURSEC = "pre_cls"
     if not BG.__clsPicked then
         local slug = PlayerClassSlug()
         if slug and slug ~= BG.cls then
@@ -7412,23 +7919,23 @@ function BG.Build(page)
     BG.py = py
     BG.page = page
     coroutine.yield()
-    BuildPanels(page)
+    if _G.DF_STAGE and _G.DF_STAGE < 1 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "panels"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.08, "构建框架中") end; local __b0 = _G.DF_PROBE and debugprofilestop(); BuildPanels(page); if _G.DF_PROBE and __b0 then local __d = debugprofilestop() - __b0; if __d > (_G.DF_PROBE.bPanelsMax or 0) then _G.DF_PROBE.bPanelsMax = __d end end; _G.DF_CURSEC = nil
     coroutine.yield()
-    local dollTop = BuildSpecRow(BG.panels[1], 8)
-    local dollBotLocal = BuildDoll(BG.panels[1], dollTop)
+    if _G.DF_STAGE and _G.DF_STAGE < 2 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "specrow"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.12, "构建框架中") end; local __bS = _G.DF_PROBE and debugprofilestop(); local dollTop = BuildSpecRow(BG.panels[1], 8); if _G.DF_PROBE and __bS then local __d = debugprofilestop() - __bS; if __d > (_G.DF_PROBE.bSpecRowMax or 0) then _G.DF_PROBE.bSpecRowMax = __d end end
+    if _G.DF_STAGE and _G.DF_STAGE < 3 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "doll"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.22, "构建框架中") end; local __b1 = _G.DF_PROBE and debugprofilestop(); local dollBotLocal = BuildDoll(BG.panels[1], dollTop); if _G.DF_PROBE and __b1 then local __d = debugprofilestop() - __b1; if __d > (_G.DF_PROBE.bDollMax or 0) then _G.DF_PROBE.bDollMax = __d end end; _G.DF_CURSEC = nil
     local pb = PAGE_INSET
     coroutine.yield()
-    BuildMid(BG.panels[2], BG.panels[3])
+    if _G.DF_STAGE and _G.DF_STAGE < 4 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "mid"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.40, "构建框架中") end; local __b2 = _G.DF_PROBE and debugprofilestop(); BuildMid(BG.panels[2], BG.panels[3]); if _G.DF_PROBE and __b2 then local __d = debugprofilestop() - __b2; if __d > (_G.DF_PROBE.bMidMax or 0) then _G.DF_PROBE.bMidMax = __d end end; _G.DF_CURSEC = nil
     coroutine.yield()
-    BuildBrowser(BG.panels[4])
+    if _G.DF_STAGE and _G.DF_STAGE < 5 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "browser"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.60, "构建框架中") end; local __b3 = _G.DF_PROBE and debugprofilestop(); BuildBrowser(BG.panels[4]); if _G.DF_PROBE and __b3 then local __d = debugprofilestop() - __b3; if __d > (_G.DF_PROBE.bBrowserMax or 0) then _G.DF_PROBE.bBrowserMax = __d end end; _G.DF_CURSEC = nil
     coroutine.yield()
-    BG.BuildGenPop()
+    if _G.DF_STAGE and _G.DF_STAGE < 6 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "genpop"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.68, "加载数据中") end; local __b4 = _G.DF_PROBE and debugprofilestop(); BG.BuildGenPop(); if _G.DF_PROBE and __b4 then local __d = debugprofilestop() - __b4; if __d > (_G.DF_PROBE.bGenPopMax or 0) then _G.DF_PROBE.bGenPopMax = __d end end; _G.DF_CURSEC = nil
     coroutine.yield()
-    BG.BuildWeightModal()
-    BG.BuildBwFilter()
+    if _G.DF_STAGE and _G.DF_STAGE < 7 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "weight"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.72, "加载数据中") end; local __b5 = _G.DF_PROBE and debugprofilestop(); BG.BuildWeightModal(); if _G.DF_PROBE and __b5 then local __d = debugprofilestop() - __b5; if __d > (_G.DF_PROBE.bWeightMax or 0) then _G.DF_PROBE.bWeightMax = __d end end
+    if _G.DF_STAGE and _G.DF_STAGE < 8 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "bwfilter"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.76, "加载数据中") end; local __b6 = _G.DF_PROBE and debugprofilestop(); BG.BuildBwFilter(); if _G.DF_PROBE and __b6 then local __d = debugprofilestop() - __b6; if __d > (_G.DF_PROBE.bBwFilterMax or 0) then _G.DF_PROBE.bBwFilterMax = __d end end; _G.DF_CURSEC = nil
     coroutine.yield()
     ns.GetBisSettingsPop = function() return nil end
-    BuildEnchCard(BG.panels[5])
+    if _G.DF_STAGE and _G.DF_STAGE < 9 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "ench"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.84, "构建框架中") end; local __b7 = _G.DF_PROBE and debugprofilestop(); if not _G.DF_NENCH then BuildEnchCard(BG.panels[5]) end; if _G.DF_PROBE and __b7 then local __d = debugprofilestop() - __b7; if __d > (_G.DF_PROBE.bEnchMax or 0) then _G.DF_PROBE.bEnchMax = __d end end; _G.DF_CURSEC = nil
     coroutine.yield()
 
     BG.panels[1]:SetPoint("TOPLEFT", page, "TOPLEFT", PAGE_INSET, -py)
@@ -7442,6 +7949,7 @@ function BG.Build(page)
     BG.panels[5]:SetPoint("TOPLEFT", page, "BOTTOMLEFT", 631, pb + ENCH_CARD_H)
     BG.panels[5]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 948, pb)
 
+    if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.90, "加载方案中") end
     BG.built = true
     BG.building = false
     BG.needNames = true
@@ -7479,9 +7987,69 @@ function BG.Build(page)
         end)
     end
     BG.ScheduleSweep()
-    BG.Render()
+    BG.__gcFirst = true
+    BG.FirstPaintChain()
     ns.OpenPerf.Mark("首绘")
+    if _G.DF_SGC ~= false and type(C_Timer) == "table" and C_Timer.After then
+        C_Timer.After(3, function() if BG.GCDrain then BG.GCDrain() end end)
+    end
     end))
+end
+
+function BG.GCDrain()
+    if type(collectgarbage) ~= "function" then BG.__noScan = false; return end
+    local n = 0
+    local function step()
+        n = n + 1
+        if not BG.built then BG.__noScan = false; pcall(collectgarbage, "restart"); return end
+        pcall(collectgarbage, "step", 8)
+        if n < 60 then
+            if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(0.05, step) else BG.__noScan = false; pcall(collectgarbage, "restart") end
+        else
+            BG.__noScan = false
+            pcall(collectgarbage, "restart")
+            if BG.built and BG.RequestRender then BG.RequestRender() end
+        end
+    end
+    if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(0.1, step) else BG.__noScan = false; pcall(collectgarbage, "restart") end
+end
+
+function BG.FirstPaintChain()
+    if not BG.built then return end
+    BG.__noScan = true
+    if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(2, function() BG.__noScan = false; if BG.built and BG.RequestRender then BG.RequestRender() end end) end
+    if _G.DF_SGC ~= false and type(collectgarbage) == "function" then pcall(collectgarbage, "stop") end
+    BG.__phase = nil
+    if not (ns.GearPaint and ns.GearIdle) then
+        BG.Render()
+        if _G.DF_BisProgress then _G.DF_BisProgress.Hide() end
+        if _G.DF_SGC ~= false and type(collectgarbage) == "function" then BG.GCDrain() end
+        return
+    end
+    if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.90, "绘制中") end
+    if ns.GearPaint.Active("Bis") then
+        BG.__pend = true
+        local function waitDone()
+            if not BG.built then return end
+            if ns.GearPaint.Active("Bis") then
+                if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(0.02, waitDone) end
+                return
+            end
+            BG.__pend = false
+            BG.FirstPaintChain2()
+        end
+        if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(0.02, waitDone) else BG.FirstPaintChain2() end
+    else
+        BG.FirstPaintChain2()
+    end
+end
+
+function BG.FirstPaintChain2()
+    ns.GearPaint.Run("Bis", function() BG.Render() end, function()
+        if _G.DF_BisProgress then _G.DF_BisProgress.Hide() end
+        if _G.DF_SGC ~= false and type(collectgarbage) == "function" then BG.GCDrain() end
+        if BG.__pend then BG.__pend = false; BG.RequestRender() end
+    end, 1)
 end
 
 local slotById, slotByIdKey
@@ -7822,9 +8390,12 @@ function BG.PreRaidPlan()
     local rk = R and R[BG.cls] and R[BG.cls][BG.tspec]
     if type(rk) == "table" then
         raw = {}
+        local __prc = 0
         for slot, rows in pairs(rk) do
             if type(rows) == "table" then
                 for ri = 1, #rows do
+                    __prc = __prc + 1
+                    ns.__yslice()
                     local id = rows[ri] and rows[ri][1]
                     if id ~= nil and (not BG.PoolOK or BG.PoolOK(id)) then
                         raw[slot] = id
@@ -7859,6 +8430,7 @@ function BG.PreRaidPlan()
     if type(raw) ~= "table" then return nil end
     local items, n, slotOk = {}, 0, true
     for k, v in pairs(raw) do
+        ns.__yslice()
         local id = (type(v) == "table") and v[1] or v
         if type(id) == "number" and not BG.EraBlocked(id)
             and not (BG.IsT05(id) and (PlayerLevel() or 60) < 60) and BG.PoolOK(id) then
@@ -7924,4 +8496,11 @@ function BG.OpenPreraidGuide()
     ns.OpenPage("Tier")
     if ns.TierModule.RequestRender then ns.TierModule.RequestRender() end
     ns.PlaySound(1)
+end
+
+if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+    C_Timer.After(2, function()
+        if type(BG) == "table" and type(BG.InstBuild) == "function" then pcall(BG.InstBuild) end
+        if type(BG) == "table" and type(BG.InstDefs) == "function" then pcall(BG.InstDefs) end
+    end)
 end

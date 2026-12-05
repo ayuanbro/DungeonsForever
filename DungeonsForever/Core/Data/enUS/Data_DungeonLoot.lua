@@ -2321,7 +2321,7 @@ ns.DungeonLoot = {
         { "Verek", "Verek", "Lv 55", "9042", {
             { 11755, 8.1, false },
             { 22242, 7.7, false },
-        
+
                 { 276884, nil, false },} },
         { "Watchman Doomgrip", "Guard Duglurk", "", "8655", {
             { 22205, nil, false },

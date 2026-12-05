@@ -150,8 +150,28 @@ local function DB()
     for _, m in ipairs(ns.MODULES) do
         if m.sv and m.legacy then
             local mk = m.movedKey or (m.sv .. "Moved")
-            if db[mk] and ns.ModuleDBKeys and ns.ModuleDBKeys(m.sv, m.legacy) then
-                for i = 1, #m.legacy do db[m.legacy[i]] = nil end
+            local newdb = _G[m.sv]
+            if db[mk] and ns.ModuleDBKeys and ns.ModuleDBKeys(m.sv, m.legacy) and type(newdb) == "table" then
+                local safe = true
+                for i = 1, #m.legacy do
+                    local lk = m.legacy[i]
+                    local old = db[lk]
+                    if old ~= nil then
+                        local nw = newdb[lk]
+                        if type(old) == "table" then
+                            if type(nw) ~= "table" then safe = false break end
+                            for sub in pairs(old) do
+                                if nw[sub] == nil then safe = false break end
+                            end
+                        elseif nw == nil then
+                            safe = false
+                        end
+                    end
+                    if not safe then break end
+                end
+                if safe then
+                    for i = 1, #m.legacy do db[m.legacy[i]] = nil end
+                end
             end
         end
     end
@@ -1366,6 +1386,37 @@ local function drainLazy(list, label)
     return bad
 end
 
+local function loadModuleAddon(m)
+    if type(m) ~= "table" or type(m.addon) ~= "string" then return false end
+    if ns.AddonLoaded(m.addon) then return true end
+    if type(C_AddOns) == "table" and C_AddOns.EnableAddOn then pcall(C_AddOns.EnableAddOn, m.addon) end
+    if type(C_AddOns) == "table" and C_AddOns.LoadAddOn then
+        pcall(C_AddOns.LoadAddOn, m.addon)
+    elseif type(LoadAddOn) == "function" then
+        pcall(LoadAddOn, m.addon)
+    end
+    return ns.AddonLoaded(m.addon)
+end
+
+function ns.EnsureModuleLoaded(tabKey)
+    local m = ns.MODULE_BY_TAB and ns.MODULE_BY_TAB[tabKey]
+    if not m then return true end
+    if ns.AddonLoaded(m.addon) then return true end
+    if not ns.ModuleWant(m) then return false end
+    if not ns.ModuleGateOK(tabKey) then return false end
+    loadModuleAddon(m)
+    return ns.AddonLoaded(m.addon)
+end
+
+function ns.ModuleVisible(tabKey)
+    local m = ns.MODULE_BY_TAB and ns.MODULE_BY_TAB[tabKey]
+    if not m then return false end
+    if not ns.ModuleWant(m) then return false end
+    return ns.ModuleGateOK(tabKey)
+end
+
+ns._loadModuleAddon = loadModuleAddon
+
 local gateBoot, gateFrame = {}, CreateFrame("Frame")
 local function drainGateBoot()
     local list = gateBoot
@@ -1373,12 +1424,7 @@ local function drainGateBoot()
     for i = 1, #list do
         local m = list[i]
         if ns.ModuleWant(m) and not ns.AddonLoaded(m.addon) then
-            if type(C_AddOns) == "table" and C_AddOns.EnableAddOn then pcall(C_AddOns.EnableAddOn, m.addon) end
-            if type(C_AddOns) == "table" and C_AddOns.LoadAddOn then
-                pcall(C_AddOns.LoadAddOn, m.addon)
-            elseif type(LoadAddOn) == "function" then
-                pcall(LoadAddOn, m.addon)
-            end
+            loadModuleAddon(m)
         end
     end
     if type(ns.RefreshTabEntry) == "function" then pcall(ns.RefreshTabEntry) end
@@ -1397,14 +1443,6 @@ moduleBoot:RegisterEvent("ADDON_LOADED")
 moduleBoot:SetScript("OnEvent", function(self, event, name)
     if name ~= "DungeonsForever" then return end
     self:UnregisterEvent("ADDON_LOADED")
-    local boom = function(m)
-        if type(C_AddOns) == "table" and C_AddOns.EnableAddOn then pcall(C_AddOns.EnableAddOn, m.addon) end
-        if type(C_AddOns) == "table" and C_AddOns.LoadAddOn then
-            pcall(C_AddOns.LoadAddOn, m.addon)
-        elseif type(LoadAddOn) == "function" then
-            pcall(LoadAddOn, m.addon)
-        end
-    end
     for _, m in ipairs(ns.MODULES) do
         local want = ns.ModuleWant(m)
         if want then
@@ -1412,7 +1450,7 @@ moduleBoot:SetScript("OnEvent", function(self, event, name)
                 if m.gate then
                     gateBoot[#gateBoot + 1] = m
                 else
-                    boom(m)
+                    loadModuleAddon(m)
                 end
             end
         elseif type(C_AddOns) == "table" and C_AddOns.DisableAddOn then
