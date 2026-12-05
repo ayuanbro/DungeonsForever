@@ -183,7 +183,12 @@ function ns.QuickCfg()
     if q.on == nil then q.on = true end
     if type(q.groups) ~= "table" then q.groups = {} end
     for _, k in ipairs(ns.QUICK_GROUPS) do
-        if q.groups[k] == nil then q.groups[k] = true end
+        if q.groups[k] == nil then q.groups[k] = (k ~= "explore") end
+    end
+    if q.exploreDefaultFixed ~= true then
+        if type(q.groups) ~= "table" then q.groups = {} end
+        q.groups.explore = false
+        q.exploreDefaultFixed = true
     end
     if q.profMode ~= "all" then q.profMode = "learned" end
     if q.profCrate == nil then q.profCrate = true end
