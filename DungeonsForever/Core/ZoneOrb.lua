@@ -1709,13 +1709,36 @@ function O.InstTick(_, el)
     O.__instTick = (O.__instTick or 0) + (tonumber(el) or 0)
     if O.__instTick < 1 then return end
     O.__instTick = 0
-    if logWin and logWin:IsShown() and O.RefreshInstLog then O.RefreshInstLog() end
+    local logShown = logWin and logWin:IsShown() and true or false
+    local panelShown = panel and panel:IsShown() and true or false
+    if logShown and O.RefreshInstLog then O.RefreshInstLog() end
     if ns.InstanceTrack and ns.InstanceTrack.Ensure then ns.InstanceTrack.Ensure() end
-    if not (panel and panel:IsShown()) then return end
+    if not panelShown then
+        if not logShown and O.__instTickFrame then
+            O.__instTickFrame:SetScript("OnUpdate", nil)
+            O.__instTickArmed = false
+        end
+        return
+    end
     if InCombat() then
         if O.RefreshInstanceCard then O.RefreshInstanceCard() end
     elseif current then
         O.Update(current)
+    end
+end
+
+function O.__armInstTick()
+    if O.__instTickFrame and not O.__instTickArmed then
+        O.__instTick = 0
+        O.__instTickArmed = true
+        O.__instTickFrame:SetScript("OnUpdate", O.InstTick)
+    end
+end
+
+function O.__parkInstTick()
+    if O.__instTickFrame and O.__instTickArmed then
+        O.__instTickArmed = false
+        O.__instTickFrame:SetScript("OnUpdate", nil)
     end
 end
 
@@ -4355,8 +4378,21 @@ function O.Init()
     end
     if not O.__instTickFrame then
         local tk = CreateFrame("Frame")
-        tk:SetScript("OnUpdate", O.InstTick)
         O.__instTickFrame = tk
+        if panel and panel.HookScript then
+            panel:HookScript("OnShow", function() if O.__armInstTick then O.__armInstTick() end end)
+            panel:HookScript("OnHide", function()
+                local ls = logWin and logWin:IsShown() and true or false
+                if not ls and O.__parkInstTick then O.__parkInstTick() end
+            end)
+        end
+        if logWin and logWin.HookScript then
+            logWin:HookScript("OnShow", function() if O.__armInstTick then O.__armInstTick() end end)
+            logWin:HookScript("OnHide", function()
+                local ps = panel and panel:IsShown() and true or false
+                if not ps and O.__parkInstTick then O.__parkInstTick() end
+            end)
+        end
     end
     panel:EnableMouse(false)
 end
@@ -4428,6 +4464,7 @@ function O.ShowToastMsg(text)
     b.swT = 0
     b:Show()
     if O.LayoutPopups then O.LayoutPopups() end
+    if O.__armPopupDriver then O.__armPopupDriver() end
 end
 
 local newInstBox
@@ -4549,6 +4586,7 @@ function O.ShowNewInstance(p)
     newInstBox.swT = 0
     newInstBox:Show()
     if O.LayoutPopups then O.LayoutPopups() end
+    if O.__armPopupDriver then O.__armPopupDriver() end
 end
 
 local realBox
@@ -4684,6 +4722,7 @@ function O.SayReal(kind, bossName, qty)
     f:SetHeight(56)
     f:Show()
     if O.LayoutPopups then O.LayoutPopups() end
+    if O.__armPopupDriver then O.__armPopupDriver() end
 end
 
 local function repositionPopups()
@@ -4711,16 +4750,30 @@ function O.EnsurePopupHooks()
     if not O.__popupDriver then
         local drv = CreateFrame("Frame")
         local acc = 0
-        drv:SetScript("OnUpdate", function(self, el)
+        O.__popupTick = function(_, el)
             acc = (tonumber(acc) or 0) + (tonumber(el) or 0)
             if acc >= 0.2 then
                 acc = 0
                 repositionPopups()
+                local any = (newInstBox and newInstBox:IsShown())
+                    or (realBox and realBox:IsShown())
+                    or (O.__toastBox and O.__toastBox:IsShown())
+                if not any then
+                    drv:SetScript("OnUpdate", nil)
+                    O.__popupArmed = false
+                end
             end
-        end)
+        end
         O.__popupDriver = drv
     end
     O.__popupHooked = true
+end
+
+function O.__armPopupDriver()
+    if O.__popupDriver and O.__popupTick and not O.__popupArmed then
+        O.__popupArmed = true
+        O.__popupDriver:SetScript("OnUpdate", O.__popupTick)
+    end
 end
 
 function O.RealHide()

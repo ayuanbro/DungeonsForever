@@ -1,3 +1,5 @@
+
+
 local _, ns = ...
 
 if (type(DF_Locale) ~= "function") or DF_Locale() ~= "enUS" then return end
@@ -864,8 +866,7 @@ ns.ClassCombat = {
                 note = "",
                 st = {
                     { spell = "Garrote", note = "Reapply 绞喉 through your 鬼魅攻击 . 消失 is there to maintain 绞喉 uptime as a failsafe if your 鬼魅攻击 misses." },
-                    { spell = "Slice and Dice", note = "Always maintain maximum uptime of 切割 ." },
-                    { spell = "Rupture", note = "Maintain 割裂 whenever it won't cost 切割 uptime." },
+                    { spell = "死亡印记", note = "Prioritize using 死亡印记 over 割裂 ." },
                     { spell = "Hemorrhage", note = "Cast 出血 to build Combo Points when 绞喉 isn't in need of being refreshed and to maintain the debuff on the enemy." },
                     { spell = "刺击", note = "Keep 刺击 on cooldown to benefit from the free Energy gain as well as the 2 Combo Points it grants thanks to 靴中剑 ." },
                     { spell = "蓟叶茶", note = "Use 蓟叶茶 as needed to further amplify your damage within the 死亡印记 window." },
@@ -900,13 +901,12 @@ ns.ClassCombat = {
             holy = {
                 note = "注意力几乎都在坦克身上；这些副本里的群体伤害很少。",
                 st = {
-                    { spell = "Renew", note = "Keep 恢复 on the tank. Use a lower rank on targets that are not taking steady damage." },
-                    { spell = "Heal", note = "Cast 治疗术 as the main heal. 神圣之怒 shortens the cast. Downrank when the damage is predictable." },
-                    { spell = "Flash Heal", note = "Cast 快速治疗 if the tank is about to die. It is expensive. Use it when speed matters." },
-                    { spell = "Binding Heal", note = "Cast 联结治疗 when you and the tank are both hurt." },
-                    { spell = "Prayer of Mending", note = "Cast 愈合祷言 on the tank once you have it, and let it jump." },
-                    { spell = "Greater Heal", note = "Cast 强效治疗术 for a large single-target heal once you have it at 40. Downrank this as well." },
-                    { spell = "Power Word: Shield", note = "Cast 真言术：盾 on the tank if you have spare mana. In Forever, rage users still generate rage through the absorb." },
+                    { spell = "Renew", note = "Keep 恢复 on the tank." },
+                    { spell = "Greater Heal", note = "Use 强效治疗术 as your main heal at 60, or 治疗术 before then. Downrank when the damage is predictable (see the downranking section below)." },
+                    { spell = "Flash Heal", note = "Use 快速治疗 when the tank is about to die. It's fast but costly for what it heals. With 神圣联结 , each one also heals you." },
+                    { spell = "Binding Heal", note = "Use 联结治疗 when you and the tank are both hurt." },
+                    { spell = "Prayer of Mending", note = "Put 愈合祷言 on the tank whenever it's off cooldown and let it jump." },
+                    { spell = "Power Word: Shield", note = "Use 真言术：盾 on the tank if you have spare Mana. In Forever, rage users still build rage from damage the shield absorbs." },
                 },
                 aoe = {
                 },
@@ -955,7 +955,7 @@ ns.ClassCombat = {
                     { spell = "Searing Totem", note = "Maintain 灼热图腾 for efficient, passive damage. 熔岩图腾 is very slightly more DPS but has a much higher Mana cost" },
                     { spell = "Flame Shock", note = "Maintain 烈焰震击 on your target, refreshing immediately after it wears off" },
                     { spell = "Elemental Mastery", note = "Cast 闪电掌握 and other cooldowns" },
-                    { spell = "Chain Lightning", note = "Cast 闪电链 while 节能施法 is active and 闪电掌握 is NOT active" },
+                    { spell = "Chain Lightning", note = "Optional: Cast 闪电链 while 闪电掌握 is NOT active. This is a tiny (less than 1%) DPS increase with current tuning assuming you don't run out of Mana" },
                     { spell = "Lightning Bolt", note = "Cast 闪电箭" },
                 },
                 aoe = {
@@ -1009,7 +1009,7 @@ ns.ClassCombat = {
                 note = "循环很基础：单体先叠奥术冲击再放飞弹；多目标预读烈焰风暴后一直刷魔爆术。",
                 st = {
                     { spell = "Pyroblast", note = "Cast 炎爆术 if 热力迸发 is stacked to 3;" },
-                    { spell = "Fire Blast", note = "Cast 火焰冲击 ;" },
+                    { spell = "Fire Blast", note = "Cast 火焰冲击 on cooldown;" },
                     { spell = "Arcane Missiles", note = "Cast 奥术飞弹 , If 飞弹连射 triggered;" },
                     { spell = "Arcane Blast", note = "Cast 奥术冲击 up to 4 stacks;" },
                     { spell = "Arcane Wrath", note = "Cast 奥术愤怒 if not on cooldown;" },

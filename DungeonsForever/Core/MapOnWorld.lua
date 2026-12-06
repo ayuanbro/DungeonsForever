@@ -3809,7 +3809,7 @@ function MP.Attach(view)
     if not MP.driver then
         local d = CreateFrame("Frame", nil, UIParent)
         d:SetSize(1, 1)
-        d:SetScript("OnUpdate", function(_, dt)
+        MP.driverTick = function(_, dt)
             MP.acc = (MP.acc or 0) + (dt or 0)
             if MP.acc < 0.1 then return end
             MP.acc = 0
@@ -3832,9 +3832,30 @@ function MP.Attach(view)
                 end
                 pcall(MC.Keep, keep)
             end
-        end)
+            if not MP.ActiveView() and not (MC and MC.__calibOn) then
+                MP.parkDriver()
+            end
+        end
         d:Show()
         MP.driver = d
+    end
+    MP.armDriver()
+end
+
+function MP.armDriver()
+    if MP.driver and MP.driverTick and not MP.driverArmed then
+        MP.driverArmed = true
+        MP.acc = 0
+        MP.driver:SetScript("OnUpdate", MP.driverTick)
+    end
+end
+
+function MP.parkDriver()
+    if MP.driver and MP.driverArmed then
+        MP.driverArmed = false
+        MP.driver:SetScript("OnUpdate", nil)
+        local MC = ns.MapCalib
+        if MC and MC.Keep then pcall(MC.Keep, false) end
     end
 end
 
@@ -3851,6 +3872,7 @@ function MP.Set(view, id, floor)
     view.__mpId, view.__mpFloor = id, floor
     if not view.__mpMark then MP.Attach(view) end
     pcall(MP.Sync, view)
+    if MP.armDriver then MP.armDriver() end
 end
 
 function MP.Sync(view)

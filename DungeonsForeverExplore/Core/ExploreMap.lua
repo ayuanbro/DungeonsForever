@@ -839,10 +839,12 @@ local miniLastX, miniLastY
 local miniAcc, miniTick = 0, MINI_MOVE_TICK
 local miniOn = false
 local moveAcc = 0
+local armExploreDrive
 
 local function miniKick()
     miniAcc = 1e9
     miniTick = MINI_MOVE_TICK
+    if armExploreDrive then armExploreDrive() end
 end
 
 local function playerMoved()
@@ -1319,6 +1321,7 @@ local function recalcAll()
     miniCache, miniLastSig = nil, nil
     ns.ExploreMapRefresh()
     miniRefresh()
+    if armExploreDrive then armExploreDrive() end
 end
 
 function ns.ExplorePinsOn()
@@ -2031,7 +2034,29 @@ local function Init()
     local tickAcc = 0
     local gateAcc = 0
     local ticker = CreateFrame("Frame")
-    local function tick(_, e)
+    local tickerArmed = false
+    local tick
+    local function mapShown()
+        return WorldMapFrame.IsShown and WorldMapFrame:IsShown() and true or false
+    end
+    local function park()
+        if tickerArmed then
+            tickerArmed = false
+            ticker:SetScript("OnUpdate", nil)
+        end
+    end
+    local function arm()
+        if not tickerArmed then
+            tickerArmed = true
+            gateAcc, tickAcc, moveAcc = 0, 0, 0
+            ticker:SetScript("OnUpdate", tick)
+        end
+    end
+    armExploreDrive = function()
+        local c = cfg()
+        if miniOn or (c.showPins == true and c.showMiniPins ~= false) or mapShown() then arm() end
+    end
+    tick = function(_, e)
         gateAcc = gateAcc + e
         if gateAcc < 0.05 then return end
         local dt = gateAcc
@@ -2048,8 +2073,9 @@ local function Init()
             miniAcc = 0
             miniTick = miniRefresh() or MINI_IDLE_TICK
         end
-        if not (WorldMapFrame.IsShown and WorldMapFrame:IsShown()) then
+        if not mapShown() then
             tickAcc = 0
+            if not miniOn then park() end
             return
         end
         tickAcc = tickAcc + dt
@@ -2062,7 +2088,7 @@ local function Init()
             ns.ExploreMapRefresh()
         end
     end
-    ticker:SetScript("OnUpdate", tick)
+    armExploreDrive()
     if autoEv.RegisterEvent then
         pcall(autoEv.RegisterEvent, autoEv, "BAG_UPDATE_DELAYED")
         pcall(autoEv.RegisterEvent, autoEv, "QUEST_LOG_UPDATE")
@@ -2108,6 +2134,7 @@ local function Init()
         pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", function()
             refreshAuto()
             ns.ExploreMapRefresh()
+            if armExploreDrive then armExploreDrive() end
             if cfg().autoRoute and not routeOn and not manualOff then
                 ns.ExploreMapToggle(true)
             end
