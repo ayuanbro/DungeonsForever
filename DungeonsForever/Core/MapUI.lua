@@ -6067,6 +6067,8 @@ function MC.LocationEnabled()
     return type(db) == "table" and db.mapLocOn ~= false
 end
 
+MC.NoLocate = { [3039] = true, [2959] = true, [3001] = true }
+
 function MC.CurrentSlug()
     local id = instanceID()
     if not id then return end
@@ -6103,6 +6105,8 @@ end
 function MC.Keep(on)
     local DN = ns.PathLocator
     if not DN then return end
+    local skip = on and MC.NoLocate and MC.NoLocate[instanceID() or -1]
+    if skip then on = false end
     if on then
         local id = instanceID()
         if id and DN.Available and DN.Available() and not DN.IsRunning() then

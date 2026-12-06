@@ -1,8 +1,3 @@
--- 副本内自身定位 · 来源声明
--- 本文件的测距反解（三角/多边定位）算法与各副本锚点数据（出租车节点 / 世界坐标）
--- 使用/改编自 DungeonNav（Dungeon Maps Navigation）v1.9.0，版权归原作者所有。
--- 本插件仅作功能集成并在此致谢；原作者若对署名或许可有异议，请联系维护者调整。
-
 local _, ns = ...
 
 ns.PathAnchors = {
@@ -95,674 +90,2110 @@ ns.PathAnchors = {
   },
 }
 
-local function __LoadPathLocator()
-local PIN_TYPE = Enum and Enum.SuperTrackingMapPinType and Enum.SuperTrackingMapPinType.TaxiNode or 2
-local TRACK = Enum and Enum.SuperTrackingType or {}
-local TRACK_QUEST, TRACK_WAYPOINT = TRACK.Quest or 0, TRACK.UserWaypoint or 1
-local TRACK_CONTENT, TRACK_PIN, TRACK_VIGNETTE = TRACK.Content or 4, TRACK.MapPin or 6, TRACK.Vignette or 7
-local MARKER_ALPHA = { Occluded = 0.6, InRange = 1 }
-local ACTIVE_ANCHORS = 6
-local FIRST_ANCHORS = 4
-local SETTLE, SETTLE_MAX = 0.3, 1.0
-local MOVING_GAP, IDLE_GAP = 0.05, 0.15
-local MAX_AGE = 1.5
-local RATE_SPAN = 2
-local TIMEOUT = 0.4
-local GATE_MIN, GATE_MAX = 6, 80
-local HEIGHT_SLACK = 60
-local ACQUIRE_SLACK = 0.6
-local UNSURE = 40
-local RESIDUAL_GOOD, RESIDUAL_LIMIT = 1.5, 15
-local REJECTS_TO_LOSE, MISSES_TO_LOSE = 4, 3
-local SAME_READING, SAME_DRIFT, SAME_WINDOW = 3, 8, 6
-local PIN_CHECK = 0.1
-local CONFIRM_WAIT = 2
-local MAX_SPEED = 45
-local MIN_SPEED = 0.4
-local HEADING_SPEED = 1.5
-local HEIGHT_SAMPLES = 5
-local EXTRAPOLATE = 0.3
-local AGE_WEIGHT = 3
+local K = {
+    PIN_TYPE = Enum.SuperTrackingMapPinType.TaxiNode,
+    TRACK = Enum.SuperTrackingType,
+    MARKER_ALPHA = { Occluded = 0.6, InRange = 1 },
+
+    KEEP_AWAY = 900,
+    SECTORS = 16, RING = 20,
+    FRAME_WAIT = 3,
+    ROUNDS = 1.25, WINDOW_MIN = 0.3, WINDOW_MAX = 2,
+    SHORT = 0.15, RECENT = 0.2,
+    SOLVE_GAP = 0.1,
+    EDGE = 0.75,
+    PULL = math.rad(20), BLEND = math.rad(5),
+    NOISE = 0.5, EXACT = 0.05,
+    GOOD = 1.5, ROUGH = 40,
+    CUT = 5, FAR = 3, KEEP = 0.75,
+    MIN_READ = 6, MIN_PINS = 5, MIN_TOLD = 3, FIRST_TOLD = 3,
+    RATE_WEIGHT = 0.02, CONVERGED = 1e-4,
+    STRIDE = 0.5, FACE_WEIGHT = 0.5, FACE_GAIN = 0.5,
+    SCATTER = math.rad(6),
+    STILL = math.rad(1),
+    STEEP = math.rad(85),
+    STIFF_FLAT = 2, STIFF_TALL = 4,
+    DRIFT_STILL = 0.02, DRIFT = 0.2, DRIFT_MOVING = 0.5, DRIFT_STEERED = 0.1, DRIFT_CLIMB = 0.2,
+    LOST_AFTER = 1.5,
+    SURE = 4, REACH = 25, UNSURE = 60,
+    GRID = 150,
+    PITCH_FROM = math.rad(-10), PITCH_TO = math.rad(70), PITCH_STEP = math.rad(10),
+    GATES = { math.rad(15), math.rad(8), math.rad(4) },
+    TRIES = 6,
+    CUTS = { 300, 80, 20, 5 },
+    ROUGHLY = 60, OUTSIDE = 300,
+    SEARCH_GAP = 0.5, SEARCH_GAP_MAX = 1, BUDGET = 4,
+    EYE = 2,
+    LINE_AGE = 30, LINE_WAY = 10, LINE_TURN = math.rad(3),
+    LINE_LEAST = 0.5, LINE_PRIOR = 0.01, LINE_OUT = 3, LINE_SURE = 2,
+    REST_AFTER = 2, REST_GAP = 0.25, REST_DRIFT = 2,
+    FREE = 1, TOP = 2, LOW = 3, SIDE = 4,
+}
+
+local sqrt, abs, sin, cos, atan2, asin, pi = math.sqrt, math.abs, math.sin, math.cos, math.atan2, math.asin, math.pi
+local min, max = math.min, math.max
 
 local Locator = {}
 ns.PathLocator = Locator
 
-local ENABLED = false
-
-function Locator.Enabled()
-    return ENABLED
+local nodes = ns.PathAnchors.nodes
+for id, node in pairs(nodes) do
+    node.id = id
 end
 
 local driver = CreateFrame("Frame")
 driver:Hide()
 
 local running, runningMap = false, nil
-local acquiring, acquireStart, acquiredAt, acquireFrom = true, 0, 0, 0
-local anchors, ours, pool, deaf, candidates = {}, {}, {}, {}, {}
-local rotated, reorderDue = false, false
-local current, previous = 1, nil
-local pinChecked, pinRefused = false, false
-local lastValue, lastValueAt, lastValueAnchor
-local confirmed = false
-local interval = 0
-local outranked
-local switchedAt, lastSwitch = 0, 0
-local pending, switchAfter = false, 0
-local settle = SETTLE
-local fix
-local velocityX, velocityY = 0, 0
-local heading
-local unsure = 0
-local heights = {}
-local misses, rejects, lastSuccess = 0, 0, 0
-local moving, motionSince = false, 0
-local saved
+local measured = false
+local edge = { least = math.huge, pins = {}, count = 0, done = false }
+local screenW, screenH, halfW, halfH, markW, markH = 0, 0, 0, 0, 0, 0
+local tanV, front, frontEnd, back, slope, reachX = 0, 0, 0, 0, 0, 0
+local focal, halfMarkW, halfMarkH, rightLine, topLine, topMost = 0, 0, 0, 0, 0, 0
+local sideSpan, blendStart, blendSpan = 0, 0, 0
+local PULL, BLEND = K.PULL, K.BLEND
+local home
+local candidates, ring = {}, {}
+local ringX, ringY = 0, 0
+local samples = {}
+local use, used = {}, 0
+local prior = { x = 0, y = 0, z = 0, flat = 0, tall = 0 }
+local est
+local known
+local lines = {}
+local meet = { ok = false }
+local pulled = { x = 0, y = 0, z = 0, unsure = 0 }
+local searching, searchAt, searchGap = true, 0, K.SEARCH_GAP
+local seeking
+local lostSince
+local frames, frameTime = 0, 1 / 60
+local current
+local lastX
+local hold, agree, differ, proven = 2, 0, 0, false
+local switchAfter = 0
+local solveAt, fresh = 0, 0
+local speed, stillSince = nil, 0
+local trackX, trackY, beforeX, beforeY = 0, 0, 0, 0
+local way, beforeWay, lead = 0, 0, 0
+local driftFlat, driftTall = 0, 0
+local adrift = false
+local swerve = false
+local keys = { ahead = false, back = false, left = false, right = false, turnLeft = false, turnRight = false }
 local blockedUntil = 0
+local saved
+local pressed
+local stats = { start = 0, readings = 0, switches = 0, refused = 0, fits = 0, rough = 0, failed = 0, searches = 0,
+    found = 0, lost = 0, cost = 0, valid = 0, invalid = 0 }
+local last = { rms = nil, used = 0, kinds = { 0, 0, 0, 0 }, side = 0, sideKept = 0, assumed = false }
 
-local function Range(anchor, x, y, z)
-    local dx, dy, dz = x - anchor.x, y - anchor.y, z - anchor.z
-    return math.sqrt(dx * dx + dy * dy + dz * dz)
+local function Size(size)
+    markW, markH = size, size
+    halfMarkW, halfMarkH = size / 2, size / 2
+    rightLine, topLine, topMost = screenW - size / 2, screenH - size / 2, screenH - size
+    slope = (screenW - markW) / 2 / (pi - back + BLEND)
 end
 
-local function Solve3(a11, a12, a13, a21, a22, a23, a31, a32, a33, b1, b2, b3)
-    local c11 = a22 * a33 - a23 * a32
-    local c12 = a21 * a33 - a23 * a31
-    local c13 = a21 * a32 - a22 * a31
-    local det = a11 * c11 - a12 * c12 + a13 * c13
-    if det == 0 or det ~= det then
-        return
+local function Measure()
+    local frame = C_Navigation.GetFrame()
+    if not frame then
+        return nil
+    end
+    local width = frame:GetSize()
+    if issecretvalue(width) then
+        return false
     end
 
-    local x = (b1 * c11 - a12 * (b2 * a33 - a23 * b3) + a13 * (b2 * a32 - a22 * b3)) / det
-    local y = (a11 * (b2 * a33 - a23 * b3) - b1 * c12 + a13 * (a21 * b3 - b2 * a31)) / det
-    local z = (a11 * (a22 * b3 - b2 * a32) - a12 * (a21 * b3 - b2 * a31) + b1 * c13) / det
-    return x, y, z
+    local scale = WorldFrame:GetEffectiveScale() / frame:GetEffectiveScale()
+    screenW, screenH = WorldFrame:GetWidth() * scale, WorldFrame:GetHeight() * scale
+    halfW, halfH = screenW / 2, screenH / 2
+    local angle = math.rad(tonumber(C_CVar.GetCVar("cameraFov")) or 90)
+    tanV = math.tan(0.3 * angle)
+    focal = halfH / tanV
+    local spread = 0.3 * angle * screenW / screenH
+    front = spread - math.rad(10)
+    back = math.rad(160) - spread
+    frontEnd = min(front, back - BLEND)
+    sideSpan, blendStart = back - front, back - BLEND
+    blendSpan = pi - blendStart
+    reachX = frontEnd < math.rad(89) and halfH * math.tan(frontEnd) / tanV or math.huge
+    last.assumed, last.learned = width <= 0, false
+    Size((last.assumed and 16 or width) * scale)
+    edge.least, edge.pins, edge.count, edge.done = math.huge, {}, 0, false
+    measured = true
+    return true
 end
 
-local function Estimate(now)
-    local ahead = math.min(now - fix.time, EXTRAPOLATE)
-    return fix.x + velocityX * ahead, fix.y + velocityY * ahead, fix.z
+local function Kind(x, y)
+    if x <= markW / 2 + K.EDGE or x >= screenW - markW / 2 - K.EDGE then
+        return K.SIDE
+    elseif y >= screenH - markH / 2 - K.EDGE then
+        return K.TOP
+    elseif y <= markH / 2 + K.EDGE then
+        return K.LOW
+    end
+    return K.FREE
 end
 
-local function Predict(anchor, now)
-    return Range(anchor, Estimate(now))
+local function Turn(angle)
+    return (angle + pi) % (2 * pi) - pi
 end
 
-local function ForgetMotion(now)
-    velocityX, velocityY = 0, 0
-    motionSince = now
-end
-
-local function Round()
-    return interval * #anchors
-end
-
-local function UpdateVelocity(now)
-    if not fix then
-        return
+local function Mark(dx, dy, dz, cy, sy, cp, sp)
+    local level = dx * cy + dy * sy
+    local right = dx * sy - dy * cy
+    local up = level * sp + dz * cp
+    local ahead = level * cp - dz * sp
+    local depth = ahead < 0 and -ahead or ahead
+    if depth < 1e-6 then
+        depth = 1e-6
+    end
+    local scale = focal / depth
+    local px, py = halfW + right * scale, halfH + up * scale
+    if py < halfMarkH then
+        px, py = px + (halfW - px) * (halfMarkH - py) / (halfH + halfMarkH - py), halfMarkH
+    elseif py > topLine then
+        px, py = px + (halfW - px) * (topLine - py) / (halfH - halfMarkH - py), topLine
+    end
+    if px < halfMarkW then
+        px = halfMarkW
+    elseif px > rightLine then
+        px = rightLine
     end
 
-    local s11, s12, s22, t1, t2, used = 0, 0, 0, 0, 0, 0
-    for _, anchor in ipairs(anchors) do
-        local earlier = anchor.earlierTime
-        if not anchor.bad and anchor.time and earlier and earlier >= motionSince
-            and now - anchor.time <= math.max(MAX_AGE, 1.3 * Round())
-            and anchor.time - earlier <= math.max(RATE_SPAN, 1.5 * Round()) and anchor.time > earlier then
-            local range = Range(anchor, fix.x, fix.y, fix.z)
-            if range > 0 then
-                local ux, uy = (fix.x - anchor.x) / range, (fix.y - anchor.y) / range
-                local rate = (anchor.distance - anchor.earlier) / (anchor.time - earlier)
-                s11, s12, s22 = s11 + ux * ux, s12 + ux * uy, s22 + uy * uy
-                t1, t2 = t1 + ux * rate, t2 + uy * rate
-                used = used + 1
+    local side, across = 1, right
+    if right < 0 then
+        side, across = -1, -right
+    end
+    local round = atan2(across, ahead)
+    if round > front then
+        local edgeX = halfW + side * (halfW - halfMarkW)
+        if round < back then
+            local beyond = round - front
+            local level2 = cos(beyond) * level + side * sin(beyond) * right
+            local a2 = level2 * cp - dz * sp
+            local depth2 = a2 < 0 and -a2 or a2
+            local top = topMost
+            if depth2 > 1e-6 then
+                local seen = halfH + (level2 * sp + dz * cp) * focal / depth2 + halfMarkH
+                if seen < top then
+                    top = seen
+                end
+            end
+            if top < markH then
+                top = markH
+            end
+            local frac = beyond / sideSpan
+            top = top - (top - markH) * (frac < 1 and frac or 1)
+            local pull = beyond / PULL
+            if pull > 1 then
+                pull = 1
+            end
+            px, py = px + (edgeX - px) * pull, py + (top - halfMarkH - py) * pull
+        else
+            px, py = edgeX, halfMarkH
+        end
+    end
+    if round > blendStart then
+        local target = halfMarkW + ((1 - (round - blendStart) / blendSpan) * side + 1) / 2 * (screenW - markW)
+        local pull = round < back and (round - blendStart) / BLEND or 1
+        px, py = px + (target - px) * pull, py + (halfMarkH - py) * pull * pull
+    end
+    return px, py
+end
+
+local function MarkSlope(dx, dy, dz, cy, sy, cp, sp)
+    local level = dx * cy + dy * sy
+    local right = dx * sy - dy * cy
+    local up = level * sp + dz * cp
+    local ahead = level * cp - dz * sp
+    local upX, upY, upT = cy * sp, sy * sp, ahead
+    local aheadX, aheadY, aheadT = cy * cp, sy * cp, -up
+    local depth, dX, dY, dZ, dT = ahead, aheadX, aheadY, -sp, aheadT
+    if ahead < 0 then
+        depth, dX, dY, dZ, dT = -ahead, -aheadX, -aheadY, sp, -aheadT
+    end
+    if depth < 1e-6 then
+        depth, dX, dY, dZ, dT = 1e-6, 0, 0, 0, 0
+    end
+    local scale = focal / depth
+    local px, py = halfW + right * scale, halfH + up * scale
+    local rd, ud = right / depth, up / depth
+    local xX, xY, xZ, xT = scale * (sy - rd * dX), scale * (-cy - rd * dY), -scale * rd * dZ, -scale * rd * dT
+    local yX, yY, yZ, yT = scale * (upX - ud * dX), scale * (upY - ud * dY), scale * (cp - ud * dZ),
+        scale * (upT - ud * dT)
+
+    if py < halfMarkH or py > topLine then
+        local d, g, k
+        if py < halfMarkH then
+            d = halfH + halfMarkH - py
+            g, k = (halfMarkH - py) / d, -halfH / (d * d)
+            py = halfMarkH
+        else
+            d = halfH - halfMarkH - py
+            g, k = (screenH - halfMarkH - py) / d, halfH / (d * d)
+            py = topLine
+        end
+        local w, keep = (halfW - px) * k, 1 - g
+        xX, xY, xZ, xT = xX * keep + w * yX, xY * keep + w * yY, xZ * keep + w * yZ, xT * keep + w * yT
+        px = px + (halfW - px) * g
+        yX, yY, yZ, yT = 0, 0, 0, 0
+    end
+    if px < halfMarkW then
+        px, xX, xY, xZ, xT = halfMarkW, 0, 0, 0, 0
+    elseif px > rightLine then
+        px, xX, xY, xZ, xT = rightLine, 0, 0, 0, 0
+    end
+
+    local side, across = 1, right
+    if right < 0 then
+        side, across = -1, -right
+    end
+    local round = atan2(across, ahead)
+    if round > front or round > blendStart then
+        local r2 = right * right + ahead * ahead
+        local p, m = ahead * side / r2, -across / r2
+        local rX, rY, rZ, rT = p * sy + m * aheadX, -p * cy + m * aheadY, -m * sp, m * aheadT
+        if round > front then
+            local edgeX = halfW + side * (halfW - halfMarkW)
+            if round < back then
+                local beyond = round - front
+                local cb, sb = cos(beyond), sin(beyond)
+                local level2 = cb * level + side * sb * right
+                local turnBy = side * cb * right - sb * level
+                local lX, lY = cb * cy + side * sb * sy + turnBy * rX, cb * sy - side * sb * cy + turnBy * rY
+                local lZ, lT = turnBy * rZ, turnBy * rT
+                local top, tX, tY, tZ, tT = topMost, 0, 0, 0, 0
+                local a2 = level2 * cp - dz * sp
+                local depth2, s2 = a2, 1
+                if a2 < 0 then
+                    depth2, s2 = -a2, -1
+                end
+                if depth2 > 1e-6 then
+                    local u2 = level2 * sp + dz * cp
+                    local scale2 = focal / depth2
+                    local seen = halfH + u2 * scale2 + halfMarkH
+                    if seen < top then
+                        local aX, aY, aZ, aT = cp * lX, cp * lY, cp * lZ - sp, cp * lT - level2 * sp - dz * cp
+                        local uX, uY, uZ, uT = sp * lX, sp * lY, sp * lZ + cp, sp * lT + level2 * cp - dz * sp
+                        local k = s2 * u2 / depth2
+                        top, tX, tY, tZ, tT = seen, scale2 * (uX - k * aX), scale2 * (uY - k * aY),
+                            scale2 * (uZ - k * aZ), scale2 * (uT - k * aT)
+                    end
+                end
+                if top < markH then
+                    top, tX, tY, tZ, tT = markH, 0, 0, 0, 0
+                end
+                local frac, fK = beyond / sideSpan, 1 / sideSpan
+                if frac >= 1 then
+                    frac, fK = 1, 0
+                end
+                local lift = (top - markH) * fK
+                local bX, bY = tX * (1 - frac) - lift * rX, tY * (1 - frac) - lift * rY
+                local bZ, bT = tZ * (1 - frac) - lift * rZ, tT * (1 - frac) - lift * rT
+                top = top - (top - markH) * frac
+                local pull, pK = beyond / PULL, 1 / PULL
+                if pull >= 1 then
+                    pull, pK = 1, 0
+                end
+                local w, h, keep = edgeX - px, top - halfMarkH - py, 1 - pull
+                local wK, hK = w * pK, h * pK
+                xX, xY, xZ, xT = xX * keep + wK * rX, xY * keep + wK * rY, xZ * keep + wK * rZ, xT * keep + wK * rT
+                yX, yY = yX * keep + bX * pull + hK * rX, yY * keep + bY * pull + hK * rY
+                yZ, yT = yZ * keep + bZ * pull + hK * rZ, yT * keep + bT * pull + hK * rT
+                px, py = px + w * pull, py + h * pull
+            else
+                px, py, xX, xY, xZ, xT, yX, yY, yZ, yT = edgeX, halfMarkH, 0, 0, 0, 0, 0, 0, 0, 0
+            end
+        end
+        if round > blendStart then
+            local target = halfMarkW + ((1 - (round - blendStart) / blendSpan) * side + 1) / 2 * (screenW - markW)
+            local gK = -side / blendSpan / 2 * (screenW - markW)
+            local pull, pK = 1, 0
+            if round < back then
+                pull, pK = (round - blendStart) / BLEND, 1 / BLEND
+            end
+            local w, h = target - px, halfMarkH - py
+            local keepX, keepY, wK, hK = 1 - pull, 1 - pull * pull, gK * pull + w * pK, 2 * h * pull * pK
+            xX, xY, xZ, xT = xX * keepX + wK * rX, xY * keepX + wK * rY, xZ * keepX + wK * rZ, xT * keepX + wK * rT
+            yX, yY, yZ, yT = yX * keepY + hK * rX, yY * keepY + hK * rY, yZ * keepY + hK * rZ, yT * keepY + hK * rT
+            px, py = px + w * pull, py + h * pull * pull
+        end
+    end
+    return px, py, xX, xY, xZ, xX * dy - xY * dx, xT, yX, yY, yZ, yX * dy - yY * dx, yT
+end
+
+local function SolveLinear(a, b, n)
+    for column = 1, n do
+        local pivot, best = column, abs(a[column][column])
+        for row = column + 1, n do
+            local value = abs(a[row][column])
+            if value > best then
+                pivot, best = row, value
+            end
+        end
+        if best < 1e-14 then
+            return false
+        end
+        if pivot ~= column then
+            a[column], a[pivot] = a[pivot], a[column]
+            b[column], b[pivot] = b[pivot], b[column]
+        end
+        local top = a[column]
+        for row = column + 1, n do
+            local line = a[row]
+            local factor = line[column] / top[column]
+            if factor ~= 0 then
+                for k = column, n do
+                    line[k] = line[k] - factor * top[k]
+                end
+                b[row] = b[row] - factor * b[column]
             end
         end
     end
-    local det = s11 * s22 - s12 * s12
-    if used < 3 or det < 1e-6 then
-        return
+    for row = n, 1, -1 do
+        local line, sum = a[row], b[row]
+        for k = row + 1, n do
+            sum = sum - line[k] * b[k]
+        end
+        b[row] = sum / line[row]
     end
-
-    local vx, vy = (t1 * s22 - t2 * s12) / det, (s11 * t2 - s12 * t1) / det
-    local speed = math.sqrt(vx * vx + vy * vy)
-    if speed > MAX_SPEED or speed < MIN_SPEED then
-        velocityX, velocityY = 0, 0
-        return
-    end
-    velocityX, velocityY = vx, vy
-    if speed >= HEADING_SPEED then
-        heading = math.atan2(vy, vx)
-    end
+    return true
 end
 
-local function Prepare(list, now, adjust)
-    for _, anchor in ipairs(list) do
-        local distance, age = anchor.distance, now - anchor.time
-        if adjust and fix and (velocityX ~= 0 or velocityY ~= 0) then
-            local range = Range(anchor, fix.x, fix.y, fix.z)
-            if range > 0 then
-                distance = distance + ((fix.x - anchor.x) * velocityX + (fix.y - anchor.y) * velocityY) / range * age
-            end
-        end
-        anchor.use = distance
-        anchor.weight = adjust and 1 / (1 + AGE_WEIGHT * age) or 1
-    end
+local base, trial = {}, {}
+local columns, normal, damped = {}, {}, {}
+for k = 1, 8 do
+    columns[k], normal[k], damped[k] = {}, {}, {}
 end
+local gradient, change, guess = {}, {}, {}
 
-local function LinearFix(list)
-    local first = list[1]
-    local base = first.x * first.x + first.y * first.y + first.z * first.z - first.use * first.use
-    local s11, s12, s13, s22, s23, s33, t1, t2, t3 = 0, 0, 0, 0, 0, 0, 0, 0, 0
-    for index = 2, #list do
-        local anchor = list[index]
-        local ax, ay, az = 2 * (anchor.x - first.x), 2 * (anchor.y - first.y), 2 * (anchor.z - first.z)
-        local b = anchor.x * anchor.x + anchor.y * anchor.y + anchor.z * anchor.z - anchor.use * anchor.use - base
-        s11, s12, s13 = s11 + ax * ax, s12 + ax * ay, s13 + ax * az
-        s22, s23, s33 = s22 + ay * ay, s23 + ay * az, s33 + az * az
-        t1, t2, t3 = t1 + ax * b, t2 + ay * b, t3 + az * b
-    end
-    return Solve3(s11, s12, s13, s12, s22, s23, s13, s23, s33, t1, t2, t3)
-end
-
-local function Residual(x, y, z, list)
-    local sum, weights = 0, 0
-    for _, anchor in ipairs(list) do
-        local miss = Range(anchor, x, y, z) - anchor.use
-        sum, weights = sum + anchor.weight * miss * miss, weights + anchor.weight
-    end
-    return math.sqrt(sum / weights)
-end
-
-local function Refine(x, y, z, list)
-    for _ = 1, 3 do
-        local s11, s12, s13, s22, s23, s33, t1, t2, t3 = 0, 0, 0, 0, 0, 0, 0, 0, 0
-        for _, anchor in ipairs(list) do
-            local dx, dy, dz = x - anchor.x, y - anchor.y, z - anchor.z
-            local range = math.sqrt(dx * dx + dy * dy + dz * dz)
-            if range > 0 then
-                local weight = anchor.weight
-                local ux, uy, uz = dx / range, dy / range, dz / range
-                local miss = range - anchor.use
-                s11, s12, s13 = s11 + weight * ux * ux, s12 + weight * ux * uy, s13 + weight * ux * uz
-                s22, s23, s33 = s22 + weight * uy * uy, s23 + weight * uy * uz, s33 + weight * uz * uz
-                t1, t2, t3 = t1 - weight * ux * miss, t2 - weight * uy * miss, t3 - weight * uz * miss
-            end
+local function Residuals(q, n, out)
+    local x, y, z, yaw, pitch = q[1], q[2], q[3], q[4], q[5]
+    local turning = n > 5
+    local yawRate, pitchRate = turning and q[6] or 0, turning and q[7] or 0
+    local facing, swing = n > 7 and q[8] or yaw, swerve and yawRate or 0
+    local cy, sy, cp, sp = cos(yaw), sin(yaw), cos(pitch), sin(pitch)
+    for index = 1, used do
+        local sample = use[index]
+        if turning then
+            local age = sample.age
+            local turned, tilted = yaw + yawRate * age, pitch + pitchRate * age
+            cy, sy, cp, sp = cos(turned), sin(turned), cos(tilted), sin(tilted)
         end
-        local stepX, stepY, stepZ = Solve3(s11, s12, s13, s12, s22, s23, s13, s23, s33, t1, t2, t3)
-        if not stepX then
-            break
+        local ox, oy = sample.ox, sample.oy
+        if adrift then
+            local along = facing + swing * sample.age / 2 + lead
+            ox, oy = -sample.walked * cos(along), -sample.walked * sin(along)
         end
-        x, y, z = x + stepX, y + stepY, z + stepZ
+        local node, zoom, weight = sample.node, sample.zoom, sample.weight
+        local px, py = Mark(node[1] - (x + ox - cp * cy * zoom), node[2] - (y + oy - cp * sy * zoom),
+            node[3] - (z + sp * zoom), cy, sy, cp, sp)
+        out[2 * index - 1], out[2 * index] = (px - sample.x) * weight, (py - sample.y) * weight
     end
-    return x, y, z, Residual(x, y, z, list)
-end
-
-local function Median(values)
-    local sorted = {}
-    for index, value in ipairs(values) do
-        sorted[index] = value
+    local count = 2 * used
+    out[count + 1] = (x - prior.x) * prior.flat
+    out[count + 2] = (y - prior.y) * prior.flat
+    out[count + 3] = (z - prior.z) * prior.tall
+    count = count + 3
+    if turning then
+        out[count + 1], out[count + 2] = yawRate * K.RATE_WEIGHT, pitchRate * K.RATE_WEIGHT
+        count = count + 2
     end
-    table.sort(sorted)
-    return sorted[math.ceil(#sorted / 2)]
-end
-
-local function Accept(x, y, z, residual, count, now)
-    heights[#heights + 1] = z
-    if #heights > HEIGHT_SAMPLES then
-        table.remove(heights, 1)
-    end
-
-    fix = { x = x, y = y, z = z, height = Median(heights), time = now, residual = residual, count = count }
-    rejects = 0
-    if count > 4 and residual < RESIDUAL_GOOD then
-        unsure = unsure > 1 and unsure * 0.5 or 0
-        confirmed = true
-    elseif now - acquiredAt > CONFIRM_WAIT then
-        confirmed = true
-    end
-end
-
-local function Gather(now, maxAge, since)
-    local list = {}
-    for _, anchor in ipairs(anchors) do
-        if not anchor.bad and anchor.time and now - anchor.time <= maxAge and anchor.time >= since then
-            list[#list + 1] = anchor
-        end
-    end
-    return list
-end
-
-local function Solve(now)
-    if acquiring then
-        local list = Gather(now, FIRST_ANCHORS * settle + ACQUIRE_SLACK, acquireStart)
-        if #list < FIRST_ANCHORS then
-            return
-        end
-        Prepare(list, now, false)
-        local x, y, z = LinearFix(list)
-        if not x then
-            return
-        end
-        if #list > 4 then
-            x, y, z = Refine(x, y, z, list)
-        end
-        for index = #heights, 1, -1 do
-            heights[index] = nil
-        end
-        ForgetMotion(now)
-        acquiring, acquiredAt, unsure, confirmed = false, now, UNSURE, false
-        reorderDue = rotated
-        Accept(x, y, z, Residual(x, y, z, list), #list, now)
-        return
-    end
-
-    local list = Gather(now, math.max(MAX_AGE, 1.3 * Round()), 0)
-    if #list < 4 then
-        return
-    end
-    UpdateVelocity(now)
-    Prepare(list, now, true)
-    local startX, startY, startZ = Estimate(now)
-    local x, y, z, residual = Refine(startX, startY, startZ, list)
-    if residual <= RESIDUAL_LIMIT + unsure * 0.5 then
-        Accept(x, y, z, residual, #list, now)
-    else
-        rejects = rejects + 1
-    end
-end
-
-local function GoodAnchors()
-    local count = 0
-    for _, anchor in ipairs(anchors) do
-        if not anchor.bad then
-            count = count + 1
-        end
+    if n > 7 then
+        out[count + 1] = ((facing - yaw + pi) % (2 * pi) - pi) * K.FACE_WEIGHT
+        count = count + 1
     end
     return count
 end
 
-local function InFirstRound(index)
-    local seen = 0
-    for offset = 0, #anchors - 1 do
-        local candidate = (acquireFrom + offset) % #anchors + 1
-        if not anchors[candidate].bad then
-            seen = seen + 1
-            if candidate == index then
-                return seen <= FIRST_ANCHORS
+local function Jacobian(q, n)
+    local x, y, z, yaw, pitch = q[1], q[2], q[3], q[4], q[5]
+    local turning = n > 5
+    local yawRate, pitchRate = turning and q[6] or 0, turning and q[7] or 0
+    local facing, swing = n > 7 and q[8] or yaw, swerve and yawRate or 0
+    local cy, sy, cp, sp = cos(yaw), sin(yaw), cos(pitch), sin(pitch)
+    local c1, c2, c3, c4, c5, c6, c7, c8 = columns[1], columns[2], columns[3], columns[4], columns[5], columns[6],
+        columns[7], columns[8]
+    for index = 1, used do
+        local sample = use[index]
+        local age = sample.age
+        if turning then
+            local turned, tilted = yaw + yawRate * age, pitch + pitchRate * age
+            cy, sy, cp, sp = cos(turned), sin(turned), cos(tilted), sin(tilted)
+        end
+        local ox, oy, walked, alongC, alongS = sample.ox, sample.oy, 0, 0, 0
+        if adrift then
+            walked = sample.walked
+            local along = facing + swing * age / 2 + lead
+            alongC, alongS = cos(along), sin(along)
+            ox, oy = -walked * alongC, -walked * alongS
+        end
+        local node, zoom, weight = sample.node, sample.zoom, sample.weight
+        local dx, dy = node[1] - (x + ox - cp * cy * zoom), node[2] - (y + oy - cp * sy * zoom)
+        local px, py, xX, xY, xZ, xTurn, xTilt, yX, yY, yZ, yTurn, yTilt = MarkSlope(dx, dy,
+            node[3] - (z + sp * zoom), cy, sy, cp, sp)
+        local across, upright = 2 * index - 1, 2 * index
+        base[across], base[upright] = (px - sample.x) * weight, (py - sample.y) * weight
+        c1[across], c1[upright] = -xX * weight, -yX * weight
+        c2[across], c2[upright] = -xY * weight, -yY * weight
+        c3[across], c3[upright] = -xZ * weight, -yZ * weight
+        local turnX = (xTurn + cp * zoom * (xY * cy - xX * sy)) * weight
+        local turnY = (yTurn + cp * zoom * (yY * cy - yX * sy)) * weight
+        local tiltX = (xTilt - zoom * (sp * (xX * cy + xY * sy) + cp * xZ)) * weight
+        local tiltY = (yTilt - zoom * (sp * (yX * cy + yY * sy) + cp * yZ)) * weight
+        local walkX, walkY = 0, 0
+        if adrift then
+            walkX = walked * (xY * alongC - xX * alongS) * weight
+            walkY = walked * (yY * alongC - yX * alongS) * weight
+        end
+        if n > 7 then
+            c4[across], c4[upright] = turnX, turnY
+            c8[across], c8[upright] = walkX, walkY
+        else
+            c4[across], c4[upright] = turnX + walkX, turnY + walkY
+        end
+        c5[across], c5[upright] = tiltX, tiltY
+        if turning then
+            local half = swerve and age / 2 or 0
+            c6[across], c6[upright] = age * turnX + half * walkX, age * turnY + half * walkY
+            c7[across], c7[upright] = age * tiltX, age * tiltY
+        end
+    end
+
+    local count = 2 * used
+    local extra = 3 + (turning and 2 or 0) + (n > 7 and 1 or 0)
+    for k = 1, n do
+        local column = columns[k]
+        for row = count + 1, count + extra do
+            column[row] = 0
+        end
+    end
+    base[count + 1], c1[count + 1] = (x - prior.x) * prior.flat, prior.flat
+    base[count + 2], c2[count + 2] = (y - prior.y) * prior.flat, prior.flat
+    base[count + 3], c3[count + 3] = (z - prior.z) * prior.tall, prior.tall
+    count = count + 3
+    if turning then
+        base[count + 1], c6[count + 1] = yawRate * K.RATE_WEIGHT, K.RATE_WEIGHT
+        base[count + 2], c7[count + 2] = pitchRate * K.RATE_WEIGHT, K.RATE_WEIGHT
+        count = count + 2
+    end
+    if n > 7 then
+        base[count + 1] = ((facing - yaw + pi) % (2 * pi) - pi) * K.FACE_WEIGHT
+        c4[count + 1], c8[count + 1] = -K.FACE_WEIGHT, K.FACE_WEIGHT
+        count = count + 1
+    end
+    return count
+end
+
+local function SquareFive(count)
+    local c1, c2, c3, c4, c5 = columns[1], columns[2], columns[3], columns[4], columns[5]
+    local g1, g2, g3, g4, g5 = 0, 0, 0, 0, 0
+    local n11, n12, n13, n14, n15, n22, n23, n24, n25 = 0, 0, 0, 0, 0, 0, 0, 0, 0
+    local n33, n34, n35, n44, n45, n55 = 0, 0, 0, 0, 0, 0
+    for i = 1, count do
+        local a1, a2, a3, a4, a5, b = c1[i], c2[i], c3[i], c4[i], c5[i], base[i]
+        g1 = g1 + a1 * b
+        g2 = g2 + a2 * b
+        g3 = g3 + a3 * b
+        g4 = g4 + a4 * b
+        g5 = g5 + a5 * b
+        n11 = n11 + a1 * a1
+        n12 = n12 + a1 * a2
+        n13 = n13 + a1 * a3
+        n14 = n14 + a1 * a4
+        n15 = n15 + a1 * a5
+        n22 = n22 + a2 * a2
+        n23 = n23 + a2 * a3
+        n24 = n24 + a2 * a4
+        n25 = n25 + a2 * a5
+        n33 = n33 + a3 * a3
+        n34 = n34 + a3 * a4
+        n35 = n35 + a3 * a5
+        n44 = n44 + a4 * a4
+        n45 = n45 + a4 * a5
+        n55 = n55 + a5 * a5
+    end
+    gradient[1], gradient[2], gradient[3], gradient[4], gradient[5] = g1, g2, g3, g4, g5
+    local line1 = normal[1]
+    line1[1], line1[2], line1[3], line1[4], line1[5] = n11, n12, n13, n14, n15
+    local line2 = normal[2]
+    line2[1], line2[2], line2[3], line2[4], line2[5] = n12, n22, n23, n24, n25
+    local line3 = normal[3]
+    line3[1], line3[2], line3[3], line3[4], line3[5] = n13, n23, n33, n34, n35
+    local line4 = normal[4]
+    line4[1], line4[2], line4[3], line4[4], line4[5] = n14, n24, n34, n44, n45
+    local line5 = normal[5]
+    line5[1], line5[2], line5[3], line5[4], line5[5] = n15, n25, n35, n45, n55
+end
+
+local function SquareSeven(count)
+    local c1, c2, c3, c4, c5, c6, c7 = columns[1], columns[2], columns[3], columns[4], columns[5], columns[6],
+        columns[7]
+    local g1, g2, g3, g4, g5, g6, g7 = 0, 0, 0, 0, 0, 0, 0
+    local n11, n12, n13, n14, n15, n16, n17, n22, n23 = 0, 0, 0, 0, 0, 0, 0, 0, 0
+    local n24, n25, n26, n27, n33, n34, n35, n36, n37 = 0, 0, 0, 0, 0, 0, 0, 0, 0
+    local n44, n45, n46, n47, n55, n56, n57, n66, n67 = 0, 0, 0, 0, 0, 0, 0, 0, 0
+    local n77 = 0
+    for i = 1, count do
+        local a1, a2, a3, a4, a5, a6, a7, b = c1[i], c2[i], c3[i], c4[i], c5[i], c6[i], c7[i], base[i]
+        g1 = g1 + a1 * b
+        g2 = g2 + a2 * b
+        g3 = g3 + a3 * b
+        g4 = g4 + a4 * b
+        g5 = g5 + a5 * b
+        g6 = g6 + a6 * b
+        g7 = g7 + a7 * b
+        n11 = n11 + a1 * a1
+        n12 = n12 + a1 * a2
+        n13 = n13 + a1 * a3
+        n14 = n14 + a1 * a4
+        n15 = n15 + a1 * a5
+        n16 = n16 + a1 * a6
+        n17 = n17 + a1 * a7
+        n22 = n22 + a2 * a2
+        n23 = n23 + a2 * a3
+        n24 = n24 + a2 * a4
+        n25 = n25 + a2 * a5
+        n26 = n26 + a2 * a6
+        n27 = n27 + a2 * a7
+        n33 = n33 + a3 * a3
+        n34 = n34 + a3 * a4
+        n35 = n35 + a3 * a5
+        n36 = n36 + a3 * a6
+        n37 = n37 + a3 * a7
+        n44 = n44 + a4 * a4
+        n45 = n45 + a4 * a5
+        n46 = n46 + a4 * a6
+        n47 = n47 + a4 * a7
+        n55 = n55 + a5 * a5
+        n56 = n56 + a5 * a6
+        n57 = n57 + a5 * a7
+        n66 = n66 + a6 * a6
+        n67 = n67 + a6 * a7
+        n77 = n77 + a7 * a7
+    end
+    gradient[1], gradient[2], gradient[3], gradient[4], gradient[5], gradient[6], gradient[7] = g1, g2, g3, g4, g5,
+        g6, g7
+    local line1 = normal[1]
+    line1[1], line1[2], line1[3], line1[4], line1[5], line1[6], line1[7] = n11, n12, n13, n14, n15, n16, n17
+    local line2 = normal[2]
+    line2[1], line2[2], line2[3], line2[4], line2[5], line2[6], line2[7] = n12, n22, n23, n24, n25, n26, n27
+    local line3 = normal[3]
+    line3[1], line3[2], line3[3], line3[4], line3[5], line3[6], line3[7] = n13, n23, n33, n34, n35, n36, n37
+    local line4 = normal[4]
+    line4[1], line4[2], line4[3], line4[4], line4[5], line4[6], line4[7] = n14, n24, n34, n44, n45, n46, n47
+    local line5 = normal[5]
+    line5[1], line5[2], line5[3], line5[4], line5[5], line5[6], line5[7] = n15, n25, n35, n45, n55, n56, n57
+    local line6 = normal[6]
+    line6[1], line6[2], line6[3], line6[4], line6[5], line6[6], line6[7] = n16, n26, n36, n46, n56, n66, n67
+    local line7 = normal[7]
+    line7[1], line7[2], line7[3], line7[4], line7[5], line7[6], line7[7] = n17, n27, n37, n47, n57, n67, n77
+end
+
+local function Square(n, count)
+    if n == 5 then
+        return SquareFive(count)
+    elseif n == 7 then
+        return SquareSeven(count)
+    end
+    for k = 1, n do
+        local first = columns[k]
+        local sum = 0
+        for index = 1, count do
+            sum = sum + first[index] * base[index]
+        end
+        gradient[k] = sum
+        for l = k, n do
+            local second = columns[l]
+            local dot = 0
+            for index = 1, count do
+                dot = dot + first[index] * second[index]
             end
+            normal[k][l], normal[l][k] = dot, dot
+        end
+    end
+end
+
+local function Fit(q, n, rounds)
+    local count = Jacobian(q, n)
+    local cost = 0
+    for index = 1, count do
+        cost = cost + base[index] * base[index]
+    end
+    local damping = 1e-3
+    for round = 1, rounds do
+        if round > 1 then
+            Jacobian(q, n)
+        end
+        Square(n, count)
+
+        local gained
+        for _ = 1, 5 do
+            for k = 1, n do
+                local line, from = damped[k], normal[k]
+                for l = 1, n do
+                    line[l] = from[l]
+                end
+                line[k] = from[k] * (1 + damping) + 1e-12
+                change[k] = -gradient[k]
+            end
+            if SolveLinear(damped, change, n) then
+                local gain = 0
+                for k = 1, n do
+                    local line, sum = normal[k], 2 * gradient[k]
+                    for l = 1, n do
+                        sum = sum + line[l] * change[l]
+                    end
+                    gain = gain - change[k] * sum
+                end
+                if damping < 1 and gain < K.CONVERGED * (1 + cost) then
+                    return cost
+                end
+                for k = 1, n do
+                    guess[k] = q[k] + change[k]
+                end
+                Residuals(guess, n, trial)
+                local now = 0
+                for index = 1, count do
+                    now = now + trial[index] * trial[index]
+                end
+                if now < cost then
+                    for k = 1, n do
+                        q[k] = guess[k]
+                    end
+                    gained = cost - now
+                    base, trial, cost = trial, base, now
+                    damping = damping / 5
+                    break
+                end
+            end
+            damping = damping * 6
+        end
+        if not gained or gained < K.CONVERGED * (1 + cost) then
+            break
+        end
+    end
+    return cost
+end
+
+local function Miss()
+    local sum, count, told = 0, 0, 0
+    for index = 1, used do
+        local weight = use[index].weight
+        if weight > 0 then
+            local across, upright = 2 * index - 1, 2 * index
+            local mx, my = base[across] / weight, base[upright] / weight
+            sum, count = sum + mx * mx + my * my, count + 1
+            if abs(columns[4][across]) + abs(columns[5][across]) > weight then
+                told = told + 1
+            end
+            if abs(columns[4][upright]) + abs(columns[5][upright]) > weight then
+                told = told + 1
+            end
+        end
+    end
+    return count > 0 and sqrt(sum / count) or math.huge, count, told
+end
+
+local function Worth(rms, count)
+    return math.max(rms * sqrt(count), K.EXACT)
+end
+
+local found = {}
+local function Sureness(n, sharper, heightKnown)
+    for unknown = 1, 3 do
+        for k = 1, n do
+            local line, from = damped[k], normal[k]
+            for l = 1, n do
+                line[l] = from[l] * sharper
+            end
+            local spring = (k <= 2 and prior.flat ^ 2) or (k == 3 and prior.tall ^ 2) or 0
+            line[k] = (from[k] - spring) * sharper + (heightKnown and k == 3 and spring or 0) + 1e-9
+            change[k] = k == unknown and 1 or 0
+        end
+        if not SolveLinear(damped, change, n) then
+            return math.huge, math.huge
+        end
+        found[unknown] = change[unknown] > 0 and change[unknown] or math.huge
+    end
+    return sqrt(found[1] + found[2]), sqrt(found[3])
+end
+
+local spare, ways, spreads = {}, { {}, {}, {} }, { {}, {}, {} }
+local function Hold(q, n, sharper)
+    local cy, sy, cp, sp = cos(q[4]), sin(q[4]), cos(q[5]), sin(q[5])
+    ways[1][1], ways[1][2], ways[1][3] = sy, -cy, 0
+    ways[2][1], ways[2][2], ways[2][3] = cp * cy, cp * sy, -sp
+    ways[3][1], ways[3][2], ways[3][3] = sp * cy, sp * sy, cp
+    local count = Jacobian(q, n)
+    local x, y, z, reach = q[1], q[2], q[3], K.REACH
+    for k = 1, 3 do
+        local way, column = ways[k], columns[k]
+        q[1], q[2], q[3] = x + way[1] * reach, y + way[2] * reach, z + way[3] * reach
+        Residuals(q, n, trial)
+        q[1], q[2], q[3] = x - way[1] * reach, y - way[2] * reach, z - way[3] * reach
+        Residuals(q, n, spare)
+        for index = 1, count do
+            local onward, backward = trial[index] - base[index], base[index] - spare[index]
+            if onward * backward > 0 then
+                column[index] = (abs(onward) < abs(backward) and onward or backward) / reach
+            else
+                column[index] = 0
+            end
+        end
+    end
+    q[1], q[2], q[3] = x, y, z
+    Square(n, count)
+    if n > 7 then
+        local tie = K.FACE_WEIGHT * K.FACE_WEIGHT
+        normal[4][4], normal[8][8] = normal[4][4] - tie, normal[8][8] - tie
+        normal[4][8], normal[8][4] = normal[4][8] + tie, normal[8][4] + tie
+    end
+
+    for way = 1, 3 do
+        for k = 1, n do
+            local line, from = damped[k], normal[k]
+            for l = 1, n do
+                line[l] = from[l] * sharper
+            end
+            line[k] = line[k] + 1e-9
+            change[k] = k == way and 1 or 0
+        end
+        if not SolveLinear(damped, change, n) or change[way] <= 0 then
+            return math.huge, math.huge
+        end
+        local spread = spreads[way]
+        spread[1], spread[2], spread[3] = change[1], change[2], change[3]
+    end
+    local flat, tall = 0, 0
+    for a = 1, 3 do
+        for b = 1, 3 do
+            local spread = spreads[a][b]
+            flat = flat + (ways[a][1] * ways[b][1] + ways[a][2] * ways[b][2]) * spread
+            tall = tall + ways[a][3] * ways[b][3] * spread
+        end
+    end
+    return sqrt(math.max(flat, 0)), sqrt(math.max(tall, 0))
+end
+
+local function SetPrior(x, y, z, flat, tall)
+    prior.x, prior.y, prior.z, prior.flat, prior.tall = x, y, z, 1 / flat, 1 / tall
+end
+
+local function Date(now)
+    for _, sample in ipairs(samples) do
+        sample.ox, sample.oy, sample.age = sample.trackX - trackX, sample.trackY - trackY, sample.time - now
+        sample.walked = way - sample.way
+    end
+end
+
+local function Retrace(q, n)
+    local facing, swing = n > 7 and q[8] or q[4], swerve and q[6] or 0
+    for _, sample in ipairs(samples) do
+        local along = facing + swing * sample.age / 2 + lead
+        sample.trackX, sample.trackY = trackX - sample.walked * cos(along), trackY - sample.walked * sin(along)
+    end
+end
+
+local function Take(since)
+    used = 0
+    for _, sample in ipairs(samples) do
+        if not since or sample.time >= since then
+            used = used + 1
+            use[used] = sample
+            sample.weight = 1 / K.NOISE
+        end
+    end
+    for index = used + 1, #use do
+        use[index] = nil
+    end
+    return used
+end
+
+local function Weigh(q, n, cut)
+    for index = 1, used do
+        use[index].weight = 1 / K.NOISE
+    end
+    Residuals(q, n, base)
+    local softened = 0
+    for index = 1, used do
+        local worst = max(abs(base[2 * index - 1]), abs(base[2 * index])) * K.NOISE
+        if worst > cut then
+            use[index].weight = sqrt(cut / worst) / K.NOISE
+            softened = softened + 1
+        end
+    end
+    return softened
+end
+
+local sifts = 0
+local function Sift(q, n, far, counted)
+    sifts = sifts + 1
+    if not counted then
+        for index = 1, used do
+            use[index].weight = 1 / K.NOISE
+        end
+        Residuals(q, n, base)
+    end
+    local kept, pins, coreKept, core = 0, 0, 0, 0
+    for index = 1, used do
+        local sample = use[index]
+        local fits = max(abs(base[2 * index - 1]), abs(base[2 * index])) * K.NOISE <= far
+        if sample.kind ~= K.SIDE then
+            core, coreKept = core + 1, coreKept + (fits and 1 or 0)
+        end
+        if fits then
+            kept = kept + 1
+            local node = sample.node
+            if node.sift ~= sifts then
+                node.sift, pins = sifts, pins + 1
+            end
+        else
+            sample.weight = 0
+        end
+    end
+    return kept, pins, coreKept, core
+end
+
+local function Explains(kept, pins, coreKept, core)
+    last.side, last.sideKept = used - core, kept - coreKept
+    return pins >= K.MIN_PINS and (kept >= K.KEEP * used or coreKept >= K.KEEP * core and coreKept >= K.MIN_READ)
+end
+
+local function ForgetLines()
+    for index = #lines, 1, -1 do
+        lines[index] = nil
+    end
+    meet.ok = false
+    pulled.x, pulled.y, pulled.z, pulled.unsure = 0, 0, 0, 0
+end
+
+local function View(zoom)
+    local cy, sy, cp, sp = cos(est.yaw), sin(est.yaw), cos(est.pitch), sin(est.pitch)
+    local fx, fy, fz = cp * cy, cp * sy, -sp
+    return est.x - fx * zoom, est.y - fy * zoom, est.z - fz * zoom, fx, fy, fz
+end
+
+local function AddLine(now, zoom)
+    local kept = 0
+    for index = 1, #lines do
+        local line = lines[index]
+        if now - line.time <= K.LINE_AGE and way - line.way <= K.LINE_WAY then
+            kept = kept + 1
+            lines[kept] = line
+        end
+    end
+    for index = kept + 1, #lines do
+        lines[index] = nil
+    end
+    local x, y, z, fx, fy, fz = View(zoom)
+    local line = lines[kept]
+    if not (line and line.fx * fx + line.fy * fy + line.fz * fz > cos(K.LINE_TURN)) then
+        line = {}
+        lines[kept + 1] = line
+    end
+    line.x, line.y, line.z, line.fx, line.fy, line.fz, line.zoom = x, y, z, fx, fy, fz, zoom
+    line.trackX, line.trackY, line.way, line.time = trackX, trackY, way, now
+    line.driftFlat, line.driftTall = driftFlat, driftTall
+    line.flat, line.tall = max(est.spread, K.LINE_LEAST), max(est.tall, K.LINE_LEAST)
+end
+
+local function Meet()
+    meet.ok = false
+    local share = K.LINE_PRIOR / (1 + K.LINE_PRIOR)
+    for _ = 1, 3 do
+        local count = #lines
+        if count < 2 then
+            return
+        end
+        for index = 1, count do
+            local line = lines[index]
+            local level = 1 / (line.flat + driftFlat - line.driftFlat) ^ 2
+            local upright = 1 / (line.tall + driftTall - line.driftTall) ^ 2
+            line.level, line.upright = level, upright
+            line.bx, line.by, line.bz = line.x + trackX - line.trackX, line.y + trackY - line.trackY, line.z
+            line.ax, line.ay, line.az = level * line.fx, level * line.fy, upright * line.fz
+            line.s = (line.ax * line.fx + line.ay * line.fy + line.az * line.fz) * (1 + K.LINE_PRIOR)
+            line.held = nil
+        end
+        local hx, hy, hz, i11, i12, i13, i22, i23, i33
+        for _ = 1, 4 do
+            local n11, n12, n13, n22, n23, n33, rx, ry, rz = 0, 0, 0, 0, 0, 0, 0, 0, 0
+            for index = 1, count do
+                local line = lines[index]
+                local level, upright, bx, by, bz = line.level, line.upright, line.bx, line.by, line.bz
+                if line.held then
+                    local r = line.held
+                    n11, n22, n33 = n11 + level, n22 + level, n33 + upright
+                    rx, ry = rx + level * (bx + r * line.fx), ry + level * (by + r * line.fy)
+                    rz = rz + upright * (bz + r * line.fz)
+                else
+                    local ax, ay, az, s = line.ax, line.ay, line.az, line.s
+                    local a11, a12, a13 = level - ax * ax / s, -ax * ay / s, -ax * az / s
+                    local a22, a23, a33 = level - ay * ay / s, -ay * az / s, upright - az * az / s
+                    n11, n12, n13, n22, n23, n33 = n11 + a11, n12 + a12, n13 + a13, n22 + a22, n23 + a23, n33 + a33
+                    local held = share * line.zoom
+                    rx = rx + a11 * bx + a12 * by + a13 * bz + ax * held
+                    ry = ry + a12 * bx + a22 * by + a23 * bz + ay * held
+                    rz = rz + a13 * bx + a23 * by + a33 * bz + az * held
+                end
+            end
+            local c11, c12, c13 = n22 * n33 - n23 * n23, n13 * n23 - n12 * n33, n12 * n23 - n13 * n22
+            local det = n11 * c11 + n12 * c12 + n13 * c13
+            if not (det > 1e-12) then
+                return
+            end
+            i11, i12, i13 = c11 / det, c12 / det, c13 / det
+            i22, i23 = (n11 * n33 - n13 * n13) / det, (n12 * n13 - n11 * n23) / det
+            i33 = (n11 * n22 - n12 * n12) / det
+            hx = i11 * rx + i12 * ry + i13 * rz
+            hy = i12 * rx + i22 * ry + i23 * rz
+            hz = i13 * rx + i23 * ry + i33 * rz
+            local changed = false
+            for index = 1, count do
+                local line = lines[index]
+                local r = (line.ax * (hx - line.bx) + line.ay * (hy - line.by) + line.az * (hz - line.bz)) / line.s
+                    + share * line.zoom
+                local held = (r > line.zoom and line.zoom) or (r < 0 and 0) or nil
+                line.r = held or r
+                if held ~= line.held then
+                    line.held, changed = held, true
+                end
+            end
+            if not changed then
+                break
+            end
+        end
+        local worst, at = 0, nil
+        for index = 1, count do
+            local line = lines[index]
+            local r = line.r
+            local dx, dy, dz = hx - line.bx - r * line.fx, hy - line.by - r * line.fy, hz - line.bz - r * line.fz
+            local off = line.level * (dx * dx + dy * dy) + line.upright * dz * dz
+            if off > worst then
+                worst, at = off, index
+            end
+        end
+        if count < 3 or worst <= K.LINE_OUT * K.LINE_OUT then
+            meet.ok, meet.x, meet.y, meet.z = true, hx, hy, hz
+            meet.trackX, meet.trackY, meet.way, meet.drift = trackX, trackY, way, driftFlat
+            meet.i11, meet.i12, meet.i13, meet.i22, meet.i23, meet.i33 = i11, i12, i13, i22, i23, i33
+            return
+        end
+        table.remove(lines, at)
+    end
+end
+
+local function Pull(zoom)
+    pulled.x, pulled.y, pulled.z, pulled.unsure = 0, 0, 0, 0
+    if not meet.ok then
+        return
+    elseif way - meet.way > K.LINE_WAY then
+        ForgetLines()
+        return
+    end
+    local _, _, _, fx, fy, fz = View(zoom)
+    local hx, hy, hz = meet.x + trackX - meet.trackX, meet.y + trackY - meet.trackY, meet.z
+    local reach = zoom + fx * (hx - est.x) + fy * (hy - est.y) + fz * (hz - est.z)
+    local back = zoom - min(max(reach, 0), zoom)
+    if back <= 0 then
+        return
+    end
+    local along = fx * fx * meet.i11 + fy * fy * meet.i22 + fz * fz * meet.i33
+        + 2 * (fx * fy * meet.i12 + fx * fz * meet.i13 + fy * fz * meet.i23)
+    local drift = driftFlat - meet.drift
+    local unsure = sqrt(max(along, 0) + est.spread * est.spread + drift * drift)
+    local doubt = K.LINE_SURE * unsure
+    back = back * back * back / (back * back + doubt * doubt)
+    pulled.x, pulled.y, pulled.z, pulled.unsure = -back * fx, -back * fy, -back * fz, unsure
+end
+
+local function Bearing(sample, cx, cy, cz)
+    local node = sample.node
+    local dx, dy = node[1] - cx - sample.ox, node[2] - cy - sample.oy
+    return atan2(dy, dx), (node[3] - cz) / sqrt(dx * dx + dy * dy)
+end
+
+local function TurnOf(sample, bearing, rise, sp, cp)
+    local kind = sample.kind
+    local mx, my = sample.x - halfW, sample.y - halfH
+    local a, b, c, lift, round = 1, 0, 0, 0, 0
+    local side = mx > 0 and 1 or -1
+    local top = screenH - markH
+    for _ = 1, 3 do
+        if kind == K.LOW then
+            local t = sample.tan
+            b, c = t * cp, t * rise * sp
+        elseif kind == K.TOP then
+            local t = sample.tan
+            lift = sample.delta * tanV
+            b, c = -t * (sp + lift * cp), t * rise * (cp - lift * sp)
+        elseif kind == K.SIDE then
+            if top - markH < 1 then
+                return nil, true
+            end
+            round = front + (top - sample.y - markH / 2) / (top - markH) * (back - front)
+            if round < front + K.PULL or round > back - K.BLEND then
+                return nil, true
+            end
+            a, b, c = side * cos(round), -sin(round) * cp, -sin(round) * rise * sp
+        else
+            if mx * mx + my * my < 900 or abs(mx) > reachX then
+                return nil, true
+            end
+            a, b, c = my, -mx * sp, mx * rise * cp
+        end
+        local reach = sqrt(a * a + b * b)
+        if reach < 1e-9 or abs(c) > reach then
+            return
+        end
+
+        local swing, lean = asin(c / reach), atan2(b, a)
+        local u, turn = swing - lean, nil
+        for _ = 1, 2 do
+            local su, cu = sin(u), cos(u)
+            local ahead, up = cu * cp - rise * sp, cu * sp + rise * cp
+            local around = atan2(abs(su), ahead)
+            local fits
+            if kind == K.LOW then
+                fits = around >= back
+            elseif kind == K.TOP then
+                fits = around <= frontEnd and up + lift * ahead > 0.3 * tanV * ahead
+            elseif kind == K.SIDE then
+                fits = su * side > 0 and abs(around - round) < 1e-3
+            else
+                fits = around <= frontEnd and mx * su + my * up > 0
+            end
+            if fits then
+                turn = u
+                break
+            end
+            u = pi - swing - lean
+        end
+        if not turn then
+            return
+        elseif kind ~= K.SIDE then
+            return bearing + turn
+        end
+
+        local beyond = round - front
+        local level = cos(beyond) * cos(turn) + side * sin(beyond) * sin(turn)
+        local depth = abs(level * cp - rise * sp)
+        local seen = screenH - markH
+        if depth > 1e-6 then
+            seen = math.min(halfH + halfH * (level * sp + rise * cp) / (depth * tanV) + markH / 2, seen)
+        end
+        if seen < markH then
+            seen = markH
+        end
+        if abs(seen - top) < 0.5 then
+            return bearing + turn
+        end
+        top = seen
+    end
+    return nil, true
+end
+
+local turns, stamps = {}, {}
+local function Agree(picks, bearings, rises, pitch)
+    local sp, cp = sin(pitch), cos(pitch)
+    local count, against, sumS, sumC, middle = 0, 0, 0, 0, 0
+    for index = 1, #picks do
+        local sample = picks[index]
+        local yaw, mute = TurnOf(sample, bearings[index], rises[index], sp, cp)
+        if yaw then
+            count = count + 1
+            turns[count], stamps[count] = yaw, sample.age
+            sumS, sumC, middle = sumS + sin(yaw), sumC + cos(yaw), middle + sample.age
+        elseif not mute then
+            against = against + 1
+        end
+    end
+    if count < K.MIN_PINS then
+        return
+    end
+
+    local mean = atan2(sumS, sumC)
+    middle = middle / count
+    for index = 1, count do
+        turns[index], stamps[index] = Turn(turns[index] - mean), stamps[index] - middle
+    end
+    local level, rate, gate = 0, 0, 0
+    for step = 1, #K.GATES do
+        gate = K.GATES[step]
+        local inside, sumT, sumO, sumTT, sumTO = 0, 0, 0, 0, 0
+        for index = 1, count do
+            local t, off = stamps[index], turns[index]
+            if abs(off - level - rate * t) < gate then
+                inside, sumT, sumO, sumTT, sumTO = inside + 1, sumT + t, sumO + off, sumTT + t * t, sumTO + t * off
+            end
+        end
+        if inside < 4 then
+            return
+        end
+        local spread = inside * sumTT - sumT * sumT
+        if inside >= 6 and spread > 1e-4 * inside * inside then
+            rate = (inside * sumTO - sumT * sumO) / spread
+            level = (sumO - rate * sumT) / inside
+        else
+            level, rate = sumO / inside, 0
+        end
+    end
+    local total = against * gate * gate
+    for index = 1, count do
+        local off = turns[index] - level - rate * stamps[index]
+        total = total + math.min(off * off, gate * gate)
+    end
+    return total / (count + against), mean + level, rate, middle
+end
+
+local offs, ages = {}, {}
+local function TurnLine(now, span)
+    local zoom = GetCameraZoom()
+    local cy, sy, cp, sp = cos(est.yaw), sin(est.yaw), cos(est.pitch), sin(est.pitch)
+    local camX, camY, camZ = est.x - cp * cy * zoom, est.y - cp * sy * zoom, est.z + sp * zoom
+    local count = 0
+    for index = #samples, 1, -1 do
+        local sample = samples[index]
+        if now - sample.time > span then
+            break
+        end
+        local bearing, rise = Bearing(sample, camX, camY, camZ)
+        local yaw = TurnOf(sample, bearing, rise, sp, cp)
+        if yaw then
+            count = count + 1
+            offs[count], ages[count] = Turn(yaw - est.yaw), sample.age
+        end
+    end
+
+    local level, rate, scatter
+    for _ = 1, 2 do
+        if count < 4 then
+            return
+        end
+        local sumT, sumO, sumTT, sumTO = 0, 0, 0, 0
+        for index = 1, count do
+            local t, off = ages[index], offs[index]
+            sumT, sumO, sumTT, sumTO = sumT + t, sumO + off, sumTT + t * t, sumTO + t * off
+        end
+        local spread = count * sumTT - sumT * sumT
+        rate = spread > 1e-9 and (count * sumTO - sumT * sumO) / spread or 0
+        level = (sumO - rate * sumT) / count
+
+        local sum, worst = 0, 0
+        for index = 1, count do
+            local off = offs[index] - level - rate * ages[index]
+            sum, worst = sum + off * off, math.max(worst, abs(off))
+        end
+        scatter = sqrt(sum / count)
+        local limit = math.max(2.5 * scatter, math.rad(2))
+        if worst <= limit then
+            break
+        end
+        local kept = 0
+        for index = 1, count do
+            if abs(offs[index] - level - rate * ages[index]) <= limit then
+                kept = kept + 1
+                offs[kept], ages[kept] = offs[index], ages[index]
+            end
+        end
+        count = kept
+    end
+    return est.yaw + level, rate, scatter
+end
+
+local function Kinds()
+    local kinds = last.kinds
+    kinds[K.FREE], kinds[K.TOP], kinds[K.LOW], kinds[K.SIDE] = 0, 0, 0, 0
+    for _, sample in ipairs(samples) do
+        kinds[sample.kind] = kinds[sample.kind] + 1
+    end
+end
+
+local function Accept(q, n, rms, count, now, flat, tall)
+    est = est or {}
+    est.x, est.y, est.z, est.yaw, est.pitch, est.rate = q[1], q[2], q[3], Turn(q[4]), q[5], n > 5 and q[6] or 0
+    est.spread, est.tall, est.seen, est.sure = flat, tall, now, true
+    last.rms, last.used = rms, count
+end
+
+local function Scan(now, since)
+    local picks, seen = {}, {}
+    for index = #samples, 1, -1 do
+        local sample = samples[index]
+        if since and sample.time < since then
+            break
+        end
+        if not seen[sample.node] then
+            seen[sample.node] = true
+            picks[#picks + 1] = { node = sample.node, kind = sample.kind, x = sample.x, y = sample.y,
+                tan = sample.tan, delta = sample.delta, ox = sample.ox, oy = sample.oy, age = sample.age }
+        end
+    end
+    if #picks < K.MIN_PINS + 1 then
+        return
+    end
+
+    local x, y, z, halfX, halfY, flat, tall = home.x, home.y, home.z, home.halfX, home.halfY, home.flat, home.tall
+    if est and est.spread <= K.GRID then
+        local half = max(2 * est.spread, 60)
+        x, y, z, halfX, halfY, flat, tall = est.x, est.y, est.z, half, half, half, max(est.tall, 40)
+    end
+    local countX, countY = max(1, math.ceil(2 * halfX / K.GRID)), max(1, math.ceil(2 * halfY / K.GRID))
+    return { picks = picks, countX = countX, countY = countY, cell = 0, cells = countX * countY, tries = {}, at = 1,
+        since = since, stamp = now, x = x, y = y, z = z, halfX = halfX, halfY = halfY, flat = flat, tall = tall }
+end
+
+local bearings, rises = {}, {}
+local function Survey(began)
+    local scan = seeking
+    local picks, tries = scan.picks, scan.tries
+    while scan.cell < scan.cells do
+        if debugprofilestop() - began > K.BUDGET then
+            return false
+        end
+        local cell = scan.cell
+        scan.cell = cell + 1
+        local i, j = math.floor(cell / scan.countY) + 1, cell % scan.countY + 1
+        local cx = scan.x + scan.halfX * ((2 * i - 1) / scan.countX - 1)
+        local cy = scan.y + scan.halfY * ((2 * j - 1) / scan.countY - 1)
+        for index = 1, #picks do
+            bearings[index], rises[index] = Bearing(picks[index], cx, cy, scan.z)
+        end
+        local best, bestYaw, bestPitch, bestRate, bestMiddle
+        for pitch = K.PITCH_FROM, K.PITCH_TO + 1e-6, K.PITCH_STEP do
+            local score, yaw, rate, middle = Agree(picks, bearings, rises, pitch)
+            if score and (not best or score < best) then
+                best, bestYaw, bestPitch, bestRate, bestMiddle = score, yaw, pitch, rate, middle
+            end
+        end
+        if best then
+            local at = #tries + 1
+            for k = 1, #tries do
+                if best < tries[k].score then
+                    at = k
+                    break
+                end
+            end
+            if at <= K.TRIES then
+                table.insert(tries, at, { score = best, x = cx, y = cy, yaw = bestYaw, pitch = bestPitch,
+                    rate = bestRate, middle = bestMiddle })
+                tries[K.TRIES + 1] = nil
+            end
+        end
+    end
+    return true
+end
+
+local function Settle(q, n, now, exact)
+    local x, y, z = seeking.x, seeking.y, seeking.z
+    if not Explains(Sift(q, n, K.FAR)) then
+        return false
+    end
+    SetPrior(x, y, z, math.huge, math.huge)
+    Fit(q, n, 12)
+    if not Explains(Sift(q, n, K.FAR)) then
+        return false
+    end
+    Fit(q, n, 4)
+    local rms, count, told = Miss()
+    local inside = abs(q[1] - x) <= seeking.halfX + K.OUTSIDE and abs(q[2] - y) <= seeking.halfY + K.OUTSIDE
+        and abs(q[3] - z) <= seeking.tall + K.OUTSIDE
+    local sharper = (K.NOISE / Worth(rms, count)) ^ 2
+    if not exact or abs(q[6]) > K.STILL or abs(q[7]) > K.STILL then
+        sharper = math.min(sharper, 1)
+    end
+    local flat, upright = Hold(q, n, sharper)
+    if not last.rms or rms < last.rms then
+        last.rms, last.used, last.told, last.within, last.inside = rms, count, told, flat, inside
+    end
+    if not (rms <= K.GOOD and told >= K.FIRST_TOLD * n and inside and abs(q[5]) < K.STEEP and flat <= K.SURE) then
+        return false
+    end
+    Accept(q, n, rms, count, now, flat, upright)
+    ForgetLines()
+    est.face = Turn(q[n > 7 and 8 or 4])
+    est.markX, est.markY, est.slipX, est.slipY = trackX, trackY, 0, 0
+    Retrace(q, n)
+    stats.within = stats.within or flat
+    return true
+end
+
+local function Try(now, began)
+    local x, y, z, tall, since, zoom = seeking.x, seeking.y, seeking.z, seeking.tall, seeking.since, GetCameraZoom()
+    local steered = IsMouselooking()
+    swerve = steered or keys.turnLeft ~= keys.turnRight
+    while seeking.at <= #seeking.tries and debugprofilestop() - began <= K.BUDGET do
+        local try = seeking.tries[seeking.at]
+        seeking.at = seeking.at + 1
+        local cp, sp = cos(try.pitch), sin(try.pitch)
+        local turned = try.yaw + try.rate * (now - seeking.stamp - try.middle)
+        local q = { try.x + cp * cos(try.yaw) * zoom, try.y + cp * sin(try.yaw) * zoom, z - sp * zoom, turned,
+            try.pitch, try.rate, 0, turned }
+        SetPrior(x, y, z, seeking.flat, tall)
+        local walked = Take(since) > 0 and use[1].walked > K.STRIDE
+        local near = true
+        for step, cut in ipairs(K.CUTS) do
+            Weigh(q, 7, cut)
+            Fit(q, 7, 6)
+            if step == 2 and Sift(q, 7, K.ROUGHLY) < 0.5 * used then
+                near = false
+                break
+            end
+        end
+        q[8] = q[4]
+        if near and Settle(q, (walked and not steered) and 8 or 7, now, steered or not walked) then
+            return true
         end
     end
     return false
 end
 
-local function NextAnchor()
-    local index = current
-    for _ = 1, #anchors do
-        index = index % #anchors + 1
-        if not anchors[index].bad and (not acquiring or InFirstRound(index)) then
-            return index
+local function Search(now)
+    local began = debugprofilestop()
+    Date(now)
+    if not seeking then
+        stats.searches = stats.searches + 1
+        last.rms, last.used = nil, 0
+        seeking = Scan(now)
+        if not seeking then
+            return false, false
         end
     end
-    return current
+    if not Survey(began) then
+        return false, true
+    end
+    adrift = true
+    local found = Try(now, began)
+    adrift = false
+    if found then
+        seeking = nil
+        return true
+    elseif seeking.at <= #seeking.tries then
+        return false, true
+    elseif not seeking.since and samples[1] then
+        seeking = Scan(now, now - 0.5 * (now - samples[1].time))
+        if seeking then
+            return false, true
+        end
+    end
+    seeking = nil
+    return false, false
 end
 
-local function NewAnchor(id)
-    local node = ns.PathAnchors.nodes[id]
-    return { id = id, x = node[1], y = node[2], z = node[3], misses = 0 }
-end
-
-local function Replace(index, alone)
-    if #pool == 0 then
+local function Explain(q, n, rounds)
+    local softened = Weigh(q, n, K.CUT)
+    Fit(q, n, rounds)
+    local kept, pins, coreKept, core = Sift(q, n, K.FAR, softened == 0)
+    if not Explains(kept, pins, coreKept, core) then
         return false
     end
-
-    local old = anchors[index]
-    anchors[index] = NewAnchor(table.remove(pool, 1))
-    if alone then
-        deaf[old.id] = true
-    else
-        pool[#pool + 1] = old.id
-        rotated = true
+    if softened > 0 or kept < used then
+        Fit(q, n, 4)
     end
-    if previous == old then
-        previous = nil
+    local rms, count, told = Miss()
+    last.rms, last.used = rms, count
+    if not (rms <= K.GOOD and told >= n + K.MIN_TOLD and abs(q[5]) < K.STEEP) then
+        return false
     end
-    return true
+    local worth = Worth(rms, count)
+    if worth <= K.NOISE then
+        return true, rms, count, (K.NOISE / worth) ^ 2
+    end
+    for index = 1, used do
+        local sample = use[index]
+        if sample.weight > 0 then
+            sample.weight = 1 / worth
+        end
+    end
+    Fit(q, n, 4)
+    return true, rms, count, 1
 end
 
-local function Reorder()
-    local kept, list = {}, {}
-    for _, anchor in ipairs(anchors) do
-        kept[anchor.id] = anchor
-    end
-    for _, id in ipairs(candidates) do
-        if not deaf[id] then
-            list[#list + 1] = id
-        end
-    end
-    for _, id in ipairs(candidates) do
-        if deaf[id] then
-            list[#list + 1] = id
-        end
-    end
-
-    local was = anchors[current].id
-    anchors, pool, current = {}, {}, 0
-    for index, id in ipairs(list) do
-        if index <= ACTIVE_ANCHORS then
-            anchors[index] = kept[id] or NewAnchor(id)
-            if id == was then
-                current = index
+local function Follow(now)
+    Date(now)
+    local q = { est.x, est.y, est.z, est.yaw, est.pitch }
+    local knownFlat, knownTall = est.spread, est.tall
+    SetPrior(est.x, est.y, est.z, math.max(knownFlat, K.STIFF_FLAT), math.max(knownTall, K.STIFF_TALL))
+    last.rms, last.used = nil, 0
+    local function Keep(unknowns, n, rms, count, sharper, rested)
+        local _, tall = Sureness(n, sharper)
+        local held = Sureness(n, sharper, true)
+        est.slipX, est.slipY = est.slipX + unknowns[1] - est.x, est.slipY + unknowns[2] - est.y
+        local wentX, wentY = trackX - est.markX, trackY - est.markY
+        local went = sqrt(wentX * wentX + wentY * wentY)
+        if went >= K.STRIDE and went >= 3 * held then
+            if not IsMouselooking() then
+                local off = Turn(atan2(wentY + est.slipY, wentX + est.slipX) - atan2(wentY, wentX))
+                est.face = Turn(est.face + K.FACE_GAIN * off)
             end
-        else
-            pool[#pool + 1] = id
+            est.markX, est.markY, est.slipX, est.slipY = trackX, trackY, 0, 0
+        end
+        Accept(unknowns, n, rms, count, now, math.min(held, knownFlat), math.min(tall, knownTall))
+        local zoom = use[used].zoom
+        if rested and speed == 0 and use[1].time >= stillSince then
+            AddLine(now, zoom)
+            Meet()
+        end
+        Pull(zoom)
+    end
+    if Take() >= K.MIN_READ then
+        local fits, rms, count, sharper = Explain(q, 5, 5)
+        if fits then
+            Keep(q, 5, rms, count, sharper, true)
+            return "good"
         end
     end
-    rotated, reorderDue = false, false
+
+    local short = math.max(K.SHORT, 8 * hold * frameTime)
+    local yaw, rate, scatter = TurnLine(now, short)
+    if not yaw or scatter > K.SCATTER then
+        return #samples >= #ring and "bad" or "few"
+    end
+
+    local turning = { est.x, est.y, est.z, yaw, est.pitch, rate, 0 }
+    if Take() >= K.MIN_READ + 2 then
+        local fits, rms, count, sharper = Explain(turning, 7, 6)
+        if fits then
+            Keep(turning, 7, rms, count, sharper)
+            return "good"
+        end
+    end
+
+    local rested = { est.x, est.y, est.z, yaw, est.pitch }
+    if Take(now - math.max(K.RECENT, 12 * hold * frameTime)) >= K.MIN_READ then
+        local fits, rms, count, sharper = Explain(rested, 5, 5)
+        if fits then
+            Keep(rested, 5, rms, count, sharper)
+            return "good"
+        end
+    end
+
+    SetPrior(est.x, est.y, est.z, 0.05, 0.05)
+    local held = { est.x, est.y, est.z, yaw, est.pitch, rate, 0 }
+    if Take(now - short) >= 4 then
+        Weigh(held, 7, K.CUT)
+        Fit(held, 7, 6)
+        if Miss() <= K.ROUGH and abs(held[5]) < K.STEEP then
+            yaw, est.pitch = held[4], held[5]
+        end
+    end
+    est.yaw, est.rate, est.seen = Turn(yaw), rate, now
+    return "rough"
 end
 
-local function PinRefused(anchor)
-    local kind, id = C_SuperTrack.GetSuperTrackedMapPin()
-    if id ~= nil and not (kind == PIN_TYPE and id == anchor.id) then
-        return true
+local function Seek(now)
+    local found, more = Search(now)
+    if found then
+        searching, lostSince = false, nil
+        stats.found = stats.found + 1
+        stats.first = stats.first or now - stats.start
+    elseif not more then
+        searchAt, searchGap = now + searchGap, min(searchGap * 1.5, K.SEARCH_GAP_MAX)
     end
-
-    local top = C_SuperTrack.GetHighestPrioritySuperTrackingType and C_SuperTrack.GetHighestPrioritySuperTrackingType()
-    outranked = top ~= nil and top ~= TRACK_PIN and top or nil
-    return outranked ~= nil
 end
 
-local function Switch(index, now)
-    previous = anchors[current]
-    current = index
-    pending, pinChecked, pinRefused = false, false, false
-    if not pcall(C_SuperTrack.SetSuperTrackedMapPin, PIN_TYPE, anchors[index].id) then
-        blockedUntil = now + 2
+local function Solve(now)
+    local began = debugprofilestop()
+    adrift = false
+    if est then
+        local outcome = Follow(now)
+        if outcome == "good" then
+            stats.fits = stats.fits + 1
+            lostSince = nil
+        elseif outcome == "rough" then
+            stats.rough = stats.rough + 1
+            lostSince = nil
+        elseif outcome == "bad" then
+            stats.failed = stats.failed + 1
+            lostSince = lostSince or now
+        end
+        if est.spread > K.UNSURE then
+            est.sure = false
+        end
     end
-    switchedAt, lastSwitch = now, now
+
+    local lost = not est or not est.sure or (lostSince ~= nil and now - lostSince >= K.LOST_AFTER)
+    if lost and not searching then
+        searching, searchAt, searchGap = true, now, K.SEARCH_GAP
+        stats.lost = stats.lost + 1
+    elseif not lost then
+        searching = false
+    end
+    if not searching then
+        seeking = nil
+    elseif seeking or now >= searchAt then
+        Seek(now)
+    end
+    Kinds()
+    stats.cost = stats.cost + (debugprofilestop() - began)
 end
 
-local function Lose(now)
-    if now - acquiredAt < 2 then
-        settle = math.min(settle * 1.5, SETTLE_MAX)
-        acquireFrom = (acquireFrom + 1) % #anchors
-    else
-        settle = SETTLE
+local function PlanBox(mapId)
+    local map = ns.PathMapBox and ns.PathMapBox[mapId]
+    local t = map.w2p
+    local det = t[1] * t[5] - t[2] * t[4]
+    local function world(px, py)
+        return (t[5] * (px - t[3]) - t[2] * (py - t[6])) / det, (t[1] * (py - t[6]) - t[4] * (px - t[3])) / det
     end
-    acquiring, acquireStart, confirmed = true, now, false
-    misses, rejects = 0, 0
-    ForgetMotion(now)
+
+    local box = {}
+    for corner = 0, 3 do
+        local x, y = world(corner % 2 * map.w, math.floor(corner / 2) * map.h)
+        box.minX, box.maxX = math.min(box.minX or x, x), math.max(box.maxX or x, x)
+        box.minY, box.maxY = math.min(box.minY or y, y), math.max(box.maxY or y, y)
+    end
+    local part = map.focus or { 0, 0, map.w, map.h }
+    box.x, box.y = world(part[1] + part[3] / 2, part[2] + part[4] / 2)
+    local cornerX, cornerY = world(part[1], part[2])
+    box.halfX, box.halfY = abs(cornerX - box.x) + 50, abs(cornerY - box.y) + 50
+    box.flat = sqrt(box.halfX ^ 2 + box.halfY ^ 2)
+
+    local low, high
+    for _, group in ipairs(map.groups or {}) do
+        if group.z then
+            low, high = math.min(low or group.z[1], group.z[1]), math.max(high or group.z[2], group.z[2])
+        end
+    end
+    low, high = low or -150, high or 150
+    box.z, box.tall = (low + high) / 2 + K.EYE, (high - low) / 2 + 30
+    return box
 end
 
-local function Store(anchor, distance, now)
-    if anchor.time and anchor.time >= motionSince then
-        anchor.earlier, anchor.earlierTime = anchor.distance, anchor.time
-    else
-        anchor.earlier, anchor.earlierTime = nil, nil
+local function Coprime(a, b)
+    while b ~= 0 do
+        a, b = b, a % b
     end
-    anchor.distance, anchor.time, anchor.misses = distance, now, 0
-    if lastValueAt and now - lastValueAt < 1 then
-        interval = interval > 0 and interval + 0.25 * (now - lastValueAt - interval) or now - lastValueAt
-    end
-    lastValue, lastValueAt, lastValueAnchor = distance, now, anchor
-    misses, lastSuccess = 0, now
+    return a == 1
 end
 
-local function Missed(anchor, now)
-    if anchor.misses == 0 then
-        anchor.missedAt = now
+local function BuildRing(x, y)
+    for _, node in ipairs(candidates) do
+        node.range = sqrt((node[1] - x) ^ 2 + (node[2] - y) ^ 2)
+        node.bearing = atan2(node[2] - y, node[1] - x)
     end
-    anchor.misses = anchor.misses + 1
-    misses = misses + 1
-    if anchor.misses >= 2 then
-        local alone = lastSuccess > anchor.missedAt
-        if alone or acquiring then
-            if Replace(current, alone) then
-                misses = 0
-                return
-            elseif alone and GoodAnchors() > 4 then
-                anchor.bad = true
-                misses = 0
-                return
+    table.sort(candidates, function(a, b)
+        return a.range < b.range
+    end)
+
+    local taken, sectors, chosen = {}, {}, {}
+    for _, node in ipairs(candidates) do
+        if not node.refused then
+            local sector = math.floor((node.bearing + pi) / (2 * pi) * K.SECTORS) % K.SECTORS
+            if not sectors[sector] then
+                sectors[sector], taken[node] = true, true
+                chosen[#chosen + 1] = node
             end
-            anchor.misses = 0
         end
     end
-    if not acquiring and misses >= MISSES_TO_LOSE then
-        Lose(now)
+    for _, node in ipairs(candidates) do
+        if #chosen >= K.RING then
+            break
+        end
+        if not node.refused and not taken[node] then
+            chosen[#chosen + 1] = node
+        end
     end
+    table.sort(chosen, function(a, b)
+        return a.bearing < b.bearing
+    end)
+
+    ring = {}
+    local stride = math.max(1, math.floor(#chosen * 0.45 + 0.5))
+    while not Coprime(stride, #chosen) do
+        stride = stride + 1
+    end
+    for index = 1, #chosen do
+        local node = chosen[(index * stride) % #chosen + 1]
+        node.read = nil
+        ring[index] = node
+    end
+    ringX, ringY = x, y
 end
 
-local function Step(now)
-    if pending then
-        if now >= switchAfter then
-            Switch(NextAnchor(), now)
-        end
-        return
-    end
-
-    local anchor = anchors[current]
-    local distance = C_Navigation.GetDistance()
-    if issecretvalue and issecretvalue(distance) then
-        blockedUntil = now + 2
-        return
-    end
-    if type(distance) ~= "number" then
-        distance = 0
-    end
-
-    local waited = now - switchedAt
-    local other = previous ~= anchor and previous or nil
-    local outcome
-    if not pinChecked and waited >= PIN_CHECK and C_SuperTrack.GetSuperTrackedMapPin then
-        pinChecked, pinRefused = true, PinRefused(anchor)
-    end
-    if pinRefused then
-        outcome = "miss"
-        if outranked then
-            blockedUntil = now + 1
-        end
-    elseif acquiring or not fix then
-        if distance > 0 and waited >= settle then
-            local since = lastValueAt and now - lastValueAt
-            if since and since < SAME_WINDOW and lastValueAnchor ~= anchor
-                and math.abs(distance - lastValue) <= SAME_READING + SAME_DRIFT * since then
-                outcome = waited >= settle + TIMEOUT and "miss" or nil
-            else
-                outcome = "reading"
+local function NextPin()
+    local best, bestKey
+    for _, node in ipairs(ring) do
+        if not (current and current.node == node) then
+            local key = node.read or 0
+            if not best or key < bestKey then
+                best, bestKey = node, key
             end
-        elseif waited >= settle + TIMEOUT then
-            outcome = "miss"
-        end
-    else
-        local expected = Predict(anchor, now)
-        local gate = math.min(GATE_MAX, GATE_MIN + unsure + 3 * fix.residual + 15 * (now - fix.time))
-            + HEIGHT_SLACK * math.abs(fix.z - anchor.z) / expected
-        local elsewhere = other and Predict(other, now)
-        if distance > 0 and math.abs(distance - expected) <= gate then
-            if not elsewhere or math.abs(elsewhere - expected) > 2 * gate or waited >= settle then
-                outcome = "reading"
-            end
-        elseif distance > 0 and waited >= settle and not (elsewhere and math.abs(distance - elsewhere) <= gate) then
-            Lose(now)
-            lastValueAt = nil
-            outcome = "lost"
-        elseif waited >= TIMEOUT then
-            outcome = "miss"
         end
     end
-    if not outcome then
-        return
-    end
-
-    if outcome == "reading" then
-        Store(anchor, distance, now)
-        Solve(now)
-        if not acquiring and rejects >= REJECTS_TO_LOSE then
-            Lose(now)
-        end
-        if reorderDue and not acquiring then
-            Reorder()
-        end
-    elseif outcome == "miss" then
-        Missed(anchor, now)
-    end
-
-    pending = true
-    local busy = moving or acquiring or velocityX ~= 0 or velocityY ~= 0
-    switchAfter = math.max(now, lastSwitch + (busy and MOVING_GAP or IDLE_GAP))
-    if now >= switchAfter then
-        Switch(NextAnchor(), now)
-    end
+    return best
 end
-
-local function NativeQuestDetailOpen()
-    local qf = QuestMapFrame
-    return (qf and qf.DetailsFrame and qf.DetailsFrame.IsShown and qf.DetailsFrame:IsShown()) and true or false
-end
-
-driver:SetScript("OnUpdate", function()
-    if NativeQuestDetailOpen() then
-        return
-    end
-    local now = GetTime()
-    if now < blockedUntil then
-        return
-    end
-    if not pcall(Step, now) then
-        blockedUntil = now + 1
-    end
-end)
-
-local motion = CreateFrame("Frame")
-motion:RegisterEvent("PLAYER_STARTED_MOVING")
-motion:RegisterEvent("PLAYER_STOPPED_MOVING")
-motion:SetScript("OnEvent", function(_, event)
-    moving = event == "PLAYER_STARTED_MOVING"
-    ForgetMotion(GetTime())
-end)
 
 local function ShowMarker(shown)
-    local marker, states = SuperTrackedFrame, Enum and Enum.NavigationState
-    if type(marker) ~= "table" or not marker.SetTargetAlphaForState or not states then
-        return
+    for name, alpha in pairs(K.MARKER_ALPHA) do
+        SuperTrackedFrame:SetTargetAlphaForState(Enum.NavigationState[name], shown and alpha or 0)
     end
-    for name, alpha in pairs(MARKER_ALPHA) do
-        if states[name] ~= nil then
-            pcall(marker.SetTargetAlphaForState, marker, states[name], shown and alpha or 0)
-        end
-    end
+end
+
+local function Mine(kind, id)
+    return kind == K.PIN_TYPE and nodes[id] ~= nil
 end
 
 local function Remember()
     local track = C_SuperTrack
-    local state = { entries = {} }
+    local state = { entries = {}, active = track.GetHighestPrioritySuperTrackingType() }
     local function keep(kind, isSet, set)
         state.entries[#state.entries + 1] = { kind = kind, isSet = isSet, set = set }
     end
 
-    pcall(function()
-        local quest = track.GetSuperTrackedQuestID()
-        if quest and quest ~= 0 then
-            keep(TRACK_QUEST, function()
-                return track.GetSuperTrackedQuestID() == quest
-            end, function()
-                track.SetSuperTrackedQuestID(quest)
-            end)
-        end
-    end)
-    pcall(function()
-        if track.IsSuperTrackingUserWaypoint() then
-            keep(TRACK_WAYPOINT, track.IsSuperTrackingUserWaypoint, function()
-                track.SetSuperTrackedUserWaypoint(true)
-            end)
-        end
-    end)
-    pcall(function()
-        local contentType, contentId = track.GetSuperTrackedContent()
-        if contentType ~= nil and contentId ~= nil then
-            keep(TRACK_CONTENT, function()
-                local nowType, nowId = track.GetSuperTrackedContent()
-                return nowType == contentType and nowId == contentId
-            end, function()
-                track.SetSuperTrackedContent(contentType, contentId)
-            end)
-        end
-    end)
-    pcall(function()
-        local vignette = track.GetSuperTrackedVignette()
-        if vignette then
-            keep(TRACK_VIGNETTE, function()
-                return track.GetSuperTrackedVignette() == vignette
-            end, function()
-                track.SetSuperTrackedVignette(vignette)
-            end)
-        end
-    end)
-    pcall(function()
-        local kind, id = track.GetSuperTrackedMapPin()
-        if kind ~= nil and id ~= nil and not (kind == PIN_TYPE and ours[id]) then
-            keep(TRACK_PIN, function()
-                local nowKind, nowId = track.GetSuperTrackedMapPin()
-                return nowKind == kind and nowId == id
-            end, function()
-                track.SetSuperTrackedMapPin(kind, id)
-            end)
-        end
-    end)
-    pcall(function()
-        state.active = track.GetHighestPrioritySuperTrackingType()
-    end)
+    local quest = track.GetSuperTrackedQuestID()
+    if quest and quest ~= 0 then
+        keep(K.TRACK.Quest, function()
+            return track.GetSuperTrackedQuestID() == quest
+        end, function()
+            track.SetSuperTrackedQuestID(quest)
+        end)
+    end
+    if track.IsSuperTrackingUserWaypoint() then
+        keep(K.TRACK.UserWaypoint, track.IsSuperTrackingUserWaypoint, function()
+            track.SetSuperTrackedUserWaypoint(true)
+        end)
+    end
+    local contentType, contentId = track.GetSuperTrackedContent()
+    if contentType ~= nil and contentId ~= nil then
+        keep(K.TRACK.Content, function()
+            local nowType, nowId = track.GetSuperTrackedContent()
+            return nowType == contentType and nowId == contentId
+        end, function()
+            track.SetSuperTrackedContent(contentType, contentId)
+        end)
+    end
+    local vignette = track.GetSuperTrackedVignette()
+    if vignette then
+        keep(K.TRACK.Vignette, function()
+            return track.GetSuperTrackedVignette() == vignette
+        end, function()
+            track.SetSuperTrackedVignette(vignette)
+        end)
+    end
+    local kind, id = track.GetSuperTrackedMapPin()
+    if kind ~= nil and id ~= nil and not Mine(kind, id) then
+        keep(K.TRACK.MapPin, function()
+            local nowKind, nowId = track.GetSuperTrackedMapPin()
+            return nowKind == kind and nowId == id
+        end, function()
+            track.SetSuperTrackedMapPin(kind, id)
+        end)
+    end
     return state
 end
 
 local function Restore(state)
-    local track = C_SuperTrack
-    pcall(function()
-        local kind, id = track.GetSuperTrackedMapPin()
-        if kind == PIN_TYPE and ours[id] then
-            track.ClearSuperTrackedMapPin()
-        end
-    end)
+    local kind, id = C_SuperTrack.GetSuperTrackedMapPin()
+    if Mine(kind, id) then
+        C_SuperTrack.ClearSuperTrackedMapPin()
+    end
     if not state then
         return
     end
 
-    local last
+    local onTop
     for _, entry in ipairs(state.entries) do
         if entry.kind == state.active then
-            last = entry
-        else
-            pcall(function()
-                if not entry.isSet() then
-                    entry.set()
-                end
-            end)
+            onTop = entry
+        elseif not entry.isSet() then
+            entry.set()
         end
     end
-    if last then
-        pcall(function()
-            if not last.isSet() then
-                last.set()
-            end
-        end)
+    if onTop and not onTop.isSet() then
+        onTop.set()
     end
 end
 
-function Locator.Available()
-    if not ENABLED then
+local function Learn()
+    local kind = C_SuperTrack.GetSuperTrackedMapPin()
+    local top = C_SuperTrack.GetHighestPrioritySuperTrackingType()
+    if kind == K.PIN_TYPE and (top == nil or top == K.TRACK.MapPin) then
+        return
+    end
+
+    local state = Remember()
+    if #state.entries > 0 then
+        saved = state
+    end
+end
+
+local function Pressed()
+    if pressed and not IsMouseButtonDown(pressed) then
+        pressed = nil
+    end
+    return pressed ~= nil
+end
+
+local press = CreateFrame("Frame")
+press:SetScript("OnEvent", function(_, _, button)
+    local over, window = GetMouseFoci()[1], DungeonNavFrame
+    pressed = over ~= nil and over ~= WorldFrame and not (window and window:IsMouseOver()) and button or nil
+end)
+
+local restorer = CreateFrame("Frame")
+restorer:Hide()
+
+local function GiveBack()
+    restorer:Hide()
+    Learn()
+    Restore(saved)
+    saved = nil
+    ShowMarker(true)
+end
+
+restorer:SetScript("OnUpdate", function()
+    if not QuestMapFrame.DetailsFrame:IsShown() then
+        GiveBack()
+    end
+end)
+restorer:RegisterEvent("PLAYER_LOGOUT")
+restorer:SetScript("OnEvent", function(self)
+    Locator.Stop()
+    if self:IsShown() then
+        GiveBack()
+    end
+end)
+
+local function MoveTurn()
+    local steering = IsMouselooking()
+    local ahead = (keys.ahead and 1 or 0) - (keys.back and 1 or 0)
+    local side = ((keys.left or steering and keys.turnLeft) and 1 or 0)
+        - ((keys.right or steering and keys.turnRight) and 1 or 0)
+    if ahead == 0 and side == 0 then
+        return 0
+    end
+    return atan2(side, ahead)
+end
+
+for name, key in pairs({ MoveForward = "ahead", MoveBackward = "back", StrafeLeft = "left", StrafeRight = "right",
+    TurnLeft = "turnLeft", TurnRight = "turnRight" }) do
+    hooksecurefunc(name .. "Start", function()
+        keys[key] = true
+    end)
+    hooksecurefunc(name .. "Stop", function()
+        keys[key] = false
+    end)
+end
+
+local function Walk(now, elapsed)
+    local value = GetUnitSpeed("player")
+    speed = not issecretvalue(value) and value or nil
+    if not speed and lines[1] then
+        ForgetLines()
+    end
+    if speed ~= 0 then
+        stillSince = now
+    end
+    beforeX, beforeY, beforeWay = trackX, trackY, way
+    lead = MoveTurn()
+    if speed then
+        way = way + speed * elapsed
+    end
+    if not est then
+        return
+    end
+
+    est.yaw = Turn(est.yaw + est.rate * elapsed)
+    if IsMouselooking() then
+        est.face = est.yaw
+    elseif keys.turnLeft ~= keys.turnRight then
+        est.face = Turn(est.face + est.rate * elapsed)
+    end
+    local step = (speed or 8) * elapsed
+    if speed and speed > 0 then
+        local along = est.face + lead
+        local dx, dy = cos(along) * step, sin(along) * step
+        trackX, trackY = trackX + dx, trackY + dy
+        est.x, est.y = est.x + dx, est.y + dy
+    end
+    local grown = (speed == 0 and K.DRIFT_STILL or K.DRIFT) * elapsed
+    local level = IsMouselooking() and K.DRIFT_STEERED or K.DRIFT_MOVING
+    est.spread = est.spread + grown + (speed and level * step or step)
+    est.tall = est.tall + grown + (speed and K.DRIFT_CLIMB * step or step)
+    if speed then
+        driftFlat, driftTall = driftFlat + level * step, driftTall + K.DRIFT_CLIMB * step
+    end
+end
+
+local function Span()
+    return math.min(K.WINDOW_MAX, math.max(K.WINDOW_MIN, K.ROUNDS * #ring * hold * frameTime))
+end
+
+local function Tracked(node)
+    local kind, id = C_SuperTrack.GetSuperTrackedMapPin()
+    if kind ~= K.PIN_TYPE or id ~= node.id then
         return false
     end
-    return C_SuperTrack ~= nil and C_SuperTrack.SetSuperTrackedMapPin ~= nil and C_Navigation ~= nil
-        and C_Navigation.GetDistance ~= nil and ns.PathAnchors ~= nil
+    local top = C_SuperTrack.GetHighestPrioritySuperTrackingType()
+    return top == nil or top == K.TRACK.MapPin, top
+end
+
+local function Read()
+    local frame = C_Navigation.GetFrame()
+    if not frame then
+        return
+    end
+    local x, y = frame:GetCenter()
+    if x == nil then
+        return
+    end
+    if issecretvalue(x) then
+        return nil, nil, true
+    end
+    if C_Navigation.HasValidScreenPosition() then
+        stats.valid = stats.valid + 1
+    else
+        stats.invalid = stats.invalid + 1
+        if stats.valid > 0 then
+            return
+        end
+    end
+    return x, y
+end
+
+local function Classify(sample)
+    local x, y = sample.x, sample.y
+    sample.kind, sample.delta, sample.tan = Kind(x, y), nil, nil
+    if sample.kind == K.TOP then
+        sample.delta = 2 * (screenH - y) / screenH
+        sample.tan = (x - halfW) / halfH
+    elseif sample.kind == K.LOW then
+        sample.delta = 2 * y / screenH
+        sample.tan = math.tan((x - halfW) / slope)
+    end
+end
+
+local function Edge(node, x, y)
+    if edge.done or not C_Navigation.WasClampedToScreen() then
+        return
+    end
+    local away = math.min(x, screenW - x, y, screenH - y)
+    if away < edge.least - 0.01 then
+        edge.least, edge.pins, edge.count = away, {}, 0
+    elseif away > edge.least + 0.01 then
+        return
+    end
+    if not edge.pins[node] then
+        edge.pins[node], edge.count = true, edge.count + 1
+    end
+    if edge.count < 3 then
+        return
+    end
+    edge.done = true
+    if abs(2 * edge.least - markW) > 0.5 then
+        Size(2 * edge.least)
+        last.learned = true
+        for _, sample in ipairs(samples) do
+            Classify(sample)
+        end
+    end
+end
+
+local function Record(node, x, y, when)
+    Edge(node, x, y)
+    local sample = { node = node, time = when, x = x, y = y, zoom = GetCameraZoom(), trackX = beforeX,
+        trackY = beforeY, way = beforeWay, ox = 0, oy = 0, walked = 0, age = 0, weight = 1 / K.NOISE }
+    Classify(sample)
+    samples[#samples + 1] = sample
+    node.read = when
+    fresh = fresh + 1
+    stats.readings = stats.readings + 1
+end
+
+local function Switch(node)
+    Learn()
+    C_SuperTrack.SetSuperTrackedMapPin(K.PIN_TYPE, node.id)
+    current = { node = node, frame = frames }
+    stats.switches = stats.switches + 1
+end
+
+local function Compare(first, second, before)
+    if not (first and before) or abs(second - before) < 5 then
+        return
+    end
+    if abs(first - second) < 0.25 * abs(second - before) then
+        agree = agree + 1
+    elseif abs(first - before) < 0.25 * abs(second - before) then
+        differ = differ + 1
+    end
+    if agree >= 8 and agree >= 4 * differ then
+        hold, proven = 1, true
+    end
+end
+
+local function Refuse(node)
+    node.refusals = (node.refusals or 0) + 1
+    if node.refusals >= 3 then
+        node.refused = true
+        stats.refused = stats.refused + 1
+        BuildRing(ringX, ringY)
+    end
+end
+
+local function Resting(now)
+    return est ~= nil and est.sure and not searching and speed == 0 and now - stillSince >= K.REST_AFTER
+        and est.spread <= K.STIFF_FLAT
+end
+
+local function Step(now, elapsed)
+    frames = frames + 1
+    frameTime = frameTime + 0.1 * (math.min(elapsed, 0.2) - frameTime)
+    Walk(now, elapsed)
+
+    if not measured then
+        local done = Measure()
+        if done == false then
+            Locator.Stop()
+            print("DungeonNav: the game keeps the navigation marker's size secret here, so your position cannot be "
+                .. "found.")
+            return
+        elseif done == nil and now - stats.start > K.FRAME_WAIT then
+            Locator.Stop()
+            print(string.format("DungeonNav: the game made no navigation marker for %d flight points in %d s, so "
+                .. "your position cannot be found.", stats.switches, K.FRAME_WAIT))
+            return
+        end
+    end
+
+    if current and measured then
+        local age = frames - current.frame
+        local ours, top = Tracked(current.node)
+        if not ours then
+            if top ~= nil then
+                stats.outranked = top
+                switchAfter = now + 1
+            else
+                Refuse(current.node)
+            end
+            current = nil
+        else
+            local x, y, secret = Read()
+            if secret then
+                Locator.Stop()
+                print("DungeonNav: the game keeps the navigation marker's place secret here, so your position cannot "
+                    .. "be found.")
+                return
+            elseif x then
+                if age < hold then
+                    current.first = x
+                elseif age == hold then
+                    if hold == 2 then
+                        Compare(current.first, x, lastX)
+                    end
+                    current.x, current.y = x, y
+                    lastX = x
+                    Record(current.node, x, y, now - elapsed)
+                elseif current.x and (abs(x - current.x) > K.REST_DRIFT or abs(y - current.y) > K.REST_DRIFT) then
+                    stillSince = now
+                end
+            end
+        end
+    end
+
+    local span = Span()
+    while samples[1] and now - samples[1].time > span do
+        table.remove(samples, 1)
+    end
+
+    local resting = Resting(now)
+    if resting then
+        est.seen = now
+    end
+    if (not current or frames - current.frame >= hold) and now >= switchAfter and not Pressed() then
+        switchAfter = resting and now + K.REST_GAP or now
+        local node = NextPin()
+        if node then
+            Switch(node)
+        end
+    end
+
+    if not resting and now >= solveAt and (fresh >= 3 or searching) then
+        solveAt, fresh = now + K.SOLVE_GAP, 0
+        Solve(now)
+        if est and est.sure and (est.x - ringX) ^ 2 + (est.y - ringY) ^ 2 > 150 * 150 then
+            BuildRing(est.x, est.y)
+        end
+    elseif seeking then
+        local began = debugprofilestop()
+        Seek(now)
+        stats.cost = stats.cost + (debugprofilestop() - began)
+    end
+end
+
+local reported = false
+
+driver:SetScript("OnUpdate", function(_, elapsed)
+    local now = GetTime()
+    if now < blockedUntil then
+        return
+    end
+    local ok, problem = pcall(Step, now, elapsed)
+    if not ok then
+        blockedUntil = now + 1
+        if not reported then
+            reported = true
+            geterrorhandler()(problem)
+        end
+    end
+end)
+
+local function Begin(mapId, start)
+    candidates = {}
+    for _, node in pairs(nodes) do
+        local dx = math.max(start.minX - node[1], 0, node[1] - start.maxX)
+        local dy = math.max(start.minY - node[2], 0, node[2] - start.maxY)
+        if dx * dx + dy * dy >= K.KEEP_AWAY * K.KEEP_AWAY then
+            candidates[#candidates + 1] = node
+        end
+    end
+    home = start
+    BuildRing(start.x, start.y)
+    if #ring < 8 then
+        return false
+    end
+
+    if saved then
+        restorer:Hide()
+    else
+        saved = Remember()
+    end
+    ShowMarker(false)
+    pressed = nil
+    press:RegisterEvent("GLOBAL_MOUSE_DOWN")
+
+    local now = GetTime()
+    running, runningMap, measured = true, mapId, false
+    samples, used, est = {}, 0, nil
+    ForgetLines()
+    searching, searchAt, searchGap, lostSince, seeking = true, 0, K.SEARCH_GAP, nil, nil
+    current, lastX = nil, nil
+    hold, agree, differ = proven and 1 or 2, 0, 0
+    switchAfter, solveAt, fresh, blockedUntil = 0, 0, 0, 0
+    trackX, trackY, beforeX, beforeY, stillSince = 0, 0, 0, 0, now
+    way, beforeWay, lead, adrift, swerve = 0, 0, 0, false, false
+    driftFlat, driftTall = 0, 0
+    stats = { start = now, readings = 0, switches = 0, refused = 0, fits = 0, rough = 0, failed = 0, searches = 0,
+        found = 0, lost = 0, cost = 0, valid = 0, invalid = 0 }
+    last.rms, last.used, last.side, last.sideKept = nil, 0, 0, 0
+    driver:Show()
+    return true
 end
 
 function Locator.IsRunning()
     return running
 end
 
+function Locator.Enabled()
+    return true
+end
+
+function Locator.Available()
+    return C_SuperTrack ~= nil and C_Navigation ~= nil and ns.PathAnchors ~= nil
+end
+
 function Locator.Start(mapId)
-    if not Locator.Available() then
+    if WorldMapFrame:IsShown() then
         return false
     end
     if running and runningMap == mapId then
@@ -772,50 +2203,18 @@ function Locator.Start(mapId)
         Locator.Stop()
     end
 
-    local nodes = ns.PathAnchors.nodes
-    local order, late = {}, {}
-    for _, id in ipairs(ns.PathAnchors.maps[mapId] or ns.PathAnchors.fallback) do
-        if nodes[id] then
-            if deaf[id] then
-                late[#late + 1] = id
-            else
-                order[#order + 1] = id
-            end
-        end
-    end
-    for _, id in ipairs(late) do
-        order[#order + 1] = id
-    end
-    if #order < 4 then
+    local start = PlanBox(mapId)
+    if not start then
         return false
     end
-
-    anchors, ours, pool, candidates = {}, {}, {}, order
-    rotated, reorderDue, confirmed, lastValueAt, interval, outranked = false, false, false, nil, 0, nil
-    for index, id in ipairs(order) do
-        ours[id] = true
-        if index <= ACTIVE_ANCHORS then
-            anchors[index] = NewAnchor(id)
-        else
-            pool[#pool + 1] = id
+    if known and known.map == mapId then
+        local reach = 40 + 12 * (GetTime() - known.time)
+        if reach < start.flat then
+            start.x, start.y, start.z = known.x, known.y, known.z
+            start.halfX, start.halfY, start.flat = reach, reach, reach
         end
     end
-    saved = Remember()
-    ShowMarker(false)
-
-    local now = GetTime()
-    running, runningMap = true, mapId
-    acquiring, acquireStart, acquiredAt, acquireFrom, settle = true, now, 0, 0, SETTLE
-    fix, heading, unsure, pending, blockedUntil = nil, nil, 0, false, 0
-    misses, rejects, lastSuccess = 0, 0, 0
-    ForgetMotion(now)
-    for index = #heights, 1, -1 do
-        heights[index] = nil
-    end
-    current, previous = 1, nil
-    Switch(1, now)
-    driver:Show()
-    return true
+    return Begin(mapId, start)
 end
 
 function Locator.Stop()
@@ -823,24 +2222,31 @@ function Locator.Stop()
         return
     end
 
+    if est and est.sure then
+        known = { map = runningMap, x = est.x + pulled.x, y = est.y + pulled.y, z = est.z + pulled.z,
+            time = GetTime() }
+    end
     running, runningMap = false, nil
     driver:Hide()
-    fix = nil
-    Restore(saved)
-    saved = nil
-    ShowMarker(true)
+    press:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+    stats.stop = GetTime()
+    restorer:Show()
 end
+
+WorldMapFrame:HookScript("OnShow", function()
+    Locator.Stop()
+end)
 
 function Locator.Get()
-    if not running or not fix or not confirmed then
+    local ux, uy, uz = UnitPosition("player")
+    if type(ux) == "number" and type(uy) == "number" then
+        if type(_G.issecretvalue) ~= "function" or not _G.issecretvalue(ux) then
+            return ux, uy, uz or 0, GetPlayerFacing(), 0, GetUnitSpeed and (select(1, GetUnitSpeed("player")) or 0) or 0, 2
+        end
+    end
+    if not running or not est or not est.sure then
         return
     end
-
-    local now = GetTime()
-    local x, y = Estimate(now)
-    return x, y, fix.height, heading, now - fix.time, math.sqrt(velocityX * velocityX + velocityY * velocityY), fix.residual
+    return est.x + pulled.x, est.y + pulled.y, est.z + pulled.z - K.EYE, est.yaw, GetTime() - est.seen, speed or 0,
+        max(est.spread, est.tall / 3, pulled.unsure)
 end
-
-end
-
-__LoadPathLocator()
