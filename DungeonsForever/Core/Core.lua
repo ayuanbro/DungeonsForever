@@ -890,7 +890,9 @@ do
         if event == "PLAYER_LOGIN" then self:UnregisterEvent("PLAYER_LOGIN") end
         if event == "PLAYER_ENTERING_WORLD" then self:UnregisterEvent("PLAYER_ENTERING_WORLD") end
         if C_Timer and C_Timer.After then C_Timer.After(0, Try) end
-        if not ticker and C_Timer and C_Timer.NewTicker then ticker = C_Timer.NewTicker(5, Try) end
+        if event == "GAME_PAD_CONNECTED" and not ticker and C_Timer and C_Timer.NewTicker then
+            ticker = C_Timer.NewTicker(5, Try)
+        end
     end)
 end
 

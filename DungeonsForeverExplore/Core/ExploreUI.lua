@@ -720,6 +720,8 @@ end
 
 local function SetRowHover(r, on)
     on = on and true or false
+    if on and not r.__hlOn then EG.__anyHl = (EG.__anyHl or 0) + 1 end
+    if not on and r.__hlOn then EG.__anyHl = math.max(0, (EG.__anyHl or 1) - 1) end
     r.__hlOn = on
     if r.__huiCard then
         if r.__hov then
@@ -740,7 +742,12 @@ local function SetRowHover(r, on)
 end
 
 function EG.SyncHover()
-    for i, r in pairs(EG.rows or {}) do
+    local rows = EG.rows
+    if not rows then return end
+    local child = EG.child
+    local childOver = (child and child.IsMouseOver and child:IsMouseOver()) and true or false
+    if not childOver and (EG.__anyHl or 0) <= 0 then return end
+    for i, r in pairs(rows) do
         local over = (r.IsMouseOver and r:IsMouseOver()) and true or false
         if over ~= r.__hlOn then SetRowHover(r, over) end
     end
