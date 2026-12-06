@@ -2032,6 +2032,7 @@ function H.resetTab(pageKey, ti)
             if H.db() then H.db().mapLocSize = nil end
             if H.applyMapFlags then pcall(H.applyMapFlags) end
             if H.applyRouteCfg then pcall(H.applyRouteCfg) end
+            if ns.MapWindowModule and ns.MapWindowModule.ApplyMapKey then pcall(ns.MapWindowModule.ApplyMapKey) end
             return true
         elseif ti == 2 then
             d.mapQuestPinsCfg = nil
@@ -3070,7 +3071,7 @@ P.mapsDungeon = function(pf, w)
         { kind = "select", label = "迷你地图透明度", options = { { "0.4", "40%" }, { "0.5", "50%" }, { "0.6", "60%" }, { "0.7", "70%" }, { "0.8", "80%" }, { "0.9", "90%" }, { "1.0", "100%" } },
           get = function() return tostring(H.dg().miniAlpha or 0.6) end, set = function(v) H.dg().miniAlpha = tonumber(v) or 0.6 end },
         { kind = "toggle", label = "副本内自动打开迷你地图", get = function() return H.dg().autoMini ~= false end, set = function(v) H.dg().autoMini = v end },
-        { kind = "toggle", label = "M 键打开副本地图", get = function() return H.dg().mKeyOpen ~= false end, set = function(v) H.dg().mKeyOpen = v end },
+        { kind = "toggle", label = "M 键打开副本地图", get = function() return H.dg().mKeyOpen ~= false end, set = function(v) H.dg().mKeyOpen = v; if ns.MapWindowModule and ns.MapWindowModule.ApplyMapKey then pcall(ns.MapWindowModule.ApplyMapKey) end end },
         { kind = "toggle", label = "关闭大地图时打开迷你窗口", get = function() return H.dg().closeToMini ~= false end, set = function(v) H.dg().closeToMini = v end },
     } })
     return -y + 6
