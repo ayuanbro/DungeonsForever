@@ -495,6 +495,7 @@ local function showSettingsMenu(btn)
                 else
                     st.mKeyOpen = false
                 end
+                if MW.ApplyMapKey then pcall(MW.ApplyMapKey) end
             end,
         },
         {
@@ -3057,6 +3058,8 @@ do
     local keysApplied
     local function mapApplicable()
         if type(IsInInstance) ~= "function" or not IsInInstance() then return false end
+        local s = M.MapStore and M.MapStore()
+        if s and s.mKeyOpen == false then return false end
         local Wm = ns.MapWorldModule
         if not (Wm and Wm.Resolve) then return false end
         local ok, id = pcall(Wm.Resolve)
@@ -3081,6 +3084,8 @@ do
     end
     local function ensureKeyButton()
         if keyButton then return end
+        local prev = _G.DungeonsForeverMapKeyButton
+        if prev then pcall(ClearOverrideBindings, prev) end
         keyButton = CreateFrame("Button", "DungeonsForeverMapKeyButton", UIParent)
         keyButton:RegisterForClicks("AnyDown", "AnyUp")
         keyButton:SetScript("OnClick", function(self, _, down)
@@ -3093,13 +3098,14 @@ do
                 toggleOurMap()
             end
         end)
+        if prev and prev ~= keyButton then pcall(prev.Hide, prev) end
     end
     local function applyMapKey()
         if not keyButton then return end
         if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
         local key = type(GetBindingKey) == "function" and GetBindingKey("TOGGLEWORLDMAP") or nil
         local want = mapApplicable() and key or nil
-        if (keysApplied or "") == (want or "") then return end
+        if keysApplied ~= nil and keysApplied == want then return end
         keysApplied = want
         pcall(ClearOverrideBindings, keyButton)
         if want then pcall(SetOverrideBindingClick, keyButton, true, want, keyButton:GetName()) end

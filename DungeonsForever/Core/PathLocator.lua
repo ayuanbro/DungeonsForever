@@ -1,3 +1,8 @@
+-- 副本内自身定位 · 来源声明
+-- 本文件的测距反解（三角/多边定位）算法与各副本锚点数据（出租车节点 / 世界坐标）
+-- 使用/改编自 DungeonNav（Dungeon Maps Navigation）v1.9.0，版权归原作者所有。
+-- 本插件仅作功能集成并在此致谢；原作者若对署名或许可有异议，请联系维护者调整。
+
 local _, ns = ...
 
 ns.PathAnchors = {
@@ -1630,34 +1635,60 @@ local function Solve(now)
 end
 
 local function PlanBox(mapId)
-    local map = ns.PathMapBox and ns.PathMapBox[mapId]
-    local t = map.w2p
-    local det = t[1] * t[5] - t[2] * t[4]
-    local function world(px, py)
-        return (t[5] * (px - t[3]) - t[2] * (py - t[6])) / det, (t[1] * (py - t[6]) - t[4] * (px - t[3])) / det
-    end
-
-    local box = {}
-    for corner = 0, 3 do
-        local x, y = world(corner % 2 * map.w, math.floor(corner / 2) * map.h)
-        box.minX, box.maxX = math.min(box.minX or x, x), math.max(box.maxX or x, x)
-        box.minY, box.maxY = math.min(box.minY or y, y), math.max(box.maxY or y, y)
-    end
-    local part = map.focus or { 0, 0, map.w, map.h }
-    box.x, box.y = world(part[1] + part[3] / 2, part[2] + part[4] / 2)
-    local cornerX, cornerY = world(part[1], part[2])
-    box.halfX, box.halfY = abs(cornerX - box.x) + 50, abs(cornerY - box.y) + 50
-    box.flat = sqrt(box.halfX ^ 2 + box.halfY ^ 2)
-
-    local low, high
-    for _, group in ipairs(map.groups or {}) do
-        if group.z then
-            low, high = math.min(low or group.z[1], group.z[1]), math.max(high or group.z[2], group.z[2])
+    local calib = ns.MapCalib and ns.MapCalib.Get
+    local aff
+    if calib then
+        local M = ns.MapModule
+        local curId = M and M.curId
+        if curId and curId ~= "" then
+            local floor = M.CurFloorNum and M.CurFloorNum()
+            if floor then
+                aff = calib(curId, floor)
+                if not (aff and aff.a) then aff = nil end
+            end
+            if not aff then
+                for f = 1, 9 do
+                    aff = calib(curId, f)
+                    if aff and aff.a then break end
+                    aff = nil
+                end
+            end
+        end
+        if not aff then
+            local slug = ns.InstanceMap and ns.InstanceMap.inst and ns.InstanceMap.inst[mapId]
+            if slug then
+                for floor = 1, 4 do
+                    aff = calib(slug, floor)
+                    if aff and aff.a then break end
+                    aff = nil
+                end
+            end
         end
     end
-    low, high = low or -150, high or 150
-    box.z, box.tall = (low + high) / 2 + K.EYE, (high - low) / 2 + 30
-    return box
+    if aff then
+        local A, B, C, D, E, F = aff.a, aff.b, aff.c, aff.d, aff.e, aff.f
+        local det = A * E - B * D
+        if det ~= 0 then
+            local function world(mx, my)
+                return (E * (mx - C) - B * (my - F)) / det, (-D * (mx - C) + A * (my - F)) / det
+            end
+            local x0, y0 = world(0, 0)
+            local x1, y1 = world(1, 1)
+            local x01, y01 = world(0, 1)
+            local x10, y10 = world(1, 0)
+            local minX = math.min(x0, x1, x01, x10)
+            local maxX = math.max(x0, x1, x01, x10)
+            local minY = math.min(y0, y1, y01, y10)
+            local maxY = math.max(y0, y1, y01, y10)
+            local box = { minX = minX, maxX = maxX, minY = minY, maxY = maxY }
+            box.x, box.y = (minX + maxX) / 2, (minY + maxY) / 2
+            box.halfX, box.halfY = (maxX - minX) / 2 + 50, (maxY - minY) / 2 + 50
+            box.flat = sqrt(box.halfX ^ 2 + box.halfY ^ 2)
+            box.z, box.tall = K.EYE, 180
+            return box
+        end
+    end
+    return nil
 end
 
 local function Coprime(a, b)
@@ -1827,7 +1858,7 @@ end
 
 local press = CreateFrame("Frame")
 press:SetScript("OnEvent", function(_, _, button)
-    local over, window = GetMouseFoci()[1], DungeonNavFrame
+    local over, window = GetMouseFoci()[1], WorldMapFrame
     pressed = over ~= nil and over ~= WorldFrame and not (window and window:IsMouseOver()) and button or nil
 end)
 
@@ -2045,13 +2076,12 @@ local function Step(now, elapsed)
         local done = Measure()
         if done == false then
             Locator.Stop()
-            print("DungeonNav: the game keeps the navigation marker's size secret here, so your position cannot be "
-                .. "found.")
+            print(ns.L["[DF] 定位：游戏在此处隐藏了导航标记的尺寸，无法确定你的位置。"])
             return
         elseif done == nil and now - stats.start > K.FRAME_WAIT then
             Locator.Stop()
-            print(string.format("DungeonNav: the game made no navigation marker for %d flight points in %d s, so "
-                .. "your position cannot be found.", stats.switches, K.FRAME_WAIT))
+            print(string.format(ns.L["[DF] 定位：游戏未在 %d 秒内为 %d 个飞行点生成导航标记，无法确定你的位置。"],
+                K.FRAME_WAIT, stats.switches))
             return
         end
     end
@@ -2071,8 +2101,7 @@ local function Step(now, elapsed)
             local x, y, secret = Read()
             if secret then
                 Locator.Stop()
-                print("DungeonNav: the game keeps the navigation marker's place secret here, so your position cannot "
-                    .. "be found.")
+                print(ns.L["[DF] 定位：游戏在此处隐藏了导航标记的位置，无法确定你的位置。"])
                 return
             elseif x then
                 if age < hold then
