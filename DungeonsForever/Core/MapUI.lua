@@ -5377,8 +5377,6 @@ function M.SyncWorldQuestPins()
         if okS and type(v) == "number" and v > 0 then scale = v end
     end
     local size = wpCfg().size or WP_DEF.size
-    local cs = canvas.GetScale and canvas:GetScale() or 1
-    local k = (cs and cs > 0) and 1 / cs or 1
     local base
     if WorldMapFrame.GetPinFrameLevelsManager then
         local okL, mgr = pcall(WorldMapFrame.GetPinFrameLevelsManager, WorldMapFrame)
@@ -5608,10 +5606,9 @@ function M.SyncWorldQuestPins()
             p.__zone = e.loc[4]
             local key = hasReady and "avail" or (hasLocked and "locked" or "pre")
             M.PaintQuestPin(p, key, 1, "world")
-            p:SetSize(size, size)
-            p:SetScale(k)
+            p:SetSize(size / scale, size / scale)
             p:ClearAllPoints()
-            p:SetPoint("CENTER", canvas, "TOPLEFT", w * x / k, -h * y / k)
+            p:SetPoint("CENTER", canvas, "TOPLEFT", w * x, -h * y)
             if lvl then
                 p:SetFrameStrata(canvas:GetFrameStrata())
                 p:SetFrameLevel(lvl)
@@ -5628,12 +5625,18 @@ local function wpInit()
     if not WorldMapFrame then return end
     if hooksecurefunc then
         pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", M.SyncWorldQuestPins)
-        if WorldMapFrame.OnCanvasScaleChanged then
-            pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", M.SyncWorldQuestPins)
-        end
     end
     if WorldMapFrame.HookScript then
         pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", M.SyncWorldQuestPins)
+    end
+    if WorldMapFrame.OnCanvasScaleChanged then
+        local last = 0
+        pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", function()
+            local now = GetTime()
+            if now - last < 0.1 then return end
+            last = now
+            M.SyncWorldQuestPins()
+        end)
     end
 end
 
