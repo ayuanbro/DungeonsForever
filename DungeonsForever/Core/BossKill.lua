@@ -15,6 +15,20 @@ local function now()
     return 0
 end
 
+local function dailyResetAt()
+    local secs
+    if C_DateAndTime and type(C_DateAndTime.GetSecondsUntilDailyReset) == "function" then
+        local ok, v = pcall(C_DateAndTime.GetSecondsUntilDailyReset)
+        if ok then secs = v end
+    end
+    if (not secs or secs <= 0) and type(GetQuestResetTime) == "function" then
+        local ok, v = pcall(GetQuestResetTime)
+        if ok then secs = v end
+    end
+    if not secs or secs <= 0 then secs = KEEP end
+    return now() + secs - KEEP
+end
+
 local function isSecret(v)
     if type(issecretvalue) ~= "function" then return false end
     local ok, s = pcall(issecretvalue, v)
@@ -153,7 +167,10 @@ local function killedAt(slug, en)
     if type(row) ~= "table" or type(row.k) ~= "table" then return nil end
     local v = row.k[en]
     if v == nil or v == false then return nil end
-    if type(v) == "number" then return v end
+    if type(v) == "number" then
+        if v < dailyResetAt() then return nil end
+        return v
+    end
     return 0
 end
 
@@ -472,9 +489,10 @@ local function zone()
     local s = store()
     if type(s) == "table" then
         local t = now()
+        local cut = dailyResetAt()
         for k, row in pairs(s) do
             local ts = type(row) == "table" and tonumber(row.t) or nil
-            if (not ts) or (t - ts > KEEP) then s[k] = nil end
+            if (not ts) or ts < cut then s[k] = nil end
         end
         if was and not slug and s[was] and fullClear(was) then
             s[was] = nil

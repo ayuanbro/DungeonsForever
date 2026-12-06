@@ -740,8 +740,10 @@ local PIN_NUDGE = {
 }
 
 local function refreshAuto()
-    if not (EG and EG.ScanAuto) then return end
-    pcall(EG.ScanAuto)
+    if not (EG and EG.ScanAuto) then return false end
+    if EG._auto and EG.__scanDirty ~= true then return false end
+    local ok = pcall(EG.ScanAuto)
+    return ok
 end
 
 local autoQueued = false
@@ -752,11 +754,19 @@ local function refreshAutoLater()
     if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
         C_Timer.After(0.5, function()
             autoQueued = false
-            refreshAuto()
+            if refreshAuto() then
+                if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+                    pcall(ns.ExploreMapRefresh)
+                end
+            end
         end)
     else
         autoQueued = false
-        refreshAuto()
+        if refreshAuto() then
+            if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+                pcall(ns.ExploreMapRefresh)
+            end
+        end
     end
 end
 
@@ -853,7 +863,9 @@ local function playerMoved()
 end
 
 local function miniRefresh()
-    if not EG._auto then refreshAuto() end
+    if refreshAuto() then
+        miniCache, miniLastSig = nil, nil
+    end
     local c = cfg()
     miniOn = (c.showPins == true and c.showMiniPins ~= false)
     if not miniOn then
@@ -988,7 +1000,7 @@ local function miniRefresh()
 end
 
 function ns.ExploreMapRefresh()
-    if not EG._auto then refreshAuto() end
+    refreshAuto()
     if ns.MapWorldModule and ns.MapWorldModule.Active and ns.MapWorldModule.Active() then
         releasePins()
         releaseGraves()
@@ -1995,8 +2007,22 @@ local function mapSignature()
 end
 
 local function Init()
-    if not WorldMapFrame then return end
     ns.EvtPool = ns.EvtPool or {}
+    if not ns.EvtPool.exploreAutoBoot then
+        local bootEv = CreateFrame("Frame")
+        ns.EvtPool.exploreAutoBoot = bootEv
+        if bootEv.RegisterEvent then
+            pcall(bootEv.RegisterEvent, bootEv, "BAG_UPDATE_DELAYED")
+            pcall(bootEv.RegisterEvent, bootEv, "QUEST_LOG_UPDATE")
+            pcall(bootEv.RegisterEvent, bootEv, "QUEST_TURNED_IN")
+            pcall(bootEv.RegisterEvent, bootEv, "PLAYER_ENTERING_WORLD")
+            bootEv:SetScript("OnEvent", function()
+                if EG then EG.__scanDirty = true end
+                refreshAutoLater()
+            end)
+        end
+    end
+    if not WorldMapFrame then return end
     local autoEv = ns.EvtPool.exploreAuto
     if not autoEv then
         autoEv = CreateFrame("Frame")
@@ -2044,7 +2070,10 @@ local function Init()
         pcall(autoEv.RegisterEvent, autoEv, "ZONE_CHANGED_NEW_AREA")
         pcall(autoEv.RegisterEvent, autoEv, "QUEST_TURNED_IN")
         autoEv:SetScript("OnEvent", function(_, event)
-            if EG and (event == "BAG_UPDATE_DELAYED" or event == "QUEST_TURNED_IN") then EG.__scanDirty = true end
+            if EG and (event == "BAG_UPDATE_DELAYED" or event == "QUEST_TURNED_IN"
+                    or event == "QUEST_LOG_UPDATE" or event == "PLAYER_ENTERING_WORLD") then
+                EG.__scanDirty = true
+            end
             if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
                 miniCache, miniLastSig = nil, nil
                 miniLastX, miniLastY = nil, nil

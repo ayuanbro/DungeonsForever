@@ -324,7 +324,9 @@ EG.NECK_AT, EG.RING_AT, EG.CHOICE_AT = 10, 20, 25
 EG.CHOICE2_AT = 35
 EG.SWEEP_AT = { 0.5, 1.5, 3, 5, 8 }
 
+local __charKey
 local function CharKey()
+    if __charKey then return __charKey end
     local n = UnitName("player") or "?"
     local realm
     if UnitFullName then
@@ -338,6 +340,35 @@ local function CharKey()
         end
     end
     return n .. "-" .. realm
+end
+
+local __foundBucket, __foundBucketKey, __foundBucketRoot
+local __seedLoaded = false
+local function FoundBucket()
+    local key = CharKey()
+    local db = ns.ExploreDB()
+    db.explore = db.explore or {}
+    local cf = db.explore.charFound
+    if type(cf) ~= "table" then
+        cf = {}
+        db.explore.charFound = cf
+    end
+    if __foundBucket and __foundBucketKey == key and __foundBucketRoot == cf then
+        return __foundBucket
+    end
+    local mine = cf[key]
+    if type(mine) ~= "table" then
+        mine = {}
+        cf[key] = mine
+    end
+    __foundBucket, __foundBucketKey, __foundBucketRoot = mine, key, cf
+    return mine
+end
+
+function EG.ResetCharCache()
+    __charKey = nil
+    __foundBucket, __foundBucketKey, __foundBucketRoot = nil, nil, nil
+    __seedLoaded = false
 end
 
 local function Found()
@@ -364,12 +395,22 @@ function EG.LegacyFound()
     return f
 end
 
-local function FoundOf(id)
-    local m = EG.found and EG.found[id]
-    if m == nil then m = EG.seed and EG.seed[id] end
-    return m
+local function SeedOf()
+    if not __seedLoaded then
+        __seedLoaded = true
+        EG.seed = EG.LegacyFound()
+    end
+    return EG.seed
 end
 
+local function FoundOf(id)
+    local m = FoundBucket()[id]
+    if m == nil then
+        local seed = SeedOf()
+        m = seed and seed[id]
+    end
+    return m
+end
 local function Comma(n)
     local s = tostring(math.floor(n))
     local k

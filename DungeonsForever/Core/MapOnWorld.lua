@@ -3180,7 +3180,6 @@ local function attachPins()
     W.pinProvider = p
     if hooksecurefunc then
         pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", driveEntryPins)
-        pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", driveEntryPins)
     end
     if WorldMapFrame.HookScript then
         pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", driveEntryPins)
