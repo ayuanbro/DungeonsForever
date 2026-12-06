@@ -1,3 +1,5 @@
+
+
 local _, ns = ...
 
 if (type(DF_Locale) ~= "function") or DF_Locale() ~= "enUS" then return end
@@ -864,8 +866,7 @@ ns.ClassCombat = {
                 note = "",
                 st = {
                     { spell = "Garrote", note = "Reapply Garrote through your Ghostly Strike. Vanish is there to maintain Garrote uptime as a failsafe if your Ghostly Strike misses." },
-                    { spell = "Slice and Dice", note = "Always maintain maximum uptime of Slice and Dice." },
-                    { spell = "Rupture", note = "Maintain Rupture whenever it won't cost Slice and Dice uptime." },
+                    { spell = "Death Mark", note = "Prioritize using Death Mark over Rupture." },
                     { spell = "Hemorrhage", note = "Cast Hemorrhage to build Combo Points when Garrote isn't in need of being refreshed and to maintain the debuff on the enemy." },
                     { spell = "Stab", note = "Keep Stab on cooldown to benefit from the free Energy gain as well as the 2 Combo Points it grants thanks to Blade in the Boot." },
                     { spell = "Thistle Tea", note = "Use Thistle Tea as needed to further amplify your damage within the Death Mark window." },
@@ -900,13 +901,12 @@ ns.ClassCombat = {
             holy = {
                 note = "Your attention goes almost entirely to the tank; there is very little group-wide damage in these dungeons.",
                 st = {
-                    { spell = "Renew", note = "Keep Renew on the tank. Use a lower rank on targets that are not taking steady damage." },
-                    { spell = "Heal", note = "Cast Heal as the main heal. Divine Fury shortens the cast. Downrank when the damage is predictable." },
-                    { spell = "Flash Heal", note = "Cast Flash Heal if the tank is about to die. It is expensive. Use it when speed matters." },
-                    { spell = "Binding Heal", note = "Cast Binding Heal when you and the tank are both hurt." },
-                    { spell = "Prayer of Mending", note = "Cast Prayer of Mending on the tank once you have it, and let it jump." },
-                    { spell = "Greater Heal", note = "Cast Greater Heal for a large single-target heal once you have it at 40. Downrank this as well." },
-                    { spell = "Power Word: Shield", note = "Cast Power Word: Shield on the tank if you have spare mana. In Forever, rage users still generate rage through the absorb." },
+                    { spell = "Renew", note = "Keep Renew on the tank." },
+                    { spell = "Greater Heal", note = "Use Greater Heal as your main heal at 60, or Heal before then. Downrank when the damage is predictable (see the downranking section below)." },
+                    { spell = "Flash Heal", note = "Use Flash Heal when the tank is about to die. It's fast but costly for what it heals. With Holy Binding, each one also heals you." },
+                    { spell = "Binding Heal", note = "Use Binding Heal when you and the tank are both hurt." },
+                    { spell = "Prayer of Mending", note = "Put Prayer of Mending on the tank whenever it's off cooldown and let it jump." },
+                    { spell = "Power Word: Shield", note = "Use Power Word: Shield on the tank if you have spare Mana. In Forever, rage users still build rage from damage the shield absorbs." },
                 },
                 aoe = {
                 },
@@ -955,7 +955,7 @@ ns.ClassCombat = {
                     { spell = "Searing Totem", note = "Maintain Searing Totem for efficient, passive damage. Magma Totem is very slightly more DPS but has a much higher Mana cost" },
                     { spell = "Flame Shock", note = "Maintain Flame Shock on your target, refreshing immediately after it wears off" },
                     { spell = "Elemental Mastery", note = "Cast Lightning Mastery and other cooldowns" },
-                    { spell = "Chain Lightning", note = "Cast Chain Lightning while Clearcasting is active and Lightning Mastery is NOT active" },
+                    { spell = "Chain Lightning", note = "Optional: Cast Chain Lightning while Lightning Mastery is NOT active. This is a tiny (less than 1%) DPS increase with current tuning assuming you don't run out of Mana" },
                     { spell = "Lightning Bolt", note = "Cast Lightning Bolt" },
                 },
                 aoe = {
@@ -1009,7 +1009,7 @@ ns.ClassCombat = {
                 note = "The rotation is basic: on a single target, stack Arcane Blast and then cast Arcane Missiles; against multiple targets, precast Flamestrike and then spam Arcane Explosion.",
                 st = {
                     { spell = "Pyroblast", note = "Cast Pyroblast if Heating Up is stacked to 3;" },
-                    { spell = "Fire Blast", note = "Cast Fire Blast;" },
+                    { spell = "Fire Blast", note = "Cast Fire Blast on cooldown;" },
                     { spell = "Arcane Missiles", note = "Cast Arcane Missiles, If Missile Barrage triggered;" },
                     { spell = "Arcane Blast", note = "Cast Arcane Blast up to 4 stacks;" },
                     { spell = "Arcane Wrath", note = "Cast Arcane Wrath if not on cooldown;" },
