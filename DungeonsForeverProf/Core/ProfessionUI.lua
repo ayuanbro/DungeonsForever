@@ -5994,7 +5994,7 @@ function PD.FillTrainerBoard()
                         c.xy:Show()
                         c.__tr = t
                         c:SetScript("OnClick", function()
-                            if PD.MarkVendorLoc then pcall(PD.MarkVendorLoc, { t.map, t.x, t.y }) end
+                            if PD.MarkVendorLoc then pcall(PD.MarkVendorLoc, { nil, t.map, t.x, t.y }) end
                         end)
                         c:SetScript("OnEnter", function(self)
                             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
