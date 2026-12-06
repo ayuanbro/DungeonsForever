@@ -1283,12 +1283,22 @@ local function PLearn(ctx)
     local DG = ns.DungeonDG
     local list, n, nBook, nQuest = {}, 0, 0, 0
     local function put(row, src, q)
+        if src == "quest" and q and q.qid then
+            local done = false
+            if DG and DG.QuestDone then
+                done = (DG.QuestDone(q.qid) == true)
+            elseif C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+                local cok, v = pcall(C_QuestLog.IsQuestFlaggedCompleted, q.qid)
+                done = (cok and v == true)
+            end
+            if done then return end
+        end
         local base = row.base or row.id
         local key = ItemKey("spell", base)
         if Z.IsIgnored(key) then return end
         n = n + 1
         local it = {
-            id = row.id, base = base, ikey = key,
+            id = row.id, base = base, ikey = key, ikind = "spell",
             name = row.name or "", icon = row.icon,
             learn = row.learn, rank = row.rank,
         }
@@ -2936,13 +2946,4 @@ function Z.SimCommand(msg)
     end
     print(head .. string.format(L["模拟中：书 %d / 任务 %d / 技能 %d"], sim.book, sim.quest, sim.spell))
     print(head .. L["关闭"] .. L["： /dfhint off"])
-end
-
-if type(SlashCmdList) == "table" then
-    SLASH_DUNGEONSZONEHINT1 = "/dfhint"
-    SLASH_DUNGEONSZONEHINT2 = L["/待办模拟"]
-    SLASH_DUNGEONSZONEHINT3 = "/df模拟"
-    SlashCmdList["DUNGEONSZONEHINT"] = function(msg)
-        Z.SimCommand(msg)
-    end
 end

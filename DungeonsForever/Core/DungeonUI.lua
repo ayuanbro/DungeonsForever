@@ -5897,7 +5897,7 @@ function DG.ShowItemTipBody(owner, it, extra, title)
         if ok then
             GameTooltip:Show()
             local n = GameTooltip.NumLines and GameTooltip:NumLines() or 0
-            native = (type(n) == "number" and n > 1)
+            native = (type(n) == "number" and not issecretvalue(n) and n > 1)
         end
     end
     if not native and id then DG.RequestItem(id) end
@@ -5908,7 +5908,7 @@ function DG.ShowItemTipBody(owner, it, extra, title)
         local tipTitle = title
         if not tipTitle and l1 and l1.GetText then
             local okT, t = pcall(l1.GetText, l1)
-            if okT and type(t) == "string" and t ~= "" then tipTitle = t end
+            if okT and type(t) == "string" and not issecretvalue(t) and t ~= "" then tipTitle = t end
         end
         local tl = ns.TipLines and ns.TipLines.Lines(id, nil, tipTitle, tlOpts)
         DG.TipAppendMerged(extra, tl)
@@ -8074,7 +8074,7 @@ function DG.ShowQuestTip(owner, q)
         if ok then
             GameTooltip:Show()
             local n = GameTooltip.NumLines and GameTooltip:NumLines() or 0
-            native = (type(n) == "number" and n > 1)
+            native = (type(n) == "number" and not issecretvalue(n) and n > 1)
         end
     end
     if native then return end

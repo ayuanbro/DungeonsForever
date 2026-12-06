@@ -3756,10 +3756,13 @@ local function markerFor(view)
     if view.__mpMark then return view.__mpMark end
     local canvas = view.canvas
     if not canvas then return end
-    local f = CreateFrame("Frame", nil, canvas)
+    local MWmMark = ns.MapWindowModule
+    local isMiniMark = MWmMark and MWmMark.IsMiniView and MWmMark.IsMiniView(view)
+    local parent = (isMiniMark and (view.stage or canvas)) or canvas
+    local f = CreateFrame("Frame", nil, parent)
     local s0 = markerCanvasSize(f, view)
     f:SetSize(s0, s0)
-    f:SetFrameLevel((canvas:GetFrameLevel() or 1) + 20)
+    f:SetFrameLevel((parent:GetFrameLevel() or 1) + 20)
     local cr, cg, cb = 0.25, 1, 0.4
     do
         local ok, cname, cfile = pcall(UnitClass, "player")
@@ -3874,7 +3877,15 @@ function MP.Sync(view)
         f:Hide()
         return
     end
-    local cw, ch = canvas:GetWidth() or 0, canvas:GetHeight() or 0
+    local MWmSync = ns.MapWindowModule
+    local isMiniSync = MWmSync and MWmSync.IsMiniView and MWmSync.IsMiniView(view)
+    local base = (isMiniSync and (view.stage or canvas)) or canvas
+    local cw, ch
+    if isMiniSync then
+        cw, ch = base:GetWidth() or 0, base:GetHeight() or 0
+    else
+        cw, ch = canvas:GetWidth() or 0, canvas:GetHeight() or 0
+    end
     if cw <= 0 or ch <= 0 then
         f:Hide()
         return
@@ -3918,7 +3929,7 @@ function MP.Sync(view)
         return
     end
     f:ClearAllPoints()
-    f:SetPoint("CENTER", canvas, "TOPLEFT", px * cw, -py * ch)
+    f:SetPoint("CENTER", base, "TOPLEFT", px * cw, -py * ch)
     f:Show()
 end
 

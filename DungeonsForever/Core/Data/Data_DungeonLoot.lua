@@ -1689,6 +1689,10 @@ ns.DungeonLoot = {
         } },
         { "Obsidian Sentinel", "黑曜石哨兵", "42 级", "7023", {
             { 8053, nil, false },
+            { 274425, nil, true },
+            { 274428, nil, true },
+            { 274430, nil, true },
+            { 274485, nil, true },
             { 251400, nil, true },
             { 251399, nil, true },
             { 254040, nil, true },
