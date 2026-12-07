@@ -280,7 +280,7 @@ function QB:Collect()
         end
     end
 
-    if cfg.groups.tier and ns.LoadForeverPages and ns.ModuleOn("Tier") then
+    if cfg.groups.tier and ns.LoadForeverPages then
         local cls, cname = MyClass(), MyClassName()
         local picked = {}
         if cfg.tier["class"] and HasClassGuide(cls) then
@@ -290,12 +290,15 @@ function QB:Collect()
             picked[#picked + 1] = { text = L["团本前装备推荐"], key = "bis" }
         end
         if cfg.tier.prep then picked[#picked + 1] = { text = L["团本前推荐任务"], key = "prep" } end
+        picked[#picked + 1] = { text = L["团本物资"], key = "raidcons", new = true }
         if #picked > 0 then
             out[#out + 1] = { grp = L["职业指南"] }
             for _, e in ipairs(picked) do
                 local tip
                 if e.key == "prep" then
                     tip = L["团本前推荐任务"]
+                elseif e.key == "raidcons" then
+                    tip = L["团本物资"]
                 elseif e.key == "bis" then
                     tip = cname and (cname .. " · " .. L["BIS配装"]) or L["BIS配装"]
                 elseif cname then
@@ -303,7 +306,7 @@ function QB:Collect()
                 else
                     tip = L["职业指南"]
                 end
-                out[#out + 1] = { text = e.text, act = "tier", key = e.key, tip = tip }
+                out[#out + 1] = { text = e.text, act = "tier", key = e.key, tip = tip, new = e.new }
                 n.tier = n.tier + 1
             end
         end
@@ -345,6 +348,12 @@ function QB:RowAt(i)
     r.name:SetHeight(self.FS_NAME)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
+
+    r.newtag = Fs(r, self.FS_NAME - 1, C_TEXT)
+    r.newtag:SetPoint("LEFT", r.name, "RIGHT", 4, 0)
+    r.newtag:SetJustifyH("LEFT")
+    r.newtag:SetText("NEW")
+    r.newtag:Hide()
 
     r:SetScript("OnEnter", function(self)
         if self.spec and self.spec.tip then
@@ -499,6 +508,13 @@ function QB:Render()
             else
                 r.name:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
             end
+            if sp.new and r.newtag then
+                local ar, ag, ab = Accent()
+                r.newtag:SetTextColor(ar, ag, ab)
+                r.newtag:Show()
+            elseif r.newtag then
+                r.newtag:Hide()
+            end
             r:SetHeight(self.ROW_H)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, y)
@@ -527,6 +543,7 @@ function QB:Click(spec)
             ns.ExploreModule.ShowSub(spec.key)
         end
     elseif spec.act == "tier" then
+        if ns.EnsureModuleLoaded then ns.EnsureModuleLoaded("Tier") end
         if not ns.TierModule then return end
         local cdb = ns.ClassDB
         local tierDB
@@ -534,7 +551,11 @@ function QB:Click(spec)
             local t = cdb().tier
             if type(t) == "table" then tierDB = t end
         end
-        if spec.key == "prep" then
+        if spec.key == "raidcons" then
+            if tierDB then tierDB.nav = "raidcons" end
+            ns.OpenPage("Tier")
+            if ns.TierModule.RequestRender then ns.TierModule.RequestRender() end
+        elseif spec.key == "prep" then
             if tierDB then tierDB.nav = "prep" end
             ns.OpenPage("Tier")
             if ns.TierModule.RequestRender then ns.TierModule.RequestRender() end

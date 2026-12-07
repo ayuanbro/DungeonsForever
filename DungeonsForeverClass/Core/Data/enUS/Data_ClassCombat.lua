@@ -1,5 +1,3 @@
-
-
 local ns = _G.DF_NS or {}
 
 if (type(DF_Locale) ~= "function") or DF_Locale() ~= "enUS" then return end
