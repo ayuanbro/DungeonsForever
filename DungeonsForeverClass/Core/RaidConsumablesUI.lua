@@ -176,7 +176,7 @@ function DB()
     d.qty = d.qty or {}
     d.tab = d.tab or "settings"
     d.buffs = d.buffs or { ai = false, fort = false, spirit = false }
-    d.special = d.special or { huneng = true, zanza = true, rum = true, festival = true, chili = true }
+    d.special = d.special or { huneng = true, zanza = true, rum = false, festival = false, chili = true }
     d.specState = d.specState or {}
     return d
 end
@@ -195,7 +195,7 @@ end
 local STAT_NAME = {
     str = L["力量"], agi = L["敏捷"], crit = L["暴击"], ap = L["攻强"],
     int = L["智力"], sp = TX("label", L["法术伤害"]), sta = L["耐力"], mp5 = L["法力回复"],
-    heal = TX("label", L["治疗"]), spirit = L["精神"], armor = L["护甲"],
+    heal = L["治疗强度"], spirit = L["精神"], armor = L["护甲"],
 }
 local STAT_LIST = { "str", "agi", "crit", "ap", "sta", "armor", "int", "sp", "heal", "mp5", "spirit" }
 
@@ -402,9 +402,9 @@ add(E("special", 11951, "沼精之根", "攻击伤害 +1 · 不占药剂位", { 
 add(E("special", 12217, "龙息红椒", "击中时喷火 · 和食物同吃", { grp = "龙息红椒（单独，和食物同吃）" }))
 add(E("special", 21151, "黑标美味朗姆酒", "耐力 +15 · 和食物同吃", { grp = "朗姆酒（只能一种，和食物同吃）", slot = "rum", gives = { sta = 15 } }))
 add(E("special", 21114, "黑暗美味朗姆酒", "耐力 +10 · 和食物同吃", { grp = "朗姆酒（只能一种，和食物同吃）", slot = "rum", gives = { sta = 10 } }))
-add(E("special", nil, "奇特的朗姆酒", "耐力 +10 · 和食物同吃", { grp = "朗姆酒（只能一种，和食物同吃）", slot = "rum", gives = { sta = 10 } }))
+add(E("special", 17048, "奇特的朗姆酒", "耐力 +10 · 和食物同吃", { grp = "朗姆酒（只能一种，和食物同吃）", slot = "rum", gives = { sta = 10 } }))
 add(E("special", 18269, "戈多克绿酒", "耐力 +10 · 和食物同吃", { grp = "朗姆酒（只能一种，和食物同吃）", slot = "rum", gives = { sta = 10 } }))
-add(E("special", 13862, "克雷格的烈酒", "精神 +25 · 智力 -5 · 和食物同吃", { grp = "朗姆酒（只能一种，和食物同吃）", slot = "rum", gives = { spirit = 25 } }))
+add(E("special", 18284, "克雷格的烈酒", "精神 +25 · 智力 -5 · 和食物同吃", { grp = "朗姆酒（只能一种，和食物同吃）", slot = "rum", gives = { spirit = 25 } }))
 add(E("special", 20079, "赞扎之魂", "精神 +50 · 耐力 +50 · 六选一", { grp = "赞扎和诅咒之地（六选一）", slot = "zanza", gives = { spirit = 50, sta = 50 } }))
 add(E("special", 8410, "土狼兴奋剂", "力量 +25 · 六选一", { grp = "赞扎和诅咒之地（六选一）", slot = "zanza", gives = { str = 25 } }))
 add(E("special", 20080, "厚甲蝎药粉", "敏捷 +25 · 六选一", { grp = "赞扎和诅咒之地（六选一）", slot = "zanza", gives = { agi = 25 } }))
@@ -591,6 +591,17 @@ local function BuildPlan(d)
     local slotBest = {}
     local slotScore = {}
     local potionBest, potionScore = nil, -1
+    local function trySlot(e, hasGives, W)
+        local score = 0
+        if hasGives and W > 0 then for i = 1, W do score = score + Eff(e, i) end end
+        local cur = slotBest[e.slot]
+        local better = (cur == nil) or (score > (slotScore[e.slot] or 0))
+        if score == (slotScore[e.slot] or 0) and cur then
+            local pe, pc = e.price or AHPrice(e.id) or 0, cur.price or AHPrice(cur.id) or 0
+            better = pe < pc
+        end
+        if better then slotBest[e.slot] = e; slotScore[e.slot] = score end
+    end
     d.picks = d.picks or {}
     for _, e in ipairs(BuyList(d)) do
         local hasGives = e.gives and next(e.gives) ~= nil
@@ -602,21 +613,17 @@ local function BuildPlan(d)
             local keep = true
             if isAttrPotion and hasGives then keep = effSum > 0 end
             if keep then
-                plan.chosen[e.key] = true
-                forced[#forced + 1] = e
+                if e.slot then
+                    trySlot(e, hasGives, W)
+                else
+                    plan.chosen[e.key] = true
+                    forced[#forced + 1] = e
+                end
             end
-        elseif isAttrPotion then
+        elseif isAttrPotion and not e.slot then
             if effSum > 0 then cands[#cands + 1] = e end
         elseif e.slot then
-            local score = 0
-            if hasGives and W > 0 then for i = 1, W do score = score + Eff(e, i) end end
-            local cur = slotBest[e.slot]
-            local better = (cur == nil) or (score > (slotScore[e.slot] or 0))
-            if score == (slotScore[e.slot] or 0) and cur then
-                local pe, pc = e.price or AHPrice(e.id) or 0, cur.price or AHPrice(cur.id) or 0
-                better = pe < pc
-            end
-            if better then slotBest[e.slot] = e; slotScore[e.slot] = score end
+            trySlot(e, hasGives, W)
         elseif e.cat == "potion" then
             plan.chosen[e.key] = true
         else
@@ -786,9 +793,12 @@ local function SaveSpecState(d)
 end
 R.SaveSpecState = SaveSpecState
 
-function R.ResetSpec()    local d = DB()
+function R.ResetSpec()
+    local d = DB()
     if not d.cls or not d.spec then return end
     d.specState[SpecKey(d.cls, d.spec)] = nil
+    d.buffs = { ai = false, fort = false, spirit = false }
+    d.special = { huneng = true, zanza = true, rum = false, festival = false, chili = true }
     ApplySpec(d, d.cls, d.spec)
     R.Render()
 end
@@ -822,7 +832,7 @@ function R.DumpOne(cls, spec)
     d.specState = d.specState or {}
     d.specState[SpecKey(cls, spec)] = nil
     d.buffs = { ai = false, fort = false, spirit = false }
-    d.special = { huneng = true, zanza = true, rum = true, festival = true, chili = true }
+    d.special = { huneng = true, zanza = true, rum = false, festival = false, chili = true }
     ApplySpec(d, cls, spec)
     local pl = PlanList(d)
     local names = {}
@@ -963,7 +973,7 @@ local function Build()
 
     local lt = MakeFS(leftCard, 14, C_GREEN, "LEFT")
     lt:SetPoint("TOPLEFT", leftCard, "TOPLEFT", PAD, -PAD)
-    lt:SetText(L["购买清单"])
+    lt:SetText(L["物资清单"])
     R.listTitle = lt
     R.listSub = MakeFS(leftCard, 12, C_GREY, "RIGHT")
     R.listSub:SetPoint("TOPRIGHT", leftCard, "TOPRIGHT", -PAD, -PAD - 1)
@@ -1508,7 +1518,7 @@ local function RenderSettings()
         end
     end
     y = y + 34
-    line(L["② 想要的属性  （选中高亮，决定右侧出哪些属性页签）"], C_GREEN, 14)
+    line(L["② 想要的属性  （选中高亮，决定左侧推荐什么物资）"], C_GREEN, 14)
     local wx, wl = 2, 4
     for _, k in ipairs(STAT_LIST) do
         local b = NewButton(cc, STAT_NAME[k] or k, 86, 24, 14)

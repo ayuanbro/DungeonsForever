@@ -5453,3 +5453,7 @@ L["恶魔"] = "Demonology"
 L["毁灭"] = "Destruction"
 L["野性"] = "Feral"
 L["守护"] = "Guardian"
+
+-- 团本物资页改名的文案 / Raid Consumables strings reworded upstream (2.2.33)
+L["物资清单"] = "Consumables List"
+L["② 想要的属性  （选中高亮，决定左侧推荐什么物资）"] = "2. Wanted stats (highlighted = picked)"
