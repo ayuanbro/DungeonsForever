@@ -215,7 +215,7 @@ local function EnsureGD()
             if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.76, "⑥.6目录毕") end
             local B = ns.BisModule
             if B and B.built and B.RequestRender then B.RequestRender() end
-            if B and B.built and B.__wantDefault then B.__wantDefault = nil; if B.UseAutoPlan then B.UseAutoPlan("dungeon") end end
+            if B and B.built and B.__wantDefault then B.__wantDefault = nil; if B.UseDefaultPlan then B.UseDefaultPlan() elseif B.UseAutoPlan then B.UseAutoPlan("dungeon") end end
         end
         if type(ns.GearStep) == "table" and type(ns.GearStep.Push) == "function" then
             ns.GearStep.Push(runBuild)

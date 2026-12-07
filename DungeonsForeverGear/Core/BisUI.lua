@@ -3908,6 +3908,28 @@ function BG.UseAutoPlan(mode)
     AutoJobStart(mode, cap, sig)
 end
 
+function BG.UseDefaultPlan()
+    if BG.AutoLevel() >= 60 and type(BG.PreRaidPlan) == "function" then
+        if type(BG.tspec) ~= "string" then
+            local tk, nt
+            for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
+                if sr.role == "tank" then tk = tk or sr.key else nt = nt or sr.key end
+                if BG.wRole ~= nil and sr.key == BG.wRole then BG.tspec = sr.key end
+            end
+            if type(BG.tspec) ~= "string" then
+                BG.tspec = (BG.spec == "tank" and tk) or nt
+            end
+        end
+        local p = BG.PreRaidPlan()
+        if type(p) == "table" then
+            local ok, used = pcall(BG.UsePreRaid)
+            if ok and used then return true end
+        end
+    end
+    BG.UseAutoPlan("dungeon")
+    return false
+end
+
 function BG.UseManualPlan()
     local p = ManualGet()
     if not p then return end
@@ -5110,7 +5132,9 @@ function BG.Open()
     if BG.SyncFilterPop then BG.SyncFilterPop() end
     BG._sweepFails = 0
     BG.__wantDefault = nil
-    if not BG.usingPlan then BG.UseAutoPlan(BG.autoPlan or "dungeon") end
+    if not BG.usingPlan then
+        if BG.autoPlan then BG.UseAutoPlan(BG.autoPlan) else BG.UseDefaultPlan() end
+    end
     if BG.needNames or BG.needScores then BG.ScheduleSweep() end
     BG.RequestRender()
 end
@@ -7958,7 +7982,7 @@ function BG.Build(page)
         C_Timer.After(0, function()
             if BG.built and BG.__wantDefault then
                 BG.__wantDefault = nil
-                BG.UseAutoPlan("dungeon")
+                BG.UseDefaultPlan()
             end
         end)
     end

@@ -36,8 +36,9 @@ TT.NAV_HEAD_Y  = TT.NAV_TOP + 2
 TT.NAV_RANK_Y  = TT.NAV_TOP + 22
 TT.NAV_PREP_Y  = TT.NAV_TOP + 54
 TT.NAV_ENCHANT_Y = TT.NAV_TOP + 82
-TT.NAV_GROUP_Y = TT.NAV_TOP + 112
-TT.NAV_FIRST_Y = TT.NAV_TOP + 138
+TT.NAV_RAIDCONS_Y = TT.NAV_TOP + 110
+TT.NAV_GROUP_Y = TT.NAV_TOP + 140
+TT.NAV_FIRST_Y = TT.NAV_TOP + 166
 TT.NAV_HEAD_FS = 16
 TT.TAB_FS = 14
 TT.CLASS_ICON_DIR = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\CLASS\\"
@@ -141,7 +142,7 @@ local function DB()
         ns.ClassDB().tier = s
     end
     if not s.tab then s.tab = T.pages[1].key end
-    if s.nav ~= "spec" and s.nav ~= "prep" and s.nav ~= "enchant" then s.nav = "rank" end
+    if s.nav ~= "spec" and s.nav ~= "prep" and s.nav ~= "enchant" and s.nav ~= "raidcons" then s.nav = "rank" end
     if s.mode == "route" then s.mode = "bis" end
     if s.mode ~= "rotation" and s.mode ~= "macro" and s.mode ~= "talents" and s.mode ~= "cq" and s.mode ~= "bis" then s.mode = "text" end
     return s
@@ -490,6 +491,26 @@ local function BuildNav(page)
         ns.PlaySound(1)
     end)
     TT.navEnchantBtn = eb
+
+    local rb = NewButton(page, L["团本物资"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
+    rb:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD, -TT.NAV_RAIDCONS_Y)
+    SetButtonSelected(rb, false, "tab")
+    rb.__name = L["团本物资"]
+    local rfs = rb:GetFontString()
+    rfs:ClearAllPoints()
+    rfs:SetPoint("LEFT", rb, "LEFT", 5 + TT.NAV_ICON + 5, 0)
+    rfs:SetJustifyH("LEFT")
+    local rtile, ricon = MakeIconTile(rb, TT.NAV_ICON)
+    rtile:SetPoint("LEFT", rb, "LEFT", 5, 0)
+    SetIcon(ricon, "Interface\\Icons\\INV_Potion_93")
+    rb.__tile = rtile
+    rb.__icon = ricon
+    rb:SetScript("OnClick", function()
+        DB().nav = "raidcons"
+        TT.RequestRender()
+        ns.PlaySound(1)
+    end)
+    TT.navRaidConsBtn = rb
 
     G = EnsureCG()
     if not G then return end
@@ -2979,11 +3000,13 @@ function TT.PaintNav()
     local db = DB()
     local prepMode = (db.nav == "prep")
     local enchantMode = (db.nav == "enchant")
+    local raidconsMode = (db.nav == "raidcons")
     local specMode = (db.nav == "spec") and (EnsureCG() ~= nil) or false
-    local rankSel = not specMode and not prepMode and not enchantMode
+    local rankSel = not specMode and not prepMode and not enchantMode and not raidconsMode
     SetButtonSelected(TT.navBtn, rankSel, "tab")
     if TT.navPrepBtn then SetButtonSelected(TT.navPrepBtn, prepMode, "tab") end
     if TT.navEnchantBtn then SetButtonSelected(TT.navEnchantBtn, enchantMode, "tab") end
+    if TT.navRaidConsBtn then SetButtonSelected(TT.navRaidConsBtn, raidconsMode, "tab") end
     if TT.classBtns then
         for cls, cb in pairs(TT.classBtns) do
             local sel = specMode and (cls == db.cls)
@@ -3144,10 +3167,24 @@ function TT.Render()
         if TT.scroll then TT.scroll:Hide() end
         if TT.sbarTrack then TT.sbarTrack:Hide() end
         if TT.sbarThumb then TT.sbarThumb:Hide() end
+        if ns.RaidConsumablesUI then ns.RaidConsumablesUI.Hide() end
         if ns.EnchantUI then ns.EnchantUI.Render() end
         return
     end
     if ns.EnchantUI then ns.EnchantUI.Hide() end
+    if db0.nav == "raidcons" then
+        TT.PaintNav()
+        TT.HideRank()
+        TT.HideSpec()
+        if TT.HidePrep then TT.HidePrep() end
+        TT.__mode = "raidcons"
+        if TT.scroll then TT.scroll:Hide() end
+        if TT.sbarTrack then TT.sbarTrack:Hide() end
+        if TT.sbarThumb then TT.sbarThumb:Hide() end
+        if ns.RaidConsumablesUI then ns.RaidConsumablesUI.Render() end
+        return
+    end
+    if ns.RaidConsumablesUI then ns.RaidConsumablesUI.Hide() end
     if db0.nav == "prep" then
         TT.PaintNav()
         TT.HideRank()
