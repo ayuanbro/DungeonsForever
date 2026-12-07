@@ -5111,7 +5111,6 @@ end
 
 local wpins, wpinPool = {}, {}
 local wpStaticRows
-local wpLastGoodScale
 
 local function wpRelease()
     for i = #wpins, 1, -1 do
@@ -5377,8 +5376,14 @@ function M.SyncWorldQuestPins()
         local okS, v = pcall(sc.GetCanvasScale, sc)
         if okS and type(v) == "number" and v > 0 then scale = v end
     end
-    if scale >= 0.1 and scale <= 2 then wpLastGoodScale = scale
-    elseif wpLastGoodScale then scale = wpLastGoodScale end
+    if scale < 0.4 then
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0.15, function()
+                if WorldMapFrame and WorldMapFrame:IsShown() then M.SyncWorldQuestPins() end
+            end)
+        end
+        return
+    end
     local size = wpCfg().size or WP_DEF.size
     local base
     if WorldMapFrame.GetPinFrameLevelsManager then
@@ -5632,13 +5637,29 @@ local function wpInit()
     if WorldMapFrame.HookScript then
         pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", M.SyncWorldQuestPins)
     end
+    local wpRedrawAt
+    local function wpRedrawSoon()
+        if wpRedrawAt then return end
+        wpRedrawAt = true
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0.12, function()
+                if WorldMapFrame and WorldMapFrame:IsShown() then M.SyncWorldQuestPins() end
+            end)
+            C_Timer.After(0.4, function()
+                wpRedrawAt = nil
+                if WorldMapFrame and WorldMapFrame:IsShown() then M.SyncWorldQuestPins() end
+            end)
+        else
+            wpRedrawAt = nil
+        end
+    end
+    if hooksecurefunc then
+        pcall(hooksecurefunc, WorldMapFrame, "OnShow", wpRedrawSoon)
+    end
     if WorldMapFrame.OnCanvasScaleChanged then
-        local last = 0
         pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", function()
-            local now = GetTime()
-            if now - last < 0.1 then return end
-            last = now
             M.SyncWorldQuestPins()
+            wpRedrawSoon()
         end)
     end
 end
