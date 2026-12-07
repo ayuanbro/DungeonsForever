@@ -9,4 +9,5 @@ ns.DungeonQuestProf = {
     [5305] = { "blacksmithing", 364167, "Hammersmith" },
     [5306] = { "blacksmithing", 364165, "Axesmith" },
     [5307] = { "blacksmithing", 364164, "Swordsmith" },
+    [7604] = { "blacksmithing" },
 }
