@@ -40,6 +40,7 @@ Core\Data\enUS\Data_ClassTier.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_ClassCombat.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_ClassQuest.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_ClassEnchant.lua [AllowLoadTextLocale enUS]
+Core\Data\enUS\Data_RaidConsumables.lua [AllowLoadTextLocale enUS]
 Core\TierUI.lua
 Core\EnchantUI.lua
 Core\RaidConsumablesUI.lua
