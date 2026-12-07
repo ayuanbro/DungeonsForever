@@ -5111,6 +5111,7 @@ end
 
 local wpins, wpinPool = {}, {}
 local wpStaticRows
+local wpLastGoodScale
 
 local function wpRelease()
     for i = #wpins, 1, -1 do
@@ -5376,6 +5377,8 @@ function M.SyncWorldQuestPins()
         local okS, v = pcall(sc.GetCanvasScale, sc)
         if okS and type(v) == "number" and v > 0 then scale = v end
     end
+    if scale >= 0.1 and scale <= 2 then wpLastGoodScale = scale
+    elseif wpLastGoodScale then scale = wpLastGoodScale end
     local size = wpCfg().size or WP_DEF.size
     local base
     if WorldMapFrame.GetPinFrameLevelsManager then
