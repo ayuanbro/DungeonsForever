@@ -5388,6 +5388,7 @@ function DG.HarvestTipName(id)
         return nm
     end
     if not (DG.__asked and DG.__asked[id]) then DG.RequestItem(id) end
+    DG.RequestItem(id)
     return nil
 end
 
@@ -5646,15 +5647,45 @@ end
 
 DG.__asked = {}
 DG.__qAsked = {}
+DG.__reqTime = {}
+DG.__reqN = {}
+DG.REQ_BACKOFF = { 0.4, 1.2, 3, 7, 14, 28 }
+DG.REQ_MAXN = 8
+function DG.ItemCached(id)
+    local fn = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+    if type(fn) == "function" then
+        local ok, nm = pcall(fn, id)
+        if ok and type(nm) == "string" and nm ~= "" then return true end
+    end
+    local ok2, nm2 = pcall(DG.NsCall, "GetItemNameByID", id)
+    if ok2 and type(nm2) == "string" and nm2 ~= "" then return true end
+    return false
+end
 function DG.RequestItem(id, force)
     if type(id) ~= "number" or id < 1 or id > 2147483647 or id ~= math.floor(id) then return end
-    if DG.__asked[id] and not force then return end
+    if DG.ItemCached(id) then return end
+    local now = (type(debugprofilestop) == "function" and debugprofilestop() or 0)
+    local n = DG.__reqN[id] or 0
+    if not force then
+        local last = DG.__reqTime[id]
+        if last then
+            if n >= DG.REQ_MAXN then return end
+            local wait = DG.REQ_BACKOFF[n] or DG.REQ_BACKOFF[#DG.REQ_BACKOFF]
+            if now - last < wait then return end
+        end
+    end
     DG.__asked[id] = true
+    DG.__reqTime[id] = now
+    DG.__reqN[id] = n + 1
     DG.__askedN = (DG.__askedN or 0) + 1
     if DG.__askedN > 4000 then
         for k in pairs(DG.__asked) do DG.__asked[k] = nil end
+        for k in pairs(DG.__reqTime) do DG.__reqTime[k] = nil end
+        for k in pairs(DG.__reqN) do DG.__reqN[k] = nil end
         DG.__askedN = 0
         DG.__asked[id] = true
+        DG.__reqTime[id] = now
+        DG.__reqN[id] = 1
     end
     DG.EnsureItemListener()
     if C_Item and C_Item.RequestLoadItemDataByID then
@@ -5674,11 +5705,15 @@ function DG.EnsureItemListener()
     ev:SetScript("OnEvent", function(_, event, itemID, success)
         if event == "PLAYER_ENTERING_WORLD" then
             DG.__tipDead = nil
+            if DG.__reqTime then for k in pairs(DG.__reqTime) do DG.__reqTime[k] = nil end end
+            if DG.__reqN then for k in pairs(DG.__reqN) do DG.__reqN[k] = nil end end
             return
         end
         if success == false then return end
         if not (itemID and DG.__asked[itemID]) then return end
         if DG.__tipDead then DG.__tipDead[itemID] = nil end
+        if DG.__reqN then DG.__reqN[itemID] = nil end
+        if DG.__reqTime then DG.__reqTime[itemID] = nil end
         C_Timer.After(0, function()
             local r = U.dungeonDetailHover
             if r and r.__it and r.__it[1] == itemID and r:IsMouseOver()

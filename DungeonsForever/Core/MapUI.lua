@@ -4724,6 +4724,7 @@ function M.SyncSide(forceFrame)
                 by = by - (M.CARD_H + M.ROW_GAP)
             end
             for i = (closed.loot and 1 or nLoot + 1), M.MAX_LOOT do frame.lootRows[i]:Hide() end
+            M.RetryLootNames(frame, items)
             frame.detLtNote:SetShown(nLoot == 0 and not closed.loot)
             frame.detLtNote:ClearAllPoints()
             frame.detLtNote:SetPoint("TOPLEFT", blkLoot, "TOPLEFT", M.BLK_PAD, by)
@@ -4957,6 +4958,90 @@ function M.ShowList(host)
     if M.SideHost then M.SideHost.__detKey = nil end
     M.SyncPins()
     M.SyncSide()
+end
+
+local LOOT_RETRY_AT = { 0.4, 1.0, 2.0, 3.5, 6.0, 9.0, 13.0 }
+
+function M.RetryLootNames(frame, items)
+    if not frame then return end
+    local ids = {}
+    for i = 1, #(items or {}) do
+        local iid = items[i] and items[i][1]
+        if iid then ids[#ids + 1] = iid end
+    end
+    if #ids == 0 then return end
+    local key = tostring(#ids) .. ":" .. tostring(ids[1]) .. ":" .. tostring(ids[#ids])
+    if frame.__lootRetryKey == key and frame.__lootRetryPending then return end
+    frame.__lootRetryKey = key
+    if frame.__lootRetryPending then return end
+    local myBoss = (function()
+        local _, _, den = SideCtx(frame)
+        return den
+    end)()
+    local function missingAny()
+        for i = 1, #ids do
+            if not DG.ItemCached(ids[i]) then return true end
+        end
+        return false
+    end
+    if not missingAny() then return end
+    if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then
+        for i = 1, #ids do DG.RequestItem(ids[i]) end
+        return
+    end
+    frame.__lootRetryPending = true
+    local step = 1
+    local prevMissing = nil
+    local function countMissing()
+        local m = 0
+        for i = 1, #ids do
+            if not DG.ItemCached(ids[i]) then m = m + 1 end
+        end
+        return m
+    end
+    prevMissing = countMissing()
+    local function tick()
+        if not (frame and frame.IsShown and frame:IsShown()) then
+            frame.__lootRetryPending = nil
+            return
+        end
+        if M.SideHost ~= frame then
+            frame.__lootRetryPending = nil
+            return
+        end
+        local _, _, den = SideCtx(frame)
+        if den ~= myBoss then
+            frame.__lootRetryPending = nil
+            return
+        end
+        local stillMissing = false
+        for i = 1, #ids do
+            if not DG.ItemCached(ids[i]) then
+                stillMissing = true
+                DG.RequestItem(ids[i])
+            end
+        end
+        local nowMissing = countMissing()
+        local progressed = prevMissing ~= nil and nowMissing < prevMissing
+        prevMissing = nowMissing
+        if nowMissing <= 0 then
+            frame.__lootRetryPending = nil
+            if progressed and M.SideHost == frame and frame.IsShown and frame:IsShown() then
+                M.SyncSide()
+            end
+            return
+        end
+        if progressed and M.SideHost == frame and frame.IsShown and frame:IsShown() then
+            M.SyncSide()
+        end
+        step = step + 1
+        if step > #LOOT_RETRY_AT then
+            frame.__lootRetryPending = nil
+            return
+        end
+        C_Timer.After(LOOT_RETRY_AT[step], tick)
+    end
+    C_Timer.After(LOOT_RETRY_AT[1], tick)
 end
 
 function M.OnItemData(itemID)
