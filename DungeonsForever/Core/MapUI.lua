@@ -407,6 +407,8 @@ local function bpDisp(id, en)
 end
 
 local function bpBuild(host)
+    if host.__bpBuilt then return end
+    host.__bpBuilt = true
     host.avRing = host:CreateTexture(nil, "OVERLAY", nil, 1)
     host.avBase = host:CreateTexture(nil, "OVERLAY", nil, 2)
     host.avFace = host:CreateTexture(nil, "OVERLAY", nil, 3)
@@ -416,7 +418,7 @@ local function bpBuild(host)
 end
 
 local function bpPaint(host, disp, cr, cg, cb, size)
-    if not host.avFace then bpBuild(host) end
+    if not host.__bpBuilt then bpBuild(host) end
     local b = size >= 36 and 2 or 1
     local bc = bpBaseColor()
     host:SetSize(size, size)
@@ -452,15 +454,13 @@ local function bpDead(host, dead, size, mini)
     if not host then return end
     local rim, disc, mark = host.avDeadRim, host.avDead, host.avDeadX
     if not dead then
-        if rim then rim:Hide() end
-        if disc then disc:Hide() end
-        if mark then mark:Hide() end
+        if host.__deadBuilt then rim:Hide(); disc:Hide(); mark:Hide() end
         return
     end
     local cfg = mini and DEAD_SIZE_MINI or DEAD_SIZE
     local s = (size or M.PIN_MIN) * cfg.r
     if s < cfg.min then s = cfg.min elseif s > cfg.max then s = cfg.max end
-    if not disc then
+    if not host.__deadBuilt then
         rim = host:CreateTexture(nil, "OVERLAY", nil, 4)
         rim:SetTexture(DEAD_DISC_TEX)
         rim:SetVertexColor(0, 0, 0, 0.55)
@@ -471,6 +471,7 @@ local function bpDead(host, dead, size, mini)
         mark:SetTexture(DEAD_X_TEX)
         mark:SetVertexColor(DEAD_X_RGB[1], DEAD_X_RGB[2], DEAD_X_RGB[3])
         host.avDeadRim, host.avDead, host.avDeadX = rim, disc, mark
+        host.__deadBuilt = true
     end
     local off = s * cfg.off
     disc:SetSize(s, s)
@@ -491,7 +492,7 @@ end
 M.PaintBossDead = bpDead
 
 local function bpDim(host, a)
-    if not host then return end
+    if not host or not host.__bpBuilt then return end
     if host.avRing then host.avRing:SetAlpha(a) end
     if host.avBase then host.avBase:SetAlpha(a) end
     if host.avFace then host.avFace:SetAlpha(a) end

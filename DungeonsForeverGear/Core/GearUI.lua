@@ -205,6 +205,10 @@ local function EnsureGD()
             local Phased = ns.GearPhased
             if type(Phased) == "function" and coroutine.running() == nil then
                 Phased(1, body, function() gm.__catalogQueued = nil end)
+            elseif coroutine.running() ~= nil then
+                gm.__building = true
+                pcall(gm.BuildCatalog, gm)
+                gm.__building = nil
             else
                 gm.__building = true
                 gm.__noYield = true
@@ -4046,49 +4050,62 @@ function G.StartIconWarm()
         tex[i]:SetAllPoints()
         tex[i]:Show()
     end
-    local seen = {}
-    local list = {}
-    for i = 1, #GD_ITEMS do
-        local ic = GD_ITEMS[i][ROW_FIELDS.icon]
-        if ic and ic ~= "" and not seen[ic] then
-            seen[ic] = true
-            list[#list + 1] = IconTex(ic)
+    local function buildAndArm()
+        local seen = {}
+        local list = {}
+        local sliceT = debugprofilestop()
+        for i = 1, #GD_ITEMS do
+            local ic = GD_ITEMS[i][ROW_FIELDS.icon]
+            if ic and ic ~= "" and not seen[ic] then
+                seen[ic] = true
+                list[#list + 1] = IconTex(ic)
+            end
+            if i % 30 == 0 and coroutine.running() and debugprofilestop() - sliceT >= 1 then
+                coroutine.yield()
+                sliceT = debugprofilestop()
+            end
         end
-    end
-    local n = #list
-    G.__iconWarmTotal = n
-    local idx = 0
-    holder:SetScript("OnUpdate", function(s)
-        if idx >= n then
-            G.__iconWarmDone = true
-            G.__iconWarmN = n
-            s:SetScript("OnUpdate", nil)
-            s:Hide()
-            return
-        end
-        local mf = _G.DungeonsForever_MainFrame
-        local shown = mf and mf.IsShown and mf:IsShown()
-        if shown then
-            local av = mf.GetAlpha and mf:GetAlpha()
-            if type(av) ~= "number" or av >= 0.05 then
-                for k = 1, 6 do
-                    if idx < n then
-                        idx = idx + 1
-                        tex[(idx % 6) + 1]:SetTexture(list[idx])
-                    end
-                end
-                G.__iconWarmN = idx
+        local n = #list
+        G.__iconWarmTotal = n
+        local idx = 0
+        holder:SetScript("OnUpdate", function(s)
+            if idx >= n then
+                G.__iconWarmDone = true
+                G.__iconWarmN = n
+                s:SetScript("OnUpdate", nil)
+                s:Hide()
                 return
             end
-        end
-        for k = 1, 48 do
-            if idx < n then
-                idx = idx + 1
-                tex[(idx % 6) + 1]:SetTexture(list[idx])
+            local mf = _G.DungeonsForever_MainFrame
+            local shown = mf and mf.IsShown and mf:IsShown()
+            if shown then
+                local av = mf.GetAlpha and mf:GetAlpha()
+                if type(av) ~= "number" or av >= 0.05 then
+                    for k = 1, 6 do
+                        if idx < n then
+                            idx = idx + 1
+                            tex[(idx % 6) + 1]:SetTexture(list[idx])
+                        end
+                    end
+                    G.__iconWarmN = idx
+                    return
+                end
             end
-        end
-        G.__iconWarmN = idx
-    end)
+            for k = 1, 48 do
+                if idx < n then
+                    idx = idx + 1
+                    tex[(idx % 6) + 1]:SetTexture(list[idx])
+                end
+            end
+            G.__iconWarmN = idx
+        end)
+    end
+    local Phased = ns.GearPhased
+    if type(Phased) == "function" and coroutine.running() == nil then
+        Phased(1, buildAndArm)
+    else
+        buildAndArm()
+    end
 end
 
 local function GlyphWarmFeed()
@@ -4259,12 +4276,17 @@ function G.BuildCatalog()
         GD_ITEMS = GD and GD.items or {}
     end
     G.__building = true
+    local __canYield = not G.__noYield and coroutine.running() ~= nil
+    local __sliceT = __canYield and debugprofilestop() or 0
     for k in pairs(recs) do recs[k] = nil end
     for i = 1, #GD_ITEMS do
         local it = GD_ITEMS[i]
         setmetatable(it, ROW_MT)
         recs[it[1]] = it
-        if not G.__noYield and i % 60 == 0 and coroutine.running() then coroutine.yield() end
+        if __canYield and i % 30 == 0 and debugprofilestop() - __sliceT >= 1 then
+            coroutine.yield()
+            __sliceT = debugprofilestop()
+        end
     end
     local srcOf = {}
     local order = {}
@@ -4283,7 +4305,7 @@ function G.BuildCatalog()
         if loot then
             for _, s in ipairs(loot) do
                 local its = s[5]
-                for k = 1, #(its or {}) do __bc = __bc + 1; if not G.__noYield and __bc % 60 == 0 and coroutine.running() then coroutine.yield() end; NoteSrc(its[k][1], d, s[2] or "") end
+                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], d, s[2] or "") end
             end
         end
     end
@@ -4293,7 +4315,7 @@ function G.BuildCatalog()
         if not known then
             for _, s in ipairs(loot) do
                 local its = s[5]
-                for k = 1, #(its or {}) do __bc = __bc + 1; if not G.__noYield and __bc % 60 == 0 and coroutine.running() then coroutine.yield() end; NoteSrc(its[k][1], nil, s[2] or "") end
+                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], nil, s[2] or "") end
             end
         end
     end

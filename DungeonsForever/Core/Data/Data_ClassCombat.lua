@@ -1,3 +1,5 @@
+
+
 local _, ns = ...
 
 ns.ClassCombat = {
@@ -1009,13 +1011,13 @@ ns.ClassCombat = {
                     { spell = "Arcane Missiles", note = "奥术冲击之后用，或者飞弹触发亮起时用。" },
                     { spell = "Arcane Blast", note = "最多叠 2 层（打首领另说）" },
                     { spell = "Arcane Wrath", note = "施法 奥术愤怒 若不在冷却中" },
-                    { spell = "Scorch", note = "施法 灼烧 否则" },
+                    { spell = "Fireball", note = "施法 火球术 否则施放（1级）" },
                     { spell = "Scorch", note = "施法 灼烧 否则" },
                     { spell = "Pyroblast", note = "施法 炎爆术 如果 热力迸发 叠加到3层" },
                     { spell = "Fire Blast", note = "施法 火焰冲击" },
                     { spell = "Arcane Missiles", note = "奥术冲击之后用，或者飞弹触发亮起时用。" },
                     { spell = "Arcane Blast", note = "最多叠 2 层（打首领另说）" },
-                    { spell = "Scorch", note = "施法 灼烧 否则" },
+                    { spell = "Fireball", note = "施法 火球术 否则施放（1级）" },
                     { spell = "飞弹连射", note = "如果 飞弹连射 触发时，施放 奥术飞弹" },
                     { spell = "Arcane Wrath", note = "施法 奥术愤怒 若不在冷却中" },
                     { spell = "Arcane Blast", note = "最多叠 2 层（打首领另说）" },
