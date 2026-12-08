@@ -323,6 +323,7 @@ local TR = {
     ["鲁维罗什"] = "Revelosh",
     ["黄宝石"] = "Topaz",
     ["黑喉巨兽"] = "Blackmaw Behemoth",
+    ["黑暗宝箱，需要点击boss门口的黑暗守护者肖像"] = "Dark Coffer; click the Dark Keeper portrait by the boss's door",
     ["黑暗宝箱，古物宝库大门 需要遗物宝箱钥匙"] = "Dark Coffer; the relic vault door requires the Relic Coffer Key",
     ["黑曜石哨兵"] = "Obsidian Sentinel",
     ["黑熔炉"] = "Black Forge",

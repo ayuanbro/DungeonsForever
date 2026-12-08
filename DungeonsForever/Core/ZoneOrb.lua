@@ -853,10 +853,10 @@ local BOSS_LOOT_RH = 20
 
 O.BossFallbackIcon = function(cn)
     cn = tostring(cn or "")
-    if cn:find("图纸", 1, true) or cn:find("配方", 1, true) or cn:find("设计", 1, true) or cn:find("图样", 1, true) then
+    if cn:find("图纸", 1, true) or cn:find("配方", 1, true) or cn:find("设计", 1, true) or cn:find("图样", 1, true) or cn:find("Pattern", 1, true) or cn:find("Plans", 1, true) then
         return "Interface\\Icons\\INV_Scroll_03"
     end
-    if cn:find("小怪", 1, true) or cn:find("动物", 1, true) or cn:find("小猪", 1, true) or cn:find("野兽", 1, true) then
+    if cn:find("小怪", 1, true) or cn:find("动物", 1, true) or cn:find("小猪", 1, true) or cn:find("野兽", 1, true) or cn:find("Trash mobs", 1, true) then
         return "Interface\\Icons\\Ability_Hunter_Pet_Boar"
     end
     return nil
@@ -1359,6 +1359,7 @@ local function PaintInstanceCard(card, it)
         local wa, wb = full:match("^(.-)%s+(.+)$")
         bb.t1:SetText(wa or full)
         bb.t2:SetText(wb or "")
+        if ns.WIDE_UI and ns.FitFS then ns.FitFS(bb.t2, 36, 8) end
         bb:SetScript("OnClick", function()
             ns.PlaySound(1)
             O.__bossOpen = not O.__bossOpen
@@ -1511,6 +1512,7 @@ local function BuildBossLoot()
         b:SetText(fdefs[i].text)
         local bfs = b.GetFontString and b:GetFontString()
         if bfs then bfs:SetFont(ns.FONT, 13, "") end
+        if bfs and ns.WIDE_UI and ns.FitFS then ns.FitFS(bfs, 58, 9) end
         b.filterKey = fdefs[i].key
         b:SetScript("OnClick", function()
             ns.PlaySound(1)
@@ -4623,7 +4625,8 @@ function O.Init()
     local agLbl = opts:CreateFontString(nil, "OVERLAY")
     agLbl:SetFont(ns.FONT, 14, "")
     agLbl:SetPoint("TOPLEFT", opts, "TOPLEFT", mtHeadX, agHeadY - 4)
-    agLbl:SetText(L["银色黎明徽章提醒"])
+    agLbl:SetText(ns.WIDE_UI and L["银色黎明徽章提醒（短）"] or L["银色黎明徽章提醒"])
+    if ns.WIDE_UI and ns.FitFS then ns.FitFS(agLbl, 126, 10) end
     agLbl:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
     agLbl:Hide()
     local agCb = CreateFrame("CheckButton", nil, opts)

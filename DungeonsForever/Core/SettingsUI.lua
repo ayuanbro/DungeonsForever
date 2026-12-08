@@ -4061,7 +4061,8 @@ function H.bossEmbed(host, w, icon, yBase)
     local b1 = H.fs(btn, 12, { 0x46 / 255, 0xbf / 255, 0x72 / 255 })
     b1:SetPoint("TOP", btn, "TOP", 0, -4); b1:SetText("Boss")
     local b2 = H.fs(btn, 12, { 0x46 / 255, 0xbf / 255, 0x72 / 255 })
-    b2:SetPoint("BOTTOM", btn, "BOTTOM", 0, 4); b2:SetText("详情")
+    b2:SetPoint("BOTTOM", btn, "BOTTOM", 0, 4); b2:SetText(T("详情"))
+    if ns.WIDE_UI and ns.FitFS then ns.FitFS(b2, 36, 8) end
     local n = #loot
     local padL = 12
     local innerW = w - padL * 2
@@ -4118,7 +4119,7 @@ function H.bossEmbed(host, w, icon, yBase)
     local gridH = rows * rowStep - gap
     local cnt = H.fs(host, 12, C.dim)
     cnt:SetPoint("TOPLEFT", host, "TOPLEFT", padL, avY - gridH - 8)
-    cnt:SetText(string.format("共 %d 个 Boss · 每行 %d 个 · 点头像看掉落", n, cols))
+    cnt:SetText(string.format(T("共 %d 个 Boss · 每行 %d 个 · 点头像看掉落"), n, cols))
     return 6 + gridH + 8 + 18 + 4
 end
 
@@ -4321,11 +4322,11 @@ H.addPage("地图", "reminders", "地图待办提醒", "左侧为待办窗口的
         for _, it in ipairs(H.REM.dungeon) do
             if it.key == "bossDrop" then
                 if n > 0 then
-                    it.label = string.format("Boss 详情（%d 个）", n)
-                    it.desc = string.format("本副本共 %d 个 Boss，副本追踪卡里点「Boss 详情」查看", n)
+                    it.label = string.format(T("Boss 详情（%d 个）"), n)
+                    it.desc = string.format(T("本副本共 %d 个 Boss，副本追踪卡里点「Boss 详情」查看"), n)
                 else
-                    it.label = "Boss 详情"
-                    it.desc = "进入有 Boss 数据的副本后，这里显示本副本 Boss 数量"
+                    it.label = T("Boss 详情")
+                    it.desc = T("进入有 Boss 数据的副本后，这里显示本副本 Boss 数量")
                 end
             end
         end
