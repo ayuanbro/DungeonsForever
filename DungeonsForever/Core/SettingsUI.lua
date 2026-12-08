@@ -3175,7 +3175,7 @@ P.reminders2 = function(pf, w)
         zt("camp", "露营提醒"), zt("renew", "到期提醒"), zt("tent", "蹭帐篷卡片"), zt("tentOwn", "有帐篷时不提示"),
     } })
     y = H.section(pf, y, w, { title = "其它", rows = {
-        zt("statusCard", "显示标记目标卡"), zt("rareTarget", "副本稀有目标"), zt("carrot", "胡萝卜提醒"),
+        zt("statusCard", "显示标记目标卡"), zt("rareTarget", "副本稀有目标"), zt("carrot", "胡萝卜提醒"), zt("argent", "银色黎明徽章提醒"),
         zt("onlyTodo", "仅有待办时显示", nil, false), zt("noZonePopup", "进新场景不弹窗"),
         { kind = "stepper", label = "待办图标大小", min = 24, max = 40, step = 4,
           get = function() return H.zone().icon or 32 end, set = function(v) H.zone().icon = v end },
@@ -3389,6 +3389,7 @@ H.ICONTEX = {
     statusCard = "Interface\\Icons\\Ability_Hunter_MarkedForDeath",
     rareTarget = "Interface\\Icons\\Ability_Hunter_SniperShot",
     carrot = 11122,
+    argent = 12846,
     onlyTodo = "Interface\\Icons\\INV_Misc_Gear_01",
     noZonePopup = "Interface\\Icons\\INV_Misc_Gear_01",
     quest = "Interface\\Icons\\INV_Misc_Note_01",
@@ -3415,6 +3416,7 @@ H.REM = {
         { key = "instCard", label = "副本追踪卡", desc = "显示时长/击杀/经验/金币/进入限制", short = "追", color = { 0.85, 0.70, 0.40 } },
         { key = "instToast", label = "新副本提示", desc = "进入新副本时在待办圆球上方提示", short = "新", color = { 0.85, 0.40, 0.40 }, toast = true },
         { key = "realToast", label = "雷亚尔拾取提示", desc = "击杀雷亚尔首领后提示拾取", short = "雷", color = { 0.70, 0.60, 0.95 }, toast = true },
+        { key = "bossDrop", label = "Boss 详情", desc = "副本追踪卡里显示 Boss 头像与掉落详情", short = "Boss", color = { 0.60, 0.80, 0.50 } },
     },
     quest = {
         { key = "quest", label = "未接任务提醒", desc = "本图有可接的副本任务时提示", short = "未", color = { 0.55, 0.72, 0.95 }, pvName = "寻找背包（怒焰裂谷）", discTex = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc", discCol = { 1, 0.82, 0, 1 }, sym = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk" },
@@ -3433,6 +3435,7 @@ H.REM = {
         { key = "statusCard", label = "显示标记目标卡", desc = "显示标记目标卡，右键圆球选中并 ping", short = "标", color = { 0.55, 0.72, 0.95 } },
         { key = "rareTarget", label = "副本稀有目标", desc = "进入副本自动把目标填成本副本稀有怪", short = "稀", color = { 0.70, 0.60, 0.95 } },
         { key = "carrot", label = "胡萝卜提醒", desc = "显示胡萝卜状态卡并上马自动换装", short = "萝", color = { 0.85, 0.70, 0.40 }, toast = true },
+        { key = "argent", label = "银色黎明徽章提醒", desc = "在斯坦索姆、通灵学院、东西瘟疫之地提醒穿戴，离开时自动换回原饰品", short = "黎", color = { 0.85, 0.55, 0.30 }, toast = true },
         { key = "onlyTodo", label = "仅有待办时显示", desc = "没有待办时隐藏圆形按钮", short = "隐", color = { 0.60, 0.60, 0.60 }, dflt = false, noPreview = true },
         { key = "noZonePopup", label = "进新场景不弹窗", desc = "进入新场景不自动弹出待办窗口", short = "窗", color = { 0.60, 0.80, 0.50 }, noPreview = true },
     },
@@ -3680,7 +3683,7 @@ function H.remItemInline(parent, it, w, y)
     return c, rowH
 end
 
-function H.instCard(parent, w, y)
+function H.instCard(parent, w, y, withBoss)
     local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
@@ -3766,6 +3769,9 @@ function H.instCard(parent, w, y)
     rCd:SetPoint("TOPLEFT", rBig, "BOTTOMLEFT", 0, -3)
     rCd:SetText(T(s.canEnter and "可进入" or "暂不可进入"))
     local height = 28 + math.max(Hc, Lh + 52) + 4
+    if withBoss then
+        height = height + 2 + H.bossEmbed(c, w, icon, -(height + 2))
+    end
     c:SetSize(w, height)
     c.__title = title
     return c, height
@@ -4039,6 +4045,83 @@ function H.renderLiveTodo(pf, x, y, w)
     return height
 end
 
+function H.bossEmbed(host, w, icon, yBase)
+    local demoSlug = "stratholme_service"
+    local loot = ns.DungeonLoot and ns.DungeonLoot[demoSlug]
+    local models = ns.BossModelDisplay and ns.BossModelDisplay[demoSlug]
+    if type(loot) ~= "table" then
+        local dd0 = ns.DungeonData and ns.DungeonData.dungeons
+        if dd0 then for i = 1, #dd0 do if type(ns.DungeonLoot and ns.DungeonLoot[dd0[i].id]) == "table" then demoSlug = dd0[i].id; loot = ns.DungeonLoot[demoSlug]; models = ns.BossModelDisplay and ns.BossModelDisplay[demoSlug]; break end end end
+    end
+    loot = type(loot) == "table" and loot or {}
+    local btn = CreateFrame("Frame", nil, host, "BackdropTemplate")
+    btn:SetSize(40, 30)
+    if icon then btn:SetPoint("TOP", icon, "BOTTOM", 0, -2) else btn:SetPoint("TOPLEFT", host, "TOPLEFT", 10, yBase) end
+    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then ns.hui.BuildRoundedBG(btn, 5, ns.hui.layer.L1, "both", true, 1) end
+    local b1 = H.fs(btn, 12, { 0x46 / 255, 0xbf / 255, 0x72 / 255 })
+    b1:SetPoint("TOP", btn, "TOP", 0, -4); b1:SetText("Boss")
+    local b2 = H.fs(btn, 12, { 0x46 / 255, 0xbf / 255, 0x72 / 255 })
+    b2:SetPoint("BOTTOM", btn, "BOTTOM", 0, 4); b2:SetText("详情")
+    local n = #loot
+    local padL = 12
+    local innerW = w - padL * 2
+    local gap = 5
+    local forced = tonumber(H.zone().bossCols) or 8
+    if forced < 1 then forced = 8 end
+    local cols = math.min(forced, n)
+    if cols < 1 then cols = 1 end
+    local cell = (innerW - (cols + 1) * gap) / cols
+    if cell > 44 then cell = 44 end
+    if cell < 12 then cell = 12 end
+    local rowW = cols * cell + (cols - 1) * gap
+    local startX = padL + (innerW - rowW) / 2
+    local avY = yBase - 6
+    local rowStep = cell + gap
+    local killedSet = { [1] = true, [3] = true }
+    local rows = math.ceil(n / cols)
+    for i = 1, n do
+        local bl = loot[i]
+        local disp = models and models[bl[1]] or tonumber(bl[4])
+        if not disp and ns.ZoneOrb and ns.ZoneOrb.BossFallbackIcon then disp = ns.ZoneOrb.BossFallbackIcon(bl[2] or bl[1]) end
+        local col = (i - 1) % cols
+        local row = math.floor((i - 1) / cols)
+        local av = CreateFrame("Frame", nil, host)
+        av:SetSize(cell, cell)
+        av:SetPoint("TOPLEFT", host, "TOPLEFT", startX + col * (cell + gap), avY - row * rowStep)
+        local ring = av:CreateTexture(nil, "BACKGROUND")
+        ring:SetAllPoints()
+        ring:SetColorTexture(0x46 / 255, 0xbf / 255, 0x72 / 255, 0.5)
+        if ns.ZoneOrb and ns.ZoneOrb.BossRoundMask then pcall(ns.ZoneOrb.BossRoundMask, ring)
+        elseif ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(ring) end
+        local face = av:CreateTexture(nil, "ARTWORK")
+        face:SetPoint("TOPLEFT", av, "TOPLEFT", 1, -1)
+        face:SetPoint("BOTTOMRIGHT", av, "BOTTOMRIGHT", -1, 1)
+        face:SetTexCoord(0, 1, 0, 1)
+        if ns.ZoneOrb and ns.ZoneOrb.BossRoundMask then pcall(ns.ZoneOrb.BossRoundMask, face)
+        elseif ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(face) end
+        local okp = false
+        if type(disp) == "string" then
+            face:SetTexture(disp); face:SetTexCoord(0.07, 0.93, 0.07, 0.93); okp = true
+        elseif disp and type(SetPortraitTextureFromCreatureDisplayID) == "function" then
+            okp = pcall(SetPortraitTextureFromCreatureDisplayID, face, disp)
+        end
+        if not okp then face:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark"); face:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+        if killedSet[i] then
+            face:SetDesaturated(true); face:SetAlpha(0.55)
+            local x = av:CreateTexture(nil, "OVERLAY")
+            x:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CrossMark")
+            x:SetPoint("CENTER", av, "CENTER", 0, 0)
+            x:SetSize(math.max(cell - 4, 12), math.max(cell - 4, 12))
+            x:SetVertexColor(0.95, 0.15, 0.15)
+        end
+    end
+    local gridH = rows * rowStep - gap
+    local cnt = H.fs(host, 12, C.dim)
+    cnt:SetPoint("TOPLEFT", host, "TOPLEFT", padL, avY - gridH - 8)
+    cnt:SetText(string.format("共 %d 个 Boss · 每行 %d 个 · 点头像看掉落", n, cols))
+    return 6 + gridH + 8 + 18 + 4
+end
+
 function H.remDrawer(pf, x, y, w, items, cards)
     local orbW = 44
     local panelX = x + orbW + 6
@@ -4117,17 +4200,30 @@ function H.remDrawer(pf, x, y, w, items, cards)
     line:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, -31)
     line:SetHeight(1)
     local ry = -hdrH
+    local hasBoss = false
+    for _, it in ipairs(items) do if it.key == "bossDrop" then hasBoss = true end end
+    local bossOn = true
+    if hasBoss then local v = H.zone().bossDrop; bossOn = (v == nil) and true or v end
+    local bossHost
     for _, it in ipairs(items) do
-        local c, hh
+        local c, hh = false, 0
         if it.key == "instCard" then
-            c, hh = H.instCard(panel, panelW - 16, ry - 2)
+            c, hh = H.instCard(panel, panelW - 16, ry - 2, hasBoss and bossOn)
+            bossHost = c
+        elseif it.key == "bossDrop" then
+            if bossHost then
+                c, hh = bossHost, 0
+            else
+                c, hh = H.instCard(panel, panelW - 16, ry - 2, bossOn)
+                bossHost = c
+            end
         elseif it.key == "statusCard" then
             c, hh = H.targetCard(panel, panelW - 16, ry - 2)
         else
             c, hh = H.remItemInline(panel, it, panelW - 16, ry - 2)
         end
-        cards[it.key] = c
-        ry = ry - hh - 8
+        if c then cards[it.key] = c end
+        ry = ry - hh - (hh > 0 and 8 or 0)
     end
     panel:SetHeight((-ry) + footH)
     local labels = { "打开手册", "本次忽略", "永久忽略" }
@@ -4217,7 +4313,35 @@ H.addPage("地图", "maps", "地图与标记", "副本地图与图钉，分开�
 H.addPage("地图", "reminders", "地图待办提醒", "左侧为待办窗口的真实预览，右侧为对应开关，关闭项整行变暗。", {
     { name = "探索", build = function(pf, w) return H.reminderTab(pf, w, H.REM.explore, "待办 · 探索") end },
     { name = "职业", build = function(pf, w) return H.reminderTab(pf, w, H.REM.job, "待办 · 职业") end },
-    { name = "副本", build = function(pf, w) return H.reminderTab(pf, w, H.REM.dungeon, "待办 · 副本") end },
+    { name = "副本", build = function(pf, w)
+        local O = ns.ZoneOrb
+        local cid = O and O.CurDungeonId and O.CurDungeonId()
+        local n = 0
+        if cid and type(ns.DungeonLoot) == "table" and type(ns.DungeonLoot[cid]) == "table" then n = #ns.DungeonLoot[cid] end
+        for _, it in ipairs(H.REM.dungeon) do
+            if it.key == "bossDrop" then
+                if n > 0 then
+                    it.label = string.format("Boss 详情（%d 个）", n)
+                    it.desc = string.format("本副本共 %d 个 Boss，副本追踪卡里点「Boss 详情」查看", n)
+                else
+                    it.label = "Boss 详情"
+                    it.desc = "进入有 Boss 数据的副本后，这里显示本副本 Boss 数量"
+                end
+            end
+        end
+        local zoneT = H.zone()
+        local stepRow = { kind = "stepper", label = "每行 Boss 数量", min = 6, max = 10, step = 1, help = "控制真实卡里一行显示几个 Boss（6–10）",
+            get = function() local v = tonumber(zoneT.bossCols) or 8; if v < 6 then v = 8 end; return v end,
+            set = function(v)
+                if v < 6 then v = 6 end
+                if v > 10 then v = 10 end
+                zoneT.bossCols = v
+                if ns.ZoneOrb and ns.ZoneOrb.Refresh then pcall(ns.ZoneOrb.Refresh) end
+                if H.zRefresh then pcall(H.zRefresh) end
+                if C_Timer and C_Timer.After and H.rebuildCurrentTab then C_Timer.After(0, function() pcall(H.rebuildCurrentTab) end) end
+            end }
+        return H.reminderTab(pf, w, H.REM.dungeon, "待办 · 副本", { stepRow })
+    end },
     { name = "副本任务", build = function(pf, w) return H.reminderTab(pf, w, H.REM.quest, "待办 · 副本任务") end },
     { name = "增益", build = function(pf, w) return H.reminderTab(pf, w, H.REM.gain, "待办 · 增益", { { kind = "button", label = "蹭帐篷密语", repaint = true, text = function() return string.format("第 %d 句", tonumber(H.zone().tentText) or 1) end, onClick = function(self) local CW = ns.CampWatch; local texts = {}; if CW and CW.Texts then local ok, v = pcall(CW.Texts); if ok and type(v) == "table" then texts = v end end; if #texts == 0 then return end; local cur = tonumber(H.zone().tentText) or 1; local items = {}; for i = 1, #texts do items[i] = { text = texts[i], checked = (i == cur), func = function() local c = H.zone(); c.tentText = i; local fs = self.GetFontString and self:GetFontString(); if fs then fs:SetText(string.format("第 %d 句", i)) end; if H.zRefresh then pcall(H.zRefresh) end end } end; if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = self, anchor = self, up = true }) end end } }) end },
     { name = "其它", build = function(pf, w) return H.reminderTab(pf, w, H.REM.other, "待办 · 其它", { { kind = "stepper", label = "待办图标大小", min = 24, max = 40, step = 4, get = function() return H.zone().icon or 32 end, set = function(v) H.zone().icon = v; if H.zRefresh then pcall(H.zRefresh) end end } }) end },
@@ -4416,7 +4540,13 @@ local function buildWindow()
         end
     end)
     win:HookScript("OnHide", function() for _, tt in ipairs(H.activeTips or {}) do H.tipSetShown(tt, false) end end)
-    win:HookScript("OnShow", function() for _, tt in ipairs(H.activeTips or {}) do H.tipSetShown(tt, false) end if currentPage and currentTab and tabFrames[currentPage.key .. "#" .. currentTab] and tabFrames[currentPage.key .. "#" .. currentTab].__tips and win:IsShown() then for _, tt in ipairs(tabFrames[currentPage.key .. "#" .. currentTab].__tips) do H.tipSetShown(tt, true) end end end)
+    win:HookScript("OnShow", function()
+        for _, tt in ipairs(H.activeTips or {}) do H.tipSetShown(tt, false) end
+        if currentPage and currentTab and tabFrames[currentPage.key .. "#" .. currentTab] and tabFrames[currentPage.key .. "#" .. currentTab].__tips and win:IsShown() then for _, tt in ipairs(tabFrames[currentPage.key .. "#" .. currentTab].__tips) do H.tipSetShown(tt, true) end end
+        if C_Timer and C_Timer.After and H.rebuildCurrentTab then
+            C_Timer.After(0, function() if win:IsShown() and H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end end)
+        end
+    end)
     if ns.hui and ns.hui.SkinPopup then
         ns.hui.SkinPopup(win, 10, nil, ns.hui.layer and ns.hui.layer.L1 or nil)
         if ns.hui.SkinShadow then ns.hui.SkinShadow(win) end

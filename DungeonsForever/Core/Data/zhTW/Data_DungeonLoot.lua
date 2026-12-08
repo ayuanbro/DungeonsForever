@@ -33,7 +33,7 @@ ns.DungeonLoot = {
             { 271096, nil, true },
             { 271097, nil, true },
         } },
-        { "Magmatus", "瑪格瑪圖斯", "", "", {
+        { "Magmatus", "瑪格瑪圖斯", "", "261316", {
             { 270230, nil, true },
             { 270231, nil, true },
             { 271095, nil, true },
@@ -2449,21 +2449,21 @@ ns.DungeonLoot = {
             { 11932, 16, false },
             { 12033, 3.2, false },
         } },
-        { "Hurley Blackbreath", "霍爾雷·黑鬚", "", "", {
+        { "Hurley Blackbreath", "霍爾雷·黑鬚", "", "9537", {
             { 18044, nil, false },
             { 18043, nil, false },
             { 22275, nil, false },
             { 11735, nil, false },
             { 252868, nil, true },
         } },
-        { "Ribbly Screwspigot", "雷布里·斯庫比格特", "", "", {
+        { "Ribbly Screwspigot", "雷布里·斯庫比格特", "", "9543", {
             { 11612, nil, false },
             { 11742, nil, false },
             { 2662, nil, false },
             { 2663, nil, false },
             { 254106, nil, true },
         } },
-        { "Plugger Spazzring", "普拉格", "", "", {
+        { "Plugger Spazzring", "普拉格", "", "9499", {
             { 12793, nil, false },
             { 12791, nil, false },
             { 276877, nil, true },
@@ -3123,7 +3123,7 @@ ns.DungeonLoot = {
             { 18880, nil, true },
             { 18749, nil, true },
         } },
-        { "Kormok", "庫爾莫克", "", "", {
+        { "Kormok", "庫爾莫克", "", "16118", {
             { 22332, nil, false },
             { 22303, nil, false },
             { 22326, nil, false },
@@ -3555,14 +3555,14 @@ ns.DungeonLoot = {
             { 276399, nil, true },
             { 276397, nil, true },
         } },
-        { "Crimson Hammersmith", "紅衣鑄錘師", "60 級", "", {
+        { "Crimson Hammersmith", "紅衣鑄錘師", "60 級", "11120", {
             { 18781, 63, false },
             { 276419, nil, true },
             { 13351, nil, true },
             { 276403, nil, true },
             { 276404, nil, true },
         } },
-        { "Ezra Grimm", "艾茲拉·格里姆", "61 級", "", {
+        { "Ezra Grimm", "艾茲拉·格里姆", "61 級", "11058", {
             { 276396, nil, true },
             { 276395, nil, true },
             { 276394, nil, true },
@@ -3906,7 +3906,7 @@ ns.DungeonLoot = {
             { 16726, 7.4, false },
             { 16730, 14, false },
         } },
-        { "Lord Valthalak", "瓦塔拉克公爵", "", "", {
+        { "Lord Valthalak", "瓦塔拉克公爵", "", "16042", {
             { 22335, nil, false },
             { 22336, nil, false },
             { 22337, nil, false },

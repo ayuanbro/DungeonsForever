@@ -33,7 +33,7 @@ ns.DungeonLoot = {
             { 271096, nil, true },
             { 271097, nil, true },
         } },
-        { "Magmatus", "Magmatus", "", "", {
+        { "Magmatus", "Magmatus", "", "261316", {
             { 270230, nil, true },
             { 270231, nil, true },
             { 271095, nil, true },
@@ -2449,21 +2449,21 @@ ns.DungeonLoot = {
             { 11932, 16, false },
             { 12033, 3.2, false },
         } },
-        { "Hurley Blackbreath", "Hurley Blackbreath", "", "", {
+        { "Hurley Blackbreath", "Hurley Blackbreath", "", "9537", {
             { 18044, nil, false },
             { 18043, nil, false },
             { 22275, nil, false },
             { 11735, nil, false },
             { 252868, nil, true },
         } },
-        { "Ribbly Screwspigot", "Ribbly Screwspigot", "", "", {
+        { "Ribbly Screwspigot", "Ribbly Screwspigot", "", "9543", {
             { 11612, nil, false },
             { 11742, nil, false },
             { 2662, nil, false },
             { 2663, nil, false },
             { 254106, nil, true },
         } },
-        { "Plugger Spazzring", "Plugger", "", "", {
+        { "Plugger Spazzring", "Plugger", "", "9499", {
             { 12793, nil, false },
             { 12791, nil, false },
             { 276877, nil, true },
@@ -3123,7 +3123,7 @@ ns.DungeonLoot = {
             { 18880, nil, true },
             { 18749, nil, true },
         } },
-        { "Kormok", "Kormok", "", "", {
+        { "Kormok", "Kormok", "", "16118", {
             { 22332, nil, false },
             { 22303, nil, false },
             { 22326, nil, false },
@@ -3555,14 +3555,14 @@ ns.DungeonLoot = {
             { 276399, nil, true },
             { 276397, nil, true },
         } },
-        { "Crimson Hammersmith", "Crimson Hammerer", "Lv 60", "", {
+        { "Crimson Hammersmith", "Crimson Hammerer", "Lv 60", "11120", {
             { 18781, 63, false },
             { 276419, nil, true },
             { 13351, nil, true },
             { 276403, nil, true },
             { 276404, nil, true },
         } },
-        { "Ezra Grimm", "Ezra Grimm", "Lv 61", "", {
+        { "Ezra Grimm", "Ezra Grimm", "Lv 61", "11058", {
             { 276396, nil, true },
             { 276395, nil, true },
             { 276394, nil, true },
@@ -3906,7 +3906,7 @@ ns.DungeonLoot = {
             { 16726, 7.4, false },
             { 16730, 14, false },
         } },
-        { "Lord Valthalak", "Lord Valthalak", "", "", {
+        { "Lord Valthalak", "Lord Valthalak", "", "16042", {
             { 22335, nil, false },
             { 22336, nil, false },
             { 22337, nil, false },
