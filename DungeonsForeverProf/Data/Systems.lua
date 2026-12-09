@@ -695,29 +695,33 @@ ns.Data._loaders["systems"] = function()
     comprehension = {
       bundle = {
         drops = {
-          { itemID = 213548, ratePct = 4.837 },
-          { itemID = 213550, ratePct = 15.033 },
-          { itemID = 213564, ratePct = 37.438 },
+          { itemID = 213548, ratePct = 8.911 },
+          { itemID = 213550, ratePct = 14.974 },
+          { itemID = 213564, ratePct = 31.732 },
           { itemID = 215257, ratePct = 3729 },
-          { itemID = 217495, ratePct = 16.105 },
-          { itemID = 274947, ratePct = 28.627 },
-          { itemID = 275067, ratePct = 17.02 },
-          { itemID = 275069, ratePct = 28.392 },
-          { itemID = 277483, ratePct = 12.026 },
-          { itemID = 277484, ratePct = 11.163 },
-          { itemID = 277485, ratePct = 5.908 },
-          { itemID = 277486, ratePct = 6.013 },
-          { itemID = 277487, ratePct = 5.569 },
-          { itemID = 277488, ratePct = 6.039 },
-          { itemID = 277489, ratePct = 6.954 },
-          { itemID = 277491, ratePct = 5.438 },
-          { itemID = 277492, ratePct = 2.902 },
-          { itemID = 277493, ratePct = 5.359 },
-          { itemID = 277494, ratePct = 2.458 },
-          { itemID = 277495, ratePct = 2.562 },
-          { itemID = 277496, ratePct = 2.954 },
-          { itemID = 277497, ratePct = 2.667 },
-          { itemID = 277498, ratePct = 2.928 },
+          { itemID = 217495, ratePct = 15.446 },
+          { itemID = 274947, ratePct = 24.213 },
+          { itemID = 275067, ratePct = 14.16 },
+          { itemID = 275069, ratePct = 23.451 },
+          { itemID = 277483, ratePct = 11.076 },
+          { itemID = 277484, ratePct = 11.102 },
+          { itemID = 277485, ratePct = 6.207 },
+          { itemID = 277486, ratePct = 6.037 },
+          { itemID = 277487, ratePct = 5.538 },
+          { itemID = 277488, ratePct = 6.089 },
+          { itemID = 277489, ratePct = 6.234 },
+          { itemID = 277491, ratePct = 8.701 },
+          { itemID = 277492, ratePct = 5.092 },
+          { itemID = 277493, ratePct = 8.871 },
+          { itemID = 277494, ratePct = 4.777 },
+          { itemID = 277495, ratePct = 4.449 },
+          { itemID = 277496, ratePct = 4.462 },
+          { itemID = 277497, ratePct = 4.357 },
+          { itemID = 277498, ratePct = 5.144 },
+          { itemID = 277499, ratePct = 0.892 },
+          { itemID = 277500, ratePct = 0.459 },
+          { itemID = 277501, ratePct = 0.236 },
+          { itemID = 277502, ratePct = 0.486 },
         },
         itemID = 277651,
         sampleCount = 17,
@@ -1013,25 +1017,25 @@ ns.Data._loaders["systems"] = function()
               conditions = {
                 { kind = "faction", side = "A" },
               },
-              npcID = 2836,
+              npcID = 514,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 1241,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 6299,
             },
             {
               conditions = {
                 { kind = "faction", side = "H" },
               },
-              npcID = 3355,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 4258,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 28694,
+              npcID = 3174,
             },
           },
         },
@@ -1046,10 +1050,36 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 50,
           skillCap = 150,
           trainers = {
-            { npcID = 514 },
-            { npcID = 1241 },
-            { npcID = 6299 },
-            { npcID = 3174 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 3136,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 5511,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 4596,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 2998,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 3478,
+            },
           },
         },
         {
@@ -1063,11 +1093,18 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 125,
           skillCap = 225,
           trainers = {
-            { npcID = 3136 },
-            { npcID = 5511 },
-            { npcID = 4596 },
-            { npcID = 2998 },
-            { npcID = 3478 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 4258,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 3355,
+            },
           },
         },
         {
@@ -1081,8 +1118,7 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 200,
           skillCap = 300,
           trainers = {
-            { npcID = 4258 },
-            { npcID = 3355 },
+            { npcID = 2836 },
           },
         },
       },
@@ -1342,8 +1378,18 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 125,
           skillCap = 225,
           trainers = {
-            { npcID = 3955 },
-            { npcID = 12033 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 3955,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 12033,
+            },
           },
         },
         {
@@ -1362,10 +1408,6 @@ ns.Data._loaders["systems"] = function()
           skillCap = 300,
           trainers = {
             { npcID = 8125 },
-            { npcID = 5428 },
-            { npcID = 5429 },
-            { npcID = 5430 },
-            { npcID = 14123 },
           },
         },
       },
@@ -1631,15 +1673,60 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 1,
           skillCap = 75,
           trainers = {
-            { npcID = 1702 },
-            { npcID = 11028 },
-            { npcID = 3290 },
-            { npcID = 11026 },
-            { npcID = 4586 },
-            { npcID = 11037 },
-            { npcID = 11025 },
-            { npcID = 10993 },
-            { npcID = 2857 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 1702,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 11028,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 3290,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 11026,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 4586,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 11037,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 11025,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 10993,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 2857,
+            },
             { npcID = 3494 },
             { npcID = 251684 },
           },
@@ -1658,9 +1745,24 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 50,
           skillCap = 150,
           trainers = {
-            { npcID = 1676 },
-            { npcID = 11029 },
-            { npcID = 3412 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 1676,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 11029,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 3412,
+            },
           },
         },
         {
@@ -1677,10 +1779,30 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 125,
           skillCap = 225,
           trainers = {
-            { npcID = 5174 },
-            { npcID = 5518 },
-            { npcID = 11031 },
-            { npcID = 11017 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 5174,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 5518,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 11031,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 11017,
+            },
           },
         },
         {
@@ -1910,8 +2032,18 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 125,
           skillCap = 225,
           trainers = {
-            { npcID = 2805 },
-            { npcID = 13476 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 2805,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 13476,
+            },
           },
         },
         {
@@ -2257,12 +2389,7 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 812,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 908,
-            },
+            { npcID = 908 },
             {
               conditions = {
                 { kind = "faction", side = "A" },
@@ -2371,30 +2498,15 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 8146,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 12025,
-            },
+            { npcID = 12025 },
             {
               conditions = {
                 { kind = "faction", side = "A" },
               },
               npcID = 247223,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 254345,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257021,
-            },
+            { npcID = 254345 },
+            { npcID = 257021 },
             {
               conditions = {
                 { kind = "faction", side = "H" },
@@ -2450,12 +2562,7 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 812,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 908,
-            },
+            { npcID = 908 },
             {
               conditions = {
                 { kind = "faction", side = "A" },
@@ -2564,24 +2671,9 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 8146,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 12025,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 254345,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257021,
-            },
+            { npcID = 12025 },
+            { npcID = 254345 },
+            { npcID = 257021 },
             {
               conditions = {
                 { kind = "faction", side = "A" },
@@ -2607,12 +2699,7 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 812,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 908,
-            },
+            { npcID = 908 },
             {
               conditions = {
                 { kind = "faction", side = "A" },
@@ -2721,24 +2808,9 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 8146,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 12025,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 254345,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257021,
-            },
+            { npcID = 12025 },
+            { npcID = 254345 },
+            { npcID = 257021 },
             {
               conditions = {
                 { kind = "faction", side = "A" },
@@ -2764,12 +2836,7 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 812,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 908,
-            },
+            { npcID = 908 },
             {
               conditions = {
                 { kind = "faction", side = "A" },
@@ -2878,24 +2945,9 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 8146,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 12025,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 254345,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257021,
-            },
+            { npcID = 12025 },
+            { npcID = 254345 },
+            { npcID = 257021 },
             {
               conditions = {
                 { kind = "faction", side = "A" },
@@ -2916,33 +2968,33 @@ ns.Data._loaders["systems"] = function()
           trainers = {
             {
               conditions = {
-                { kind = "faction", side = "H" },
+                { kind = "faction", side = "A" },
               },
-              npcID = 3007,
+              npcID = 1632,
             },
             {
               conditions = {
                 { kind = "faction", side = "A" },
               },
-              npcID = 4212,
+              npcID = 11096,
             },
             {
               conditions = {
                 { kind = "faction", side = "H" },
               },
-              npcID = 7088,
+              npcID = 3549,
             },
             {
               conditions = {
                 { kind = "faction", side = "A" },
               },
-              npcID = 11097,
+              npcID = 3605,
             },
             {
               conditions = {
                 { kind = "faction", side = "H" },
               },
-              npcID = 11098,
+              npcID = 3069,
             },
           },
         },
@@ -2957,11 +3009,36 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 50,
           skillCap = 150,
           trainers = {
-            { npcID = 1632 },
-            { npcID = 11096 },
-            { npcID = 3549 },
-            { npcID = 3605 },
-            { npcID = 3069 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 5127,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 4588,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 1385,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 3967,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 3365,
+            },
           },
         },
         {
@@ -2975,11 +3052,18 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 125,
           skillCap = 225,
           trainers = {
-            { npcID = 5127 },
-            { npcID = 4588 },
-            { npcID = 1385 },
-            { npcID = 3967 },
-            { npcID = 3365 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 4212,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 3007,
+            },
           },
         },
         {
@@ -2993,8 +3077,18 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 200,
           skillCap = 300,
           trainers = {
-            { npcID = 4212 },
-            { npcID = 3007 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 11097,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 11098,
+            },
           },
         },
       },
@@ -3478,18 +3572,8 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 247227,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257003,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257024,
-            },
+            { npcID = 257003 },
+            { npcID = 257024 },
             {
               conditions = {
                 { kind = "faction", side = "H" },
@@ -3623,18 +3707,8 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 12030,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257003,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257024,
-            },
+            { npcID = 257003 },
+            { npcID = 257024 },
           },
         },
         {
@@ -3738,18 +3812,8 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 12030,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257003,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257024,
-            },
+            { npcID = 257003 },
+            { npcID = 257024 },
           },
         },
         {
@@ -3853,18 +3917,8 @@ ns.Data._loaders["systems"] = function()
               },
               npcID = 12030,
             },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257003,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 257024,
-            },
+            { npcID = 257003 },
+            { npcID = 257024 },
           },
         },
       },
@@ -3887,13 +3941,37 @@ ns.Data._loaders["systems"] = function()
               conditions = {
                 { kind = "faction", side = "A" },
               },
-              npcID = 1300,
+              npcID = 1703,
             },
             {
               conditions = {
                 { kind = "faction", side = "A" },
               },
-              npcID = 1703,
+              npcID = 1300,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 3523,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 11048,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 4193,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 11050,
             },
             {
               conditions = {
@@ -3911,32 +3989,10 @@ ns.Data._loaders["systems"] = function()
               conditions = {
                 { kind = "faction", side = "H" },
               },
-              npcID = 3523,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 4193,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "H" },
-              },
-              npcID = 11048,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "A" },
-              },
-              npcID = 11050,
-            },
-            {
-              conditions = {
-                { kind = "faction", side = "H" },
-              },
               npcID = 11051,
             },
+            { npcID = 252380 },
+            { npcID = 251991 },
           },
         },
         {
@@ -3950,18 +4006,55 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 50,
           skillCap = 150,
           trainers = {
-            { npcID = 1103 },
-            { npcID = 1703 },
-            { npcID = 1300 },
-            { npcID = 3523 },
-            { npcID = 11048 },
-            { npcID = 4193 },
-            { npcID = 11050 },
-            { npcID = 2855 },
-            { npcID = 3484 },
-            { npcID = 11051 },
-            { npcID = 252380 },
-            { npcID = 251991 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 251972,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 5153,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 5567,
+            },
+            { npcID = 2627 },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 11049,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 4159,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 3363,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 3704,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 3004,
+            },
           },
         },
         {
@@ -3975,15 +4068,18 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 125,
           skillCap = 225,
           trainers = {
-            { npcID = 251972 },
-            { npcID = 5153 },
-            { npcID = 5567 },
-            { npcID = 2627 },
-            { npcID = 11049 },
-            { npcID = 4159 },
-            { npcID = 3363 },
-            { npcID = 3704 },
-            { npcID = 3004 },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 4576,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 1346,
+            },
           },
         },
         {
@@ -3997,8 +4093,18 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 200,
           skillCap = 300,
           trainers = {
-            { npcID = 4576 },
-            { npcID = 1346 },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+              },
+              npcID = 2399,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+              },
+              npcID = 11052,
+            },
           },
         },
       },

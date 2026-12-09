@@ -15,8 +15,6 @@ ns.Data._loaders["entities"] = function()
     },
     factions = {
       [59] = { factionID = 59, side = "N" },
-      [92] = { factionID = 92, side = "N" },
-      [93] = { factionID = 93, side = "N" },
       [270] = { factionID = 270, side = "N" },
       [529] = { factionID = 529, side = "N" },
       [576] = { factionID = 576, side = "N" },
@@ -694,6 +692,7 @@ ns.Data._loaders["entities"] = function()
       [6352] = { bindType = 0, icon = 132766, quality = 1, sellPriceCopper = 1 },
       [6353] = { bindType = 0, icon = 132594, quality = 1, sellPriceCopper = 1 },
       [6354] = { bindType = 0, icon = 132596, quality = 1, sellPriceCopper = 1 },
+      [6355] = { bindType = 0, icon = 132594, quality = 1, sellPriceCopper = 1 },
       [6356] = { bindType = 0, icon = 132594, quality = 1, sellPriceCopper = 1 },
       [6357] = { bindType = 0, icon = 132763, quality = 1, sellPriceCopper = 1 },
       [6358] = { bindType = 0, icon = 134302, quality = 1, sellPriceCopper = 4 },
@@ -1028,7 +1027,7 @@ ns.Data._loaders["entities"] = function()
       [8845] = { bindType = 0, buyPriceCopper = 1500, icon = 134529, quality = 1, sellPriceCopper = 375 },
       [8846] = { bindType = 0, buyPriceCopper = 1000, icon = 134197, quality = 1, sellPriceCopper = 250 },
       [8923] = { bindType = 0, buyPriceCopper = 200, icon = 134799, quality = 1, sellPriceCopper = 50 },
-      [8924] = { bindType = 0, icon = 133587, quality = 1, sellPriceCopper = 25 },
+      [8924] = { bindType = 0, buyPriceCopper = 100, icon = 133587, quality = 1, sellPriceCopper = 25 },
       [8925] = { bindType = 0, buyPriceCopper = 2500, icon = 134866, quality = 1, sellPriceCopper = 125 },
       [8926] = { bindType = 1, icon = 132273, nonAuctionable = true, quality = 1, sellPriceCopper = 0 },
       [8927] = { bindType = 1, icon = 132273, nonAuctionable = true, quality = 1, sellPriceCopper = 0 },
@@ -1761,7 +1760,7 @@ ns.Data._loaders["entities"] = function()
       [15738] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 4000 },
       [15739] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 4000 },
       [15740] = { bindType = 1, buyPriceCopper = 16000, icon = 134939, nonAuctionable = true, quality = 1, sellPriceCopper = 4000 },
-      [15741] = { bindType = 0, icon = 134939, quality = 1, sellPriceCopper = 4000 },
+      [15741] = { bindType = 1, icon = 134939, nonAuctionable = true, quality = 1, sellPriceCopper = 4000 },
       [15742] = { bindType = 0, icon = 134939, quality = 1, sellPriceCopper = 4000 },
       [15743] = { bindType = 0, icon = 134939, quality = 2, sellPriceCopper = 5000 },
       [15744] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 5000 },
@@ -1874,7 +1873,6 @@ ns.Data._loaders["entities"] = function()
       [16766] = { bindType = 0, icon = 132804, quality = 1, sellPriceCopper = 100 },
       [16767] = { bindType = 1, buyPriceCopper = 3000, icon = 134939, nonAuctionable = true, quality = 1, sellPriceCopper = 750 },
       [16882] = { bindType = 0, icon = 132594, quality = 1, sellPriceCopper = 0 },
-      [16883] = { bindType = 0, icon = 132594, quality = 1, sellPriceCopper = 0 },
       [16884] = { bindType = 0, icon = 132596, quality = 1, sellPriceCopper = 0 },
       [16885] = { bindType = 0, icon = 132596, quality = 1, sellPriceCopper = 0 },
       [16979] = { bindType = 2, icon = 132960, quality = 4, sellPriceCopper = 14902 },
@@ -2009,7 +2007,7 @@ ns.Data._loaders["entities"] = function()
       [18649] = { bindType = 0, buyPriceCopper = 1800, icon = 134939, quality = 1, sellPriceCopper = 450 },
       [18650] = { bindType = 1, buyPriceCopper = 5000, icon = 134939, nonAuctionable = true, quality = 1, sellPriceCopper = 1250 },
       [18651] = { bindType = 1, buyPriceCopper = 12000, icon = 134939, nonAuctionable = true, quality = 1, sellPriceCopper = 3000 },
-      [18652] = { bindType = 0, buyPriceCopper = 12000, icon = 134939, quality = 1, sellPriceCopper = 3000 },
+      [18652] = { bindType = 1, buyPriceCopper = 12000, icon = 134939, nonAuctionable = true, quality = 1, sellPriceCopper = 3000 },
       [18653] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 4000 },
       [18654] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 4000 },
       [18655] = { bindType = 0, icon = 134942, quality = 2, sellPriceCopper = 4000 },
@@ -2499,7 +2497,7 @@ ns.Data._loaders["entities"] = function()
       [229008] = { bindType = 1, buyPriceCopper = 100000, icon = 134327, nonAuctionable = true, quality = 1, sellPriceCopper = 25000 },
       [229009] = { bindType = 1, buyPriceCopper = 100000, icon = 134327, nonAuctionable = true, quality = 1, sellPriceCopper = 25000 },
       [234444] = { bindType = 1, icon = 135935, nonAuctionable = true, quality = 1, sellPriceCopper = 250 },
-      [236754] = { bindType = 1, icon = 134942, nonAuctionable = true, quality = 2, sellPriceCopper = 2500 },
+      [236754] = { bindType = 1, buyPriceCopper = 10000, icon = 134942, nonAuctionable = true, quality = 2, sellPriceCopper = 2500 },
       [238786] = { bindType = 0, icon = 134942, quality = 3, sellPriceCopper = 1400 },
       [238787] = { bindType = 0, icon = 134942, quality = 3, sellPriceCopper = 1400 },
       [238788] = { bindType = 0, icon = 134942, quality = 3, sellPriceCopper = 1400 },
@@ -3777,7 +3775,7 @@ ns.Data._loaders["entities"] = function()
       [262766] = { bindType = 1, icon = 132245, nonAuctionable = true, quality = 4, sellPriceCopper = 0 },
       [262896] = { bindType = 1, icon = "inv_icon_feather01a", nonAuctionable = true, quality = 1, sellPriceCopper = 0 },
       [262902] = { bindType = 1, icon = 4549173, nonAuctionable = true, quality = 1, sellPriceCopper = 0 },
-      [263439] = { bindType = 1, nonAuctionable = true, quality = 1, sellPriceCopper = 200 },
+      [263439] = { bindType = 1, icon = 237185, nonAuctionable = true, quality = 1, sellPriceCopper = 200 },
       [263507] = { bindType = 0, icon = 237363, quality = 1 },
       [263509] = { bindType = 0, icon = 651570, quality = 1, sellPriceCopper = 100 },
       [263511] = { bindType = 0, icon = 134939, quality = 1, sellPriceCopper = 50 },
@@ -4020,12 +4018,12 @@ ns.Data._loaders["entities"] = function()
       [273121] = { bindType = 0, icon = 1001491, quality = 2, sellPriceCopper = 120000 },
       [273122] = { bindType = 0, icon = 1001491, quality = 2, sellPriceCopper = 120000 },
       [273124] = { bindType = 0, icon = 1001491, quality = 2, sellPriceCopper = 120000 },
-      [273125] = { bindType = 0, icon = 133727, quality = 2, sellPriceCopper = 25000 },
-      [273127] = { bindType = 0, icon = 962047, quality = 2, sellPriceCopper = 25000 },
-      [273128] = { bindType = 0, icon = 237016, quality = 2, sellPriceCopper = 25000 },
-      [273129] = { bindType = 0, icon = 133712, quality = 2, sellPriceCopper = 25000 },
-      [273130] = { bindType = 0, icon = 1413153, quality = 2, sellPriceCopper = 25000 },
-      [273131] = { bindType = 0, icon = 135974, quality = 2, sellPriceCopper = 25000 },
+      [273125] = { bindType = 0, icon = 133727, quality = 2, sellPriceCopper = 5000 },
+      [273127] = { bindType = 0, icon = 962047, quality = 2, sellPriceCopper = 5000 },
+      [273128] = { bindType = 0, icon = 237016, quality = 2, sellPriceCopper = 5000 },
+      [273129] = { bindType = 0, icon = 133712, quality = 2, sellPriceCopper = 5000 },
+      [273130] = { bindType = 0, icon = 1413153, quality = 2, sellPriceCopper = 5000 },
+      [273131] = { bindType = 0, icon = 135974, quality = 2, sellPriceCopper = 5000 },
       [273141] = { bindType = 0, icon = 1001491, quality = 2, sellPriceCopper = 375 },
       [273295] = { bindType = 0, icon = 351501, quality = 1, sellPriceCopper = 7 },
       [273884] = { bindType = 2, icon = 7699562, quality = 4, sellPriceCopper = 33238, setKey = "set:2114" },
@@ -4399,6 +4397,10 @@ ns.Data._loaders["entities"] = function()
       [277496] = { bindType = 0, icon = 4549168, quality = 2, sellPriceCopper = 75 },
       [277497] = { bindType = 0, icon = 4549170, quality = 2, sellPriceCopper = 75 },
       [277498] = { bindType = 0, icon = 4549172, quality = 2, sellPriceCopper = 75 },
+      [277499] = { bindType = 0, icon = 4549168, quality = 1, sellPriceCopper = 200 },
+      [277500] = { bindType = 0, icon = 4549170, quality = 2, sellPriceCopper = 75 },
+      [277501] = { bindType = 0, icon = 4549168, quality = 2, sellPriceCopper = 75 },
+      [277502] = { bindType = 0, icon = 4549172, quality = 2, sellPriceCopper = 75 },
       [277534] = { bindType = 1, icon = "inv_misc_bag_12", nonAuctionable = true, quality = 2, sellPriceCopper = 12 },
       [277651] = { bindType = 1, icon = 454060, nonAuctionable = true, quality = 1, sellPriceCopper = 0 },
       [277672] = { bindType = 2, icon = 132535, quality = 2, sellPriceCopper = 106 },
@@ -4562,6 +4564,13 @@ ns.Data._loaders["entities"] = function()
       [289560] = { bindType = 1, buyPriceCopper = 6200, icon = 134327, nonAuctionable = true, quality = 2, sellPriceCopper = 1550 },
     },
     npcs = {
+      [6] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 12, uiMapID = 1429, x = 46.9, y = 35.7 },
+        },
+      },
       [36] = {
         faction = "N",
         roles = { drop = true },
@@ -4574,14 +4583,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 12, uiMapID = 1429, x = 39, y = 81 },
-        },
-      },
-      [43] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 12, uiMapID = 1429, x = 60, y = 49 },
         },
       },
       [46] = {
@@ -4599,14 +4600,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 10, uiMapID = 1431, x = 76.9, y = 70.1 },
         },
       },
-      [61] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 12, uiMapID = 1429, x = 29.6, y = 58.4 },
-        },
-      },
       [66] = {
         faction = "A",
         roles = { vendor = true },
@@ -4614,11 +4607,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 12, uiMapID = 1429, x = 41.8, y = 67 },
         },
       },
-      [80] = {
+      [79] = {
+        classification = 4,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 12, uiMapID = 1429, x = 47.4, y = 30.2 },
+          { areaID = 12, uiMapID = 1429, x = 38.9, y = 81 },
         },
       },
       [99] = {
@@ -4644,11 +4638,25 @@ ns.Data._loaders["entities"] = function()
           { areaID = 40, uiMapID = 1436, x = 59.1, y = 59.1 },
         },
       },
+      [125] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 40, uiMapID = 1436, x = 57.8, y = 74.8 },
+        },
+      },
       [126] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 40, uiMapID = 1436, x = 41.2, y = 10.2 },
+        },
+      },
+      [152] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 12, uiMapID = 1429, x = 47.4, y = 41.4 },
         },
       },
       [154] = {
@@ -4708,13 +4716,6 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true },
         spawns = {
           { areaID = 10, uiMapID = 1431, x = 73.8, y = 43.4 },
-        },
-      },
-      [274] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 10, uiMapID = 1431, x = 73.8, y = 44.2 },
         },
       },
       [314] = {
@@ -4777,26 +4778,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 44, uiMapID = 1433, x = 22.4, y = 47.2 },
         },
       },
-      [412] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 10, uiMapID = 1431, x = 37.4, y = 62.2 },
-        },
-      },
       [415] = {
         faction = "A",
         roles = { quest_giver = true },
         spawns = {
           { areaID = 44, uiMapID = 1433, x = 26, y = 47.4 },
-        },
-      },
-      [422] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 44, uiMapID = 1433, x = 30.9, y = 50.4 },
         },
       },
       [423] = {
@@ -4844,6 +4830,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 40, uiMapID = 1436, x = 37, y = 82.4 },
         },
       },
+      [453] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 40, uiMapID = 1436, x = 60.2, y = 73 },
+        },
+      },
       [454] = {
         faction = "N",
         roles = { drop = true },
@@ -4867,12 +4860,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 33, uiMapID = 1434, x = 38, y = 3 },
         },
       },
-      [472] = {
-        classification = 4,
+      [471] = {
+        classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 12, uiMapID = 1429, x = 66.6, y = 40.9 },
+          { areaID = 12, uiMapID = 1429, x = 60.1, y = 47.7 },
         },
       },
       [476] = {
@@ -4897,6 +4890,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 44, uiMapID = 1433, x = 61.9, y = 56.8 },
         },
       },
+      [491] = {
+        faction = "A",
+        roles = { quest_giver = true, vendor = true },
+        spawns = {
+          { areaID = 40, uiMapID = 1436, x = 56.8, y = 47.2 },
+        },
+      },
       [506] = {
         classification = 4,
         faction = "N",
@@ -4917,7 +4917,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 40, uiMapID = 1436, x = 24.8, y = 64.4 },
+          { areaID = 40, uiMapID = 1436, x = 26.4, y = 49.8 },
         },
       },
       [520] = {
@@ -4925,7 +4925,15 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 40, uiMapID = 1436, x = 30.7, y = 31.3 },
+          { areaID = 40, uiMapID = 1436, x = 29.3, y = 31.2 },
+        },
+      },
+      [521] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 10, uiMapID = 1431, x = 21.8, y = 26 },
         },
       },
       [523] = {
@@ -4936,12 +4944,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 40, uiMapID = 1436, x = 56.4, y = 52.4 },
         },
       },
-      [534] = {
-        classification = 4,
+      [544] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 10, uiMapID = 1431, x = 61.4, y = 81.6 },
+          { areaID = 44, uiMapID = 1433, x = 75.4, y = 63 },
         },
       },
       [547] = {
@@ -4960,14 +4967,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 40, uiMapID = 1436, x = 36.9, y = 52.3 },
         },
       },
-      [574] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 10, uiMapID = 1431, x = 86.2, y = 47.4 },
-        },
-      },
       [578] = {
         faction = "N",
         roles = { drop = true },
@@ -4979,17 +4978,8 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 40, uiMapID = 1436, x = 28.8, y = 49.6 },
+          { areaID = 40, uiMapID = 1436, x = 28.9, y = 50.1 },
           { uiMapID = 1415, x = 41.1, y = 78.8 },
-        },
-      },
-      [594] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 40, uiMapID = 1436, x = 41, y = 76.6 },
-          { uiMapID = 1415, x = 41, y = 79.4 },
         },
       },
       [599] = {
@@ -4999,23 +4989,6 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 40, uiMapID = 1436, x = 41.8, y = 79.7 },
           { uiMapID = 1415, x = 41.2, y = 79.4 },
-        },
-      },
-      [616] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 44, uiMapID = 1433, x = 46.6, y = 38.5 },
-        },
-      },
-      [619] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 40, uiMapID = 1436, x = 40.6, y = 78.8 },
-          { uiMapID = 1415, x = 40.9, y = 79.6 },
         },
       },
       [624] = {
@@ -5032,7 +5005,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 40, uiMapID = 1436, x = 40.7, y = 81.9 },
+          { areaID = 40, uiMapID = 1436, x = 40.8, y = 81.8 },
           { uiMapID = 1415, x = 41, y = 80.1 },
         },
       },
@@ -5066,19 +5039,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [644] = {
-        areaIDs = { 1581 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [645] = {
-        areaIDs = { 1581 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
-      [646] = {
         areaIDs = { 1581 },
         classification = 1,
         faction = "N",
@@ -5112,11 +5073,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 33, uiMapID = 1434, x = 50.4, y = 31.2 },
         },
       },
+      [681] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 33, uiMapID = 1434, x = 30.8, y = 7.4 },
+        },
+      },
       [684] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 33, uiMapID = 1434, x = 35, y = 36.8 },
+          { areaID = 33, uiMapID = 1434, x = 35, y = 37 },
         },
       },
       [701] = {
@@ -5130,7 +5098,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 44, uiMapID = 1433, x = 70.7, y = 41.3 },
+          { areaID = 44, uiMapID = 1433, x = 71.1, y = 39.4 },
         },
       },
       [705] = {
@@ -5151,14 +5119,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 8, uiMapID = 1435, x = 11.4, y = 62 },
+          { areaID = 8, uiMapID = 1435, x = 11.4, y = 62.5 },
         },
       },
       [741] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 8, uiMapID = 1435, x = 11.4, y = 62 },
+          { areaID = 8, uiMapID = 1435, x = 11.4, y = 65.4 },
         },
       },
       [752] = {
@@ -5225,32 +5193,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 44, uiMapID = 1433, x = 23.8, y = 47.6 },
         },
       },
-      [790] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 44, uiMapID = 1433, x = 24.8, y = 47.4 },
-        },
-      },
       [812] = {
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 44, uiMapID = 1433, x = 16.6, y = 45.77 },
-        },
-      },
-      [815] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 33, uiMapID = 1434, x = 43.8, y = 9.4 },
-        },
-      },
-      [829] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1, uiMapID = 1426, x = 30, y = 71.4 },
+          { areaID = 44, uiMapID = 1433, x = 16.4, y = 45.6 },
         },
       },
       [830] = {
@@ -5272,14 +5219,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 10, uiMapID = 1431, x = 1.1, y = 36.2 },
-          { areaID = 40, uiMapID = 1436, x = 32.2, y = 34.8 },
+          { areaID = 40, uiMapID = 1436, x = 30.6, y = 40.4 },
         },
       },
       [834] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 40, uiMapID = 1436, x = 32.8, y = 40.6 },
+          { areaID = 40, uiMapID = 1436, x = 40.7, y = 26.2 },
         },
       },
       [843] = {
@@ -5322,14 +5269,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 33, uiMapID = 1434, x = 23.8, y = 25.6 },
         },
       },
-      [875] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 33, uiMapID = 1434, x = 24.2, y = 23.8 },
-        },
-      },
       [877] = {
         classification = 1,
         faction = "N",
@@ -5353,14 +5292,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 12, uiMapID = 1429, x = 69.4, y = 82.2 },
         },
       },
-      [890] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 12, uiMapID = 1429, x = 24.4, y = 82.4 },
-          { areaID = 616, uiMapID = 2482, x = 19.4, y = 67.8 },
-        },
-      },
       [891] = {
         faction = "N",
         roles = { drop = true },
@@ -5376,10 +5307,10 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [908] = {
-        faction = "N",
+        faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 33, uiMapID = 1434, x = 27.6, y = 77.6 },
+          { areaID = 33, uiMapID = 1434, x = 27.6, y = 77.8 },
         },
       },
       [910] = {
@@ -5424,26 +5355,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 33, uiMapID = 1434, x = 43.4, y = 9.7 },
         },
       },
-      [941] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 33, uiMapID = 1434, x = 43.8, y = 9.4 },
-        },
-      },
-      [947] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 44, uiMapID = 1433, x = 62, y = 41.8 },
-        },
-      },
       [950] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 8, uiMapID = 1435, x = 60.4, y = 86 },
+          { areaID = 8, uiMapID = 1435, x = 60.4, y = 85.8 },
         },
       },
       [957] = {
@@ -5471,14 +5387,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 33, uiMapID = 1434, x = 45.2, y = 8.2 },
-        },
-      },
-      [982] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 8, uiMapID = 1435, x = 46.4, y = 54.2 },
+          { areaID = 33, uiMapID = 1434, x = 44.4, y = 8.6 },
         },
       },
       [983] = {
@@ -5493,13 +5402,6 @@ ns.Data._loaders["entities"] = function()
         roles = { vendor = true },
         spawns = {
           { areaID = 8, uiMapID = 1435, x = 44.4, y = 57 },
-        },
-      },
-      [1007] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 11, uiMapID = 1437, x = 55.1, y = 74.7 },
         },
       },
       [1016] = {
@@ -5558,11 +5460,33 @@ ns.Data._loaders["entities"] = function()
           { areaID = 11, uiMapID = 1437, x = 22, y = 47.4 },
         },
       },
+      [1033] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 43.1, y = 24.9 },
+        },
+      },
       [1036] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 11, uiMapID = 1437, x = 49.1, y = 46.2 },
+          { areaID = 11, uiMapID = 1437, x = 49.2, y = 47.1 },
+        },
+      },
+      [1037] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 42.2, y = 40.8 },
+        },
+      },
+      [1043] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 60.2, y = 38.5 },
         },
       },
       [1044] = {
@@ -5572,12 +5496,36 @@ ns.Data._loaders["entities"] = function()
           { areaID = 11, uiMapID = 1437, x = 63.4, y = 32.6 },
         },
       },
+      [1047] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 79.2, y = 47.8 },
+        },
+      },
+      [1048] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 86.2, y = 52 },
+        },
+      },
+      [1049] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 87, y = 53.4 },
+        },
+      },
       [1051] = {
         classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 11, uiMapID = 1437, x = 47.3, y = 16.3 },
+          { areaID = 11, uiMapID = 1437, x = 47.4, y = 15.4 },
         },
       },
       [1054] = {
@@ -5585,7 +5533,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 11, uiMapID = 1437, x = 46.6, y = 18.6 },
+          { areaID = 11, uiMapID = 1437, x = 46.4, y = 18.7 },
         },
       },
       [1059] = {
@@ -5595,11 +5543,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 33, uiMapID = 1434, x = 44.4, y = 44.4 },
         },
       },
-      [1069] = {
+      [1065] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 11, uiMapID = 1437, x = 61.2, y = 31.8 },
+          { areaID = 40, uiMapID = 1436, x = 40.4, y = 20 },
         },
       },
       [1078] = {
@@ -5621,8 +5569,8 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 8, uiMapID = 1435, x = 74.4, y = 97.8 },
-          { areaID = 16591, uiMapID = 2548, x = 44.4, y = 91.6 },
-          { uiMapID = 1415, x = 57, y = 80.2 },
+          { areaID = 16591, uiMapID = 2548, x = 44.2, y = 91.8 },
+          { uiMapID = 1415, x = 57.4, y = 79.4 },
         },
       },
       [1094] = {
@@ -5680,7 +5628,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 1, uiMapID = 1426, x = 35.8, y = 54.4 },
+          { areaID = 1, uiMapID = 1426, x = 35.6, y = 54.6 },
           { areaID = 1537, uiMapID = 1455, x = 5.3, y = 94 },
         },
       },
@@ -5711,6 +5659,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 1, uiMapID = 1426, x = 40.4, y = 45.8 },
+        },
+      },
+      [1140] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 67.2, y = 29.2 },
         },
       },
       [1146] = {
@@ -5745,7 +5701,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 11, uiMapID = 1437, x = 15.2, y = 23.6 },
+          { areaID = 11, uiMapID = 1437, x = 15.4, y = 23.4 },
         },
       },
       [1161] = {
@@ -5753,6 +5709,13 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 38, uiMapID = 1432, x = 26.1, y = 49 },
+        },
+      },
+      [1162] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 38, uiMapID = 1432, x = 25.8, y = 48.6 },
         },
       },
       [1165] = {
@@ -5822,14 +5785,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 38, uiMapID = 1432, x = 60, y = 34.4 },
+          { areaID = 38, uiMapID = 1432, x = 60, y = 37.8 },
         },
       },
       [1193] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 38, uiMapID = 1432, x = 43.1, y = 17.9 },
+          { areaID = 38, uiMapID = 1432, x = 42.6, y = 20.3 },
         },
       },
       [1194] = {
@@ -5844,7 +5807,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 10, uiMapID = 1431, x = 17.1, y = 36 },
+          { areaID = 10, uiMapID = 1431, x = 16.9, y = 33.4 },
+        },
+      },
+      [1205] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 38, uiMapID = 1432, x = 33.2, y = 90.8 },
         },
       },
       [1215] = {
@@ -5863,16 +5833,9 @@ ns.Data._loaders["entities"] = function()
       },
       [1218] = {
         faction = "A",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 12, uiMapID = 1429, x = 39.8, y = 48.4 },
-        },
-      },
-      [1224] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 38, uiMapID = 1432, x = 43.1, y = 35.2 },
         },
       },
       [1234] = {
@@ -5939,13 +5902,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1519, uiMapID = 1453, x = 50.2, y = 45.4 },
         },
       },
-      [1285] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 64.4, y = 72 },
-        },
-      },
       [1286] = {
         faction = "A",
         roles = { vendor = true },
@@ -5964,7 +5920,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 72.14, y = 62.21 },
+          { areaID = 1519, uiMapID = 1453, x = 72, y = 62.4 },
         },
       },
       [1300] = {
@@ -6028,13 +5984,6 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true, vendor = true },
         spawns = {
           { areaID = 1519, uiMapID = 1453, x = 80, y = 70 },
-        },
-      },
-      [1328] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 76, y = 53.4 },
         },
       },
       [1346] = {
@@ -6101,6 +6050,14 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1, uiMapID = 1426, x = 39.9, y = 37.5 },
         },
       },
+      [1398] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 38, uiMapID = 1432, x = 68.4, y = 66 },
+        },
+      },
       [1399] = {
         classification = 4,
         faction = "N",
@@ -6121,15 +6078,7 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 11, uiMapID = 1437, x = 7.8, y = 70.2 },
-          { areaID = 45, uiMapID = 1417, x = 21.1, y = 98.7 },
-        },
-      },
-      [1421] = {
-        faction = "A",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 10, uiMapID = 1431, x = 44.4, y = 86.4 },
-          { areaID = 33, uiMapID = 1434, x = 37.8, y = 3.4 },
+          { areaID = 45, uiMapID = 1417, x = 18.8, y = 99.3 },
         },
       },
       [1424] = {
@@ -6208,7 +6157,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 38, uiMapID = 1432, x = 36.6, y = 48.4 },
+          { areaID = 38, uiMapID = 1432, x = 36.4, y = 48.4 },
         },
       },
       [1474] = {
@@ -6247,14 +6196,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 85, uiMapID = 1420, x = 49.9, y = 30 },
         },
       },
-      [1533] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 85, uiMapID = 1420, x = 44, y = 32 },
-        },
-      },
       [1537] = {
         faction = "N",
         roles = { drop = true },
@@ -6268,7 +6209,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 85, uiMapID = 1420, x = 76.4, y = 54.4 },
+          { areaID = 85, uiMapID = 1420, x = 77.1, y = 55 },
         },
       },
       [1544] = {
@@ -6290,14 +6231,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 85, uiMapID = 1420, x = 79.3, y = 48 },
-        },
-      },
-      [1552] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 33, uiMapID = 1434, x = 43.2, y = 49.2 },
         },
       },
       [1557] = {
@@ -6370,6 +6303,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 40, uiMapID = 1436, x = 43.4, y = 66.8 },
         },
       },
+      [1673] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 10, uiMapID = 1431, x = 76, y = 45.2 },
+        },
+      },
       [1676] = {
         faction = "A",
         roles = { trainer = true },
@@ -6426,18 +6366,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 38, uiMapID = 1432, x = 82.4, y = 63.2 },
         },
       },
-      [1689] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 1, uiMapID = 1426, x = 71, y = 53.4 },
-        },
-      },
       [1693] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 38, uiMapID = 1432, x = 50.1, y = 39.3 },
+        },
+      },
+      [1694] = {
+        faction = "A",
+        roles = { quest_giver = true, vendor = true },
+        spawns = {
+          { areaID = 1, uiMapID = 1426, x = 50, y = 49.4 },
         },
       },
       [1696] = {
@@ -6485,7 +6425,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1537, uiMapID = 1455, x = 43.4, y = 28.2 },
+          { areaID = 1537, uiMapID = 1455, x = 43.4, y = 28 },
         },
       },
       [1713] = {
@@ -6527,7 +6467,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { drop = true, quest_giver = true },
         spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 79.7, y = 39.7 },
+          { areaID = 1519, uiMapID = 1453, x = 80, y = 38.4 },
         },
       },
       [1755] = {
@@ -6542,7 +6482,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { drop = true },
         spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 79.3, y = 39.5 },
+          { areaID = 1519, uiMapID = 1453, x = 77, y = 41.7 },
         },
       },
       [1763] = {
@@ -6574,13 +6514,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 130, uiMapID = 1421, x = 44.1, y = 20.7 },
         },
       },
-      [1780] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 130, uiMapID = 1421, x = 34, y = 17.4 },
-        },
-      },
       [1783] = {
         faction = "N",
         roles = { drop = true },
@@ -6599,7 +6532,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 28, uiMapID = 1422, x = 44.8, y = 52.2 },
+          { areaID = 28, uiMapID = 1422, x = 45.4, y = 51.7 },
         },
       },
       [1791] = {
@@ -6621,7 +6554,7 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 28, uiMapID = 1422, x = 29.1, y = 59.8 },
-          { areaID = 85, uiMapID = 1420, x = 83.4, y = 70.4 },
+          { areaID = 85, uiMapID = 1420, x = 84.6, y = 70.2 },
         },
       },
       [1812] = {
@@ -6632,18 +6565,18 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [1813] = {
-        areaIDs = { 139 },
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 28, uiMapID = 1422, x = 61.2, y = 35.2 },
+          { areaID = 139, uiMapID = 1423, x = 2.3, y = 44.3 },
         },
       },
-      [1816] = {
+      [1826] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 28, uiMapID = 1422, x = 53.5, y = 62.2 },
+          { areaID = 28, uiMapID = 1422, x = 50.2, y = 40.4 },
         },
       },
       [1827] = {
@@ -6693,26 +6626,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 28, uiMapID = 1422, x = 43.6, y = 34.8 },
         },
       },
-      [1845] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 28, uiMapID = 1422, x = 44.6, y = 34.2 },
-        },
-      },
-      [1847] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 28, uiMapID = 1422, x = 41.8, y = 53.2 },
-        },
-      },
       [1849] = {
         classification = 4,
         roles = { drop = true },
         spawns = {
-          { areaID = 28, uiMapID = 1422, x = 61.2, y = 59.4 },
+          { areaID = 28, uiMapID = 1422, x = 60.8, y = 59.9 },
         },
       },
       [1851] = {
@@ -6734,7 +6652,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true, quest_giver = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 5, y = 35.6 },
+          { areaID = 139, uiMapID = 1423, x = 5, y = 35.4 },
         },
       },
       [1865] = {
@@ -6783,11 +6701,28 @@ ns.Data._loaders["entities"] = function()
           { areaID = 130, uiMapID = 1421, x = 43.4, y = 73 },
         },
       },
+      [1896] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 130, uiMapID = 1421, x = 43.4, y = 73 },
+        },
+      },
       [1907] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 33, uiMapID = 1434, x = 24, y = 62.4 },
+        },
+      },
+      [1908] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 36, uiMapID = 1416, x = 5.2, y = 60.2 },
+          { areaID = 130, uiMapID = 1421, x = 63.6, y = 41.2 },
+          { areaID = 1497, uiMapID = 1458, x = 39.8, y = 77.1 },
         },
       },
       [1920] = {
@@ -6820,7 +6755,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 85, uiMapID = 1420, x = 34.3, y = 49.6 },
+          { areaID = 85, uiMapID = 1420, x = 34.4, y = 50 },
         },
       },
       [1936] = {
@@ -6895,13 +6830,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 12, uiMapID = 1429, x = 81.9, y = 64.2 },
         },
       },
-      [1997] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 141, uiMapID = 1438, x = 37.5, y = 32.8 },
-        },
-      },
       [2007] = {
         faction = "N",
         roles = { drop = true },
@@ -6920,7 +6848,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 141, uiMapID = 1438, x = 43, y = 59 },
+          { areaID = 141, uiMapID = 1438, x = 43.1, y = 59.6 },
         },
       },
       [2014] = {
@@ -6980,6 +6908,14 @@ ns.Data._loaders["entities"] = function()
           { areaID = 130, uiMapID = 1421, x = 46.4, y = 73.8 },
         },
       },
+      [2062] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 130, uiMapID = 1421, x = 46.4, y = 73.7 },
+        },
+      },
       [2063] = {
         classification = 1,
         faction = "N",
@@ -7019,6 +6955,15 @@ ns.Data._loaders["entities"] = function()
           { areaID = 11, uiMapID = 1437, x = 8.4, y = 55.8 },
         },
       },
+      [2098] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 16.2, y = 72.2 },
+          { areaID = 38, uiMapID = 1432, x = 26.2, y = 66.8 },
+          { areaID = 45, uiMapID = 1417, x = 91.2, y = 70.2 },
+        },
+      },
       [2103] = {
         faction = "N",
         roles = { drop = true },
@@ -7036,9 +6981,16 @@ ns.Data._loaders["entities"] = function()
       },
       [2114] = {
         faction = "H",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 85, uiMapID = 1420, x = 59.8, y = 52 },
+        },
+      },
+      [2115] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 85, uiMapID = 1420, x = 32.2, y = 65.4 },
         },
       },
       [2118] = {
@@ -7060,6 +7012,13 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 85, uiMapID = 1420, x = 59.4, y = 52.2 },
+        },
+      },
+      [2134] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 85, uiMapID = 1420, x = 61, y = 52.4 },
         },
       },
       [2140] = {
@@ -7141,18 +7100,19 @@ ns.Data._loaders["entities"] = function()
           { areaID = 148, uiMapID = 1439, x = 33.8, y = 77 },
         },
       },
-      [2179] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 148, uiMapID = 1439, x = 55, y = 32.2 },
-        },
-      },
       [2180] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 148, uiMapID = 1439, x = 54.6, y = 33.2 },
+        },
+      },
+      [2186] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 148, uiMapID = 1439, x = 36.8, y = 54.8 },
         },
       },
       [2201] = {
@@ -7226,11 +7186,19 @@ ns.Data._loaders["entities"] = function()
           { areaID = 36, uiMapID = 1416, x = 44.9, y = 32.7 },
         },
       },
+      [2256] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 36, uiMapID = 1416, x = 34.8, y = 47 },
+        },
+      },
       [2261] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 267, uiMapID = 1424, x = 66, y = 48.2 },
+          { areaID = 267, uiMapID = 1424, x = 65.8, y = 48.6 },
         },
       },
       [2264] = {
@@ -7254,6 +7222,14 @@ ns.Data._loaders["entities"] = function()
           { areaID = 267, uiMapID = 1424, x = 32.4, y = 35.4 },
         },
       },
+      [2283] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 130, uiMapID = 1421, x = 57.4, y = 69.8 },
+        },
+      },
       [2287] = {
         classification = 1,
         faction = "N",
@@ -7270,18 +7246,19 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1657, uiMapID = 1457, x = 58.2, y = 36.6 },
         },
       },
+      [2304] = {
+        classification = 1,
+        faction = "A",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 267, uiMapID = 1424, x = 69.9, y = 77.6 },
+        },
+      },
       [2318] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 36, uiMapID = 1416, x = 47.6, y = 17.4 },
-        },
-      },
-      [2323] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 148, uiMapID = 1439, x = 35.1, y = 83.1 },
         },
       },
       [2326] = {
@@ -7343,13 +7320,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 267, uiMapID = 1424, x = 50.8, y = 58.4 },
         },
       },
-      [2366] = {
-        faction = "A",
-        roles = { quest_giver = true, vendor = true },
-        spawns = {
-          { areaID = 267, uiMapID = 1424, x = 51.4, y = 58.4 },
-        },
-      },
       [2367] = {
         faction = "A",
         roles = { trainer = true },
@@ -7371,11 +7341,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 267, uiMapID = 1424, x = 53.2, y = 64 },
         },
       },
-      [2375] = {
+      [2373] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 267, uiMapID = 1424, x = 24.4, y = 63.6 },
+          { areaID = 267, uiMapID = 1424, x = 62.4, y = 63 },
+        },
+      },
+      [2374] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 267, uiMapID = 1424, x = 23.1, y = 64.2 },
         },
       },
       [2376] = {
@@ -7403,7 +7380,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { vendor = true },
         spawns = {
-          { areaID = 267, uiMapID = 1424, x = 49, y = 55 },
+          { areaID = 267, uiMapID = 1424, x = 49, y = 55.2 },
         },
       },
       [2382] = {
@@ -7427,11 +7404,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 267, uiMapID = 1424, x = 55.8, y = 51.9 },
         },
       },
+      [2388] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 267, uiMapID = 1424, x = 62.6, y = 19 },
+        },
+      },
       [2390] = {
         faction = "H",
         roles = { trainer = true },
         spawns = {
-          { areaID = 267, uiMapID = 1424, x = 61.6, y = 19.6 },
+          { areaID = 267, uiMapID = 1424, x = 61.4, y = 19.8 },
         },
       },
       [2391] = {
@@ -7469,6 +7453,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 267, uiMapID = 1424, x = 61, y = 27.4 },
         },
       },
+      [2397] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 267, uiMapID = 1424, x = 63, y = 19.4 },
+        },
+      },
       [2399] = {
         faction = "H",
         roles = { trainer = true },
@@ -7490,6 +7481,22 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 36, uiMapID = 1416, x = 31.3, y = 84 },
           { areaID = 267, uiMapID = 1424, x = 38.1, y = 22 },
+        },
+      },
+      [2412] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 36, uiMapID = 1416, x = 19.2, y = 91.7 },
+          { areaID = 267, uiMapID = 1424, x = 25.8, y = 28.5 },
+        },
+      },
+      [2420] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 36, uiMapID = 1416, x = 39, y = 51.4 },
         },
       },
       [2423] = {
@@ -7529,16 +7536,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 267, uiMapID = 1424, x = 48.2, y = 59.3 },
         },
       },
-      [2447] = {
-        classification = 2,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 36, uiMapID = 1416, x = 44.6, y = 35.6 },
-          { areaID = 267, uiMapID = 1424, x = 50.2, y = 59.2 },
-          { uiMapID = 1415, x = 47, y = 27.1 },
-        },
-      },
       [2452] = {
         classification = 4,
         faction = "N",
@@ -7566,7 +7563,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { drop = true },
         spawns = {
-          { areaID = 267, uiMapID = 1424, x = 83.2, y = 32.6 },
+          { areaID = 267, uiMapID = 1424, x = 83.2, y = 32.4 },
         },
       },
       [2476] = {
@@ -7639,14 +7636,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 33, uiMapID = 1434, x = 26.2, y = 84.2 },
+          { areaID = 33, uiMapID = 1434, x = 27.3, y = 84 },
         },
       },
       [2546] = {
         faction = "N",
         roles = { drop = true, quest_giver = true },
         spawns = {
-          { areaID = 33, uiMapID = 1434, x = 30.4, y = 90 },
+          { areaID = 33, uiMapID = 1434, x = 30.4, y = 90.6 },
         },
       },
       [2551] = {
@@ -7678,18 +7675,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 45, uiMapID = 1417, x = 17.5, y = 67.6 },
         },
       },
-      [2562] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 45, uiMapID = 1417, x = 30.2, y = 43.8 },
-        },
-      },
       [2565] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 45, uiMapID = 1417, x = 42.8, y = 32.9 },
+          { areaID = 45, uiMapID = 1417, x = 39.8, y = 32.4 },
         },
       },
       [2567] = {
@@ -7728,13 +7718,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 45, uiMapID = 1417, x = 30.3, y = 27.7 },
         },
       },
-      [2592] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 45, uiMapID = 1417, x = 34.4, y = 56 },
-        },
-      },
       [2595] = {
         faction = "N",
         roles = { drop = true },
@@ -7749,12 +7732,28 @@ ns.Data._loaders["entities"] = function()
           { areaID = 45, uiMapID = 1417, x = 19, y = 89.4 },
         },
       },
+      [2597] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 45, uiMapID = 1417, x = 26, y = 64.4 },
+        },
+      },
+      [2598] = {
+        classification = 2,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 45, uiMapID = 1417, x = 25.8, y = 59.2 },
+        },
+      },
       [2599] = {
         classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 45, uiMapID = 1417, x = 25.9, y = 65.7 },
+          { areaID = 45, uiMapID = 1417, x = 26, y = 64.4 },
         },
       },
       [2602] = {
@@ -7771,6 +7770,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 45, uiMapID = 1417, x = 66, y = 82 },
+        },
+      },
+      [2606] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 45, uiMapID = 1417, x = 60.6, y = 72.5 },
         },
       },
       [2612] = {
@@ -7836,7 +7843,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 47, uiMapID = 1425, x = 63.4, y = 66 },
+          { areaID = 47, uiMapID = 1425, x = 63.2, y = 69.4 },
         },
       },
       [2644] = {
@@ -7844,7 +7851,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 47, uiMapID = 1425, x = 57.3, y = 69.3 },
+          { areaID = 47, uiMapID = 1425, x = 58.2, y = 69.2 },
         },
       },
       [2653] = {
@@ -7911,13 +7918,13 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [2673] = {
-        areaIDs = { 1537, 1637, 1638 },
+        areaIDs = { 1497, 1519, 1537, 1637, 1638 },
         roles = { drop = true },
         spawns = {
           { areaID = 10, uiMapID = 1431, x = 17.2, y = 33.4 },
           { areaID = 11, uiMapID = 1437, x = 9.9, y = 59.3 },
+          { areaID = 12, uiMapID = 1429, x = 42.7, y = 65.7 },
           { areaID = 15, uiMapID = 1445, x = 45.4, y = 24.2 },
-          { areaID = 1519, uiMapID = 1453, x = 62.1, y = 70.8 },
         },
       },
       [2674] = {
@@ -7987,7 +7994,7 @@ ns.Data._loaders["entities"] = function()
         faction = "H",
         roles = { vendor = true },
         spawns = {
-          { areaID = 267, uiMapID = 1424, x = 91.8, y = 38.6 },
+          { areaID = 267, uiMapID = 1424, x = 92, y = 38.2 },
         },
       },
       [2699] = {
@@ -8010,7 +8017,7 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 3, uiMapID = 1418, x = 7, y = 90.8 },
-          { areaID = 46, uiMapID = 1428, x = 67.3, y = 18.5 },
+          { areaID = 46, uiMapID = 1428, x = 67.4, y = 18.4 },
         },
       },
       [2723] = {
@@ -8034,6 +8041,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 3, uiMapID = 1418, x = 34.2, y = 44.9 },
         },
       },
+      [2732] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 3, uiMapID = 1418, x = 22.5, y = 47 },
+        },
+      },
       [2738] = {
         classification = 1,
         faction = "A",
@@ -8047,6 +8061,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 3, uiMapID = 1418, x = 51.3, y = 31.6 },
+        },
+      },
+      [2744] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 3, uiMapID = 1418, x = 39.4, y = 27.4 },
         },
       },
       [2753] = {
@@ -8071,12 +8093,19 @@ ns.Data._loaders["entities"] = function()
           { areaID = 45, uiMapID = 1417, x = 23.8, y = 45.6 },
         },
       },
+      [2765] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 45, uiMapID = 1417, x = 27.4, y = 42 },
+        },
+      },
       [2779] = {
         classification = 4,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 45, uiMapID = 1417, x = 20.6, y = 83.4 },
+          { areaID = 45, uiMapID = 1417, x = 20.8, y = 84 },
         },
       },
       [2780] = {
@@ -8116,7 +8145,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { drop = true },
         spawns = {
-          { areaID = 45, uiMapID = 1417, x = 18, y = 68.5 },
+          { areaID = 45, uiMapID = 1417, x = 17.8, y = 68.7 },
         },
       },
       [2798] = {
@@ -8144,14 +8173,7 @@ ns.Data._loaders["entities"] = function()
         faction = "H",
         roles = { vendor = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 34.8, y = 53.2 },
-        },
-      },
-      [2808] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 45, uiMapID = 1417, x = 46.4, y = 47.4 },
+          { areaID = 361, uiMapID = 1448, x = 34.6, y = 53 },
         },
       },
       [2810] = {
@@ -8225,7 +8247,7 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [2837] = {
-        faction = "N",
+        faction = "A",
         roles = { trainer = true },
         spawns = {
           { areaID = 33, uiMapID = 1434, x = 28, y = 78 },
@@ -8266,11 +8288,26 @@ ns.Data._loaders["entities"] = function()
           { areaID = 33, uiMapID = 1434, x = 28.2, y = 77.4 },
         },
       },
+      [2847] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 33, uiMapID = 1434, x = 29, y = 75.4 },
+        },
+      },
       [2848] = {
         faction = "N",
         roles = { vendor = true },
         spawns = {
           { areaID = 33, uiMapID = 1434, x = 28, y = 78 },
+        },
+      },
+      [2850] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 3, uiMapID = 1418, x = 44.4, y = 36.6 },
         },
       },
       [2855] = {
@@ -8284,7 +8321,7 @@ ns.Data._loaders["entities"] = function()
         faction = "H",
         roles = { trainer = true },
         spawns = {
-          { areaID = 33, uiMapID = 1434, x = 32.2, y = 27.6 },
+          { areaID = 33, uiMapID = 1434, x = 32.2, y = 27.4 },
         },
       },
       [2857] = {
@@ -8351,22 +8388,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 3, uiMapID = 1418, x = 25.8, y = 44.4 },
         },
       },
-      [2923] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 47, uiMapID = 1425, x = 12.3, y = 51.3 },
-        },
-      },
-      [2937] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 15, uiMapID = 1445, x = 59.4, y = 9.4 },
-          { areaID = 17, uiMapID = 1413, x = 66.7, y = 59.2 },
-        },
-      },
       [2963] = {
         faction = "N",
         roles = { drop = true },
@@ -8431,13 +8452,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1638, uiMapID = 1456, x = 38.8, y = 54 },
         },
       },
-      [2999] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1638, uiMapID = 1456, x = 39.4, y = 55.4 },
-        },
-      },
       [3000] = {
         faction = "N",
         roles = { quest_giver = true, vendor = true },
@@ -8450,6 +8464,13 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 1638, uiMapID = 1456, x = 34.4, y = 57.4 },
+        },
+      },
+      [3002] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 1638, uiMapID = 1456, x = 34.4, y = 57 },
         },
       },
       [3004] = {
@@ -8487,13 +8508,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1638, uiMapID = 1456, x = 46.8, y = 33.4 },
         },
       },
-      [3010] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1638, uiMapID = 1456, x = 47, y = 33.4 },
-        },
-      },
       [3011] = {
         faction = "H",
         roles = { trainer = true },
@@ -8510,9 +8524,16 @@ ns.Data._loaders["entities"] = function()
       },
       [3013] = {
         faction = "H",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1638, uiMapID = 1456, x = 49.8, y = 39.8 },
+          { areaID = 1638, uiMapID = 1456, x = 49.4, y = 39.2 },
+        },
+      },
+      [3014] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 1638, uiMapID = 1456, x = 49.2, y = 39.4 },
         },
       },
       [3026] = {
@@ -8520,6 +8541,13 @@ ns.Data._loaders["entities"] = function()
         roles = { trainer = true },
         spawns = {
           { areaID = 1638, uiMapID = 1456, x = 50.8, y = 52.4 },
+        },
+      },
+      [3027] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 1638, uiMapID = 1456, x = 50.2, y = 51.6 },
         },
       },
       [3028] = {
@@ -8550,14 +8578,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 215, uiMapID = 1412, x = 45, y = 61.6 },
         },
       },
-      [3068] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 215, uiMapID = 1412, x = 35.1, y = 47.6 },
-        },
-      },
       [3069] = {
         faction = "H",
         roles = { quest_giver = true, trainer = true },
@@ -8586,6 +8606,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 44, uiMapID = 1433, x = 17.6, y = 43.4 },
         },
       },
+      [3094] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 10, uiMapID = 1431, x = 17.4, y = 56.4 },
+        },
+      },
       [3096] = {
         faction = "N",
         roles = { vendor = true },
@@ -8598,14 +8625,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 14, uiMapID = 1411, x = 51.7, y = 47.2 },
-          { areaID = 1637, uiMapID = 1454, x = 40.8, y = 63.9 },
+          { areaID = 1637, uiMapID = 1454, x = 50, y = 70 },
         },
       },
       [3100] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 14, uiMapID = 1411, x = 37.7, y = 28.4 },
+          { areaID = 14, uiMapID = 1411, x = 35.5, y = 56.2 },
         },
       },
       [3104] = {
@@ -8629,11 +8656,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 14, uiMapID = 1411, x = 45, y = 32.8 },
         },
       },
+      [3122] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 14, uiMapID = 1411, x = 41, y = 49.8 },
+        },
+      },
       [3125] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 14, uiMapID = 1411, x = 54, y = 64.2 },
+          { areaID = 14, uiMapID = 1411, x = 51.6, y = 71.6 },
         },
       },
       [3126] = {
@@ -8658,18 +8692,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 14, uiMapID = 1411, x = 39, y = 26.4 },
         },
       },
+      [3133] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 10, uiMapID = 1431, x = 77.8, y = 48.2 },
+        },
+      },
       [3134] = {
         faction = "N",
         roles = { quest_giver = true, vendor = true },
         spawns = {
           { areaID = 10, uiMapID = 1431, x = 81.4, y = 19.8 },
-        },
-      },
-      [3135] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 10, uiMapID = 1431, x = 79.4, y = 44.4 },
         },
       },
       [3136] = {
@@ -8691,6 +8725,13 @@ ns.Data._loaders["entities"] = function()
         roles = { vendor = true },
         spawns = {
           { areaID = 10, uiMapID = 1431, x = 75.4, y = 48.6 },
+        },
+      },
+      [3167] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 14, uiMapID = 1411, x = 52, y = 41.2 },
         },
       },
       [3168] = {
@@ -8795,7 +8836,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 17, uiMapID = 1413, x = 45, y = 61.2 },
+          { areaID = 17, uiMapID = 1413, x = 44.6, y = 74.2 },
         },
       },
       [3239] = {
@@ -8906,13 +8947,6 @@ ns.Data._loaders["entities"] = function()
         roles = { vendor = true },
         spawns = {
           { areaID = 1637, uiMapID = 1454, x = 69.4, y = 29 },
-        },
-      },
-      [3334] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1637, uiMapID = 1454, x = 42.2, y = 49.4 },
         },
       },
       [3335] = {
@@ -9079,9 +9113,16 @@ ns.Data._loaders["entities"] = function()
       },
       [3404] = {
         faction = "H",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1637, uiMapID = 1454, x = 55.6, y = 39.6 },
+          { areaID = 1637, uiMapID = 1454, x = 55.4, y = 39.4 },
+        },
+      },
+      [3411] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 406, uiMapID = 1442, x = 73.4, y = 95.4 },
         },
       },
       [3412] = {
@@ -9131,6 +9172,13 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 17, uiMapID = 1413, x = 43.4, y = 50.8 },
+        },
+      },
+      [3477] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 17, uiMapID = 1413, x = 51.2, y = 29 },
         },
       },
       [3478] = {
@@ -9196,11 +9244,25 @@ ns.Data._loaders["entities"] = function()
           { areaID = 17, uiMapID = 1413, x = 62.8, y = 38.2 },
         },
       },
+      [3498] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 17, uiMapID = 1413, x = 61.8, y = 38.8 },
+        },
+      },
       [3499] = {
         faction = "H",
         roles = { vendor = true },
         spawns = {
           { areaID = 17, uiMapID = 1413, x = 61.8, y = 38.6 },
+        },
+      },
+      [3503] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 17, uiMapID = 1413, x = 42.4, y = 69.4 },
         },
       },
       [3516] = {
@@ -9301,11 +9363,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 267, uiMapID = 1424, x = 49.8, y = 62.2 },
         },
       },
-      [3546] = {
-        faction = "A",
-        roles = { quest_giver = true, vendor = true },
+      [3544] = {
+        faction = "H",
+        roles = { vendor = true },
         spawns = {
-          { areaID = 4, uiMapID = 1419, x = 63.4, y = 16.8 },
+          { areaID = 267, uiMapID = 1424, x = 59, y = 20.4 },
         },
       },
       [3548] = {
@@ -9329,6 +9391,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 85, uiMapID = 1420, x = 65.8, y = 59.4 },
         },
       },
+      [3551] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 130, uiMapID = 1421, x = 43, y = 41.8 },
+        },
+      },
       [3555] = {
         faction = "H",
         roles = { trainer = true },
@@ -9350,11 +9419,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 130, uiMapID = 1421, x = 43, y = 40.4 },
         },
       },
-      [3562] = {
-        faction = "A",
+      [3572] = {
+        faction = "H",
         roles = { vendor = true },
         spawns = {
-          { areaID = 1657, uiMapID = 1457, x = 29.4, y = 70 },
+          { areaID = 17, uiMapID = 1413, x = 62, y = 39 },
         },
       },
       [3577] = {
@@ -9362,6 +9431,13 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true, vendor = true },
         spawns = {
           { areaID = 130, uiMapID = 1421, x = 61.4, y = 64.2 },
+        },
+      },
+      [3578] = {
+        faction = "A",
+        roles = { drop = true, vendor = true },
+        spawns = {
+          { areaID = 130, uiMapID = 1421, x = 62.4, y = 62.8 },
         },
       },
       [3586] = {
@@ -9386,9 +9462,9 @@ ns.Data._loaders["entities"] = function()
       },
       [3604] = {
         faction = "A",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 141, uiMapID = 1438, x = 57.6, y = 60.6 },
+          { areaID = 141, uiMapID = 1438, x = 57.4, y = 60.6 },
         },
       },
       [3605] = {
@@ -9412,13 +9488,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 141, uiMapID = 1438, x = 55.8, y = 93.4 },
         },
       },
-      [3614] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 141, uiMapID = 1438, x = 55.2, y = 57 },
-        },
-      },
       [3617] = {
         faction = "N",
         roles = { drop = true },
@@ -9430,7 +9499,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 148, uiMapID = 1439, x = 56.8, y = 21.4 },
+          { areaID = 148, uiMapID = 1439, x = 55.4, y = 11.8 },
         },
       },
       [3621] = {
@@ -9445,7 +9514,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 17, uiMapID = 1413, x = 45.9, y = 32.7 },
+          { areaID = 17, uiMapID = 1413, x = 45.4, y = 36.4 },
           { uiMapID = 1414, x = 51.9, y = 55 },
         },
       },
@@ -9505,6 +9574,12 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [3654] = {
+        areaIDs = { 718 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
       [3658] = {
         faction = "N",
         roles = { vendor = true },
@@ -9512,18 +9587,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 17, uiMapID = 1413, x = 52.4, y = 30.6 },
         },
       },
-      [3660] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 148, uiMapID = 1439, x = 56, y = 26.3 },
-        },
-      },
       [3662] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 148, uiMapID = 1439, x = 56.4, y = 27 },
+        },
+      },
+      [3664] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 331, uiMapID = 1440, x = 25.2, y = 60.4 },
         },
       },
       [3670] = {
@@ -9572,13 +9647,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 331, uiMapID = 1440, x = 54.4, y = 79.2 },
         },
       },
-      [3700] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 357, uiMapID = 1444, x = 30.8, y = 42 },
-        },
-      },
       [3702] = {
         faction = "A",
         roles = { quest_giver = true },
@@ -9598,6 +9666,13 @@ ns.Data._loaders["entities"] = function()
         roles = { trainer = true },
         spawns = {
           { areaID = 17, uiMapID = 1413, x = 44.8, y = 59.4 },
+        },
+      },
+      [3708] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 46, uiMapID = 1428, x = 65.4, y = 24 },
         },
       },
       [3711] = {
@@ -9627,14 +9702,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 148, uiMapID = 1439, x = 41.2, y = 81 },
-          { areaID = 331, uiMapID = 1440, x = 25.6, y = 28.6 },
+          { areaID = 331, uiMapID = 1440, x = 30.2, y = 31 },
         },
       },
       [3727] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 148, uiMapID = 1439, x = 41.4, y = 81 },
+          { areaID = 148, uiMapID = 1439, x = 41.4, y = 80.4 },
           { areaID = 331, uiMapID = 1440, x = 25.6, y = 28 },
         },
       },
@@ -9643,10 +9718,17 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 148, uiMapID = 1439, x = 41.2, y = 81.2 },
-          { areaID = 331, uiMapID = 1440, x = 25.6, y = 28.6 },
+          { areaID = 331, uiMapID = 1440, x = 30.2, y = 31 },
         },
       },
       [3732] = {
+        faction = "H",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 331, uiMapID = 1440, x = 30.4, y = 24 },
+        },
+      },
+      [3733] = {
         faction = "H",
         roles = { drop = true },
         spawns = {
@@ -9679,7 +9761,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 331, uiMapID = 1440, x = 23.4, y = 63.2 },
+          { areaID = 331, uiMapID = 1440, x = 21.8, y = 59.9 },
         },
       },
       [3780] = {
@@ -9696,12 +9778,19 @@ ns.Data._loaders["entities"] = function()
           { areaID = 331, uiMapID = 1440, x = 32.4, y = 67.4 },
         },
       },
+      [3784] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 331, uiMapID = 1440, x = 63, y = 71.4 },
+        },
+      },
       [3792] = {
         classification = 4,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 331, uiMapID = 1440, x = 50, y = 39.6 },
+          { areaID = 331, uiMapID = 1440, x = 50.4, y = 39.2 },
         },
       },
       [3809] = {
@@ -9709,22 +9798,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 331, uiMapID = 1440, x = 32.2, y = 39.4 },
-          { areaID = 406, uiMapID = 1442, x = 80.6, y = 33.4 },
+          { areaID = 406, uiMapID = 1442, x = 80.8, y = 27.2 },
         },
       },
       [3811] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 331, uiMapID = 1440, x = 80.2, y = 44.8 },
-        },
-      },
-      [3812] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 331, uiMapID = 1440, x = 6.4, y = 13.8 },
-          { uiMapID = 1414, x = 43.7, y = 35.5 },
+          { areaID = 331, uiMapID = 1440, x = 79.8, y = 45.3 },
         },
       },
       [3814] = {
@@ -9754,14 +9835,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 16, uiMapID = 1447, x = 4.8, y = 94.1 },
-          { areaID = 331, uiMapID = 1440, x = 80.2, y = 45.1 },
+          { areaID = 331, uiMapID = 1440, x = 80.3, y = 45.2 },
         },
       },
       [3823] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 331, uiMapID = 1440, x = 16.3, y = 27.5 },
+          { areaID = 331, uiMapID = 1440, x = 15.2, y = 30.4 },
         },
       },
       [3824] = {
@@ -9803,6 +9884,12 @@ ns.Data._loaders["entities"] = function()
         areaIDs = { 209 },
         classification = 1,
         faction = "A",
+        roles = { drop = true },
+      },
+      [3854] = {
+        areaIDs = { 209 },
+        classification = 1,
+        faction = "N",
         roles = { drop = true },
       },
       [3861] = {
@@ -9862,6 +9949,14 @@ ns.Data._loaders["entities"] = function()
           { areaID = 331, uiMapID = 1440, x = 29.4, y = 16.4 },
         },
       },
+      [3899] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 148, uiMapID = 1439, x = 43.4, y = 94.2 },
+          { areaID = 331, uiMapID = 1440, x = 29.4, y = 16.4 },
+        },
+      },
       [3900] = {
         faction = "N",
         roles = { drop = true },
@@ -9877,25 +9972,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 331, uiMapID = 1440, x = 54.4, y = 34 },
         },
       },
-      [3927] = {
-        areaIDs = { 209 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [3931] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 331, uiMapID = 1440, x = 66.4, y = 82 },
+          { areaID = 331, uiMapID = 1440, x = 66, y = 83.3 },
         },
       },
-      [3943] = {
-        areaIDs = { 148 },
+      [3940] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 331, uiMapID = 1440, x = 6.4, y = 12.4 },
+          { areaID = 331, uiMapID = 1440, x = 77, y = 74 },
         },
       },
       [3944] = {
@@ -9946,6 +10034,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 331, uiMapID = 1440, x = 50, y = 66.4 },
         },
       },
+      [3961] = {
+        faction = "A",
+        roles = { quest_giver = true, vendor = true },
+        spawns = {
+          { areaID = 331, uiMapID = 1440, x = 36.6, y = 49.8 },
+        },
+      },
       [3964] = {
         faction = "A",
         roles = { trainer = true },
@@ -9957,7 +10052,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 331, uiMapID = 1440, x = 50.6, y = 67 },
+          { areaID = 331, uiMapID = 1440, x = 50.4, y = 67 },
         },
       },
       [3967] = {
@@ -9992,17 +10087,19 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [3977] = {
-        areaIDs = { 796 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [3983] = {
         areaIDs = { 796 },
         classification = 1,
         faction = "N",
         roles = { drop = true },
+      },
+      [3985] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 36, uiMapID = 1416, x = 31.3, y = 33.7 },
+        },
       },
       [3992] = {
         faction = "N",
@@ -10072,7 +10169,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 406, uiMapID = 1442, x = 28, y = 71.8 },
+          { areaID = 406, uiMapID = 1442, x = 29.6, y = 67.8 },
         },
       },
       [4032] = {
@@ -10104,12 +10201,19 @@ ns.Data._loaders["entities"] = function()
           { areaID = 406, uiMapID = 1442, x = 28.2, y = 12.7 },
         },
       },
-      [4065] = {
-        classification = 1,
+      [4063] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 44, uiMapID = 1433, x = 57.9, y = 49.7 },
+          { areaID = 45, uiMapID = 1417, x = 28, y = 41.4 },
+        },
+      },
+      [4066] = {
+        classification = 2,
+        faction = "A",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 406, uiMapID = 1442, x = 25.4, y = 11.4 },
         },
       },
       [4074] = {
@@ -10126,6 +10230,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 406, uiMapID = 1442, x = 47.4, y = 61.8 },
         },
       },
+      [4084] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 406, uiMapID = 1442, x = 35.4, y = 6.2 },
+        },
+      },
       [4086] = {
         faction = "N",
         roles = { quest_giver = true, vendor = true },
@@ -10137,7 +10248,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 400, uiMapID = 1441, x = 16.4, y = 22.6 },
+          { areaID = 400, uiMapID = 1441, x = 16.4, y = 22.8 },
         },
       },
       [4101] = {
@@ -10197,13 +10308,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 400, uiMapID = 1441, x = 70, y = 63 },
         },
       },
-      [4142] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 400, uiMapID = 1441, x = 69.6, y = 60.1 },
-        },
-      },
       [4151] = {
         faction = "N",
         roles = { drop = true },
@@ -10229,7 +10333,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 400, uiMapID = 1441, x = 70, y = 76 },
+          { areaID = 400, uiMapID = 1441, x = 69.2, y = 77.3 },
         },
       },
       [4159] = {
@@ -10288,6 +10392,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 148, uiMapID = 1439, x = 38.2, y = 40.4 },
         },
       },
+      [4194] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 148, uiMapID = 1439, x = 43.8, y = 76.4 },
+        },
+      },
       [4200] = {
         faction = "A",
         roles = { quest_giver = true, vendor = true },
@@ -10306,7 +10417,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1657, uiMapID = 1457, x = 48, y = 68 },
+          { areaID = 1657, uiMapID = 1457, x = 48, y = 68.4 },
         },
       },
       [4210] = {
@@ -10351,6 +10462,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1657, uiMapID = 1457, x = 37.8, y = 19.6 },
         },
       },
+      [4221] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 1657, uiMapID = 1457, x = 47, y = 56.2 },
+        },
+      },
       [4225] = {
         faction = "A",
         roles = { vendor = true },
@@ -10379,13 +10497,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1657, uiMapID = 1457, x = 61, y = 17.4 },
         },
       },
-      [4248] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 400, uiMapID = 1441, x = 20.8, y = 40.4 },
-        },
-      },
       [4250] = {
         faction = "N",
         roles = { drop = true },
@@ -10400,18 +10511,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1537, uiMapID = 1455, x = 50.2, y = 26 },
         },
       },
+      [4257] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 2597, uiMapID = 1459, x = 42.2, y = 13 },
+        },
+      },
       [4258] = {
         faction = "A",
         roles = { trainer = true },
         spawns = {
           { areaID = 1537, uiMapID = 1455, x = 51.4, y = 42.2 },
-        },
-      },
-      [4259] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1537, uiMapID = 1455, x = 50.6, y = 43.6 },
         },
       },
       [4260] = {
@@ -10473,31 +10584,10 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 85, uiMapID = 1420, x = 83.3, y = 32.5 },
-          { uiMapID = 1415, x = 47.6, y = 19.5 },
+          { uiMapID = 1415, x = 47.5, y = 19.6 },
         },
-      },
-      [4285] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 85, uiMapID = 1420, x = 83.6, y = 31.9 },
-          { uiMapID = 1415, x = 47.6, y = 19.5 },
-        },
-      },
-      [4286] = {
-        areaIDs = { 796 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
       },
       [4297] = {
-        areaIDs = { 796 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
-      [4300] = {
         areaIDs = { 796 },
         classification = 1,
         faction = "N",
@@ -10570,7 +10660,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 34, y = 49.6 },
+          { areaID = 15, uiMapID = 1445, x = 33.6, y = 46.6 },
         },
       },
       [4351] = {
@@ -10584,7 +10674,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 46.1, y = 18.3 },
+          { areaID = 15, uiMapID = 1445, x = 45.8, y = 19.2 },
         },
       },
       [4355] = {
@@ -10612,7 +10702,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 53.9, y = 15.1 },
+          { areaID = 15, uiMapID = 1445, x = 54.2, y = 14 },
         },
       },
       [4364] = {
@@ -10620,7 +10710,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 73, y = 18.4 },
+          { areaID = 15, uiMapID = 1445, x = 73.2, y = 18.6 },
         },
       },
       [4366] = {
@@ -10628,7 +10718,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 72, y = 18.8 },
+          { areaID = 15, uiMapID = 1445, x = 73, y = 18.4 },
         },
       },
       [4368] = {
@@ -10637,14 +10727,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 15, uiMapID = 1445, x = 74.8, y = 14.8 },
-        },
-      },
-      [4374] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 15, uiMapID = 1445, x = 64.8, y = 27.1 },
         },
       },
       [4382] = {
@@ -10658,14 +10740,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 35, y = 56.6 },
-        },
-      },
-      [4387] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 15, uiMapID = 1445, x = 34.2, y = 40.4 },
+          { areaID = 15, uiMapID = 1445, x = 39.8, y = 50.4 },
         },
       },
       [4388] = {
@@ -10682,11 +10757,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 15, uiMapID = 1445, x = 57, y = 63.7 },
         },
       },
-      [4399] = {
+      [4390] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 57, y = 51.2 },
+          { areaID = 15, uiMapID = 1445, x = 61.2, y = 58.5 },
+        },
+      },
+      [4405] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 15, uiMapID = 1445, x = 53.4, y = 64 },
         },
       },
       [4409] = {
@@ -10703,6 +10785,12 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [4420] = {
+        areaIDs = { 491 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
       [4421] = {
         areaIDs = { 491 },
         classification = 1,
@@ -10710,12 +10798,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [4422] = {
-        areaIDs = { 491 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
-      [4424] = {
         areaIDs = { 491 },
         classification = 1,
         faction = "N",
@@ -10733,12 +10815,6 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [4428] = {
-        areaIDs = { 491 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [4459] = {
         faction = "N",
         roles = { drop = true },
@@ -10751,14 +10827,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 33, uiMapID = 1434, x = 34.4, y = 23.2 },
-        },
-      },
-      [4464] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 44, uiMapID = 1433, x = 60.5, y = 54.5 },
         },
       },
       [4467] = {
@@ -10801,7 +10869,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 33, uiMapID = 1434, x = 29.2, y = 88.4 },
+          { areaID = 33, uiMapID = 1434, x = 29.2, y = 88.3 },
         },
       },
       [4519] = {
@@ -10828,6 +10896,12 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [4543] = {
+        areaIDs = { 796 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
       [4552] = {
         faction = "H",
         roles = { trainer = true },
@@ -10842,32 +10916,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1497, uiMapID = 1458, x = 62.4, y = 43.4 },
         },
       },
-      [4554] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1497, uiMapID = 1458, x = 62.2, y = 42.4 },
-        },
-      },
-      [4555] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1497, uiMapID = 1458, x = 68.2, y = 48.8 },
-        },
-      },
       [4561] = {
         faction = "H",
         roles = { vendor = true },
         spawns = {
           { areaID = 1497, uiMapID = 1458, x = 64, y = 38.8 },
-        },
-      },
-      [4562] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1497, uiMapID = 1458, x = 69.4, y = 39.2 },
         },
       },
       [4573] = {
@@ -10936,6 +10989,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1497, uiMapID = 1458, x = 84.2, y = 72.4 },
         },
       },
+      [4585] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 1497, uiMapID = 1458, x = 75.4, y = 51.4 },
+        },
+      },
       [4586] = {
         faction = "H",
         roles = { quest_giver = true, trainer = true },
@@ -10943,18 +11003,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1497, uiMapID = 1458, x = 75.2, y = 72.4 },
         },
       },
-      [4587] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1497, uiMapID = 1458, x = 75.4, y = 73.4 },
-        },
-      },
       [4588] = {
         faction = "H",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1497, uiMapID = 1458, x = 70.4, y = 57.4 },
+          { areaID = 1497, uiMapID = 1458, x = 70.2, y = 57.4 },
         },
       },
       [4589] = {
@@ -11024,7 +11077,7 @@ ns.Data._loaders["entities"] = function()
         faction = "H",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1497, uiMapID = 1458, x = 54, y = 49.55 },
+          { areaID = 1497, uiMapID = 1458, x = 54.2, y = 49.4 },
         },
       },
       [4616] = {
@@ -11041,11 +11094,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1497, uiMapID = 1458, x = 61.4, y = 60.4 },
         },
       },
-      [4627] = {
-        areaIDs = { 209 },
-        faction = "N",
-        roles = { drop = true },
-      },
       [4632] = {
         faction = "N",
         roles = { drop = true },
@@ -11053,11 +11101,25 @@ ns.Data._loaders["entities"] = function()
           { areaID = 405, uiMapID = 1443, x = 67.8, y = 50.5 },
         },
       },
+      [4641] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 405, uiMapID = 1443, x = 64.9, y = 77.9 },
+        },
+      },
+      [4653] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 405, uiMapID = 1443, x = 34.9, y = 91.9 },
+        },
+      },
       [4658] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 405, uiMapID = 1443, x = 28.8, y = 58 },
+          { areaID = 405, uiMapID = 1443, x = 28.7, y = 60.8 },
           { uiMapID = 1414, x = 38.3, y = 57.7 },
         },
       },
@@ -11080,21 +11142,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 405, uiMapID = 1443, x = 48.2, y = 75.8 },
-        },
-      },
-      [4689] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 405, uiMapID = 1443, x = 59, y = 27.9 },
-        },
-      },
-      [4694] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 405, uiMapID = 1443, x = 27.4, y = 76 },
-          { areaID = 16651, uiMapID = 2652, x = 19.5, y = 20.1 },
         },
       },
       [4696] = {
@@ -11162,18 +11209,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 400, uiMapID = 1441, x = 77.2, y = 77.4 },
         },
       },
+      [4724] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 405, uiMapID = 1443, x = 37.4, y = 31.8 },
+        },
+      },
       [4725] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 405, uiMapID = 1443, x = 26.2, y = 78.7 },
-        },
-      },
-      [4775] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1497, uiMapID = 1458, x = 63.8, y = 49.2 },
         },
       },
       [4782] = {
@@ -11195,12 +11242,6 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [4821] = {
-        areaIDs = { 719 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [4822] = {
         areaIDs = { 719 },
         classification = 1,
@@ -11208,6 +11249,12 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [4824] = {
+        areaIDs = { 719 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
+      [4825] = {
         areaIDs = { 719 },
         classification = 1,
         faction = "N",
@@ -11235,7 +11282,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { drop = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 36.4, y = 35.6 },
+          { areaID = 15, uiMapID = 1445, x = 36.6, y = 35.4 },
         },
       },
       [4842] = {
@@ -11251,7 +11298,7 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 3, uiMapID = 1418, x = 34.5, y = 14.7 },
           { areaID = 38, uiMapID = 1432, x = 44.4, y = 83.9 },
-          { uiMapID = 1415, x = 53.8, y = 57.9 },
+          { uiMapID = 1415, x = 53.8, y = 57.8 },
         },
       },
       [4846] = {
@@ -11260,7 +11307,7 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 3, uiMapID = 1418, x = 35.7, y = 12.9 },
-          { areaID = 38, uiMapID = 1432, x = 44.2, y = 83.9 },
+          { areaID = 38, uiMapID = 1432, x = 43.3, y = 84.3 },
         },
       },
       [4849] = {
@@ -11331,27 +11378,9 @@ ns.Data._loaders["entities"] = function()
           { areaID = 15, uiMapID = 1445, x = 64, y = 47.6 },
         },
       },
-      [4963] = {
-        faction = "A",
-        roles = { quest_giver = true, vendor = true },
-        spawns = {
-          { areaID = 11, uiMapID = 1437, x = 10.6, y = 60.4 },
-        },
-      },
-      [4978] = {
-        areaIDs = { 719 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [5048] = {
         areaIDs = { 718 },
         classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
-      [5053] = {
-        areaIDs = { 718 },
         faction = "N",
         roles = { drop = true },
       },
@@ -11360,21 +11389,21 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [5057] = {
-        faction = "A",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 15, uiMapID = 1445, x = 35.2, y = 53.8 },
-        },
-      },
       [5058] = {
         areaIDs = { 209 },
         faction = "N",
         roles = { drop = true },
       },
-      [5112] = {
+      [5100] = {
         faction = "A",
         roles = { vendor = true },
+        spawns = {
+          { areaID = 1537, uiMapID = 1455, x = 38.4, y = 73.4 },
+        },
+      },
+      [5111] = {
+        faction = "A",
+        roles = { quest_giver = true, vendor = true },
         spawns = {
           { areaID = 1537, uiMapID = 1455, x = 18.4, y = 51.4 },
         },
@@ -11383,21 +11412,21 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1537, uiMapID = 1455, x = 39.4, y = 33.4 },
+          { areaID = 1537, uiMapID = 1455, x = 39.4, y = 33 },
         },
       },
       [5128] = {
         faction = "A",
         roles = { vendor = true },
         spawns = {
-          { areaID = 1537, uiMapID = 1455, x = 39.2, y = 32.8 },
+          { areaID = 1537, uiMapID = 1455, x = 39.4, y = 33.4 },
         },
       },
       [5137] = {
         faction = "A",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1537, uiMapID = 1455, x = 55.9, y = 59.13 },
+          { areaID = 1537, uiMapID = 1455, x = 55.4, y = 58.4 },
         },
       },
       [5150] = {
@@ -11433,6 +11462,13 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 1537, uiMapID = 1455, x = 60, y = 36.8 },
+        },
+      },
+      [5160] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 1537, uiMapID = 1455, x = 58.8, y = 37.2 },
         },
       },
       [5161] = {
@@ -11519,20 +11555,22 @@ ns.Data._loaders["entities"] = function()
           { areaID = 15, uiMapID = 1445, x = 42.4, y = 30.2 },
         },
       },
+      [5185] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 11.4, y = 20 },
+          { areaID = 267, uiMapID = 1424, x = 48.4, y = 80 },
+          { uiMapID = 1415, x = 46.4, y = 47.2 },
+        },
+      },
       [5224] = {
         classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 8, uiMapID = 1435, x = 71.5, y = 43.6 },
-        },
-      },
-      [5225] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 8, uiMapID = 1435, x = 75.7, y = 45.4 },
         },
       },
       [5226] = {
@@ -11545,7 +11583,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 357, uiMapID = 1444, x = 59.2, y = 57.6 },
+          { areaID = 357, uiMapID = 1444, x = 59.4, y = 57.4 },
         },
       },
       [5236] = {
@@ -11559,7 +11597,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 357, uiMapID = 1444, x = 69.4, y = 50.8 },
+          { areaID = 357, uiMapID = 1444, x = 69.2, y = 50 },
         },
       },
       [5254] = {
@@ -11589,12 +11627,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 357, uiMapID = 1444, x = 39.8, y = 20.2 },
         },
       },
-      [5291] = {
-        areaIDs = { 1477 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [5296] = {
         faction = "N",
         roles = { drop = true },
@@ -11606,7 +11638,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 357, uiMapID = 1444, x = 52.4, y = 31.8 },
+          { areaID = 357, uiMapID = 1444, x = 53.2, y = 31.8 },
         },
       },
       [5312] = {
@@ -11618,18 +11650,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 357, uiMapID = 1444, x = 49.8, y = 6.4 },
         },
       },
-      [5327] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 357, uiMapID = 1444, x = 23.6, y = 55.2 },
-        },
-      },
       [5333] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 357, uiMapID = 1444, x = 24.4, y = 64.1 },
+          { areaID = 357, uiMapID = 1444, x = 25.4, y = 65.8 },
         },
       },
       [5336] = {
@@ -11637,6 +11662,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 357, uiMapID = 1444, x = 23.2, y = 64.2 },
+        },
+      },
+      [5343] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 357, uiMapID = 1444, x = 24.8, y = 72.8 },
         },
       },
       [5354] = {
@@ -11651,7 +11684,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 357, uiMapID = 1444, x = 37.4, y = 12.4 },
+          { areaID = 357, uiMapID = 1444, x = 37.4, y = 15.4 },
         },
       },
       [5392] = {
@@ -11673,7 +11706,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 8, uiMapID = 1435, x = 78.6, y = 44.8 },
+          { areaID = 8, uiMapID = 1435, x = 78.4, y = 44.4 },
         },
       },
       [5411] = {
@@ -11697,25 +11730,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 440, uiMapID = 1446, x = 27.4, y = 56.1 },
         },
       },
-      [5428] = {
+      [5431] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 440, uiMapID = 1446, x = 41.8, y = 27.4 },
-        },
-      },
-      [5429] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 440, uiMapID = 1446, x = 38.6, y = 41.1 },
-        },
-      },
-      [5430] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 440, uiMapID = 1446, x = 30, y = 77.2 },
+          { areaID = 440, uiMapID = 1446, x = 48.2, y = 86.6 },
         },
       },
       [5434] = {
@@ -11723,7 +11742,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 62.1, y = 26 },
+          { areaID = 15, uiMapID = 1445, x = 62.1, y = 24.8 },
         },
       },
       [5435] = {
@@ -11733,13 +11752,6 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 14, uiMapID = 1411, x = 45.1, y = 83.2 },
           { areaID = 17, uiMapID = 1413, x = 67.2, y = 39.6 },
-        },
-      },
-      [5451] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 440, uiMapID = 1446, x = 50.9, y = 66.3 },
         },
       },
       [5467] = {
@@ -11762,7 +11774,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 440, uiMapID = 1446, x = 39, y = 71.2 },
+          { areaID = 440, uiMapID = 1446, x = 37.8, y = 55.4 },
         },
       },
       [5474] = {
@@ -11777,13 +11789,6 @@ ns.Data._loaders["entities"] = function()
         roles = { trainer = true },
         spawns = {
           { areaID = 1519, uiMapID = 1453, x = 78.2, y = 53 },
-        },
-      },
-      [5483] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 78.4, y = 53 },
         },
       },
       [5493] = {
@@ -11804,7 +11809,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 55.4, y = 85.4 },
+          { areaID = 1519, uiMapID = 1453, x = 55.4, y = 85.2 },
         },
       },
       [5500] = {
@@ -11816,16 +11821,16 @@ ns.Data._loaders["entities"] = function()
       },
       [5502] = {
         faction = "A",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 31.5, y = 62.61 },
+          { areaID = 1519, uiMapID = 1453, x = 31.4, y = 63 },
         },
       },
       [5511] = {
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 63.4, y = 36.2 },
+          { areaID = 1519, uiMapID = 1453, x = 63.2, y = 36.4 },
         },
       },
       [5512] = {
@@ -11839,7 +11844,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 59, y = 37.8 },
+          { areaID = 1519, uiMapID = 1453, x = 59, y = 37.6 },
         },
       },
       [5518] = {
@@ -11863,18 +11868,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1519, uiMapID = 1453, x = 71.8, y = 62.8 },
         },
       },
-      [5565] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 71.6, y = 62.6 },
-        },
-      },
       [5566] = {
         faction = "A",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 54.29, y = 84.1 },
+          { areaID = 1519, uiMapID = 1453, x = 54, y = 84.8 },
         },
       },
       [5567] = {
@@ -11896,13 +11894,6 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true },
         spawns = {
           { areaID = 47, uiMapID = 1425, x = 33.6, y = 75.2 },
-        },
-      },
-      [5602] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 405, uiMapID = 1443, x = 39.4, y = 94.8 },
         },
       },
       [5611] = {
@@ -11954,27 +11945,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 47, uiMapID = 1425, x = 26.8, y = 48.4 },
         },
       },
-      [5646] = {
-        classification = 1,
-        faction = "N",
+      [5682] = {
+        faction = "A",
         roles = { drop = true },
         spawns = {
-          { areaID = 440, uiMapID = 1446, x = 38.1, y = 21.3 },
-        },
-      },
-      [5647] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 440, uiMapID = 1446, x = 38.6, y = 21.8 },
-        },
-      },
-      [5688] = {
-        faction = "H",
-        roles = { quest_giver = true, vendor = true },
-        spawns = {
-          { areaID = 85, uiMapID = 1420, x = 61.6, y = 52 },
+          { areaID = 130, uiMapID = 1421, x = 43.8, y = 83.8 },
         },
       },
       [5690] = {
@@ -11998,6 +11973,12 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [5710] = {
+        areaIDs = { 1477 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
+      [5712] = {
         areaIDs = { 1477 },
         classification = 1,
         faction = "N",
@@ -12106,12 +12087,12 @@ ns.Data._loaders["entities"] = function()
           { uiMapID = 1414, x = 51.8, y = 55.4 },
         },
       },
-      [5799] = {
+      [5797] = {
         classification = 2,
         faction = "A",
         roles = { drop = true },
         spawns = {
-          { areaID = 17, uiMapID = 1413, x = 44.9, y = 61.9 },
+          { areaID = 17, uiMapID = 1413, x = 45.1, y = 64.8 },
         },
       },
       [5800] = {
@@ -12122,27 +12103,27 @@ ns.Data._loaders["entities"] = function()
           { areaID = 17, uiMapID = 1413, x = 44.8, y = 61.3 },
         },
       },
+      [5807] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 215, uiMapID = 1412, x = 48.4, y = 17 },
+        },
+      },
       [5808] = {
         classification = 4,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 14, uiMapID = 1411, x = 46.4, y = 79.2 },
-        },
-      },
-      [5809] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 14, uiMapID = 1411, x = 59.2, y = 57.8 },
+          { areaID = 14, uiMapID = 1411, x = 46.2, y = 79.4 },
         },
       },
       [5811] = {
         faction = "H",
         roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1637, uiMapID = 1454, x = 63, y = 45 },
+          { areaID = 1637, uiMapID = 1454, x = 63, y = 44.8 },
         },
       },
       [5814] = {
@@ -12150,13 +12131,6 @@ ns.Data._loaders["entities"] = function()
         roles = { vendor = true },
         spawns = {
           { areaID = 33, uiMapID = 1434, x = 31.4, y = 29.6 },
-        },
-      },
-      [5817] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1637, uiMapID = 1454, x = 47.8, y = 80.6 },
         },
       },
       [5822] = {
@@ -12167,28 +12141,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 14, uiMapID = 1411, x = 51.4, y = 9.4 },
         },
       },
-      [5823] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 14, uiMapID = 1411, x = 34.8, y = 47.2 },
-        },
-      },
       [5824] = {
         classification = 2,
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 14, uiMapID = 1411, x = 38.6, y = 53.4 },
-        },
-      },
-      [5826] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 14, uiMapID = 1411, x = 43.2, y = 39.4 },
         },
       },
       [5827] = {
@@ -12199,12 +12157,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 17, uiMapID = 1413, x = 46.1, y = 60.5 },
         },
       },
-      [5829] = {
-        classification = 4,
+      [5831] = {
+        classification = 2,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 17, uiMapID = 1413, x = 40.4, y = 23.2 },
+          { areaID = 17, uiMapID = 1413, x = 60, y = 30.4 },
         },
       },
       [5836] = {
@@ -12213,14 +12171,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 17, uiMapID = 1413, x = 56.1, y = 8.3 },
-        },
-      },
-      [5838] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 17, uiMapID = 1413, x = 53, y = 44.4 },
         },
       },
       [5839] = {
@@ -12250,14 +12200,22 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 51, uiMapID = 1427, x = 33.4, y = 45.5 },
+          { areaID = 51, uiMapID = 1427, x = 32, y = 55.5 },
         },
       },
       [5846] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 51, uiMapID = 1427, x = 33.3, y = 47.6 },
+          { areaID = 51, uiMapID = 1427, x = 33.3, y = 45.7 },
+        },
+      },
+      [5847] = {
+        classification = 4,
+        faction = "A",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 17, uiMapID = 1413, x = 47, y = 83.4 },
         },
       },
       [5848] = {
@@ -12273,7 +12231,15 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 17, uiMapID = 1413, x = 47.4, y = 85.4 },
+          { areaID = 17, uiMapID = 1413, x = 47.4, y = 85.1 },
+        },
+      },
+      [5851] = {
+        classification = 2,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 17, uiMapID = 1413, x = 49.4, y = 83.6 },
         },
       },
       [5852] = {
@@ -12287,7 +12253,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 51, uiMapID = 1427, x = 58.2, y = 71.5 },
+          { areaID = 51, uiMapID = 1427, x = 58.2, y = 53.4 },
         },
       },
       [5858] = {
@@ -12325,7 +12291,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 357, uiMapID = 1444, x = 54.2, y = 68 },
+          { areaID = 357, uiMapID = 1444, x = 54.2, y = 69.4 },
         },
       },
       [5912] = {
@@ -12336,10 +12302,10 @@ ns.Data._loaders["entities"] = function()
       },
       [5915] = {
         classification = 2,
-        faction = "N",
+        faction = "A",
         roles = { drop = true },
         spawns = {
-          { areaID = 406, uiMapID = 1442, x = 28, y = 12.2 },
+          { areaID = 406, uiMapID = 1442, x = 27.7, y = 13.8 },
         },
       },
       [5916] = {
@@ -12363,7 +12329,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 406, uiMapID = 1442, x = 64.4, y = 51.6 },
+          { areaID = 406, uiMapID = 1442, x = 64.4, y = 50.6 },
         },
       },
       [5932] = {
@@ -12372,14 +12338,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 406, uiMapID = 1442, x = 61.4, y = 50.8 },
-        },
-      },
-      [5933] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 400, uiMapID = 1441, x = 19.4, y = 33 },
         },
       },
       [5938] = {
@@ -12438,11 +12396,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 14, uiMapID = 1411, x = 37.8, y = 23.4 },
         },
       },
-      [5977] = {
+      [5978] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 4, uiMapID = 1419, x = 46.4, y = 43.4 },
+          { areaID = 4, uiMapID = 1419, x = 46.4, y = 44.2 },
         },
       },
       [5981] = {
@@ -12456,7 +12414,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 4, uiMapID = 1419, x = 46.2, y = 18.4 },
+          { areaID = 4, uiMapID = 1419, x = 46, y = 19.6 },
         },
       },
       [5988] = {
@@ -12473,18 +12431,25 @@ ns.Data._loaders["entities"] = function()
           { areaID = 4, uiMapID = 1419, x = 53.6, y = 13.2 },
         },
       },
+      [6000] = {
+        faction = "A",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 4, uiMapID = 1419, x = 60.4, y = 18.2 },
+        },
+      },
       [6004] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 4, uiMapID = 1419, x = 61.4, y = 41 },
+          { areaID = 4, uiMapID = 1419, x = 61.6, y = 41 },
         },
       },
       [6005] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 4, uiMapID = 1419, x = 62, y = 29.8 },
+          { areaID = 4, uiMapID = 1419, x = 61.8, y = 39.6 },
         },
       },
       [6006] = {
@@ -12619,20 +12584,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 16, uiMapID = 1447, x = 74.2, y = 40.2 },
         },
       },
-      [6140] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 16, uiMapID = 1447, x = 56.2, y = 45 },
-        },
-      },
       [6144] = {
         classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16, uiMapID = 1447, x = 56.4, y = 50.3 },
+          { areaID = 16, uiMapID = 1447, x = 54.3, y = 44.6 },
         },
       },
       [6146] = {
@@ -12641,7 +12598,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16, uiMapID = 1447, x = 43.4, y = 72 },
+          { areaID = 16, uiMapID = 1447, x = 44.4, y = 72 },
         },
       },
       [6148] = {
@@ -12649,14 +12606,8 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16, uiMapID = 1447, x = 18, y = 64.8 },
+          { areaID = 16, uiMapID = 1447, x = 17.9, y = 59.4 },
         },
-      },
-      [6168] = {
-        areaIDs = { 491 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
       },
       [6176] = {
         faction = "N",
@@ -12669,7 +12620,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16, uiMapID = 1447, x = 23.6, y = 60 },
+          { areaID = 16, uiMapID = 1447, x = 23.4, y = 59.9 },
         },
       },
       [6195] = {
@@ -12705,6 +12656,22 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 16, uiMapID = 1447, x = 50.2, y = 19.6 },
+        },
+      },
+      [6209] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { uiMapID = 1415, x = 43, y = 53.6 },
+        },
+      },
+      [6210] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { uiMapID = 1415, x = 42.9, y = 53.8 },
         },
       },
       [6215] = {
@@ -12764,7 +12731,7 @@ ns.Data._loaders["entities"] = function()
       },
       [6287] = {
         faction = "A",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 141, uiMapID = 1438, x = 42, y = 50 },
         },
@@ -12778,23 +12745,23 @@ ns.Data._loaders["entities"] = function()
       },
       [6289] = {
         faction = "H",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 85, uiMapID = 1420, x = 65.6, y = 60 },
+          { areaID = 85, uiMapID = 1420, x = 65.4, y = 60 },
         },
       },
       [6290] = {
         faction = "H",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 215, uiMapID = 1412, x = 44.97, y = 61.4 },
+          { areaID = 215, uiMapID = 1412, x = 45, y = 61.4 },
         },
       },
       [6291] = {
         faction = "A",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1537, uiMapID = 1455, x = 39.6, y = 32.6 },
+          { areaID = 1537, uiMapID = 1455, x = 39.4, y = 32.4 },
         },
       },
       [6292] = {
@@ -12808,7 +12775,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 44, uiMapID = 1433, x = 83.74, y = 71.3 },
+          { areaID = 44, uiMapID = 1433, x = 83.6, y = 71 },
         },
       },
       [6297] = {
@@ -12827,7 +12794,7 @@ ns.Data._loaders["entities"] = function()
       },
       [6306] = {
         faction = "A",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 12, uiMapID = 1429, x = 46.2, y = 62.2 },
         },
@@ -12837,6 +12804,13 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 16, uiMapID = 1447, x = 66.1, y = 8.3 },
+        },
+      },
+      [6351] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16, uiMapID = 1447, x = 53.4, y = 69.8 },
         },
       },
       [6352] = {
@@ -12851,14 +12825,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16, uiMapID = 1447, x = 40.8, y = 16 },
-        },
-      },
-      [6371] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 16, uiMapID = 1447, x = 53.4, y = 39 },
+          { areaID = 16, uiMapID = 1447, x = 41, y = 15.6 },
         },
       },
       [6372] = {
@@ -12872,7 +12839,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16, uiMapID = 1447, x = 15.4, y = 52.2 },
+          { areaID = 16, uiMapID = 1447, x = 15.3, y = 52 },
         },
       },
       [6387] = {
@@ -12881,12 +12848,6 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 17, uiMapID = 1413, x = 45, y = 59 },
         },
-      },
-      [6391] = {
-        areaIDs = { 721 },
-        classification = 1,
-        faction = "A",
-        roles = { drop = true },
       },
       [6392] = {
         areaIDs = { 721 },
@@ -12901,6 +12862,12 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [6427] = {
+        areaIDs = { 796 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
+      [6487] = {
         areaIDs = { 796 },
         classification = 1,
         faction = "N",
@@ -12924,6 +12891,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [6497] = {
+        faction = "H",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 85, uiMapID = 1420, x = 54.2, y = 75.4 },
+          { areaID = 130, uiMapID = 1421, x = 47.6, y = 39.6 },
+        },
+      },
       [6498] = {
         classification = 1,
         faction = "N",
@@ -12946,6 +12921,22 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 490, uiMapID = 1449, x = 32.9, y = 41.6 },
+        },
+      },
+      [6501] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 490, uiMapID = 1449, x = 25.5, y = 53.6 },
+        },
+      },
+      [6502] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 490, uiMapID = 1449, x = 25.4, y = 53.9 },
         },
       },
       [6505] = {
@@ -12973,7 +12964,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 490, uiMapID = 1449, x = 46.3, y = 33.1 },
+          { areaID = 490, uiMapID = 1449, x = 46.2, y = 33.1 },
         },
       },
       [6546] = {
@@ -12982,11 +12973,6 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 15, uiMapID = 1445, x = 46, y = 57 },
         },
-      },
-      [6547] = {
-        areaIDs = { 796 },
-        faction = "H",
-        roles = { drop = true },
       },
       [6548] = {
         faction = "N",
@@ -13029,6 +13015,13 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true, vendor = true },
         spawns = {
           { areaID = 440, uiMapID = 1446, x = 51, y = 27.4 },
+        },
+      },
+      [6570] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 130, uiMapID = 1421, x = 59.2, y = 34.8 },
         },
       },
       [6574] = {
@@ -13107,7 +13100,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 3, uiMapID = 1418, x = 62.6, y = 39 },
+          { areaID = 3, uiMapID = 1418, x = 62.1, y = 41.6 },
+        },
+      },
+      [6738] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 331, uiMapID = 1440, x = 37, y = 49.2 },
         },
       },
       [6777] = {
@@ -13258,14 +13258,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 46, uiMapID = 1428, x = 76.6, y = 40.4 },
+          { areaID = 46, uiMapID = 1428, x = 76.3, y = 38 },
         },
       },
       [7033] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 46, uiMapID = 1428, x = 74.4, y = 37 },
+          { areaID = 46, uiMapID = 1428, x = 74.4, y = 38.4 },
         },
       },
       [7035] = {
@@ -13279,31 +13279,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 46, uiMapID = 1428, x = 54, y = 40 },
-        },
-      },
-      [7043] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 46, uiMapID = 1428, x = 19.8, y = 45.2 },
-        },
-      },
-      [7045] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 46, uiMapID = 1428, x = 23.8, y = 68.6 },
-        },
-      },
-      [7046] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 46, uiMapID = 1428, x = 18, y = 53.3 },
+          { areaID = 46, uiMapID = 1428, x = 52.7, y = 41.7 },
         },
       },
       [7053] = {
@@ -13339,30 +13315,16 @@ ns.Data._loaders["entities"] = function()
           { areaID = 267, uiMapID = 1424, x = 13, y = 82.4 },
         },
       },
-      [7072] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 267, uiMapID = 1424, x = 13, y = 82.2 },
-        },
-      },
-      [7079] = {
-        areaIDs = { 721 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [7087] = {
         faction = "H",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1497, uiMapID = 1458, x = 70.4, y = 59.2 },
+          { areaID = 1497, uiMapID = 1458, x = 70.4, y = 58.4 },
         },
       },
       [7088] = {
         faction = "H",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 1637, uiMapID = 1454, x = 63.2, y = 45.2 },
         },
@@ -13371,7 +13333,7 @@ ns.Data._loaders["entities"] = function()
         faction = "H",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1638, uiMapID = 1456, x = 44.6, y = 43 },
+          { areaID = 1638, uiMapID = 1456, x = 44.4, y = 42.4 },
         },
       },
       [7097] = {
@@ -13386,7 +13348,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 55.8, y = 10.4 },
+          { areaID = 361, uiMapID = 1448, x = 53.8, y = 26.6 },
         },
       },
       [7104] = {
@@ -13401,14 +13363,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 32.2, y = 66 },
+          { areaID = 361, uiMapID = 1448, x = 31.7, y = 65.9 },
         },
       },
       [7107] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 36.4, y = 56.4 },
+          { areaID = 361, uiMapID = 1448, x = 36.2, y = 56.2 },
         },
       },
       [7108] = {
@@ -13432,12 +13394,27 @@ ns.Data._loaders["entities"] = function()
           { areaID = 361, uiMapID = 1448, x = 34.8, y = 59.2 },
         },
       },
+      [7132] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 361, uiMapID = 1448, x = 48, y = 24 },
+        },
+      },
       [7136] = {
         classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 39.3, y = 42.5 },
+          { areaID = 361, uiMapID = 1448, x = 40, y = 42.5 },
+        },
+      },
+      [7137] = {
+        classification = 2,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 361, uiMapID = 1448, x = 34.6, y = 52 },
         },
       },
       [7138] = {
@@ -13465,21 +13442,21 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 46.2, y = 89 },
+          { areaID = 361, uiMapID = 1448, x = 46.2, y = 89.2 },
         },
       },
       [7154] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 46.2, y = 89.4 },
+          { areaID = 361, uiMapID = 1448, x = 46.2, y = 89.2 },
         },
       },
       [7155] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 46.4, y = 88.8 },
+          { areaID = 361, uiMapID = 1448, x = 46.4, y = 88.6 },
         },
       },
       [7158] = {
@@ -13491,7 +13468,7 @@ ns.Data._loaders["entities"] = function()
       },
       [7170] = {
         classification = 1,
-        faction = "N",
+        faction = "H",
         roles = { drop = true },
         spawns = {
           { areaID = 38, uiMapID = 1432, x = 55, y = 66.6 },
@@ -13545,19 +13522,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 141, uiMapID = 1438, x = 68, y = 51.4 },
         },
       },
-      [7267] = {
-        areaIDs = { 1176 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [7268] = {
         areaIDs = { 1176 },
         classification = 1,
         faction = "N",
         roles = { drop = true },
       },
-      [7273] = {
+      [7272] = {
         areaIDs = { 1176 },
         classification = 1,
         faction = "N",
@@ -13569,22 +13540,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [7321] = {
-        areaIDs = { 1337 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
-      [7328] = {
+      [7335] = {
         areaIDs = { 722 },
         classification = 1,
         faction = "N",
         roles = { drop = true },
-      },
-      [7334] = {
-        areaIDs = { 722 },
-        faction = "N",
-        roles = { drop = true },
+        spawns = {
+          { uiMapID = 1414, x = 53, y = 71 },
+        },
       },
       [7345] = {
         areaIDs = { 722 },
@@ -13621,12 +13584,6 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [7358] = {
-        areaIDs = { 722 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [7363] = {
         faction = "N",
         roles = { quest_giver = true },
@@ -13634,19 +13591,25 @@ ns.Data._loaders["entities"] = function()
           { areaID = 4, uiMapID = 1419, x = 51.8, y = 35.4 },
         },
       },
+      [7370] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 41, uiMapID = 1430, x = 40.4, y = 64.2 },
+        },
+      },
       [7372] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 41, uiMapID = 1430, x = 53, y = 64.2 },
-          { uiMapID = 1415, x = 52.1, y = 79.1 },
         },
       },
       [7376] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 10, uiMapID = 1431, x = 95.5, y = 44.1 },
+          { areaID = 10, uiMapID = 1431, x = 94.9, y = 45.7 },
           { areaID = 41, uiMapID = 1430, x = 36.4, y = 37.2 },
         },
       },
@@ -13654,7 +13617,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 41, uiMapID = 1430, x = 51.4, y = 58.8 },
+          { areaID = 41, uiMapID = 1430, x = 52.4, y = 60.2 },
           { uiMapID = 1415, x = 51.9, y = 78.4 },
         },
       },
@@ -13664,7 +13627,7 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [7406] = {
-        faction = "N",
+        faction = "A",
         roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 33, uiMapID = 1434, x = 28.2, y = 76.2 },
@@ -13720,14 +13683,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 618, uiMapID = 1452, x = 48, y = 12.7 },
         },
       },
-      [7436] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 618, uiMapID = 1452, x = 53.4, y = 55 },
-        },
-      },
       [7437] = {
         classification = 1,
         faction = "N",
@@ -13764,13 +13719,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 618, uiMapID = 1452, x = 56.4, y = 71.2 },
         },
       },
-      [7448] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 618, uiMapID = 1452, x = 54.4, y = 48.8 },
-        },
-      },
       [7449] = {
         faction = "N",
         roles = { drop = true },
@@ -13785,34 +13733,25 @@ ns.Data._loaders["entities"] = function()
           { areaID = 618, uiMapID = 1452, x = 51.4, y = 33.8 },
         },
       },
+      [7452] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 618, uiMapID = 1452, x = 58.4, y = 59.6 },
+        },
+      },
+      [7453] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 618, uiMapID = 1452, x = 58.2, y = 59.6 },
+        },
+      },
       [7458] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 618, uiMapID = 1452, x = 52.4, y = 32.4 },
-        },
-      },
-      [7462] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 618, uiMapID = 1452, x = 51.2, y = 88.8 },
-        },
-      },
-      [7463] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 618, uiMapID = 1452, x = 52.2, y = 84.8 },
-        },
-      },
-      [7485] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 33, uiMapID = 1434, x = 32.2, y = 29.2 },
         },
       },
       [7523] = {
@@ -13835,31 +13774,25 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [7605] = {
-        areaIDs = { 1176 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [7608] = {
         areaIDs = { 1176 },
         classification = 1,
         faction = "N",
         roles = { drop = true },
       },
-      [7728] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 4, uiMapID = 1419, x = 61.6, y = 35.8 },
-        },
-      },
       [7733] = {
         faction = "A",
         roles = { quest_giver = true, vendor = true },
         spawns = {
           { areaID = 440, uiMapID = 1446, x = 52.4, y = 27.8 },
+        },
+      },
+      [7734] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 4, uiMapID = 1419, x = 47.4, y = 27.4 },
         },
       },
       [7735] = {
@@ -13877,6 +13810,12 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 47, uiMapID = 1425, x = 13.4, y = 41.8 },
         },
+      },
+      [7789] = {
+        areaIDs = { 1176 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
       },
       [7790] = {
         faction = "H",
@@ -13937,7 +13876,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 440, uiMapID = 1446, x = 66.2, y = 34.4 },
+          { areaID = 440, uiMapID = 1446, x = 65.9, y = 35.5 },
         },
       },
       [7846] = {
@@ -14106,14 +14045,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1537, uiMapID = 1455, x = 60.8, y = 89.8 },
         },
       },
-      [7995] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 47, uiMapID = 1425, x = 58.2, y = 79.6 },
-        },
-      },
       [7998] = {
         areaIDs = { 721 },
         classification = 1,
@@ -14138,9 +14069,9 @@ ns.Data._loaders["entities"] = function()
       },
       [8125] = {
         faction = "N",
-        roles = { quest_giver = true, vendor = true },
+        roles = { quest_giver = true, trainer = true, vendor = true },
         spawns = {
-          { areaID = 440, uiMapID = 1446, x = 52.6, y = 28 },
+          { areaID = 440, uiMapID = 1446, x = 52.4, y = 28 },
         },
       },
       [8126] = {
@@ -14195,7 +14126,7 @@ ns.Data._loaders["entities"] = function()
         faction = "H",
         roles = { trainer = true },
         spawns = {
-          { areaID = 357, uiMapID = 1444, x = 74.6, y = 42.8 },
+          { areaID = 357, uiMapID = 1444, x = 74.4, y = 43 },
         },
       },
       [8145] = {
@@ -14280,15 +14211,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 440, uiMapID = 1446, x = 61.4, y = 50.4 },
-        },
-      },
-      [8200] = {
-        classification = 2,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 440, uiMapID = 1446, x = 36, y = 25.8 },
+          { areaID = 440, uiMapID = 1446, x = 61.3, y = 49.4 },
         },
       },
       [8201] = {
@@ -14299,12 +14222,28 @@ ns.Data._loaders["entities"] = function()
           { areaID = 440, uiMapID = 1446, x = 35.4, y = 59.2 },
         },
       },
+      [8207] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 440, uiMapID = 1446, x = 41.2, y = 34.4 },
+        },
+      },
       [8211] = {
         classification = 4,
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 47, uiMapID = 1425, x = 15.6, y = 53 },
+        },
+      },
+      [8212] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 47, uiMapID = 1425, x = 44.6, y = 42.8 },
         },
       },
       [8213] = {
@@ -14315,20 +14254,20 @@ ns.Data._loaders["entities"] = function()
           { areaID = 47, uiMapID = 1425, x = 73.4, y = 89.6 },
         },
       },
+      [8215] = {
+        classification = 2,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 47, uiMapID = 1425, x = 62.4, y = 47 },
+        },
+      },
       [8216] = {
         classification = 4,
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 47, uiMapID = 1425, x = 32.8, y = 54.4 },
-        },
-      },
-      [8218] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 47, uiMapID = 1425, x = 31.3, y = 71.4 },
         },
       },
       [8219] = {
@@ -14351,7 +14290,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 51, uiMapID = 1427, x = 32.8, y = 46.8 },
+          { areaID = 51, uiMapID = 1427, x = 32.6, y = 61.2 },
         },
       },
       [8282] = {
@@ -14394,22 +14333,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 4, uiMapID = 1419, x = 45.2, y = 43.2 },
         },
       },
-      [8302] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 4, uiMapID = 1419, x = 43.2, y = 26.4 },
-        },
-      },
-      [8304] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 4, uiMapID = 1419, x = 38.2, y = 33.6 },
-        },
-      },
       [8305] = {
         faction = "A",
         roles = { quest_giver = true, vendor = true },
@@ -14430,6 +14353,13 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [8362] = {
+        faction = "H",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 1638, uiMapID = 1456, x = 39, y = 64.2 },
+        },
+      },
       [8363] = {
         faction = "H",
         roles = { vendor = true },
@@ -14442,14 +14372,6 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true },
         spawns = {
           { areaID = 16, uiMapID = 1447, x = 29.2, y = 40.2 },
-        },
-      },
-      [8391] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 51, uiMapID = 1427, x = 41.1, y = 27.1 },
         },
       },
       [8409] = {
@@ -14478,6 +14400,12 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 51, uiMapID = 1427, x = 40.8, y = 74.4 },
         },
+      },
+      [8440] = {
+        areaIDs = { 1477 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
       },
       [8447] = {
         classification = 1,
@@ -14509,19 +14437,25 @@ ns.Data._loaders["entities"] = function()
           { areaID = 51, uiMapID = 1427, x = 34.2, y = 54 },
         },
       },
-      [8518] = {
-        classification = 1,
-        faction = "A",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 406, uiMapID = 1442, x = 29.3, y = 18.1 },
-        },
-      },
       [8519] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 139, uiMapID = 1423, x = 58.4, y = 79.4 },
+        },
+      },
+      [8520] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 139, uiMapID = 1423, x = 53.3, y = 66.5 },
+        },
+      },
+      [8523] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 139, uiMapID = 1423, x = 11.4, y = 26.4 },
         },
       },
       [8526] = {
@@ -14535,14 +14469,21 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 56.3, y = 31.1 },
+          { areaID = 139, uiMapID = 1423, x = 53.9, y = 30.8 },
+        },
+      },
+      [8531] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 139, uiMapID = 1423, x = 48.6, y = 61 },
         },
       },
       [8534] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 13.8, y = 56.3 },
+          { areaID = 139, uiMapID = 1423, x = 13.3, y = 56.2 },
         },
       },
       [8538] = {
@@ -14552,18 +14493,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 139, uiMapID = 1423, x = 50.1, y = 60.3 },
         },
       },
-      [8543] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 139, uiMapID = 1423, x = 17.8, y = 19 },
-        },
-      },
       [8545] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 31.8, y = 64.4 },
+          { areaID = 139, uiMapID = 1423, x = 26.9, y = 59.2 },
         },
       },
       [8546] = {
@@ -14591,35 +14525,35 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 6.9, y = 30.3 },
+          { areaID = 139, uiMapID = 1423, x = 4.8, y = 33.8 },
         },
       },
       [8556] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 7.3, y = 30 },
+          { areaID = 139, uiMapID = 1423, x = 5, y = 35.4 },
         },
       },
       [8557] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 5.5, y = 31.4 },
+          { areaID = 139, uiMapID = 1423, x = 4.8, y = 34.1 },
         },
       },
       [8558] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 8, y = 39 },
+          { areaID = 139, uiMapID = 1423, x = 4.8, y = 33.2 },
         },
       },
       [8561] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 58.7, y = 15.5 },
+          { areaID = 139, uiMapID = 1423, x = 56.4, y = 15.8 },
         },
       },
       [8566] = {
@@ -14629,24 +14563,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 51, uiMapID = 1427, x = 31.9, y = 56.8 },
         },
       },
-      [8567] = {
-        areaIDs = { 722 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [8579] = {
         faction = "H",
         roles = { quest_giver = true },
         spawns = {
           { areaID = 440, uiMapID = 1446, x = 66.8, y = 22.4 },
         },
-      },
-      [8580] = {
-        areaIDs = { 1477 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
       },
       [8581] = {
         faction = "N",
@@ -14655,11 +14577,19 @@ ns.Data._loaders["entities"] = function()
           { areaID = 16, uiMapID = 1447, x = 56.4, y = 28.4 },
         },
       },
+      [8596] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 28, uiMapID = 1422, x = 67.2, y = 50.6 },
+          { areaID = 139, uiMapID = 1423, x = 4.2, y = 35 },
+        },
+      },
       [8597] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 43.1, y = 44.2 },
+          { areaID = 139, uiMapID = 1423, x = 39.9, y = 52.8 },
         },
       },
       [8598] = {
@@ -14673,6 +14603,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
+          { areaID = 28, uiMapID = 1422, x = 72, y = 57.8 },
           { areaID = 139, uiMapID = 1423, x = 3.5, y = 35.4 },
         },
       },
@@ -14687,14 +14618,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 37, y = 32.5 },
+          { areaID = 139, uiMapID = 1423, x = 15.6, y = 28.7 },
         },
       },
       [8603] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 4.6, y = 39.7 },
+          { areaID = 139, uiMapID = 1423, x = 4, y = 35.3 },
         },
       },
       [8605] = {
@@ -14739,6 +14670,15 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1537, uiMapID = 1455, x = 43.2, y = 29.2 },
         },
       },
+      [8717] = {
+        areaIDs = { 15531 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 4, uiMapID = 1419, x = 33.8, y = 54.2 },
+        },
+      },
       [8736] = {
         faction = "N",
         roles = { trainer = true },
@@ -14758,13 +14698,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 16, uiMapID = 1447, x = 24.2, y = 50.4 },
-        },
-      },
-      [8837] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 51, uiMapID = 1427, x = 13.4, y = 35.4 },
         },
       },
       [8878] = {
@@ -14807,6 +14740,12 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [8905] = {
+        areaIDs = { 1584 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
       [8906] = {
         areaIDs = { 1584 },
         classification = 1,
@@ -14816,17 +14755,6 @@ ns.Data._loaders["entities"] = function()
       [8907] = {
         areaIDs = { 1584 },
         classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
-      [8908] = {
-        areaIDs = { 1584 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
-      [8916] = {
-        areaIDs = { 1584 },
         faction = "N",
         roles = { drop = true },
       },
@@ -14840,10 +14768,24 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [8931] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 40, uiMapID = 1436, x = 52.8, y = 53.4 },
+        },
+      },
       [8932] = {
         areaIDs = { 1584 },
         faction = "N",
         roles = { drop = true },
+      },
+      [8980] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 46, uiMapID = 1428, x = 25.4, y = 27.4 },
+        },
       },
       [8983] = {
         areaIDs = { 1584 },
@@ -14864,12 +14806,13 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [9026] = {
+        areaIDs = { 46 },
         classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 51, uiMapID = 1427, x = 25.1, y = 76.2 },
-          { uiMapID = 1415, x = 48.1, y = 62.8 },
+          { areaID = 51, uiMapID = 1427, x = 25.1, y = 75.8 },
+          { uiMapID = 1415, x = 48, y = 62.5 },
         },
       },
       [9028] = {
@@ -14877,14 +14820,6 @@ ns.Data._loaders["entities"] = function()
         classification = 1,
         faction = "N",
         roles = { drop = true },
-      },
-      [9043] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 46, uiMapID = 1428, x = 32.4, y = 25.5 },
-        },
       },
       [9056] = {
         areaIDs = { 1584 },
@@ -14969,12 +14904,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 51, uiMapID = 1427, x = 43, y = 28.9 },
         },
       },
-      [9319] = {
-        areaIDs = { 1584 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [9377] = {
         faction = "N",
         roles = { drop = true },
@@ -14986,8 +14915,14 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 440, uiMapID = 1446, x = 29, y = 73.6 },
+          { areaID = 440, uiMapID = 1446, x = 28.8, y = 54.4 },
         },
+      },
+      [9437] = {
+        areaIDs = { 1584 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
       },
       [9438] = {
         areaIDs = { 1584 },
@@ -14995,7 +14930,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [9441] = {
+      [9439] = {
         areaIDs = { 1584 },
         classification = 1,
         faction = "N",
@@ -15009,12 +14944,20 @@ ns.Data._loaders["entities"] = function()
           { areaID = 139, uiMapID = 1423, x = 59.8, y = 70.3 },
         },
       },
+      [9449] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 139, uiMapID = 1423, x = 67.2, y = 81.4 },
+        },
+      },
       [9450] = {
         classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 76.6, y = 69.3 },
+          { areaID = 139, uiMapID = 1423, x = 76.5, y = 69.3 },
         },
       },
       [9451] = {
@@ -15022,7 +14965,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 74.9, y = 72.4 },
+          { areaID = 139, uiMapID = 1423, x = 74.2, y = 71.3 },
         },
       },
       [9452] = {
@@ -15030,7 +14973,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 67.8, y = 82.8 },
+          { areaID = 139, uiMapID = 1423, x = 67.2, y = 69 },
         },
       },
       [9456] = {
@@ -15060,11 +15003,13 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true, quest_giver = true },
       },
-      [9502] = {
-        areaIDs = { 1584 },
+      [9516] = {
         classification = 1,
         faction = "N",
-        roles = { drop = true },
+        roles = { drop = true, quest_giver = true },
+        spawns = {
+          { areaID = 361, uiMapID = 1448, x = 36, y = 44.4 },
+        },
       },
       [9520] = {
         classification = 1,
@@ -15080,12 +15025,6 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 17, uiMapID = 1413, x = 44.1, y = 27.9 },
         },
-      },
-      [9537] = {
-        areaIDs = { 1584 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
       },
       [9543] = {
         areaIDs = { 1584 },
@@ -15155,44 +15094,25 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [9690] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 46, uiMapID = 1428, x = 79.6, y = 27.4 },
-        },
-      },
       [9691] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 46, uiMapID = 1428, x = 78.8, y = 29.6 },
+          { areaID = 46, uiMapID = 1428, x = 81.4, y = 60.4 },
         },
       },
       [9695] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 46, uiMapID = 1428, x = 34.4, y = 53.8 },
-        },
-      },
-      [9696] = {
-        areaIDs = { 1583 },
-        faction = "N",
-        roles = { drop = true },
-      },
-      [9697] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 46, uiMapID = 1428, x = 16.6, y = 56.2 },
+          { areaID = 46, uiMapID = 1428, x = 33.8, y = 54.2 },
         },
       },
       [9698] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 46, uiMapID = 1428, x = 16.2, y = 50.6 },
+          { areaID = 46, uiMapID = 1428, x = 17.5, y = 44.2 },
         },
       },
       [9701] = {
@@ -15244,7 +15164,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 40, y = 38.4 },
+          { areaID = 361, uiMapID = 1448, x = 40, y = 43.2 },
         },
       },
       [10043] = {
@@ -15293,17 +15213,24 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [10157] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 148, uiMapID = 1439, x = 45.4, y = 53.2 },
+        },
+      },
       [10184] = {
         classification = 3,
         faction = "N",
         roles = { drop = true },
       },
-      [10200] = {
-        classification = 4,
+      [10202] = {
+        classification = 2,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 618, uiMapID = 1452, x = 48.8, y = 6.8 },
+          { areaID = 618, uiMapID = 1452, x = 53.2, y = 34.4 },
         },
       },
       [10264] = {
@@ -15364,7 +15291,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true, quest_giver = true },
         spawns = {
-          { areaID = 15, uiMapID = 1445, x = 56.2, y = 88 },
+          { areaID = 15, uiMapID = 1445, x = 56.4, y = 88 },
         },
       },
       [10323] = {
@@ -15430,13 +15357,19 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [10416] = {
+      [10414] = {
         areaIDs = { 2017 },
         classification = 1,
         faction = "N",
         roles = { drop = true },
       },
       [10417] = {
+        areaIDs = { 2017 },
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
+      [10418] = {
         areaIDs = { 2017 },
         classification = 1,
         faction = "N",
@@ -15513,12 +15446,6 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [10486] = {
-        areaIDs = { 2057 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [10488] = {
         areaIDs = { 2057 },
         classification = 1,
@@ -15581,13 +15508,6 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [10605] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 28, uiMapID = 1422, x = 38.4, y = 56 },
-        },
-      },
       [10637] = {
         faction = "N",
         roles = { quest_giver = true },
@@ -15619,18 +15539,21 @@ ns.Data._loaders["entities"] = function()
           { areaID = 331, uiMapID = 1440, x = 77.2, y = 46.2 },
         },
       },
-      [10661] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 618, uiMapID = 1452, x = 52.8, y = 55 },
-        },
-      },
-      [10683] = {
-        areaIDs = { 1583 },
+      [10662] = {
         classification = 1,
         faction = "N",
         roles = { drop = true },
+        spawns = {
+          { areaID = 618, uiMapID = 1452, x = 56.2, y = 50.6 },
+        },
+      },
+      [10663] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 618, uiMapID = 1452, x = 53.2, y = 54.2 },
+        },
       },
       [10737] = {
         classification = 1,
@@ -15655,19 +15578,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 400, uiMapID = 1441, x = 32.2, y = 31.6 },
         },
       },
-      [10762] = {
-        areaIDs = { 1583 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [10780] = {
-        areaIDs = { 616 },
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 28, uiMapID = 1422, x = 36.2, y = 75.4 },
           { areaID = 130, uiMapID = 1421, x = 35.8, y = 15.6 },
+          { areaID = 616, uiMapID = 2482, x = 22.6, y = 72.4 },
         },
       },
       [10806] = {
@@ -15675,7 +15592,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 618, uiMapID = 1452, x = 56, y = 32.6 },
+          { areaID = 618, uiMapID = 1452, x = 56.2, y = 32.4 },
         },
       },
       [10807] = {
@@ -15683,7 +15600,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 618, uiMapID = 1452, x = 54.6, y = 45.4 },
+          { areaID = 618, uiMapID = 1452, x = 54.4, y = 45.2 },
         },
       },
       [10811] = {
@@ -15737,12 +15654,6 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [10901] = {
-        areaIDs = { 2057 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [10918] = {
         faction = "N",
         roles = { quest_giver = true },
@@ -15779,13 +15690,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 139, uiMapID = 1423, x = 32.7, y = 76.3 },
         },
       },
-      [10981] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 2597, uiMapID = 1459, x = 46.3, y = 56.5 },
-        },
-      },
       [10993] = {
         faction = "N",
         roles = { quest_giver = true, trainer = true },
@@ -15798,9 +15702,9 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 28, uiMapID = 1422, x = 35.8, y = 57.4 },
+          { areaID = 28, uiMapID = 1422, x = 36.2, y = 53.9 },
           { areaID = 85, uiMapID = 1420, x = 82.2, y = 72.5 },
-          { areaID = 139, uiMapID = 1423, x = 7, y = 50.4 },
+          { areaID = 139, uiMapID = 1423, x = 4.4, y = 42.2 },
         },
       },
       [10997] = {
@@ -15871,6 +15775,13 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 148, uiMapID = 1439, x = 38.2, y = 41 },
+        },
+      },
+      [11038] = {
+        faction = "N",
+        roles = { quest_giver = true, vendor = true },
+        spawns = {
+          { areaID = 139, uiMapID = 1423, x = 69.8, y = 53.6 },
         },
       },
       [11041] = {
@@ -15981,14 +15892,14 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1657, uiMapID = 1457, x = 58.4, y = 13.2 },
+          { areaID = 1657, uiMapID = 1457, x = 58.6, y = 14 },
         },
       },
       [11071] = {
         faction = "H",
         roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1638, uiMapID = 1456, x = 43.8, y = 37.8 },
+          { areaID = 1638, uiMapID = 1456, x = 44.4, y = 38.8 },
         },
       },
       [11072] = {
@@ -16169,7 +16080,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 23, y = 72.8 },
+          { areaID = 139, uiMapID = 1423, x = 23, y = 73 },
         },
       },
       [11320] = {
@@ -16190,11 +16101,27 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [11346] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 33, uiMapID = 1434, x = 50.4, y = 17.4 },
+        },
+      },
       [11352] = {
         areaIDs = { 1977 },
         classification = 1,
         faction = "N",
         roles = { drop = true },
+      },
+      [11355] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 33, uiMapID = 1434, x = 49, y = 17.4 },
+        },
       },
       [11360] = {
         areaIDs = { 1977 },
@@ -16215,6 +16142,12 @@ ns.Data._loaders["entities"] = function()
       [11373] = {
         areaIDs = { 1977 },
         classification = 1,
+        faction = "N",
+        roles = { drop = true },
+      },
+      [11380] = {
+        areaIDs = { 1977 },
+        classification = 3,
         faction = "N",
         roles = { drop = true },
       },
@@ -16250,7 +16183,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 357, uiMapID = 1444, x = 56.4, y = 45 },
+          { areaID = 357, uiMapID = 1444, x = 53.6, y = 44.9 },
         },
       },
       [11444] = {
@@ -16264,7 +16197,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 357, uiMapID = 1444, x = 62.4, y = 29.4 },
+          { areaID = 357, uiMapID = 1444, x = 62.6, y = 30 },
         },
       },
       [11457] = {
@@ -16348,6 +16281,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 139, uiMapID = 1423, x = 71.6, y = 50.2 },
         },
       },
+      [11555] = {
+        faction = "N",
+        roles = { quest_giver = true, vendor = true },
+        spawns = {
+          { areaID = 361, uiMapID = 1448, x = 65.2, y = 2.6 },
+        },
+      },
       [11557] = {
         faction = "H",
         roles = { quest_giver = true, trainer = true, vendor = true },
@@ -16374,25 +16314,19 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 405, uiMapID = 1443, x = 42.3, y = 52.9 },
+          { areaID = 405, uiMapID = 1443, x = 40.8, y = 41.4 },
         },
       },
       [11578] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 405, uiMapID = 1443, x = 29.6, y = 78 },
+          { areaID = 405, uiMapID = 1443, x = 28.8, y = 75 },
         },
       },
       [11582] = {
         areaIDs = { 2057 },
         classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
-      [11583] = {
-        areaIDs = { 2677 },
-        classification = 3,
         faction = "N",
         roles = { drop = true },
       },
@@ -16450,7 +16384,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { quest_giver = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 50.8, y = 11.6 },
+          { areaID = 139, uiMapID = 1423, x = 50.8, y = 11.4 },
         },
       },
       [11707] = {
@@ -16467,6 +16401,14 @@ ns.Data._loaders["entities"] = function()
           { areaID = 148, uiMapID = 1439, x = 45.6, y = 90.6 },
         },
       },
+      [11722] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 1377, uiMapID = 1451, x = 38, y = 13.4 },
+        },
+      },
       [11723] = {
         classification = 1,
         faction = "N",
@@ -16475,12 +16417,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1377, uiMapID = 1451, x = 37.4, y = 13.2 },
         },
       },
-      [11724] = {
+      [11725] = {
         classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 1377, uiMapID = 1451, x = 39, y = 12.4 },
+          { areaID = 1377, uiMapID = 1451, x = 20.2, y = 69.4 },
         },
       },
       [11726] = {
@@ -16506,14 +16448,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1377, uiMapID = 1451, x = 20, y = 69.6 },
         },
       },
-      [11729] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 1377, uiMapID = 1451, x = 19.4, y = 55.4 },
-        },
-      },
       [11730] = {
         classification = 1,
         faction = "N",
@@ -16530,29 +16464,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1377, uiMapID = 1451, x = 49.2, y = 82.4 },
         },
       },
-      [11733] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 1377, uiMapID = 1451, x = 51.8, y = 99.4 },
-        },
-      },
-      [11734] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 1377, uiMapID = 1451, x = 51.2, y = 93.6 },
-        },
-      },
-      [11735] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 1377, uiMapID = 1451, x = 31.8, y = 28.4 },
-        },
-      },
       [11740] = {
         faction = "N",
         roles = { drop = true },
@@ -16567,18 +16478,32 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1377, uiMapID = 1451, x = 19.2, y = 44.8 },
         },
       },
+      [11744] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 1377, uiMapID = 1451, x = 17, y = 25.8 },
+        },
+      },
       [11745] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 1377, uiMapID = 1451, x = 23.4, y = 78.4 },
+          { areaID = 1377, uiMapID = 1451, x = 33.2, y = 38.4 },
+        },
+      },
+      [11746] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 1377, uiMapID = 1451, x = 18.4, y = 16.8 },
         },
       },
       [11747] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 1377, uiMapID = 1451, x = 23.6, y = 78 },
+          { areaID = 1377, uiMapID = 1451, x = 25.5, y = 81 },
         },
       },
       [11781] = {
@@ -16588,15 +16513,6 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 405, uiMapID = 1443, x = 29.4, y = 64.6 },
           { uiMapID = 1414, x = 38.4, y = 58.2 },
-        },
-      },
-      [11782] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 405, uiMapID = 1443, x = 29.2, y = 63.9 },
-          { uiMapID = 1414, x = 38.4, y = 58.1 },
         },
       },
       [11786] = {
@@ -16659,11 +16575,20 @@ ns.Data._loaders["entities"] = function()
           { areaID = 139, uiMapID = 1423, x = 22.2, y = 63.4 },
         },
       },
-      [11883] = {
+      [11885] = {
+        classification = 1,
+        faction = "H",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 139, uiMapID = 1423, x = 22.2, y = 63.4 },
+        },
+      },
+      [11896] = {
+        classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 1377, uiMapID = 1451, x = 17.8, y = 82.2 },
+          { areaID = 139, uiMapID = 1423, x = 49.3, y = 24.5 },
         },
       },
       [11913] = {
@@ -16684,9 +16609,15 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 215, uiMapID = 1412, x = 33.6, y = 7.8 },
+          { areaID = 215, uiMapID = 1412, x = 33.8, y = 7.9 },
           { areaID = 406, uiMapID = 1442, x = 58.4, y = 90 },
         },
+      },
+      [11947] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "H",
+        roles = { drop = true },
       },
       [11982] = {
         areaIDs = { 2717 },
@@ -16706,13 +16637,6 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [12021] = {
-        faction = "N",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 493, uiMapID = 1450, x = 45.2, y = 34.4 },
-        },
-      },
       [12022] = {
         faction = "N",
         roles = { vendor = true },
@@ -16731,14 +16655,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { trainer = true },
         spawns = {
-          { areaID = 493, uiMapID = 1450, x = 45.6, y = 46.8 },
-        },
-      },
-      [12028] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 405, uiMapID = 1443, x = 23, y = 71.6 },
+          { areaID = 493, uiMapID = 1450, x = 45.4, y = 47 },
         },
       },
       [12029] = {
@@ -16767,6 +16684,14 @@ ns.Data._loaders["entities"] = function()
         roles = { vendor = true },
         spawns = {
           { areaID = 405, uiMapID = 1443, x = 26.2, y = 69.8 },
+        },
+      },
+      [12037] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 331, uiMapID = 1440, x = 82.2, y = 46.2 },
         },
       },
       [12043] = {
@@ -16846,14 +16771,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 28, uiMapID = 1422, x = 53.8, y = 24.4 },
         },
       },
-      [12128] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 28, uiMapID = 1422, x = 48, y = 21.4 },
-        },
-      },
       [12178] = {
         faction = "N",
         roles = { drop = true },
@@ -16869,12 +16786,6 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [12203] = {
-        areaIDs = { 2100 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
-      [12225] = {
         areaIDs = { 2100 },
         classification = 1,
         faction = "N",
@@ -16902,7 +16813,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { vendor = true },
         spawns = {
-          { areaID = 405, uiMapID = 1443, x = 60.2, y = 38.2 },
+          { areaID = 405, uiMapID = 1443, x = 60.2, y = 38 },
         },
       },
       [12246] = {
@@ -16910,14 +16821,6 @@ ns.Data._loaders["entities"] = function()
         roles = { vendor = true },
         spawns = {
           { areaID = 405, uiMapID = 1443, x = 40.4, y = 79.2 },
-        },
-      },
-      [12262] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 139, uiMapID = 1423, x = 23.4, y = 22.4 },
         },
       },
       [12319] = {
@@ -16934,55 +16837,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 17, uiMapID = 1413, x = 48.4, y = 19 },
         },
       },
-      [12322] = {
-        faction = "A",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 139, uiMapID = 1423, x = 45.4, y = 12.9 },
-        },
-      },
-      [12337] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 139, uiMapID = 1423, x = 26, y = 15 },
-        },
-      },
       [12339] = {
         classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 20.4, y = 74.4 },
-        },
-      },
-      [12369] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 405, uiMapID = 1443, x = 27.4, y = 7.9 },
-        },
-      },
-      [12377] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 41, uiMapID = 1430, x = 40.4, y = 62.8 },
-        },
-      },
-      [12378] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 41, uiMapID = 1430, x = 40.4, y = 64.4 },
-        },
-      },
-      [12379] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 41, uiMapID = 1430, x = 40.4, y = 63.2 },
+          { areaID = 139, uiMapID = 1423, x = 53.3, y = 57.1 },
         },
       },
       [12384] = {
@@ -17001,31 +16861,8 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [12426] = {
+        areaIDs = { 2017 },
         roles = { drop = true },
-      },
-      [12431] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 130, uiMapID = 1421, x = 46.2, y = 18 },
-        },
-      },
-      [12432] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 130, uiMapID = 1421, x = 51.4, y = 63.4 },
-        },
-      },
-      [12433] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 130, uiMapID = 1421, x = 34.3, y = 9.7 },
-        },
       },
       [12435] = {
         areaIDs = { 2677 },
@@ -17042,14 +16879,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 357, uiMapID = 1444, x = 49.8, y = 6.4 },
         },
       },
-      [12784] = {
-        areaIDs = { 2597, 3358 },
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1519, uiMapID = 1453, x = 75.2, y = 66.6 },
-        },
-      },
       [12785] = {
         areaIDs = { 2597, 3358 },
         faction = "A",
@@ -17059,9 +16888,12 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [12794] = {
-        areaIDs = { 1637, 2597, 3277, 3358 },
+        areaIDs = { 2597, 3277, 3358 },
         faction = "H",
         roles = { vendor = true },
+        spawns = {
+          { areaID = 1637, uiMapID = 1454, x = 36.8, y = 67.2 },
+        },
       },
       [12800] = {
         classification = 1,
@@ -17085,6 +16917,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 357, uiMapID = 1444, x = 28, y = 75.4 },
+        },
+      },
+      [12803] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 357, uiMapID = 1444, x = 29.3, y = 72.3 },
         },
       },
       [12836] = {
@@ -17146,7 +16986,7 @@ ns.Data._loaders["entities"] = function()
         faction = "H",
         roles = { vendor = true },
         spawns = {
-          { areaID = 85, uiMapID = 1420, x = 83.2, y = 69.6 },
+          { areaID = 85, uiMapID = 1420, x = 82.5, y = 70.7 },
         },
       },
       [12944] = {
@@ -17208,11 +17048,61 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
+      [13076] = {
+        faction = "A",
+        spawns = {
+          { areaID = 1, uiMapID = 1426, x = 30.4, y = 45.8 },
+        },
+      },
       [13136] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 1377, uiMapID = 1451, x = 58.8, y = 52.6 },
+        },
+      },
+      [13137] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "H",
+        roles = { drop = true },
+      },
+      [13139] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "A",
+        roles = { drop = true },
+      },
+      [13143] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "H",
+        roles = { drop = true },
+      },
+      [13145] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "H",
+        roles = { drop = true },
+      },
+      [13146] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "H",
+        roles = { drop = true },
+      },
+      [13152] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "H",
+        roles = { drop = true },
+      },
+      [13153] = {
+        classification = 1,
+        faction = "H",
+        roles = { drop = true, quest_giver = true },
+        spawns = {
+          { areaID = 2597, uiMapID = 1459, x = 48.9, y = 86.9 },
         },
       },
       [13157] = {
@@ -17221,6 +17111,18 @@ ns.Data._loaders["entities"] = function()
         spawns = {
           { areaID = 14, uiMapID = 1411, x = 61.4, y = 66.2 },
         },
+      },
+      [13179] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "H",
+        roles = { drop = true, quest_giver = true },
+      },
+      [13181] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "H",
+        roles = { drop = true, quest_giver = true },
       },
       [13216] = {
         areaIDs = { 2597 },
@@ -17234,14 +17136,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true, vendor = true },
         spawns = {
           { areaID = 36, uiMapID = 1416, x = 62.8, y = 59.4 },
-        },
-      },
-      [13257] = {
-        classification = 1,
-        faction = "A",
-        roles = { drop = true, quest_giver = true },
-        spawns = {
-          { areaID = 2597, uiMapID = 1459, x = 41.8, y = 13.7 },
         },
       },
       [13278] = {
@@ -17271,11 +17165,18 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [13298] = {
+      [13297] = {
         areaIDs = { 2597 },
         classification = 1,
         faction = "A",
         roles = { drop = true },
+      },
+      [13331] = {
+        faction = "A",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 2597, uiMapID = 1459, x = 42, y = 13.4 },
+        },
       },
       [13420] = {
         faction = "H",
@@ -17316,6 +17217,21 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1519, uiMapID = 1453, x = 55, y = 59.2 },
         },
       },
+      [13447] = {
+        classification = 1,
+        faction = "A",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 2597, uiMapID = 1459, x = 41.9, y = 15.6 },
+        },
+      },
+      [13448] = {
+        faction = "H",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 2597, uiMapID = 1459, x = 47, y = 86.4 },
+        },
+      },
       [13476] = {
         faction = "H",
         roles = { vendor = true },
@@ -17339,6 +17255,12 @@ ns.Data._loaders["entities"] = function()
         classification = 1,
         faction = "N",
         roles = { drop = true },
+      },
+      [13617] = {
+        areaIDs = { 2597 },
+        classification = 1,
+        faction = "A",
+        roles = { drop = true, quest_giver = true },
       },
       [13656] = {
         faction = "N",
@@ -17379,6 +17301,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 440, uiMapID = 1446, x = 65, y = 24.4 },
+          { uiMapID = 1414, x = 59.7, y = 83.5 },
+        },
+      },
+      [14187] = {
+        faction = "A",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 2597, uiMapID = 1459, x = 42.2, y = 15.5 },
         },
       },
       [14224] = {
@@ -17387,14 +17317,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 3, uiMapID = 1418, x = 2.8, y = 79.8 },
-        },
-      },
-      [14225] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 405, uiMapID = 1443, x = 74.2, y = 13.8 },
         },
       },
       [14226] = {
@@ -17410,7 +17332,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 405, uiMapID = 1443, x = 48.8, y = 8.4 },
+          { areaID = 405, uiMapID = 1443, x = 50.3, y = 6.7 },
         },
       },
       [14229] = {
@@ -17418,23 +17340,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 405, uiMapID = 1443, x = 28.2, y = 14.6 },
-        },
-      },
-      [14231] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 15, uiMapID = 1445, x = 36.2, y = 12.8 },
-        },
-      },
-      [14233] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 15, uiMapID = 1445, x = 36.2, y = 50 },
+          { areaID = 405, uiMapID = 1443, x = 28.8, y = 14.4 },
         },
       },
       [14267] = {
@@ -17459,6 +17365,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 44, uiMapID = 1433, x = 53.6, y = 56.3 },
+        },
+      },
+      [14270] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 44, uiMapID = 1433, x = 33.1, y = 51.9 },
         },
       },
       [14272] = {
@@ -17490,7 +17404,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 267, uiMapID = 1424, x = 63.2, y = 60.8 },
+          { areaID = 267, uiMapID = 1424, x = 63.8, y = 59.6 },
         },
       },
       [14282] = {
@@ -17541,7 +17455,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 361, uiMapID = 1448, x = 47.4, y = 77.4 },
+          { areaID = 361, uiMapID = 1448, x = 46.2, y = 77.8 },
         },
       },
       [14348] = {
@@ -17600,6 +17514,14 @@ ns.Data._loaders["entities"] = function()
           { areaID = 400, uiMapID = 1441, x = 32, y = 30.8 },
         },
       },
+      [14428] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 141, uiMapID = 1438, x = 66.4, y = 57 },
+        },
+      },
       [14429] = {
         classification = 4,
         faction = "N",
@@ -17621,7 +17543,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 11, uiMapID = 1437, x = 11.8, y = 69.4 },
+          { areaID = 11, uiMapID = 1437, x = 11.6, y = 69.4 },
         },
       },
       [14437] = {
@@ -17685,13 +17607,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 618, uiMapID = 1452, x = 49.2, y = 44 },
         },
       },
-      [14460] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 490, uiMapID = 1449, x = 43.8, y = 47.6 },
-        },
-      },
       [14461] = {
         classification = 2,
         faction = "N",
@@ -17731,6 +17646,14 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1377, uiMapID = 1451, x = 44, y = 29.4 },
         },
       },
+      [14478] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 1377, uiMapID = 1451, x = 18.4, y = 24 },
+        },
+      },
       [14487] = {
         classification = 4,
         faction = "N",
@@ -17739,20 +17662,20 @@ ns.Data._loaders["entities"] = function()
           { areaID = 33, uiMapID = 1434, x = 33, y = 21 },
         },
       },
+      [14488] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 33, uiMapID = 1434, x = 33.4, y = 28.6 },
+        },
+      },
       [14490] = {
         classification = 4,
         faction = "N",
         roles = { drop = true },
         spawns = {
           { areaID = 33, uiMapID = 1434, x = 24.9, y = 70.2 },
-        },
-      },
-      [14491] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 33, uiMapID = 1434, x = 30.8, y = 69.2 },
         },
       },
       [14502] = {
@@ -17774,24 +17697,11 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
       },
-      [14515] = {
-        areaIDs = { 1977 },
-        classification = 3,
-        faction = "N",
-        roles = { drop = true },
-      },
       [14517] = {
         areaIDs = { 1977 },
         classification = 3,
         faction = "N",
         roles = { drop = true },
-      },
-      [14522] = {
-        faction = "A",
-        roles = { drop = true, vendor = true },
-        spawns = {
-          { areaID = 361, uiMapID = 1448, x = 36.2, y = 44.4 },
-        },
       },
       [14527] = {
         classification = 1,
@@ -17803,7 +17713,7 @@ ns.Data._loaders["entities"] = function()
       },
       [14529] = {
         classification = 1,
-        faction = "N",
+        faction = "H",
         roles = { drop = true },
         spawns = {
           { areaID = 46, uiMapID = 1428, x = 17, y = 54 },
@@ -17858,13 +17768,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 357, uiMapID = 1444, x = 44.8, y = 43.4 },
         },
       },
-      [14731] = {
-        faction = "H",
-        roles = { quest_giver = true, vendor = true },
-        spawns = {
-          { areaID = 47, uiMapID = 1425, x = 78.2, y = 81.2 },
-        },
-      },
       [14737] = {
         faction = "H",
         roles = { quest_giver = true, vendor = true },
@@ -17877,6 +17780,13 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true, vendor = true },
         spawns = {
           { areaID = 47, uiMapID = 1425, x = 79.2, y = 79 },
+        },
+      },
+      [14739] = {
+        faction = "H",
+        roles = { quest_giver = true, vendor = true },
+        spawns = {
+          { areaID = 47, uiMapID = 1425, x = 78.8, y = 78.4 },
         },
       },
       [14740] = {
@@ -17945,12 +17855,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 215, uiMapID = 1412, x = 36.2, y = 35.4 },
         },
       },
-      [14861] = {
-        areaIDs = { 2057 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-      },
       [14887] = {
         classification = 3,
         faction = "N",
@@ -18011,13 +17915,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 33, uiMapID = 1434, x = 15, y = 16 },
         },
       },
-      [14962] = {
-        faction = "N",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 36, uiMapID = 1416, x = 62, y = 58.6 },
-        },
-      },
       [15007] = {
         classification = 1,
         faction = "N",
@@ -18031,6 +17928,13 @@ ns.Data._loaders["entities"] = function()
         classification = 3,
         faction = "N",
         roles = { drop = true },
+      },
+      [15124] = {
+        faction = "N",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 45, uiMapID = 1417, x = 46.4, y = 45.4 },
+        },
       },
       [15162] = {
         classification = 1,
@@ -18062,7 +17966,7 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [15179] = {
-        faction = "N",
+        faction = "H",
         roles = { vendor = true },
         spawns = {
           { areaID = 1377, uiMapID = 1451, x = 49.8, y = 36.4 },
@@ -18151,7 +18055,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { vendor = true },
         spawns = {
-          { areaID = 1377, uiMapID = 1451, x = 62.6, y = 49.8 },
+          { areaID = 1377, uiMapID = 1451, x = 62.4, y = 50 },
         },
       },
       [15299] = {
@@ -18279,14 +18183,6 @@ ns.Data._loaders["entities"] = function()
         classification = 3,
         faction = "N",
         roles = { drop = true },
-      },
-      [15591] = {
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 15, uiMapID = 1445, x = 76, y = 18.6 },
-        },
       },
       [15685] = {
         faction = "N",
@@ -18504,6 +18400,13 @@ ns.Data._loaders["entities"] = function()
           { areaID = 17, uiMapID = 1413, x = 63, y = 37.2 },
         },
       },
+      [16376] = {
+        faction = "N",
+        roles = { quest_giver = true, vendor = true },
+        spawns = {
+          { areaID = 139, uiMapID = 1423, x = 81, y = 59.4 },
+        },
+      },
       [16378] = {
         classification = 1,
         faction = "N",
@@ -18519,17 +18422,34 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [28694] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { trainer = true },
         spawns = {
           { areaID = 36, uiMapID = 1416, x = 19.4, y = 63.2 },
         },
       },
+      [29537] = {
+        areaIDs = { 16544 },
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 36, uiMapID = 1416, x = 21.6, y = 69 },
+        },
+      },
       [32287] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { vendor = true },
         spawns = {
           { areaID = 36, uiMapID = 1416, x = 13.8, y = 63.6 },
+        },
+      },
+      [43411] = {
+        faction = "N",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 616, uiMapID = 2482, x = 70.8, y = 50.4 },
         },
       },
       [166359] = {
@@ -18648,7 +18568,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16, uiMapID = 1447, x = 62.7, y = 17.8 },
+          { areaID = 16, uiMapID = 1447, x = 62.4, y = 17.6 },
         },
       },
       [240482] = {
@@ -18676,7 +18596,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16, uiMapID = 1447, x = 52, y = 49.2 },
+          { areaID = 16, uiMapID = 1447, x = 52.2, y = 48.4 },
         },
       },
       [244511] = {
@@ -18731,6 +18651,7 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [246795] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { trainer = true },
         spawns = {
@@ -18760,11 +18681,19 @@ ns.Data._loaders["entities"] = function()
           { areaID = 36, uiMapID = 1416, x = 14.2, y = 72.7 },
         },
       },
+      [247016] = {
+        areaIDs = { 16544 },
+        classification = 1,
+        roles = { drop = true },
+        spawns = {
+          { areaID = 36, uiMapID = 1416, x = 14.9, y = 70.4 },
+        },
+      },
       [247223] = {
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 12, uiMapID = 1429, x = 52.4, y = 43.8 },
+          { areaID = 12, uiMapID = 1429, x = 52.2, y = 43.4 },
         },
       },
       [247226] = {
@@ -18786,18 +18715,11 @@ ns.Data._loaders["entities"] = function()
         classification = 1,
         roles = { drop = true },
       },
-      [248041] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 616, uiMapID = 2482, x = 34.8, y = 53.2 },
-        },
-      },
       [248042] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 616, uiMapID = 2482, x = 61.9, y = 77.1 },
+          { areaID = 616, uiMapID = 2482, x = 61, y = 77.6 },
         },
       },
       [248196] = {
@@ -18818,7 +18740,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { vendor = true },
         spawns = {
-          { areaID = 17, uiMapID = 1413, x = 49.6, y = 29.2 },
+          { areaID = 17, uiMapID = 1413, x = 49.6, y = 29.4 },
         },
       },
       [248199] = {
@@ -18911,7 +18833,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 616, uiMapID = 2482, x = 59.9, y = 62.7 },
+          { areaID = 616, uiMapID = 2482, x = 60.2, y = 61.4 },
         },
       },
       [249238] = {
@@ -18933,7 +18855,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 616, uiMapID = 2482, x = 17.9, y = 63.7 },
+          { areaID = 616, uiMapID = 2482, x = 18, y = 63.6 },
         },
       },
       [249713] = {
@@ -18982,8 +18904,13 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 85, uiMapID = 1420, x = 13.1, y = 55.3 },
+          { areaID = 85, uiMapID = 1420, x = 13.2, y = 55.2 },
         },
+      },
+      [250620] = {
+        areaIDs = { 16611 },
+        classification = 1,
+        roles = { drop = true },
       },
       [250629] = {
         areaIDs = { 16611 },
@@ -19008,6 +18935,11 @@ ns.Data._loaders["entities"] = function()
         classification = 1,
         roles = { drop = true },
       },
+      [250735] = {
+        areaIDs = { 16611 },
+        classification = 1,
+        roles = { drop = true },
+      },
       [251145] = {
         faction = "N",
         roles = { drop = true },
@@ -19020,14 +18952,21 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 616, uiMapID = 2482, x = 15.8, y = 58.2 },
+          { areaID = 616, uiMapID = 2482, x = 33.8, y = 72.4 },
+        },
+      },
+      [251321] = {
+        faction = "H",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 616, uiMapID = 2482, x = 8.6, y = 46.2 },
         },
       },
       [251448] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16593, uiMapID = 2521, x = 34.9, y = 33.7 },
+          { areaID = 16593, uiMapID = 2521, x = 35.2, y = 33.8 },
         },
       },
       [251451] = {
@@ -19066,6 +19005,7 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [251972] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { trainer = true },
         spawns = {
@@ -19073,6 +19013,7 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [251977] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { trainer = true },
         spawns = {
@@ -19080,6 +19021,7 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [251978] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { trainer = true },
         spawns = {
@@ -19108,13 +19050,23 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [251997] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { vendor = true },
         spawns = {
           { areaID = 36, uiMapID = 1416, x = 16, y = 65.4 },
         },
       },
+      [252083] = {
+        areaIDs = { 16544 },
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 36, uiMapID = 1416, x = 12.4, y = 65.8 },
+        },
+      },
       [252084] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { trainer = true },
         spawns = {
@@ -19147,20 +19099,6 @@ ns.Data._loaders["entities"] = function()
         roles = { trainer = true, vendor = true },
         spawns = {
           { areaID = 16593, uiMapID = 2521, x = 65.4, y = 80.4 },
-        },
-      },
-      [252390] = {
-        faction = "N",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 16593, uiMapID = 2521, x = 63, y = 77.8 },
-        },
-      },
-      [252449] = {
-        faction = "N",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 16593, uiMapID = 2521, x = 58.8, y = 75.4 },
         },
       },
       [252457] = {
@@ -19234,19 +19172,16 @@ ns.Data._loaders["entities"] = function()
           { areaID = 405, uiMapID = 1443, x = 34.4, y = 87 },
         },
       },
-      [253214] = {
+      [253218] = {
         areaIDs = { 16667 },
         classification = 1,
         roles = { drop = true },
-        spawns = {
-          { uiMapID = 1414, x = 48.4, y = 75.1 },
-        },
       },
       [253272] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 405, uiMapID = 1443, x = 63.7, y = 79.6 },
+          { areaID = 405, uiMapID = 1443, x = 63.8, y = 78.3 },
           { areaID = 16651, uiMapID = 2652, x = 30, y = 27.7 },
         },
       },
@@ -19277,7 +19212,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16651, uiMapID = 2652, x = 60.4, y = 18.4 },
+          { areaID = 16651, uiMapID = 2652, x = 60, y = 16.7 },
         },
       },
       [253525] = {
@@ -19294,13 +19229,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 16651, uiMapID = 2652, x = 58, y = 16.3 },
         },
       },
-      [254089] = {
-        faction = "N",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 16593, uiMapID = 2521, x = 43, y = 43.2 },
-        },
-      },
       [254151] = {
         faction = "N",
         roles = { quest_giver = true, vendor = true },
@@ -19312,12 +19240,12 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16651, uiMapID = 2652, x = 34.4, y = 76.5 },
+          { areaID = 16651, uiMapID = 2652, x = 34.4, y = 75.6 },
         },
       },
       [254345] = {
         faction = "N",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 16593, uiMapID = 2521, x = 57.8, y = 75.4 },
         },
@@ -19328,22 +19256,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 36, uiMapID = 1416, x = 16, y = 67.2 },
-        },
-      },
-      [255068] = {
-        areaIDs = { 16544 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { areaID = 36, uiMapID = 1416, x = 15.2, y = 68.8 },
-        },
-      },
-      [255070] = {
-        areaIDs = { 16544 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { areaID = 36, uiMapID = 1416, x = 15.1, y = 67.5 },
         },
       },
       [255071] = {
@@ -19358,6 +19270,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 16651, uiMapID = 2652, x = 29.1, y = 67 },
+        },
+      },
+      [255183] = {
+        classification = 2,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 616, uiMapID = 2482, x = 46.6, y = 30.8 },
         },
       },
       [255267] = {
@@ -19379,18 +19299,32 @@ ns.Data._loaders["entities"] = function()
         classification = 2,
         roles = { drop = true },
       },
+      [255701] = {
+        faction = "N",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 16651, uiMapID = 2652, x = 42.8, y = 78.8 },
+        },
+      },
+      [255703] = {
+        faction = "N",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 16651, uiMapID = 2652, x = 51.4, y = 72.2 },
+        },
+      },
       [255721] = {
         faction = "N",
         roles = { trainer = true },
         spawns = {
-          { areaID = 16651, uiMapID = 2652, x = 42.4, y = 78 },
+          { areaID = 16651, uiMapID = 2652, x = 42.4, y = 77.8 },
         },
       },
       [255724] = {
         faction = "N",
         roles = { trainer = true },
         spawns = {
-          { areaID = 16651, uiMapID = 2652, x = 43.4, y = 77.8 },
+          { areaID = 16651, uiMapID = 2652, x = 43.4, y = 77.4 },
         },
       },
       [255877] = {
@@ -19421,11 +19355,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 16591, uiMapID = 2548, x = 76.6, y = 53.2 },
         },
       },
-      [255897] = {
+      [255901] = {
         faction = "N",
-        roles = { quest_giver = true, vendor = true },
+        roles = { drop = true },
         spawns = {
-          { areaID = 16591, uiMapID = 2548, x = 77.2, y = 52.8 },
+          { areaID = 16591, uiMapID = 2548, x = 57.3, y = 85.3 },
         },
       },
       [256384] = {
@@ -19454,7 +19388,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16591, uiMapID = 2548, x = 46.2, y = 82.2 },
+          { areaID = 16591, uiMapID = 2548, x = 46.2, y = 81.4 },
         },
       },
       [256629] = {
@@ -19485,18 +19419,11 @@ ns.Data._loaders["entities"] = function()
           { areaID = 17, uiMapID = 1413, x = 49.8, y = 30 },
         },
       },
-      [256675] = {
-        faction = "H",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 16591, uiMapID = 2548, x = 58, y = 45 },
-        },
-      },
       [256728] = {
         faction = "H",
         roles = { quest_giver = true, vendor = true },
         spawns = {
-          { areaID = 16591, uiMapID = 2548, x = 70.4, y = 28 },
+          { areaID = 16591, uiMapID = 2548, x = 70.6, y = 28 },
         },
       },
       [256729] = {
@@ -19560,6 +19487,14 @@ ns.Data._loaders["entities"] = function()
         roles = { vendor = true },
         spawns = {
           { areaID = 44, uiMapID = 1433, x = 9, y = 76.6 },
+        },
+      },
+      [256800] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16591, uiMapID = 2548, x = 26.6, y = 43.6 },
         },
       },
       [256809] = {
@@ -19642,9 +19577,9 @@ ns.Data._loaders["entities"] = function()
       },
       [257021] = {
         faction = "N",
-        roles = { trainer = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 16593, uiMapID = 2521, x = 43, y = 43.6 },
+          { areaID = 16593, uiMapID = 2521, x = 43, y = 43.4 },
         },
       },
       [257022] = {
@@ -19666,7 +19601,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16591, uiMapID = 2548, x = 45.4, y = 56 },
+          { areaID = 16591, uiMapID = 2548, x = 45.2, y = 55.2 },
         },
       },
       [257079] = {
@@ -19733,11 +19668,18 @@ ns.Data._loaders["entities"] = function()
           { areaID = 331, uiMapID = 1440, x = 64.6, y = 80 },
         },
       },
+      [257425] = {
+        faction = "N",
+        roles = { quest_giver = true },
+        spawns = {
+          { areaID = 16, uiMapID = 1447, x = 52.4, y = 22 },
+        },
+      },
       [257429] = {
         faction = "N",
         roles = { quest_giver = true },
         spawns = {
-          { areaID = 3, uiMapID = 1418, x = 44.2, y = 12 },
+          { areaID = 3, uiMapID = 1418, x = 44.4, y = 11.4 },
         },
       },
       [257437] = {
@@ -19772,7 +19714,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { quest_giver = true },
         spawns = {
-          { areaID = 41, uiMapID = 1430, x = 48, y = 68.2 },
+          { areaID = 41, uiMapID = 1430, x = 48.2, y = 68.4 },
         },
       },
       [258032] = {
@@ -19797,31 +19739,10 @@ ns.Data._loaders["entities"] = function()
           { areaID = 1537, uiMapID = 1455, x = 39.2, y = 33.4 },
         },
       },
-      [258331] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 16591, uiMapID = 2548, x = 24.8, y = 64.2 },
-        },
-      },
-      [258380] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 616, uiMapID = 2482, x = 15.6, y = 50.4 },
-        },
-      },
       [258516] = {
         areaIDs = { 16554 },
         classification = 1,
         roles = { drop = true },
-      },
-      [258548] = {
-        faction = "A",
-        roles = { vendor = true },
-        spawns = {
-          { areaID = 1537, uiMapID = 1455, x = 43.4, y = 27.4 },
-        },
       },
       [258963] = {
         faction = "N",
@@ -19835,7 +19756,15 @@ ns.Data._loaders["entities"] = function()
         classification = 1,
         roles = { drop = true },
         spawns = {
-          { uiMapID = 1415, x = 56.3, y = 63.9 },
+          { uiMapID = 1415, x = 56.3, y = 64.1 },
+        },
+      },
+      [259056] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16591, uiMapID = 2548, x = 66, y = 36.6 },
         },
       },
       [259250] = {
@@ -19843,6 +19772,13 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 16591, uiMapID = 2548, x = 64.4, y = 82 },
+        },
+      },
+      [259267] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16591, uiMapID = 2548, x = 52.4, y = 83 },
         },
       },
       [259287] = {
@@ -19857,7 +19793,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16593, uiMapID = 2521, x = 66, y = 53.4 },
+          { areaID = 16593, uiMapID = 2521, x = 65.6, y = 54.6 },
         },
       },
       [259388] = {
@@ -19866,6 +19802,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 16593, uiMapID = 2521, x = 59.5, y = 37.1 },
+        },
+      },
+      [259398] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16593, uiMapID = 2521, x = 62.4, y = 62.3 },
         },
       },
       [259585] = {
@@ -19948,6 +19892,10 @@ ns.Data._loaders["entities"] = function()
           { areaID = 16591, uiMapID = 2548, x = 77.2, y = 51.4 },
         },
       },
+      [260796] = {
+        areaIDs = { 16732 },
+        roles = { drop = true },
+      },
       [260803] = {
         areaIDs = { 16732 },
         faction = "N",
@@ -19965,15 +19913,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 11, uiMapID = 1437, x = 48.5, y = 59.3 },
         },
       },
-      [260808] = {
-        areaIDs = { 16732 },
-        classification = 1,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 11, uiMapID = 1437, x = 48.2, y = 56.6 },
-        },
-      },
       [260809] = {
         areaIDs = { 16732 },
         faction = "N",
@@ -19987,14 +19926,6 @@ ns.Data._loaders["entities"] = function()
         areaIDs = { 16732 },
         classification = 1,
         roles = { drop = true },
-      },
-      [260823] = {
-        classification = 4,
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 616, uiMapID = 2482, x = 51.3, y = 72.2 },
-        },
       },
       [260826] = {
         faction = "N",
@@ -20017,22 +19948,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 16591, uiMapID = 2548, x = 57.8, y = 45.8 },
         },
       },
-      [261749] = {
-        areaIDs = { 16667 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { uiMapID = 1414, x = 48.4, y = 74.7 },
-        },
-      },
-      [261750] = {
-        areaIDs = { 16667 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { uiMapID = 1414, x = 48.4, y = 75 },
-        },
-      },
       [261752] = {
         areaIDs = { 16667 },
         classification = 1,
@@ -20049,22 +19964,6 @@ ns.Data._loaders["entities"] = function()
           { uiMapID = 1414, x = 48.6, y = 74.9 },
         },
       },
-      [261773] = {
-        areaIDs = { 16667 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { uiMapID = 1414, x = 49.7, y = 75.8 },
-        },
-      },
-      [261780] = {
-        areaIDs = { 16667 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { uiMapID = 1414, x = 49.8, y = 76.3 },
-        },
-      },
       [261781] = {
         areaIDs = { 16667 },
         classification = 1,
@@ -20079,14 +19978,6 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { uiMapID = 1414, x = 49.7, y = 75.8 },
-        },
-      },
-      [261784] = {
-        areaIDs = { 16667 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { uiMapID = 1414, x = 50.2, y = 76.1 },
         },
       },
       [261809] = {
@@ -20125,14 +20016,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 267, uiMapID = 1424, x = 80, y = 48.2 },
         },
       },
-      [261934] = {
-        areaIDs = { 16667 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { uiMapID = 1414, x = 48.9, y = 75.6 },
-        },
-      },
       [261961] = {
         faction = "N",
         roles = { quest_giver = true },
@@ -20145,7 +20028,21 @@ ns.Data._loaders["entities"] = function()
         classification = 1,
         roles = { drop = true },
         spawns = {
-          { uiMapID = 1414, x = 48.5, y = 74.4 },
+          { uiMapID = 1414, x = 48.9, y = 74.7 },
+        },
+      },
+      [261992] = {
+        faction = "N",
+        roles = { quest_giver = true },
+        spawns = {
+          { areaID = 139, uiMapID = 1423, x = 62.8, y = 43.2 },
+        },
+      },
+      [261998] = {
+        faction = "N",
+        roles = { quest_giver = true },
+        spawns = {
+          { areaID = 1377, uiMapID = 1451, x = 56.4, y = 36.4 },
         },
       },
       [262016] = {
@@ -20159,7 +20056,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { quest_giver = true },
         spawns = {
-          { areaID = 28, uiMapID = 1422, x = 59.4, y = 53 },
+          { areaID = 28, uiMapID = 1422, x = 59.4, y = 53.2 },
         },
       },
       [262033] = {
@@ -20180,7 +20077,15 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { quest_giver = true },
         spawns = {
-          { areaID = 618, uiMapID = 1452, x = 57.6, y = 88.2 },
+          { areaID = 618, uiMapID = 1452, x = 57.6, y = 88 },
+        },
+      },
+      [262065] = {
+        areaIDs = { 16842 },
+        classification = 1,
+        roles = { drop = true },
+        spawns = {
+          { uiMapID = 1415, x = 58.1, y = 62.8 },
         },
       },
       [262072] = {
@@ -20191,14 +20096,6 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [262114] = {
-        areaIDs = { 16667 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { uiMapID = 1414, x = 48.7, y = 75.7 },
-        },
-      },
-      [262115] = {
         areaIDs = { 16667 },
         classification = 1,
         roles = { drop = true },
@@ -20234,6 +20131,13 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { uiMapID = 1414, x = 50.1, y = 76 },
+        },
+      },
+      [262167] = {
+        areaIDs = { 16667 },
+        roles = { drop = true },
+        spawns = {
+          { uiMapID = 1414, x = 50.6, y = 76.5 },
         },
       },
       [262188] = {
@@ -20304,14 +20208,6 @@ ns.Data._loaders["entities"] = function()
           { areaID = 47, uiMapID = 1425, x = 80, y = 55.4 },
         },
       },
-      [262682] = {
-        areaIDs = { 16667 },
-        classification = 1,
-        roles = { drop = true },
-        spawns = {
-          { uiMapID = 1414, x = 49.8, y = 75.9 },
-        },
-      },
       [262685] = {
         areaIDs = { 16667 },
         classification = 1,
@@ -20325,6 +20221,14 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { uiMapID = 1414, x = 49.4, y = 75.3 },
+        },
+      },
+      [262697] = {
+        areaIDs = { 16667 },
+        classification = 1,
+        roles = { drop = true },
+        spawns = {
+          { uiMapID = 1414, x = 48.9, y = 75.6 },
         },
       },
       [263141] = {
@@ -20375,6 +20279,19 @@ ns.Data._loaders["entities"] = function()
         classification = 1,
         roles = { drop = true },
       },
+      [263899] = {
+        areaIDs = { 16550 },
+        classification = 1,
+        roles = { drop = true },
+      },
+      [263935] = {
+        classification = 2,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 616, uiMapID = 2482, x = 51.4, y = 68.8 },
+        },
+      },
       [264078] = {
         faction = "N",
         roles = { quest_giver = true, vendor = true },
@@ -20386,8 +20303,8 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 215, uiMapID = 1412, x = 32.8, y = 8 },
-          { areaID = 406, uiMapID = 1442, x = 57.5, y = 90.7 },
+          { areaID = 215, uiMapID = 1412, x = 32.7, y = 7.9 },
+          { areaID = 406, uiMapID = 1442, x = 56.9, y = 91.5 },
         },
       },
       [264797] = {
@@ -20396,6 +20313,13 @@ ns.Data._loaders["entities"] = function()
         roles = { vendor = true },
         spawns = {
           { areaID = 616, uiMapID = 2482, x = 71, y = 51.2 },
+        },
+      },
+      [265346] = {
+        faction = "A",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 11, uiMapID = 1437, x = 52.8, y = 80.2 },
         },
       },
       [265788] = {
@@ -20409,7 +20333,7 @@ ns.Data._loaders["entities"] = function()
         faction = "H",
         roles = { quest_giver = true },
         spawns = {
-          { areaID = 14, uiMapID = 1411, x = 52, y = 47.4 },
+          { areaID = 14, uiMapID = 1411, x = 52, y = 47.2 },
         },
       },
       [265810] = {
@@ -20452,6 +20376,14 @@ ns.Data._loaders["entities"] = function()
         roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 85, uiMapID = 1420, x = 61.8, y = 51.4 },
+        },
+      },
+      [266852] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 14, uiMapID = 1411, x = 40.2, y = 28 },
         },
       },
       [266881] = {
@@ -20586,28 +20518,25 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { trainer = true },
         spawns = {
-          { areaID = 1, uiMapID = 1426, x = 28.8, y = 66.6 },
+          { areaID = 1, uiMapID = 1426, x = 28.8, y = 66.4 },
         },
       },
-      [267439] = {
-        classification = 1,
-        faction = "N",
-        spawns = {
-          { areaID = 616, uiMapID = 2482, x = 61.4, y = 31.4 },
-        },
-      },
-      [268423] = {
-        areaIDs = { 16842 },
+      [268321] = {
+        areaIDs = { 16550 },
         classification = 1,
         roles = { drop = true },
-        spawns = {
-          { uiMapID = 1415, x = 57.1, y = 62.5 },
-        },
       },
       [268462] = {
         areaIDs = { 16550 },
         classification = 1,
         roles = { drop = true },
+      },
+      [268831] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16591, uiMapID = 2548, x = 67.4, y = 36.8 },
+        },
       },
       [268865] = {
         areaIDs = { 16554 },
@@ -20625,6 +20554,13 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
         spawns = {
           { areaID = 38, uiMapID = 1432, x = 59.1, y = 38.1 },
+        },
+      },
+      [270780] = {
+        faction = "H",
+        roles = { quest_giver = true, vendor = true },
+        spawns = {
+          { areaID = 47, uiMapID = 1425, x = 77.8, y = 78 },
         },
       },
       [270919] = {
@@ -20657,11 +20593,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 11, uiMapID = 1437, x = 58.3, y = 44.9 },
         },
       },
-      [271707] = {
+      [271373] = {
+        classification = 1,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16593, uiMapID = 2521, x = 46.6, y = 79.3 },
+          { areaID = 11, uiMapID = 1437, x = 76, y = 43.3 },
         },
       },
       [271710] = {
@@ -20711,7 +20648,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 16591, uiMapID = 2548, x = 79.5, y = 53.4 },
+          { areaID = 16591, uiMapID = 2548, x = 80.2, y = 53.6 },
         },
       },
       [272317] = {
@@ -20734,28 +20671,43 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 139, uiMapID = 1423, x = 25.7, y = 60 },
-        },
-      },
-      [272374] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 16, uiMapID = 1447, x = 56.2, y = 72.4 },
-        },
-      },
-      [272386] = {
-        faction = "N",
-        roles = { drop = true },
-        spawns = {
-          { areaID = 4, uiMapID = 1419, x = 56.2, y = 32.8 },
+          { areaID = 139, uiMapID = 1423, x = 11.3, y = 67.5 },
         },
       },
       [272391] = {
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 493, uiMapID = 1450, x = 32.5, y = 53.4 },
+          { areaID = 493, uiMapID = 1450, x = 32, y = 66.2 },
+        },
+      },
+      [272392] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 493, uiMapID = 1450, x = 30.2, y = 56 },
+        },
+      },
+      [272401] = {
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 357, uiMapID = 1444, x = 34.4, y = 67.2 },
+        },
+      },
+      [272437] = {
+        faction = "N",
+        roles = { vendor = true },
+        spawns = {
+          { areaID = 16591, uiMapID = 2548, x = 62.2, y = 85.8 },
+        },
+      },
+      [274300] = {
+        classification = 4,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 85, uiMapID = 1420, x = 16, y = 66.8 },
         },
       },
       [275045] = {
@@ -20769,6 +20721,7 @@ ns.Data._loaders["entities"] = function()
         roles = { drop = true },
       },
       [275321] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { trainer = true },
         spawns = {
@@ -20776,6 +20729,7 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [275322] = {
+        areaIDs = { 16544 },
         faction = "A",
         roles = { trainer = true },
         spawns = {
@@ -20809,7 +20763,7 @@ ns.Data._loaders["entities"] = function()
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 85, uiMapID = 1420, x = 52.6, y = 56.2 },
+          { areaID = 85, uiMapID = 1420, x = 53.2, y = 56.4 },
         },
       },
       [276067] = {
@@ -20827,12 +20781,12 @@ ns.Data._loaders["entities"] = function()
           { areaID = 85, uiMapID = 1420, x = 65.6, y = 46.9 },
         },
       },
-      [276099] = {
+      [276101] = {
         classification = 4,
         faction = "N",
         roles = { drop = true },
         spawns = {
-          { areaID = 141, uiMapID = 1438, x = 53.2, y = 70.6 },
+          { areaID = 141, uiMapID = 1438, x = 38.2, y = 27.5 },
         },
       },
       [276180] = {
@@ -20858,10 +20812,26 @@ ns.Data._loaders["entities"] = function()
           { areaID = 10, uiMapID = 1431, x = 12.1, y = 35.2 },
         },
       },
+      [280424] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16, uiMapID = 1447, x = 34.8, y = 24.2 },
+        },
+      },
+      [280425] = {
+        classification = 1,
+        faction = "N",
+        roles = { drop = true },
+        spawns = {
+          { areaID = 16, uiMapID = 1447, x = 34.8, y = 24.2 },
+        },
+      },
     },
     objects = {
       [324] = {
-        areaIDs = { 46, 490, 1377 },
+        areaIDs = { 46, 139, 490, 1377 },
         objectID = 324,
         objectType = -4,
         reqSkill = 245,
@@ -20903,13 +20873,13 @@ ns.Data._loaders["entities"] = function()
         reqSkill = 100,
       },
       [1623] = {
-        areaIDs = { 33, 45, 406 },
+        areaIDs = { 33, 45, 406, 16591 },
         objectID = 1623,
         objectType = -3,
         reqSkill = 115,
       },
       [1624] = {
-        areaIDs = { 11, 33, 331 },
+        areaIDs = { 11, 33, 331, 16591 },
         objectID = 1624,
         objectType = -3,
         reqSkill = 125,
@@ -20955,11 +20925,6 @@ ns.Data._loaders["entities"] = function()
         objectType = -4,
         reqSkill = 125,
       },
-      [1761] = {
-        areaIDs = { 267 },
-        objectID = 1761,
-        objectType = -9,
-      },
       [2040] = {
         areaIDs = { 16, 47, 405, 440 },
         objectID = 2040,
@@ -20991,7 +20956,7 @@ ns.Data._loaders["entities"] = function()
         reqSkill = 195,
       },
       [2045] = {
-        areaIDs = { 11, 33, 331 },
+        areaIDs = { 11, 33, 40, 331 },
         objectID = 2045,
         objectType = -3,
         reqSkill = 85,
@@ -21082,7 +21047,7 @@ ns.Data._loaders["entities"] = function()
         objectType = 3,
       },
       [3705] = {
-        areaIDs = { 17, 38, 40 },
+        areaIDs = { 17, 38, 40, 1519 },
         objectID = 3705,
         objectType = 3,
       },
@@ -21218,7 +21183,7 @@ ns.Data._loaders["entities"] = function()
         areaIDs = { 721 },
         objectID = 74447,
         objectType = -5,
-        reqSkill = 1,
+        reqSkill = 25,
       },
       [74448] = { areaIDs = _E, objectID = 74448, objectType = 3 },
       [75293] = { areaIDs = _E, objectID = 75293, objectType = 3 },
@@ -21227,13 +21192,13 @@ ns.Data._loaders["entities"] = function()
         areaIDs = { 796 },
         objectID = 75296,
         objectType = -5,
-        reqSkill = 1,
+        reqSkill = 70,
       },
       [75297] = {
         areaIDs = { 722, 796 },
         objectID = 75297,
         objectType = -5,
-        reqSkill = 1,
+        reqSkill = 125,
       },
       [75298] = { areaIDs = _E, objectID = 75298, objectType = 3 },
       [75299] = {
@@ -21274,7 +21239,7 @@ ns.Data._loaders["entities"] = function()
         areaIDs = { 36 },
         objectID = 105570,
         objectType = -5,
-        reqSkill = 1,
+        reqSkill = 70,
       },
       [105578] = {
         areaIDs = { 45 },
@@ -21297,7 +21262,7 @@ ns.Data._loaders["entities"] = function()
         objectType = 3,
       },
       [106319] = {
-        areaIDs = { 17, 38, 40 },
+        areaIDs = { 17, 38, 40, 130 },
         objectID = 106319,
         objectType = 3,
       },
@@ -21324,7 +21289,7 @@ ns.Data._loaders["entities"] = function()
         objectType = -4,
         reqSkill = 245,
       },
-      [128403] = { areaIDs = _E, objectID = 128403, objectType = 3 },
+      [128308] = { areaIDs = _E, objectID = 128308, objectType = 3 },
       [131979] = {
         areaIDs = { 1337 },
         objectID = 131979,
@@ -21380,6 +21345,11 @@ ns.Data._loaders["entities"] = function()
         areaIDs = { 440 },
         objectID = 142184,
         objectType = 3,
+      },
+      [144068] = {
+        areaIDs = { 47 },
+        objectID = 144068,
+        objectType = -9,
       },
       [144072] = {
         areaIDs = { 47 },
@@ -21445,18 +21415,18 @@ ns.Data._loaders["entities"] = function()
         objectID = 153464,
         objectType = 3,
       },
-      [153465] = { areaIDs = _E, objectID = 153465, objectType = -5, reqSkill = 1 },
+      [153465] = { areaIDs = _E, objectID = 153465, objectType = -5, reqSkill = 225 },
       [153468] = {
         areaIDs = { 28 },
         objectID = 153468,
         objectType = -5,
-        reqSkill = 1,
+        reqSkill = 250,
       },
       [153469] = {
         areaIDs = { 1583, 2557 },
         objectID = 153469,
         objectType = -5,
-        reqSkill = 1,
+        reqSkill = 275,
       },
       [153470] = {
         areaIDs = { 15, 47 },
@@ -21578,7 +21548,7 @@ ns.Data._loaders["entities"] = function()
         reqSkill = 270,
       },
       [176586] = {
-        areaIDs = { 16, 139, 618 },
+        areaIDs = { 16, 139, 616, 618 },
         objectID = 176586,
         objectType = -3,
         reqSkill = 280,
@@ -21612,12 +21582,6 @@ ns.Data._loaders["entities"] = function()
         objectID = 176637,
         objectType = -3,
         reqSkill = 250,
-      },
-      [176639] = {
-        areaIDs = { 361 },
-        objectID = 176639,
-        objectType = -3,
-        reqSkill = 270,
       },
       [176640] = {
         areaIDs = { 361 },
@@ -21738,14 +21702,8 @@ ns.Data._loaders["entities"] = function()
         objectID = 181085,
         objectType = 3,
       },
-      [181109] = {
-        areaIDs = { 361 },
-        objectID = 181109,
-        objectType = -4,
-        reqSkill = 155,
-      },
       [562111] = {
-        areaIDs = { 12, 14, 215 },
+        areaIDs = { 12, 14, 215, 16593 },
         objectID = 562111,
         objectType = -4,
         reqSkill = 1,
@@ -21769,18 +21727,23 @@ ns.Data._loaders["entities"] = function()
         reqSkill = 300,
       },
       [612090] = {
-        areaIDs = { 16, 33, 357, 440, 16591 },
+        areaIDs = { 16, 33, 357, 440, 493, 16591 },
         objectID = 612090,
         objectType = 3,
       },
       [612091] = {
-        areaIDs = { 33, 85, 16591 },
+        areaIDs = { 3, 33, 85, 16591 },
         objectID = 612091,
         objectType = 3,
       },
       [612092] = {
         areaIDs = { 16, 33, 440, 616 },
         objectID = 612092,
+        objectType = 3,
+      },
+      [612110] = {
+        areaIDs = { 12, 14, 85 },
+        objectID = 612110,
         objectType = 3,
       },
       [626752] = {
@@ -21812,6 +21775,11 @@ ns.Data._loaders["entities"] = function()
         objectType = -4,
         reqSkill = 1,
       },
+      [657380] = {
+        areaIDs = { 85, 215, 16593 },
+        objectID = 657380,
+        objectType = 3,
+      },
       [657382] = {
         areaIDs = { 14, 215, 16593 },
         objectID = 657382,
@@ -21823,7 +21791,7 @@ ns.Data._loaders["entities"] = function()
         objectType = 3,
       },
       [657384] = {
-        areaIDs = { 14, 130, 267 },
+        areaIDs = { 14, 130, 267, 406 },
         objectID = 657384,
         objectType = 3,
       },
@@ -21833,7 +21801,7 @@ ns.Data._loaders["entities"] = function()
         objectType = 3,
       },
       [657386] = {
-        areaIDs = { 400, 405, 406 },
+        areaIDs = { 331, 400, 405, 406 },
         objectID = 657386,
         objectType = 3,
       },
@@ -21843,7 +21811,7 @@ ns.Data._loaders["entities"] = function()
         objectType = 3,
       },
       [657388] = {
-        areaIDs = { 45, 331, 406, 16591 },
+        areaIDs = { 45, 331, 400, 406, 16591 },
         objectID = 657388,
         objectType = 3,
       },
@@ -21853,17 +21821,17 @@ ns.Data._loaders["entities"] = function()
         objectType = 3,
       },
       [657390] = {
-        areaIDs = { 33, 45, 405, 16591 },
+        areaIDs = { 15, 33, 45, 405, 16591 },
         objectID = 657390,
         objectType = 3,
       },
       [657391] = {
-        areaIDs = { 15, 33, 45 },
+        areaIDs = { 8, 15, 33, 45 },
         objectID = 657391,
         objectType = 3,
       },
       [657392] = {
-        areaIDs = { 33, 45, 16591 },
+        areaIDs = { 15, 33, 36, 45, 16591 },
         objectID = 657392,
         objectType = 3,
       },
@@ -21873,7 +21841,7 @@ ns.Data._loaders["entities"] = function()
         objectType = 3,
       },
       [657394] = {
-        areaIDs = { 17, 33, 331, 405 },
+        areaIDs = { 17, 33, 331, 405, 16591 },
         objectID = 657394,
         objectType = 3,
       },
@@ -21883,12 +21851,12 @@ ns.Data._loaders["entities"] = function()
         objectType = 3,
       },
       [657396] = {
-        areaIDs = { 33, 47, 440 },
+        areaIDs = { 33, 47, 357, 440 },
         objectID = 657396,
         objectType = 3,
       },
       [657397] = {
-        areaIDs = { 3, 15, 36, 357 },
+        areaIDs = { 3, 15, 36, 357, 16591 },
         objectID = 657397,
         objectType = 3,
       },
@@ -21898,7 +21866,7 @@ ns.Data._loaders["entities"] = function()
         objectType = 3,
       },
       [657399] = {
-        areaIDs = { 47, 357, 490 },
+        areaIDs = { 16, 47, 357, 490 },
         objectID = 657399,
         objectType = 3,
       },
@@ -21925,6 +21893,11 @@ ns.Data._loaders["entities"] = function()
       [657404] = {
         areaIDs = { 16, 139, 490, 616 },
         objectID = 657404,
+        objectType = 3,
+      },
+      [657405] = {
+        areaIDs = { 139, 490, 616, 618 },
+        objectID = 657405,
         objectType = 3,
       },
       [657406] = {
@@ -21960,11 +21933,6 @@ ns.Data._loaders["entities"] = function()
       [657455] = {
         areaIDs = { 14, 85, 215 },
         objectID = 657455,
-        objectType = 3,
-      },
-      [657457] = {
-        areaIDs = { 17 },
-        objectID = 657457,
         objectType = 3,
       },
       [657458] = {
@@ -22662,7 +22630,16 @@ ns.Data._loaders["entities"] = function()
         uiMapID = 1455,
       },
       [5301] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 40, questID = 5301, startNpcIDs = _E },
-      [5302] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 40, questID = 5302, startNpcIDs = _E },
+      [5302] = {
+        areaID = 1637,
+        endNpcIDs = { 11178 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 40,
+        questID = 5302,
+        startNpcIDs = { 11178 },
+        uiMapID = 1454,
+      },
       [5305] = {
         areaID = 618,
         endNpcIDs = { 11191 },
@@ -22693,7 +22670,16 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = { 11193 },
         uiMapID = 1452,
       },
-      [5384] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 55, questID = 5384, startNpcIDs = _E },
+      [5384] = {
+        areaID = 28,
+        endNpcIDs = { 11216 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 55,
+        questID = 5384,
+        startNpcIDs = { 11216 },
+        uiMapID = 1422,
+      },
       [5518] = {
         areaID = 2557,
         endNpcIDs = { 14338 },
@@ -22742,8 +22728,26 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = { 8125 },
         uiMapID = 1446,
       },
-      [6622] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 35, questID = 6622, startNpcIDs = _E },
-      [6624] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 35, questID = 6624, startNpcIDs = _E },
+      [6622] = {
+        areaID = 45,
+        endNpcIDs = { 12920 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 35,
+        questID = 6622,
+        startNpcIDs = { 12920 },
+        uiMapID = 1417,
+      },
+      [6624] = {
+        areaID = 15,
+        endNpcIDs = { 12939 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 35,
+        questID = 6624,
+        startNpcIDs = { 12939 },
+        uiMapID = 1445,
+      },
       [6625] = {
         areaID = 15,
         endNpcIDs = { 12939 },
@@ -22931,16 +22935,106 @@ ns.Data._loaders["entities"] = function()
       [9234] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9234, startNpcIDs = _E },
       [9235] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9235, startNpcIDs = _E },
       [9236] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9236, startNpcIDs = _E },
-      [9237] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9237, startNpcIDs = _E },
-      [9238] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9238, startNpcIDs = _E },
-      [9239] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9239, startNpcIDs = _E },
-      [9240] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9240, startNpcIDs = _E },
-      [9241] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9241, startNpcIDs = _E },
-      [9242] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9242, startNpcIDs = _E },
-      [9243] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9243, startNpcIDs = _E },
-      [9244] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9244, startNpcIDs = _E },
-      [9245] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9245, startNpcIDs = _E },
-      [9246] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 60, questID = 9246, startNpcIDs = _E },
+      [9237] = {
+        areaID = 139,
+        endNpcIDs = { 16376 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9237,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
+      [9238] = {
+        areaID = 139,
+        endNpcIDs = _E,
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9238,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
+      [9239] = {
+        areaID = 139,
+        endNpcIDs = _E,
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9239,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
+      [9240] = {
+        areaID = 139,
+        endNpcIDs = _E,
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9240,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
+      [9241] = {
+        areaID = 139,
+        endNpcIDs = { 16376 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9241,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
+      [9242] = {
+        areaID = 139,
+        endNpcIDs = { 16376 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9242,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
+      [9243] = {
+        areaID = 139,
+        endNpcIDs = _E,
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9243,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
+      [9244] = {
+        areaID = 139,
+        endNpcIDs = { 16376 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9244,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
+      [9245] = {
+        areaID = 139,
+        endNpcIDs = { 16376 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9245,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
+      [9246] = {
+        areaID = 139,
+        endNpcIDs = _E,
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 60,
+        questID = 9246,
+        startNpcIDs = { 16376 },
+        uiMapID = 1423,
+      },
       [9249] = { endNpcIDs = _E, faction = "N", isRepeatable = false, questID = 9249, startNpcIDs = _E },
       [82656] = {
         areaID = 357,
@@ -24232,7 +24326,16 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1423,
       },
-      [94321] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94321, startNpcIDs = _E },
+      [94321] = {
+        areaID = 618,
+        endNpcIDs = { 14348 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94321,
+        startNpcIDs = _E,
+        uiMapID = 1452,
+      },
       [94322] = {
         areaID = 1377,
         endNpcIDs = { 11805 },
@@ -24263,7 +24366,16 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1452,
       },
-      [94325] = { areaID = 16, endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94325, startNpcIDs = _E, uiMapID = 1447 },
+      [94325] = {
+        areaID = 16,
+        endNpcIDs = { 11705 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94325,
+        startNpcIDs = _E,
+        uiMapID = 1447,
+      },
       [94326] = {
         areaID = 4,
         endNpcIDs = { 7363 },
@@ -24294,10 +24406,37 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1430,
       },
-      [94329] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94329, startNpcIDs = _E },
+      [94329] = {
+        areaID = 139,
+        endNpcIDs = { 261992 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94329,
+        startNpcIDs = _E,
+        uiMapID = 1423,
+      },
       [94330] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94330, startNpcIDs = _E },
-      [94331] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94331, startNpcIDs = _E },
-      [94332] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94332, startNpcIDs = _E },
+      [94331] = {
+        areaID = 1377,
+        endNpcIDs = { 261998 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94331,
+        startNpcIDs = _E,
+        uiMapID = 1451,
+      },
+      [94332] = {
+        areaID = 28,
+        endNpcIDs = { 262033 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94332,
+        startNpcIDs = _E,
+        uiMapID = 1422,
+      },
       [94333] = {
         areaID = 618,
         endNpcIDs = { 11185 },
@@ -24328,10 +24467,46 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1419,
       },
-      [94336] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94336, startNpcIDs = _E },
-      [94337] = { areaID = 41, endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94337, startNpcIDs = _E, uiMapID = 1430 },
-      [94338] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94338, startNpcIDs = _E },
-      [94339] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94339, startNpcIDs = _E },
+      [94336] = {
+        areaID = 46,
+        endNpcIDs = { 257673 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94336,
+        startNpcIDs = _E,
+        uiMapID = 1428,
+      },
+      [94337] = {
+        areaID = 41,
+        endNpcIDs = { 257743 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94337,
+        startNpcIDs = _E,
+        uiMapID = 1430,
+      },
+      [94338] = {
+        areaID = 139,
+        endNpcIDs = { 11038 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94338,
+        startNpcIDs = _E,
+        uiMapID = 1423,
+      },
+      [94339] = {
+        areaID = 616,
+        endNpcIDs = { 249235 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94339,
+        startNpcIDs = _E,
+        uiMapID = 2482,
+      },
       [94340] = {
         areaID = 1377,
         endNpcIDs = { 15175 },
@@ -24353,8 +24528,26 @@ ns.Data._loaders["entities"] = function()
         uiMapID = 1422,
       },
       [94342] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94342, startNpcIDs = _E },
-      [94343] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94343, startNpcIDs = _E },
-      [94344] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94344, startNpcIDs = _E },
+      [94343] = {
+        areaID = 16,
+        endNpcIDs = { 257425 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94343,
+        startNpcIDs = _E,
+        uiMapID = 1447,
+      },
+      [94344] = {
+        areaID = 4,
+        endNpcIDs = { 7363 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94344,
+        startNpcIDs = _E,
+        uiMapID = 1419,
+      },
       [94345] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94345, startNpcIDs = _E },
       [94346] = {
         areaID = 41,
@@ -24386,7 +24579,16 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1452,
       },
-      [94349] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94349, startNpcIDs = _E },
+      [94349] = {
+        areaID = 1377,
+        endNpcIDs = { 12956 },
+        faction = "N",
+        isRepeatable = false,
+        minLevel = 1,
+        questID = 94349,
+        startNpcIDs = _E,
+        uiMapID = 1451,
+      },
       [94350] = {
         areaID = 28,
         endNpcIDs = { 262016 },
@@ -25236,6 +25438,7 @@ ns.Data._loaders["entities"] = function()
       [3428] = { areaID = 3428, faction = "N", isCapital = false, zoneType = "raid" },
       [3429] = { areaID = 3429, faction = "N", isCapital = false, zoneType = "raid" },
       [3456] = { areaID = 3456, faction = "N", isCapital = false, zoneType = "raid" },
+      [15531] = { areaID = 15531, faction = "N", isCapital = false, zoneType = "raid" },
       [15532] = { areaID = 15532, faction = "N", isCapital = false, zoneType = "raid" },
       [16018] = { areaID = 16018, faction = "N", isCapital = false, uiMapID = 1444, zoneType = "raid" },
       [16029] = { areaID = 16029, faction = "N", isCapital = false, uiMapID = 1425, zoneType = "raid" },
