@@ -3,6 +3,31 @@ local _, ns = ...
 if (type(DF_Locale) ~= "function") or DF_Locale() ~= "enUS" then return end
 local _, ns = ...
 ns.DungeonLoot = {
+    ["barrow_deeps"] = {
+        { "Chillhowl", "Chillhowl", "", "", {} },
+        { "Khalith the Dreadspinner", "Khalith the Dreadspinner", "", "", {} },
+        { "Amethrax", "Amethrax", "", "", {} },
+        { "Ravus and Darlissa", "Ravus and Darlissa", "", "", {} },
+        { "Elder Tangleclaw", "Elder Tangleclaw", "", "", {} },
+        { "Well of Sorrow", "Well of Sorrow", "", "", {} },
+        { "Del'lynar Songwood", "Del'lynar Songwood", "", "", {} },
+        { "Sonya Darkhallow", "Sonya Darkhallow", "", "", {} },
+    },
+    ["hyjal_summit"] = {
+        { "Bandalar", "Bandalar", "", "", {} },
+        { "Time-Lost Battalion", "Time-Lost Battalion", "", "", {} },
+        { "Old Gloomlurker", "Old Gloomlurker", "", "", {} },
+        { "Kathris the Haunted", "Kathris the Haunted", "", "", {} },
+        { "Elder Minderel", "Elder Minderel", "", "", {} },
+        { "Council of Thorns", "Council of Thorns", "", "", {} },
+        { "The Wild King", "The Wild King", "", "", {} },
+        { "Ancient of Decay", "Ancient of Decay", "", "", {} },
+        { "Sylvestris Dusksong", "Sylvestris Dusksong", "", "", {} },
+        { "Gharalis the Abyssal", "Gharalis the Abyssal", "", "", {} },
+        { "Anara Chillwind", "Anara Chillwind", "", "", {} },
+        { "Tracker Stillwind", "Tracker Stillwind", "", "", {} },
+        { "Nythus the Dreambound", "Nythus the Dreambound", "", "", {} },
+    },
     ["onyxias_lair"] = {
         { "Onyxia", "Onyxia", "Lv 63", "10184", {
             { 18423, 100, false },
