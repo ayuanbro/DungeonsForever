@@ -267,7 +267,7 @@ function Z.RefreshSoft(force, dirty)
         for k in pairs(kindCache) do kindCache[k] = nil end
         dirty = nil
     end
-    if key and Z.IsSessionSkipped(key) then
+    if not Z.IsSim() and key and Z.IsSessionSkipped(key) then
         softRes.key, softRes.t = key, nowT
         if ns.ZoneOrb and ns.ZoneOrb.Update then
             ns.ZoneOrb.Update({ ctx = ctx, key = key, items = {}, total = 0 })
@@ -297,7 +297,7 @@ function Z.RefreshSoft(force, dirty)
     local c = CFG()
     local busy = (type(InCombatLockdown) == "function") and InCombatLockdown()
     if busy or not c.on then return end
-    if Z.IsBlocked(res.key) or Z.IsSessionSkipped(res.key) then return end
+    if Z.IsBlocked(res.key) then return end
     if tentPokeAt and (now - tentPokeAt) < TENT_GAP then
         tentShown = true
         return
@@ -2667,7 +2667,7 @@ function Z.Check(reason, attempt)
     local key = Z.Key(ctx)
     if not key then return false end
     if Z.IsBlocked(key) then return false end
-    if Z.IsSessionSkipped(key) then
+    if not Z.IsSim() and Z.IsSessionSkipped(key) then
         if ns.ZoneOrb and ns.ZoneOrb.Update then
             ns.ZoneOrb.Update({ ctx = ctx, key = key, items = {}, total = 0 })
         end
@@ -2750,7 +2750,7 @@ end
 function Z.Refresh()
     local ctx = Z.Context()
     local key = Z.Key(ctx)
-    if key and Z.IsSessionSkipped(key) then
+    if not Z.IsSim() and key and Z.IsSessionSkipped(key) then
         local empty = { ctx = ctx, key = key, items = {}, total = 0 }
         if ns.ZoneOrb and ns.ZoneOrb.Update then ns.ZoneOrb.Update(empty) end
         return empty
