@@ -5681,6 +5681,22 @@ function DG.ItemMeta(id)
     return a
 end
 
+function DG.PlansSource(loot, id)
+    local names = {}
+    for _, s in ipairs(loot or {}) do
+        if s[1] ~= "Plans" then
+            for _, it in ipairs(s[5] or {}) do
+                if it[1] == id then
+                    names[#names + 1] = s[2]
+                    break
+                end
+            end
+        end
+    end
+    if #names == 0 then return "" end
+    return table.concat(names, L["、"])
+end
+
 function DG.LootTypeKey(id)
     local m = DG.ItemMeta(id)
     if type(m) ~= "string" or m == "" then return L["其它"] end
@@ -6852,6 +6868,25 @@ function U:RenderDungeonLoot()
         end
     end
 
+    local merged, byKey, seenItem = {}, {}, {}
+    for _, s in ipairs(srcs) do
+        local key = (s[1] or "") .. "\0" .. (s[2] or "")
+        local g = byKey[key]
+        if not g then
+            g = { s[1], s[2], s[3], s[4], {} }
+            byKey[key] = g
+            merged[#merged + 1] = g
+        end
+        for _, it in ipairs(s[5] or {}) do
+            local ik = key .. "\0" .. tostring(it[1])
+            if not seenItem[ik] then
+                seenItem[ik] = true
+                g[5][#g[5] + 1] = it
+            end
+        end
+    end
+    srcs = merged
+
     local counts = { all = 0, weapon = 0, armor = 0, quest = 0, new = 0 }
     for _, s in ipairs(srcs) do
         for _, it in ipairs(s[5]) do
@@ -7158,9 +7193,16 @@ function U:RenderDungeonLoot()
                     end
                     r.__named = hasName
                     r.name:Show()
-                    r.name:SetWidth(cw - tx - DG.LOOT_TEXT_R)
+                    r.name:SetWidth(cw - tx - 22)
+                    FitName(r.name)
                     r.tag:Hide()
-                    r.tp:SetWidth(cw - tx - 78); r.tp:SetText(DG.ItemMeta(it[1]))
+                    r.tp:SetWidth(cw - tx - 78)
+                    if s and s[1] == "Plans" then
+                        local src = DG.PlansSource(loot, it[1])
+                        r.tp:SetText(src ~= "" and src or DG.ItemMeta(it[1]))
+                    else
+                        r.tp:SetText(DG.ItemMeta(it[1]))
+                    end
                     r.tp:Show()
                     r.ch:SetText(DG.Pct(it[2]) or "")
                     r.ch:Show()

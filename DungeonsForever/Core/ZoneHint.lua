@@ -1199,7 +1199,9 @@ local function PQuest(ctx)
     local ck = tostring(ctx and ctx.zone) .. "|" .. tostring(ctx and ctx.sub) .. "|" .. tostring(lv) .. "|" .. tostring(side) .. "|" .. tostring(Z.IgnoreRev or 0) .. "|" .. tostring(wantTodo) .. tostring(wantTaken) .. "|" .. tostring(hideGrey)
     local nowT = (GetTime and GetTime()) or 0
     if questCache.key == ck and (nowT - questCache.t) < 30 then return questCache.res end
+    local staleRes = (questCache.key == ck) and questCache.res or nil
     StartQuestScan(ck, ctx, DG, all, lv, side, hideGrey, wantTodo, wantTaken)
+    if staleRes ~= nil then return staleRes end
     return nil
 end
 
@@ -2127,6 +2129,8 @@ local function SwapSay()
     if ns.ZoneOrb and ns.ZoneOrb.SaySwap then pcall(ns.ZoneOrb.SaySwap) end
 end
 
+local PickTrinketSlot
+
 local function SaveSwap()
     local c = CFG()
     if CT.slot then
@@ -2140,7 +2144,7 @@ function CT.DoEquip()
     if TrinketBusy() then CT.wait = true; return false end
     if CarrotOn() then return false end
     if not FindInBags(CARROT_ID) then return false end
-    local slot = (InvID(13) == nil and 13) or (InvID(14) == nil and 14) or 14
+    local slot = PickTrinketSlot(Z.ArgentSwap and Z.ArgentSwap.slot, true)
     CT.slot, CT.orig, CT.id = slot, InvID(slot), CARROT_ID
     CT.wait, CT.nextTry, CT.pendingRestore = nil, nil, nil
     CT.armedAt = (GetTime and GetTime()) or 0
@@ -2318,6 +2322,14 @@ end
 local AT = { slot = nil, orig = nil, id = ARGENT_TRINKET }
 Z.ArgentSwap = AT
 
+PickTrinketSlot = function(otherSlot, preferTop)
+    local first = preferTop and 13 or 14
+    local second = preferTop and 14 or 13
+    if first ~= otherSlot then return first end
+    if second ~= otherSlot then return second end
+    return first
+end
+
 local function PushArgentLog(slot, orig)
     local c = CFG()
     if type(c.argentLog) ~= "table" then c.argentLog = {} end
@@ -2358,7 +2370,7 @@ function AT.DoEquip()
     if TrinketBusy() then AT.wait = true; return false end
     if ArgentOn() then return false end
     if not FindInBags(ARGENT_TRINKET) then return false end
-    local slot = (InvID(13) == nil and 13) or (InvID(14) == nil and 14) or 14
+    local slot = PickTrinketSlot(CT.slot, false)
     AT.slot, AT.orig, AT.id = slot, InvID(slot), ARGENT_TRINKET
     AT.wait, AT.nextTry, AT.pendingRestore = nil, nil, nil
     AT.armedAt = (GetTime and GetTime()) or 0
@@ -2544,7 +2556,7 @@ local function PArgent(ctx)
         sub = L["声望已崇拜 · 无需佩戴"]
     elseif swapped then
         act = "restore"
-        sub = string.format(L["已换上 · 离开后换回「%s」"], TrinketName(AT.orig, L["原饰品"]))
+        sub = string.format(L["离开后换回「%s」"], TrinketName(AT.orig, L["原饰品"]))
     elseif ArgentOn() then
         sub = L["已装备 · 无需换装"]
     elseif not on then
