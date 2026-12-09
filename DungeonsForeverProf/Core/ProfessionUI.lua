@@ -5877,71 +5877,49 @@ local function TrZoneOf(mapID, zoneID)
     return nm
 end
 
-local function TrEntryFaction(tr, rank)
-    local cond = getCond()
-    if cond and cond.Faction then
-        local side = cond.Faction(tr.conditions) or cond.Faction(rank.conditions)
-        if side == "A" or side == "H" then return side end
+local function TrEntryFaction(tr, rank, ds)
+    for pass = 1, 2 do
+        local conds = (pass == 1) and (tr and tr.conditions) or (rank and rank.conditions)
+        if type(conds) == "table" then
+            for i = 1, #conds do
+                local c = conds[i]
+                if type(c) == "table" and c.kind == "faction" and (c.side == "A" or c.side == "H") then
+                    return c.side
+                end
+            end
+        end
     end
+    local npc = tr and tr.npcID and ds and ds.Npc and ds.Npc(tr.npcID) or nil
+    local nf = npc and npc.faction
+    if nf == "A" or nf == "H" then return nf end
     return "B"
 end
 
 function PD.FillTrainerBoard()
     local root = PD.trainerBoard
     if not root then return 0 end
-    local ensure = getFrom("EnsureProfTrainers")
-    local all = (type(ensure) == "function") and ensure() or nil
-    local d = all and all[PD.cur] or nil
-    if not (d and d.list and #d.list > 0) then
+    local ds = getDS()
+    local ranks = (ds and ds.Ranks and ds.Ranks(PD.cur)) or {}
+    local cols = {}
+    for _, rk in ipairs(ranks) do
+        if type(rk) == "table" and ((type(rk.trainers) == "table" and #rk.trainers > 0) or (rk.method == "book" and rk.bookItemID)) then
+            cols[#cols + 1] = rk
+        end
+    end
+    if #cols == 0 then
         for _, c in ipairs(root.__chips) do c:Hide() end
         for _, f in pairs(root.__fs) do f:Hide() end
         if root.__bookChip then root.__bookChip:Hide() end
+        if root.__bands then
+            for _, b in ipairs(root.__bands) do b:Hide() end
+        end
         return 0
     end
+    table.sort(cols, function(a, b)
+        return (a.rankIndex or a.skillCap or 0) < (b.rankIndex or b.skillCap or 0)
+    end)
     local hui = getHui() or {}
     local RAmod = getRA()
-    local ds = getDS()
-    local locale
-    if ds and ds.GetLocale then locale = ds.GetLocale() end
-    if not locale then locale = hostLocale() end
-    local function RngLow(rng) return tonumber(rng:match("^(%d+)")) or 0 end
-    local function RankFor(dd, rng)
-        local ranks = dd and dd.ranks or {}
-        local hi, lo = tonumber(rng:match("(%d+)$")), RngLow(rng)
-        for i, r in ipairs(ranks) do
-            if tonumber(r.cap) == hi then
-                local prev = ranks[i - 1]
-                local pcap = prev and tonumber(prev.cap)
-                if pcap and lo < pcap then return r, prev end
-                return r
-            end
-        end
-    end
-    local function NameOf(t)
-        local nm = (locale == "zhTW") and t.tw or (locale == "enUS") and t.en or t.zh
-        return (nm and nm ~= "") and nm or t.en
-    end
-    local function ZoneOf(mapID)
-        if not mapID then return nil end
-        local nm
-        if C_Map and C_Map.GetMapInfo then
-            local ok, info = pcall(C_Map.GetMapInfo, mapID)
-            if ok and info then nm = info.name end
-        end
-        return nm
-    end
-    local function LocOf(t)
-        local zone = ZoneOf(t.map)
-        if zone and zone ~= "" then return zone end
-        local txt = (locale == "zhTW") and t.loc_tw or (locale == "enUS") and t.loc_en or t.loc_zh
-        if not txt then txt = t.loc_en end
-        if not txt then return nil end
-        local big = txt:match("· ([^·]+)$")
-        if big then return (big:gsub("^%s+", ""):gsub("%s+$", "")) end
-        big = txt:match(", ([^,]+)$")
-        if big then return (big:gsub("^%s+", ""):gsub("%s+$", "")) end
-        return txt
-    end
     local function InsertLink(id)
         local EX = getEX()
         if EX then
@@ -5951,29 +5929,15 @@ function PD.FillTrainerBoard()
         if type(_G.DungeonsForeverInsertItemLink) == "function" then pcall(_G.DungeonsForeverInsertItemLink, id) end
     end
     local fac = PD.trFac or "all"
-    local rngs, seen = {}, {}
-    for _, t in ipairs(d.list) do
-        local r = t.rng or "?"
-        if not seen[r] then seen[r] = true; rngs[#rngs + 1] = r end
-    end
-    table.sort(rngs, function(a, b) return RngLow(a) < RngLow(b) end)
-    local COLS = #rngs
-    if COLS == 0 then return 0 end
+    local COLS = #cols
     local W = PD.GRID_W
     local GAP = 8
     local COL_W = math.floor((W - (COLS - 1) * GAP) / COLS)
-    local bookID, bookRank, bookLo, bookHi
-    if ds and ds.Ranks then
-        local allr = ds.Ranks(PD.cur) or {}
-        for i, rk in ipairs(allr) do
-            if type(rk) == "table" and rk.method == "book" and rk.bookItemID then
-                local prev = allr[i - 1]
-                bookID = rk.bookItemID
-                bookRank = (ds.RawText and ds.RawText("rank", rk.rankKey)) or TR_RANK_DEFAULT[rk.rankKey] or rk.rankKey or ""
-                bookLo = (prev and prev.skillCap) or rk.reqSkill or 0
-                bookHi = rk.skillCap or 0
-                break
-            end
+    local bookID
+    for _, rk in ipairs(cols) do
+        if rk.method == "book" and rk.bookItemID then
+            bookID = rk.bookItemID
+            break
         end
     end
     if bookID and not root.__bookChip then
@@ -6000,7 +5964,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
-            GameTooltip:Hide()
+            if GameTooltip then GameTooltip:Hide() end
         end)
         root.__bookChip = bc
     end
@@ -6021,21 +5985,20 @@ function PD.FillTrainerBoard()
     for _, c in ipairs(root.__chips) do c:Hide() end
     local chipN, fsN = 0, 0
     local maxH = 0
-    for ci, rng in ipairs(rngs) do
+    for ci, rk in ipairs(cols) do
         local x0 = (ci - 1) * (COL_W + GAP)
-        local rk, rkLo = RankFor(d, rng)
         local rc = TR_RANK_COLOR[ci] or TR_RANK_COLOR[#TR_RANK_COLOR]
         fsN = fsN + 1
         local h1 = root.__fs[fsN]
         if not h1 then h1 = MakeFS(root, 14, C_GOLD, "LEFT"); root.__fs[fsN] = h1 end
         h1:ClearAllPoints()
         h1:SetPoint("TOPLEFT", root, "TOPLEFT", x0, 0)
-        local rkName = rk and ((locale == "zhTW") and rk.tw or (locale == "enUS") and rk.en or rk.zh) or nil
-        if rkLo then
-            local loName = (locale == "zhTW") and rkLo.tw or (locale == "enUS") and rkLo.en or rkLo.zh
-            if loName and loName ~= "" then rkName = loName .. "/" .. (rkName or "") end
-        end
-        h1:SetText((rkName and (rkName .. " ") or "") .. rng)
+        local rkName = (ds and ds.RawText and ds.RawText("rank", rk.rankKey))
+            or TR_RANK_DEFAULT[rk.rankKey] or rk.rankKey or ""
+        local prevCap = ci > 1 and cols[ci - 1] and cols[ci - 1].skillCap or nil
+        local lo = prevCap or (rk.reqSkill and rk.reqSkill > 0 and rk.reqSkill) or 1
+        local rng = format("%d–%d", lo, rk.skillCap or 0)
+        h1:SetText((rkName ~= "" and (rkName .. " ") or "") .. rng)
         if ns.ProfUIWide() then h1:SetWidth(COL_W); h1:SetWordWrap(false) end
         h1:Show()
         fsN = fsN + 1
@@ -6043,10 +6006,12 @@ function PD.FillTrainerBoard()
         if not h2 then h2 = MakeFS(root, 12, C_GREY, "LEFT"); root.__fs[fsN] = h2 end
         h2:ClearAllPoints()
         h2:SetPoint("TOPLEFT", root, "TOPLEFT", x0, -20)
-        if rk and (rk.sk or rk.lv) then
-            h2:SetText(format("%s %s · %s %s", L["进阶"], rk.sk and tostring(rk.sk) or "-", L["角色等级"], rk.lv and tostring(rk.lv) or "-"))
-        elseif rk and rk.cap then
-            h2:SetText(format(L["上限 %d"], rk.cap))
+        if rk.reqSkill or rk.reqLevel then
+            h2:SetText(format("%s %s · %s %s", L["进阶"],
+                rk.reqSkill and tostring(rk.reqSkill) or "-", L["角色等级"],
+                rk.reqLevel and tostring(rk.reqLevel) or "-"))
+        elseif rk.skillCap then
+            h2:SetText(format(L["上限 %d"], rk.skillCap))
         else
             h2:SetText("")
         end
@@ -6064,7 +6029,7 @@ function PD.FillTrainerBoard()
         band:SetPoint("RIGHT", root, "TOPLEFT", x0 + COL_W, -40)
         band:Show()
         local yCur = -46
-        if bookID and rng == (bookLo .. "-" .. bookHi) and root.__bookChip then
+        if bookID and rk.method == "book" and rk.bookItemID == bookID and root.__bookChip then
             local bc = root.__bookChip
             if bc.__huiCard and hui.HuiCardState then hui.HuiCardState(bc, "norm") end
             bc:ClearAllPoints()
@@ -6082,14 +6047,19 @@ function PD.FillTrainerBoard()
         for _, g in ipairs({ "A", "H", "B" }) do
             if fac == "all" or fac == g or g == "B" then
                 local rows = {}
-                for _, t in ipairs(d.list) do
-                    if (t.rng or "?") == rng and (t.fac == g or (g == "B" and t.fac == "B"))
-                        and (fac == "all" or fac == t.fac or t.fac == "B") then
-                        rows[#rows + 1] = t
+                for _, tr in ipairs(rk.trainers or {}) do
+                    local tfac = TrEntryFaction(tr, rk, ds)
+                    if tfac == g and (fac == "all" or fac == tfac or tfac == "B") then
+                        rows[#rows + 1] = tr
                     end
                 end
                 if #rows > 0 then
-                    for _, t in ipairs(rows) do
+                    for _, tr in ipairs(rows) do
+                        local npcID = tr.npcID
+                        local npc = ds and ds.Npc and ds.Npc(npcID)
+                        local sp = npc and npc.spawns and npc.spawns[1]
+                        local locTxt = sp and TrZoneOf(sp.uiMapID, sp.areaID or sp.zoneID) or ""
+                        local npcName = (ds and ds.NpcName and ds.NpcName(npcID)) or ("NPC #" .. tostring(npcID))
                         chipN = chipN + 1
                         local c = root.__chips[chipN]
                         if not c then
@@ -6107,15 +6077,19 @@ function PD.FillTrainerBoard()
                         c:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
                         c.n:ClearAllPoints()
                         c.n:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -3)
-                        c.n:SetText(NameOf(t))
+                        c.n:SetText(npcName)
                         c.n:Show()
                         c.l:ClearAllPoints()
                         c.l:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -22)
-                        c.l:SetText(LocOf(t) or "")
+                        c.l:SetText(locTxt or "")
                         c.l:Show()
                         c.xy:ClearAllPoints()
                         c.xy:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -22)
-                        c.xy:SetText(format("%g, %g", t.x or 0, t.y or 0))
+                        if sp and sp.x and sp.y then
+                            c.xy:SetText(format("%g, %g", sp.x, sp.y))
+                        else
+                            c.xy:SetText("")
+                        end
                         c.xy:Show()
                         if ns.ProfUIWide() then
                             c.n:SetWidth(COL_W - 16)
@@ -6123,22 +6097,24 @@ function PD.FillTrainerBoard()
                             c.l:SetWidth(math.max(40, COL_W - 16 - (c.xy:GetStringWidth() or 60) - 6))
                             c.l:SetWordWrap(false)
                         end
-                        c.__tr = t
+                        c.__tr = tr
                         c:SetScript("OnClick", function()
-                            if PD.MarkVendorLoc then pcall(PD.MarkVendorLoc, { nil, t.map, t.x, t.y }) end
+                            if sp and sp.uiMapID and sp.x and sp.y and PD.MarkVendorLoc then
+                                pcall(PD.MarkVendorLoc, { nil, sp.uiMapID, sp.x, sp.y })
+                            end
                         end)
                         c:SetScript("OnEnter", function(self)
                             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
-                            local lines = { { t.en, 1, 0.82, 0 } }
-                            local loc2 = LocOf(t)
-                            if loc2 and loc2 ~= "" then lines[#lines + 1] = { loc2 } end
-                            if t.note and t.note ~= "" then lines[#lines + 1] = { (ns.ProfUIWide() and L[t.note]) or t.note, 0.7, 0.7, 0.7 } end
-                            lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
+                            local lines = { { npcName, 1, 0.82, 0 } }
+                            if locTxt and locTxt ~= "" then lines[#lines + 1] = { locTxt } end
+                            if sp and sp.uiMapID and sp.x and sp.y then
+                                lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
+                            end
                             PD.TipShow(self, lines)
                         end)
                         c:SetScript("OnLeave", function(self)
                             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
-                            GameTooltip:Hide()
+                            if GameTooltip then GameTooltip:Hide() end
                         end)
                         c:Show()
                         yCur = yCur - (PD.TR_CARD_H + PD.TR_CARD_GAP)
