@@ -376,8 +376,40 @@ function Cond.Evaluate(condition, ctx)
   if kind == "faction" then return evalFaction(condition, ctx) end
   if kind == "class" then return evalClass(condition, ctx) end
   if kind == "race" then return evalRace(condition, ctx) end
+  if kind == "event" then return true end
   if kind == "unknown" then return nil end
   return nil
+end
+
+local function collectEventTexts(node, seen, out)
+  if type(node) ~= "table" then return end
+  local kind = node.kind
+  if kind == "event" and type(node.textKey) == "string" and node.textKey ~= "" then
+    local DS = getDataStore()
+    local txt = (DS and type(DS.RawText) == "function" and DS.RawText("cond", node.textKey))
+      or (DS and type(DS.CondText) == "function" and DS.CondText(node.textKey))
+      or node.textKey
+    if type(txt) == "string" and txt ~= "" and not seen[txt] then
+      seen[txt] = true
+      out[#out + 1] = txt
+    end
+    return
+  end
+  for i = 1, #node do
+    collectEventTexts(node[i], seen, out)
+  end
+  for _, subKey in ipairs({ "all", "any", "conditions" }) do
+    if type(node[subKey]) == "table" then
+      collectEventTexts(node[subKey], seen, out)
+    end
+  end
+end
+
+function Cond.EventTexts(conditions)
+  local out = {}
+  if conditions == nil then return out end
+  collectEventTexts(conditions, {}, out)
+  return out
 end
 
 function Cond.EvaluateAll(conditions, ctx)
