@@ -1,5 +1,30 @@
 local _, ns = ...
 ns.DungeonLoot = {
+    ["barrow_deeps"] = {
+        { "Chillhowl", "寒嚎", "", "", {} },
+        { "Khalith the Dreadspinner", "恐网者卡利斯", "", "", {} },
+        { "Amethrax", "阿梅斯拉克斯", "", "", {} },
+        { "Ravus and Darlissa", "拉弗斯与达莉莎", "", "", {} },
+        { "Elder Tangleclaw", "长者纠爪", "", "", {} },
+        { "Well of Sorrow", "悲伤之井", "", "", {} },
+        { "Del'lynar Songwood", "德利纳尔·歌木", "", "", {} },
+        { "Sonya Darkhallow", "索尼娅·暗影之谷", "", "", {} },
+    },
+    ["hyjal_summit"] = {
+        { "Bandalar", "班达拉尔", "", "", {} },
+        { "Time-Lost Battalion", "迷时军团", "", "", {} },
+        { "Old Gloomlurker", "老暮暗潜伏者", "", "", {} },
+        { "Kathris the Haunted", "鬼影缠身的卡斯里斯", "", "", {} },
+        { "Elder Minderel", "长者敏德雷尔", "", "", {} },
+        { "Council of Thorns", "荆棘议会", "", "", {} },
+        { "The Wild King", "荒野之王", "", "", {} },
+        { "Ancient of Decay", "腐朽古树", "", "", {} },
+        { "Sylvestris Dusksong", "希尔维斯翠丝·暮歌", "", "", {} },
+        { "Gharalis the Abyssal", "深渊者加拉里斯", "", "", {} },
+        { "Anara Chillwind", "阿娜拉·寒风", "", "", {} },
+        { "Tracker Stillwind", "追踪者静风", "", "", {} },
+        { "Nythus the Dreambound", "缚梦者尼苏斯", "", "", {} },
+    },
     ["onyxias_lair"] = {
         { "Onyxia", "奥妮克希亚", "63 级", "10184", {
             { 18423, 100, false },

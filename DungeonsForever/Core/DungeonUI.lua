@@ -6942,7 +6942,7 @@ function U:RenderDungeonLoot()
         for _, g in ipairs(special) do groups[#groups + 1] = g end
     end
 
-    local sideOn = (U.lootView or "list") ~= "card" and not bossMode and not trashMode and (d.raid ~= true)
+    local sideOn = (U.lootView or "list") ~= "card" and not bossMode and not trashMode
     DG.SetLootSideActive(sideOn)
     if sideOn then U.dungeonLootAnchor = {} U.dungeonLootGroupBot = {} end
     if U.dungeonLootSideFor ~= d.id then
@@ -7333,7 +7333,7 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
     local ix = DG.LOOT_CARD_PAD + DG.LOOT_ICON + DG.LOOT_ICON_GAP
     local nameW = cw - DG.LOOT_CARD_PAD - DG.LOOT_CARD_NAME_R
 
-    local raidWide = (d.raid == true) and not bossMode and U.dungeonLootBoss ~= DG.LOOT_TRASH
+    local raidWide = false
     local wideCols = DG.LOOT_COLS
     local wideStepY = DG.LOOT_CARD_H + DG.LOOT_CARD_ROW_GAP
     if raidWide then

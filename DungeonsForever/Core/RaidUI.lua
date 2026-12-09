@@ -67,6 +67,22 @@ RU.DETAILS = {
         zone = "尘泥沼泽",
         bosses = { "奥妮克希亚" },
     },
+    ["深穴"] = {
+        id = "barrow_deeps",
+        nameEn = "Barrow Deeps",
+        levelMin = 60,
+        levelMax = 60,
+        zone = "",
+        bosses = { "寒嚎", "恐网者卡利斯", "阿梅斯拉克斯", "拉弗斯与达莉莎", "长者纠爪", "悲伤之井", "德利纳尔·歌木", "索尼娅·暗影之谷" },
+    },
+    ["海加尔峰"] = {
+        id = "hyjal_summit",
+        nameEn = "Hyjal Summit",
+        levelMin = 60,
+        levelMax = 60,
+        zone = "海加尔山",
+        bosses = { "班达拉尔", "迷时军团", "老暮暗潜伏者", "鬼影缠身的卡斯里斯", "长者敏德雷尔", "荆棘议会", "荒野之王", "腐朽古树", "希尔维斯翠丝·暮歌", "深渊者加拉里斯", "阿娜拉·寒风", "追踪者静风", "缚梦者尼苏斯" },
+    },
 }
 
 local function DB()
