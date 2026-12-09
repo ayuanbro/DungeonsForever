@@ -602,6 +602,24 @@ function API.WritOf(itemID)
   return DS.WritByItem(itemID) or DS.Writ(itemID) or DS.WritByTarget(itemID)
 end
 
+function API.WritDone(questID)
+  local fn = pickExportFn("WritDone")
+  if fn then
+    return fn(questID)
+  end
+  if type(questID) ~= "number" then return nil end
+  local cq = _G.C_QuestLog
+  if type(cq) == "table" and type(cq.IsQuestFlaggedCompleted) == "function" then
+    local ok, done = pcall(cq.IsQuestFlaggedCompleted, questID)
+    if ok then return done and true or nil end
+  end
+  if type(_G.IsQuestFlaggedCompleted) == "function" then
+    local ok, done = pcall(_G.IsQuestFlaggedCompleted, questID)
+    if ok then return done and true or nil end
+  end
+  return nil
+end
+
 function API.WritTurnInOf(id)
   local fn = pickExportFn("WritTurnInOf")
   if fn then

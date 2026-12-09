@@ -495,6 +495,7 @@ local function showSettingsMenu(btn)
                 else
                     st.mKeyOpen = false
                 end
+                if MW.ApplyMapKey then pcall(MW.ApplyMapKey) end
             end,
         },
         {
@@ -2879,7 +2880,7 @@ __DMCoord()
 
 local dfProbe = CreateFrame("Frame")
 dfProbe.t = 0
-dfProbe:SetScript("OnUpdate", function(self, el)
+local function dfProbeTick(self, el)
     self.t = self.t + el
     if self.t < 0.15 then return end
     self.t = 0
@@ -2948,7 +2949,7 @@ dfProbe:SetScript("OnUpdate", function(self, el)
     local sNew = (tostring(id):gsub("_blackrock_spire", ""))
     print(string.format("[DF探针] 切图 %s(层%s)->%s(层%s) | sub=%s/%s | %s",
         sOld, tostring(oldLay), sNew, tostring(lay), tostring(sub), tostring(mmz), info))
-end)
+end
 SLASH_DFPROBE1 = "/dfprobe"
 SlashCmdList["DFPROBE"] = function(msg)
     local MWm = ns.MapWindowModule
@@ -2956,9 +2957,12 @@ SlashCmdList["DFPROBE"] = function(msg)
     msg = (msg or ""):lower():gsub("%s+", "")
     if msg == "on" then
         MWm.probe = true
+        dfProbe.t = 0
+        dfProbe:SetScript("OnUpdate", dfProbeTick)
         print("|cff46bf72[DF]|r 切图探针已开（每次切图打印判据）")
     elseif msg == "off" then
         MWm.probe = false
+        dfProbe:SetScript("OnUpdate", nil)
         print("|cff46bf72[DF]|r 切图探针已关")
     else
         print("|cff46bf72[DF]|r 切图探针：" .. (MWm.probe and "开" or "关") .. "   /dfprobe on | off")
@@ -2969,6 +2973,7 @@ MW.holdSec = 30
 MW.holdT = nil
 function MW.StartManualHold()
     MW.holdT = GetTime() + (MW.holdSec or 30)
+    if MW.__armHoldDriver then MW.__armHoldDriver() end
 end
 
 local __holdBars = {}
@@ -3009,7 +3014,7 @@ local function __buildHoldBar(frame)
 end
 
 local __holdDrv = CreateFrame("Frame")
-__holdDrv:SetScript("OnUpdate", function(self, el)
+local function __holdTick(self, el)
     self.t = (self.t or 0) + el
     if self.t < 0.05 then return end
     self.t = 0
@@ -3050,13 +3055,27 @@ __holdDrv:SetScript("OnUpdate", function(self, el)
         end
     end
     if not holding then MW.holdT = nil end
-end)
+    if not holding then
+        __holdDrv:SetScript("OnUpdate", nil)
+        MW.__holdArmed = false
+    end
+end
+
+function MW.__armHoldDriver()
+    if not MW.__holdArmed then
+        MW.__holdArmed = true
+        __holdDrv.t = 0
+        __holdDrv:SetScript("OnUpdate", __holdTick)
+    end
+end
 
 do
     local keyButton
     local keysApplied
     local function mapApplicable()
         if type(IsInInstance) ~= "function" or not IsInInstance() then return false end
+        local s = M.MapStore and M.MapStore()
+        if s and s.mKeyOpen == false then return false end
         local Wm = ns.MapWorldModule
         if not (Wm and Wm.Resolve) then return false end
         local ok, id = pcall(Wm.Resolve)
@@ -3081,6 +3100,8 @@ do
     end
     local function ensureKeyButton()
         if keyButton then return end
+        local prev = _G.DungeonsForeverMapKeyButton
+        if prev then pcall(ClearOverrideBindings, prev) end
         keyButton = CreateFrame("Button", "DungeonsForeverMapKeyButton", UIParent)
         keyButton:RegisterForClicks("AnyDown", "AnyUp")
         keyButton:SetScript("OnClick", function(self, _, down)
@@ -3093,13 +3114,14 @@ do
                 toggleOurMap()
             end
         end)
+        if prev and prev ~= keyButton then pcall(prev.Hide, prev) end
     end
     local function applyMapKey()
         if not keyButton then return end
         if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
         local key = type(GetBindingKey) == "function" and GetBindingKey("TOGGLEWORLDMAP") or nil
         local want = mapApplicable() and key or nil
-        if (keysApplied or "") == (want or "") then return end
+        if keysApplied ~= nil and keysApplied == want then return end
         keysApplied = want
         pcall(ClearOverrideBindings, keyButton)
         if want then pcall(SetOverrideBindingClick, keyButton, true, want, keyButton:GetName()) end

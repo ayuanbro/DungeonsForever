@@ -35,6 +35,7 @@ Core\Data\enUS\Data_ClassTier.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_ClassCombat.lua [AllowLoadTextLocale enUS]
 Core\TierUI.lua
 Core\EnchantUI.lua
+Core\RaidConsumablesUI.lua
 Core\ClassCombatUI.lua
 Core\ClassQuestUI.lua
 Core\TalentTabUI.lua

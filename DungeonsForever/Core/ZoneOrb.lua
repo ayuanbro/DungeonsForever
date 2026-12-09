@@ -33,8 +33,10 @@ local GRAY = (ns.hui and ns.hui.TEXT and ns.hui.TEXT[3]) or DIM
 
 local orb, panel, badge, badgeText, tweener, icon, disc, ring, voiceBtn
 local cards, heads, subRows, row, btnOpen, btnSkip, btnBlock, manage, moreText
+local bossLoot, PaintBossLootRows
 local Tip, HideTip
 local EnsureOffOverlay, SetOffOverlay
+local findDungeonRec
 local closeBtn, gear, opts, optCbs
 local foodMenu, foodRows, foodCatch, FoodMenuClose = nil, {}, nil, nil
 local job = nil
@@ -843,8 +845,186 @@ local function PaintStatusCard(card, it)
 end
 
 local INSTANCE_CARD_H = 132
+
+local BOSS_CELL = 24
+local BOSS_GAP = 5
+local BOSS_LOOT_ROWS = 5
+local BOSS_LOOT_RH = 20
+
+O.BossFallbackIcon = function(cn)
+    cn = tostring(cn or "")
+    if cn:find("图纸", 1, true) or cn:find("配方", 1, true) or cn:find("设计", 1, true) or cn:find("图样", 1, true) then
+        return "Interface\\Icons\\INV_Scroll_03"
+    end
+    if cn:find("小怪", 1, true) or cn:find("动物", 1, true) or cn:find("小猪", 1, true) or cn:find("野兽", 1, true) then
+        return "Interface\\Icons\\Ability_Hunter_Pet_Boar"
+    end
+    return nil
+end
+
+local function BossCardList(id)
+    local src = ns.DungeonLoot and ns.DungeonLoot[id]
+    if type(src) ~= "table" then return nil end
+    local models = ns.BossModelDisplay and ns.BossModelDisplay[id]
+    local out = {}
+    for i = 1, #src do
+        local b = src[i]
+        if type(b) == "table" and b[1] then
+            local en = b[1]
+            local disp = models and models[en] or tonumber(b[4]) or nil
+            if not disp and O.BossFallbackIcon then disp = O.BossFallbackIcon(b[2] or en) end
+            out[#out + 1] = {
+                en = en, cn = b[2] or en, lv = b[3] or "", disp = disp,
+                drops = b[5] or {},
+            }
+        end
+    end
+    if #out == 0 then return nil end
+    return out
+end
+
 local function InstanceCardH()
-    return INSTANCE_CARD_H
+    local add = 0
+    if O.__bossOpen and O.BossSecH then
+        local cid = O.CurdungeonId and O.CurdungeonId()
+        local bl = cid and BossCardList and BossCardList(cid)
+        if bl then add = O.BossSecH(#bl) end
+    end
+    return INSTANCE_CARD_H + add
+end
+
+O.BossLayout = function(n)
+    n = n or 1
+    local innerW = PANEL_W - PAD * 2 - 20
+    local g = 6
+    local MINC, MAXC = 14, 48
+    local forced = tonumber(Cfg().bossCols) or 8
+    if forced < 1 then forced = 8 end
+    local cols
+    if forced >= 1 then
+        cols = math.min(forced, n)
+    else
+        local maxCols = 1
+        while true do
+            local c = maxCols + 1
+            local cell = (innerW - (c + 1) * g) / c
+            if cell < MINC or c > n then break end
+            maxCols = c
+        end
+        cols = math.min(n, maxCols)
+    end
+    if cols < 1 then cols = 1 end
+    local cell = (innerW - (cols + 1) * g) / cols
+    if cell > MAXC then cell = MAXC end
+    if cell < MINC then cell = MINC end
+    local rowW = cols * cell + (cols - 1) * g
+    local startX = 10 + (innerW - rowW) / 2
+    return cell, cols, g, startX, (cell + g)
+end
+
+O.BossCols = function(n)
+    local _, cols = O.BossLayout(n or 99)
+    return cols
+end
+
+O.BossSecH = function(n)
+    local cell, cols, g, _, rowH = O.BossLayout(n or 1)
+    local rows = math.ceil((n or 1) / cols)
+    if rows < 1 then rows = 1 end
+    return 6 + rows * rowH + 6
+end
+
+local function BossPortraitSet(tex, disp)
+    if not tex then return false end
+    tex:SetTexCoord(0, 1, 0, 1)
+    if type(disp) == "string" then
+        tex:SetTexture(disp)
+        tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        return true
+    end
+    if disp and type(SetPortraitTextureFromCreatureDisplayID) == "function" then
+        if pcall(SetPortraitTextureFromCreatureDisplayID, tex, disp) then return true end
+    end
+    tex:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+    tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    return false
+end
+
+O.BossRoundMask = function(tex)
+    if not tex or tex.__bossMask then return end
+    local f = tex:GetParent()
+    if not f or not f.CreateMaskTexture then return end
+    local ok, m = pcall(f.CreateMaskTexture, f, "OVERLAY")
+    if not ok or not m then return end
+    pcall(m.SetTexture, m, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    pcall(m.SetAllPoints, m, tex)
+    if pcall(tex.AddMaskTexture, tex, m) then tex.__bossMask = m end
+end
+
+O.PaintBossSection = function(card, slug, bosses, topOffset)
+    if not card.bossSec then
+        local sec = CreateFrame("Frame", nil, card)
+        sec:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
+        sec:SetPoint("TOPRIGHT", card, "TOPRIGHT", 0, 0)
+        sec:SetFrameLevel(card:GetFrameLevel() + 2)
+        card.bossSec = sec
+        sec.avs = {}
+    end
+    local sec = card.bossSec
+    sec:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -topOffset)
+    sec:SetHeight(O.BossSecH(#bosses))
+    sec:Show()
+    local n = #bosses
+    local cell, cols, gap, startX, rowH = O.BossLayout(n)
+    local kd = (ns.MapModule and ns.MapModule.BossKilled) or nil
+    for i = 1, n do
+        local b = sec.avs[i]
+        if not b then
+            b = CreateFrame("Button", nil, sec)
+            b.ring = b:CreateTexture(nil, "BACKGROUND")
+            b.ring:SetAllPoints(b)
+            b.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
+            O.BossRoundMask(b.ring)
+            b.portrait = b:CreateTexture(nil, "ARTWORK")
+            b.portrait:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+            b.portrait:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
+            b.portrait:SetTexCoord(0, 1, 0, 1)
+            O.BossRoundMask(b.portrait)
+            b.kill = b:CreateTexture(nil, "OVERLAY")
+            b.kill:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CrossMark")
+            b.kill:SetPoint("CENTER", b, "CENTER", 0, 0)
+            b.kill:SetVertexColor(0.95, 0.15, 0.15)
+            b.kill:Hide()
+            b:SetScript("OnEnter", function(self)
+                self.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.95)
+                if self.boss then Tip(self, self.boss.cn, L["点击头像查看该 Boss 的掉落"]) end
+            end)
+            b:SetScript("OnLeave", function(self)
+                self.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
+                HideTip()
+            end)
+            b:SetScript("OnClick", function(self)
+                ns.PlaySound(1)
+                if self.boss and O.OpenBossLoot then O.OpenBossLoot(self.boss) end
+            end)
+            sec.avs[i] = b
+        end
+        b.idx = i
+        b.boss = bosses[i]
+        b:SetSize(cell, cell)
+        b.kill:SetSize(cell - 4, cell - 4)
+        BossPortraitSet(b.portrait, bosses[i].disp)
+        b.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
+        if kd and kd(slug, bosses[i].en) then b.kill:Show(); b.portrait:SetDesaturated(true); b.portrait:SetAlpha(0.55)
+        else b.kill:Hide(); b.portrait:SetDesaturated(false); b.portrait:SetAlpha(1) end
+        local col = (i - 1) % cols
+        local row = math.floor((i - 1) / cols)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", card, "TOPLEFT", startX + col * (cell + gap), -(topOffset + 6 + row * rowH))
+        b:Show()
+    end
+    for i = n + 1, #sec.avs do sec.avs[i]:Hide() end
+    return O.BossSecH(n)
 end
 
 local function fmtNum(n)
@@ -1150,6 +1330,65 @@ local function PaintInstanceCard(card, it)
     end
     SetOffOverlay(card, card.icon, "instCard", nil, L["已永久关闭副本追踪卡"])
     local ch = (-topY) + math.max(Hc, rcH) + 4
+    local zc = Cfg()
+    local bossSlug = s.slug
+    local cur = O.CurDungeonId and O.CurDungeonId()
+    if cur and type(ns.DungeonLoot and ns.DungeonLoot[cur]) == "table" then
+        bossSlug = cur
+    else
+        local drec = s.name and findDungeonRec(s.name) or nil
+        if drec and drec.id and type(ns.DungeonLoot and ns.DungeonLoot[drec.id]) == "table" then
+            bossSlug = drec.id
+        end
+    end
+    local bosses = zc.bossDrop ~= false and bossSlug and BossCardList(bossSlug) or nil
+    if not card.bossBtn then
+        local bb = ns.CreateButton(card)
+        bb:SetSize(40, 30)
+        bb.cs = (bb.GetFontString and bb:GetFontString()) or nil
+        if bb.cs then bb.cs:Hide() end
+        bb.t1 = bb:CreateFontString(nil, "OVERLAY")
+        bb.t1:SetFont(ns.FONT, 12, "")
+        bb.t1:SetPoint("TOP", bb, "TOP", 0, -4)
+        bb.t1:SetJustifyH("CENTER")
+        bb.t2 = bb:CreateFontString(nil, "OVERLAY")
+        bb.t2:SetFont(ns.FONT, 12, "")
+        bb.t2:SetPoint("BOTTOM", bb, "BOTTOM", 0, 4)
+        bb.t2:SetJustifyH("CENTER")
+        local full = L["Boss 详情"]
+        local wa, wb = full:match("^(.-)%s+(.+)$")
+        bb.t1:SetText(wa or full)
+        bb.t2:SetText(wb or "")
+        bb:SetScript("OnClick", function()
+            ns.PlaySound(1)
+            O.__bossOpen = not O.__bossOpen
+            local db = ns.DB and ns.DB()
+            if db then db.ui = db.ui or {}; db.ui.bossOpen = O.__bossOpen and true or false end
+            if O.Refresh then O.Refresh() end
+        end)
+        bb:SetScript("OnEnter", function() Tip(bb, L["Boss 详情"], L["点击展开或收起本副本的 Boss 掉落"]) end)
+        bb:SetScript("OnLeave", HideTip)
+        card.bossBtn = bb
+    end
+    if bosses then
+        card.bossBtn:ClearAllPoints()
+        card.bossBtn:SetPoint("TOP", card.icon, "BOTTOM", 0, -2)
+        if O.__bossOpen then
+            card.bossBtn.t1:SetTextColor(ACC[1], ACC[2], ACC[3])
+            card.bossBtn.t2:SetTextColor(ACC[1], ACC[2], ACC[3])
+        else
+            card.bossBtn.t1:SetTextColor(0.63, 0.65, 0.68)
+            card.bossBtn.t2:SetTextColor(0.63, 0.65, 0.68)
+        end
+        card.bossBtn:Show()
+    else
+        card.bossBtn:Hide()
+    end
+    if bosses and O.__bossOpen then
+        ch = ch + (O.PaintBossSection and O.PaintBossSection(card, bossSlug, bosses, ch) or 0)
+    elseif card.bossSec then
+        card.bossSec:Hide()
+    end
     return ch
 end
 
@@ -1161,6 +1400,472 @@ function O.RefreshInstanceCard()
     local snap = IT.Snapshot()
     if not snap or not snap.has then return end
     PaintInstanceCard(card, { snap = snap, canWithdraw = snap.canWithdraw })
+end
+
+local BL_W = 280
+local BL_VIS = 8
+local BL_RH = 34
+local BL_GAP = 5
+local BL_TOP = 68
+local function BuildBossLoot()
+    if bossLoot then return bossLoot end
+    bossLoot = CreateFrame("Frame", "DFBossLootPanel", UIParent, "BackdropTemplate")
+    bossLoot:SetSize(BL_W, BL_TOP + BL_VIS * (BL_RH + BL_GAP) + 34)
+    bossLoot:SetFrameStrata("DIALOG")
+    bossLoot:SetFrameLevel(panel and panel:GetFrameLevel() + 12 or 412)
+    bossLoot:SetClampedToScreen(true)
+    bossLoot:SetMovable(true)
+    bossLoot:RegisterForDrag("LeftButton")
+    bossLoot:EnableMouse(true)
+    bossLoot:SetScript("OnDragStart", bossLoot.StartMoving)
+    bossLoot:SetScript("OnDragStop", bossLoot.StopMovingOrSizing)
+    if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
+        ns.hui.SkinPopup(bossLoot, 10, "both", ns.hui.layer.L0)
+        if ns.hui.SkinShadow then ns.hui.SkinShadow(bossLoot, nil, nil, 10) end
+    end
+    bossLoot:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+
+    local cdBar = bossLoot:CreateTexture(nil, "OVERLAY", nil, 7)
+    cdBar:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.9)
+    cdBar:SetPoint("TOPLEFT", bossLoot, "TOPLEFT", 8, -2.5)
+    cdBar:SetHeight(3)
+    cdBar:SetWidth(BL_W - 16)
+    bossLoot.cdBar = cdBar
+    bossLoot.__cd = 30
+    bossLoot:SetScript("OnUpdate", function(self, el)
+        if not self:IsShown() then return end
+        self.__acc = (self.__acc or 0) + (tonumber(el) or 0)
+        if self.__acc < 0.1 then return end
+        local dt = self.__acc
+        self.__acc = 0
+        if self:IsMouseOver() then
+            self.__cd = 30
+        else
+            self.__cd = (self.__cd or 30) - dt
+        end
+        if self.__cd <= 0 then
+            self.__cd = 0
+            cdBar:SetWidth(0.01)
+            self:Hide()
+            return
+        end
+        cdBar:SetWidth(math.max(1, ((self:GetWidth() or BL_W) - 16) * (self.__cd / 30)))
+    end)
+    bossLoot:HookScript("OnShow", function(self)
+        self.__cd = 30
+        self.__acc = 0
+        cdBar:SetWidth((self:GetWidth() or BL_W) - 16)
+    end)
+
+    bossLoot.portrait = bossLoot:CreateTexture(nil, "ARTWORK")
+    bossLoot.portrait:SetSize(40, 40)
+    bossLoot.portrait:SetPoint("TOPLEFT", bossLoot, "TOPLEFT", 14, -12)
+    bossLoot.portrait:SetTexCoord(0, 1, 0, 1)
+
+    local head = bossLoot:CreateFontString(nil, "OVERLAY")
+    head:SetFont(ns.FONT, 16, "")
+    head:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    head:SetPoint("TOPLEFT", bossLoot, "TOPLEFT", 64, -12)
+    bossLoot.head = head
+
+    local cnt = bossLoot:CreateFontString(nil, "OVERLAY")
+    cnt:SetFont(ns.FONT, 12, "")
+    cnt:SetTextColor(DIM[1], DIM[2], DIM[3])
+    cnt:SetPoint("LEFT", head, "RIGHT", 10, 0)
+    bossLoot.cnt = cnt
+
+    local close = CreateFrame("Button", nil, bossLoot, "BackdropTemplate")
+    close:SetSize(22, 22)
+    close:SetPoint("TOPRIGHT", bossLoot, "TOPRIGHT", -12, -12)
+    close:SetFrameLevel(bossLoot:GetFrameLevel() + 3)
+    if ns.hui and ns.hui.SkinButton then ns.hui.SkinButton(close, { noFrame = true }) end
+    local ct = close:CreateTexture(nil, "ARTWORK")
+    ct:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
+    ct:SetSize(22, 22)
+    ct:SetPoint("CENTER", close, "CENTER", 0, 0)
+    ct:SetVertexColor(GLYPH, GLYPH, GLYPH)
+    close:SetScript("OnClick", function() bossLoot:Hide() end)
+    close:SetScript("OnEnter", function() ct:SetVertexColor(1, 1, 1) end)
+    close:SetScript("OnLeave", function() ct:SetVertexColor(GLYPH, GLYPH, GLYPH) end)
+    bossLoot.closeBtn = close
+
+    local filters = {}
+    local fdefs = {
+        { key = "all", text = L["全部"] },
+        { key = "equip", text = L["装备"] },
+        { key = "mat", text = L["材料"] },
+    }
+    local function TabStyle()
+        if not bossLoot.filterButtons then return end
+        for _, bt in ipairs(bossLoot.filterButtons) do
+            if ns.hui and ns.hui.SetButtonSelected then
+                ns.hui.SetButtonSelected(bt, bt.filterKey == bossLoot.filter, "main")
+            end
+        end
+    end
+    bossLoot.tabStyle = TabStyle
+    for i = 1, #fdefs do
+        local b = ns.CreateButton(bossLoot)
+        b:SetSize(64, 22)
+        b:SetPoint("TOPLEFT", bossLoot, "TOPLEFT", 64 + (i - 1) * 72, -38)
+        b:SetText(fdefs[i].text)
+        local bfs = b.GetFontString and b:GetFontString()
+        if bfs then bfs:SetFont(ns.FONT, 13, "") end
+        b.filterKey = fdefs[i].key
+        b:SetScript("OnClick", function()
+            ns.PlaySound(1)
+            bossLoot.filter = b.filterKey
+            bossLoot.offset = 0
+            TabStyle()
+            PaintBossLootRows()
+        end)
+        filters[#filters + 1] = b
+    end
+    bossLoot.filters = filters
+    bossLoot.filterButtons = filters
+    if bossLoot.filter == nil then bossLoot.filter = "all" end
+    TabStyle()
+
+    local grid = CreateFrame("Frame", nil, bossLoot)
+    grid:SetPoint("TOPLEFT", bossLoot, "TOPLEFT", 8, -BL_TOP)
+    grid:SetSize(BL_W - 16, BL_VIS * (BL_RH + BL_GAP) - BL_GAP)
+    grid:EnableMouseWheel(true)
+    grid:SetScript("OnMouseWheel", function(_, delta) O.ScrollBossLoot(delta) end)
+    bossLoot.grid = grid
+
+    local trackH = BL_VIS * (BL_RH + BL_GAP) - BL_GAP
+    local track = CreateFrame("Frame", nil, bossLoot, "BackdropTemplate")
+    if ns.hui and ns.hui.BuildCapsule then
+        ns.hui.BuildCapsule(track, 3, ns.hui.layer.L2)
+    else
+        track:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+        track:SetBackdropColor(0, 0, 0, 0.25)
+        track:SetBackdropBorderColor(1, 1, 1, 0.08)
+    end
+    track:SetWidth(7)
+    track:SetHeight(trackH)
+    track:SetPoint("TOPRIGHT", bossLoot, "TOPRIGHT", -0.5, -BL_TOP)
+    track:SetFrameLevel(bossLoot:GetFrameLevel() + 10)
+    track:EnableMouseWheel(true)
+    track:SetScript("OnMouseWheel", function(_, d) O.ScrollBossLoot(d) end)
+    local thumb = CreateFrame("Button", nil, track)
+    thumb:SetWidth(5)
+    thumb:EnableMouse(true)
+    local thTex
+    if ns.hui and ns.hui.BuildCapsule then
+        thTex = ns.hui.BuildCapsule(thumb, 2, ns.hui.layer.L4)
+    else
+        thTex = thumb:CreateTexture(nil, "OVERLAY")
+        thTex:SetAllPoints()
+        thTex:SetColorTexture(1, 1, 1, 0.30)
+    end
+    thumb:SetScript("OnEnter", function()
+        if type(thTex) == "table" then
+            local L5 = ns.hui.layer.L5
+            for _, t in ipairs(thTex) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+        elseif thTex then thTex:SetColorTexture(1, 1, 1, 0.45) end
+    end)
+    thumb:SetScript("OnLeave", function()
+        if type(thTex) == "table" then
+            local L4 = ns.hui.layer.L4
+            for _, t in ipairs(thTex) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+        elseif thTex then thTex:SetColorTexture(1, 1, 1, 0.30) end
+    end)
+    thumb:SetScript("OnMouseDown", function(self, b)
+        if b ~= "LeftButton" or (bossLoot.maxOff or 0) <= 0 then return end
+        local scale = track:GetEffectiveScale() or 1
+        local cy0 = select(2, GetCursorPosition()) / scale
+        local st0 = bossLoot.offset or 0
+        self:SetScript("OnUpdate", function(s)
+            local _, down = pcall(IsMouseButtonDown, "LeftButton")
+            if down == false then s:SetScript("OnUpdate", nil); return end
+            local cy = select(2, GetCursorPosition()) / scale
+            local span = track:GetHeight() - 2 - thumb:GetHeight()
+            if span <= 0 then return end
+            local off = math.floor(st0 + (cy0 - cy) / span * (bossLoot.maxOff or 0) + 0.5)
+            if off < 0 then off = 0 end
+            if off > (bossLoot.maxOff or 0) then off = bossLoot.maxOff end
+            if off ~= bossLoot.offset then bossLoot.offset = off; PaintBossLootRows() end
+        end)
+    end)
+    thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    thumb:Hide()
+    track:Hide()
+    bossLoot.track = track
+    bossLoot.thumb = thumb
+
+    bossLoot.rows = {}
+    bossLoot.filter = "all"
+    bossLoot:Hide()
+    O.__bossLoot = bossLoot
+    return bossLoot
+end
+
+local function ItemIsEquip(id)
+    local DG = ns.DungeonDG
+    if not DG or not DG.ItemInfoInstant then return false end
+    local _, _, _, _, _, classID = DG.ItemInfoInstant(id)
+    return classID == 2 or classID == 4
+end
+
+O.ScrollBossLoot = function(delta)
+    local f = O.__bossLoot
+    if not f then return end
+    local maxOff = f.maxOff or 0
+    local off = (f.offset or 0) - delta * 2
+    if off < 0 then off = 0 end
+    if off > maxOff then off = maxOff end
+    if off ~= f.offset then
+        f.offset = off
+        PaintBossLootRows()
+    end
+end
+
+PaintBossLootRows = function()
+    local f = O.__bossLoot
+    if not f or not f.boss then return end
+    local DG = ns.DungeonDG
+    local drops = f.boss.drops or {}
+    local vis = {}
+    for i = 1, #drops do
+        local it = drops[i]
+        local id = it and it[1]
+        if id then
+            local eq = ItemIsEquip(id)
+            local show = (f.filter == "all") or (f.filter == "equip" and eq) or (f.filter == "mat" and not eq)
+            if show then vis[#vis + 1] = it end
+        end
+    end
+    local total = #vis
+    local shown = total
+    if shown > BL_VIS then shown = BL_VIS end
+    if shown < 1 then shown = 1 end
+    local maxOff = total - BL_VIS
+    if maxOff < 0 then maxOff = 0 end
+    if not f.offset then f.offset = 0 end
+    if f.offset > maxOff then f.offset = maxOff end
+    if f.offset < 0 then f.offset = 0 end
+    f.maxOff = maxOff
+
+    local rowsArea = shown * (BL_RH + BL_GAP) - BL_GAP
+    local bottomPad = 12
+    local popH = BL_TOP + rowsArea + bottomPad
+    f:SetHeight(popH)
+    if f.grid then f.grid:SetSize(BL_W - 16, rowsArea) end
+
+    local cw = BL_W - 16
+    local rows = f.rows
+    local grid = f.grid
+    for i = 1, BL_VIS do
+        local r = rows[i]
+        if not r then
+            r = CreateFrame("Button", nil, grid, "BackdropTemplate")
+            r:SetSize(cw, BL_RH)
+            r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+            local okCard = false
+            if ns.hui and ns.hui.HuiCardFX then okCard = ns.hui.HuiCardFX(r, 6, 1) end
+            r.__okCard = okCard
+            r.icon = r:CreateTexture(nil, "ARTWORK")
+            r.icon:SetSize(26, 26)
+            r.icon:SetPoint("LEFT", r, "LEFT", 6, 0)
+            r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+            if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.icon) end
+            r.name = r:CreateFontString(nil, "OVERLAY")
+            r.name:SetFont(ns.FONT, 13, "")
+            r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 40, -4)
+            r.name:SetWidth(cw - 46)
+            r.name:SetJustifyH("LEFT")
+            r.name:SetWordWrap(false)
+            r.meta = r:CreateFontString(nil, "OVERLAY")
+            r.meta:SetFont(ns.FONT, 11, "")
+            r.meta:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 40, 5)
+            r.meta:SetWidth(cw - 46)
+            r.meta:SetJustifyH("LEFT")
+            r.meta:SetWordWrap(false)
+            r:SetScript("OnEnter", function(self)
+                if self.__okCard and ns.hui and ns.hui.HuiCardState then
+                    ns.hui.HuiCardState(self, "hover")
+                else
+                    self:SetBackdropColor(1, 1, 1, 0.09)
+                    self:SetBackdropBorderColor(1, 1, 1, 0.16)
+                end
+                if self.__it and DG and DG.ShowItemTip then DG.ShowItemTip(self, self.__it) end
+            end)
+            r:SetScript("OnLeave", function(self)
+                if self.__okCard and ns.hui and ns.hui.HuiCardState then
+                    ns.hui.HuiCardState(self, "norm")
+                else
+                    self:SetBackdropColor(1, 1, 1, 0.03)
+                    self:SetBackdropBorderColor(1, 1, 1, 0.05)
+                end
+                HideTip()
+            end)
+            r:SetScript("OnClick", function(self, button)
+                if DG and DG.ItemShiftClick then DG.ItemShiftClick(self, button) end
+            end)
+            rows[i] = r
+        end
+        local it = vis[f.offset + i]
+        if it then
+            local id = it[1]
+            r.__it = it
+            if r.__okCard and ns.hui and ns.hui.HuiCardState then
+                ns.hui.HuiCardState(r, "norm")
+            else
+                r:SetBackdropColor(1, 1, 1, 0.03)
+                r:SetBackdropBorderColor(1, 1, 1, 0.05)
+            end
+            r.icon:SetTexture(DG and DG.ItemIcon and DG.ItemIcon(id) or "Interface\\Icons\\INV_Misc_QuestionMark")
+            if ns.hui and ns.hui.SetIconRing and DG then
+                ns.hui.SetIconRing(r.icon, { ns.hui.QColor(DG.QualOf(id)) })
+            end
+            local nm, has = tostring(id), false
+            if DG and DG.ItemName then nm, has = DG.ItemName(id) end
+            r.name:SetText(nm or tostring(id))
+            if has and DG then
+                local cr, cg, cb = DG.QColor(DG.QualOf(id))
+                r.name:SetTextColor(cr, cg, cb)
+            else
+                r.name:SetTextColor(0.55, 0.55, 0.55)
+            end
+            r.meta:SetText(DG and DG.ItemMeta and DG.ItemMeta(id) or "")
+            r.meta:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", grid, "TOPLEFT", 0, -(i - 1) * (BL_RH + BL_GAP))
+            r:Show()
+        else
+            r:Hide()
+        end
+    end
+    for i = BL_VIS + 1, #rows do rows[i]:Hide() end
+
+    if f.track and f.thumb then
+        if total > BL_VIS and maxOff > 0 then
+            f.track:ClearAllPoints()
+            f.track:SetPoint("TOPRIGHT", f, "TOPRIGHT", -0.5, -BL_TOP)
+            f.track:SetHeight(rowsArea)
+            local trackH = rowsArea
+            local thumbH = trackH * BL_VIS / total
+            if thumbH < 18 then thumbH = 18 end
+            if thumbH > trackH - 2 then thumbH = trackH - 2 end
+            f.thumb:SetHeight(thumbH)
+            local span = trackH - 2 - thumbH
+            local frac = maxOff > 0 and (f.offset / maxOff) or 0
+            f.thumb:ClearAllPoints()
+            f.thumb:SetPoint("TOP", f.track, "TOP", 0, -(1 + frac * span))
+            f.thumb:Show()
+            f.track:Show()
+        else
+            f.thumb:Hide()
+            f.track:Hide()
+        end
+    end
+    f.cnt:SetText(tostring(total) .. " " .. L["掉落"])
+end
+
+O.AskBossLootItems = function()
+    if not bossLoot or not bossLoot.boss then return end
+    local DG = ns.DungeonDG
+    local drops = bossLoot.boss.drops or {}
+    local missing = false
+    for i = 1, #drops do
+        local id = drops[i] and drops[i][1]
+        if id then
+            local nm
+            if DG and DG.ItemName then nm = DG.ItemName(id) end
+            if nm == nil or nm == L["暂时没有客户端数据"] then
+                missing = true
+                if DG and DG.RequestItem then
+                    DG.RequestItem(id)
+                elseif C_Item and C_Item.RequestLoadItemDataByID then
+                    pcall(C_Item.RequestLoadItemDataByID, id)
+                end
+                local fn = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+                if type(fn) == "function" then pcall(fn, id) end
+            end
+        end
+    end
+    if not missing then return end
+    if not O.__bossItemEvt then
+        local ev = CreateFrame("Frame")
+        ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+        pcall(ev.RegisterEvent, ev, "ITEM_DATA_LOAD_RESULT")
+        ev:SetScript("OnEvent", function()
+            if bossLoot and bossLoot:IsShown() then
+                if O.__bossItemT then return end
+                O.__bossItemT = true
+                if C_Timer and C_Timer.After then
+                    C_Timer.After(0.05, function()
+                        O.__bossItemT = nil
+                        if bossLoot and bossLoot:IsShown() then PaintBossLootRows(); O.AskBossLootItems() end
+                    end)
+                else
+                    O.__bossItemT = nil
+                    PaintBossLootRows()
+                end
+            end
+        end)
+        O.__bossItemEvt = ev
+    end
+end
+
+O.PlaceBossLoot = function(keepY)
+    if not bossLoot then return end
+    local sw = (UIParent.GetWidth and UIParent:GetWidth()) or 1920
+    local sh = (UIParent.GetHeight and UIParent:GetHeight()) or 1080
+    local w = bossLoot:GetWidth() or 560
+    local h = bossLoot:GetHeight() or 424
+    local M = 8
+    local usePanel = panel and panel:IsShown()
+    local anchor = usePanel and panel or orb
+    if not anchor then
+        bossLoot:ClearAllPoints()
+        bossLoot:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        return
+    end
+    local al = anchor.GetLeft and anchor:GetLeft()
+    local ar = anchor.GetRight and anchor:GetRight()
+    local at = anchor.GetTop and anchor:GetTop()
+    local ab = anchor.GetBottom and anchor:GetBottom()
+    if not (al and ar and at and ab) then
+        bossLoot:ClearAllPoints()
+        bossLoot:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        return
+    end
+    local x = ar + M
+    local left = false
+    if x + w > sw - M then
+        local x2 = al - M - w
+        if x2 >= M then x = x2; left = true end
+    end
+    if x < M then x = M end
+    local topY
+    if keepY and bossLoot.GetTop then
+        topY = bossLoot:GetTop()
+    end
+    if not topY then topY = at end
+    if topY > sh - M then topY = sh - M end
+    if topY - h < M then topY = M + h end
+    if topY > sh - M then topY = sh - M end
+    bossLoot:ClearAllPoints()
+    bossLoot:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, topY)
+end
+
+function O.OpenBossLoot(boss)
+    if not boss then return end
+    BuildBossLoot()
+    if O.EnsurePopupHooks then O.EnsurePopupHooks() end
+    bossLoot.boss = boss
+    bossLoot.filter = "all"
+    bossLoot.offset = 0
+    BossPortraitSet(bossLoot.portrait, boss.disp)
+    bossLoot.head:SetText(boss.cn)
+    if bossLoot.tabStyle then bossLoot.tabStyle() end
+    PaintBossLootRows()
+    bossLoot:Show()
+    O.PlaceBossLoot()
+    O.AskBossLootItems()
 end
 
 local LOG_W = 740
@@ -1199,7 +1904,7 @@ local function fmtTime(ts)
     return ""
 end
 
-local function findDungeonRec(name)
+function findDungeonRec(name)
     local list = ns.DungeonData and ns.DungeonData.dungeons
     if not list or type(name) ~= "string" then return nil end
     for i = 1, #list do
@@ -1709,13 +2414,36 @@ function O.InstTick(_, el)
     O.__instTick = (O.__instTick or 0) + (tonumber(el) or 0)
     if O.__instTick < 1 then return end
     O.__instTick = 0
-    if logWin and logWin:IsShown() and O.RefreshInstLog then O.RefreshInstLog() end
+    local logShown = logWin and logWin:IsShown() and true or false
+    local panelShown = panel and panel:IsShown() and true or false
+    if logShown and O.RefreshInstLog then O.RefreshInstLog() end
     if ns.InstanceTrack and ns.InstanceTrack.Ensure then ns.InstanceTrack.Ensure() end
-    if not (panel and panel:IsShown()) then return end
+    if not panelShown then
+        if not logShown and O.__instTickFrame then
+            O.__instTickFrame:SetScript("OnUpdate", nil)
+            O.__instTickArmed = false
+        end
+        return
+    end
     if InCombat() then
         if O.RefreshInstanceCard then O.RefreshInstanceCard() end
     elseif current then
         O.Update(current)
+    end
+end
+
+function O.__armInstTick()
+    if O.__instTickFrame and not O.__instTickArmed then
+        O.__instTick = 0
+        O.__instTickArmed = true
+        O.__instTickFrame:SetScript("OnUpdate", O.InstTick)
+    end
+end
+
+function O.__parkInstTick()
+    if O.__instTickFrame and O.__instTickArmed then
+        O.__instTickArmed = false
+        O.__instTickFrame:SetScript("OnUpdate", nil)
     end
 end
 
@@ -2113,8 +2841,9 @@ local function MountRowChips(r, s)
         MountChipHide(r, 2)
         return
     end
-    local CT = ns.ZoneHint and ns.ZoneHint.MountSwap
+    local CT = ns.ZoneHint and (s.argentAct and ns.ZoneHint.ArgentSwap or ns.ZoneHint.MountSwap)
     if not CT then return end
+    local itName = s.name or ""
     local auto
     if s.autoOn then
         auto = MountChip(r, 2, L["自动"], ns.hui.ACCENT, L["自动换装：开"], L["点击关闭；骑着马关闭会当场换回原饰品"], function()
@@ -2131,7 +2860,7 @@ local function MountRowChips(r, s)
         auto:ClearAllPoints()
         auto:SetPoint("TOPRIGHT", r, "TOPRIGHT", -32, -4)
     end
-    if s.mountAct == "restore" then
+    if s.mountAct == "restore" or s.argentAct == "restore" then
         local c1 = MountChip(r, 1, L["换回"], ns.hui.ACCENT, L["换回"], L["点击立即换回原饰品"], function()
             CT.ManualRestore()
             O.Refresh()
@@ -2144,8 +2873,8 @@ local function MountRowChips(r, s)
                 c1:SetPoint("TOPRIGHT", r, "TOPRIGHT", -32, -4)
             end
         end
-    elseif s.mountAct == "equip" then
-        local c1 = MountChip(r, 1, L["换上"], ns.hui.ACCENT, L["换上"], L["点击立即换上「棍子上的胡萝卜」"], function()
+    elseif s.mountAct == "equip" or s.argentAct == "equip" then
+        local c1 = MountChip(r, 1, L["换上"], ns.hui.ACCENT, L["换上"], L["点击立即换上"] .. "「" .. itName .. "」", function()
             CT.ManualEquip()
             O.Refresh()
         end)
@@ -3153,6 +3882,16 @@ function O.Update(res)
             end
         end
     end
+    do
+        local cid = O.CurDungeonId and O.CurDungeonId()
+        if cid ~= O.__bossDropSlug then
+            O.__bossDropSlug = cid
+            O.__bossSel = 1
+        end
+        local db = ns.DB and ns.DB()
+        local saved = db and db.ui and db.ui.bossOpen
+        O.__bossOpen = (saved == true)
+    end
     current = res
     if O.SyncPing then O.SyncPing() end
     if not badge then return end
@@ -3682,6 +4421,7 @@ function O.Init()
     OptRow(2, L["任务难度灰色不显示"], "questGrey", L["任务难度对当前等级呈灰色时，不列入地图待办"])
 
     OptRow(2, L["显示副本追踪卡"], "instCard", L["在地图待办里显示副本追踪卡（时长/击杀/经验/金币/进入限制）"])
+    OptRow(2, L["Boss 详情"], "bossDrop", L["在副本追踪卡里显示 Boss 详情按钮与掉落"])
     OptRow(2, L["新副本提示"], "instToast", L["进入新副本时在待办圆球上方提示，可点关闭按钮撤回本次记录"])
     local cdY = ColNext(2)
     local cdX = ColX(2)
@@ -3878,6 +4618,32 @@ function O.Init()
     mtCb:SetScript("OnLeave", HideTip)
     mtCb:Hide()
     optCbs.carrot = mtCb
+
+    local agHeadY = ColNext(3)
+    local agLbl = opts:CreateFontString(nil, "OVERLAY")
+    agLbl:SetFont(ns.FONT, 14, "")
+    agLbl:SetPoint("TOPLEFT", opts, "TOPLEFT", mtHeadX, agHeadY - 4)
+    agLbl:SetText(L["银色黎明徽章提醒"])
+    agLbl:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    agLbl:Hide()
+    local agCb = CreateFrame("CheckButton", nil, opts)
+    agCb:SetSize(36, 20)
+    agCb:SetPoint("TOPRIGHT", opts, "TOPLEFT", mtHeadX + 168, agHeadY + 1)
+    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(agCb) end
+    agCb:SetScript("OnClick", function(self)
+        ns.PlaySound(1)
+        local AT = ns.ZoneHint and ns.ZoneHint.ArgentSwap
+        if AT and AT.ToggleMaster then AT.ToggleMaster() end
+        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG() or {}
+        if self.SetChecked then self:SetChecked(c.argent ~= false) end
+        O.Refresh()
+    end)
+    agCb:SetScript("OnEnter", function()
+        Tip(agCb, L["银色黎明徽章提醒"], L["关闭后不显示银色黎明徽章状态卡，进入副本与瘟疫之地也不再自动换装；我们换上的会在离开时换回"])
+    end)
+    agCb:SetScript("OnLeave", HideTip)
+    agCb:Hide()
+    optCbs.argent = agCb
     local function SyncMountOpts()
         local CT = ns.ZoneHint and ns.ZoneHint.MountSwap
         local owned = (CT and CT.Owned and CT.Owned()) and true or false
@@ -3890,6 +4656,16 @@ function O.Init()
             mtHead:Hide()
             mtLbl:Hide()
             mtCb:Hide()
+        end
+        local AT = ns.ZoneHint and ns.ZoneHint.ArgentSwap
+        local agOwned = (AT and AT.Owned and AT.Owned()) and true or false
+        if agOwned then
+            agLbl:Show()
+            agCb:Show()
+            if agCb.SetChecked then agCb:SetChecked(ns.ZoneHint.CFG().argent ~= false) end
+        else
+            agLbl:Hide()
+            agCb:Hide()
         end
     end
 
@@ -4355,8 +5131,21 @@ function O.Init()
     end
     if not O.__instTickFrame then
         local tk = CreateFrame("Frame")
-        tk:SetScript("OnUpdate", O.InstTick)
         O.__instTickFrame = tk
+        if panel and panel.HookScript then
+            panel:HookScript("OnShow", function() if O.__armInstTick then O.__armInstTick() end end)
+            panel:HookScript("OnHide", function()
+                local ls = logWin and logWin:IsShown() and true or false
+                if not ls and O.__parkInstTick then O.__parkInstTick() end
+            end)
+        end
+        if logWin and logWin.HookScript then
+            logWin:HookScript("OnShow", function() if O.__armInstTick then O.__armInstTick() end end)
+            logWin:HookScript("OnHide", function()
+                local ps = panel and panel:IsShown() and true or false
+                if not ps and O.__parkInstTick then O.__parkInstTick() end
+            end)
+        end
     end
     panel:EnableMouse(false)
 end
@@ -4428,6 +5217,7 @@ function O.ShowToastMsg(text)
     b.swT = 0
     b:Show()
     if O.LayoutPopups then O.LayoutPopups() end
+    if O.__armPopupDriver then O.__armPopupDriver() end
 end
 
 local newInstBox
@@ -4549,6 +5339,7 @@ function O.ShowNewInstance(p)
     newInstBox.swT = 0
     newInstBox:Show()
     if O.LayoutPopups then O.LayoutPopups() end
+    if O.__armPopupDriver then O.__armPopupDriver() end
 end
 
 local realBox
@@ -4684,6 +5475,7 @@ function O.SayReal(kind, bossName, qty)
     f:SetHeight(56)
     f:Show()
     if O.LayoutPopups then O.LayoutPopups() end
+    if O.__armPopupDriver then O.__armPopupDriver() end
 end
 
 local function repositionPopups()
@@ -4707,20 +5499,36 @@ function O.EnsurePopupHooks()
     if panel and panel.HookScript then
         panel:HookScript("OnShow", repositionPopups)
         panel:HookScript("OnHide", repositionPopups)
+        panel:HookScript("OnShow", function() if bossLoot and bossLoot:IsShown() then O.PlaceBossLoot(true) end end)
+        panel:HookScript("OnHide", function() if bossLoot and bossLoot:IsShown() then O.PlaceBossLoot(true) end end)
     end
     if not O.__popupDriver then
         local drv = CreateFrame("Frame")
         local acc = 0
-        drv:SetScript("OnUpdate", function(self, el)
+        O.__popupTick = function(_, el)
             acc = (tonumber(acc) or 0) + (tonumber(el) or 0)
             if acc >= 0.2 then
                 acc = 0
                 repositionPopups()
+                local any = (newInstBox and newInstBox:IsShown())
+                    or (realBox and realBox:IsShown())
+                    or (O.__toastBox and O.__toastBox:IsShown())
+                if not any then
+                    drv:SetScript("OnUpdate", nil)
+                    O.__popupArmed = false
+                end
             end
-        end)
+        end
         O.__popupDriver = drv
     end
     O.__popupHooked = true
+end
+
+function O.__armPopupDriver()
+    if O.__popupDriver and O.__popupTick and not O.__popupArmed then
+        O.__popupArmed = true
+        O.__popupDriver:SetScript("OnUpdate", O.__popupTick)
+    end
 end
 
 function O.RealHide()

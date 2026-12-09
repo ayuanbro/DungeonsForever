@@ -67,6 +67,12 @@ local function CFG()
         c.carrotAutoInit = 2
         c.carrotAuto = false
     end
+    if c.argent == nil then c.argent = true end
+    if c.argent == false and c.argentAuto == nil then c.argentAuto = false; c.argent = true end
+    if c.argentAutoInit ~= 2 then
+        c.argentAutoInit = 2
+        c.argentAuto = false
+    end
     if c.voice == nil then c.voice = false end
     if c.voiceInit ~= 2 then
         c.voiceInit = 2
@@ -80,10 +86,16 @@ local function CFG()
     if c.onlyTodo == nil then c.onlyTodo = false end
     if c.noZonePopup == nil then c.noZonePopup = true end
     if c.instCard == nil then c.instCard = true end
+    if c.bossCard == nil then c.bossCard = true end
+    if c.bossToast == nil then c.bossToast = true end
+    if c.bossDrop == nil then c.bossDrop = true end
+    local _bc = tonumber(c.bossCols)
+    if _bc == nil or _bc < 6 or _bc > 10 then c.bossCols = 8 end
     if c.mapCard == nil then c.mapCard = true end
     if c.instToast == nil then c.instToast = true end
     if c.realToast == nil then c.realToast = true end
     if tonumber(c.instToastSec) == nil then c.instToastSec = 60 end
+    if tonumber(c.bossToastSec) == nil then c.bossToastSec = 30 end
     if tonumber(c.instHourLimit) == nil then c.instHourLimit = ns.IsForever and 1 or 5 end
     if c.instFirstFree == nil then c.instFirstFree = ns.IsForever and true or false end
     if c.instShowKills == nil then c.instShowKills = true end
@@ -1187,7 +1199,9 @@ local function PQuest(ctx)
     local ck = tostring(ctx and ctx.zone) .. "|" .. tostring(ctx and ctx.sub) .. "|" .. tostring(lv) .. "|" .. tostring(side) .. "|" .. tostring(Z.IgnoreRev or 0) .. "|" .. tostring(wantTodo) .. tostring(wantTaken) .. "|" .. tostring(hideGrey)
     local nowT = (GetTime and GetTime()) or 0
     if questCache.key == ck and (nowT - questCache.t) < 30 then return questCache.res end
+    local staleRes = (questCache.key == ck) and questCache.res or nil
     StartQuestScan(ck, ctx, DG, all, lv, side, hideGrey, wantTodo, wantTaken)
+    if staleRes ~= nil then return staleRes end
     return nil
 end
 
@@ -1283,12 +1297,22 @@ local function PLearn(ctx)
     local DG = ns.DungeonDG
     local list, n, nBook, nQuest = {}, 0, 0, 0
     local function put(row, src, q)
+        if src == "quest" and q and q.qid then
+            local done = false
+            if DG and DG.QuestDone then
+                done = (DG.QuestDone(q.qid) == true)
+            elseif C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+                local cok, v = pcall(C_QuestLog.IsQuestFlaggedCompleted, q.qid)
+                done = (cok and v == true)
+            end
+            if done then return end
+        end
         local base = row.base or row.id
         local key = ItemKey("spell", base)
         if Z.IsIgnored(key) then return end
         n = n + 1
         local it = {
-            id = row.id, base = base, ikey = key,
+            id = row.id, base = base, ikey = key, ikind = "spell",
             name = row.name or "", icon = row.icon,
             learn = row.learn, rank = row.rank,
         }
@@ -1372,9 +1396,6 @@ end
 
 local ARGENT_FACTION = 529
 local ARGENT_TRINKET = 12846
-local TRINKET_SLOTS = { 13, 14 }
-local ARGENT_TTL = 2
-local argentCache = { t = -1e9, need = false }
 local argentEventAt = 0
 
 local function ArgentExalted()
@@ -1391,40 +1412,38 @@ local function ArgentExalted()
     return false
 end
 
-local function TrinketEquipped()
-    if type(GetInventoryItemID) ~= "function" then return false end
-    for i = 1, #TRINKET_SLOTS do
-        local ok, id = pcall(GetInventoryItemID, "player", TRINKET_SLOTS[i])
-        if ok and id == ARGENT_TRINKET then return true end
+local AD_DUNGEON_SLUGS = { stratholme_main = true, stratholme_service = true, scholomance = true }
+local AD_FIELD_ZONES = { ["东瘟疫之地"] = true, ["西瘟疫之地"] = true, ["Eastern Plaguelands"] = true, ["Western Plaguelands"] = true }
+
+local function NameHasAD(name)
+    if type(name) ~= "string" then return false end
+    return (string.find(name, "斯坦索姆", 1, true) ~= nil)
+        or (string.find(name, "通灵学院", 1, true) ~= nil)
+        or (string.find(name, "Stratholme", 1, true) ~= nil)
+        or (string.find(name, "Scholomance", 1, true) ~= nil)
+end
+
+local function InArgentArea(ctx)
+    local cands = { ctx and ctx.zone, GetZoneText and GetZoneText() or nil, GetRealZoneText and GetRealZoneText() or nil }
+    for i = 1, #cands do
+        local z = cands[i]
+        if AD_FIELD_ZONES[z] then return true end
+        if NameHasAD(z) then return true end
+    end
+    local slugs = CurInstSlugs()
+    if type(slugs) == "table" then
+        for i = 1, #slugs do
+            if AD_DUNGEON_SLUGS[slugs[i]] then return true end
+        end
     end
     return false
 end
 
-local function NeedArgentTrinket()
-    if type(InCombatLockdown) == "function" and InCombatLockdown() then
-        return argentCache.need
-    end
-    local now = (GetTime and GetTime()) or 0
-    if now - argentCache.t < ARGENT_TTL then return argentCache.need end
-    argentCache.t = now
-    local need = false
-    if not ArgentExalted() and not TrinketEquipped() then need = true end
-    argentCache.need = need
-    return need
-end
-
-local function InStratholme(slugs, ctx)
-    if type(slugs) == "table" then
-        for i = 1, #slugs do
-            if slugs[i] == "stratholme_main" or slugs[i] == "stratholme_service" then return true end
-        end
-    end
-    local cands = { ctx and ctx.zone, GetRealZoneText and GetRealZoneText() }
-    for i = 1, #cands do
-        local z = cands[i]
-        if type(z) == "string" and (string.find(z, "斯坦索姆", 1, true) or string.find(z, "Stratholme", 1, true)) then
-            return true
-        end
+local function ArgentOn()
+    if type(GetInventoryItemID) ~= "function" then return false end
+    for _, s in ipairs({ 13, 14 }) do
+        local ok, v = pcall(GetInventoryItemID, "player", s)
+        if ok and v == ARGENT_TRINKET then return true end
     end
     return false
 end
@@ -1480,16 +1499,6 @@ local function PKeyItem(ctx)
                 jumpTip = L["点击打开副本详情"],
             }
         end
-    end
-    if InStratholme(slugs, ctx) and NeedArgentTrinket()
-       and not Z.IsIgnored(ItemKey("equip", ARGENT_TRINKET)) then
-        n = n + 1
-        list[n] = {
-            id = ARGENT_TRINKET, base = ARGENT_TRINKET,
-            ikey = ItemKey("equip", ARGENT_TRINKET), ikind = "equip",
-            name = ArgentTrinketName(), icon = ItemIcon(ARGENT_TRINKET),
-            sub = L["未装备 · 饰品栏"], desc = L["把「银色黎明委任徽章」放在饰品栏，刷亡灵才享受声望加成；崇拜后不再提醒"],
-        }
     end
     if n == 0 then return nil end
     return {
@@ -2037,7 +2046,12 @@ end
 
 local function TrinketBusy()
     if type(InCombatLockdown) == "function" and InCombatLockdown() then return true end
+    if type(UnitAffectingCombat) == "function" then
+        local ok, v = pcall(UnitAffectingCombat, "player")
+        if ok and v then return true end
+    end
     if type(UnitIsDeadOrGhost) == "function" and UnitIsDeadOrGhost("player") then return true end
+    if type(CursorHasItem) == "function" and CursorHasItem() then return true end
     local casts = {}
     if type(UnitCastingInfo) == "function" then casts[#casts + 1] = UnitCastingInfo end
     if type(UnitChannelInfo) == "function" then casts[#casts + 1] = UnitChannelInfo end
@@ -2061,13 +2075,26 @@ local function TrinketName(id, fallback)
     return fallback
 end
 
-local function EquipTo(name, slot)
-    local C = rawget(_G, "C_Item")
-    local f = (type(C) == "table" and C.EquipItemByName) or rawget(_G, "EquipItemByName")
-    if not f then return false end
-    local ok = pcall(f, name, slot)
-    if not ok and type(name) == "number" then ok = pcall(f, "item:" .. tostring(name), slot) end
-    return ok
+local function CursorHas()
+    return type(CursorHasItem) == "function" and CursorHasItem()
+end
+
+local function EquipTo(id, slot)
+    if not id then return false end
+    local pick = BagFn("PickupContainerItem")
+    if not (pick and PickupInventoryItem) then return false end
+    local bag, s = FindInBags(id)
+    if not bag then return false end
+    if CursorHas() then return false end
+    local ok = pcall(pick, bag, s)
+    if not ok or (type(CursorHasItem) == "function" and not CursorHasItem()) then
+        if type(ClearCursor) == "function" then pcall(ClearCursor) end
+        return false
+    end
+    local slotOk = pcall(PickupInventoryItem, slot)
+    if CursorHas() then pcall(pick, bag, s) end
+    if CursorHas() and type(ClearCursor) == "function" then pcall(ClearCursor) end
+    return slotOk and not CursorHas()
 end
 
 local function CharName()
@@ -2102,6 +2129,8 @@ local function SwapSay()
     if ns.ZoneOrb and ns.ZoneOrb.SaySwap then pcall(ns.ZoneOrb.SaySwap) end
 end
 
+local PickTrinketSlot
+
 local function SaveSwap()
     local c = CFG()
     if CT.slot then
@@ -2115,13 +2144,13 @@ function CT.DoEquip()
     if TrinketBusy() then CT.wait = true; return false end
     if CarrotOn() then return false end
     if not FindInBags(CARROT_ID) then return false end
-    local slot = (InvID(13) == nil and 13) or (InvID(14) == nil and 14) or 14
+    local slot = PickTrinketSlot(Z.ArgentSwap and Z.ArgentSwap.slot, true)
     CT.slot, CT.orig, CT.id = slot, InvID(slot), CARROT_ID
     CT.wait, CT.nextTry, CT.pendingRestore = nil, nil, nil
     CT.armedAt = (GetTime and GetTime()) or 0
     SaveSwap()
     PushCarrotLog(slot, CT.orig)
-    EquipTo(TrinketName(CARROT_ID, L["棍子上的胡萝卜"]), slot)
+    EquipTo(CARROT_ID, slot)
     SwapSay()
     Z.ScheduleSoft(0.3, true)
     return true
@@ -2144,9 +2173,7 @@ function CT.DoRestore()
     end
     if orig then
         if not FindInBags(orig) then CT.wait = true; return false end
-        local nm = TrinketName(orig, nil)
-        if not nm then CT.wait = true; return false end
-        EquipTo(nm, slot)
+        if not EquipTo(orig, slot) then CT.wait = true; return false end
     else
         local bag, s = FreeBagSlot()
         local pick = BagFn("PickupContainerItem")
@@ -2292,6 +2319,273 @@ local function CarrotNameCached()
     return carrotName or L["棍子上的胡萝卜"]
 end
 
+local AT = { slot = nil, orig = nil, id = ARGENT_TRINKET }
+Z.ArgentSwap = AT
+
+PickTrinketSlot = function(otherSlot, preferTop)
+    local first = preferTop and 13 or 14
+    local second = preferTop and 14 or 13
+    if first ~= otherSlot then return first end
+    if second ~= otherSlot then return second end
+    return first
+end
+
+local function PushArgentLog(slot, orig)
+    local c = CFG()
+    if type(c.argentLog) ~= "table" then c.argentLog = {} end
+    local log = c.argentLog
+    log[#log + 1] = { t = (GetTime and GetTime()) or 0, slot = slot, orig = orig or false, char = CharName() }
+    local MAXL = 12
+    while #log > MAXL do table.remove(log, 1) end
+end
+
+local function LastArgentLog(slot)
+    local c = CFG()
+    local log = c.argentLog
+    if type(log) ~= "table" then return nil end
+    local who = CharName()
+    for i = #log, 1, -1 do
+        local e = log[i]
+        if type(e) == "table" and e.char == who and (slot == nil or e.slot == slot) and e.orig and e.orig ~= false then
+            return e
+        end
+    end
+    return nil
+end
+
+local function SaveArgentSwap()
+    local c = CFG()
+    if AT.slot then
+        c.argentSwap = { AT.slot, AT.orig or false, AT.id }
+    else
+        c.argentSwap = nil
+    end
+end
+
+local function InArgentZoneNow()
+    return InArgentArea(Z.Context())
+end
+
+function AT.DoEquip()
+    if TrinketBusy() then AT.wait = true; return false end
+    if ArgentOn() then return false end
+    if not FindInBags(ARGENT_TRINKET) then return false end
+    local slot = PickTrinketSlot(CT.slot, false)
+    AT.slot, AT.orig, AT.id = slot, InvID(slot), ARGENT_TRINKET
+    AT.wait, AT.nextTry, AT.pendingRestore = nil, nil, nil
+    AT.armedAt = (GetTime and GetTime()) or 0
+    SaveArgentSwap()
+    PushArgentLog(slot, AT.orig)
+    EquipTo(ARGENT_TRINKET, slot)
+    SwapSay()
+    Z.ScheduleSoft(0.3, true)
+    return true
+end
+
+function AT.DoRestore()
+    local slot, orig, id = AT.slot, AT.orig, AT.id
+    if not slot then return false end
+    if TrinketBusy() then AT.wait = true; return false end
+    if InvID(slot) ~= id then
+        local alt = (slot == 13) and 14 or 13
+        if InvID(alt) == id then
+            slot = alt
+            AT.slot = alt
+            SaveArgentSwap()
+        else
+            AT.wait = true
+            return false
+        end
+    end
+    if orig then
+        if not FindInBags(orig) then AT.wait = true; return false end
+        if not EquipTo(orig, slot) then AT.wait = true; return false end
+    else
+        local bag, s = FreeBagSlot()
+        local pick = BagFn("PickupContainerItem")
+        if not (bag and pick and PickupInventoryItem) then AT.wait = true; return false end
+        PickupInventoryItem(slot)
+        pcall(pick, bag, s)
+        if ClearCursor then pcall(ClearCursor) end
+    end
+    AT.pendingRestore = true
+    AT.wait = nil
+    AT.nextTry = ((GetTime and GetTime()) or 0) + 0.8
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.9, function() pcall(AT.Settle) end)
+    end
+    Z.ScheduleSoft(0.3, true)
+    return true
+end
+
+function AT.Settle()
+    if not AT.slot or not AT.pendingRestore then return end
+    local cur = InvID(AT.slot)
+    local done
+    if AT.orig ~= nil then
+        done = (cur == AT.orig)
+    else
+        done = (cur == nil and not ArgentOn() and FindInBags(AT.id) ~= nil)
+    end
+    if done then
+        AT.slot, AT.orig, AT.id, AT.wait = nil, nil, nil, nil
+        AT.nextTry, AT.armedAt, AT.pendingRestore = nil, nil, nil
+        SaveArgentSwap()
+        SwapSay()
+        Z.ScheduleSoft(0.3, true)
+    else
+        AT.pendingRestore = nil
+        AT.wait = true
+    end
+end
+
+function AT.Heal()
+    if AT.slot then return end
+    if not ArgentOn() then return end
+    local cslot = (InvID(13) == ARGENT_TRINKET and 13) or (InvID(14) == ARGENT_TRINKET and 14)
+    if not cslot then return end
+    local e = LastArgentLog(cslot)
+    if e and e.orig and e.orig ~= false and FindInBags(e.orig) then
+        AT.slot, AT.orig, AT.id = cslot, e.orig, ARGENT_TRINKET
+        SaveArgentSwap()
+    end
+end
+
+function AT.Sync(force)
+    local inArea = InArgentZoneNow()
+    if not force and inArea == AT.was and not AT.wait then return end
+    if TrinketBusy() then AT.wait = true; return end
+    local now = (GetTime and GetTime()) or 0
+    AT.was, AT.wait = inArea, nil
+    if AT.slot then
+        local cur = InvID(AT.slot)
+        local alt = (AT.slot == 13) and 14 or 13
+        if cur == AT.id then
+            if InvID(alt) == AT.id then
+                AT.slot = alt
+                SaveArgentSwap()
+            end
+        elseif AT.pendingRestore and ((AT.orig ~= nil and cur == AT.orig) or (AT.orig == nil and cur == nil and not ArgentOn() and FindInBags(AT.id) ~= nil)) then
+            AT.slot, AT.orig, AT.id, AT.wait = nil, nil, nil, nil
+            AT.nextTry, AT.armedAt, AT.pendingRestore = nil, nil, nil
+            SaveArgentSwap()
+            SwapSay()
+        elseif cur ~= nil and not ArgentOn() and FindInBags(AT.id) and (now - (AT.armedAt or -1e9)) > 1.5 then
+            AT.slot, AT.orig, AT.id = nil, nil, nil
+            AT.nextTry, AT.pendingRestore = nil, nil
+            SaveArgentSwap()
+        else
+            AT.wait = true
+        end
+    end
+    if inArea then
+        if CFG().argent ~= false and CFG().argentAuto ~= false and not AT.slot and not ArgentOn() and not ArgentExalted() then AT.DoEquip() end
+    elseif AT.slot then
+        if AT.nextTry and now < AT.nextTry then AT.wait = true; return end
+        if not AT.DoRestore() then AT.nextTry = now + 1.5 end
+    end
+end
+
+function AT.ToggleAuto()
+    local c = CFG()
+    if c.argentAuto == false then
+        c.argentAuto = true
+        AT.Sync(true)
+    else
+        c.argentAuto = false
+        if AT.slot then AT.DoRestore() end
+    end
+    Z.ScheduleSoft(0.2, true)
+end
+
+function AT.ToggleMaster()
+    local c = CFG()
+    if c.argent == false then
+        c.argent = true
+        AT.Sync(true)
+    else
+        c.argent = false
+        if AT.slot then AT.DoRestore() end
+    end
+    Z.ScheduleSoft(0.2, true)
+end
+
+function AT.ManualEquip()
+    return AT.DoEquip()
+end
+
+function AT.ManualRestore()
+    local c = CFG()
+    if c.argentAuto ~= false then c.argentAuto = false end
+    return AT.DoRestore()
+end
+
+local function ArgentOwned()
+    if ArgentOn() then return true end
+    return FindInBags(ARGENT_TRINKET) ~= nil
+end
+
+function AT.Owned()
+    return ArgentOwned()
+end
+
+local function PArgent(ctx)
+    if Z.IsIgnored(ItemKey("equip", ARGENT_TRINKET)) then return nil end
+    if CFG().argent == false then return nil end
+    local inArea = InArgentArea(ctx)
+    if not inArea then
+        if not ArgentOn() then return nil end
+        local row = {
+            id = ARGENT_TRINKET, base = ARGENT_TRINKET,
+            ikey = ItemKey("equip", ARGENT_TRINKET), ikind = "equip",
+            name = ArgentTrinketName(), icon = ItemIcon(ARGENT_TRINKET),
+            sub = L["当前地图 · 提醒摘下"],
+            desc = L["离开斯坦索姆、通灵学院与东西瘟疫之地时应在饰品栏外，占用饰品栏位置"],
+            argentAct = "restore",
+            autoOn = CFG().argentAuto ~= false,
+            autoKey = true,
+            jumpTip = L["点击立即摘下"],
+        }
+        return { kind = "equip", n = 1, keys = {}, list = { row }, title = L["银色黎明"], text = "" }
+    end
+    if not ArgentOwned() then return nil end
+    local on = CFG().argentAuto ~= false
+    local swapped = (AT.slot and InvID(AT.slot) == AT.id) and true or false
+    local sub, act
+    if ArgentExalted() then
+        sub = L["声望已崇拜 · 无需佩戴"]
+    elseif swapped then
+        act = "restore"
+        sub = string.format(L["离开后换回「%s」"], TrinketName(AT.orig, L["原饰品"]))
+    elseif ArgentOn() then
+        sub = L["已装备 · 无需换装"]
+    elseif not on then
+        sub = L["自动换装已关"]
+        act = "equip"
+    elseif AT.wait then
+        sub = L["战斗中 · 脱战后自动换上"]
+        act = "equip"
+    else
+        sub = L["进入即自动换上"]
+        act = "equip"
+    end
+    return {
+        kind = "equip", n = 1, keys = {},
+        list = {
+            {
+                id = ARGENT_TRINKET, base = ARGENT_TRINKET,
+                ikey = ItemKey("equip", ARGENT_TRINKET), ikind = "equip",
+                name = ArgentTrinketName(), icon = ItemIcon(ARGENT_TRINKET),
+                sub = sub,
+                desc = L["把「银色黎明委任徽章」放在饰品栏，刷亡灵才享受声望加成；崇拜后不再提醒"],
+                argentAct = act, autoOn = on, autoKey = true,
+                jumpTip = L["点击立即换上"],
+            },
+        },
+        title = L["银色黎明"], text = "",
+    }
+end
+
 local function PMount(ctx)
     if Z.IsIgnored(ItemKey("mount", CARROT_ID)) then return nil end
     if CFG().carrot == false then return nil end
@@ -2370,6 +2664,7 @@ local function PMount(ctx)
 end
 
 Z.Register("mount", PMount)
+Z.Register("argent", PArgent)
 
 local function PTent(ctx)
     local CW = ns.CampWatch
@@ -2521,7 +2816,7 @@ function Z.Collect(ctx, dirty)
     local out = { ctx = ctx, items = {}, total = 0 }
     local c = CFG()
     local full = (dirty == nil)
-    local order = { "collect", "turnin", "quest", "keyitem", "spell", "learn", "profcd", "talent", "buff", "mount", "tent" }
+    local order = { "collect", "turnin", "quest", "keyitem", "spell", "learn", "profcd", "talent", "buff", "mount", "argent", "tent" }
     for i = 1, #order do
         local kind = order[i]
         local on = c[kind]
@@ -2529,6 +2824,7 @@ function Z.Collect(ctx, dirty)
         if kind == "collect" then on = (c.book or c.bag or c.torch or c.banner) end
         if kind == "buff" then on = (c.food or c.rested or c.camp or c.renew) end
         if kind == "mount" then on = true end
+        if kind == "argent" then on = true end
         if on and providers[kind] then
             local res
             if (not full) and (not dirty[kind]) and kindCache[kind] ~= nil then
@@ -2686,7 +2982,7 @@ function Z.CheckNow(reason)
     return Z.Check(reason or "manual", 0)
 end
 
-local KIND_NAME = { collect = L["收集"], book = L["书籍"], turnin = L["书籍上交"], quest = L["任务"], keyitem = L["必备物品"], equip = L["饰品"], spell = L["技能"], learn = L["学习"], talent = L["天赋"], buff = L["增益"], camp = L["露营"], campren = L["到期"], tent = L["蹭帐篷"], food = L["食物"], profcd = L["冷却"], rested = L["睡袋"], bag = L["睡袋"], torch = L["火炬"], banner = L["旗帜"], mount = L["坐骑"], map = L["整张地图"] }
+local KIND_NAME = { collect = L["收集"], book = L["书籍"], turnin = L["书籍上交"], quest = L["任务"], keyitem = L["必备物品"], equip = L["饰品"], argent = L["银色黎明"], spell = L["技能"], learn = L["学习"], talent = L["天赋"], buff = L["增益"], camp = L["露营"], campren = L["到期"], tent = L["蹭帐篷"], food = L["食物"], profcd = L["冷却"], rested = L["睡袋"], bag = L["睡袋"], torch = L["火炬"], banner = L["旗帜"], mount = L["坐骑"], map = L["整张地图"] }
 function Z.KindName(kind)
     return KIND_NAME[kind] or L["条目"]
 end
@@ -2734,6 +3030,8 @@ function Z.Refresh()
 end
 
 function Z.OnZoneChanged()
+    CT.Sync(true)
+    AT.Sync(true)
     if zoneTimer then return end
     zoneTimer = true
     if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
@@ -2762,6 +3060,12 @@ ns.Init(function()
         CT.slot = savedSwap[1]
         CT.orig = (savedSwap[2] ~= false and savedSwap[2]) or nil
         CT.id = savedSwap[3]
+    end
+    local savedArgent = CFG().argentSwap
+    if type(savedArgent) == "table" and savedArgent[1] then
+        AT.slot = savedArgent[1]
+        AT.orig = (savedArgent[2] ~= false and savedArgent[2]) or nil
+        AT.id = savedArgent[3]
     end
     frame:RegisterEvent("PLAYER_ENTERING_WORLD")
     frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
@@ -2797,9 +3101,12 @@ ns.Init(function()
             questCache.t = -1e9
             CT.Heal()
             CT.Sync(true)
+            AT.Heal()
+            AT.Sync(true)
             Z.LoginCheck(0)
         elseif event == "UNIT_AURA" then
             CT.Sync()
+            AT.Sync()
             Z.ScheduleSoft(5, false, { buff = true })
         elseif event == "PLAYER_UPDATE_RESTING" then
             Z.ScheduleSoft(0.5, true)
@@ -2822,14 +3129,13 @@ ns.Init(function()
             local nowT = (GetTime and GetTime()) or 0
             if nowT - argentEventAt >= 1 then
                 argentEventAt = nowT
-                if type(InCombatLockdown) ~= "function" or not InCombatLockdown() then
-                    argentCache.t = -1e9
-                end
                 CT.Sync(true)
+                AT.Sync(true)
                 Z.ScheduleSoft(0.8)
             end
         elseif event == "PLAYER_REGEN_ENABLED" then
             CT.Sync(true)
+            AT.Sync(true)
             if pending then
                 pending = nil
                 Z.Check("regen", 0)
@@ -2838,11 +3144,14 @@ ns.Init(function()
             Z.ScheduleSoft(0.6)
         elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" then
             CT.Sync(true)
+            AT.Sync(true)
             Z.ScheduleSoft(0.3, true)
         elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
             CT.Sync(true)
+            AT.Sync(true)
         elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP" or event == "UNIT_SPELLCAST_INTERRUPTED" then
             CT.Sync()
+            AT.Sync()
         elseif event == "CHARACTER_POINTS_CHANGED" or event == "PLAYER_LEVEL_UP"
             or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "TRAIT_CONFIG_UPDATED"
             or event == "ACTIVE_TALENT_GROUP_CHANGED" then
@@ -2936,13 +3245,4 @@ function Z.SimCommand(msg)
     end
     print(head .. string.format(L["模拟中：书 %d / 任务 %d / 技能 %d"], sim.book, sim.quest, sim.spell))
     print(head .. L["关闭"] .. L["： /dfhint off"])
-end
-
-if type(SlashCmdList) == "table" then
-    SLASH_DUNGEONSZONEHINT1 = "/dfhint"
-    SLASH_DUNGEONSZONEHINT2 = L["/待办模拟"]
-    SLASH_DUNGEONSZONEHINT3 = "/df模拟"
-    SlashCmdList["DUNGEONSZONEHINT"] = function(msg)
-        Z.SimCommand(msg)
-    end
 end

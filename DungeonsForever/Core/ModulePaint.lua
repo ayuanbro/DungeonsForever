@@ -1,6 +1,6 @@
 local _, ns = ...
 
-local CAP = 4
+local CAP = 1
 
 local function nowMs()
     if type(debugprofilestop) == "function" then
@@ -12,6 +12,16 @@ end
 
 local function inCombat()
     return InCombatLockdown and InCombatLockdown() or false
+end
+
+local function profHook()
+    if _G.DF_PROF == nil then return end
+    local i = debug.getinfo(2, "Sl")
+    if i and i.currentline and i.currentline > 0 then
+        local k = tostring(i.short_src) .. ":" .. tostring(i.currentline)
+        _G.DF_PROF[k] = (_G.DF_PROF[k] or 0) + 1
+        _G.DF_PROF.__n = (_G.DF_PROF.__n or 0) + 1
+    end
 end
 
 local function gateOf()
@@ -27,6 +37,7 @@ function ns.ModulePaint(prefix)
     local qUrg, qNorm, qStep = {}, {}, {}
     local jobs, jobGen = {}, {}
     local paintBusy = false
+    local pumpDeadline = 0
 
     local drv = CreateFrame("Frame", nil, UIParent)
     drv:SetSize(1, 1)
@@ -45,14 +56,29 @@ function ns.ModulePaint(prefix)
         local t0 = nowMs()
         while true do
             if coroutine.status(j.co) == "dead" then break end
+            local __r0 = nowMs()
             local ok, err = coroutine.resume(j.co)
+            if _G.DF_PROBE and prefix == "Gear" then
+                local __rd = nowMs() - __r0
+                if __rd > (_G.DF_PROBE.maxResume or 0) then _G.DF_PROBE.maxResume = __rd; _G.DF_PROBE.maxResumeKey = tostring(key); _G.DF_PROBE.rsec = _G.DF_SECDISP or "?" end
+                if __rd > 12 then
+                    local okp, post = pcall(debug.getinfo, j.co, "Sl")
+                    _G.DF_PROBE.slowTrace = string.format("%.0f", __rd) .. "ms @" .. (okp and post and (tostring(post.short_src) .. ":" .. tostring(post.currentline)) or ("fail:" .. tostring(post)))
+                    local okt, tb = pcall(debug.traceback, j.co, "", 2)
+                    if okt and type(tb) == "string" then
+                        local lines = {}
+                        for ln in tb:gmatch("[^\n]+") do lines[#lines+1] = ln; if #lines >= 6 then break end end
+                        _G.DF_PROBE.slowStack = table.concat(lines, " || ")
+                    end
+                end
+            end
             if not ok then
                 _G.DF_LAST_PAINT_ERR = tostring(err)
                 print("|cffff5040[无限副本手册] 页面渲染出错（已停止该次渲染）：|r" .. tostring(err))
                 break
             end
             if coroutine.status(j.co) == "dead" then break end
-            if nowMs() - t0 >= cap then return false end
+            if nowMs() - t0 >= cap or nowMs() >= pumpDeadline then return false end
         end
         jobs[key] = nil
         if type(j.onDone) == "function" then pcall(j.onDone) end
@@ -60,6 +86,9 @@ function ns.ModulePaint(prefix)
     end
 
     local function pumpTick()
+        local __pt0 = nowMs()
+        local __dl = __pt0 + CAP
+        pumpDeadline = __dl
         if next(jobs) ~= nil then
             local keys = {}
             for k in pairs(jobs) do keys[#keys + 1] = k end
@@ -74,9 +103,11 @@ function ns.ModulePaint(prefix)
             local keep = {}
             while #qUrg > 0 do
                 local fn = table.remove(qUrg, 1)
+                local __q0 = nowMs()
                 local ok, done = pcall(fn)
+                if _G.DF_PROBE and prefix == "Gear" then local __qd = nowMs() - __q0; if __qd > (_G.DF_PROBE.maxTask or 0) then _G.DF_PROBE.maxTask = __qd; _G.DF_PROBE.sec = _G.DF_CURSEC or "?" end end
                 if ok and done ~= true then keep[#keep + 1] = fn end
-                if nowMs() - t0 >= CAP then break end
+                if nowMs() >= __dl then break end
             end
             for i = 1, #keep do qUrg[#qUrg + 1] = keep[i] end
         end
@@ -84,8 +115,10 @@ function ns.ModulePaint(prefix)
             local t0 = nowMs()
             while #qStep > 0 do
                 local fn = table.remove(qStep, 1)
+                local __s0 = nowMs()
                 pcall(fn)
-                if nowMs() - t0 >= CAP then break end
+                if _G.DF_PROBE and prefix == "Gear" then local __sd = nowMs() - __s0; if __sd > (_G.DF_PROBE.maxStep or 0) then _G.DF_PROBE.maxStep = __sd end end
+                if nowMs() >= __dl then break end
             end
         end
         if #qNorm > 0 and not inCombat() then
@@ -93,11 +126,25 @@ function ns.ModulePaint(prefix)
             local keep = {}
             while #qNorm > 0 do
                 local fn = table.remove(qNorm, 1)
+                local __n0 = nowMs()
                 local ok, done = pcall(fn)
+                if _G.DF_PROBE and prefix == "Gear" then local __nd = nowMs() - __n0; if __nd > (_G.DF_PROBE.maxNorm or 0) then _G.DF_PROBE.maxNorm = __nd end end
                 if ok and done ~= true then keep[#keep + 1] = fn end
-                if nowMs() - t0 >= CAP then break end
+                if nowMs() >= __dl then break end
             end
             for i = 1, #keep do qNorm[#qNorm + 1] = keep[i] end
+        end
+        if _G.DF_PROBE and prefix == "Gear" then
+            local __pd = nowMs() - __pt0
+            _G.DF_PROBE.frames = (_G.DF_PROBE.frames or 0) + 1
+            _G.DF_PROBE.ms = (_G.DF_PROBE.ms or 0) + __pd
+            if __pd > (_G.DF_PROBE.max or 0) then _G.DF_PROBE.max = __pd end
+            _G.DF_PROBE.qU = (_G.DF_PROBE.qU or 0) + #qUrg
+            _G.DF_PROBE.qS = (_G.DF_PROBE.qS or 0) + #qStep
+            _G.DF_PROBE.qN = (_G.DF_PROBE.qN or 0) + #qNorm
+            if next(jobs) ~= nil then _G.DF_PROBE.jobs = (_G.DF_PROBE.jobs or 0) + 1 end
+            _G.DF_PROBE.jobKeys = _G.DF_PROBE.jobKeys or {}
+            for k in pairs(jobs) do _G.DF_PROBE.jobKeys[k] = (_G.DF_PROBE.jobKeys[k] or 0) + 1 end
         end
         if idleNow() then
             armed = false
@@ -148,6 +195,7 @@ function ns.ModulePaint(prefix)
             onDone = onDone,
             cap = cap or CAP,
         }
+        if _G.DF_PROF and jobs[key].co then pcall(debug.sethook, jobs[key].co, profHook, "", 2000) end
         arm()
         if not paintBusy then
             paintBusy = true
@@ -182,6 +230,7 @@ function ns.ModulePaint(prefix)
             pcall(collectgarbage, "setstepmul", 300)
         end
         local co = type(body) == "thread" and body or coroutine.create(body)
+        if _G.DF_PROF and co then pcall(debug.sethook, co, profHook, "", 2000) end
         if Gate and Gate.Begin then pcall(Gate.Begin, total) end
         local function restore()
             if type(collectgarbage) == "function" then

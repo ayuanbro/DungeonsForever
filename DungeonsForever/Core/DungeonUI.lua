@@ -1142,6 +1142,7 @@ function DG.RaiseDetailChrome()
     for _, bt in ipairs(U.dungeonFilterBtns or {}) do bt:SetFrameLevel(lv) end
     if U.dungeonQDoneTg then U.dungeonQDoneTg:SetFrameLevel(lv) end
     if U.dungeonLootBossDd then U.dungeonLootBossDd:SetFrameLevel(lv) end
+    if U.dungeonLootEquipBtn then U.dungeonLootEquipBtn:SetFrameLevel(lv) end
     for _, bt in ipairs(U.dungeonLootViewBtns or {}) do bt:SetFrameLevel(lv) end
     if U.lootFilterBar then U.lootFilterBar:SetFrameLevel(lv) end
 end
@@ -4799,6 +4800,12 @@ function DG.ApplyDetailChrome(cur)
     if U.dungeonLootBossDd then
         U.dungeonLootBossDd:SetShown(cur == "loot")
     end
+    if U.dungeonLootEquipBtn then
+        U.dungeonLootEquipBtn:SetShown(cur == "loot")
+        if cur == "loot" and ns.hui and ns.hui.SetButtonSelected then
+            ns.hui.SetButtonSelected(U.dungeonLootEquipBtn, U.lootEquipOnly and true or false)
+        end
+    end
     if isGuide or isMap then
         for i = 1, #(U.dungeonFilterBtns or {}) do
             U.dungeonFilterBtns[i]:Hide()
@@ -5056,6 +5063,14 @@ function DG.BuildDetailLootView()
         bt:SetScript("OnClick", function() U:SetLootView(vk) end)
         U.dungeonLootViewBtns[vi] = bt
     end
+    if not U.dungeonLootEquipBtn then
+        local eq = NewButton(detail, L["只显示装备"], DG.LOOT_EQUIP_W, 24, 14)
+        eq:SetPoint("TOPLEFT", detail, "TOPLEFT",
+                    DG.LOOT_VIEW_X + 2 * (DG.LOOT_VIEW_W + DG.LOOT_VIEW_GAP), -DG.FILTER_Y)
+        eq.__mode = "lootview"
+        eq:SetScript("OnClick", function() U:SetLootEquipOnly(not U.lootEquipOnly) end)
+        U.dungeonLootEquipBtn = eq
+    end
     if not U.dungeonLootBossDd then
         local dd = NewButton(detail, "", DG.LOOT_BOSS_W, 24, 14)
         dd:SetPoint("TOPLEFT", detail, "TOPLEFT", DG.LOOT_BOSS_X, -DG.FILTER_Y)
@@ -5245,6 +5260,7 @@ DG.LOOT_CARD_W = math.floor((DG.CHILD_W - (DG.LOOT_COLS - 1) * DG.LOOT_GAP_X) / 
 
 DG.LOOT_VIEW_W = 60
 DG.LOOT_VIEW_GAP = 8
+DG.LOOT_EQUIP_W = 96
 DG.LOOT_BOSS_W = 150
 DG.LOOT_BOSS_X = DG.LOOT_BOSS_W + DG.GUTTER
 DG.LOOT_VIEW_X = DG.LOOT_BOSS_X + DG.LOOT_BOSS_W + DG.GUTTER
@@ -5265,6 +5281,14 @@ DG.LOOT_MODEL_W = 160
 DG.LOOT_MODEL_H = 256
 DG.LOOT_CARD_W3 = math.floor((DG.CHILD_W - DG.LOOT_MODEL_W - DG.LOOT_COLS3 * DG.LOOT_GAP_X) / DG.LOOT_COLS3)
 DG.LOOT_MODEL_X = DG.CHILD_W - DG.LOOT_MODEL_W
+
+DG.LOOT_SIDE_W = DG.LOOT_CARD_W
+DG.LOOT_SIDE_GAP = DG.LOOT_GAP_X
+DG.LOOT_SIDE_X = DG.LOOT_SIDE_W + DG.LOOT_SIDE_GAP
+DG.LOOT_COLS_LIST = 3
+DG.LOOT_SIDE_ROW_H = 38
+DG.LOOT_SIDE_ROW_GAP = 3
+DG.LOOT_SIDE_MAX = 40
 
 DG.GUIDE_COLS, DG.GUIDE_GAP_X, DG.GUIDE_GAP_Y = 2, 8, 8
 DG.GUIDE_PAD, DG.GUIDE_HDR_H = 10, 26
@@ -5388,6 +5412,7 @@ function DG.HarvestTipName(id)
         return nm
     end
     if not (DG.__asked and DG.__asked[id]) then DG.RequestItem(id) end
+    DG.RequestItem(id)
     return nil
 end
 
@@ -5605,6 +5630,22 @@ function DG.Hex(c)
 end
 
 DG.CAT_BY_CLASS = { [2] = "weapon", [6] = "weapon", [4] = "armor", [12] = "quest" }
+DG.BOSS_TAGS = {
+    [14516] = "PALADIN_MOUNT",
+    [14506] = "WARLOCK_MOUNT",
+    [16118] = "QUEST_EVENT",
+    [16097] = "QUEST_EVENT",
+    [16101] = "QUEST_EVENT",
+    [16059] = "QUEST_EVENT",
+    [16042] = "QUEST_EVENT",
+    [16080] = "QUEST_EVENT",
+}
+function DG.BossTagText(key)
+    if key == "PALADIN_MOUNT" then return L["骑士坐骑任务"] end
+    if key == "WARLOCK_MOUNT" then return L["术士坐骑任务"] end
+    if key == "QUEST_EVENT" then return L["T0.5任务"] end
+    return nil
+end
 function DG.CatOf(id)
     local _, _, _, _, _, classID = DG.ItemInfoInstant(id)
     return DG.CAT_BY_CLASS[classID] or "other"
@@ -5636,6 +5677,22 @@ function DG.ItemMeta(id)
     return a
 end
 
+function DG.PlansSource(loot, id)
+    local names = {}
+    for _, s in ipairs(loot or {}) do
+        if s[1] ~= "Plans" then
+            for _, it in ipairs(s[5] or {}) do
+                if it[1] == id then
+                    names[#names + 1] = s[2]
+                    break
+                end
+            end
+        end
+    end
+    if #names == 0 then return "" end
+    return table.concat(names, "、")
+end
+
 function DG.LootTypeKey(id)
     local m = DG.ItemMeta(id)
     if type(m) ~= "string" or m == "" then return L["其它"] end
@@ -5646,15 +5703,45 @@ end
 
 DG.__asked = {}
 DG.__qAsked = {}
+DG.__reqTime = {}
+DG.__reqN = {}
+DG.REQ_BACKOFF = { 0.4, 1.2, 3, 7, 14, 28 }
+DG.REQ_MAXN = 8
+function DG.ItemCached(id)
+    local fn = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+    if type(fn) == "function" then
+        local ok, nm = pcall(fn, id)
+        if ok and type(nm) == "string" and nm ~= "" then return true end
+    end
+    local ok2, nm2 = pcall(DG.NsCall, "GetItemNameByID", id)
+    if ok2 and type(nm2) == "string" and nm2 ~= "" then return true end
+    return false
+end
 function DG.RequestItem(id, force)
     if type(id) ~= "number" or id < 1 or id > 2147483647 or id ~= math.floor(id) then return end
-    if DG.__asked[id] and not force then return end
+    if DG.ItemCached(id) then return end
+    local now = (type(debugprofilestop) == "function" and debugprofilestop() or 0)
+    local n = DG.__reqN[id] or 0
+    if not force then
+        local last = DG.__reqTime[id]
+        if last then
+            if n >= DG.REQ_MAXN then return end
+            local wait = DG.REQ_BACKOFF[n] or DG.REQ_BACKOFF[#DG.REQ_BACKOFF]
+            if now - last < wait then return end
+        end
+    end
     DG.__asked[id] = true
+    DG.__reqTime[id] = now
+    DG.__reqN[id] = n + 1
     DG.__askedN = (DG.__askedN or 0) + 1
     if DG.__askedN > 4000 then
         for k in pairs(DG.__asked) do DG.__asked[k] = nil end
+        for k in pairs(DG.__reqTime) do DG.__reqTime[k] = nil end
+        for k in pairs(DG.__reqN) do DG.__reqN[k] = nil end
         DG.__askedN = 0
         DG.__asked[id] = true
+        DG.__reqTime[id] = now
+        DG.__reqN[id] = 1
     end
     DG.EnsureItemListener()
     if C_Item and C_Item.RequestLoadItemDataByID then
@@ -5674,11 +5761,15 @@ function DG.EnsureItemListener()
     ev:SetScript("OnEvent", function(_, event, itemID, success)
         if event == "PLAYER_ENTERING_WORLD" then
             DG.__tipDead = nil
+            if DG.__reqTime then for k in pairs(DG.__reqTime) do DG.__reqTime[k] = nil end end
+            if DG.__reqN then for k in pairs(DG.__reqN) do DG.__reqN[k] = nil end end
             return
         end
         if success == false then return end
         if not (itemID and DG.__asked[itemID]) then return end
         if DG.__tipDead then DG.__tipDead[itemID] = nil end
+        if DG.__reqN then DG.__reqN[itemID] = nil end
+        if DG.__reqTime then DG.__reqTime[itemID] = nil end
         C_Timer.After(0, function()
             local r = U.dungeonDetailHover
             if r and r.__it and r.__it[1] == itemID and r:IsMouseOver()
@@ -5893,7 +5984,7 @@ function DG.ShowItemTipBody(owner, it, extra, title)
         if ok then
             GameTooltip:Show()
             local n = GameTooltip.NumLines and GameTooltip:NumLines() or 0
-            native = (type(n) == "number" and n > 1)
+            native = (type(n) == "number" and not issecretvalue(n) and n > 1)
         end
     end
     if not native and id then DG.RequestItem(id) end
@@ -5904,7 +5995,7 @@ function DG.ShowItemTipBody(owner, it, extra, title)
         local tipTitle = title
         if not tipTitle and l1 and l1.GetText then
             local okT, t = pcall(l1.GetText, l1)
-            if okT and type(t) == "string" and t ~= "" then tipTitle = t end
+            if okT and type(t) == "string" and not issecretvalue(t) and t ~= "" then tipTitle = t end
         end
         local tl = ns.TipLines and ns.TipLines.Lines(id, nil, tipTitle, tlOpts)
         DG.TipAppendMerged(extra, tl)
@@ -5974,6 +6065,10 @@ function U:SetDungeonFilter(key)
     U.dungeonFilter = key
     DB().dungeonFilter = key
     U:RenderDungeonLoot()
+    if U.dungeonDetailScroll then
+        U.dungeonDetailScroll:SetVerticalScroll(0)
+        DG.CullLootCards()
+    end
 end
 
 function DG.IsTrashSrc(s)
@@ -6000,9 +6095,47 @@ end
 
 function U:SetLootBoss(name)
     if name == "" then name = nil end
+    local listView = (U.lootView or "list") ~= "card"
+    if listView then
+        U.dungeonLootBoss = nil
+        DB().dungeonLootBoss = nil
+        local targetZh
+        if name == nil then
+            targetZh = nil
+        elseif name == DG.LOOT_TRASH then
+            targetZh = DG.LOOT_TRASH_LABEL
+        else
+            targetZh = name
+        end
+        if targetZh and U.dungeonLootAnchor and U.dungeonLootAnchor[targetZh] then
+            DG.LootSideJump(targetZh)
+        else
+            U.dungeonLootSideSel = nil
+            if U.dungeonLootJumpHl then U.dungeonLootJumpHl:Hide() end
+            for _, rr in ipairs(DG.lootSideRows or {}) do
+                if rr:IsShown() then
+                    rr.__sel = false
+                    if rr.__huiCard then HuiCardState(rr, "norm") elseif rr.__bg then rr.__bg:Hide() end
+                end
+            end
+            if U.dungeonDetailScroll then
+                U.dungeonDetailScroll:SetVerticalScroll(0)
+                DG.CullLootCards()
+            end
+        end
+        DG.ApplyLootDropdownChrome()
+        ns.PlaySound(1)
+        return
+    end
     U.dungeonLootBoss = name
     DB().dungeonLootBoss = name
+    U.dungeonLootSideSel = nil
     U:RenderDungeonLoot()
+    if U.dungeonDetailScroll then
+        U.dungeonDetailScroll:SetVerticalScroll(0)
+        DG.CullLootCards()
+    end
+    DG.ApplyLootDropdownChrome()
     ns.PlaySound(1)
 end
 
@@ -6039,7 +6172,8 @@ end
 function DG.ApplyLootDropdownChrome()
     local bossDd = U.dungeonLootBossDd
     if bossDd then
-        local bossSel = U.dungeonLootBoss
+        local listView = (U.lootView or "list") ~= "card"
+        local bossSel = (not listView) and U.dungeonLootBoss or nil
         bossDd:SetShown((U.dungeonTab or "loot") == "loot")
         local bossShown = bossSel == DG.LOOT_TRASH and DG.LOOT_TRASH_LABEL or bossSel
         bossDd:SetText(L["BOSS："] .. DG.FitText(bossShown or L["全部"], 14, 112))
@@ -6156,7 +6290,15 @@ function U:ShowDungeonDetail(d)
         or L["谁掉什么、掉率多少是经典旧世的数据。标「新」的是无限版新增的掉落；其余物品无限版的属性可能有改动，以正式版为准。"])
 
     DG.PaintRealOverview(d)
+    if (U.dungeonTab or "loot") == "loot" then
+        U.lootView = "list"
+        DB().lootView = "list"
+    end
     U:RenderDungeonTab()
+    if U.dungeonDetailScroll then
+        U.dungeonDetailScroll:SetVerticalScroll(0)
+        DG.CullLootCards()
+    end
 end
 
 DG.REAL_AV = 38
@@ -6482,6 +6624,203 @@ local function PaintWishStar(bt, id)
     end
 end
 
+DG.lootSideRows = DG.lootSideRows or {}
+
+function DG.NewLootSideRow(parent)
+    local r = CreateFrame("Button", nil, parent)
+    r:SetHeight(DG.LOOT_SIDE_ROW_H)
+    local carded = HuiCardFX(r, 6, 2)
+    r.av = CreateFrame("Frame", nil, r)
+    r.av:SetSize(30, 30)
+    r.av:SetPoint("LEFT", r, "LEFT", 6, 0)
+    r.name = MakeFS(r, 14, C_TEXT, "LEFT")
+    r.name:SetPoint("LEFT", r.av, "RIGHT", 6, 0)
+    r.name:SetWordWrap(false)
+    r.name:SetWidth(DG.LOOT_SIDE_W - 70)
+    r.cnt = MakeFS(r, 12, C_GREY, "RIGHT")
+    r.cnt:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+    if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH then
+        local lv = (r:GetFrameLevel() or 0) + 2
+        r.chipRare = ns.hui.MakeSolidChip(r, lv, ns.hui.ChipH(12))
+        r.chipQuest = ns.hui.MakeSolidChip(r, lv, ns.hui.ChipH(12))
+    end
+    r:SetScript("OnClick", function(self)
+        if self.__zh then DG.LootSideJump(self.__zh) end
+    end)
+    r:SetScript("OnEnter", function(self)
+        if not carded then
+            if self.__bg then self.__bg:Show() end
+        elseif not self.__sel then
+            HuiCardState(self, "hover")
+        end
+    end)
+    r:SetScript("OnLeave", function(self)
+        if not carded then
+            if self.__bg then self.__bg:Hide() end
+        else
+            HuiCardState(self, self.__sel and "hover" or "norm")
+        end
+    end)
+    if not carded then
+        r.__bg = r:CreateTexture(nil, "BACKGROUND")
+        r.__bg:SetAllPoints()
+        r.__bg:SetColorTexture(1, 1, 1, 0.06)
+        r.__bg:Hide()
+    else
+        HuiCardState(r, "norm")
+    end
+    r:Hide()
+    return r
+end
+
+function DG.EnsureLootSide()
+    if U.dungeonLootSide then return U.dungeonLootSide end
+    local detail = U.dungeonDetail
+    if not detail then return nil end
+    local sf = CreateFrame("ScrollFrame", nil, detail)
+    if sf.SetClipsChildren then sf:SetClipsChildren(true) end
+    sf:SetPoint("TOPLEFT", detail, "TOPLEFT", 0, -DG.SCROLL_Y)
+    sf:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", DG.LOOT_SIDE_W, 0)
+    local sc = CreateFrame("Frame", nil, sf)
+    sc:SetSize(DG.LOOT_SIDE_W, 10)
+    sf:SetScrollChild(sc)
+    sf:EnableMouseWheel(true)
+    sf:SetScript("OnMouseWheel", function(self, delta)
+        local ch = self:GetScrollChild()
+        if not ch then return end
+        local maxS = math.max(0, ch:GetHeight() - self:GetHeight())
+        self:SetVerticalScroll(math.max(0, math.min(maxS, self:GetVerticalScroll() - delta * 48)))
+    end)
+    sf.hdr = MakeFS(sc, DG.LOOT_FS_HDR, C_GOLD, "LEFT")
+    sf.hdr:SetHeight(DG.LOOT_HDR_H)
+    sf.hdr:SetJustifyV("MIDDLE")
+    sf.hdr:SetPoint("TOPLEFT", sc, "TOPLEFT", 6, 0)
+    sf.scroll = sc
+    sf:Hide()
+    U.dungeonLootSide = sf
+    return sf
+end
+
+function DG.SetLootSideActive(on)
+    local sc = U.dungeonDetailScroll
+    local child = U.dungeonDetailChild
+    local sf = U.dungeonLootSide
+    if on then sf = sf or DG.EnsureLootSide() end
+    if sc then
+        sc:ClearAllPoints()
+        if on then
+            sc:SetPoint("TOPLEFT", U.dungeonDetail, "TOPLEFT", DG.LOOT_SIDE_X, -DG.SCROLL_Y)
+        else
+            sc:SetPoint("TOPLEFT", U.dungeonDetail, "TOPLEFT", 0, -DG.SCROLL_Y)
+        end
+        sc:SetPoint("BOTTOMRIGHT", U.dungeonDetail, "BOTTOMRIGHT", 0, 0)
+    end
+    if child then
+        child:SetWidth(on and (DG.CHILD_W - DG.LOOT_SIDE_X) or DG.CHILD_W)
+    end
+    if sf then sf:SetShown(on and true or false) end
+    if not on and U.dungeonLootJumpHl then U.dungeonLootJumpHl:Hide() end
+end
+
+function DG.PaintLootSide(sideList, selZh)
+    local sf = U.dungeonLootSide
+    if not sf then return end
+    local sc = sf.scroll
+    local rows = DG.lootSideRows
+    local n = #(sideList or {})
+    if n > DG.LOOT_SIDE_MAX then n = DG.LOOT_SIDE_MAX end
+    for i = #rows + 1, n do rows[i] = DG.NewLootSideRow(sc) end
+    local id = U.dungeonDetailCur and U.dungeonDetailCur.id
+    local y = -DG.LOOT_HDR_H
+    for i = 1, n do
+        local it = sideList[i]
+        local r = rows[i]
+        r:SetWidth(DG.LOOT_SIDE_W - 2)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", sc, "TOPLEFT", 1, y)
+        r.__zh = it.zh
+        r.__sel = (it.zh == selZh) and true or false
+        r.name:SetText(it.zh)
+        r.cnt:SetText(it.n > 0 and tostring(it.n) or "")
+        local cr, cg, cb = 0.6, 0.62, 0.66
+        if ns.MapModule and ns.MapModule.BossColor and it.en and id then
+            cr, cg, cb = ns.MapModule.BossColor(id, it.en)
+        end
+        local disp = it.disp
+        if ns.MapModule and ns.MapModule.PaintBossPin then
+            ns.MapModule.PaintBossPin(r.av, disp, cr, cg, cb, 30)
+        end
+        if ns.MapModule and ns.MapModule.PaintBossDead then
+            ns.MapModule.PaintBossDead(r.av, it.killed, 30)
+        end
+        local hasRare = it.rare and true or false
+        local hasQuest = it.questTag and true or false
+        local reserve = 10
+        if r.chipRare then
+            if hasRare then ns.hui.PaintSolidChip(r.chipRare, L["稀有"], { 0.80, 0.66, 1.00 }); r.chipRare:Show() else r.chipRare:Hide() end
+            if hasQuest then ns.hui.PaintSolidChip(r.chipQuest, L["任务"], { 0.95, 0.78, 0.30 }); r.chipQuest:Show() else r.chipQuest:Hide() end
+            r.chipRare:ClearAllPoints()
+            r.chipRare:SetPoint("RIGHT", r.cnt, "LEFT", -6, 0)
+            r.chipQuest:ClearAllPoints()
+            if hasRare then
+                r.chipQuest:SetPoint("RIGHT", r.chipRare, "LEFT", -4, 0)
+            else
+                r.chipQuest:SetPoint("RIGHT", r.cnt, "LEFT", -6, 0)
+            end
+            if hasRare then reserve = reserve + (r.chipRare:GetWidth() or 34) + 6 end
+            if hasQuest then reserve = reserve + (r.chipQuest:GetWidth() or 34) + 4 end
+        end
+        r.name:SetWidth(DG.LOOT_SIDE_W - 30 - 8 - reserve)
+        if it.rare then
+            r.name:SetTextColor(0.81, 0.65, 1.0)
+        else
+            r.name:SetTextColor(Unpack(C_TEXT))
+        end
+        if r.__huiCard then
+            HuiCardState(r, r.__sel and "hover" or "norm")
+        elseif r.__bg then
+            r.__bg:SetShown(r.__sel and true or false)
+        end
+        r:Show()
+        y = y - (DG.LOOT_SIDE_ROW_H + DG.LOOT_SIDE_ROW_GAP)
+    end
+    for i = n + 1, #rows do rows[i]:Hide() end
+    sf.hdr:SetText("BOSS " .. n)
+    sc:SetHeight(math.max(10, -y + 6))
+    sf:SetVerticalScroll(0)
+end
+
+function DG.LootSideJump(zh)
+    if not zh then return end
+    local target = U.dungeonLootAnchor and U.dungeonLootAnchor[zh]
+    if type(target) ~= "number" then return end
+    local sc = U.dungeonDetailScroll
+    local child = U.dungeonDetailChild
+    if not (sc and child) then return end
+    U.dungeonLootSideSel = zh
+    for _, rr in ipairs(DG.lootSideRows or {}) do
+        if rr:IsShown() then
+            rr.__sel = (rr.__zh == zh) and true or false
+            if rr.__huiCard then HuiCardState(rr, rr.__sel and "hover" or "norm")
+            elseif rr.__bg then rr.__bg:SetShown(rr.__sel) end
+        end
+    end
+    local maxS = math.max(0, child:GetHeight() - sc:GetHeight())
+    local v = math.max(0, math.min(maxS, target - 4))
+    sc:SetVerticalScroll(v)
+    DG.CullLootCards()
+    local hl = U.dungeonLootJumpHl
+    if hl and child then
+        local bot = U.dungeonLootGroupBot and U.dungeonLootGroupBot[zh]
+        local h = (bot and bot > target) and (bot - target) or DG.LOOT_HDR_H
+        hl:ClearAllPoints()
+        hl:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -target)
+        hl:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, -target)
+        hl:SetHeight(h)
+        hl:Show()
+    end
+end
+
 function U:RenderDungeonLoot()
     local LF = ns.LootFilter
     local d = U.dungeonDetailCur
@@ -6491,6 +6830,11 @@ function U:RenderDungeonLoot()
     if not DG.__chromeOnly then DG.__pendRows = {} DG.__vgen = (DG.__vgen or 0) + 1 end
 
     local bossSel = U.dungeonLootBoss or DB().dungeonLootBoss
+    if (U.lootView or "list") ~= "card" then
+        bossSel = nil
+        U.dungeonLootBoss = nil
+        DB().dungeonLootBoss = nil
+    end
     if bossSel == DG.LOOT_TRASH then
         local has = false
         for _, s in ipairs(loot) do
@@ -6519,6 +6863,25 @@ function U:RenderDungeonLoot()
         end
     end
 
+    local merged, byKey, seenItem = {}, {}, {}
+    for _, s in ipairs(srcs) do
+        local key = (s[1] or "") .. "\0" .. (s[2] or "")
+        local g = byKey[key]
+        if not g then
+            g = { s[1], s[2], s[3], s[4], {} }
+            byKey[key] = g
+            merged[#merged + 1] = g
+        end
+        for _, it in ipairs(s[5] or {}) do
+            local ik = key .. "\0" .. tostring(it[1])
+            if not seenItem[ik] then
+                seenItem[ik] = true
+                g[5][#g[5] + 1] = it
+            end
+        end
+    end
+    srcs = merged
+
     local counts = { all = 0, weapon = 0, armor = 0, quest = 0, new = 0 }
     for _, s in ipairs(srcs) do
         for _, it in ipairs(s[5]) do
@@ -6535,6 +6898,8 @@ function U:RenderDungeonLoot()
         U.dungeonFilter = "all"
         DB().dungeonFilter = "all"
     end
+    local equipOnly = U.lootEquipOnly and true or false
+    local function passEquip(cat) return (not equipOnly) or cat == "weapon" or cat == "armor" end
     DG.__filterCounts = counts
     for i, key in ipairs(DG.FILTERS) do
         local bt = U.dungeonFilterBtns and U.dungeonFilterBtns[i]
@@ -6556,6 +6921,9 @@ function U:RenderDungeonLoot()
     for i = #DG.FILTERS + 1, #(U.dungeonFilterBtns or {}) do
         U.dungeonFilterBtns[i]:Hide()
     end
+    if U.dungeonLootEquipBtn and ns.hui and ns.hui.SetButtonSelected then
+        ns.hui.SetButtonSelected(U.dungeonLootEquipBtn, U.lootEquipOnly and true or false)
+    end
     DG.ApplyLootDropdownChrome()
     if DG.__chromeOnly then return end
 
@@ -6576,7 +6944,7 @@ function U:RenderDungeonLoot()
         for _, s in ipairs(srcs) do
             for _, it in ipairs(s[5]) do
                 local cat = DG.CatOf(it[1])
-                if filter == "all" or cat == filter or (filter == "new" and it[3]) then
+                if (filter == "all" or cat == filter or (filter == "new" and it[3])) and passEquip(cat) then
                     local tk = DG.LootTypeKey(it[1])
                     local g = byKey[tk]
                     if not g then
@@ -6595,16 +6963,26 @@ function U:RenderDungeonLoot()
             local items = {}
             for _, it in ipairs(s[5]) do
                 local cat = DG.CatOf(it[1])
-                if filter == "all" or cat == filter or (filter == "new" and it[3]) then
+                if (filter == "all" or cat == filter or (filter == "new" and it[3])) and passEquip(cat) then
                     items[#items + 1] = it
                 end
             end
             local g = { src = s, items = items, trash = DG.IsTrashSrc(s) }
-            if s[4] ~= "" then named[#named + 1] = g else special[#special + 1] = g end
+            if (not equipOnly) or #items > 0 then
+                if s[4] ~= "" then named[#named + 1] = g else special[#special + 1] = g end
+            end
         end
         groups = {}
         for _, g in ipairs(named) do groups[#groups + 1] = g end
         for _, g in ipairs(special) do groups[#groups + 1] = g end
+    end
+
+    local sideOn = (U.lootView or "list") ~= "card" and not bossMode and not trashMode
+    DG.SetLootSideActive(sideOn)
+    if sideOn then U.dungeonLootAnchor = {} U.dungeonLootGroupBot = {} end
+    if U.dungeonLootSideFor ~= d.id then
+        U.dungeonLootSideFor = d.id
+        U.dungeonLootSideSel = nil
     end
 
     local hdr, rows = pool.hdr, pool.item
@@ -6616,6 +6994,8 @@ function U:RenderDungeonLoot()
     if bossMode then
         cols, cw = DG.LOOT_COLS3, DG.LOOT_CARD_W3
         stepX = cw + DG.LOOT_GAP_X
+    elseif sideOn then
+        cols = DG.LOOT_COLS_LIST
     end
 
     local function makeRow()
@@ -6733,18 +7113,35 @@ function U:RenderDungeonLoot()
                        cnt = MakeFS(child, DG.LOOT_FS_META, C_GREY, "RIGHT") }
                 hdr[nH] = hd
             end
-            local en = s[1] or ""
-            local sub = s[3] or ""
-            if sub ~= "" then en = (en ~= "" and (en .. " · " .. sub) or sub) end
-            hd.name:SetText(s[2] .. (en ~= "" and ("  " .. DG.Hex(C_GREY) .. en .. "|r") or ""))
+            local meta = s[3] or ""
+            local lv = meta:match("(%d+)%s*级")
+            local gnote
+            local btag = DG.BossTagText(DG.BOSS_TAGS[tonumber(s[4] or "")])
+            if btag then
+                gnote = btag
+            elseif meta:find("稀有", 1, true) or meta:find("Rare", 1, true) then gnote = L["稀有"]
+            elseif meta:find("物件", 1, true) then gnote = L["物件"]
+            elseif meta:find("任意敌人", 1, true) then gnote = L["小怪"] end
+            local htxt = s[2]
+            if lv then htxt = htxt .. "  " .. lv .. L["级"] end
+            if gnote then htxt = htxt .. "  " .. DG.Hex(C_GREY) .. gnote .. "|r" end
+            hd.name:SetText(htxt)
             hd.name:ClearAllPoints()
-            hd.name:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
+            hd.name:SetHeight(DG.LOOT_HDR_H)
+            hd.name:SetJustifyV("MIDDLE")
+            hd.name:SetPoint("TOPLEFT", child, "TOPLEFT", 6, y)
             hd.__vtop, hd.__vh, hd.__vgen = -y, DG.LOOT_HDR_H, DG.__vgen
             hd.name:Show()
             hd.cnt:SetText(format(L["%d 件"], #items))
             hd.cnt:ClearAllPoints()
-            hd.cnt:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, y - 1)
+            hd.cnt:SetHeight(DG.LOOT_HDR_H)
+            hd.cnt:SetJustifyV("MIDDLE")
+            hd.cnt:SetPoint("TOPRIGHT", child, "TOPRIGHT", -6, y)
             hd.cnt:Show()
+            if sideOn then
+                U.dungeonLootAnchor = U.dungeonLootAnchor or {}
+                U.dungeonLootAnchor[s[2]] = -y
+            end
             y = y - DG.LOOT_HDR_H
 
             if #items == 0 then
@@ -6780,8 +7177,7 @@ function U:RenderDungeonLoot()
                         ns.hui.SetIconRing(r.icon, { ns.hui.QColor(DG.QualOf(it[1])) })
                     end
                     local nm, hasName = DG.ItemName(it[1])
-                    local nbudget = it[3] and (cw - tx - DG.LOOT_TAG_W) or (cw - tx - DG.LOOT_TEXT_R)
-                    r.name:SetText(DG.FitText(nm, DG.LOOT_FS_NAME, nbudget))
+                    r.name:SetText(nm)
                     if hasName then
                         r.name:SetTextColor(DG.QColor(DG.QualOf(it[1])))
                     else
@@ -6789,14 +7185,15 @@ function U:RenderDungeonLoot()
                     end
                     r.__named = hasName
                     r.name:Show()
-                    if it[3] then
-                        r.name:SetWidth(cw - tx - DG.LOOT_TAG_W)
-                        r.tag:Show()
+                    r.name:SetWidth(cw - tx - 22)
+                    FitName(r.name)
+                    r.tag:Hide()
+                    if s and s[1] == "Plans" then
+                        local src = DG.PlansSource(loot, it[1])
+                        r.tp:SetText(src ~= "" and src or DG.ItemMeta(it[1]))
                     else
-                        r.name:SetWidth(cw - tx - DG.LOOT_TEXT_R)
-                        r.tag:Hide()
+                        r.tp:SetText(DG.ItemMeta(it[1]))
                     end
-                    r.tp:SetText(DG.ItemMeta(it[1]))
                     r.tp:Show()
                     r.ch:SetText(DG.Pct(it[2]) or "")
                     r.ch:Show()
@@ -6821,8 +7218,73 @@ function U:RenderDungeonLoot()
                 end
                 y = y - math.ceil(#items / cols) * stepY
             end
+            if sideOn then
+                U.dungeonLootGroupBot = U.dungeonLootGroupBot or {}
+                U.dungeonLootGroupBot[s[2]] = -y
+            end
             y = y - DG.LOOT_GRP_GAP
         end
+    end
+
+    if sideOn then
+        local sideList = {}
+        local dispTbl = ns.BossModelDisplay and ns.BossModelDisplay[d.id]
+        for _, g in ipairs(groups) do
+            local s = g.src
+            if filter == "all" or #(g.items or {}) > 0 then
+                sideList[#sideList + 1] = {
+                    zh = s[2] or "",
+                    en = s[1] or "",
+                    n = #(g.items or {}),
+                    disp = dispTbl and s[1] and dispTbl[s[1]] or nil,
+                    rare = ns.MapModule and ns.MapModule.RareBoss and ns.MapModule.RareBoss(d.id, s[1]) or false,
+                    killed = (ns.MapModule and ns.MapModule.BossKilled and ns.MapModule.BossKilled(d.id, s[1])) and true or false,
+                    questTag = DG.BOSS_TAGS[tonumber(s[4] or "")],
+                }
+            end
+        end
+        DG.PaintLootSide(sideList, U.dungeonLootSideSel)
+        if not U.dungeonLootJumpHl then
+            local hl = CreateFrame("Frame", nil, child)
+            hl:SetFrameLevel((child:GetFrameLevel() or 1) + 5)
+            hl:SetSize(child:GetWidth(), DG.LOOT_HDR_H)
+            local pcs = {}
+            local function hollowRing(cr, thick, alpha, outside, outExtra)
+                local fill, border, covers = ns.hui.BuildRoundedBG(hl, cr, { 1, 0.82, 0.25, 0.0 }, "both", true, thick, true, outside, outExtra)
+                if type(fill) == "table" then for _, t in ipairs(fill) do t:Hide() end end
+                if type(covers) == "table" then for _, t in ipairs(covers) do t:Hide() end end
+                if type(border) == "table" then
+                    for _, t in ipairs(border) do
+                        t:SetVertexColor(1, 0.82, 0.25)
+                        t:SetAlpha(alpha)
+                        t:Show()
+                        pcs[#pcs + 1] = t
+                    end
+                end
+            end
+            if IsHui() and ns.hui and ns.hui.BuildRoundedBG then
+                hollowRing(6, 1, 1.0, false, nil)
+            end
+            hl.__glow = pcs
+            hl:Hide()
+            U.dungeonLootJumpHl = hl
+        end
+        if U.dungeonLootJumpHl then
+            if U.dungeonLootSideSel and U.dungeonLootAnchor and U.dungeonLootAnchor[U.dungeonLootSideSel] then
+                local tgt = U.dungeonLootAnchor[U.dungeonLootSideSel]
+                local bot = U.dungeonLootGroupBot and U.dungeonLootGroupBot[U.dungeonLootSideSel]
+                local h = (bot and bot > tgt) and (bot - tgt) or DG.LOOT_HDR_H
+                local hl = U.dungeonLootJumpHl
+                hl:ClearAllPoints()
+                hl:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -tgt)
+                hl:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, -tgt)
+                hl:SetHeight(h)
+            else
+                U.dungeonLootJumpHl:Hide()
+            end
+        end
+    else
+        if U.dungeonLootJumpHl then U.dungeonLootJumpHl:Hide() end
     end
 
     for i = nH + 1, #hdr do hdr[i].name:Hide(); hdr[i].cnt:Hide() end
@@ -6856,6 +7318,7 @@ function U:RenderDungeonLoot()
     end
     child:SetHeight(listH)
     U.dungeonDetailScroll:SetVerticalScroll(0)
+    DG.CullLootCards()
 end
 
 function DG.LootCardUnits(groups, filter, fold, id, per, raidWide)
@@ -6911,7 +7374,7 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
     local ix = DG.LOOT_CARD_PAD + DG.LOOT_ICON + DG.LOOT_ICON_GAP
     local nameW = cw - DG.LOOT_CARD_PAD - DG.LOOT_CARD_NAME_R
 
-    local raidWide = (d.raid == true) and not bossMode and U.dungeonLootBoss ~= DG.LOOT_TRASH
+    local raidWide = false
     local wideCols = DG.LOOT_COLS
     local wideStepY = DG.LOOT_CARD_H + DG.LOOT_CARD_ROW_GAP
     if raidWide then
@@ -7000,8 +7463,7 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
                     ns.hui.SetIconRing(r.icon, { ns.hui.QColor(DG.QualOf(it[1])) })
                 end
                 local nm, hasName = DG.ItemName(it[1])
-                local nbudget = it[3] and (rowW - ix - DG.LOOT_TAG_W) or (rowW - ix - DG.LOOT_TEXT_R)
-                r.name:SetText(DG.FitText(nm, DG.LOOT_FS_NAME, nbudget))
+                r.name:SetText(nm)
                 if hasName then
                     r.name:SetTextColor(DG.QColor(DG.QualOf(it[1])))
                 else
@@ -7009,13 +7471,8 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
                 end
                 r.__named = hasName
                 r.name:Show()
-                if it[3] then
-                    r.name:SetWidth(rowW - ix - DG.LOOT_TAG_W)
-                    r.tag:Show()
-                else
-                    r.name:SetWidth(rowW - ix - DG.LOOT_TEXT_R)
-                    r.tag:Hide()
-                end
+                r.name:SetWidth(rowW - ix - DG.LOOT_TEXT_R)
+                r.tag:Hide()
                 r.tp:SetText(DG.ItemMeta(it[1]))
                 r.tp:Show()
                 r.ch:SetText(DG.Pct(it[2]) or "")
@@ -7073,6 +7530,10 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
         DG.HideLootBossModel()
     end
     child:SetHeight(cardH)
+    if U.dungeonDetailScroll then
+        U.dungeonDetailScroll:SetVerticalScroll(0)
+        DG.CullLootCards()
+    end
 end
 
 local LOOT_MODEL_LATE = { 0.6, 3.5 }
@@ -7210,6 +7671,20 @@ function DG.LootFoldToggle(key)
     ns.PlaySound(1)
 end
 
+function U:SetLootEquipOnly(on)
+    U.lootEquipOnly = on and true or false
+    DB().lootEquipOnly = U.lootEquipOnly
+    U:RenderDungeonLoot()
+    if U.dungeonDetailScroll then
+        U.dungeonDetailScroll:SetVerticalScroll(0)
+        DG.CullLootCards()
+    end
+    if U.dungeonLootEquipBtn and ns.hui and ns.hui.SetButtonSelected then
+        ns.hui.SetButtonSelected(U.dungeonLootEquipBtn, U.lootEquipOnly)
+    end
+    ns.PlaySound(1)
+end
+
 function U:SetLootView(v)
     local nv = (v == "card") and "card" or "list"
     U.lootView = nv
@@ -7217,7 +7692,10 @@ function U:SetLootView(v)
     if nv == "card" then DG.EnsureCardPool() end
     U:RefreshLootViewBtns()
     U:RenderDungeonLoot()
-    if U.dungeonDetailScroll then U.dungeonDetailScroll:SetVerticalScroll(0) end
+    if U.dungeonDetailScroll then
+        U.dungeonDetailScroll:SetVerticalScroll(0)
+        DG.CullLootCards()
+    end
     ns.PlaySound(1)
 end
 
@@ -8062,7 +8540,7 @@ function DG.ShowQuestTip(owner, q)
         if ok then
             GameTooltip:Show()
             local n = GameTooltip.NumLines and GameTooltip:NumLines() or 0
-            native = (type(n) == "number" and n > 1)
+            native = (type(n) == "number" and not issecretvalue(n) and n > 1)
         end
     end
     if native then return end
@@ -11692,6 +12170,10 @@ end
 function U:SetDungeonTab(tab)
     local t = "loot"
     if tab == "quest" then t = "quest" elseif tab == "guide" then t = "guide" elseif tab == "map" then t = "map" end
+    if t == "loot" then
+        U.lootView = "list"
+        DB().lootView = "list"
+    end
     U.dungeonTab = t
     DB().dungeonTab = t
     U.dungeonQDetKey = nil
@@ -11706,6 +12188,8 @@ function U:RenderDungeonTab()
     local isQuest = (cur == "quest")
     local isGuide = (cur == "guide")
     local isMap = (cur == "map")
+
+    if (isQuest or isGuide or isMap) and DG.SetLootSideActive then DG.SetLootSideActive(false) end
 
     if isQuest then
         DG.EnsureQuestLane()
@@ -12147,9 +12631,18 @@ function U:Build()
     U.dungeonDetailHero = nil
     U.dungeonDetailPool = nil
     U.dungeonDetailNote = nil
+    U.dungeonLootSide = nil
+    U.dungeonLootJumpHl = nil
+    U.dungeonLootAnchor = nil
+    U.dungeonLootGroupBot = nil
+    U.dungeonLootSideSel = nil
+    U.dungeonLootSideFor = nil
+    DG.lootSideRows = {}
+    DG.__jumpTok = nil
     U.dungeonDetailCur = nil
     U.dungeonFilterBtns = nil
     U.dungeonLootViewBtns = nil
+    U.dungeonLootEquipBtn = nil
     U.dungeonDetailTipZone = nil
     U.dungeonDetailHover = nil
     U.dungeonQuestScroll = nil
@@ -12193,6 +12686,7 @@ function U:Build()
     U.dungeonQFilter = DB().dungeonQuestFilter or "all"
     if U.dungeonQFilter == "done" then U.dungeonQFilter = "all" end
     U.lootView = (DB().lootView == "card") and "card" or "list"
+    U.lootEquipOnly = (DB().lootEquipOnly == nil) and true or (DB().lootEquipOnly and true or false)
     do
         local dt = DB().dungeonTab
         U.dungeonTab = (dt == "quest" or dt == "guide" or dt == "map") and dt or "loot"

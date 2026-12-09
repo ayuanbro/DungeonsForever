@@ -2,7 +2,12 @@ local _, ns = ...
 
 local function mergeMissing(dst, src)
     for k, v in pairs(src) do
-        if dst[k] == nil then dst[k] = v end
+        local d = dst[k]
+        if d == nil then
+            dst[k] = v
+        elseif type(d) == "table" and type(v) == "table" then
+            mergeMissing(d, v)
+        end
     end
 end
 

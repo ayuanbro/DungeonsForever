@@ -5877,71 +5877,49 @@ local function TrZoneOf(mapID, zoneID)
     return nm
 end
 
-local function TrEntryFaction(tr, rank)
-    local cond = getCond()
-    if cond and cond.Faction then
-        local side = cond.Faction(tr.conditions) or cond.Faction(rank.conditions)
-        if side == "A" or side == "H" then return side end
+local function TrEntryFaction(tr, rank, ds)
+    for pass = 1, 2 do
+        local conds = (pass == 1) and (tr and tr.conditions) or (rank and rank.conditions)
+        if type(conds) == "table" then
+            for i = 1, #conds do
+                local c = conds[i]
+                if type(c) == "table" and c.kind == "faction" and (c.side == "A" or c.side == "H") then
+                    return c.side
+                end
+            end
+        end
     end
+    local npc = tr and tr.npcID and ds and ds.Npc and ds.Npc(tr.npcID) or nil
+    local nf = npc and npc.faction
+    if nf == "A" or nf == "H" then return nf end
     return "B"
 end
 
 function PD.FillTrainerBoard()
     local root = PD.trainerBoard
     if not root then return 0 end
-    local ensure = getFrom("EnsureProfTrainers")
-    local all = (type(ensure) == "function") and ensure() or nil
-    local d = all and all[PD.cur] or nil
-    if not (d and d.list and #d.list > 0) then
+    local ds = getDS()
+    local ranks = (ds and ds.Ranks and ds.Ranks(PD.cur)) or {}
+    local cols = {}
+    for _, rk in ipairs(ranks) do
+        if type(rk) == "table" and ((type(rk.trainers) == "table" and #rk.trainers > 0) or (rk.method == "book" and rk.bookItemID)) then
+            cols[#cols + 1] = rk
+        end
+    end
+    if #cols == 0 then
         for _, c in ipairs(root.__chips) do c:Hide() end
         for _, f in pairs(root.__fs) do f:Hide() end
         if root.__bookChip then root.__bookChip:Hide() end
+        if root.__bands then
+            for _, b in ipairs(root.__bands) do b:Hide() end
+        end
         return 0
     end
+    table.sort(cols, function(a, b)
+        return (a.rankIndex or a.skillCap or 0) < (b.rankIndex or b.skillCap or 0)
+    end)
     local hui = getHui() or {}
     local RAmod = getRA()
-    local ds = getDS()
-    local locale
-    if ds and ds.GetLocale then locale = ds.GetLocale() end
-    if not locale then locale = hostLocale() end
-    local function RngLow(rng) return tonumber(rng:match("^(%d+)")) or 0 end
-    local function RankFor(dd, rng)
-        local ranks = dd and dd.ranks or {}
-        local hi, lo = tonumber(rng:match("(%d+)$")), RngLow(rng)
-        for i, r in ipairs(ranks) do
-            if tonumber(r.cap) == hi then
-                local prev = ranks[i - 1]
-                local pcap = prev and tonumber(prev.cap)
-                if pcap and lo < pcap then return r, prev end
-                return r
-            end
-        end
-    end
-    local function NameOf(t)
-        local nm = (locale == "zhTW") and t.tw or (locale == "enUS") and t.en or t.zh
-        return (nm and nm ~= "") and nm or t.en
-    end
-    local function ZoneOf(mapID)
-        if not mapID then return nil end
-        local nm
-        if C_Map and C_Map.GetMapInfo then
-            local ok, info = pcall(C_Map.GetMapInfo, mapID)
-            if ok and info then nm = info.name end
-        end
-        return nm
-    end
-    local function LocOf(t)
-        local zone = ZoneOf(t.map)
-        if zone and zone ~= "" then return zone end
-        local txt = (locale == "zhTW") and t.loc_tw or (locale == "enUS") and t.loc_en or t.loc_zh
-        if not txt then txt = t.loc_en end
-        if not txt then return nil end
-        local big = txt:match("· ([^·]+)$")
-        if big then return (big:gsub("^%s+", ""):gsub("%s+$", "")) end
-        big = txt:match(", ([^,]+)$")
-        if big then return (big:gsub("^%s+", ""):gsub("%s+$", "")) end
-        return txt
-    end
     local function InsertLink(id)
         local EX = getEX()
         if EX then
@@ -5951,29 +5929,15 @@ function PD.FillTrainerBoard()
         if type(_G.DungeonsForeverInsertItemLink) == "function" then pcall(_G.DungeonsForeverInsertItemLink, id) end
     end
     local fac = PD.trFac or "all"
-    local rngs, seen = {}, {}
-    for _, t in ipairs(d.list) do
-        local r = t.rng or "?"
-        if not seen[r] then seen[r] = true; rngs[#rngs + 1] = r end
-    end
-    table.sort(rngs, function(a, b) return RngLow(a) < RngLow(b) end)
-    local COLS = #rngs
-    if COLS == 0 then return 0 end
+    local COLS = #cols
     local W = PD.GRID_W
     local GAP = 8
     local COL_W = math.floor((W - (COLS - 1) * GAP) / COLS)
-    local bookID, bookRank, bookLo, bookHi
-    if ds and ds.Ranks then
-        local allr = ds.Ranks(PD.cur) or {}
-        for i, rk in ipairs(allr) do
-            if type(rk) == "table" and rk.method == "book" and rk.bookItemID then
-                local prev = allr[i - 1]
-                bookID = rk.bookItemID
-                bookRank = (ds.RawText and ds.RawText("rank", rk.rankKey)) or TR_RANK_DEFAULT[rk.rankKey] or rk.rankKey or ""
-                bookLo = (prev and prev.skillCap) or rk.reqSkill or 0
-                bookHi = rk.skillCap or 0
-                break
-            end
+    local bookID
+    for _, rk in ipairs(cols) do
+        if rk.method == "book" and rk.bookItemID then
+            bookID = rk.bookItemID
+            break
         end
     end
     if bookID and not root.__bookChip then
@@ -6000,7 +5964,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
-            GameTooltip:Hide()
+            if GameTooltip then GameTooltip:Hide() end
         end)
         root.__bookChip = bc
     end
@@ -6021,21 +5985,20 @@ function PD.FillTrainerBoard()
     for _, c in ipairs(root.__chips) do c:Hide() end
     local chipN, fsN = 0, 0
     local maxH = 0
-    for ci, rng in ipairs(rngs) do
+    for ci, rk in ipairs(cols) do
         local x0 = (ci - 1) * (COL_W + GAP)
-        local rk, rkLo = RankFor(d, rng)
         local rc = TR_RANK_COLOR[ci] or TR_RANK_COLOR[#TR_RANK_COLOR]
         fsN = fsN + 1
         local h1 = root.__fs[fsN]
         if not h1 then h1 = MakeFS(root, 14, C_GOLD, "LEFT"); root.__fs[fsN] = h1 end
         h1:ClearAllPoints()
         h1:SetPoint("TOPLEFT", root, "TOPLEFT", x0, 0)
-        local rkName = rk and ((locale == "zhTW") and rk.tw or (locale == "enUS") and rk.en or rk.zh) or nil
-        if rkLo then
-            local loName = (locale == "zhTW") and rkLo.tw or (locale == "enUS") and rkLo.en or rkLo.zh
-            if loName and loName ~= "" then rkName = loName .. "/" .. (rkName or "") end
-        end
-        h1:SetText((rkName and (rkName .. " ") or "") .. rng)
+        local rkName = (ds and ds.RawText and ds.RawText("rank", rk.rankKey))
+            or TR_RANK_DEFAULT[rk.rankKey] or rk.rankKey or ""
+        local prevCap = ci > 1 and cols[ci - 1] and cols[ci - 1].skillCap or nil
+        local lo = prevCap or (rk.reqSkill and rk.reqSkill > 0 and rk.reqSkill) or 1
+        local rng = format("%d–%d", lo, rk.skillCap or 0)
+        h1:SetText((rkName ~= "" and (rkName .. " ") or "") .. rng)
         if ns.ProfUIWide() then h1:SetWidth(COL_W); h1:SetWordWrap(false) end
         h1:Show()
         fsN = fsN + 1
@@ -6043,10 +6006,12 @@ function PD.FillTrainerBoard()
         if not h2 then h2 = MakeFS(root, 12, C_GREY, "LEFT"); root.__fs[fsN] = h2 end
         h2:ClearAllPoints()
         h2:SetPoint("TOPLEFT", root, "TOPLEFT", x0, -20)
-        if rk and (rk.sk or rk.lv) then
-            h2:SetText(format("%s %s · %s %s", L["进阶"], rk.sk and tostring(rk.sk) or "-", L["角色等级"], rk.lv and tostring(rk.lv) or "-"))
-        elseif rk and rk.cap then
-            h2:SetText(format(L["上限 %d"], rk.cap))
+        if rk.reqSkill or rk.reqLevel then
+            h2:SetText(format("%s %s · %s %s", L["进阶"],
+                rk.reqSkill and tostring(rk.reqSkill) or "-", L["角色等级"],
+                rk.reqLevel and tostring(rk.reqLevel) or "-"))
+        elseif rk.skillCap then
+            h2:SetText(format(L["上限 %d"], rk.skillCap))
         else
             h2:SetText("")
         end
@@ -6064,7 +6029,7 @@ function PD.FillTrainerBoard()
         band:SetPoint("RIGHT", root, "TOPLEFT", x0 + COL_W, -40)
         band:Show()
         local yCur = -46
-        if bookID and rng == (bookLo .. "-" .. bookHi) and root.__bookChip then
+        if bookID and rk.method == "book" and rk.bookItemID == bookID and root.__bookChip then
             local bc = root.__bookChip
             if bc.__huiCard and hui.HuiCardState then hui.HuiCardState(bc, "norm") end
             bc:ClearAllPoints()
@@ -6082,14 +6047,19 @@ function PD.FillTrainerBoard()
         for _, g in ipairs({ "A", "H", "B" }) do
             if fac == "all" or fac == g or g == "B" then
                 local rows = {}
-                for _, t in ipairs(d.list) do
-                    if (t.rng or "?") == rng and (t.fac == g or (g == "B" and t.fac == "B"))
-                        and (fac == "all" or fac == t.fac or t.fac == "B") then
-                        rows[#rows + 1] = t
+                for _, tr in ipairs(rk.trainers or {}) do
+                    local tfac = TrEntryFaction(tr, rk, ds)
+                    if tfac == g and (fac == "all" or fac == tfac or tfac == "B") then
+                        rows[#rows + 1] = tr
                     end
                 end
                 if #rows > 0 then
-                    for _, t in ipairs(rows) do
+                    for _, tr in ipairs(rows) do
+                        local npcID = tr.npcID
+                        local npc = ds and ds.Npc and ds.Npc(npcID)
+                        local sp = npc and npc.spawns and npc.spawns[1]
+                        local locTxt = sp and TrZoneOf(sp.uiMapID, sp.areaID or sp.zoneID) or ""
+                        local npcName = (ds and ds.NpcName and ds.NpcName(npcID)) or ("NPC #" .. tostring(npcID))
                         chipN = chipN + 1
                         local c = root.__chips[chipN]
                         if not c then
@@ -6107,15 +6077,19 @@ function PD.FillTrainerBoard()
                         c:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
                         c.n:ClearAllPoints()
                         c.n:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -3)
-                        c.n:SetText(NameOf(t))
+                        c.n:SetText(npcName)
                         c.n:Show()
                         c.l:ClearAllPoints()
                         c.l:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -22)
-                        c.l:SetText(LocOf(t) or "")
+                        c.l:SetText(locTxt or "")
                         c.l:Show()
                         c.xy:ClearAllPoints()
                         c.xy:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -22)
-                        c.xy:SetText(format("%g, %g", t.x or 0, t.y or 0))
+                        if sp and sp.x and sp.y then
+                            c.xy:SetText(format("%g, %g", sp.x, sp.y))
+                        else
+                            c.xy:SetText("")
+                        end
                         c.xy:Show()
                         if ns.ProfUIWide() then
                             c.n:SetWidth(COL_W - 16)
@@ -6123,22 +6097,24 @@ function PD.FillTrainerBoard()
                             c.l:SetWidth(math.max(40, COL_W - 16 - (c.xy:GetStringWidth() or 60) - 6))
                             c.l:SetWordWrap(false)
                         end
-                        c.__tr = t
+                        c.__tr = tr
                         c:SetScript("OnClick", function()
-                            if PD.MarkVendorLoc then pcall(PD.MarkVendorLoc, { t.map, t.x, t.y }) end
+                            if sp and sp.uiMapID and sp.x and sp.y and PD.MarkVendorLoc then
+                                pcall(PD.MarkVendorLoc, { nil, sp.uiMapID, sp.x, sp.y })
+                            end
                         end)
                         c:SetScript("OnEnter", function(self)
                             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
-                            local lines = { { t.en, 1, 0.82, 0 } }
-                            local loc2 = LocOf(t)
-                            if loc2 and loc2 ~= "" then lines[#lines + 1] = { loc2 } end
-                            if t.note and t.note ~= "" then lines[#lines + 1] = { (ns.ProfUIWide() and L[t.note]) or t.note, 0.7, 0.7, 0.7 } end
-                            lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
+                            local lines = { { npcName, 1, 0.82, 0 } }
+                            if locTxt and locTxt ~= "" then lines[#lines + 1] = { locTxt } end
+                            if sp and sp.uiMapID and sp.x and sp.y then
+                                lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
+                            end
                             PD.TipShow(self, lines)
                         end)
                         c:SetScript("OnLeave", function(self)
                             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
-                            GameTooltip:Hide()
+                            if GameTooltip then GameTooltip:Hide() end
                         end)
                         c:Show()
                         yCur = yCur - (PD.TR_CARD_H + PD.TR_CARD_GAP)
@@ -8602,6 +8578,7 @@ function PD.PaintTool(list, handler, yoff)
                         .. tostring(def.tone) .. "|" .. text .. "|" .. tostring(def.right)
                         .. "|" .. tostring(def.icon) .. "|" .. tostring(def.glow)
                         .. "|" .. tostring(def.subRow) .. "|" .. tostring(def.disabled)
+                        .. "|" .. tostring(def.plain)
             bt.__tipLines = def.tip
             bt.__disabled = def.disabled and true or nil
             if def.tip and not bt.__tipHooked then
@@ -8634,6 +8611,16 @@ function PD.PaintTool(list, handler, yoff)
                     bt:EnableMouse(false)
                     bt:SetAlpha(1)
                     SetOutline(bt, false, 1, 0.82, 0)
+                    if bt.__ddArr then
+                        bt.__ddArr:Hide()
+                        local bfs = bt:GetFontString()
+                        if bfs then
+                            bfs:ClearAllPoints()
+                            bfs:SetAllPoints()
+                            bfs:SetJustifyH("CENTER")
+                        end
+                    end
+                    SetButtonSelected(bt, false, "main")
                     bt:GetFontString():SetTextColor(Unpack(def.color or C_WHITE))
                 else
                     bt:EnableMouse(true)
@@ -8713,7 +8700,7 @@ function PD.PaintTool(list, handler, yoff)
                 if getHui() and getHui().SetButtonFrameless then getHui().SetButtonFrameless(bt, true) end
             else
                 if bt.__icon then bt.__icon:Hide() end
-                if getHui() and getHui().SetButtonFrameless then getHui().SetButtonFrameless(bt, false) end
+                if getHui() and getHui().SetButtonFrameless then getHui().SetButtonFrameless(bt, def.plain and true or false) end
             end
             if def.plain then
                 local wz = PD.WarnChip(bt, true)
@@ -22394,8 +22381,54 @@ function PD.CrateRowHeight(text, cols, extraSub)
     if extraSub then h = math.max(56, h + 16) end
     return h
 end
+PD.__crateBadgeMinCache = {}
+function PD.CrateBadgeMinW()
+    local hui = getHui()
+    local fs = (hui and hui.CHIP_S_FS) or 11
+    local pad = (hui and hui.CHIP_S_PAD) or 5
+    local minw = (hui and hui.CHIP_S_MIN_W) or 24
+    local fontPath = getFont() or "Fonts\\FRIZQT__.TTF"
+    local flags = (hui and hui.MakeSolidChip) and ""
+        or ((hui and hui.FontFlags and hui.FontFlags("OUTLINE")) or "OUTLINE")
+    local ck = fontPath .. "|" .. tostring(fs) .. "|" .. tostring(pad) .. "|" .. tostring(minw) .. "|" .. flags
+    local hit = PD.__crateBadgeMinCache[ck]
+    if hit then return hit end
+    local m = PD.crateMeasure
+    if m and m.SetFont then
+        m:SetFont(fontPath, fs, flags)
+        m:SetWidth(0)
+        m:SetWordWrap(false)
+    end
+    local function measurePill(txt)
+        if type(txt) ~= "string" or txt == "" then return 0 end
+        local tw
+        if m and m.SetText then
+            m:SetText(txt)
+            tw = FSW(m, PD.TextW(txt, fs))
+        else
+            tw = PD.TextW(txt, fs)
+        end
+        return math.ceil(tw + pad * 2)
+    end
+    local best = math.max(minw, measurePill(L["已完成"]), measurePill(L["已学"]))
+    local capW = math.max(64, math.floor(best * 1.35 + 0.5))
+    local ownW = measurePill(L["本专业"])
+    if ownW <= capW and ownW > best then best = ownW end
+    local pcfg = getProfCfg()
+    for _, slug in ipairs((pcfg and pcfg.ORDER) or {}) do
+        local p = profEntryOf(slug)
+        local nm = p and p.name
+        if type(nm) == "string" and nm ~= "" then
+            local pw = measurePill(nm)
+            if pw <= capW and pw > best then best = pw end
+        end
+    end
+    PD.__crateBadgeMinCache[ck] = best
+    return best
+end
 function PD.PaintCrateColumns(r, spec, h, padL)
     local head = spec.kind == "colhead"
+    local doneLabel = (not head) and (spec.done or spec.doneToday) or nil
     if head then
         r.a:SetText(spec.text or "")
         r.a:SetTextColor(Unpack(C_GREY))
@@ -22415,6 +22448,7 @@ function PD.PaintCrateColumns(r, spec, h, padL)
         local gapAB = 2
         local gapB2 = 2
         r.b:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 11, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
+        r.b:SetTextColor(Unpack(C_GREY))
         local b2 = r.b2
         if spec.sub2 then
             b2:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 11, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
@@ -22443,24 +22477,34 @@ function PD.PaintCrateColumns(r, spec, h, padL)
         r.a:SetJustifyV("TOP")
         r.b:ClearAllPoints()
         r.b:SetPoint("TOPLEFT", r.a, "BOTTOMLEFT", 0, -gapAB)
+        local badgeMinW = PD.CrateBadgeMinW()
         if spec.tag and r.tagChip:IsShown() then
-            local chipW = r.tagChip:GetWidth() or 0
+            local chipW = math.max(math.ceil(r.tagChip:GetWidth() or 0), badgeMinW)
+            local chipH = math.ceil(r.tagChip:GetHeight() or 0)
+            if chipH <= 0 then
+                local hui = getHui()
+                chipH = (hui and hui.ChipH and hui.ChipH(13)) or 15
+            end
+            r.tagChip:SetSize(chipW, chipH)
             local chipX = math.max(0, nameW - chipW)
+            local subFit = math.max(0, chipX - 6)
             local subTxt = r.b:GetText() or ""
-            if PD.TextW(subTxt, 11) > chipX then
+            if FSW(r.b, PD.TextW(subTxt, 11)) > subFit then
                 r.b.__fullText = subTxt
-                r.b:SetText(PD.Fit(subTxt, 11, chipX))
+                r.b:SetText(PD.Fit(subTxt, 11, subFit))
             end
             r.tagChip:ClearAllPoints()
             r.tagChip:SetPoint("LEFT", r.b, "LEFT", chipX, 0)
-            r.b:SetWidth(nameW)
+            r.b:SetWidth(subFit)
         end
-        if spec.doneToday then
+        if doneLabel then
+            r.a:SetTextColor(Unpack(C_GREY))
+            if r.icon and r.icon.SetDesaturated then r.icon:SetDesaturated(true) end
             local chip = PD.DoneChip(r)
             local hui = getHui()
-            local ink = { 0.25, 0.85, 0.25 }
+            local ink = { 0.25, 0.85, 0.35 }
             local cfill = chip.__chipFill or chip.__fillPieces
-            chip.fs:SetText(spec.doneToday)
+            chip.fs:SetText(doneLabel)
             if hui and hui.PaintSolidFill and cfill and hui.ChipSolidBase then
                 chip.fs:SetTextColor(1, 1, 1)
                 hui.PaintSolidFill(cfill, hui.ChipSolidBase(ink))
@@ -22474,17 +22518,21 @@ function PD.PaintCrateColumns(r, spec, h, padL)
                 chip.fs:SetTextColor(Unpack(ink))
             end
             local pad = (hui and hui.CHIP_S_PAD) or 5
-            local minw = (hui and hui.CHIP_S_MIN_W) or 24
-            local chipW = math.max(FSW(chip.fs, PD.TextW(spec.doneToday, 11)) + pad * 2, minw)
+            local chipW = math.max(math.ceil(FSW(chip.fs, PD.TextW(doneLabel, 11)) + pad * 2), badgeMinW)
             local chipH = (hui and hui.ChipH and hui.ChipH(13)) or 15
             chip:SetSize(chipW, chipH)
-            local fitW = nameW - chipW - 12
-            if fitW > 40 then
-                r.a:SetText(PD.Fit(spec.text or r.a:GetText() or "", afs or 13, fitW))
+            local chipX = math.max(0, nameW - chipW)
+            local fitW = math.max(0, chipX - 6)
+            local rawText = spec.disp or spec.text or r.a:GetText() or ""
+            r.a:SetWidth(0)
+            r.a:SetText(rawText)
+            local realW = FSW(r.a, PD.TextW(rawText, afs or 13))
+            if realW > fitW then
+                r.a:SetText(PD.Fit(rawText, afs or 13, fitW))
             end
-            local aW = math.min(FSW(r.a, PD.TextW(r.a:GetText() or "", afs or 13)), fitW > 40 and fitW or nameW)
+            r.a:SetWidth(fitW)
             chip:ClearAllPoints()
-            chip:SetPoint("LEFT", r.a, "LEFT", aW + 8, (hui and hui.ChipDY and hui.ChipDY(13)) or -0.8)
+            chip:SetPoint("LEFT", r.a, "LEFT", chipX, (hui and hui.ChipDY and hui.ChipDY(13)) or -0.8)
             chip:SetFrameLevel((r:GetFrameLevel() or 0) + 2)
             chip:Show()
         end
@@ -22527,7 +22575,7 @@ function PD.PaintCrateColumns(r, spec, h, padL)
             local fs = r[c.fs]
             fs:SetFont(fontPath, 12, fontFlags)
             fs:SetText(head and c.text or spec[c.value] or "")
-            fs:SetTextColor(Unpack(head and C_GREY or c.value == "rightOwn" and C_TEXT or C_GOLD))
+            fs:SetTextColor(Unpack((head or doneLabel) and C_GREY or c.value == "rightOwn" and C_TEXT or C_GOLD))
             fs:SetJustifyH("RIGHT")
             fs:SetWordWrap(head and true or false)
             fs:ClearAllPoints()
@@ -23094,8 +23142,10 @@ local function WritBadge(cinfo, learned)
     return { text = p and p.name or cinfo.slug, color = { 0.55, 0.57, 0.62 } }
 end
 
-function PD.WritDoneToday(questId)
+function PD.WritDone(questId)
     if type(questId) ~= "number" then return nil end
+    local ex = getEX()
+    if ex and ex.WritDone then return ex.WritDone(questId) end
     if C_QuestLog and type(C_QuestLog.IsQuestFlaggedCompleted) == "function" then
         local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, questId)
         if ok then return done and true or nil end
@@ -23106,6 +23156,7 @@ function PD.WritDoneToday(questId)
     end
     return nil
 end
+PD.WritDoneToday = PD.WritDone
 
 function PD.WritFav(item)
     if type(item) ~= "number" then return nil end
@@ -23221,11 +23272,15 @@ PD.CrateBuyPlan = CrateBuyPlan
 local function FavBuyPlans()
     local db = ProfDB()
     local fav = type(db.writFav) == "table" and db.writFav or {}
-    local plans = {}
+    local plans, skippedDone = {}, 0
     for _, x in ipairs(sortedWritsList()) do
         local wid = x.writItemID or x.targetItemID
         if type(wid) == "number" and fav[wid] then
-            plans[#plans + 1] = WritBuyPlan(x)
+            if x.questID and PD.WritDone(x.questID) then
+                skippedDone = skippedDone + 1
+            else
+                plans[#plans + 1] = WritBuyPlan(x)
+            end
         end
     end
     for _, c in ipairs(sortedCratesList()) do
@@ -23233,7 +23288,7 @@ local function FavBuyPlans()
             plans[#plans + 1] = CrateBuyPlan(c)
         end
     end
-    return plans
+    return plans, skippedDone
 end
 
 local importTries = 0
@@ -23281,10 +23336,17 @@ local function ImportPlans(plans)
 end
 
 PD.ImportAll = function()
-    local plans = FavBuyPlans()
+    local plans, skippedDone = FavBuyPlans()
     if #plans == 0 then
-        WritSay(L["还没有收藏的条目"])
+        if (skippedDone or 0) > 0 then
+            WritSay(L["收藏的工匠文书均已完成"])
+        else
+            WritSay(L["还没有收藏的条目"])
+        end
         return
+    end
+    if (skippedDone or 0) > 0 then
+        WritSay(format(L["已自动跳过 %d 个已完成的工匠文书"], skippedDone))
     end
     ImportPlans(plans)
 end
@@ -23329,9 +23391,25 @@ function PD.WritFavToggle(key)
     if s[key] then s[key] = nil else s[key] = true end
 end
 
-function PD.WritZoneCounts()
+local function writBaseList(applyHide)
     local list = sortedWritsList()
-    if PD.Setting("writOwnProfessionsOnly") then list = WritOwnList(list) end
+    local craftMap
+    if PD.Setting("writOwnProfessionsOnly") then
+        list, craftMap = WritOwnList(list)
+    end
+    local total = #list
+    local doneCount = 0
+    local out = applyHide and PD.Setting("writHideCompleted") and {} or nil
+    for _, w in ipairs(list) do
+        local isDone = w.questID and PD.WritDone(w.questID) and true or false
+        if isDone then doneCount = doneCount + 1 end
+        if out and not isDone then out[#out + 1] = w end
+    end
+    return out or list, craftMap, doneCount, total
+end
+
+function PD.WritZoneCounts()
+    local list = writBaseList(true)
     local counts, order, unknown = {}, {}, 0
     for _, w in ipairs(list) do
         local z = writZoneKeyOf(w)
@@ -23449,27 +23527,31 @@ function PD.WritZoneChipText()
 end
 
 function PD.WritTool()
-    local x1 = (PD.subTabEndX or (2 * PD.SUB_STEP)) + 6
-    local w1 = PD.ToolSize(L["仅显示本角色专业"], false)
-    local x2 = x1 + w1 + PD.TOOL_GAP
     if type(PD.writZones) ~= "table" then PD.writZones = {} end
     PD.WritZoneCleanup()
     local ztxt = PD.WritZoneChipText()
-    local favW = (PD.favBtn and PD.favBtn.GetWidth and PD.favBtn:GetWidth()) or 148
-    local room = math.min(PD.TOOL_MAX_W, math.max(76, PD.RIGHT_W - (PD.LIST_PAD + PD.SEARCH_EB_W + favW + 24) - x2))
+    local _, _, doneN, totalN = writBaseList(false)
     return {
         { key = "writ_professions", text = L["仅显示本角色专业"], on = PD.Setting("writOwnProfessionsOnly"),
-          subRow = x1,
           tip = {{L["按本角色已学专业筛选文书，不要求已学会对应配方。"], 0.85, 0.85, 0.85}} },
-        { key = PD.DD_WRIT_ZONE, text = PD.RecipeChipText(ztxt, L["全部地点"], room),
-          on = PD.WritZoneActive(), dd = true, subRow = x2 },
+        { key = "writ_hide_done", text = L["隐藏已完成"], on = PD.Setting("writHideCompleted"),
+          tip = {{L["隐藏本角色已完成的工匠文书（一次性任务）。"], 0.85, 0.85, 0.85}} },
+        { key = PD.DD_WRIT_ZONE, text = PD.RecipeChipText(ztxt, L["全部地点"]),
+          on = PD.WritZoneActive(), dd = true },
+        { plain = true, align = "right", color = C_GREY,
+          text = format(L["已完成 %d / %d"], doneN, totalN) },
     }, function(k)
         if k == PD.DD_WRIT_ZONE then
             PD.WritZoneMenu(PD.RecipeChip(PD.DD_WRIT_ZONE))
             return
         end
-        if k ~= "writ_professions" then return end
-        PD.SetSettingRaw("writOwnProfessionsOnly", not PD.Setting("writOwnProfessionsOnly"))
+        if k == "writ_professions" then
+            PD.SetSettingRaw("writOwnProfessionsOnly", not PD.Setting("writOwnProfessionsOnly"))
+        elseif k == "writ_hide_done" then
+            PD.SetSettingRaw("writHideCompleted", not PD.Setting("writHideCompleted"))
+        else
+            return
+        end
         PD.__scrollV = 0
         if PD.scroll then PD.scroll:SetVerticalScroll(0) end
         PD.RequestRender(true)
@@ -23568,6 +23650,7 @@ function CC.BuildWritDetailRows(rows, sw, craftMap, learned)
         if not craftOnceOk then craftOnceSum = nil end
         if not allPriced then craftCost = nil end
     end
+    local isDone = sw.questID and PD.WritDone(sw.questID) and true or false
     local secH = #rows + 1
     rows[#rows + 1] = {
         kind = "head", col = 2, h = 28, fs = 16,
@@ -23576,6 +23659,9 @@ function CC.BuildWritDetailRows(rows, sw, craftMap, learned)
         tag = cinfo and WritBadge(cinfo, learned) or nil,
     }
     PushText(rows, format(L["声望 +%d · 需等级 %d"], sw.repReward or 0, sw.minLevel or 0), 12, C_GREY, 2)
+    if isDone then
+        PushText(rows, L["已完成（一次性任务，本角色无法再次交付）"], 12, { 0.25, 0.85, 0.35 }, 2)
+    end
     local turnIn = PD.WritTurnInOf(sw.questID or sw.writItemID or sw.targetItemID)
     if turnIn then
         local locLabel = turnIn.zoneName or ""
@@ -23733,7 +23819,11 @@ function CC.BuildWritDetailRows(rows, sw, craftMap, learned)
     else
         planDesc = format(L["买成品 ×%d"], sw.qty or 1)
     end
-    local tipLines = { { format(L["文书 ×1 · %s"], planDesc), 0.85, 0.85, 0.85 } }
+    local tipLines = {}
+    if isDone then
+        tipLines[#tipLines + 1] = { L["本角色已完成（一次性任务），仍可导入用于小号或转卖"], 1, 0.72, 0.3 }
+    end
+    tipLines[#tipLines + 1] = { format(L["文书 ×1 · %s"], planDesc), 0.85, 0.85, 0.85 }
     for _, e in ipairs(plan.items or {}) do
         tipLines[#tipLines + 1] = { format("%s ×%d", PD.ItemName(e[1]), e[2] or 1), 0.95, 0.8, 0.4 }
     end
@@ -23786,15 +23876,14 @@ end
 
 function PD.WritRows(rows)
     PD.secPadL = 0
-    local list = sortedWritsList()
+    local list, craftMap, _, totalBeforeHide = writBaseList(true)
     local cols = PD.CrateColumns(true)
-    local order, owns, priced, craftT, pcts, units = {}, {}, {}, {}, {}, {}
-    local craftMap = {}
+    local order, owns, priced, craftT, pcts, units, doneMap = {}, {}, {}, {}, {}, {}, {}
     local learned = PD.ProfLearned()
-    local ownOnly = PD.Setting("writOwnProfessionsOnly")
-    if ownOnly then
-        list, craftMap = WritOwnList(list)
-    else
+    local ownOnly = PD.Setting("writOwnProfessionsOnly") and true or false
+    local hideDone = PD.Setting("writHideCompleted") and true or false
+    if not craftMap then
+        craftMap = {}
         for _, w in ipairs(list) do
             if w.targetItemID and not craftMap[w.targetItemID] then
                 craftMap[w.targetItemID] = CraftInfoForItem(w.targetItemID)
@@ -23848,6 +23937,7 @@ function PD.WritRows(rows)
     for i = 1, #list do
         order[i] = i
         local w = list[i]
+        doneMap[i] = (w.questID and PD.WritDone(w.questID)) and true or false
         local wid = w.writItemID or w.targetItemID
         local own, ownInfo
         if wid then own, ownInfo = CrateOptCost(wid, 1) end
@@ -23948,6 +24038,11 @@ function PD.WritRows(rows)
         PushText(rows, L["没有匹配的条目"], 12, C_GREY, 1)
         return
     end
+    if hideDone and totalBeforeHide > 0 and #order == 0 then
+        PD.__writSelState = nil
+        PushText(rows, L["当前筛选下的工匠文书均已完成。"], 12, C_GREY, 1)
+        return
+    end
     if ownOnly and #order == 0 then
         PD.__writSelState = nil
         PushText(rows, L["没有符合本角色专业的工匠文书。"], 12, C_GREY, 1)
@@ -23964,7 +24059,7 @@ function PD.WritRows(rows)
         local wkey = w.questID or w.writItemID or w.targetItemID
         local selKey = w.questID or w.targetItemID
         local zone = wkey and PD.ZoneNameOf(PD.WritZoneOf(wkey))
-        local doneToday = w.questID and PD.WritDoneToday(w.questID) and L["今日已完成"] or nil
+        local done = doneMap[i] and L["已完成"] or nil
         local fav = PD.WritFav(wid)
         local rIdx = #rows + 1
         byKey[selKey] = w
@@ -23976,7 +24071,7 @@ function PD.WritRows(rows)
             sub = format(L["声望 +%d"], w.repReward or 0),
             sub2 = zone and format(L["地点: %s"], zone) or nil,
             tag = tag,
-            doneToday = doneToday,
+            done = done,
             fav = fav,
             right = (priced[i] and ra and ra.MoneyStr) and ra.MoneyStr(priced[i]) or "—",
             right2 = (craftT[i] and ra and ra.MoneyStr) and ra.MoneyStr(craftT[i]) or "—",
@@ -25487,8 +25582,12 @@ local function HookRoutePlans()
 if not PD.writSkillWatch and type(CreateFrame) == "function" then
     local frame = CreateFrame("Frame")
     frame:RegisterEvent("SKILL_LINES_CHANGED")
-    frame:SetScript("OnEvent", function()
-        if PD.built and PD.tab == "writ" and PD.Setting("writOwnProfessionsOnly") and pageVisible(PD.page) then PD.RequestRender() end
+    frame:RegisterEvent("QUEST_TURNED_IN")
+    frame:SetScript("OnEvent", function(_, event)
+        if PD.built and PD.tab == "writ" and pageVisible(PD.page)
+           and (event == "QUEST_TURNED_IN" or PD.Setting("writOwnProfessionsOnly")) then
+            PD.RequestRender(true)
+        end
     end)
     PD.writSkillWatch = frame
 end
