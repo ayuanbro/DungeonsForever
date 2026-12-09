@@ -323,6 +323,74 @@ local STANDING_LABEL = {
 }
 local BATTLE_KEYS = { ab = true, wsg = true, av = true }
 
+local LVL_BTN_W, LVL_BTN_GAP = 44, 4
+
+function PV.ItemLvl(id)
+    local lv = SD.itemLevel and SD.itemLevel[id]
+    if type(lv) == "number" then return lv end
+    local ci = _G.C_Item
+    local fn = ci and ci.GetItemInfo
+    if type(fn) == "function" then
+        local ok, _, _, _, _, req = pcall(fn, id)
+        if ok and type(req) == "number" then return req end
+    end
+    return nil
+end
+
+local function LvlTiers(ids)
+    local seen, tiers = {}, {}
+    for _, id in ipairs(ids or {}) do
+        local lv = PV.ItemLvl(id)
+        if type(lv) == "number" and lv > 0 and not seen[lv] then
+            seen[lv] = true
+            tiers[#tiers + 1] = lv
+        end
+    end
+    table.sort(tiers)
+    return tiers
+end
+
+local function PlayerLevel()
+    local fn = _G.UnitLevel
+    if type(fn) == "function" then
+        local ok, lv = pcall(fn, "player")
+        if ok and type(lv) == "number" and lv > 0 then return lv end
+    end
+    return 0
+end
+
+local function DefaultTier(tiers)
+    if #tiers == 0 then return nil end
+    local pl = PlayerLevel()
+    local best = tiers[1]
+    for _, t in ipairs(tiers) do
+        if t <= pl then best = t else break end
+    end
+    return best
+end
+
+function PV.SelTier(secKey, tiers)
+    local cur = PV.selLvl[secKey]
+    if cur then
+        for _, t in ipairs(tiers) do if t == cur then return cur end end
+    end
+    local d = DefaultTier(tiers)
+    PV.selLvl[secKey] = d
+    return d
+end
+
+local function FilterByTier(ids, lvl)
+    if not lvl then return ids end
+    local out = {}
+    for _, id in ipairs(ids or {}) do
+        local lv = PV.ItemLvl(id)
+        if type(lv) ~= "number" or lv == 0 or lv == lvl then
+            out[#out + 1] = id
+        end
+    end
+    return out
+end
+
 local function MyFaction()
     if type(UnitFactionGroup) == "function" then
         local f = UnitFactionGroup("player")
@@ -450,7 +518,7 @@ function PV.TakeChip(idx)
     return c
 end
 
-function PV.PaintCard(f, id)
+function PV.PaintCard(f, id, showLvl)
     f.__id = id
     local nm, ok
     if Host.DG and Host.DG.ItemName then nm, ok = Host.DG.ItemName(id) end
@@ -468,6 +536,18 @@ function PV.PaintCard(f, id)
         if Host.DG and Host.DG.ItemMeta then
             local meta = Host.DG.ItemMeta(id)
             if type(meta) == "string" and meta ~= "" then f.meta:SetText(meta) end
+        end
+        if showLvl then
+            local lv = PV.ItemLvl(id)
+            if type(lv) == "number" and lv > 0 then
+                local base = f.meta:GetText()
+                local tag = format(L["等级%d"], lv)
+                if type(base) == "string" and base ~= "" then
+                    f.meta:SetText(base .. " · " .. tag)
+                else
+                    f.meta:SetText(tag)
+                end
+            end
         end
     else
         f.name:SetTextColor(Unpack(C_GREY))
@@ -580,6 +660,65 @@ local function TakeEliteCard(idx)
     return c
 end
 
+local function TakeLvlBtn(idx)
+    local b = PV.lvlBtns[idx]
+    if not b then
+        b = NewButton(PV.child, "", LVL_BTN_W, 20, 13)
+        b:Hide()
+        b:SetScript("OnClick", function(self)
+            if not self.__sec then return end
+            PV.selLvl[self.__sec] = self.__lvl
+            PV.Render()
+        end)
+        PV.lvlBtns[idx] = b
+        if idx > PV.nLvlBtn then PV.nLvlBtn = idx end
+    end
+    return b
+end
+
+local function TakeLvlLabel(idx)
+    local l = PV.lvlLabels[idx]
+    if not l then
+        l = MakeFS(PV.child, 13, C_GREY, "RIGHT")
+        l:Hide()
+        PV.lvlLabels[idx] = l
+        if idx > PV.nLvlLbl then PV.nLvlLbl = idx end
+    end
+    return l
+end
+
+function PV.LvlBar(secKey, tiers, y)
+    if #tiers == 0 then return end
+    local cursor = PV.__lvlCursor or 1
+    local anchor
+    local gap, join = -20, "LEFT"
+    for i = #tiers, 1, -1 do
+        local lv = tiers[i]
+        local b = TakeLvlBtn(cursor)
+        b:ClearAllPoints()
+        b.__sec = secKey
+        b.__lvl = lv
+        b:SetText(format("%d", lv))
+        SetButtonSelected(b, PV.selLvl[secKey] == lv)
+        if not anchor then
+            b:SetPoint("TOPRIGHT", PV.child, "TOPRIGHT", gap, -(y - 2))
+        else
+            b:SetPoint("RIGHT", anchor, join, gap, 0)
+        end
+        b:Show()
+        anchor = b
+        gap = -LVL_BTN_GAP
+        cursor = cursor + 1
+    end
+    local lb = TakeLvlLabel(cursor)
+    lb:ClearAllPoints()
+    lb:SetText(L["等级"])
+    lb:SetPoint("RIGHT", anchor, "LEFT", -6, 0)
+    lb:Show()
+    cursor = cursor + 1
+    PV.__lvlCursor = cursor
+end
+
 function PV.OnItemData(itemID)
     if not PV.built then return end
     for i = 1, PV.nChip do
@@ -636,6 +775,11 @@ function PV.Build(page)
     PV.faction = MyFaction()
     PV.selSet = 1
     PV.selRep = "spear"
+    PV.selLvl = {}
+    PV.lvlBtns = {}
+    PV.lvlLabels = {}
+    PV.nLvlBtn = 0
+    PV.nLvlLbl = 0
     PV.goal = 14
     PV.simRank = nil
     coroutine.yield()
@@ -1445,6 +1589,9 @@ local function HideAll()
     for i = 1, 7 do PV.markArrows[i]:Hide() end
     for i = 1, #REP_DEFS do PV.repBtns[i]:Hide() end
     for i = 1, #BATTLE_BGS do PV.battleBtns[i]:Hide() end
+    for i = 1, (PV.nLvlBtn or 0) do if PV.lvlBtns[i] then PV.lvlBtns[i]:Hide() end end
+    for i = 1, (PV.nLvlLbl or 0) do if PV.lvlLabels[i] then PV.lvlLabels[i]:Hide() end end
+    PV.__lvlCursor = 1
     for i = 1, #TASK_TEXTS do PV.taskRows[i]:Hide() end
     for i = 1, #LEGACY_TEXTS do PV.legacyRows[i]:Hide() end
     for k in pairs(PV.labels) do PV.labels[k]:Hide() end
@@ -1917,12 +2064,17 @@ function PV.RenderBattleBody(y)
     if items then
         for si, st in ipairs({ "friendly", "honored", "revered", "exalted" }) do
             local side = items[st]
-            local ids = side and (side[PV.faction] or side.A)
-            if ids and #ids > 0 then
+            local allIds = side and (side[PV.faction] or side.A)
+            if allIds and #allIds > 0 then
                 local lb = PV.labels["bSec" .. si]
                 lb:SetPoint("TOPLEFT", PV.child, "TOPLEFT", 16, -y)
-                lb:SetText(format(L["%s · %d 件"], STANDING_LABEL[st], #ids))
                 lb:Show()
+                local tiers = LvlTiers(allIds)
+                local secKey = bg.key .. ":" .. st
+                local selLvl = PV.SelTier(secKey, tiers)
+                local ids = FilterByTier(allIds, selLvl)
+                lb:SetText(format(L["%s · %d 件"], STANDING_LABEL[st], #ids))
+                if #tiers >= 2 then PV.LvlBar(secKey, tiers, y) end
                 y = y + 26
                 for k, id in ipairs(ids) do
                     local card = PV.TakeCard(cursor)
@@ -1930,7 +2082,7 @@ function PV.RenderBattleBody(y)
                     card:SetWidth(cardW)
                     card.name:SetWidth(cardW - PV.CARD_TX - 7)
                     card.name.__pw = cardW - PV.CARD_TX - 7
-                    PV.PaintCard(card, id)
+                    PV.PaintCard(card, id, true)
                     local col = (k - 1) % PV.REP_COLS
                     local rowi = floor((k - 1) / PV.REP_COLS)
                     card:SetPoint("TOPLEFT", PV.child, "TOPLEFT",
@@ -1970,12 +2122,17 @@ function PV.RenderSpearBody(y)
     local cursor = 1
     for si, st in ipairs({ "friendly", "honored", "revered", "exalted" }) do
         local side = SD.spear and SD.spear[st]
-        local ids = side and (side[PV.faction] or side.A)
-        if ids and #ids > 0 then
+        local allIds = side and (side[PV.faction] or side.A)
+        if allIds and #allIds > 0 then
             local lb = PV.labels["bSec" .. si]
             lb:SetPoint("TOPLEFT", PV.child, "TOPLEFT", 16, -y)
-            lb:SetText(format(L["%s · %d 件"], STANDING_LABEL[st], #ids))
             lb:Show()
+            local tiers = LvlTiers(allIds)
+            local selKey = "spear:" .. st
+            local selLvl = PV.SelTier(selKey, tiers)
+            local ids = FilterByTier(allIds, selLvl)
+            lb:SetText(format(L["%s · %d 件"], STANDING_LABEL[st], #ids))
+            if #tiers >= 2 then PV.LvlBar(selKey, tiers, y) end
             y = y + 26
             for k, id in ipairs(ids) do
                 local card = PV.TakeCard(cursor)
@@ -1983,7 +2140,7 @@ function PV.RenderSpearBody(y)
                 card:SetWidth(cardW)
                 card.name:SetWidth(cardW - PV.CARD_TX - 7)
                 card.name.__pw = cardW - PV.CARD_TX - 7
-                PV.PaintCard(card, id)
+                PV.PaintCard(card, id, true)
                 local col = (k - 1) % PV.REP_COLS
                 local rowi = floor((k - 1) / PV.REP_COLS)
                 card:SetPoint("TOPLEFT", PV.child, "TOPLEFT",

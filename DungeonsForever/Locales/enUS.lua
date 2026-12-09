@@ -3544,7 +3544,7 @@ L["离开斯坦索姆、通灵学院与东西瘟疫之地时应在饰品栏外�
 L["声望已崇拜 · 无需佩戴"] = "Exalted · no longer needed"
 L["已装备 · 无需换装"] = "Already equipped"
 L["进入即自动换上"] = "Auto equips on entry"
-L["已换上 · 离开后换回「%s」"] = "Equipped · swaps back to \"%s\" on leave"
+L["离开后换回「%s」"] = "Swaps back to \"%s\" on leave"
 L["点击立即摘下"] = "Click to remove now"
 L["PvP"] = "PvP"
 L["状态卡"] = "Mark Target"

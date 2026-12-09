@@ -81,7 +81,7 @@ local function BuildSrc()
         if type(srcs) == "table" then
             local dn = nameOf[key] or key
             for _, s in ipairs(srcs) do
-                if type(s) == "table" then
+                if type(s) == "table" and s[1] ~= "Plans" then
                     local boss = s[2]
                     if type(boss) ~= "string" or boss == "" then boss = s[1] end
                     if type(boss) ~= "string" then boss = "" end
