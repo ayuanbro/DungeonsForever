@@ -1436,7 +1436,7 @@ function BG.ArmorDefaultSet(cls)
 end
 
 function BG.ArmorMask(sel)
-    sel = sel or BG.bwArmorSel
+    sel = sel or (BG.EnsureArmorSel and BG.EnsureArmorSel()) or BG.bwArmorSel
     local m = 0
     for u = 1, 4 do if sel and sel[u] then m = m + (2 ^ (u - 1)) end end
     return m
@@ -1498,7 +1498,7 @@ local function ClassWear(cls, c, u, specKey, slotName, lv)
         if u == nil or u == 0 or u == 5 then return true end
         if u == 6 then return t.shield and true or false end
         if u >= 1 and u <= 4 then
-            if BG.bwArmorSel == nil and BG.EnsureArmorSel then BG.EnsureArmorSel() end
+            if BG.EnsureArmorSel then BG.EnsureArmorSel() end
             local sel = BG.bwArmorSel
             if sel then return sel[u] == true end
             return InList(t.armor, u)
@@ -1593,7 +1593,7 @@ function BG.EnsureSlotBucketFor(cat)
     return bk
 end
 local function CatRowsFor(rkey)
-    if BG.bwArmorSel == nil and BG.EnsureArmorSel then BG.EnsureArmorSel() end
+    if BG.EnsureArmorSel then BG.EnsureArmorSel() end
     ns.__yslice()
     local cap = UsableCap and UsableCap() or 60
     local __am0 = _G.DF_PROBE and debugprofilestop()
@@ -1643,7 +1643,7 @@ local function CatRowsFor(rkey)
 end
 
 function BG.CatRowsForMain()
-    if BG.bwArmorSel == nil and BG.EnsureArmorSel then BG.EnsureArmorSel() end
+    if BG.EnsureArmorSel then BG.EnsureArmorSel() end
     local cap = UsableCap and UsableCap() or 60
     local key = "main+2h:" .. tostring(cap) .. ":" .. tostring(BG.cls) .. ":" .. tostring(BG.instGen or 0)
         .. ":" .. tostring(BG.OneOnly() and 1 or 0) .. ":" .. tostring(BG.tspec or "")
@@ -2325,6 +2325,7 @@ local function LoadFilterPrefs()
 end
 
 local function SaveFilterPrefs()
+    if BG.EnsureArmorSel then BG.EnsureArmorSel() end
     local s = DB()
     s.fOnlyUsable = BG.onlyUsable and true or nil
     s.fOneHand = BG.fOneHand and true or nil

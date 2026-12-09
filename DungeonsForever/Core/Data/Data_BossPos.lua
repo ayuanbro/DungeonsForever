@@ -293,7 +293,7 @@ ns.BossPos = {
         ["Spirestone Battle Lord"] = { { 35.8, 60.4, 3 } },
         ["Spirestone Butcher"] = { { 44.8, 57.8, 3 } },
         ["Spirestone Lord Magus"] = { { 37.4, 61.4, 3 } },
-        ["War Master Voone"] = { { 52.5, 54.9 } },
+        ["War Master Voone"] = { { 53, 54.7 } },
         ["Gizrul the Slavener"] = { { 40.5, 83.6, 5 } },
     },
     ["dire_maul_north"] = {
