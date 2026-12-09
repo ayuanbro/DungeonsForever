@@ -24049,6 +24049,23 @@ local function PY()
     if coroutine.running and coroutine.running() then coroutine.yield() end
 end
 
+function PD.SearchRecipe(slug, text)
+    local nm = tostring(text or "")
+    local function try(n)
+        if not PD.built or not PD.page then
+            if n < 160 and C_Timer and C_Timer.After then
+                C_Timer.After(0.25, function() try(n + 1) end)
+            end
+            return
+        end
+        if slug and type(PD.Show) == "function" then pcall(PD.Show, slug, "recipe") end
+        PD.searchQ = string.lower(nm)
+        if PD.searchBox and PD.searchBox.eb then pcall(function() PD.searchBox.eb:SetText(nm) end) end
+        if type(PD.Render) == "function" then pcall(PD.Render) end
+    end
+    try(0)
+end
+
 function PD.Render()
     if not (PD.built and PD.page) or not PD.cur then return end
     PD.ResetItemNameMemo()

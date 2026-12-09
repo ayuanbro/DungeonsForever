@@ -45,7 +45,7 @@ ns.MODULES = {
     { key = "Factions",    addon = "DungeonsForeverFaction", sv = "DungeonsForeverFactionDB", legacy = { "factions" }, label = "声望", probe = "FactionModule" },
     { key = "PvP",         addon = "DungeonsForeverPvP",     sv = nil, legacy = nil, label = "PvP", probe = "PvPModule" },
     { key = "Spell",       addon = "DungeonsForeverSpell",   sv = "DungeonsForeverSpellDB", legacy = nil, label = "技能书", probe = "NativeSpellBook" },
-    { key = "QuestSearch", addon = "DungeonsForeverQuest",   sv = nil, legacy = nil, label = "搜索", probe = "QuestSearchModule", gate = "questie" },
+    { key = "QuestSearch", addon = "DungeonsForeverSearch",  sv = nil, legacy = nil, label = "搜索", probe = "QuestSearchModule" },
 }
 
 ns.MODULE_BY_TAB = {}
@@ -91,11 +91,8 @@ end
 
 function ns.QuestSearchDownText()
     local L = ns.L
-    if not ns.AddonLoaded("DungeonsForeverQuest") then
-        return L["无法跳转到搜索：搜索模块（DungeonsForeverQuest）未启用，请在插件列表中启用后再试"]
-    end
-    if not ns.QuestieOn() then
-        return L["无法跳转到搜索：本功能依赖 Questie 任务插件（含 QuestieDB），请安装并启用后再试"]
+    if not ns.AddonLoaded("DungeonsForeverSearch") then
+        return L["无法跳转到搜索：搜索模块（DungeonsForeverSearch）未启用，请在插件列表中启用后再试"]
     end
     return L["搜索模块未启用，暂时无法跳转"]
 end

@@ -1589,7 +1589,7 @@ local function ShowAuctionatorReplicatePrompt()
     local checkRow = EnsureReplicatePromptCheckRow()
     extSync.promptShowing = true
     dialogs[AU_REPLICATE_POPUP] = {
-        text = tr("检测到 Auctionator 正在使用「复制模式（备用扫描模式）」进行完整扫描，会与本插件共用 15 分钟全量扫描冷却，可能导致扫描冲突或扫不到数据。\n\n是否立即为您关闭 Auctionator 的复制模式？"),
+        text = tr("检测到 Auctionator 正在使用「默认使用较慢的备用扫描模式」进行完整扫描，会与本插件共用 15 分钟全量扫描冷却，可能导致扫描冲突或扫不到数据。\n\n是否立即为您关闭 Auctionator 的设置内的[默认使用较慢的备用扫描模式]？不会影响 Auctionator 的正常扫描结果。"),
         button1 = tr("是"),
         button2 = tr("否"),
         timeout = 0,

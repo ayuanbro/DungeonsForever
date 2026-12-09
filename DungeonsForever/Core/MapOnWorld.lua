@@ -288,9 +288,14 @@ local MAX_PINS = M.MAX_PINS
 local MAX_ROUTE = M.MAX_ROUTE_DOTS
 local VIEW_LEVEL = 900
 local syncNav
+local inInstance
 
 local function enabled()
-    if ns.MapEntryOn and not ns.MapEntryOn() then return false end
+    if inInstance and inInstance() then
+        if ns.InstanceMapOn and not ns.InstanceMapOn() then return false end
+    elseif ns.MapEntryOn and not ns.MapEntryOn() then
+        return false
+    end
     local d = DungeonsForeverDB
     local s = type(d) == "table" and d.dungeon or nil
     if type(s) ~= "table" then return true end
@@ -551,7 +556,7 @@ local function detailOf(id)
     return nil
 end
 
-local function inInstance()
+function inInstance()
     if type(IsInInstance) == "function" then
         local ok, a, b = pcall(IsInInstance)
         if ok and b then return a and true or false end

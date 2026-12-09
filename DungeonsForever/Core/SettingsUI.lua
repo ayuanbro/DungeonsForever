@@ -2905,7 +2905,7 @@ P.modules = function(pf, w)
         { "Collections", "藏品", "DungeonsForeverExplore" }, { "Factions", "声望", "DungeonsForeverFaction" },
         { "Bis", "BIS 配装", "DungeonsForeverGear" }, { "Tier", "职业指南", "DungeonsForeverClass" },
         { "PvP", "PvP", "DungeonsForeverPvP" }, { "Gear", "装备库", "DungeonsForeverGear" },
-        { "QuestSearch", "搜索", "DungeonsForeverQuest" },
+        { "QuestSearch", "搜索", "DungeonsForeverSearch" },
     }
     local rows = {}
     for _, m in ipairs(mods) do
@@ -2916,6 +2916,34 @@ P.modules = function(pf, w)
     y = H.section(pf, y, w, { title = "子模块加载", rows = rows })
     y = H.section(pf, y, w, { title = "说明", rows = {
         { kind = "note", full = true, text = "主插件为核心始终加载；关闭子插件后其入口与后台功能一并停止，重载界面后生效。与「常规 > 标签页」是同一组底层开关（ui.quick.tabs.*）。" },
+    } })
+    return -y + 6
+end
+
+P.globalsearch = function(pf, w)
+    local y = -2
+    local function gdb() local db = ns.DB(); if type(db) ~= "table" then db = {} end return db end
+    local function apply() if ns.GlobalSearch and ns.GlobalSearch.ApplyConfig then pcall(ns.GlobalSearch.ApplyConfig) end end
+    y = H.section(pf, y, w, { title = "全局搜索", rows = {
+        { kind = "toggle", label = "启用顶部全局搜索条", help = "关闭后顶部常驻搜索条隐藏（搜索页仍可用）",
+          get = function() return gdb().globalSearchOn ~= false end,
+          set = function(v) gdb().globalSearchOn = v; if ns.GlobalSearch and ns.GlobalSearch.SetVisible then pcall(ns.GlobalSearch.SetVisible, v) end end },
+        { kind = "select", label = "距离主界面间距", help = "搜索框与主窗口的像素间距",
+          options = { { "0", "0" }, { "4", "4 px" }, { "6", "6 px" }, { "8", "8 px" }, { "10", "10 px" }, { "12", "12 px" }, { "16", "16 px" } },
+          get = function() return tostring(tonumber(gdb().gsGap) or 8) end,
+          set = function(v) gdb().gsGap = tonumber(v) or 8; apply() end },
+        { kind = "select", label = "宽度", options = { { "full", "全宽" }, { "half", "半宽" } },
+          get = function() return gdb().gsWidth or "half" end,
+          set = function(v) gdb().gsWidth = v; apply() end },
+        { kind = "select", label = "位置", options = { { "top", "上方" }, { "bottom", "下方" } },
+          get = function() return gdb().gsPos or "top" end,
+          set = function(v) gdb().gsPos = v; apply() end },
+        { kind = "select", label = "搜索内容弹出方向", options = { { "down", "向下弹出" }, { "up", "向上弹出" } },
+          get = function() return gdb().gsDrop or "down" end,
+          set = function(v) gdb().gsDrop = v; apply() end },
+        { kind = "select", label = "半宽时靠边", help = "仅宽度为半宽时生效", options = { { "left", "靠左" }, { "right", "靠右" } },
+          get = function() return gdb().gsSide or "right" end,
+          set = function(v) gdb().gsSide = v; apply() end },
     } })
     return -y + 6
 end
@@ -4225,6 +4253,7 @@ H.addPage("常规", "appearance", "外观", "主界面共用的主题色与图�
 H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "增强", build = P.enhance } })
 H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther } })
 H.addPage("功能", "modules", "模块加载", "各子模块（子插件）的加载开关，需重载界面生效。", { { name = "模块", build = P.modules } })
+H.addPage("功能", "globalsearch", "全局搜索", "顶部常驻全局搜索条与搜索入口的开关。", { { name = "全局搜索", build = P.globalsearch } })
 H.addPage("地图", "maps", "地图与标记", "副本地图与图钉，分开设置。", {
     { name = "副本地图", build = P.mapsDungeon },
     { name = "图钉", build = P.mapsPins },

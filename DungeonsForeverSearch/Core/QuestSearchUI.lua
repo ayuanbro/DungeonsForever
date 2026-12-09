@@ -87,6 +87,7 @@ function QS.ClientQuestName(id)
 end
 
 local function QDB()
+    if ns.LocalQuestDB then return ns.LocalQuestDB end
     local ql = _G.QuestieLoader
     local m = type(ql) == "table" and ql._modules
     local db = type(m) == "table" and m.QuestieDB
@@ -402,6 +403,8 @@ function QS.DoSearch(text)
     if not DB then return false end
     ResetRes()
     local q = tostr(text or "")
+    q = q:gsub("^%s+", ""):gsub("%s+$", "")
+    if q:find("[\128-\255]") then q = q:gsub("%s+", "") end
     local head, tail = strsub(q, 1, 1), strsub(q, -1)
     local strict = false
     if #q >= 2 and (head == "\"" or head == "'") and tail == head then
@@ -417,23 +420,31 @@ function QS.DoSearch(text)
         local ptr = DB[PTR_KEY[kind]]
         local ids = {}
         if type(fn) == "function" and type(ptr) == "table" then
-            for id in pairs(ptr) do
-                if type(id) == "number" then
-                    local hit = false
-                    if byId then
-                        hit = strfind(tostr(id), q, 1, true) and true or false
-                    else
-                        local nm = fn(id, "name")
-                        if type(nm) == "string" then
-                            local ln = strlower(nm)
-                            if strict then
-                                hit = (ln == q)
-                            else
-                                hit = strfind(ln, q, 1, true) and true or false
-                            end
+            local function Check(id)
+                local hit = false
+                if byId then
+                    hit = strfind(tostr(id), q, 1, true) and true or false
+                else
+                    local nm = fn(id, "name")
+                    if type(nm) == "string" then
+                        local ln = strlower(nm)
+                        if strict then
+                            hit = (ln == q)
+                        else
+                            hit = strfind(ln, q, 1, true) and true or false
                         end
                     end
-                    if hit then ids[#ids + 1] = id end
+                end
+                if hit then ids[#ids + 1] = id end
+            end
+            if ptr[1] ~= nil then
+                for i = 1, #ptr do
+                    local id = ptr[i]
+                    if type(id) == "number" then Check(id) end
+                end
+            else
+                for id in pairs(ptr) do
+                    if type(id) == "number" then Check(id) end
                 end
             end
         end
