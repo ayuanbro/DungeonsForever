@@ -461,6 +461,20 @@ function EX.WritOf(id)
         or (ds.WritByTarget and ds.WritByTarget(id))
 end
 
+function EX.WritDone(questId)
+    if type(questId) ~= "number" then return nil end
+    local cq = _G.C_QuestLog
+    if type(cq) == "table" and type(cq.IsQuestFlaggedCompleted) == "function" then
+        local ok, done = pcall(cq.IsQuestFlaggedCompleted, questId)
+        if ok then return done and true or nil end
+    end
+    if type(_G.IsQuestFlaggedCompleted) == "function" then
+        local ok, done = pcall(_G.IsQuestFlaggedCompleted, questId)
+        if ok then return done and true or nil end
+    end
+    return nil
+end
+
 local function resolveWritTurnIn(ds, writ)
     if not (ds and type(writ) == "table" and type(writ.questID) == "number") then return nil end
     local q = ds.Quest and ds.Quest(writ.questID)
@@ -556,6 +570,46 @@ function EX.WritZonesForTarget(targetId)
         end
     end
     return #names > 0 and names or nil
+end
+
+function EX.WritZonesStatusForTarget(targetId)
+    if type(targetId) ~= "number" then return nil, nil, false, false end
+    local ds = getDS()
+    if not ds then return nil, nil, false, false end
+    local list = ds.WritsByTarget and ds.WritsByTarget(targetId)
+    if type(list) ~= "table" or #list == 0 then
+        local single = (ds.WritByTarget and ds.WritByTarget(targetId))
+            or (ds.Writ and ds.Writ(targetId))
+            or (ds.WritByItem and ds.WritByItem(targetId))
+        list = type(single) == "table" and { single } or {}
+    end
+    local pendingZones, allZones = {}, {}
+    local seenPending, seenAll = {}, {}
+    local total, doneCount = 0, 0
+    for i = 1, #list do
+        local w = list[i]
+        if type(w) == "table" then
+            total = total + 1
+            local done = w.questID and EX.WritDone(w.questID) and true or false
+            if done then doneCount = doneCount + 1 end
+            local info = resolveWritTurnIn(ds, w)
+            local nm = info and info.zoneName
+            if type(nm) == "string" and nm ~= "" then
+                if not seenAll[nm] then
+                    seenAll[nm] = true
+                    allZones[#allZones + 1] = nm
+                end
+                if not done and not seenPending[nm] then
+                    seenPending[nm] = true
+                    pendingZones[#pendingZones + 1] = nm
+                end
+            end
+        end
+    end
+    return (#pendingZones > 0 and pendingZones or nil),
+        (#allZones > 0 and allZones or nil),
+        (total > 0),
+        (total > 0 and doneCount == total)
 end
 
 local zoneNames
@@ -674,9 +728,11 @@ function EX.RegisterDelegates()
         ProductTipLines   = EX.ProductTipLines,
         CrateOf           = EX.CrateOf,
         WritOf            = EX.WritOf,
+        WritDone          = EX.WritDone,
         WritTurnInOf      = EX.WritTurnInOf,
         WritZoneOf        = EX.WritZoneOf,
         WritZonesForTarget = EX.WritZonesForTarget,
+        WritZonesStatusForTarget = EX.WritZonesStatusForTarget,
         WritNeedOf        = EX.WritNeedOf,
         CrateTipLines     = EX.CrateTipLines,
         WritTipLines      = EX.WritTipLines,
