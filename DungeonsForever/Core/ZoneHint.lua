@@ -2049,6 +2049,7 @@ local function TrinketBusy()
         if ok and v then return true end
     end
     if type(UnitIsDeadOrGhost) == "function" and UnitIsDeadOrGhost("player") then return true end
+    if type(CursorHasItem) == "function" and CursorHasItem() then return true end
     local casts = {}
     if type(UnitCastingInfo) == "function" then casts[#casts + 1] = UnitCastingInfo end
     if type(UnitChannelInfo) == "function" then casts[#casts + 1] = UnitChannelInfo end
@@ -2072,13 +2073,26 @@ local function TrinketName(id, fallback)
     return fallback
 end
 
-local function EquipTo(name, slot)
-    local C = rawget(_G, "C_Item")
-    local f = (type(C) == "table" and C.EquipItemByName) or rawget(_G, "EquipItemByName")
-    if not f then return false end
-    local ok = pcall(f, name, slot)
-    if not ok and type(name) == "number" then ok = pcall(f, "item:" .. tostring(name), slot) end
-    return ok
+local function CursorHas()
+    return type(CursorHasItem) == "function" and CursorHasItem()
+end
+
+local function EquipTo(id, slot)
+    if not id then return false end
+    local pick = BagFn("PickupContainerItem")
+    if not (pick and PickupInventoryItem) then return false end
+    local bag, s = FindInBags(id)
+    if not bag then return false end
+    if CursorHas() then return false end
+    local ok = pcall(pick, bag, s)
+    if not ok or (type(CursorHasItem) == "function" and not CursorHasItem()) then
+        if type(ClearCursor) == "function" then pcall(ClearCursor) end
+        return false
+    end
+    local slotOk = pcall(PickupInventoryItem, slot)
+    if CursorHas() then pcall(pick, bag, s) end
+    if CursorHas() and type(ClearCursor) == "function" then pcall(ClearCursor) end
+    return slotOk and not CursorHas()
 end
 
 local function CharName()
@@ -2132,7 +2146,7 @@ function CT.DoEquip()
     CT.armedAt = (GetTime and GetTime()) or 0
     SaveSwap()
     PushCarrotLog(slot, CT.orig)
-    EquipTo(TrinketName(CARROT_ID, L["棍子上的胡萝卜"]), slot)
+    EquipTo(CARROT_ID, slot)
     SwapSay()
     Z.ScheduleSoft(0.3, true)
     return true
@@ -2155,9 +2169,7 @@ function CT.DoRestore()
     end
     if orig then
         if not FindInBags(orig) then CT.wait = true; return false end
-        local nm = TrinketName(orig, nil)
-        if not nm then CT.wait = true; return false end
-        EquipTo(nm, slot)
+        if not EquipTo(orig, slot) then CT.wait = true; return false end
     else
         local bag, s = FreeBagSlot()
         local pick = BagFn("PickupContainerItem")
@@ -2352,7 +2364,7 @@ function AT.DoEquip()
     AT.armedAt = (GetTime and GetTime()) or 0
     SaveArgentSwap()
     PushArgentLog(slot, AT.orig)
-    EquipTo(TrinketName(ARGENT_TRINKET, ArgentTrinketName()), slot)
+    EquipTo(ARGENT_TRINKET, slot)
     SwapSay()
     Z.ScheduleSoft(0.3, true)
     return true
@@ -2375,9 +2387,7 @@ function AT.DoRestore()
     end
     if orig then
         if not FindInBags(orig) then AT.wait = true; return false end
-        local nm = TrinketName(orig, nil)
-        if not nm then AT.wait = true; return false end
-        EquipTo(nm, slot)
+        if not EquipTo(orig, slot) then AT.wait = true; return false end
     else
         local bag, s = FreeBagSlot()
         local pick = BagFn("PickupContainerItem")
