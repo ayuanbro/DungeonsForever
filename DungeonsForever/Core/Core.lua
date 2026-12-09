@@ -564,6 +564,84 @@ do
             if fs.SetWordWrap then fs:SetWordWrap(false) end
         end
     end
+
+    function ns.FullText(fs, s)
+        if fs then fs.__fullText = s end
+        return true
+    end
+
+    if ns.WIDE_UI then
+        local function Shortened(shown, full)
+            if type(shown) ~= "string" or shown == "" then return false end
+            local stem = shown:gsub("\226\128\166$", ""):gsub("%.%.%.?$", ""):gsub("%s+$", "")
+            if stem == shown or stem == "" or #stem >= #full then return false end
+            return full:sub(1, #stem) == stem
+        end
+        local function TruncatedUnderMouse(frame)
+            local regions = type(frame.GetRegions) == "function" and { frame:GetRegions() } or {}
+            if frame.GetFontString and frame:GetFontString() then regions[#regions + 1] = frame:GetFontString() end
+            for _, r in ipairs(regions) do
+                if r.GetObjectType and r:GetObjectType() == "FontString" and r:IsVisible()
+                    and (not r.IsMouseOver or r:IsMouseOver()) then
+                    local shown = r:GetText()
+                    local full = r.__fullText
+                    local cut = r.IsTruncated and r:IsTruncated()
+                    if type(full) == "string" and full ~= "" and full ~= shown and Shortened(shown, full) then return full end
+                    if shown and shown ~= "" and cut then return shown end
+                end
+            end
+        end
+        local function InWindow(frame)
+            local root = ns.MainFrame
+            local p = frame
+            for _ = 1, 30 do
+                if not p then return false end
+                if p == root then return true end
+                p = p.GetParent and p:GetParent()
+            end
+            return false
+        end
+        if GameTooltip and GameTooltip.HookScript then
+            GameTooltip:HookScript("OnHide", function(self)
+                self.__dfTrunc = nil
+            end)
+        end
+        local watch = CreateFrame("Frame")
+        local acc, owner, ownerText = 0, nil, nil
+        local function hideTrunc()
+            if owner then
+                if GameTooltip and GameTooltip:GetOwner() == owner and GameTooltip.__dfTrunc then
+                    GameTooltip.__dfTrunc = nil
+                    GameTooltip:Hide()
+                end
+                owner, ownerText = nil, nil
+            end
+        end
+        watch:SetScript("OnUpdate", function(_, el)
+            acc = acc + el
+            if acc < 0.15 then return end
+            acc = 0
+            local root = ns.MainFrame
+            if not (root and root:IsShown()) then hideTrunc(); return end
+            local focus
+            if GetMouseFoci then focus = (GetMouseFoci() or {})[1] elseif GetMouseFocus then focus = GetMouseFocus() end
+            if not focus or focus == WorldFrame or not InWindow(focus) then hideTrunc(); return end
+            if owner and focus ~= owner then hideTrunc() end
+            local ours = GameTooltip and GameTooltip.__dfTrunc and GameTooltip:GetOwner() == owner
+            if GameTooltip and GameTooltip:IsShown() and not ours then return end
+            local ok, full = pcall(TruncatedUnderMouse, focus)
+            if ok and full then
+                if focus == owner and full == ownerText and ours and GameTooltip:IsShown() then return end
+                owner, ownerText = focus, full
+                GameTooltip:SetOwner(focus, "ANCHOR_TOP")
+                GameTooltip:SetText(full, 1, 1, 1, 1, true)
+                GameTooltip.__dfTrunc = true
+                GameTooltip:Show()
+            elseif ours then
+                hideTrunc()
+            end
+        end)
+    end
 end
 
 do
