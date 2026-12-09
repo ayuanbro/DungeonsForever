@@ -7086,14 +7086,14 @@ function U:RenderDungeonLoot()
                 hdr[nH] = hd
             end
             local meta = s[3] or ""
-            local lv = meta:match("(%d+)%s*级")
+            local lv = meta:match("(%d+)%s*级") or meta:match("Lv%s*(%d+)")
             local gnote
             local btag = DG.BossTagText(DG.BOSS_TAGS[tonumber(s[4] or "")])
             if btag then
                 gnote = btag
             elseif meta:find("稀有", 1, true) or meta:find("Rare", 1, true) then gnote = L["稀有"]
-            elseif meta:find("物件", 1, true) then gnote = L["物件"]
-            elseif meta:find("任意敌人", 1, true) then gnote = L["小怪"] end
+            elseif meta:find("物件", 1, true) or meta:find("object", 1, true) then gnote = L["物件"]
+            elseif meta:find("任意敌人", 1, true) or meta:find("Any enemy", 1, true) then gnote = L["小怪"] end
             local htxt = s[2]
             if lv then htxt = htxt .. "  " .. lv .. L["级"] end
             if gnote then htxt = htxt .. "  " .. DG.Hex(C_GREY) .. gnote .. "|r" end
