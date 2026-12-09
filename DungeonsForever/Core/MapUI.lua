@@ -1766,9 +1766,17 @@ local function BuildListRows(host)
         r.fs = MakeFS(r, 14, C_TEXT, "LEFT")
         r.fs:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
         r.fs:SetPoint("RIGHT", r, "RIGHT", -6, 0)
-        r.lv = MakeFS(r, 12, C_GREY, "RIGHT")
-        r.lv:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
-        r.lv:Hide()
+        r.lvBadge = CreateFrame("Frame", nil, r)
+        r.lvBadge:SetSize(18, 18)
+        r.lvBadge:SetPoint("CENTER", r.__av, "BOTTOMLEFT", 6, 5)
+        r.lvBadge:SetFrameLevel((r.__av:GetFrameLevel() or 1) + 6)
+        r.lvBadge.bg = r.lvBadge:CreateTexture(nil, "ARTWORK")
+        r.lvBadge.bg:SetAllPoints()
+        r.lvBadge.bg:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\LibHUI\\HUICircle")
+        r.lvBadge.bg:SetVertexColor(0, 0, 0, 0.82)
+        r.lv = MakeFS(r.lvBadge, 10, C_TEXT, "CENTER")
+        r.lv:SetAllPoints()
+        r.lvBadge:Hide()
         r.npc = MakeFS(r, 12, C_GREY, "LEFT")
         r.npc:Hide()
         if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH then
@@ -4820,19 +4828,15 @@ function M.SyncSide(forceFrame)
             if blv >= 999 then
                 r.lv:SetText("??")
             else
-                r.lv:SetText(format(L["等级%d"], blv))
+                r.lv:SetText(tostring(blv))
             end
-            r.lv:Show()
+            r.lvBadge:Show()
         else
-            r.lv:Hide()
+            r.lvBadge:Hide()
         end
         r.fs:SetText(bosses[i].zh or bosses[i].en)
         r.fs:ClearAllPoints()
-        if blv then
-            r.fs:SetPoint("LEFT", r.lv, "RIGHT", 6, 0)
-        else
-            r.fs:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
-        end
+        r.fs:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
         local npcId = M.SHOW_NPC_ID and bosses[i].npc
         if npcId and npcId ~= "" then
             r.npc:SetText("#" .. npcId)

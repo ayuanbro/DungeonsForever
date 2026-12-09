@@ -12645,7 +12645,7 @@ function U:Build()
     U.dungeonQFilter = DB().dungeonQuestFilter or "all"
     if U.dungeonQFilter == "done" then U.dungeonQFilter = "all" end
     U.lootView = (DB().lootView == "card") and "card" or "list"
-    U.lootEquipOnly = DB().lootEquipOnly and true or false
+    U.lootEquipOnly = (DB().lootEquipOnly == nil) and true or (DB().lootEquipOnly and true or false)
     do
         local dt = DB().dungeonTab
         U.dungeonTab = (dt == "quest" or dt == "guide" or dt == "map") and dt or "loot"
