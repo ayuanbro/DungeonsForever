@@ -1802,6 +1802,7 @@ ns.Data._recipeLoaders["cooking"] = function()
         grey = 5,
         isNew = true,
         learnedAt = 1,
+        orange = 1,
         outputCountMax = 1,
         outputCountMin = 1,
         outputItemID = 279981,
