@@ -52,6 +52,7 @@ DB.SETTING_DEF = {
     autoFromCurrent = true,
     autoStartSkill = 1,
     writOwnProfessionsOnly = false,
+    writHideCompleted = false,
     autoSnapshot = false,
 }
 

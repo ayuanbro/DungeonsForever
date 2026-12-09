@@ -437,22 +437,45 @@ function TT.WritNeedLines(id, title)
         end
         local npcName = info and info.npcName
         local locText = nm or npcName
-        if not locText then return nil end
-        if nm and npcName then
+        if locText and nm and npcName then
             locText = nm .. " · " .. npcName
         end
-        if info and type(info.x) == "number" and type(info.y) == "number" then
+        if locText and info and type(info.x) == "number" and type(info.y) == "number" then
             locText = locText .. format(" (%.1f, %.1f)", info.x, info.y)
         end
-        return { { L["上交地点"] .. ": " .. locText, 1, 0.82, 0.4 } }
+        local qid = info and info.questID
+        if not qid and ex.WritOf then
+            local w = ex.WritOf(id)
+            qid = w and w.questID
+        end
+        local isDone = qid and ex.WritDone and ex.WritDone(qid) and true or false
+        local out = {}
+        if locText then
+            out[#out + 1] = { L["上交地点"] .. ": " .. locText, 1, 0.82, 0.4 }
+        end
+        if isDone then
+            out[#out + 1] = { L["工匠文书（已完成）"], 0.25, 0.85, 0.35 }
+        end
+        return #out > 0 and out or nil
     end
-    local zones = ex.WritZonesForTarget and ex.WritZonesForTarget(tid)
+    local pendingZones, zones, allZones, hasAny, allDone
+    if ex.WritZonesStatusForTarget then
+        pendingZones, allZones, hasAny, allDone = ex.WritZonesStatusForTarget(tid)
+        zones = allDone and allZones or pendingZones
+    else
+        zones = ex.WritZonesForTarget and ex.WritZonesForTarget(tid)
+    end
     local nm
     if type(zones) == "table" and #zones > 0 then
         nm = table.concat(zones, " / ")
     else
         local areaOrMap, mapFallback = ex.WritZoneOf and ex.WritZoneOf(tid)
         nm = (ex.ZoneNameOf and ex.ZoneNameOf(areaOrMap)) or (mapFallback and ex.ZoneNameOf and ex.ZoneNameOf(mapFallback))
+    end
+    if hasAny and allDone then
+        local txt = L["需求"] .. ": " .. L["工匠文书（已完成）"]
+        if nm then txt = txt .. " | " .. nm end
+        return { { txt, 0.55, 0.55, 0.55 } }
     end
     local txt = L["需求"] .. ": " .. L["工匠文书"]
     if nm then txt = txt .. " | " .. nm end
