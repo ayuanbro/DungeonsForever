@@ -1,0 +1,27 @@
+## Interface: 11508, 11509, 16001, 20506, 30405, 38002, 40402, 50503, 50504, 50505, 120005, 120007, 120100
+## Title: <DungeonsForeverSearch> |cff46bf72DungeonsForever - Search|r
+## Title-zhCN: |cff46bf72无限副本手册 搜索|r
+## Title-zhTW: |cff46bf72無限副本手冊 搜尋|r
+## Title-enUS: |cff46bf72DungeonsForever - Search|r
+## IconTexture: Interface\AddOns\DungeonsForever\Media\Brand\DungeonsForever.blp
+## Category: 圆圆的插件
+## Group: DungeonsForever
+## Notes: Search module for DungeonsForever: persistent top search bar + search page (quest/NPC/item/object, self-contained data)
+## Notes-zhCN: 无限副本手册 搜索模块：顶部常驻全局搜索条 + 搜索页（任务/NPC/物品/物件，自带本地数据，不依赖 Questie）
+## Notes-zhTW: 無限副本手冊 搜尋模組：頂部常駐全域搜尋條 + 搜尋頁（任務/NPC/物品/物件，自帶本地資料，不依賴 Questie）
+## Notes-enUS: Search module for DungeonsForever: persistent top search bar + search page (quest/NPC/item/object, self-contained data)
+## Author: 圆圆
+## Version: 2.2.0
+## Dependencies: DungeonsForever
+## LoadOnDemand: 0
+
+Core\Data_Baked.lua
+Core\ZoneMap.lua
+Core\Data_QuestRewards.lua
+Core\Data_QuestExtra.lua
+Core\LocalQuestDB.lua
+Core\QuestSearchUI.lua
+Core\SearchBar.lua
+Core\Data_SearchIndex.lua
+Core\TopSearch.lua
+Core\ModuleSearch.lua

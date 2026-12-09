@@ -1,0 +1,409 @@
+local ns = _G.DF_NS or {}
+local S = ns.GlobalSearch
+if not S or not S.frame or not S.edit then return end
+
+local L = ns.L
+local T = {}
+ns.TopSearch = T
+T.providers = {}
+function T.RegisterProvider(p)
+    if type(p) == "table" and p.key and type(p.search) == "function" then
+        T.providers[#T.providers + 1] = p
+    end
+end
+
+local MAX = 10
+local ROW_H = 26
+local TYPE_X = 6
+local TYPE_W = 44
+local ICON_X = TYPE_X + TYPE_W + 4
+local NAME_X = ICON_X + 16 + 6
+local PAD = 6
+local RADIUS = 12
+local DROP_BG = { 0x10 / 255, 0x13 / 255, 0x1A / 255, 0.98 }
+local COL_SUB = { 0.48, 0.53, 0.60 }
+local COL_TEXT = { 0.90, 0.92, 0.95 }
+
+local function AccentRGB()
+    local h = ns.hui and ns.hui.ACCENT
+    if h then return h[1], h[2], h[3] end
+    return 0x46 / 255, 0xbf / 255, 0x72 / 255
+end
+
+local KINDS = {
+    { key = "quest", sub = L["任务"], cap = 16 },
+    { key = "item", sub = L["物品"], cap = 16 },
+    { key = "npc", sub = L["NPC"], cap = 12 },
+    { key = "object", sub = L["物体"], cap = 8 },
+}
+local KIND_LABEL = { quest = L["任务"], item = L["物品"], npc = L["NPC"], object = L["物体"], dungeon = L["副本"] }
+local KIND_PRIO = { quest = 1, item = 2, npc = 3, object = 4, dungeon = 0 }
+local TARGET_SEARCH = L["搜索页"]
+local TARGET_DUNGEON = L["副本详情"]
+local TARGET_W = 92
+
+local drop = CreateFrame("Frame", "DungeonsForever_TopSearchDrop", S.frame, "BackdropTemplate")
+drop:SetPoint("TOPLEFT", S.frame, "BOTTOMLEFT", 0, -6)
+drop:SetPoint("TOPRIGHT", S.frame, "BOTTOMRIGHT", 0, -6)
+drop:SetFrameStrata("FULLSCREEN_DIALOG")
+drop:SetFrameLevel(900)
+drop:SetHeight(PAD * 2 + MAX * ROW_H)
+drop:EnableMouse(true)
+drop:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+drop:SetBackdropColor(DROP_BG[1], DROP_BG[2], DROP_BG[3], 1)
+if ns.hui and ns.hui.BuildRoundedBG then
+    ns.hui.BuildRoundedBG(drop, RADIUS, DROP_BG, "both", true)
+end
+drop:Hide()
+
+function T.SetDropDirection(dir)
+    drop:ClearAllPoints()
+    if dir == "up" then
+        drop:SetPoint("BOTTOMLEFT", S.frame, "TOPLEFT", 0, 6)
+        drop:SetPoint("BOTTOMRIGHT", S.frame, "TOPRIGHT", 0, 6)
+    else
+        drop:SetPoint("TOPLEFT", S.frame, "BOTTOMLEFT", 0, -6)
+        drop:SetPoint("TOPRIGHT", S.frame, "BOTTOMRIGHT", 0, -6)
+    end
+end
+
+local rows = {}
+for i = 1, MAX do
+    local r = CreateFrame("Button", nil, drop)
+    r:SetHeight(ROW_H)
+    r:SetPoint("TOPLEFT", drop, "TOPLEFT", PAD, -(PAD + (i - 1) * ROW_H))
+    r:SetPoint("TOPRIGHT", drop, "TOPRIGHT", -PAD, -(PAD + (i - 1) * ROW_H))
+    r.sel = r:CreateTexture(nil, "BACKGROUND")
+    r.sel:SetAllPoints()
+    r.sel:Hide()
+    r.type = r:CreateFontString(nil, "OVERLAY")
+    r.type:SetFont(ns.FONT, 14, "")
+    r.type:SetPoint("LEFT", r, "LEFT", TYPE_X, 0)
+    r.type:SetWidth(TYPE_W)
+    r.type:SetJustifyH("LEFT")
+    r.type:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(16, 16)
+    r.icon:SetPoint("LEFT", r, "LEFT", ICON_X, 0)
+    r.icon:Hide()
+    r.iconMark = r:CreateTexture(nil, "OVERLAY")
+    r.iconMark:SetAllPoints(r.icon)
+    r.iconMark:Hide()
+    r.name = r:CreateFontString(nil, "OVERLAY")
+    r.name:SetFont(ns.FONT, 14, "")
+    r.name:SetPoint("LEFT", r, "LEFT", NAME_X, 0)
+    r.name:SetPoint("RIGHT", r, "RIGHT", -(TARGET_W + 12), 0)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetTextColor(COL_TEXT[1], COL_TEXT[2], COL_TEXT[3])
+    r.target = r:CreateFontString(nil, "OVERLAY")
+    r.target:SetFont(ns.FONT, 11, "")
+    r.target:SetPoint("RIGHT", r, "RIGHT", -6, 0)
+    r.target:SetWidth(TARGET_W)
+    r.target:SetJustifyH("RIGHT")
+    r.target:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
+    r:SetScript("OnEnter", function()
+        T.sel = i
+        T.Render()
+    end)
+    r:SetScript("OnClick", function()
+        if T.results and T.results[i] then T.Run(T.results[i]) end
+    end)
+    r:Hide()
+    rows[i] = r
+end
+
+local function itemIcon(id)
+    local f = C_Item and C_Item.GetItemInfoInstant
+    if type(f) ~= "function" then return nil end
+    local ok, a, b, c, d, icon = pcall(f, id)
+    if ok and type(icon) == "number" then return icon end
+    return nil
+end
+
+local Host = ns.ProfHost
+local DG = Host and Host.DG
+local CHECK_DISC = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc"
+local Q_MARK = {
+    done = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark",
+    ready = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkTurnIn",
+    active = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk",
+    rep = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk",
+    todo = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkExcl",
+}
+local Q_INK = {
+    done = { 0.043, 0.239, 0.102 },
+    ready = { 0.020, 0.180, 0.172 },
+    active = { 0.227, 0.165, 0 },
+    rep = { 0.18, 0.14, 0.26 },
+    todo = { 0.102, 0.102, 0.102 },
+}
+local function qColor(st)
+    if DG then
+        if st == "done" and DG.Q_OV_DONE then return DG.Q_OV_DONE end
+        if st == "ready" and DG.Q_OV_READY then return DG.Q_OV_READY end
+        if st == "active" and DG.Q_OV_ACT then return DG.Q_OV_ACT end
+        if st == "rep" and DG.Q_OV_REP then return DG.Q_OV_REP end
+        if DG.Q_OV_TODO then return DG.Q_OV_TODO end
+    end
+    return { 0.55, 0.55, 0.55, 1 }
+end
+
+function T.Render()
+    local txt = S.edit:GetText() or ""
+    if txt == "" or not T.results or #T.results == 0 then
+        drop:Hide()
+        return
+    end
+    local ar, ag, ab = AccentRGB()
+    local n = #T.results
+    for i = 1, MAX do
+        local r = rows[i]
+        local e = T.results[i]
+        if e then
+            r:Show()
+            r.type:SetText(e.sub or KIND_LABEL[e.kind] or "")
+            r.name:SetText(e.name or "")
+            r.target:SetText(e.target or "")
+            if e.kind == "quest" then
+                local st = "todo"
+                if DG and type(DG.QuestBadgeState) == "function" then
+                    local ok, v = pcall(DG.QuestBadgeState, e.id)
+                    if ok and type(v) == "string" then st = v end
+                end
+                local c = qColor(st)
+                r.icon:SetTexture(CHECK_DISC)
+                r.icon:SetVertexColor(c[1], c[2], c[3], 1)
+                r.icon:Show()
+                local ink = Q_INK[st] or Q_INK.todo
+                r.iconMark:SetTexture(Q_MARK[st] or Q_MARK.todo)
+                r.iconMark:SetVertexColor(ink[1], ink[2], ink[3], 1)
+                r.iconMark:Show()
+            elseif e.kind == "item" then
+                local ic = e.icon or itemIcon(e.id)
+                e.icon = ic
+                if ic then
+                    r.icon:SetTexture(ic)
+                    r.icon:SetVertexColor(1, 1, 1, 1)
+                    r.icon:Show()
+                else
+                    r.icon:Hide()
+                end
+                r.iconMark:Hide()
+            else
+                r.icon:Hide()
+                r.iconMark:Hide()
+            end
+            if i == T.sel then
+                r.sel:SetColorTexture(ar, ag, ab, 0.20)
+                r.sel:Show()
+            else
+                r.sel:Hide()
+            end
+        else
+            r:Hide()
+        end
+    end
+    drop:SetHeight(PAD * 2 + n * ROW_H)
+    drop:Show()
+end
+
+function T.Search(q)
+    q = tostring(q or "")
+    q = q:gsub("^%s+", ""):gsub("%s+$", "")
+    if q:find("[\128-\255]") then q = q:gsub("%s+", "") end
+    if q == "" then
+        T.results = {}
+        T.sel = nil
+        return
+    end
+    local ql = string.lower(q)
+    local res = {}
+    local LDB = ns.LocalQuestDB
+    if LDB and type(LDB.ScanKind) == "function" then
+        for _, k in ipairs(KINDS) do
+            local arr = LDB.ScanKind(k.key, q, k.cap)
+            for j = 1, #arr do
+                local e = arr[j]
+                res[#res + 1] = { kind = k.key, id = e.id, name = e.name, score = e.score, len = e.len, sub = k.sub, target = TARGET_SEARCH, fallback = true }
+            end
+        end
+    end
+    local DD = ns.DungeonData
+    if type(DD) == "table" and type(DD.dungeons) == "table" then
+        for _, d in ipairs(DD.dungeons) do
+            local nm = d.name or d.nameEn
+            if type(nm) == "string" and nm ~= "" then
+                local pos = string.find(string.lower(nm), ql, 1, true)
+                if pos then
+                    local sc
+                    if pos == 1 then
+                        if string.lower(nm) == ql then sc = 100 else sc = 88 end
+                    else
+                        sc = 58
+                    end
+                    res[#res + 1] = { kind = "dungeon", id = d.id, name = nm, score = sc, len = #nm, sub = L["副本"], target = TARGET_DUNGEON }
+                end
+            end
+        end
+    end
+    for _, p in ipairs(T.providers) do
+        local ok, arr = pcall(p.search, q, p.cap or 12)
+        if ok and type(arr) == "table" then
+            for j = 1, #arr do
+                local e = arr[j]
+                if type(e) == "table" and e.name ~= nil then
+                    res[#res + 1] = { kind = p.key, id = e.id, name = e.name, score = e.score or 60, len = #tostring(e.name), sub = p.label, prio = p.prio or 8, open = e.open or p.open, target = e.target or p.target }
+                end
+            end
+        end
+    end
+    local seen = {}
+    local ded = {}
+    for i = 1, #res do
+        local e = res[i]
+        local cls = (e.kind == "gear" or e.kind == "bis") and "item" or e.kind
+        local key = cls .. "|" .. tostring(e.id)
+        if not seen[key] then
+            seen[key] = true
+            ded[#ded + 1] = e
+        end
+    end
+    res = ded
+    table.sort(res, function(a, b)
+        local fa, fb = (a.fallback and 1 or 0), (b.fallback and 1 or 0)
+        if fa ~= fb then return fa < fb end
+        if a.score ~= b.score then return a.score > b.score end
+        if a.len ~= b.len then return a.len < b.len end
+        local pa, pb = a.prio or KIND_PRIO[a.kind] or 9, b.prio or KIND_PRIO[b.kind] or 9
+        if pa ~= pb then return pa < pb end
+        return tostring(a.name) < tostring(b.name)
+    end)
+    local out = {}
+    for i = 1, #res do
+        if i > MAX then break end
+        out[i] = res[i]
+    end
+    T.results = out
+    T.sel = (#out > 0) and 1 or nil
+end
+
+function T.Run(e)
+    if not e then return end
+    T.runText = S.edit and (S.edit:GetText() or nil) or nil
+    drop:Hide()
+    if type(e.open) == "function" then
+        pcall(e.open, e)
+        if S.edit then S.edit:ClearFocus() end
+        return
+    end
+    if e.kind == "dungeon" then
+        if type(ns.ShowDungeonDetail) == "function" then pcall(ns.ShowDungeonDetail, e.id) end
+    else
+        if type(ns.OpenPage) == "function" then pcall(ns.OpenPage, "QuestSearch") end
+        local QS = ns.QuestSearchModule
+        if QS and type(QS.OpenAt) == "function" then pcall(QS.OpenAt, e.id, e.kind, e.name) end
+    end
+    if S.edit then S.edit:ClearFocus() end
+end
+
+function T.Close()
+    drop:Hide()
+    T.sel = nil
+end
+
+local token = 0
+local function schedule()
+    token = token + 1
+    local my = token
+    C_Timer.After(0.12, function()
+        if my ~= token then return end
+        if T.runText ~= nil and (S.edit:GetText() or "") == T.runText then return end
+        T.Search(S.edit:GetText() or "")
+        T.Render()
+    end)
+end
+
+S.edit:HookScript("OnTextChanged", function()
+    local txt = S.edit:GetText() or ""
+    if T.runText ~= nil and txt == T.runText then return end
+    T.runText = nil
+    if txt == "" then
+        T.results = {}
+        T.Render()
+        return
+    end
+    schedule()
+end)
+S.edit:HookScript("OnEditFocusGained", function()
+    T.runText = nil
+    local txt = S.edit:GetText() or ""
+    if txt ~= "" then
+        T.Search(txt)
+        T.Render()
+    end
+end)
+S.edit:HookScript("OnEditFocusLost", function()
+    C_Timer.After(0.15, function()
+        if not drop:IsMouseOver() then drop:Hide() end
+    end)
+end)
+S.edit:HookScript("OnEscapePressed", function()
+    T.Close()
+end)
+S.edit:SetScript("OnArrowPressed", function(self, key)
+    if not drop:IsShown() then return end
+    local n = T.results and #T.results or 0
+    if n == 0 then return end
+    if key == "UP" then
+        T.sel = (T.sel or 1) - 1
+        if T.sel < 1 then T.sel = n end
+    elseif key == "DOWN" then
+        T.sel = (T.sel or 0) + 1
+        if T.sel > n then T.sel = 1 end
+    else
+        return
+    end
+    T.Render()
+    return true
+end)
+S.OnSubmit = function(text)
+    local q = tostring(text or (S.edit and S.edit:GetText()) or "")
+    T.Search(q)
+    local e = T.results and T.results[T.sel or 1]
+    if e then T.Run(e) end
+end
+
+if ns.DB then
+    local ok, db = pcall(ns.DB)
+    if ok and type(db) == "table" then T.SetDropDirection(db.gsDrop or "down") end
+end
+
+local hostFrame = S.frame:GetParent()
+local chrome = {}
+if hostFrame then
+    local fr = hostFrame:GetRight() or 0
+    local ftop = hostFrame:GetTop() or 0
+    for _, c in ipairs({ hostFrame:GetChildren() }) do
+        local w = c:GetWidth() or 0
+        local h = c:GetHeight() or 0
+        if w >= 28 and w <= 36 and h >= 28 and h <= 36 then
+            local cr = c:GetRight() or 0
+            local ct = c:GetTop() or 0
+            if cr >= fr - 140 and ct >= ftop - 90 then
+                chrome[#chrome + 1] = c
+            end
+        end
+    end
+end
+drop:SetScript("OnShow", function()
+    for i = 1, #chrome do pcall(chrome[i].Hide, chrome[i]) end
+end)
+drop:SetScript("OnHide", function()
+    for i = 1, #chrome do pcall(chrome[i].Show, chrome[i]) end
+end)
+
+if ns.hui and ns.hui.AddRepaint then
+    ns.hui.AddRepaint(drop, function()
+        if drop:IsShown() then T.Render() end
+    end)
+end
