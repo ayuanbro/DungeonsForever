@@ -370,6 +370,11 @@ function R.RouteSteps(slug, target, opts)
                 status = "available"
             end
 
+            local rankEvTexts = {}
+            if Cond and type(Cond.EventTexts) == "function" then
+                rankEvTexts = Cond.EventTexts(raw.conditions)
+            end
+
             out[#out + 1] = {
                 id = "rank:" .. slug .. ":" .. tostring(raw.rankIndex or i),
                 rank = raw.rankIndex or i,
@@ -390,6 +395,7 @@ function R.RouteSteps(slug, target, opts)
                 reminderSkill = reminder,
                 state = state,
                 sources = sources,
+                eventConditions = (#rankEvTexts > 0) and rankEvTexts or nil,
                 complete = complete,
                 available = available,
                 due = due,
@@ -451,6 +457,19 @@ function R.Lines(step, maxSources)
     elseif step.method == "quest" then
         out[#out + 1] = tr("完成专业晋级任务。", "完成專業晉級任務。", "Complete the profession rank quest.")
     end
+    local function formatEventLine(et)
+        if et:find("：", 1, true) or et:find(": ", 1, true) then
+            return et
+        end
+        return tr("出现条件：", "出現條件：", "Spawn condition: ") .. et
+    end
+    if type(step.eventConditions) == "table" then
+        for _, et in ipairs(step.eventConditions) do
+            if type(et) == "string" and et ~= "" then
+                out[#out + 1] = formatEventLine(et)
+            end
+        end
+    end
     if type(step.note) == "string" and step.note ~= "" then out[#out + 1] = step.note end
     if step.bookItemID then
         local bookName = DS and type(DS.ItemName) == "function" and DS.ItemName(step.bookItemID) or ("#" .. tostring(step.bookItemID))
@@ -478,7 +497,7 @@ function R.Lines(step, maxSources)
         if type(source.eventConditions) == "table" then
             for _, et in ipairs(source.eventConditions) do
                 if type(et) == "string" and et ~= "" then
-                    out[#out + 1] = tr("出现条件：", "出現條件：", "Spawn condition: ") .. et
+                    out[#out + 1] = formatEventLine(et)
                 end
             end
         end

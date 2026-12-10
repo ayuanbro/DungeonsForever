@@ -223,15 +223,21 @@ function E.AllowCurrencyFormulas(context, profession)
 end
 
 function E.ExcludeQuestRecipes(context, profession)
-    return settingFlag(context, "excludeQuestRecipes", "autoExcludeQuestRecipes", profession, true)
+    local slug = profession or (type(context) == "table" and (context.profession or context.targetProfession))
+        or (type(context) == "table" and type(context.snapshot) == "table" and context.snapshot.targetProfession)
+    return settingFlag(context, "excludeQuestRecipes", "autoExcludeQuestRecipes", slug, slug ~= "first-aid")
 end
 
 function E.ExcludeQuestTrainers(context, profession)
-    return settingFlag(context, "excludeQuestTrainers", "autoExcludeQuestTrainers", profession, true)
+    local slug = profession or (type(context) == "table" and (context.profession or context.targetProfession))
+        or (type(context) == "table" and type(context.snapshot) == "table" and context.snapshot.targetProfession)
+    return settingFlag(context, "excludeQuestTrainers", "autoExcludeQuestTrainers", slug, slug ~= "first-aid")
 end
 
 function E.ExcludeQuestVendors(context, profession)
-    return settingFlag(context, "excludeQuestVendors", "autoExcludeQuestVendors", profession, true)
+    local slug = profession or (type(context) == "table" and (context.profession or context.targetProfession))
+        or (type(context) == "table" and type(context.snapshot) == "table" and context.snapshot.targetProfession)
+    return settingFlag(context, "excludeQuestVendors", "autoExcludeQuestVendors", slug, slug ~= "first-aid")
 end
 
 function E.ExcludeInstanceVendors(context, profession)
@@ -556,16 +562,21 @@ local CONDITION_REASON = {
     ability = "specializationRequired",
 }
 
-local function checkConditions(conditions, condCtx)
+local function checkConditions(conditions, condCtx, allowUncompletedQuests)
     if conditions == nil then return true, false, nil, {}, false end
     if type(conditions) ~= "table" then return true, true, nil, {}, true end
     local Cond = getCond()
+    local evalCtx = condCtx
+    if allowUncompletedQuests then
+        evalCtx = shallow(condCtx)
+        evalCtx.allowUncompletedQuests = true
+    end
     local unresolved, reason, abilities, sourceUnknown = false, nil, {}, false
     for _, c in ipairs(conditions) do
         if type(c) == "table" then
             local res
             if Cond and type(Cond.Evaluate) == "function" then
-                res = Cond.Evaluate(c, condCtx)
+                res = Cond.Evaluate(c, evalCtx)
             end
             if res == false then
                 reason = reason or CONDITION_REASON[c.kind] or "learningConditionFailed"
@@ -738,13 +749,13 @@ local function evaluateTrainers(route, condCtx, playerFaction, excludeQuestTrain
         else
             local npcPass, npcPending, npcReason, _, npcUnknown = true, false, nil, nil, false
             if type(npc) == "table" and type(npc.accessConditions) == "table" and #npc.accessConditions > 0 then
-                npcPass, npcPending, npcReason, _, npcUnknown = checkConditions(npc.accessConditions, condCtx)
+                npcPass, npcPending, npcReason, _, npcUnknown = checkConditions(npc.accessConditions, condCtx, not excludeQuestTrainers)
             elseif npc == nil and Cond and type(Cond.NpcAccessState) == "function" and type(condCtx) == "table" and condCtx.strict then
                 npcPending = false
             end
             local edgePass, edgePending, edgeReason, _, edgeUnknown = true, false, nil, nil, false
             if type(t) == "table" and type(t.conditions) == "table" and #t.conditions > 0 then
-                edgePass, edgePending, edgeReason, _, edgeUnknown = checkConditions(t.conditions, condCtx)
+                edgePass, edgePending, edgeReason, _, edgeUnknown = checkConditions(t.conditions, condCtx, not excludeQuestTrainers)
             end
             if npcPass and edgePass and not npcPending and not edgePending then
                 accessible[#accessible + 1] = npcID
@@ -827,9 +838,9 @@ local function quoteTeachingItem(id, recipe, route, snapshot, remaining, purchas
             else
                 local npcPass, npcPending = true, false
                 if type(npc) == "table" and type(npc.accessConditions) == "table" and #npc.accessConditions > 0 then
-                    npcPass, npcPending = checkConditions(npc.accessConditions, condCtx)
+                    npcPass, npcPending = checkConditions(npc.accessConditions, condCtx, not exclQuestVendor)
                 end
-                local offPass, offPending = checkConditions(o.conditions, condCtx)
+                local offPass, offPending = checkConditions(o.conditions, condCtx, not exclQuestVendor)
                 local bundle = tonumber(o.bundleSize or o.quantity or 1)
                 local validBundle = bundle and bundle >= 1 and bundle == floor(bundle)
                 if factionOK and npcPass and not npcPending and offPass and not offPending and validBundle then
@@ -1273,8 +1284,10 @@ function E.SelectLearningRoute(recipe, snapshot, state, remaining, purchaseSourc
     end
     if isKnown then return true, nil, { status = "learned" } end
 
+    local exclQuestRecipes = E.ExcludeQuestRecipes(snapshot or pricingContext, recipe.profession)
+
     if type(recipe._conditionsCheck) == "table" and #recipe._conditionsCheck > 0 then
-        local pass, pending, why, reqAbilities, sourceUnknown = checkConditions(recipe._conditionsCheck, condCtx)
+        local pass, pending, why, reqAbilities, sourceUnknown = checkConditions(recipe._conditionsCheck, condCtx, not exclQuestRecipes)
         if not pass then
             return false, why, {
                 status = "blocked",
@@ -1289,7 +1302,7 @@ function E.SelectLearningRoute(recipe, snapshot, state, remaining, purchaseSourc
     end
 
     if type(recipe.learningConstraints) == "table" and #recipe.learningConstraints > 0 then
-        local pass, pending, why, reqAbilities, sourceUnknown = checkConditions(recipe.learningConstraints, condCtx)
+        local pass, pending, why, reqAbilities, sourceUnknown = checkConditions(recipe.learningConstraints, condCtx, not exclQuestRecipes)
         if not pass then
             local detail = decision(recipe, info, "blocked")
             detail.requiredAbilities = reqAbilities
@@ -1313,7 +1326,6 @@ function E.SelectLearningRoute(recipe, snapshot, state, remaining, purchaseSourc
         elseif route.kind == "item" and route.status ~= "confirmed" then
             hasPending = true
         else
-            local exclQuestRecipes = E.ExcludeQuestRecipes(snapshot or pricingContext, recipe.profession)
             local exclQuestTrainers = E.ExcludeQuestTrainers(snapshot or pricingContext, recipe.profession)
             local exclInstTrainers = E.ExcludeInstanceTrainers(snapshot or pricingContext, recipe.profession)
             if exclQuestRecipes and hasQuestGateCondition(route.conditions) then
@@ -1325,7 +1337,7 @@ function E.SelectLearningRoute(recipe, snapshot, state, remaining, purchaseSourc
                 if route.kind == "autoGrant" and positiveInteger(route.minSkillRank) then
                     conds[#conds + 1] = { kind = "skill", profession = recipe.profession, min = route.minSkillRank }
                 end
-                local pass, pending, why, reqAbilities, sourceUnknown = checkConditions(conds, condCtx)
+                local pass, pending, why, reqAbilities, sourceUnknown = checkConditions(conds, condCtx, not exclQuestRecipes)
                 local detail = decision(recipe, info, (pass and not pending) and "allowed" or (pending and "unknown" or "blocked"), route)
                 detail.requiredAbilities = reqAbilities
                 if not pass then

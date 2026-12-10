@@ -830,7 +830,7 @@ function PD.FixedOnly(slug)
     local cfg = getProfCfg()
     local entry = type(cfg) == "table" and type(cfg.BY_SLUG) == "table" and cfg.BY_SLUG[slug]
     if type(entry) == "table" then return entry.fixedOnly == true end
-    return slug == "first-aid" or slug == "poisons"
+    return slug == "poisons"
 end
 
 function PD.SettingRaw(k, slug)
@@ -6092,14 +6092,13 @@ function PD.FillTrainerBoard()
         return band
     end
 
-    local function renderTrainerChip(tr, x0, yCur, chipW)
+    local function renderTrainerChip(tr, x0, yCur, chipW, rankEvTexts)
         local npcID = tr.npcID
         local npc = ds and ds.Npc and ds.Npc(npcID)
         local sp = npc and npc.spawns and npc.spawns[1]
         local locTxt, isInst = TrLocAndInst(npc, sp)
         local evTexts = TrEventTexts(npc, tr.conditions)
         local npcName = (ds and ds.NpcName and ds.NpcName(npcID)) or ("NPC #" .. tostring(npcID))
-        local cardH = (#evTexts > 0) and (PD.TR_CARD_H + 16) or PD.TR_CARD_H
         chipN = chipN + 1
         local c = root.__chips[chipN]
         if not c then
@@ -6111,8 +6110,25 @@ function PD.FillTrainerBoard()
             c.l = MakeFS(c, 12, C_GREY, "LEFT")
             c.xy = MakeFS(c, 12, { 0.71, 0.83, 0.96 }, "RIGHT")
             c.cond = MakeFS(c, 11, { 0.95, 0.78, 0.32 }, "LEFT")
+            c.cond:SetWordWrap(true)
         elseif not c.cond then
             c.cond = MakeFS(c, 11, { 0.95, 0.78, 0.32 }, "LEFT")
+            c.cond:SetWordWrap(true)
+        else
+            c.cond:SetWordWrap(true)
+        end
+        local cardH = PD.TR_CARD_H
+        if #evTexts > 0 then
+            c.cond:ClearAllPoints()
+            c.cond:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -37)
+            c.cond:SetWidth(chipW - 16)
+            c.cond:SetText(table.concat(evTexts, "; "))
+            c.cond:Show()
+            local condH = (type(c.cond.GetStringHeight) == "function" and c.cond:GetStringHeight()) or 0
+            cardH = PD.TR_CARD_H + math.max(16, math.ceil(condH) + 4)
+        else
+            c.cond:SetText("")
+            c.cond:Hide()
         end
         if c.__huiCard and hui.HuiCardState then hui.HuiCardState(c, "norm") end
         c:SetSize(chipW, cardH)
@@ -6139,17 +6155,6 @@ function PD.FillTrainerBoard()
             c.n:SetWordWrap(false)
             c.l:SetWidth(math.max(40, chipW - 16 - (c.xy:GetStringWidth() or 60) - 6))
             c.l:SetWordWrap(false)
-            c.cond:SetWordWrap(false)
-        end
-        if #evTexts > 0 then
-            c.cond:ClearAllPoints()
-            c.cond:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -37)
-            c.cond:SetWidth(chipW - 16)
-            c.cond:SetText(table.concat(evTexts, "; "))
-            c.cond:Show()
-        else
-            c.cond:SetText("")
-            c.cond:Hide()
         end
         c.__tr = tr
         c:SetScript("OnClick", function()
@@ -6162,7 +6167,14 @@ function PD.FillTrainerBoard()
             local lines = { { npcName, 1, 0.82, 0 } }
             if locTxt and locTxt ~= "" then lines[#lines + 1] = { locTxt } end
             for _, et in ipairs(evTexts) do
-                lines[#lines + 1] = { L["出现条件："] .. et, 0.95, 0.78, 0.32 }
+                if et:find("：", 1, true) or et:find(": ", 1, true) then
+                    lines[#lines + 1] = { et, 0.95, 0.78, 0.32 }
+                else
+                    lines[#lines + 1] = { L["出现条件："] .. et, 0.95, 0.78, 0.32 }
+                end
+            end
+            for _, rt in ipairs(rankEvTexts or {}) do
+                lines[#lines + 1] = { rt, 0.72, 0.88, 0.98 }
             end
             if sp and sp.uiMapID and sp.x and sp.y then
                 lines[#lines + 1] = { isInst and L["点击：在地图上标记副本入口"] or L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
@@ -6225,6 +6237,7 @@ function PD.FillTrainerBoard()
             bc:Show()
             yCur = yCur - (PD.TR_CARD_H + PD.TR_CARD_GAP + 6)
         end
+        local rankEvTexts = TrEventTexts(nil, rk.conditions)
         for _, g in ipairs({ "A", "H", "B" }) do
             if fac == "all" or fac == g or g == "B" then
                 local rows = {}
@@ -6236,7 +6249,7 @@ function PD.FillTrainerBoard()
                 end
                 if #rows > 0 then
                     for _, tr in ipairs(rows) do
-                        yCur = yCur - renderTrainerChip(tr, x0, yCur, COL_W)
+                        yCur = yCur - renderTrainerChip(tr, x0, yCur, COL_W, rankEvTexts)
                     end
                     yCur = yCur - 6
                 end
@@ -8470,7 +8483,7 @@ function PD.WatchlistSupported(slug)
     if not slug or slug == "__index" or PD.FixedOnly(slug) then return false end
     local p = profEntryOf(slug)
     if not p then return false end
-    return p.section == "crafting" or slug == "cooking"
+    return p.section == "crafting" or slug == "cooking" or slug == "first-aid"
 end
 
 function PD.TabsFor(slug)
@@ -8496,9 +8509,7 @@ function PD.TabsFor(slug)
         out[#out + 1] = "moonwell"
     end
     local hasRec = false
-    if slug == "first-aid" and ra and ra.FixedPlan and ra.FixedPlan("first-aid") then
-        hasRec = true
-    elseif ds and ds.EnsureRecipes then
+    if ds and ds.EnsureRecipes then
         local rb = ds.EnsureRecipes(slug)
         if rb and ((rb.recipes and next(rb.recipes) ~= nil)
             or (rb.catalogEntries and next(rb.catalogEntries) ~= nil)) then
@@ -13060,36 +13071,73 @@ end
 PD.TEACH_SHOW = 10
 PD.TEACH_CACHE = {}
 
+function PD._PlayerFaction()
+    if type(_G.UnitFactionGroup) == "function" then
+        local ok, f = pcall(_G.UnitFactionGroup, "player")
+        if ok and (f == "Alliance" or f == "A") then return "A" end
+        if ok and (f == "Horde" or f == "H") then return "H" end
+    end
+    return nil
+end
+
 function PD.TeachRoster(spell)
     local ds = getDS()
     local lr = spell and ds and ds.LearningRoutes and ds.LearningRoutes(tonumber(spell) or spell)
     local routes = type(lr) == "table" and lr.routes or lr
     if type(routes) ~= "table" then return nil end
-    local ids, seen = {}, {}
-    for _, rt in ipairs(routes) do
-        if type(rt) == "table" and rt.kind == "trainer" then
-            if type(rt.npcID) == "number" and not seen[rt.npcID] then
-                seen[rt.npcID] = true
-                ids[#ids + 1] = rt.npcID
-            end
-            for _, nid in ipairs(rt.npcIDs or {}) do
-                if type(nid) == "number" and not seen[nid] then
-                    seen[nid] = true
-                    ids[#ids + 1] = nid
-                end
-            end
-            for _, tr in ipairs(rt.trainers or {}) do
-                local nid = type(tr) == "table" and tr.npcID or tr
-                if type(nid) == "number" and not seen[nid] then
-                    seen[nid] = true
-                    ids[#ids + 1] = nid
+    local function appendConds(dst, src)
+        if type(src) == "table" then
+            for i = 1, #src do dst[#dst + 1] = src[i] end
+        end
+    end
+    local function trainerFactionSide(tr, npc)
+        if type(tr) == "table" and type(tr.conditions) == "table" then
+            for i = 1, #tr.conditions do
+                local c = tr.conditions[i]
+                if type(c) == "table" and c.kind == "faction" and (c.side == "A" or c.side == "H") then
+                    return c.side
                 end
             end
         end
+        local nf = npc and npc.faction
+        if nf == "A" or nf == "H" then return nf end
+        return nil
     end
-    if #ids == 0 then return nil end
+    local playerFac = PD._PlayerFaction()
+    local entries, byNpc = {}, {}
+    local function addTrainer(nid, rtConds, trEntry)
+        if type(nid) ~= "number" or nid <= 0 then return end
+        local npc = ds.Npc and ds.Npc(nid)
+        local trFac = trainerFactionSide(trEntry, npc)
+        if playerFac and trFac and trFac ~= playerFac then return end
+        local bucket = byNpc[nid]
+        if not bucket then
+            bucket = { npcID = nid, conds = {} }
+            byNpc[nid] = bucket
+            entries[#entries + 1] = bucket
+            appendConds(bucket.conds, npc and npc.accessConditions)
+        end
+        appendConds(bucket.conds, rtConds)
+        if type(trEntry) == "table" then
+            appendConds(bucket.conds, trEntry.conditions)
+        end
+    end
+    for _, rt in ipairs(routes) do
+        if type(rt) == "table" and rt.kind == "trainer" then
+            addTrainer(rt.npcID, rt.conditions, nil)
+            for _, nid in ipairs(rt.npcIDs or {}) do
+                addTrainer(nid, rt.conditions, nil)
+            end
+            for _, tr in ipairs(rt.trainers or {}) do
+                local nid = type(tr) == "table" and tr.npcID or tr
+                addTrainer(nid, rt.conditions, tr)
+            end
+        end
+    end
+    if #entries == 0 then return nil end
     local out = {}
-    for _, nid in ipairs(ids) do
+    for _, entry in ipairs(entries) do
+        local nid = entry.npcID
         local npc = ds.Npc and ds.Npc(nid)
         local sp = npc and npc.spawns and npc.spawns[1]
         local mp = sp and sp.uiMapID
@@ -13108,15 +13156,17 @@ function PD.TeachRoster(spell)
             name = (ds.NpcName and ds.NpcName(nid)) or ("#" .. tostring(nid)),
             loc = loc,
             zone = zn,
+            conditions = (#entry.conds > 0) and entry.conds or nil,
         }
     end
-    return #ids, out
+    return #out, out
 end
 
 function PD.TeachInfo(spell)
     spell = tonumber(spell) or spell
     local cache = PD.TEACH_CACHE
-    local hit = spell and cache[spell]
+    local cacheKey = spell and ((PD._PlayerFaction() or "N") .. ":" .. tostring(spell)) or nil
+    local hit = cacheKey and cache[cacheKey]
     if hit ~= nil then
         if hit == false then return nil end
         return hit[1], hit[2]
@@ -13131,10 +13181,10 @@ function PD.TeachInfo(spell)
         end
     end
     if (not cnt) or #out == 0 then
-        if spell then cache[spell] = false end
+        if cacheKey then cache[cacheKey] = false end
         return nil
     end
-    if spell then cache[spell] = { cnt, out } end
+    if cacheKey then cache[cacheKey] = { cnt, out } end
     return cnt, out
 end
 
@@ -13156,8 +13206,8 @@ function PD.TeachLines(spell, plain)
         if e.zone ~= "" then nm = nm .. " · " .. e.zone end
         out[#out + 1] = { nm, 0.75, 0.75, 0.75 }
         if e.npcID then
-            local quest=PD.SourceQuestText("trainer",e.npcID,spell)
-            local access=PD.SourceAccessText("trainer",e.npcID,spell)
+            local quest = PD.SourceQuestText("trainer", e.npcID, spell, e.conditions)
+            local access = PD.SourceAccessText("trainer", e.npcID, spell, e.conditions)
             if quest then out[#out+1]={"  "..quest,0.81,0.85,0.89} end
             if access then out[#out+1]={"  "..access,0.81,0.85,0.89} end
         end
@@ -14261,10 +14311,11 @@ function PD.SourceQuestText(kind, npc, itemID, conditions)
     local cond = getCond()
     local ds = getDS()
     local hasQuest = false
-    local qNames, qSeen = {}, {}
+    local questConds, qNames, qSeen = {}, {}, {}
     for _, c in ipairs(conditions or {}) do
         if c.kind == "questGroup" or c.kind == "quest" then
             hasQuest = true
+            questConds[#questConds + 1] = c
             for _, grp in ipairs(c.groups or {}) do
                 if type(grp) == "table" then
                     for _, qid in ipairs(grp) do
@@ -14285,8 +14336,8 @@ function PD.SourceQuestText(kind, npc, itemID, conditions)
     end
     if not hasQuest then return end
     local suffix = #qNames > 0 and (L["（"] .. table.concat(qNames, " / ") .. L["）"]) or ""
-    if cond and cond.Evaluate then
-        local ok = cond.Evaluate(conditions)
+    if cond and (cond.EvaluateAll or cond.Evaluate) then
+        local ok = cond.EvaluateAll and cond.EvaluateAll(questConds) or cond.Evaluate(questConds[1])
         if ok == true then return L["任务解锁：已完成"] .. suffix end
         if ok == false then return L["任务解锁：未完成"] .. suffix end
     end
@@ -19424,7 +19475,7 @@ function PD.RowsLeveling(rows)
             PD.CopyRecoverySummary(data)
         end
         PD.CopyPlanSummary(data)
-        PD.lvShopData = data
+        PD.lvShopData, PD.lvShopDataSlug = data, PD.cur
         PD.RowsAutoShop(rows, data)
         return
     end
@@ -21813,7 +21864,8 @@ function PD.LevelTool()
             local pf = getFollow()
             local p = profEntryOf(PD.cur)
             local name = (p and p.name) or PD.cur
-            if pf and pf.ImportShoppingList then pcall(pf.ImportShoppingList, PD.cur, name) end
+            local plan = (type(PD.lvShopData) == "table" and (PD.lvShopDataSlug == PD.cur or PD.lvShopData.slug == PD.cur)) and PD.lvShopData or nil
+            if pf and pf.ImportShoppingList then pcall(pf.ImportShoppingList, PD.cur, name, plan) end
             playSoundSafe(1)
         elseif k == "route_history" then
             PD.ToggleRouteHistory()
