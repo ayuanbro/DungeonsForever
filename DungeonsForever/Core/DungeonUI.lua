@@ -5518,6 +5518,58 @@ function DG.FlushItemCardsNow(itemID)
     DG.PoolApplyItems({ [itemID] = true })
 end
 
+function DG.LootTokenItems(itemID)
+    local tk = ns.LootToken and ns.LootToken.tokens
+    return tk and tk[itemID] or nil
+end
+
+function DG.EnsureTokIcons(r, n)
+    DG.__tokMap = DG.__tokMap or {}
+    local store = DG.__tokMap[r]
+    if type(store) ~= "table" then store = {} DG.__tokMap[r] = store end
+    r.tokIcons = store
+    local TOK_SZ, TOK_GAP = 16, 5
+    local tx = r.tokTokX or 0
+    for ti = 1, n do
+        if not store[ti] then
+            local b = CreateFrame("Button", nil, r)
+            b:SetSize(TOK_SZ, TOK_SZ)
+            b:SetPoint("TOPLEFT", r, "TOPLEFT", tx + (ti - 1) * (TOK_SZ + TOK_GAP), -24)
+            b.tex = b:CreateTexture(nil, "ARTWORK")
+            b.tex:SetAllPoints()
+            b.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+            if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(b.tex) end
+            b:Hide()
+            b:SetScript("OnEnter", function(self)
+                local iid = self.__iid
+                if not iid then return end
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                local ok = false
+                if GameTooltip.SetItemByID then
+                    ok = pcall(GameTooltip.SetItemByID, GameTooltip, iid)
+                end
+                if not ok then
+                    local nm = DG.ItemName(iid)
+                    GameTooltip:SetText(nm, 1, 1, 1, 1, true)
+                end
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            b:SetScript("OnClick", function(self)
+                local iid = self.__iid
+                if iid and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
+                    DG.InsertItemLink(iid)
+                end
+            end)
+            store[ti] = b
+        end
+    end
+    for ti = n + 1, #store do
+        store[ti]:Hide()
+        store[ti].__iid = nil
+    end
+end
+
 function DG.PaintItemRow(c, itemID)
     if not (c and itemID) then return end
     if c.name then
@@ -5537,6 +5589,38 @@ function DG.PaintItemRow(c, itemID)
         end
     end
     if c.tp then c.tp:SetText(DG.ItemMeta(itemID)) end
+    do
+        local list = DG.LootTokenItems(itemID) or {}
+        local n = #list
+        if n > c.tokMax then n = c.tokMax end
+        local tx0 = c.tokTokX or (DG.LOOT_PAD_X + DG.LOOT_ICON + DG.LOOT_ICON_GAP)
+        if n > 0 then DG.EnsureTokIcons(c, n) end
+        local ticons = DG.__tokMap and DG.__tokMap[c]
+        if type(ticons) ~= "table" then ticons = nil end
+        for ti = 1, (ticons and #ticons or 0) do
+            local b = ticons[ti]
+            if ti <= n then
+                local iid = list[ti]
+                b.__iid = iid
+                b.tex:SetTexture(DG.ItemIcon(iid))
+                if ns.hui and ns.hui.SetIconRing then
+                    ns.hui.SetIconRing(b.tex, { ns.hui.QColor(DG.QualOf(iid)) })
+                end
+                b:Show()
+            else
+                b.__iid = nil
+                b:Hide()
+            end
+        end
+        if c.tp and c.tp.SetPoint then
+            c.tp:ClearAllPoints()
+            if n > 0 then
+                c.tp:SetPoint("TOPLEFT", c, "TOPLEFT", tx0 + n * 21 + 2, -26)
+            else
+                c.tp:SetPoint("TOPLEFT", c, "TOPLEFT", tx0, -26)
+            end
+        end
+    end
 end
 
 function DG.PaintItemChip(c, itemID)
@@ -7052,6 +7136,9 @@ function U:RenderDungeonLoot()
         r.tp:SetPoint("TOPLEFT", r, "TOPLEFT", tx, -26)
         -- 类型文字不能压到右侧掉率上 / keep the item type clear of the drop-chance column
         r.tp:SetWordWrap(false)
+        r.tp.__baseX = tx
+        r.tokMax = 6
+        r.tokTokX = tx
         r.ch = MakeFS(r, DG.LOOT_FS_SUB, C_GREY, "RIGHT")
         r.ch:SetPoint("TOPRIGHT", r, "TOPRIGHT", -30, -26)
         r.note = MakeFS(r, DG.LOOT_FS_META, C_GREY, "LEFT")
@@ -7198,6 +7285,35 @@ function U:RenderDungeonLoot()
                         r.tp:SetText(DG.ItemMeta(it[1]))
                     end
                     r.tp:Show()
+                    do
+                        local tlist = DG.LootTokenItems(it[1]) or {}
+                        local n = #tlist
+                        if n > r.tokMax then n = r.tokMax end
+                        if n > 0 then DG.EnsureTokIcons(r, n) end
+                        local ticons = DG.__tokMap and DG.__tokMap[r]
+                        if type(ticons) ~= "table" then ticons = nil end
+                        for ti = 1, (ticons and #ticons or 0) do
+                            local b = ticons[ti]
+                            if ti <= n then
+                                local iid = tlist[ti]
+                                b.__iid = iid
+                                b.tex:SetTexture(DG.ItemIcon(iid))
+                                if ns.hui and ns.hui.SetIconRing then
+                                    ns.hui.SetIconRing(b.tex, { ns.hui.QColor(DG.QualOf(iid)) })
+                                end
+                                b:Show()
+                            else
+                                b.__iid = nil
+                                b:Hide()
+                            end
+                        end
+                        r.tp:ClearAllPoints()
+                        if n > 0 then
+                            r.tp:SetPoint("TOPLEFT", r, "TOPLEFT", tx + n * 21 + 2, -26)
+                        else
+                            r.tp:SetPoint("TOPLEFT", r, "TOPLEFT", tx, -26)
+                        end
+                    end
                     r.ch:SetText(DG.Pct(it[2]) or "")
                     r.ch:Show()
                     r.__it = it

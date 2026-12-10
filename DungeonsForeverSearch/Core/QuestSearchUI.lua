@@ -59,6 +59,7 @@ local strlower, strfind, strsub, tostr = string.lower, string.find, string.sub, 
 local QS = {}
 ns.QuestSearchModule = QS
 QS.__cli = {}
+QS.__cliItem = {}
 QS.__try = {}
 
 function QS.ExtraName(id)
@@ -159,6 +160,15 @@ local function NameOf(id, kind)
         if ok and type(v) == "string" and v ~= "" then name = v end
     end
     if not name and kind == "quest" then name = QS.ExtraName(id) end
+    if not name and kind == "item" then
+        local ci = QS.__cliItem[id]
+        if type(ci) == "string" and ci ~= "" then
+            name = ci
+        elseif C_Item and type(C_Item.GetItemNameByID) == "function" then
+            local oki, ni = pcall(C_Item.GetItemNameByID, id)
+            if oki and type(ni) == "string" and ni ~= "" then name = ni; QS.__cliItem[id] = ni end
+        end
+    end
     if not name and kind == "npc" then
         local b = BossNpcTable()[id]
         if b then name = b.name or b.nameEn end
@@ -354,6 +364,21 @@ function QS.ClientName(id)
     return nm
 end
 
+function QS.ClientItemName(id)
+    if type(id) ~= "number" then return nil end
+    local cached = QS.__cliItem[id]
+    if type(cached) == "string" and cached ~= "" then return cached end
+    if C_Item and type(C_Item.GetItemNameByID) == "function" then
+        local ok, n = pcall(C_Item.GetItemNameByID, id)
+        if ok and type(n) == "string" and n ~= "" then
+            QS.__cliItem[id] = n
+            NCACHE["item:" .. id] = n
+            return n
+        end
+    end
+    return nil
+end
+
 function QS.ClientPush(id)
     for i = 1, #RES.quest do
         if RES.quest[i] == id then return true end
@@ -507,6 +532,16 @@ function QS.DoSearch(text)
         RES[kind] = ids
         COUNT[kind] = #ids
     end
+    if byId and exactId and exactId > 0 and #RES.item == 0 then
+        local inm = QS.ClientItemName(exactId)
+        if inm then
+            RES.item[#RES.item + 1] = exactId
+            COUNT.item = #RES.item
+            QS.__cliItem[exactId] = inm
+            NCACHE["item:" .. exactId] = inm
+        end
+    end
+
     local bt = BossNpcTable()
     if next(bt) ~= nil then
         local seen = {}
@@ -1743,22 +1778,32 @@ end
 
 local function CollectNext(qid)
     local out, seen = {}, { [qid] = true }
-    local function push(id)
-        out[#out + 1] = id
-        seen[id] = true
-        local qr = QuestRecM(id)
-        local nq = qr and tonumber(qr.nextQuestInChain) or 0
-        if nq > 0 and not seen[nq] then push(nq) end
-    end
     local qr = QuestRecM(qid)
-    local heads = {}
-    local nq = qr and tonumber(qr.nextQuestInChain) or 0
-    if nq > 0 then heads[#heads + 1] = nq end
-    local kids = qr and IdList(qr.childQuests) or {}
-    for i = 1, #kids do heads[#heads + 1] = kids[i] end
-    for i = 1, #heads do
-        if #out >= CHAIN_CAP then break end
-        if not seen[heads[i]] then push(heads[i]) end
+    if not qr then return out end
+    local queue = {}
+    local function enq(id)
+        id = tonumber(id)
+        if id and id > 0 and not seen[id] and #out < CHAIN_CAP then
+            seen[id] = true
+            queue[#queue + 1] = id
+        end
+    end
+    local n0 = tonumber(qr.nextQuestInChain)
+    if n0 and n0 > 0 then enq(n0) end
+    local k0 = IdList(qr.childQuests)
+    for i = 1, #k0 do enq(k0[i]) end
+    local idx = 1
+    while idx <= #queue and #out < CHAIN_CAP do
+        local id = queue[idx]
+        idx = idx + 1
+        out[#out + 1] = id
+        local r = QuestRecM(id)
+        if r then
+            local n = tonumber(r.nextQuestInChain)
+            if n and n > 0 then enq(n) end
+            local ks = IdList(r.childQuests)
+            for i = 1, #ks do enq(ks[i]) end
+        end
     end
     return out
 end

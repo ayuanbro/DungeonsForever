@@ -20,6 +20,7 @@ Core\ZoneMap.lua
 Core\Data_QuestRewards.lua
 Core\Data_QuestExtra.lua
 Core\enUS\Data_QuestExtra.lua [AllowLoadTextLocale enUS]
+Core\Data_QuestChain.lua
 Core\LocalQuestDB.lua
 Core\QuestSearchUI.lua
 Core\SearchBar.lua

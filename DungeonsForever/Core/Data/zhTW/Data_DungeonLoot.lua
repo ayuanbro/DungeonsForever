@@ -84,7 +84,7 @@ ns.DungeonLoot = {
         } },
     },
     ["onyxias_lair"] = {
-        { "Onyxia", "奥妮克希亚", "63 级", "10184", { { 18423, 100, false }, { 17966, 100, false }, { 18705, nil, false }, { 15410, nil, false }, { 17068, nil, false }, { 17075, nil, false }, { 17067, nil, false }, { 18205, nil, false }, { 18813, nil, false }, { 17078, nil, false }, { 17064, nil, false } } },
+        { "Onyxia", "奥妮克希亚", "63 级", "10184", { { 18423, 100, false }, { 17064, nil, false }, { 17067, nil, false }, { 17068, nil, false }, { 17075, nil, false }, { 17078, nil, false }, { 17966, nil, false }, { 18205, nil, false }, { 18813, nil, false }, { 228162, nil, false }, { 228165, nil, false }, { 228166, nil, false }, { 278548, nil, false }, { 278549, nil, false }, { 278550, nil, false }, { 278551, nil, false }, { 278552, nil, false }, { 278553, nil, false }, { 279031, nil, false }, { 279032, nil, false }, { 279033, nil, false }, { 279047, nil, false } } },
     },
     ["hall_of_thanes"] = {
         { "Faldrim Anvilmar", "法德林·安威瑪爾", "", "261306", {

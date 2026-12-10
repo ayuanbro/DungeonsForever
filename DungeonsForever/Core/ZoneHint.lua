@@ -2959,7 +2959,7 @@ function Z.Check(reason, attempt)
 
     if res.total == 0 then return false end
 
-    if reason == "zone" and c.noZonePopup ~= false then return false end
+    if c.noZonePopup ~= false and (reason == "zone" or reason == "login") then return false end
 
     if type(InCombatLockdown) == "function" and InCombatLockdown() then
         pending = key
