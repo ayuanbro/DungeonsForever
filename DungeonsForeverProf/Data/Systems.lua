@@ -4122,6 +4122,7 @@ ns.Data._loaders["systems"] = function()
             npcID = 11146,
             prereqQuestGroups = _E,
             questID = 5284,
+            trainerNpcIDs = { 11146, 7232 },
             turnInItems = {
               { count = 4, itemID = 3853 },
               { count = 4, itemID = 3855 },
@@ -4133,6 +4134,7 @@ ns.Data._loaders["systems"] = function()
             npcID = 11178,
             prereqQuestGroups = _E,
             questID = 5302,
+            trainerNpcIDs = { 11178, 7231 },
             turnInItems = {
               { count = 4, itemID = 3853 },
               { count = 4, itemID = 3855 },
@@ -4154,6 +4156,7 @@ ns.Data._loaders["systems"] = function()
             npcID = 5164,
             prereqQuestGroups = _E,
             questID = 5283,
+            trainerNpcIDs = { 5164 },
             turnInItems = {
               { count = 4, itemID = 7937 },
               { count = 2, itemID = 7936 },
@@ -4164,6 +4167,7 @@ ns.Data._loaders["systems"] = function()
             npcID = 11177,
             prereqQuestGroups = _E,
             questID = 5301,
+            trainerNpcIDs = { 11177, 7230 },
             turnInItems = {
               { count = 4, itemID = 7937 },
               { count = 2, itemID = 7936 },
@@ -4180,8 +4184,20 @@ ns.Data._loaders["systems"] = function()
         profession = "leatherworking",
         specKey = "dragonscale",
         variants = {
-          A = { npcID = 7866, prereqQuestGroups = _E, questID = 5141, turnInItems = _E },
-          H = { npcID = 7867, prereqQuestGroups = _E, questID = 5145, turnInItems = _E },
+          A = {
+            npcID = 7866,
+            prereqQuestGroups = _E,
+            questID = 5141,
+            trainerNpcIDs = { 7866 },
+            turnInItems = _E,
+          },
+          H = {
+            npcID = 7867,
+            prereqQuestGroups = _E,
+            questID = 5145,
+            trainerNpcIDs = { 7867 },
+            turnInItems = _E,
+          },
         },
       },
       [10658] = {
@@ -4192,8 +4208,20 @@ ns.Data._loaders["systems"] = function()
         profession = "leatherworking",
         specKey = "elemental",
         variants = {
-          A = { npcID = 7868, prereqQuestGroups = _E, questID = 5144, turnInItems = _E },
-          H = { npcID = 7869, prereqQuestGroups = _E, questID = 5146, turnInItems = _E },
+          A = {
+            npcID = 7868,
+            prereqQuestGroups = _E,
+            questID = 5144,
+            trainerNpcIDs = { 7868 },
+            turnInItems = _E,
+          },
+          H = {
+            npcID = 7869,
+            prereqQuestGroups = _E,
+            questID = 5146,
+            trainerNpcIDs = { 7869 },
+            turnInItems = _E,
+          },
         },
       },
       [10660] = {
@@ -4204,8 +4232,20 @@ ns.Data._loaders["systems"] = function()
         profession = "leatherworking",
         specKey = "tribal",
         variants = {
-          A = { npcID = 7870, prereqQuestGroups = _E, questID = 5143, turnInItems = _E },
-          H = { npcID = 7871, prereqQuestGroups = _E, questID = 5148, turnInItems = _E },
+          A = {
+            npcID = 7870,
+            prereqQuestGroups = _E,
+            questID = 5143,
+            trainerNpcIDs = { 7870 },
+            turnInItems = _E,
+          },
+          H = {
+            npcID = 7871,
+            prereqQuestGroups = _E,
+            questID = 5148,
+            trainerNpcIDs = { 7871 },
+            turnInItems = _E,
+          },
         },
       },
       [17039] = {
@@ -4223,6 +4263,7 @@ ns.Data._loaders["systems"] = function()
               { 5302 },
             },
             questID = 5307,
+            trainerNpcIDs = { 11193 },
             turnInItems = _E,
           },
         },
@@ -4242,6 +4283,7 @@ ns.Data._loaders["systems"] = function()
               { 5302 },
             },
             questID = 5305,
+            trainerNpcIDs = { 11191 },
             turnInItems = _E,
           },
         },
@@ -4261,6 +4303,7 @@ ns.Data._loaders["systems"] = function()
               { 5302 },
             },
             questID = 5306,
+            trainerNpcIDs = { 11192 },
             turnInItems = _E,
           },
         },
@@ -4279,6 +4322,7 @@ ns.Data._loaders["systems"] = function()
               { 3640 },
             },
             questID = 3641,
+            trainerNpcIDs = { 7944, 7406 },
             turnInItems = {
               { count = 6, itemID = 10559 },
               { count = 2, itemID = 4392 },
@@ -4291,6 +4335,7 @@ ns.Data._loaders["systems"] = function()
               { 3642 },
             },
             questID = 3643,
+            trainerNpcIDs = { 7406 },
             turnInItems = {
               { count = 6, itemID = 10559 },
               { count = 2, itemID = 4392 },
@@ -4313,6 +4358,7 @@ ns.Data._loaders["systems"] = function()
               { 3638 },
             },
             questID = 3639,
+            trainerNpcIDs = { 8126, 8738, 260562 },
             turnInItems = {
               { count = 20, itemID = 4394 },
               { count = 20, itemID = 10507 },

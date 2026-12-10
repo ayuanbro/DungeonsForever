@@ -217,9 +217,36 @@ local function resolveSources(raw, state, condCtx)
             end
             if factionOK and edgeState ~= false then
                 local spawn = type(npc) == "table" and type(npc.spawns) == "table" and npc.spawns[1] or nil
-                local areaID = type(spawn) == "table" and spawn.areaID or nil
-                local zone = areaID and DS and type(DS.Zone) == "function" and DS.Zone(areaID) or nil
+                local areaID, zone, zoneType
+                if type(npc) == "table" and type(npc.areaIDs) == "table" then
+                    for _, aid in ipairs(npc.areaIDs) do
+                        local z = aid and DS and type(DS.Zone) == "function" and DS.Zone(aid) or nil
+                        if type(z) == "table" and (z.zoneType == "dungeon" or z.zoneType == "raid") then
+                            areaID, zone, zoneType = aid, z, z.zoneType
+                            break
+                        end
+                    end
+                end
+                if not areaID then
+                    areaID = (type(spawn) == "table" and spawn.areaID)
+                        or (type(npc) == "table" and type(npc.areaIDs) == "table" and npc.areaIDs[1])
+                        or nil
+                    zone = areaID and DS and type(DS.Zone) == "function" and DS.Zone(areaID) or nil
+                    zoneType = type(zone) == "table" and zone.zoneType or nil
+                end
                 local uiMapID = (type(spawn) == "table" and spawn.uiMapID) or (type(zone) == "table" and zone.uiMapID) or nil
+                local evTexts = {}
+                if Cond and type(Cond.EventTexts) == "function" then
+                    local seenEv = {}
+                    for _, list in ipairs({ Cond.EventTexts(npc and npc.accessConditions), Cond.EventTexts(t.conditions) }) do
+                        for _, et in ipairs(list) do
+                            if not seenEv[et] then
+                                seenEv[et] = true
+                                evTexts[#evTexts + 1] = et
+                            end
+                        end
+                    end
+                end
                 out[#out + 1] = {
                     kind = kind,
                     npcID = npcID,
@@ -229,6 +256,7 @@ local function resolveSources(raw, state, condCtx)
                     map = uiMapID,
                     uiMapID = uiMapID,
                     zone = areaID and DS and type(DS.RawText) == "function" and DS.RawText("zone", areaID) or nil,
+                    zoneType = zoneType,
                     x = type(spawn) == "table" and spawn.x or nil,
                     y = type(spawn) == "table" and spawn.y or nil,
                     itemID = raw.bookItemID,
@@ -236,6 +264,7 @@ local function resolveSources(raw, state, condCtx)
                     questID = raw.questID,
                     questName = raw.questID and DS and type(DS.RawText) == "function" and DS.RawText("quest", raw.questID) or nil,
                     conditions = copyConditions(t.conditions),
+                    eventConditions = (#evTexts > 0) and evTexts or nil,
                     edgeState = edgeState,
                 }
             end
@@ -435,12 +464,24 @@ function R.Lines(step, maxSources)
         local text = prefix .. npcText
         local zoneText = source.zone or (source.areaID and DS and type(DS.ZoneName) == "function" and DS.ZoneName(source.areaID))
         if type(zoneText) == "string" and zoneText ~= "" then
+            if source.zoneType == "dungeon" then
+                zoneText = tr("五人本 · ", "五人本 · ", "Dungeon · ") .. zoneText
+            elseif source.zoneType == "raid" then
+                zoneText = tr("团本 · ", "團本 · ", "Raid · ") .. zoneText
+            end
             text = text .. " · " .. zoneText
         end
         if number(source.x) and number(source.y) then
             text = text .. string.format(" (%.1f, %.1f)", source.x, source.y)
         end
         if text ~= "" then out[#out + 1] = text end
+        if type(source.eventConditions) == "table" then
+            for _, et in ipairs(source.eventConditions) do
+                if type(et) == "string" and et ~= "" then
+                    out[#out + 1] = tr("出现条件：", "出現條件：", "Spawn condition: ") .. et
+                end
+            end
+        end
         if source.itemName or source.itemID then
             local iName = source.itemName or (DS and type(DS.ItemName) == "function" and DS.ItemName(source.itemID)) or ("#" .. tostring(source.itemID))
             out[#out + 1] = tr("教材：", "教材：", "Book: ") .. iName

@@ -4027,3 +4027,6 @@ L["通货兑换图纸未开启；可在设置中开启「允许通货兑换图�
 L["采矿"] = "Mining"
 L["采药"] = "Herbalism"
 L["《%s》"] = "\"%s\""
+L["五人本"] = "Dungeon"
+L["专精训练师"] = "Specialization Trainers"
+L["出现条件："] = "Spawn condition: "
