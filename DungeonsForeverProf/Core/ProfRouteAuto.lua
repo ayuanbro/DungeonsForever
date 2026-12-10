@@ -158,7 +158,7 @@ local function isFixedOnly(slug)
     local cfg = getProfCfg()
     local entry = type(cfg) == "table" and type(cfg.BY_SLUG) == "table" and cfg.BY_SLUG[slug]
     if type(entry) == "table" then return entry.fixedOnly == true end
-    return slug == "first-aid" or slug == "poisons"
+    return slug == "poisons"
 end
 
 local function skipEconomy(slug)
@@ -630,8 +630,11 @@ local function buildVendorCtx(opts)
         return snap
     end
     local ctx = {}
-    for _, k in ipairs({ "faction", "quests", "completedQuests", "items", "ownedSourceItems", "reputations", "abilities", "skills", "skillLines", "professions", "level", "classID", "raceID", "strict", "ahPrices", "includeBank" }) do
+    for _, k in ipairs({ "faction", "quests", "completedQuests", "items", "ownedSourceItems", "reputations", "abilities", "skills", "skillLines", "professions", "level", "classID", "raceID", "strict", "allowUncompletedQuests", "ahPrices", "includeBank" }) do
         if opts[k] ~= nil then ctx[k] = opts[k] end
+    end
+    if ctx.allowUncompletedQuests == nil and opts.excludeQuestVendors == false then
+        ctx.allowUncompletedQuests = true
     end
     return ctx
 end
@@ -2288,9 +2291,6 @@ local function fixedPendingResult(slug, start, target)
         diagnostics = { { code = "clientDataPending", profession = slug } },
         stamp = nowSec(),
     }
-    if slug == "first-aid" then
-        res.referenceOnly = true
-    end
     return res
 end
 
@@ -2367,7 +2367,6 @@ local function baseFixedPlan(slug, supplied)
     local target = math.max(1, math.min(cap, math.floor(tonumber(opts.target) or cfgDefaultTarget())))
     local start = math.max(1, math.min(cap, math.floor(tonumber(opts.start) or 1)))
     opts.target, opts.start, opts.scheme, opts.profession = target, start, "fixed", slug
-    if slug == "first-aid" then opts.recoveryEnabled = false end
 
     local steps, clipped, guideSource = {}, false, nil
     if type(opts.steps) == "table" and #opts.steps > 0 then
@@ -2434,12 +2433,6 @@ local function baseFixedPlan(slug, supplied)
     result.planVersion = result.planVersion or 2
     result.mode, result.scheme, result.target = "fixed", "fixed", target
     if guideSource then result.guideSource = guideSource end
-    if slug == "first-aid" and result.clientPending then
-        result.referenceOnly = true
-        result.referenceShopping = #(result.mats or {}) > 0
-        result.referenceQuoted = result.priced == true
-        result.referenceCostComplete = result.completeCost ~= false
-    end
     if slug ~= "poisons" then
         local solver = getSolver()
         result.procurementPolicyVersion = (solver and solver.ProcurementPolicyVersion) or 11
@@ -2979,9 +2972,9 @@ function RA.QuoteSig(slug)
     local lim = readSetting("autoBuyLimitedFormulas", slug, false) and 1 or 0
     local drp = readSetting("autoAllowDropFormulas", slug, false) and 1 or 0
     local currency = readSetting("autoAllowCurrencyFormulas", slug, false) and 1 or 0
-    local exQR = readSetting("autoExcludeQuestRecipes", slug, true) and 1 or 0
-    local exQT = readSetting("autoExcludeQuestTrainers", slug, true) and 1 or 0
-    local exQV = readSetting("autoExcludeQuestVendors", slug, true) and 1 or 0
+    local exQR = readSetting("autoExcludeQuestRecipes", slug, slug ~= "first-aid") and 1 or 0
+    local exQT = readSetting("autoExcludeQuestTrainers", slug, slug ~= "first-aid") and 1 or 0
+    local exQV = readSetting("autoExcludeQuestVendors", slug, slug ~= "first-aid") and 1 or 0
     local exIV = readSetting("autoExcludeInstanceVendors", slug, true) and 1 or 0
     local exIT = readSetting("autoExcludeInstanceTrainers", slug, slug ~= "enchanting") and 1 or 0
     local exT2 = readSetting("autoExcludeT2CampStations", slug, true) and 1 or 0
@@ -3088,9 +3081,9 @@ local function baseOptionsFor(slug, current, skipExecutionInventory)
         allowLimitedFormulas = readSetting("autoBuyLimitedFormulas", slug, false),
         allowDropFormulas = readSetting("autoAllowDropFormulas", slug, false),
         allowCurrencyFormulas = readSetting("autoAllowCurrencyFormulas", slug, false),
-        excludeQuestRecipes = readSetting("autoExcludeQuestRecipes", slug, true),
-        excludeQuestTrainers = readSetting("autoExcludeQuestTrainers", slug, true),
-        excludeQuestVendors = readSetting("autoExcludeQuestVendors", slug, true),
+        excludeQuestRecipes = readSetting("autoExcludeQuestRecipes", slug, slug ~= "first-aid"),
+        excludeQuestTrainers = readSetting("autoExcludeQuestTrainers", slug, slug ~= "first-aid"),
+        excludeQuestVendors = readSetting("autoExcludeQuestVendors", slug, slug ~= "first-aid"),
         excludeInstanceVendors = readSetting("autoExcludeInstanceVendors", slug, true),
         excludeInstanceTrainers = readSetting("autoExcludeInstanceTrainers", slug, slug ~= "enchanting"),
         excludeT2CampStations = readSetting("autoExcludeT2CampStations", slug, true),

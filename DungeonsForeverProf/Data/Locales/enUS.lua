@@ -136,7 +136,14 @@ ns.Data.locales.enUS = ns.Data._freeze({
     tailoring = { title = "Tailor" },
   },
   comprehension_tier = { tier_1 = "Skill 1", tier_15 = "Skill 15", tier_175 = "Skill 175", tier_50 = "Skill 50" },
-  cond = { ["cond:npc:11073:spawn"] = "Clear all surrounding mobs" },
+  cond = {
+    ["cond:npc:11073:spawn"] = "Clear all surrounding mobs",
+    ["cond:rank:first-aid:4:crumb_a"] = "Optional breadcrumb: Alliance Trauma (#6625, not required)",
+    ["cond:rank:first-aid:4:crumb_h"] = "Optional breadcrumb: Horde Trauma (#6623, not required)",
+    ["cond:rank:first-aid:4:main_a"] = "Main quest: Triage (#6624) - direct Artisan unlock; also trains 240/260/290",
+    ["cond:rank:first-aid:4:main_h"] = "Main quest: Triage (#6622) - direct Artisan unlock; also trains 240/260/290",
+    ["cond:rank:first-aid:4:prep_mats"] = "Tip: Also teaches Heavy Mageweave (240), Runecloth (260), and Heavy Runecloth Bandage (290); bring Mageweave & Runecloth beforehand.",
+  },
   currency = { [515] = "Darkmoon Prize Ticket", [1792] = "Honor Points", [3402] = "Merchant's Favor", [3468] = "Rank Points", [3469] = "Tarnished Undermine Real", [3473] = "Renown - PvP Rank", [3485] = "Renown - Legacy Rank" },
   faction = {
     [59] = "Thorium Brotherhood",
@@ -8136,6 +8143,7 @@ ns.Data.locales.enUS = ns.Data._freeze({
     [6607] = "Nat Pagle, Angler Extreme",
     [6610] = "Clamlette Surprise",
     [6622] = "Triage",
+    [6623] = "Horde Trauma",
     [6624] = "Triage",
     [6625] = "Alliance Trauma",
     [7321] = "Soothing Turtle Bisque",

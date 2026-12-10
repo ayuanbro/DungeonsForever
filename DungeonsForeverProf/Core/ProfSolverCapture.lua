@@ -1502,19 +1502,25 @@ end
 
 if type(E.ExcludeQuestRecipes) ~= "function" then
     function E.ExcludeQuestRecipes(context, profession)
-        return settingFlagCapture(context, "excludeQuestRecipes", "autoExcludeQuestRecipes", profession, true)
+        local slug = profession or (type(context) == "table" and (context.profession or context.targetProfession))
+            or (type(context) == "table" and type(context.snapshot) == "table" and context.snapshot.targetProfession)
+        return settingFlagCapture(context, "excludeQuestRecipes", "autoExcludeQuestRecipes", slug, slug ~= "first-aid")
     end
 end
 
 if type(E.ExcludeQuestTrainers) ~= "function" then
     function E.ExcludeQuestTrainers(context, profession)
-        return settingFlagCapture(context, "excludeQuestTrainers", "autoExcludeQuestTrainers", profession, true)
+        local slug = profession or (type(context) == "table" and (context.profession or context.targetProfession))
+            or (type(context) == "table" and type(context.snapshot) == "table" and context.snapshot.targetProfession)
+        return settingFlagCapture(context, "excludeQuestTrainers", "autoExcludeQuestTrainers", slug, slug ~= "first-aid")
     end
 end
 
 if type(E.ExcludeQuestVendors) ~= "function" then
     function E.ExcludeQuestVendors(context, profession)
-        return settingFlagCapture(context, "excludeQuestVendors", "autoExcludeQuestVendors", profession, true)
+        local slug = profession or (type(context) == "table" and (context.profession or context.targetProfession))
+            or (type(context) == "table" and type(context.snapshot) == "table" and context.snapshot.targetProfession)
+        return settingFlagCapture(context, "excludeQuestVendors", "autoExcludeQuestVendors", slug, slug ~= "first-aid")
     end
 end
 
@@ -2409,7 +2415,7 @@ end
 
 function E.CaptureBagInventory(s, opts, tick)
     if not opts.useBagMaterials or opts.procurementDemands or opts.scheme == "fixed" or opts.scheme == "fishing"
-        or opts.profession == "first-aid" or opts.profession == "poisons" then return end
+        or opts.profession == "poisons" then return end
     local items = {}
     for _, r in ipairs(s.recipes or {}) do for _, m in ipairs(r.mats or {}) do items[m[1]] = true end end
     for _, goal in ipairs(s.toolGoals or {}) do if goal.item then items[goal.item] = true end end
@@ -2708,6 +2714,7 @@ local function baseCapture(slug, opts, tick)
         reputations = hasRepFacts and s.reputations or nil,
         abilities = vendorAbilities,
         strict = opts.strict,
+        allowUncompletedQuests = not s.excludeQuestVendors,
         barterRank = opts.barterRank,
         overtimeRank = opts.overtimeRank,
         learningSourcesRequired = s.learningSourcesRequired,

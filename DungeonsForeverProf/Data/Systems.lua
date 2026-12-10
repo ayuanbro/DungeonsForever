@@ -2050,10 +2050,10 @@ ns.Data._loaders["systems"] = function()
           conditions = {
             { kind = "skill", min = 225, profession = "first-aid" },
             { kind = "level", min = 35 },
+            { kind = "event", textKey = "cond:rank:first-aid:4:prep_mats" },
           },
           method = "quest",
           profession = "first-aid",
-          questID = 6625,
           rankIndex = 4,
           rankKey = "artisan",
           reqLevel = 35,
@@ -2061,10 +2061,34 @@ ns.Data._loaders["systems"] = function()
           routeReminderSkill = 225,
           skillCap = 300,
           trainers = {
-            { npcID = 5150 },
-            { npcID = 3373 },
-            { npcID = 12939 },
-            { npcID = 12920 },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+                { kind = "event", textKey = "cond:rank:first-aid:4:main_a" },
+              },
+              npcID = 12939,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "A" },
+                { kind = "event", textKey = "cond:rank:first-aid:4:crumb_a" },
+              },
+              npcID = 5150,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+                { kind = "event", textKey = "cond:rank:first-aid:4:main_h" },
+              },
+              npcID = 12920,
+            },
+            {
+              conditions = {
+                { kind = "faction", side = "H" },
+                { kind = "event", textKey = "cond:rank:first-aid:4:crumb_h" },
+              },
+              npcID = 3373,
+            },
           },
         },
       },

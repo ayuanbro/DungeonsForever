@@ -11456,7 +11456,7 @@ ns.Data._loaders["entities"] = function()
         faction = "A",
         roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 1537, uiMapID = 1455, x = 54.8, y = 58.4 },
+          { areaID = 1537, uiMapID = 1455, x = 54.8, y = 58.6 },
         },
       },
       [5153] = {
@@ -16984,15 +16984,15 @@ ns.Data._loaders["entities"] = function()
         },
       },
       [12920] = {
-        faction = "N",
-        roles = { quest_giver = true },
+        faction = "H",
+        roles = { quest_giver = true, trainer = true },
         spawns = {
-          { areaID = 45, uiMapID = 1417, x = 73.4, y = 36.4 },
+          { areaID = 45, uiMapID = 1417, x = 73.4, y = 36.8 },
         },
       },
       [12939] = {
         faction = "A",
-        roles = { quest_giver = true },
+        roles = { quest_giver = true, trainer = true },
         spawns = {
           { areaID = 15, uiMapID = 1445, x = 67.6, y = 48.8 },
         },
@@ -22753,17 +22753,27 @@ ns.Data._loaders["entities"] = function()
       [6622] = {
         areaID = 45,
         endNpcIDs = { 12920 },
-        faction = "N",
+        faction = "H",
         isRepeatable = false,
         minLevel = 35,
         questID = 6622,
         startNpcIDs = { 12920 },
         uiMapID = 1417,
       },
+      [6623] = {
+        areaID = 45,
+        endNpcIDs = { 12920 },
+        faction = "H",
+        isRepeatable = false,
+        minLevel = 35,
+        questID = 6623,
+        startNpcIDs = { 3373 },
+        uiMapID = 1417,
+      },
       [6624] = {
         areaID = 15,
         endNpcIDs = { 12939 },
-        faction = "N",
+        faction = "A",
         isRepeatable = false,
         minLevel = 35,
         questID = 6624,
@@ -22773,7 +22783,7 @@ ns.Data._loaders["entities"] = function()
       [6625] = {
         areaID = 15,
         endNpcIDs = { 12939 },
-        faction = "N",
+        faction = "A",
         isRepeatable = false,
         minLevel = 35,
         questID = 6625,
