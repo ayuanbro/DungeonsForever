@@ -402,6 +402,7 @@ ns.BossModelDisplay = {
         ["Well of Sorrow"] = 147133,
         ["Del'lynar Songwood"] = 142070,
         ["Sonya Darkhallow"] = 142071,
+        ["Umbrinoth"] = 144614,
     },
     ["hyjal_summit"] = {
         ["Bandalar"] = 136071,

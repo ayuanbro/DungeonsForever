@@ -723,6 +723,7 @@ local ART = {
     stratholme_service    = ST,
     city_of_dalaran       = { "Dalaran", { "Dalaran1_", "Dalaran2_" } },
     onyxias_lair          = { "OnyxiasLair", { "OnyxiasLair1_" } },
+    hyjal_summit          = { "HyjalSummit", { "HyjalUpper", "HyjalLower", "HyjalFinal" } },
 }
 M.ART = ART
 
@@ -736,15 +737,25 @@ local CUSTOM = {
     blackmaw_hold       = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\BlackmawHold",
     shapers_terrace     = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\ShapersTerrace",
     the_drowned_city    = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\TheDrownedCity",
+    barrow_deeps        = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\BarrowDeeps",
 }
 M.CUSTOM = CUSTOM
 
 local CUSTOM_FLOOR = {
+    hyjal_summit = { [1] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\HyjalUpper", [2] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\HyjalLower", [3] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\HyjalFinal" },
     city_of_dalaran = { [1] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\Dalaran", [2] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\DalaranSewer" },
 }
 M.CUSTOM_FLOOR = CUSTOM_FLOOR
 
 local FLOOR_NAMES = {
+    hyjal_summit = {
+        { "Upper", "上层", "上層" },
+        { "Lower", "下层", "下層" },
+        { "Final Boss", "尾王", "尾王" },
+    },
+    barrow_deeps = {
+        { "Barrow Deeps", "深穴", "深穴" },
+    },
     the_deadmines = {
         { "Deadmines", "死亡矿井", "死亡礦坑" },
         { "Ironclad Cove", "铁甲湾", "鐵甲灣" },
