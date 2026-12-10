@@ -5614,6 +5614,7 @@ function DG.PaintItemRow(c, itemID)
         end
         if c.tp and c.tp.SetPoint then
             c.tp:ClearAllPoints()
+            if c.tp.__w then c.tp:SetWidth(c.tp.__w - (n > 0 and (n * 21 + 2) or 0)) end
             if n > 0 then
                 c.tp:SetPoint("TOPLEFT", c, "TOPLEFT", tx0 + n * 21 + 2, -26)
             else
@@ -7277,7 +7278,8 @@ function U:RenderDungeonLoot()
                     r.name:SetWidth(cw - tx - 22)
                     FitName(r.name)
                     r.tag:Hide()
-                    r.tp:SetWidth(cw - tx - 78)
+                    r.tp.__w = cw - tx - 78
+                    r.tp:SetWidth(r.tp.__w)
                     if s and s[1] == "Plans" then
                         local src = DG.PlansSource(loot, it[1])
                         r.tp:SetText(src ~= "" and src or DG.ItemMeta(it[1]))
@@ -7309,6 +7311,8 @@ function U:RenderDungeonLoot()
                         end
                         r.tp:ClearAllPoints()
                         if n > 0 then
+                            -- 兑换图标占位后收窄类型文字，避免压到掉率 / narrow the type text by the token icons so it stays clear of the drop chance
+                            r.tp:SetWidth(r.tp.__w - (n * 21 + 2))
                             r.tp:SetPoint("TOPLEFT", r, "TOPLEFT", tx + n * 21 + 2, -26)
                         else
                             r.tp:SetPoint("TOPLEFT", r, "TOPLEFT", tx, -26)
