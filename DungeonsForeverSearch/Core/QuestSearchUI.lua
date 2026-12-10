@@ -87,20 +87,11 @@ function QS.ClientQuestName(id)
 end
 
 local function QDB()
-    if ns.LocalQuestDB then return ns.LocalQuestDB end
-    local ql = _G.QuestieLoader
-    local m = type(ql) == "table" and ql._modules
-    local db = type(m) == "table" and m.QuestieDB
-    if type(db) == "table" then return db end
-    return nil
+    return ns.LocalQuestDB
 end
 
 local function ZDB()
-    local ql = _G.QuestieLoader
-    local m = type(ql) == "table" and ql._modules
-    local db = type(m) == "table" and m.ZoneDB
-    if type(db) == "table" then return db end
-    return nil
+    return ns.LocalZoneDB
 end
 
 local function KindText(kind)

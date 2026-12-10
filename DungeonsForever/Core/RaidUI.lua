@@ -121,12 +121,6 @@ function RU.FirstOpenText(shift)
     return format(L["%d 年 %d 月 %d 日"], f.y, f.m, f.d + RU.DayShift(shift))
 end
 
-local function RecDateText(rec)
-    if rec.date then return L[rec.date] end
-    if rec.first then return RU.FirstOpenText() end
-    return L["未公布"]
-end
-
 function RU.PickClock(env)
     if type(env) ~= "table" then return nil end
     if type(env.time) == "function" then return env.time end
@@ -232,10 +226,6 @@ function RU.NewCard(page)
     c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -22)
     c.size = MakeFS(c, 14, C_GREY, "RIGHT")
     c.size:SetPoint("TOPRIGHT", c, "TOPRIGHT", -20, -24)
-    c.zone = MakeFS(c, 14, C_DIM, "LEFT")
-    c.zone:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -58)
-    c.date = MakeFS(c, 14, C_GOLD, "LEFT")
-    c.date:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -86)
     c.__hovOn = false
     c:SetScript("OnEnter", function(self)
         self.__hovOn = true
@@ -267,14 +257,6 @@ function RU.PaintCard(c, rec, ec, ea)
     c.size:SetText(SizeText(rec.size))
     local cr, cg, cb = SizeColor(rec.size)
     c.size:SetTextColor(cr, cg, cb)
-    local where = rec.zone and L[rec.zone] or L["地点未公布"]
-    if det and det.levelMin then
-        where = where .. " · " .. format(L["等级 %d"], det.levelMin)
-    end
-    c.zone:SetText(where)
-    c.zone:SetTextColor(Unpack(rec.first and C_DIM or C_GREY))
-    c.date:SetText(RecDateText(rec))
-    c.date:SetTextColor(Unpack(rec.first and C_GOLD or C_DIM))
     c.__edge = { ec[1], ec[2], ec[3], ea or 0.7 }
     if c.IsMouseOver and c:IsMouseOver() then
         c.__hovOn = true

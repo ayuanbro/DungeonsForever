@@ -149,14 +149,19 @@ local INK_NEUTRAL = ChipCol.neutral or { 0.62, 0.62, 0.68 }
 local INK_SUCCESS = ChipCol.success or { 0.40, 0.80, 0.45 }
 local INK_INFO = ChipCol.info or { 0.46, 0.72, 1.00 }
 
+local function DBLibs()
+    local ql = _G.QuestieLoader
+    local mods = type(ql) == "table" and ql._modules or nil
+    local DBq = ns.LocalQuestDB or (type(mods) == "table" and mods.QuestieDB) or nil
+    local Z = ns.LocalZoneDB or (type(mods) == "table" and mods.ZoneDB) or nil
+    return DBq, Z
+end
+
 local SpawnCache = {}
 local function ResolveSpawnMap(objId)
     if type(objId) ~= "number" then return nil end
     if SpawnCache[objId] ~= nil then return SpawnCache[objId] or nil end
-    local ql = _G.QuestieLoader
-    local mods = type(ql) == "table" and ql._modules or nil
-    local DBq = type(mods) == "table" and mods.QuestieDB or nil
-    local Z = type(mods) == "table" and mods.ZoneDB or nil
+    local DBq, Z = DBLibs()
     if not (DBq and type(DBq.QueryObjectSingle) == "function" and Z and type(Z.GetUiMapIdByAreaId) == "function") then
         SpawnCache[objId] = false
         return nil
@@ -275,10 +280,7 @@ local SpawnAllCache = {}
 local function CollectSpawns(ids)
     local key = table.concat(ids, ",")
     if SpawnAllCache[key] ~= nil then return SpawnAllCache[key] or nil end
-    local ql = _G.QuestieLoader
-    local mods = type(ql) == "table" and ql._modules or nil
-    local DBq = type(mods) == "table" and mods.QuestieDB or nil
-    local Z = type(mods) == "table" and mods.ZoneDB or nil
+    local DBq, Z = DBLibs()
     if not (DBq and type(DBq.QueryObjectSingle) == "function" and Z and type(Z.GetUiMapIdByAreaId) == "function") then
         SpawnAllCache[key] = false
         return nil
@@ -338,10 +340,7 @@ local function CollectNpcSpawns(npcId, uiOverride)
     if type(npcId) ~= "number" then return nil end
     local key = "n" .. npcId .. ":" .. tostring(uiOverride)
     if NpcSpawnCache[key] ~= nil then return NpcSpawnCache[key] or nil end
-    local ql = _G.QuestieLoader
-    local mods = type(ql) == "table" and ql._modules or nil
-    local DBq = type(mods) == "table" and mods.QuestieDB or nil
-    local Z = type(mods) == "table" and mods.ZoneDB or nil
+    local DBq, Z = DBLibs()
     if not (DBq and type(DBq.QueryNPCSingle) == "function") then NpcSpawnCache[key] = false return nil end
     local sp = safeCall(DBq.QueryNPCSingle, npcId, "spawns")
     if type(sp) ~= "table" then NpcSpawnCache[key] = false return nil end
@@ -411,9 +410,7 @@ end
 
 local function ManualSpawns(zoneID, pts)
     if type(zoneID) ~= "number" or type(pts) ~= "table" then return nil end
-    local ql = _G.QuestieLoader
-    local mods = type(ql) == "table" and ql._modules or nil
-    local Z = mods and mods.ZoneDB
+    local _, Z = DBLibs()
     local ui = Z and safeCall(Z.GetUiMapIdByAreaId, Z, zoneID)
     if type(ui) ~= "number" then return nil end
     local zn = safeCall(C_Map and C_Map.GetAreaInfo, zoneID)

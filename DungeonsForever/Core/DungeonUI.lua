@@ -308,6 +308,7 @@ DG.HERO_FDID = {
     blackrock_depths = 131824, dire_maul_east = 131835, dire_maul_north = 131835,
     dire_maul_west = 131835, lower_blackrock_spire = 131825, upper_blackrock_spire = 131825,
     scholomance = 131868, stratholme_main = 131871, stratholme_service = 131859,
+    onyxias_lair = 131863,
 }
 DG.HERO_CAMELOT = {
     city_of_dalaran = 7963775,
@@ -319,18 +320,11 @@ DG.HERO_CAMELOT = {
     blackmaw_hold = 7963784,
     shapers_terrace = 7963783,
     kroldok_stronghold = 7963780,
+    barrow_deeps = 7963774,
+    hyjal_summit = 7963778,
 }
-local MEDIA_HERO = {
-    onyxias_lair = "Interface\\AddOns\\DungeonsForever\\Media\\Loadings\\OnyxiasLairHero",
-}
-local MEDIA_WIDE = {
-    onyxias_lair = "Interface\\AddOns\\DungeonsForever\\Media\\Loadings\\OnyxiasLairWide",
-}
-
 function DG.ArtOf(d, kind)
     local wide = (kind == "wide")
-    local mpath = wide and MEDIA_WIDE[d.id] or MEDIA_HERO[d.id]
-    if mpath then return mpath, nil end
     if ns.IsForever then
         local cam = DG.HERO_CAMELOT[d.id]
         if cam then return cam, (wide and DG.WIDE_TEX_CAMELOT or DG.HERO_TEX_CAMELOT) end

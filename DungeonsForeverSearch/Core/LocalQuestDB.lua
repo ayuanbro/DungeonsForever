@@ -140,10 +140,6 @@ S.NPCPointers = (P.npc and P.npc.name and P.npc.name.ids) or {}
 S.ItemPointers = (P.item and P.item.name and P.item.name.ids) or {}
 S.ObjectPointers = (P.object and P.object.name and P.object.name.ids) or {}
 
-_G.QuestieLoader = _G.QuestieLoader or {}
-_G.QuestieLoader._modules = _G.QuestieLoader._modules or {}
-if type(_G.QuestieLoader._modules.QuestieDB) ~= "table" then _G.QuestieLoader._modules.QuestieDB = S end
-
 local ZM = ns.QSZoneMap or {}
 local ZoneDB = {}
 ZoneDB.__dfLocal = true
@@ -158,8 +154,7 @@ function ZoneDB:GetUiMapIdByAreaId(area)
     end
     return nil
 end
-local prevZ = _G.QuestieLoader._modules.ZoneDB
-if type(prevZ) ~= "table" or prevZ.__dfLocal then _G.QuestieLoader._modules.ZoneDB = ZoneDB end
+ns.LocalZoneDB = ZoneDB
 
 function S.DebugSearch(kind, query, limit)
     local p = P[kind] and P[kind].name
