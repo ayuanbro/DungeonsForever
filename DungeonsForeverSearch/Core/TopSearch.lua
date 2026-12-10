@@ -257,6 +257,31 @@ function T.Search(q)
             end
         end
     end
+    local numeric = tonumber(q)
+    if numeric and numeric > 0 then
+        local has = false
+        for i = 1, #res do
+            if res[i].id == numeric and (res[i].kind == "item" or res[i].kind == "quest") then has = true break end
+        end
+        if not has then
+            local inm
+            if C_Item and type(C_Item.GetItemNameByID) == "function" then
+                local okn, vn = pcall(C_Item.GetItemNameByID, numeric)
+                if okn and type(vn) == "string" and vn ~= "" then inm = vn end
+            end
+            if inm then
+                res[#res + 1] = { kind = "item", id = numeric, name = inm, score = 95, len = #inm, sub = L["物品"], target = TARGET_SEARCH, fallback = true }
+            end
+            local qnm
+            if C_QuestLog and type(C_QuestLog.GetTitleForQuestID) == "function" then
+                local okq, vq = pcall(C_QuestLog.GetTitleForQuestID, numeric)
+                if okq and type(vq) == "string" and vq ~= "" then qnm = vq end
+            end
+            if qnm then
+                res[#res + 1] = { kind = "quest", id = numeric, name = qnm, score = 94, len = #qnm, sub = L["任务"], target = TARGET_SEARCH, fallback = true }
+            end
+        end
+    end
     local seen = {}
     local ded = {}
     for i = 1, #res do

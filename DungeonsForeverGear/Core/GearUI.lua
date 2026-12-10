@@ -2801,13 +2801,16 @@ function G.PaintList(full)
             if mf and mf.IsShown and not mf:IsShown() then return end
             if G.listHost and not G.listHost:IsVisible() then return end
             if step(false) then
+                G.__paintedSig = G.__viewSig
                 s:SetScript("OnUpdate", nil)
                 s:Hide()
             end
         end)
         stepper:Show()
     end
-    G.__paintedSig = G.__viewSig
+    if idx >= total then
+        G.__paintedSig = G.__viewSig
+    end
 end
 
 function G.PaintCats()
@@ -4323,6 +4326,11 @@ function G.BuildCatalog()
     G.catalog = GD_ITEMS
     autoCache = nil
     G.__building = false
+    if G.built then
+        G.__paintedSig = nil
+        BumpView()
+        QueueRefresh()
+    end
 end
 
 local function RefreshSoon()

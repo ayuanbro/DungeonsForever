@@ -19,6 +19,7 @@ Core\Data_Baked.lua
 Core\ZoneMap.lua
 Core\Data_QuestRewards.lua
 Core\Data_QuestExtra.lua
+Core\Data_QuestChain.lua
 Core\LocalQuestDB.lua
 Core\QuestSearchUI.lua
 Core\SearchBar.lua

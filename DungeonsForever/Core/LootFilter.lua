@@ -528,6 +528,8 @@ end
 function LF.Evaluate(scheme, typeID, equipLoc, subID, tip)
     if type(tip) ~= "string" then tip = "" end
     local skey = (subID ~= nil) and tostring(subID) or nil
+    local equippable = (typeID == D.CLASS_WEAPON or typeID == D.CLASS_ARMOR)
+        and equipLoc ~= nil and equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
 
     if typeID == D.CLASS_QUEST or typeID == D.CLASS_QUEST_ALT then return false end
 
@@ -550,7 +552,7 @@ function LF.Evaluate(scheme, typeID, equipLoc, subID, tip)
         return true
     end
 
-    if tip ~= "" and scheme.ShuXing and next(scheme.ShuXing) ~= nil then
+    if equippable and tip ~= "" and scheme.ShuXing and next(scheme.ShuXing) ~= nil then
         local hit = false
         for name in pairs(scheme.ShuXing) do
             local pat = D.ShuXing[name]
@@ -567,7 +569,7 @@ function LF.Evaluate(scheme, typeID, equipLoc, subID, tip)
         end
     end
 
-    if tip ~= "" and scheme.Tank and scheme.Tank[D.FLAG_TANK]
+    if equippable and tip ~= "" and scheme.Tank and scheme.Tank[D.FLAG_TANK]
        and typeID == D.CLASS_ARMOR
        and equipLoc ~= "INVTYPE_TRINKET" and equipLoc ~= "INVTYPE_RELIC" then
         local kws = D.TankKeywords
@@ -583,31 +585,57 @@ function LF.Evaluate(scheme, typeID, equipLoc, subID, tip)
     return false
 end
 
+function LF.DimFor(id)
+    if id == nil then return nil end
+    local DG = ns.DungeonModule
+    if not DG then return nil end
+
+    local _, _, _, equipLoc, _, classID, subID = DG.ItemInfoInstant(id)
+    if classID == nil then
+        DG.RequestItem(id)
+        return nil
+    end
+
+    local tip = LF.ScanTip(id)
+    return LF.ShouldGrey(id, classID, equipLoc, subID, tip)
+end
+
+function LF.ApplyTokenIcons(card)
+    local icons = card and card.tokIcons
+    if type(icons) ~= "table" then return end
+    for i = 1, #icons do
+        local b = icons[i]
+        local iid = b and b.__iid
+        if b and iid and b.SetAlpha then
+            local dim = LF.DimFor(iid)
+            b:SetAlpha(dim and LF.ALPHA_DIM or LF.ALPHA_FULL)
+        end
+    end
+end
+
 function LF.Apply(card)
     if not card or not card.SetAlpha then return end
 
     local store = LF.GetStore()
     local ch = store.chooseID
     local scheme = ch and store[ch]
-    if not scheme then card:SetAlpha(LF.ALPHA_FULL); return end
-
-    local it = card.__it
-    local id = it and it[1]
-    if not id then card:SetAlpha(LF.ALPHA_FULL); return end
-
-    local DG = ns.DungeonModule
-    if not DG then card:SetAlpha(LF.ALPHA_FULL); return end
-
-    local _, _, _, equipLoc, _, classID, subID = DG.ItemInfoInstant(id)
-    if classID == nil then
-        DG.RequestItem(id)
+    if not scheme then
         card:SetAlpha(LF.ALPHA_FULL)
+        LF.ApplyTokenIcons(card)
         return
     end
 
-    local tip = LF.ScanTip(id)
-    local dim = LF.ShouldGrey(id, classID, equipLoc, subID, tip)
+    local it = card.__it
+    local id = it and it[1]
+    if not id then
+        card:SetAlpha(LF.ALPHA_FULL)
+        LF.ApplyTokenIcons(card)
+        return
+    end
+
+    local dim = LF.DimFor(id)
     card:SetAlpha(dim and LF.ALPHA_DIM or LF.ALPHA_FULL)
+    LF.ApplyTokenIcons(card)
 end
 
 function LF.ApplyAll()
