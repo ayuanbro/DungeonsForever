@@ -76,6 +76,14 @@ local function BuildSrc()
             nameOf[d.id] = d.name
         end
     end
+    local rd = ns.RaidModule and ns.RaidModule.DETAILS
+    if type(rd) == "table" then
+        for cn, rec in pairs(rd) do
+            if type(cn) == "string" and type(rec) == "table" and type(rec.id) == "string" then
+                nameOf[rec.id] = cn
+            end
+        end
+    end
     local loot = ns.DungeonLoot or {}
     for key, srcs in pairs(loot) do
         if type(srcs) == "table" then
