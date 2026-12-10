@@ -80,7 +80,7 @@ local function BuildSrc()
     if type(rd) == "table" then
         for cn, rec in pairs(rd) do
             if type(cn) == "string" and type(rec) == "table" and type(rec.id) == "string" then
-                nameOf[rec.id] = cn
+                nameOf[rec.id] = L[cn]
             end
         end
     end

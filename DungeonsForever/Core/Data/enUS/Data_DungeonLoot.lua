@@ -13,7 +13,7 @@ ns.DungeonLoot = {
         { "Ravus and Darlissa", "Ravus and Darlissa", "", "", {} },
         { "Sonya Darkhallow", "Sonya Darkhallow", "", "", {} },
         { "Umbrinoth", "Umbrinoth", "", "", {} },
-        { "Unattributed", "Unattributed", "两个团本共享掉落", "", {
+        { "Unattributed", "Unattributed", "Drops shared by both raids", "", {
             { 278218, nil, true },
             { 278255, nil, true },
             { 278257, nil, true },
@@ -55,7 +55,7 @@ ns.DungeonLoot = {
         { "Council of Thorns", "Council of Thorns", "", "", {} },
         { "Nythus the Dreambound", "Nythus the Dreambound", "", "", {} },
         { "The Wild King", "The Wild King", "", "", {} },
-        { "Unattributed", "Unattributed", "两个团本共享掉落", "", {
+        { "Unattributed", "Unattributed", "Drops shared by both raids", "", {
             { 278218, nil, true },
             { 278255, nil, true },
             { 278257, nil, true },
