@@ -371,7 +371,14 @@ function Cond.Evaluate(condition, ctx)
   if kind == "level" then return evalLevel(condition, ctx) end
   if kind == "reputation" then return evalReputation(condition, ctx) end
   if kind == "ability" then return evalAbility(condition, ctx) end
-  if kind == "questGroup" then return Cond.EvaluateQuestGroups(condition.groups, ctx) end
+  if kind == "questGroup" then
+    if type(ctx) == "table" and ctx.allowUncompletedQuests == true then return true end
+    return Cond.EvaluateQuestGroups(condition.groups, ctx)
+  end
+  if kind == "quest" then
+    if type(ctx) == "table" and ctx.allowUncompletedQuests == true then return true end
+    return Cond.EvaluateQuestGroups({ { condition.questID } }, ctx)
+  end
   if kind == "hasItem" then return evalHasItem(condition, ctx) end
   if kind == "faction" then return evalFaction(condition, ctx) end
   if kind == "class" then return evalClass(condition, ctx) end

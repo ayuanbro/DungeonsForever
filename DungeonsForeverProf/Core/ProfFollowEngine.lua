@@ -513,7 +513,8 @@ local function routeForCalc(slug, skill)
         return "auto", {}
     end
     local pd = getPD()
-    local fixedOnly = slug == "first-aid" or slug == "poisons"
+    local info = E.ProfInfo(slug)
+    local fixedOnly = (type(info) == "table" and info.fixedOnly ~= nil) and (info.fixedOnly == true) or (slug == "poisons")
     if frozen and fixedOnly and frozen.mode ~= "fixed" then
         E.pendingPlans[slug] = { status = "recalculate_required", feasible = false, diagnostics = { { code = "fixedOnlyChanged" } } }
         return "fixed", {}
@@ -1484,7 +1485,8 @@ function E.ShoppingForPlan(slug, plan)
     local xp = getXP()
     local run = xp and xp.GetRun and xp.GetRun(slug)
     local matching = run and (run.plan == plan or (plan.planID and run.originPlanID == plan.planID))
-    return E.ShopList({ slug = slug, skill = E.SkillOf(slug) or plan.start or 1, step = matching and run.currentIndex or 1 }, false, true, plan)
+    local skill = matching and (E.SkillOf(slug) or plan.start or 1) or (plan.start or E.SkillOf(slug) or 1)
+    return E.ShopList({ slug = slug, skill = skill, step = matching and run.currentIndex or 1 }, false, true, plan)
 end
 
 function E.ShoppingList(slug, onlyStep)

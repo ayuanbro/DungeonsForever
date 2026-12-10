@@ -1058,22 +1058,47 @@ local function supportsHUD(eng, slug)
     return eng.HasRoute and eng.HasRoute(slug) == true or false
 end
 
+local function isNonAuctionableItem(id)
+    local ds = fromNS("ProfDataStore")
+    local item = ds and type(ds.Item) == "function" and ds.Item(id) or nil
+    return type(item) == "table" and (item.nonAuctionable == true or item.bindType == 1)
+end
+
 local importTries = 0
-local function DoImport(slug, profName)
+local function DoImport(slug, profName, suppliedPlan)
     local eng = getEngine()
     if not supportsHUD(eng, slug) then return end
     local s0 = eng.State()
-    local tmp
-    if s0 and s0.slug == slug then
-        tmp = s0
+    local list
+    if type(suppliedPlan) == "table" and (suppliedPlan.slug == nil or suppliedPlan.slug == slug)
+        and type(eng.ShoppingForPlan) == "function" then
+        list = eng.ShoppingForPlan(slug, suppliedPlan)
+    elseif s0 and s0.slug == slug then
+        list = eng.ShopList(s0)
     else
         local cur = eng.SkillOf(slug) or 0
-        tmp = { slug = slug, skill = cur, step = eng.DerivedStep(slug, cur) or 1 }
+        local _, _, resolvedPlan = eng.RouteFor(slug, cur)
+        if type(resolvedPlan) == "table" and type(resolvedPlan.steps) == "table" and #resolvedPlan.steps > 0
+            and type(eng.ShoppingForPlan) == "function" then
+            list = eng.ShoppingForPlan(slug, resolvedPlan)
+        else
+            list = eng.ShopList({ slug = slug, skill = cur, step = eng.DerivedStep(slug, cur) or 1 })
+        end
     end
-    local list = eng.ShopList(tmp)
     local items, missing, inventoryUnknown = {}, 0, false
-    for _, e in ipairs(list) do
-        local auction = slug == "poisons" or e.source == "ah" or e.source == "auction" or e.source == "mixed"
+    for _, e in ipairs(list or {}) do
+        local ahCnt = tonumber(e.ahCount) or 0
+        local unpricedFallback = (e.source == nil
+            and ahCnt == 0
+            and (tonumber(e.vendorCount) or 0) == 0
+            and (tonumber(e.planVendorCount) or 0) == 0
+            and not e.vendor
+            and not e.selfCraft
+            and not e.craftedIntermediate
+            and not e.requiresRecalculation
+            and not isNonAuctionableItem(e.id)
+            and not eng.IsVendorSold(e.id))
+        local auction = ahCnt > 0 or slug == "poisons" or e.source == "ah" or e.source == "auction" or e.source == "mixed" or unpricedFallback
         if auction and e.haveKnown == false then
             inventoryUnknown = true
         elseif auction then
@@ -1082,9 +1107,24 @@ local function DoImport(slug, profName)
                 missing = missing + 1
                 eng.RequestItem(e.id)
             else
-                local lack = e.planPurchases and not e.purchaseUnknown and (e.ahCount or 0) or max(0, e.need - e.have)
-                if e.purchaseUnknown then lack = 0 end
-                if not e.planPurchases and e.source == "mixed" then lack = min(lack, e.ahCount or 0) end
+                local lack
+                if e.planPurchases then
+                    if ahCnt > 0 then
+                        lack = ahCnt
+                    elseif unpricedFallback then
+                        lack = max(0, (e.need or 0) - (e.have or 0))
+                    elseif e.purchaseUnknown and (e.planVendorCount or 0) == 0
+                        and not e.craftedIntermediate and not e.requiresRecalculation
+                        and (e.source == "ah" or e.source == "auction") then
+                        lack = max(0, (e.need or 0) - (e.have or 0))
+                    else
+                        lack = 0
+                    end
+                else
+                    lack = max(0, (e.need or 0) - (e.have or 0))
+                    if e.source == "mixed" then lack = min(lack, ahCnt) end
+                end
+                lack = ceil(lack or 0)
                 if lack > 0 then
                     items[#items + 1] = { name = nm, need = lack, id = e.id }
                 end
@@ -1093,7 +1133,7 @@ local function DoImport(slug, profName)
     end
     if missing > 0 and importTries < IMPORT_TRIES and _G.C_Timer and _G.C_Timer.After then
         importTries = importTries + 1
-        _G.C_Timer.After(1, function() DoImport(slug, profName) end)
+        _G.C_Timer.After(1, function() DoImport(slug, profName, suppliedPlan) end)
         return
     end
     importTries = 0
@@ -2811,7 +2851,9 @@ function PF.PaintImportBtn(bt, slug)
     local pd = getPD()
     if pd and pd.TextW then bt:SetWidth(ceil(pd.TextW(text, 13)) + 22) end
     bt:SetScript("OnClick", function()
-        DoImport(slug, eng.ProfName(slug))
+        local pd = getPD()
+        local plan = (pd and type(pd.lvShopData) == "table" and (pd.lvShopDataSlug == slug or pd.lvShopData.slug == slug)) and pd.lvShopData or nil
+        DoImport(slug, eng.ProfName(slug), plan)
         PlayClickSound(1)
     end)
     TipOn(bt, text, L["将拍卖行采购的缺口导入拍卖行插件的购物清单；NPC 货物和自制材料不导入，同名清单将被覆盖。"])
@@ -2859,6 +2901,7 @@ PF.__onExecChanged = function(slug, run, reason)
 end
 
 PF.__onPlanChanged = function(slug)
+    PF.InvalidateRoute()
     local eng = getEngine()
     local state = eng and eng.State()
     if not state or state.slug ~= slug then return end
@@ -2866,7 +2909,6 @@ PF.__onPlanChanged = function(slug)
         PF.HideIfUnsupported(slug)
         return
     end
-    PF.InvalidateRoute()
     PF.Sync()
     if PF.f and not state.hidden then
         PF.f:Show()

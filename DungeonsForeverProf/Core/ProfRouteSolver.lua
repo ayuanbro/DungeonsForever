@@ -5689,7 +5689,6 @@ local function bagMaterialsEnabled(slug, opts)
         and not opts.procurementDemands
         and opts.scheme ~= "fixed"
         and opts.scheme ~= "fishing"
-        and slug ~= "first-aid"
         and slug ~= "poisons"
 end
 

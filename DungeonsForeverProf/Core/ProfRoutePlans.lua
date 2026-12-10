@@ -133,7 +133,7 @@ local function isFixedOnly(slug)
     local cfg = getProfCfg()
     local entry = type(cfg) == "table" and type(cfg.BY_SLUG) == "table" and cfg.BY_SLUG[slug]
     if type(entry) == "table" then return entry.fixedOnly == true end
-    return slug == "first-aid" or slug == "poisons"
+    return slug == "poisons"
 end
 
 local function learningPolicy()
@@ -395,9 +395,9 @@ function RA.OptionsFor(slug, current)
     opts.allowLimitedFormulas = setting("autoBuyLimitedFormulas", false, slug)
     opts.allowDropFormulas = setting("autoAllowDropFormulas", false, slug)
     opts.allowCurrencyFormulas = setting("autoAllowCurrencyFormulas", false, slug)
-    opts.excludeQuestRecipes = setting("autoExcludeQuestRecipes", true, slug)
-    opts.excludeQuestTrainers = setting("autoExcludeQuestTrainers", true, slug)
-    opts.excludeQuestVendors = setting("autoExcludeQuestVendors", true, slug)
+    opts.excludeQuestRecipes = setting("autoExcludeQuestRecipes", slug ~= "first-aid", slug)
+    opts.excludeQuestTrainers = setting("autoExcludeQuestTrainers", slug ~= "first-aid", slug)
+    opts.excludeQuestVendors = setting("autoExcludeQuestVendors", slug ~= "first-aid", slug)
     opts.excludeInstanceVendors = setting("autoExcludeInstanceVendors", true, slug)
     opts.excludeInstanceTrainers = setting("autoExcludeInstanceTrainers", slug ~= "enchanting", slug)
     opts.excludeT2CampStations = setting("autoExcludeT2CampStations", true, slug)
@@ -476,9 +476,9 @@ local function options(slug, supplied)
     if opts.allowLimitedFormulas == nil then opts.allowLimitedFormulas = setting("autoBuyLimitedFormulas", false, slug) end
     if opts.allowDropFormulas == nil then opts.allowDropFormulas = setting("autoAllowDropFormulas", false, slug) end
     if opts.allowCurrencyFormulas == nil then opts.allowCurrencyFormulas = setting("autoAllowCurrencyFormulas", false, slug) end
-    if opts.excludeQuestRecipes == nil then opts.excludeQuestRecipes = setting("autoExcludeQuestRecipes", true, slug) end
-    if opts.excludeQuestTrainers == nil then opts.excludeQuestTrainers = setting("autoExcludeQuestTrainers", true, slug) end
-    if opts.excludeQuestVendors == nil then opts.excludeQuestVendors = setting("autoExcludeQuestVendors", true, slug) end
+    if opts.excludeQuestRecipes == nil then opts.excludeQuestRecipes = setting("autoExcludeQuestRecipes", slug ~= "first-aid", slug) end
+    if opts.excludeQuestTrainers == nil then opts.excludeQuestTrainers = setting("autoExcludeQuestTrainers", slug ~= "first-aid", slug) end
+    if opts.excludeQuestVendors == nil then opts.excludeQuestVendors = setting("autoExcludeQuestVendors", slug ~= "first-aid", slug) end
     if opts.excludeInstanceVendors == nil then opts.excludeInstanceVendors = setting("autoExcludeInstanceVendors", true, slug) end
     if opts.excludeInstanceTrainers == nil then opts.excludeInstanceTrainers = setting("autoExcludeInstanceTrainers", slug ~= "enchanting", slug) end
     if opts.excludeT2CampStations == nil then opts.excludeT2CampStations = setting("autoExcludeT2CampStations", true, slug) end

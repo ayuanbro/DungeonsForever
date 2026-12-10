@@ -60,6 +60,11 @@ DB.PROF_SETTING_DEF = {
     enchanting = {
         autoExcludeInstanceTrainers = false,
     },
+    ["first-aid"] = {
+        autoExcludeQuestRecipes = false,
+        autoExcludeQuestTrainers = false,
+        autoExcludeQuestVendors = false,
+    },
     mining = {
         autoRoute = true,
         autoScheme = "cost",
@@ -316,7 +321,7 @@ local function isFixedOnly(slug)
     if type(entry) == "table" then
         return entry.fixedOnly == true
     end
-    return slug == "first-aid" or slug == "poisons"
+    return slug == "poisons"
 end
 
 function DB.TargetSkill(slug)

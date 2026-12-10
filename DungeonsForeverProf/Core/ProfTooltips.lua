@@ -845,8 +845,7 @@ function TT.RankReminderTip(slug, target)
     if not (rank and rank.due) then return nil end
     local tip = { { (ranks.Title and ranks.Title(rank)) or "", 1, 1, 1 } }
     if ranks.Lines then
-        for _, line in ipairs(ranks.Lines(rank) or {}) do tip[#tip + 1] = { line, 0.88, 0.88, 0.88 } end
-        for _, line in ipairs(ranks.Lines(rank, 3) or {}) do tip[#tip + 1] = { line, 0.7, 0.7, 0.7 } end
+        for _, line in ipairs(ranks.Lines(rank, 4) or {}) do tip[#tip + 1] = { line, 0.88, 0.88, 0.88 } end
     end
     return tip
 end
