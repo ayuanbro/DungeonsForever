@@ -12721,6 +12721,9 @@ end
 DG.GUIDE_NAME_TO_ID = {
     ["火息术"] = 18435, ["龙翼攻击"] = 18500, ["龙尾扫击"] = 15847, ["顺劈斩"] = 19983,
     ["击退"] = 19633, ["火球术"] = 18392, ["吐息"] = 17086, ["低沉咆哮"] = 22686,
+    -- 英文攻略数据里的技能名 / skill names as written in the English guide data
+    ["Fire Breath"] = 18435, ["Wing Buffet"] = 18500, ["Tail Sweep"] = 15847, ["Cleave"] = 19983,
+    ["Knock Away"] = 19633, ["Fireball"] = 18392, ["Breath"] = 17086, ["Bellowing Roar"] = 22686,
 }
 
 function DG.GuideSkillSpellID(did, name)
@@ -12786,6 +12789,8 @@ DG.GUIDE_NAV_LABEL = {
 }
 
 local ROLE_KEY = { tank = "坦克", healer = "治疗", melee = "近战", ranged = "远程" }
+-- 英文攻略数据里的职责名 / role names as written in the English guide data
+DG.GUIDE_ROLE_EN = { ["坦克"] = "Tank", ["治疗"] = "Healer", ["近战"] = "Melee", ["远程"] = "Ranged" }
 
 function DG.GuideNavKey()
     local k = DG.__navKey
@@ -12817,7 +12822,7 @@ local function roleOf(boss, rname)
     if type(boss.roles) ~= "table" then return nil end
     for i = 1, #boss.roles do
         local r = boss.roles[i]
-        if r and r[1] == rname then return r[2] end
+        if r and (r[1] == rname or r[1] == DG.GUIDE_ROLE_EN[rname]) then return r[2] end
     end
     return nil
 end
@@ -12828,7 +12833,7 @@ function DG.GuidePaneRows(boss, key, did)
     local function body(t, gap) rows[#rows + 1] = { t = t, c = C_TEXT, x = 0, gap = gap or 5 } end
     local function sub(t) rows[#rows + 1] = { t = t, c = { 0.55, 0.78, 1 }, x = 0, gap = 4 } end
     local function kv(k, v)
-        rows[#rows + 1] = { t = k .. "：" .. v, c = C_TEXT, x = 10, gap = 4 }
+        rows[#rows + 1] = { t = k .. L["："] .. v, c = C_TEXT, x = 10, gap = 4 }
     end
 
     if key == "overview" then
@@ -12836,7 +12841,7 @@ function DG.GuidePaneRows(boss, key, did)
         if type(boss.phases) == "table" then
             for i = 1, #boss.phases do
                 local ph = boss.phases[i]
-                head(tostring(ph[1] or "") .. "　" .. tostring(ph[2] or ""))
+                head(tostring(ph[1] or "") .. L["　"] .. tostring(ph[2] or ""))
                 if ph[3] then body(ph[3], 8) end
             end
         end
@@ -12845,12 +12850,12 @@ function DG.GuidePaneRows(boss, key, did)
             local items = roleOf(boss, rn)
             if items then
                 local first = items[1]
-                if first then kv(rn, tostring(first[2] or "")) end
+                if first then kv(L[rn], tostring(first[2] or "")) end
             end
         end
     elseif ROLE_KEY[key] then
         local items = roleOf(boss, ROLE_KEY[key])
-        head(ROLE_KEY[key] .. " · 这场要注意什么")
+        head(L[ROLE_KEY[key]] .. L[" · 这场要注意什么"])
         if type(items) == "table" then
             for i = 1, #items do
                 local it = items[i]
@@ -12859,7 +12864,7 @@ function DG.GuidePaneRows(boss, key, did)
         end
         if type(boss.skills) == "table" then
             rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 6 }
-            head("对应技能")
+            head(L["对应技能"])
             local bs = (ns.BossSkills or {})[did]
             local srow = bs and bs[boss.en]
             for si = 1, #boss.skills do
@@ -12871,7 +12876,7 @@ function DG.GuidePaneRows(boss, key, did)
             end
         end
     elseif key == "skills" then
-        head("技能表 · " .. tostring(type(boss.skills) == "table" and #boss.skills or 0) .. " 个")
+        head(string.format(L["技能表 · %d 个"], type(boss.skills) == "table" and #boss.skills or 0))
         if type(boss.skills) == "table" then
             local bs = (ns.BossSkills or {})[did]
             local srow = bs and bs[boss.en]
@@ -12884,23 +12889,23 @@ function DG.GuidePaneRows(boss, key, did)
             end
         end
     elseif key == "wipe" then
-        head("灭团原因")
-        body("暂无实测数据：本团尚无按死亡原因分类的击杀日志统计，先按「技能表」里标出的灭团点处理。")
+        head(L["灭团原因"])
+        body(L["暂无实测数据：本团尚无按死亡原因分类的击杀日志统计，先按「技能表」里标出的灭团点处理。"])
         rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 6 }
-        head("已知的灭团点")
+        head(L["已知的灭团点"])
         if type(boss.skills) == "table" then
             for si = 1, #boss.skills do
-                body("· " .. tostring(boss.skills[si][1]) .. "：" .. tostring(boss.skills[si][2]), 5)
+                body("· " .. tostring(boss.skills[si][1]) .. L["："] .. tostring(boss.skills[si][2]), 5)
             end
         end
     elseif key == "prep" then
-        head("备战清单")
-        body("暂无实测掉落/消耗品统计。通用准备：")
+        head(L["备战清单"])
+        body(L["暂无实测掉落/消耗品统计。通用准备："])
         local base = {
-            "冰霜 / 自然抗性装备与消耗品（本团两大伤害类型）",
-            "治疗药水与法力药水各备一叠",
-            "团队减伤与免疫的轮转提前排好",
-            "开怪前把附近小怪清掉或绕开",
+            L["冰霜 / 自然抗性装备与消耗品（本团两大伤害类型）"],
+            L["治疗药水与法力药水各备一叠"],
+            L["团队减伤与免疫的轮转提前排好"],
+            L["开怪前把附近小怪清掉或绕开"],
         }
         for i = 1, #base do body("· " .. base[i], 5) end
     end

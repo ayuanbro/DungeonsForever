@@ -1525,6 +1525,9 @@ end
 M.SKILL_NAME_TO_ID = {
     ["火息术"] = 18435, ["龙翼攻击"] = 18500, ["龙尾扫击"] = 15847, ["顺劈斩"] = 19983,
     ["击退"] = 19633, ["火球术"] = 18392, ["吐息"] = 17086, ["低沉咆哮"] = 22686,
+    -- 英文攻略数据里的技能名 / skill names as written in the English guide data
+    ["Fire Breath"] = 18435, ["Wing Buffet"] = 18500, ["Tail Sweep"] = 15847, ["Cleave"] = 19983,
+    ["Knock Away"] = 19633, ["Fireball"] = 18392, ["Breath"] = 17086, ["Bellowing Roar"] = 22686,
 }
 
 function M.GuideSkills(id, en)
