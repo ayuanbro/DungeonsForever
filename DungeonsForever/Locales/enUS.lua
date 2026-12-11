@@ -5623,3 +5623,6 @@ L["正在筛选备选"] = "Filtering candidates"
 L["正在计算评分"] = "Calculating scores"
 L["正在排序"] = "Sorting"
 L["设置·"] = "Settings · "
+-- 2.2.51：搜索页商人表格表头 / search page vendor table headers
+L["区域"] = "Zone"
+L["编号"] = "ID"

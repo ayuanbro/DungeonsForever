@@ -129,11 +129,24 @@ local ZONE = {
     ["黑石深渊"] = "Blackrock Depths",
 }
 
-if type(ns.QuestExtra) == "table" then
-    for id, x in pairs(ns.QuestExtra) do
-        if type(x) == "table" then
-            if NAME[id] then x[1] = NAME[id] end
-            if x[3] and ZONE[x[3]] then x[3] = ZONE[x[3]] end
-        end
+local function patch(id, x)
+    if type(x) == "table" then
+        if NAME[id] then x[1] = NAME[id] end
+        if x[3] and ZONE[x[3]] then x[3] = ZONE[x[3]] end
     end
+    return x
+end
+
+-- 2.2.51 起 ns.QuestExtra 是按需解码的惰性表（SearchStore），且空闲后会被释放重读，
+-- 所以不能只在加载时改一遍：包住 __index，每次取到条目时再换成英文。
+-- Since 2.2.51 ns.QuestExtra is a lazy box decoded on demand (SearchStore) and dropped again when idle,
+-- so a one-off pass at load time no longer sticks: wrap __index and translate each entry as it is read.
+local box = ns.QuestExtra
+if type(box) == "table" then
+    local mt = getmetatable(box)
+    if type(mt) == "table" and type(mt.__index) == "function" then
+        local raw = mt.__index
+        mt.__index = function(t, k) return patch(k, raw(t, k)) end
+    end
+    for id, x in pairs(box) do patch(id, x) end
 end

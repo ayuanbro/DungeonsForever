@@ -23,16 +23,33 @@ local function tr(s)
     return T[s] or s
 end
 
-for _, t in ipairs(D.tokens or {}) do
-    if type(t) == "table" then t.drop = tr(t.drop) end
-end
-for _, q in ipairs(D.quests or {}) do
-    if type(q) == "table" then
-        q.name = tr(q.name)
-        q.dungeon = tr(q.dungeon)
+local function patch(k, v)
+    if type(v) ~= "table" then return v end
+    if k == "tokens" then
+        for _, t in ipairs(v) do
+            if type(t) == "table" then t.drop = tr(t.drop) end
+        end
+    elseif k == "quests" then
+        for _, q in ipairs(v) do
+            if type(q) == "table" then
+                q.name = tr(q.name)
+                q.dungeon = tr(q.dungeon)
+            end
+        end
+    elseif k == "npc" then
+        v.name = tr(v.name)
+        v.zoneName = tr(v.zoneName)
     end
+    return v
 end
-if type(D.npc) == "table" then
-    D.npc.name = tr(D.npc.name)
-    D.npc.zoneName = tr(D.npc.zoneName)
+
+-- 2.2.51 起 ns.QST1Set 是按需解码的惰性表（SearchStore），空闲后会被释放重读：
+-- 包住 __index，每次取到字段时再换成英文（不在加载时强制解码）。
+-- Since 2.2.51 ns.QST1Set is a lazy box decoded on demand (SearchStore) and dropped again when idle:
+-- wrap __index and translate each field as it is read (no forced decode at load time).
+local mt = getmetatable(D)
+if type(mt) == "table" and type(mt.__index) == "function" then
+    local raw = mt.__index
+    mt.__index = function(t, k) return patch(k, raw(t, k)) end
 end
+for k, v in pairs(D) do patch(k, v) end
