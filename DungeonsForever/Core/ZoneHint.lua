@@ -280,6 +280,13 @@ function Z.RefreshSoft(force, dirty)
         for k in pairs(kindCache) do kindCache[k] = nil end
         dirty = nil
     end
+    if not Z.IsSim() and key and Z.IsSessionSkipped(key) then
+        softRes.key, softRes.t = key, nowT
+        if ns.ZoneOrb and ns.ZoneOrb.Update then
+            ns.ZoneOrb.Update({ ctx = ctx, key = key, items = {}, total = 0 })
+        end
+        return
+    end
     if not force and key and softRes.key == key and (nowT - softRes.t) < SOFT_MIN then return end
     local res = Z.Collect(ctx, dirty)
     res.key = key
@@ -303,7 +310,7 @@ function Z.RefreshSoft(force, dirty)
     local c = CFG()
     local busy = (type(InCombatLockdown) == "function") and InCombatLockdown()
     if busy or not c.on then return end
-    if Z.IsBlocked(res.key) or Z.IsSessionSkipped(res.key) then return end
+    if Z.IsBlocked(res.key) then return end
     if tentPokeAt and (now - tentPokeAt) < TENT_GAP then
         tentShown = true
         return
@@ -1310,7 +1317,8 @@ local function PLearn(ctx)
         end
         local base = row.base or row.id
         local key = ItemKey("spell", base)
-        if Z.IsIgnored(key) then return end
+        -- Also honor legacy "learn:<id>" entries saved before ikind = "spell" was added.
+        if Z.IsIgnored(key) or Z.IsIgnored(ItemKey("learn", base)) then return end
         n = n + 1
         local it = {
             id = row.id, base = base, ikey = key, ikind = "spell",
@@ -2946,7 +2954,12 @@ function Z.Check(reason, attempt)
     local key = Z.Key(ctx)
     if not key then return false end
     if Z.IsBlocked(key) then return false end
-    if Z.IsSessionSkipped(key) then return false end
+    if not Z.IsSim() and Z.IsSessionSkipped(key) then
+        if ns.ZoneOrb and ns.ZoneOrb.Update then
+            ns.ZoneOrb.Update({ ctx = ctx, key = key, items = {}, total = 0 })
+        end
+        return false
+    end
 
     local res = Z.Collect(ctx)
     res.key = key
@@ -3024,6 +3037,11 @@ end
 function Z.Refresh()
     local ctx = Z.Context()
     local key = Z.Key(ctx)
+    if not Z.IsSim() and key and Z.IsSessionSkipped(key) then
+        local empty = { ctx = ctx, key = key, items = {}, total = 0 }
+        if ns.ZoneOrb and ns.ZoneOrb.Update then ns.ZoneOrb.Update(empty) end
+        return empty
+    end
     local res = Z.Collect(ctx)
     res.key = key
     if ns.ZoneOrb and ns.ZoneOrb.Update then ns.ZoneOrb.Update(res) end

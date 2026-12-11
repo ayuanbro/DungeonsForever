@@ -5537,11 +5537,9 @@ function O.RealHide()
 end
 
 function O.Refresh()
-    if not (ns.ZoneHint and ns.ZoneHint.Collect) then return nil end
-    local ctx = ns.ZoneHint.Context()
-    local res = ns.ZoneHint.Collect(ctx)
-    res.key = ns.ZoneHint.Key(ctx)
-    O.Update(res)
+    if not (ns.ZoneHint and ns.ZoneHint.Refresh) then return nil end
+    local res = ns.ZoneHint.Refresh()
+    if not res then return nil end
     if (res.total or 0) == 0 and not res.__bagActive and not res.__statusActive then
         lastN = 0
         if badge then badge:Hide() end
