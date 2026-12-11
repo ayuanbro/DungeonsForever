@@ -153,19 +153,25 @@ local OPENS = {
     classquest = openClassQuest,
 }
 for _, src in ipairs(P) do
-    local sec = S[src.key]
-    local search = makeSearch(sec, src.cap)
-    if search then
-        T.RegisterProvider({
-            key = src.key,
-            label = src.label,
-            cap = src.cap,
-            prio = src.prio,
-            target = src.target,
-            search = search,
-            open = OPENS[src.key],
-        })
+    local sKey, sCap = src.key, src.cap
+    local built
+    local function slowSearch(q, cap)
+        if not built then
+            local sec = S[sKey]
+            built = makeSearch(sec, sCap) or false
+        end
+        if not built then return {} end
+        return built(q, cap)
     end
+    T.RegisterProvider({
+        key = src.key,
+        label = src.label,
+        cap = src.cap,
+        prio = src.prio,
+        target = src.target,
+        search = slowSearch,
+        open = OPENS[src.key],
+    })
 end
 
 local QA_PAGES = {

@@ -451,7 +451,30 @@ function QS.DoSearch(text)
         local fn = QueryFn(kind)
         local ptr = DB[PTR_KEY[kind]]
         local ids = {}
-        if type(fn) == "function" and type(ptr) == "table" then
+        local paged = (type(DB.ScanKind) == "function")
+        if paged then
+            local okS, hits = pcall(DB.ScanKind, kind, q, 4000)
+            if okS and type(hits) == "table" then
+                local seenP = {}
+                for i = 1, #hits do
+                    local h = hits[i]
+                    if type(h) == "table" and type(h.id) == "number" then
+                        local nm = h.name
+                        local keep = true
+                        if strict and type(nm) == "string" then
+                            keep = (strlower(nm) == q)
+                        end
+                        if keep and not seenP[h.id] then
+                            seenP[h.id] = true
+                            ids[#ids + 1] = h.id
+                            if type(nm) == "string" and nm ~= "" then
+                                NCACHE[kind .. ":" .. h.id] = nm
+                            end
+                        end
+                    end
+                end
+            end
+        elseif type(fn) == "function" and type(ptr) == "table" then
             local function Check(id)
                 local hit = false
                 if byId then
@@ -1383,6 +1406,8 @@ end
 
 local ItemTip
 
+local TB = { FS = 13, ROW_H = 22, COL = 10, HDR_H = 18, BTN_W = 56, BTN_GAP = 8, ID_W = 44 }
+
 local function NpcRow(i)
     local r = DET.npcRows[i]
     if r then return r end
@@ -1404,6 +1429,12 @@ local function NpcRow(i)
     r.price = MakeFS(r, 12, C_MAIN, "RIGHT")
     r.price:SetWordWrap(false)
     r.price:Hide()
+    r.c3 = MakeFS(r, TB.FS, C_SUB, "LEFT")
+    r.c3:SetWordWrap(false)
+    r.c3:Hide()
+    r.c4 = MakeFS(r, TB.FS, C_SUB, "LEFT")
+    r.c4:SetWordWrap(false)
+    r.c4:Hide()
     r.btn = NewButton(r, L["地图"], 56, 24, 14)
     r.btn:SetPoint("RIGHT", r, "RIGHT", 0, 0)
     if r.btn.SetPushedTextOffset then r.btn:SetPushedTextOffset(0, 0) end
@@ -1425,6 +1456,11 @@ local function NpcRow(i)
     r:SetScript("OnEnter", function(self)
         if (r.linkId or r.onClick) and r.ink and r.hoverOK ~= false then r.name:SetTextColor(1, 1, 1) end
         if r.tipItem and ItemTip then ItemTip(self, r.tipItem) end
+        if r.tipTxt then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(r.tipTxt, 0.9, 0.9, 0.9, true)
+            GameTooltip:Show()
+        end
     end)
     r:SetScript("OnLeave", function()
         if r.ink then r.name:SetTextColor(Unpack(r.ink)) end
@@ -1935,6 +1971,9 @@ local function Line(o)
     r.zoneId, r.x, r.y = o.zone, o.x, o.y
     local rw = DetW()
     r:SetSize(rw, 26)
+    r.c3:Hide()
+    r.c4:Hide()
+    r.tipTxt = nil
     local left = ind
     if o.icon then
         r.icon:SetTexture(o.icon)
@@ -1970,7 +2009,7 @@ local function Line(o)
     r.ink = o.ink or C_MAIN
     r.name:SetTextColor(Unpack(r.ink))
     r.pos:ClearAllPoints()
-    r.pos:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
+    r.pos:SetPoint("LEFT", r, "LEFT", left + math.floor(nw) + 8, 0)
     r.pos:SetText(o.sub or "")
     r.pos:SetTextColor(Unpack(o.subInk or C_SUB))
     r.pos:SetWidth(math.max(10, avail - nw - 8))
@@ -1979,6 +2018,145 @@ local function Line(o)
     r:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD, R.y)
     r:Show()
     R.y = R.y - 26
+end
+
+
+function TB.Layout(spec, rowW, hasBtn)
+    local reserve = 0
+    if hasBtn then reserve = TB.BTN_W + TB.BTN_GAP end
+    local fixed = 0
+    for i = 2, #spec do
+        fixed = fixed + (tonumber(spec[i].w) or 0)
+    end
+    local usable = rowW - reserve - 4 - fixed - TB.COL * (#spec - 1)
+    local firstW = usable
+    local minFirst = tonumber(spec[1].w) or 60
+    if firstW < minFirst then firstW = minFirst end
+    local out, x = {}, 0
+    out[1] = { t = spec[1].t or "", c = spec[1].c, x = 0, w = firstW }
+    x = firstW + TB.COL
+    for i = 2, #spec do
+        local w = tonumber(spec[i].w) or 0
+        out[i] = { t = spec[i].t or "", c = spec[i].c, x = x, w = w }
+        x = x + w + TB.COL
+    end
+    return out
+end
+
+function TB.Head(cells, hasBtn)
+    local right = 0
+    if hasBtn then right = TB.BTN_W + TB.BTN_GAP end
+    for i = 1, #cells do
+        R.hi = R.hi + 1
+        local h = DET.heads[R.hi]
+        if not h then
+            h = MakeFS(DET.child, 12, C_SUB, "LEFT")
+            h:SetWordWrap(false)
+            DET.heads[R.hi] = h
+        end
+        h:ClearAllPoints()
+        if i == #cells and right > 0 then
+            h:SetPoint("TOPRIGHT", DET.child, "TOPLEFT", PAD + DetW() - right - 4, R.y - 3)
+            h:SetJustifyH("RIGHT")
+        else
+            h:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD + cells[i].x, R.y - 3)
+            h:SetJustifyH("LEFT")
+        end
+        h:SetWidth(math.max(12, cells[i].w - 6))
+        h:SetText(cells[i].t or "")
+        h:SetTextColor(Unpack(C_SUB))
+        h:EnableMouse(false)
+        h:SetScript("OnMouseUp", nil)
+        h:Show()
+    end
+    R.y = R.y - TB.HDR_H
+end
+
+function TB.Row(cells, o)
+    o = o or {}
+    R.ri = R.ri + 1
+    local r = NpcRow(R.ri)
+    r:SetSize(DetW(), TB.ROW_H)
+    r.icon:Hide()
+    r.price:Hide()
+    r.linkId, r.linkKind = o.id, o.kind
+    r.onClick = o.onClick
+    r.tipItem = nil
+    r.tipTxt = o.tip
+    r.hoverOK = o.plain ~= false
+    r.zoneId, r.x, r.y = o.zone, o.x, o.y
+    local fs = { r.name, r.pos, r.c3, r.c4 }
+    for i = 1, 4 do
+        local f = fs[i]
+        local c = cells[i]
+        f:ClearAllPoints()
+        f:SetJustifyH("LEFT")
+        if c then
+            f:SetPoint("LEFT", r, "LEFT", c.x, 0)
+            f:SetWidth(math.max(12, c.w - 6))
+            f:SetText(c.t or "")
+            f:SetTextColor(Unpack(c.c or C_MAIN))
+            f:Show()
+        else
+            f:SetText("")
+            f:Hide()
+        end
+    end
+    r.ink = (cells[1] and cells[1].c) or C_MAIN
+    if o.map then r.btn:Show() else r.btn:Hide() end
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD, R.y)
+    r:Show()
+    R.y = R.y - TB.ROW_H
+end
+
+function TB.Vendor(rows)
+    local hasBtn = false
+    for i = 1, #rows do
+        if rows[i].zone then hasBtn = true break end
+    end
+    local nameW, zoneW = 0, 0
+    R.ri = R.ri + 1
+    local probe = NpcRow(R.ri)
+    R.ri = R.ri - 1
+    probe.name:SetText(L["供应商"])
+    local hw = probe.name:GetStringWidth()
+    if type(hw) == "number" and hw > nameW then nameW = hw end
+    probe.name:SetText(L["区域"])
+    hw = probe.name:GetStringWidth()
+    if type(hw) == "number" and hw > zoneW then zoneW = hw end
+    for i = 1, #rows do
+        local v = rows[i]
+        probe.name:SetText(v.name or "")
+        probe.pos:SetText(ZoneName(v.zone) or "")
+        local a, b = probe.name:GetStringWidth(), probe.pos:GetStringWidth()
+        if type(a) ~= "number" or a <= 0 then a = 72 end
+        if type(b) ~= "number" or b <= 0 then b = 36 end
+        if a > nameW then nameW = a end
+        if b > zoneW then zoneW = b end
+    end
+    local zoneCell = math.ceil(zoneW) + 14
+    local maxZone = math.floor((DetW() - 120) * 0.40)
+    if zoneCell > maxZone then zoneCell = maxZone end
+    local head = TB.Layout({
+        { t = L["供应商"], w = math.ceil(nameW) + 4 },
+        { t = L["区域"], w = zoneCell },
+        { t = L["编号"], w = TB.ID_W },
+    }, DetW(), hasBtn)
+    TB.Head(head, hasBtn)
+    for i = 1, #rows do
+        local v = rows[i]
+        local zn = ZoneName(v.zone) or ""
+        TB.Row({
+            { t = v.name or "", c = C_MAIN, x = head[1].x, w = head[1].w },
+            { t = zn, c = C_SUB, x = head[2].x, w = head[2].w },
+            { t = tostring(v.id or ""), c = C_SUB, x = head[3].x, w = head[3].w },
+        }, {
+            id = v.id, kind = v.kind, zone = v.zone, x = v.x, y = v.y, map = v.zone ~= nil,
+            tip = string.format("%s\n%s %.1f, %.1f\n%s %d", v.name or "",
+                zn, v.x or 0, v.y or 0, L["编号"], v.id or 0),
+        })
+    end
 end
 
 local function QuestLinkLine(qid, indent)
@@ -3474,7 +3652,13 @@ local function PaintItemDetail(rec)
                 else
                     Head(g.title .. string.format(L[" · %d 个"], #g.rows))
                 end
-                for j = 1, shown do
+                local tabled = (DetW() - 2 * PAD) >= 300
+                if tabled then
+                    local trows = {}
+                    for j = 1, shown do trows[j] = g.rows[j] end
+                    TB.Vendor(trows)
+                end
+                for j = 1, (tabled and 0 or shown) do
                     local src = g.rows[j]
                     local sub
                     if src.inst then
@@ -3753,6 +3937,20 @@ local function BuildDetailCard(page)
     DET.note:SetText(L["左侧输入关键词，点任意一条结果查看详情与位置"])
 end
 
+function QS.ReleaseAll()
+    pcall(ns.__SearchReleaseData)
+    local visible = QS.page and QS.page:IsShown()
+    if not visible then
+        for k in pairs(RES) do RES[k] = {} end
+        for k in pairs(NCACHE) do NCACHE[k] = nil end
+        for k in pairs(TAG_CACHE) do TAG_CACHE[k] = nil end
+        for k in pairs(ALSO_OPEN) do ALSO_OPEN[k] = nil end
+        for k in pairs(QS.__cli) do QS.__cli[k] = nil end
+        for k in pairs(QS.__cliItem) do QS.__cliItem[k] = nil end
+    end
+    collectgarbage("collect")
+end
+
 function QS.Commit(text)
     QS.text = text or ""
     QS.lastQuery = nil
@@ -3763,6 +3961,7 @@ function QS.Commit(text)
         QS.listScroll:SetVerticalScroll(0)
         QS.SyncScrollBar()
     end
+    if ns.__SearchScheduleRelease then pcall(ns.__SearchScheduleRelease, 45) end
 end
 
 function QS.Apply()
