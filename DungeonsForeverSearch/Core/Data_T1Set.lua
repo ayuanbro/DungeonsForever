@@ -1,32 +1,5 @@
 local ns = _G.DF_NS or {}
-ns.QST1Set = {
-    tokens = {
-        { id = 279031, slot = "head", group = "HMP", drop = "奥妮克希亚", zone = "onyxias_lair" },
-        { id = 279028, slot = "shoulder", group = "HMP", drop = "鬼影缠身的卡斯里斯", zone = "hyjal_summit" },
-        { id = 279024, slot = "chest", group = "HMP", drop = "荒野之王", zone = "hyjal_summit" },
-        { id = 279034, slot = "hand", group = "HMP", drop = "", zone = "" },
-        { id = 279037, slot = "legs", group = "HMP", drop = "", zone = "" },
-        { id = 279040, slot = "feet", group = "HMP", drop = "追踪者静风", zone = "hyjal_summit" },
-        { id = 279032, slot = "head", group = "PRD", drop = "奥妮克希亚", zone = "onyxias_lair" },
-        { id = 279029, slot = "shoulder", group = "PRD", drop = "鬼影缠身的卡斯里斯", zone = "hyjal_summit" },
-        { id = 279025, slot = "chest", group = "PRD", drop = "荒野之王", zone = "hyjal_summit" },
-        { id = 279035, slot = "hand", group = "PRD", drop = "", zone = "" },
-        { id = 279038, slot = "legs", group = "PRD", drop = "", zone = "" },
-        { id = 279041, slot = "feet", group = "PRD", drop = "追踪者静风", zone = "hyjal_summit" },
-        { id = 279033, slot = "head", group = "WSW", drop = "奥妮克希亚", zone = "onyxias_lair" },
-        { id = 279030, slot = "shoulder", group = "WSW", drop = "鬼影缠身的卡斯里斯", zone = "hyjal_summit" },
-        { id = 279026, slot = "chest", group = "WSW", drop = "荒野之王", zone = "hyjal_summit" },
-        { id = 279036, slot = "hand", group = "WSW", drop = "", zone = "" },
-        { id = 279039, slot = "legs", group = "WSW", drop = "", zone = "" },
-        { id = 279042, slot = "feet", group = "WSW", drop = "追踪者静风", zone = "hyjal_summit" },
-    },
-    quests = {
-        { id = 98969, name = "尖塔之眼", dungeon = "黑石塔上层" },
-        { id = 98970, name = "尖塔之眼", dungeon = "黑石塔上层" },
-        { id = 98974, name = "尖塔之眼", dungeon = "黑石塔上层" },
-        { id = 98979, name = "世界的重量", dungeon = "斯坦索姆" },
-        { id = 98981, name = "世界的重量", dungeon = "斯坦索姆" },
-        { id = 99004, name = "世界的重量", dungeon = "斯坦索姆" },
-    },
-    npc = { id = 268044, name = "洛伦·拉文洛克", zoneName = "海加尔山" },
-}
+local mk = ns.__SearchMakeBox
+if not mk then ns.QST1Set = {} return end
+ns.QST1Set = mk("T1Set", "QST1Set")
+return ns.QST1Set
