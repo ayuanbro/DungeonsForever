@@ -5,31 +5,47 @@ local P = _G.DF_BisProgress
 P.log = P.log or {}
 P.lastT = nil
 P.lastLabel = nil
+P.hold = nil
 
 function P.Show(pct, label)
-    local now = debugprofilestop()
     if P.lastT and P.lastLabel then
-        local seg = (P.log[P.lastLabel] or 0) + (now - P.lastT)
+        local seg = (P.log[P.lastLabel] or 0) + (debugprofilestop() - P.lastT)
         P.log[P.lastLabel] = seg
     end
-    P.lastT = now
+    P.lastT = debugprofilestop()
     P.lastLabel = label
     if not ns.ShowTopToast then return end
     pct = pct or 0
     if pct < 0 then pct = 0 end
     if pct > 1 then pct = 1 end
+    P.hold = true
+    if ns.SetTopToastHold then pcall(ns.SetTopToastHold, true) end
     local shown = label or "正在准备装备数据"
     local L = ns.L
     if L then shown = L[shown] or shown end
     ns.ShowTopToast(shown .. " · " .. math.floor(pct * 100 + 0.5) .. "%")
 end
 
-function P.Hide()
+function P.Hide(force)
+    if P.hold and not force then return end
     if P.lastT and P.lastLabel then
         P.log[P.lastLabel] = (P.log[P.lastLabel] or 0) + (debugprofilestop() - P.lastT)
         P.lastT = nil
         P.lastLabel = nil
     end
+    P.hold = nil
+    if ns.SetTopToastHold then pcall(ns.SetTopToastHold, false) end
+    if ns.HideTopToast then ns.HideTopToast() end
+end
+
+function P.Release()
+    P.hold = nil
+    if P.lastT and P.lastLabel then
+        P.log[P.lastLabel] = (P.log[P.lastLabel] or 0) + (debugprofilestop() - P.lastT)
+        P.lastT = nil
+        P.lastLabel = nil
+    end
+    if ns.SetTopToastHold then pcall(ns.SetTopToastHold, false) end
     if ns.HideTopToast then ns.HideTopToast() end
 end
 

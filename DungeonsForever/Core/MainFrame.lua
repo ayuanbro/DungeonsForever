@@ -78,6 +78,7 @@ ns.TalentSimFrame = f
 do
     local toast
     local toastText
+    local holdWanted
 
     function ns.ShowTopToast(text)
         if not f then return end
@@ -123,9 +124,20 @@ do
         end
         toast.__ver = (toast.__ver or 0) + 1
         local ver = toast.__ver
+        if holdWanted then toast.__hold = true end
+        toastText:SetText(text)
+        if toast.__hold then
+            toast.__fadingOut = false
+            if not toast:IsShown() then
+                toast:SetAlpha(1)
+                toast:Show()
+            elseif (toast:GetAlpha() or 0) < 1 then
+                toast:SetAlpha(1)
+            end
+            return
+        end
         local wasVisible = toast:IsShown() and not toast.__fadingOut and (toast:GetAlpha() or 0) > 0.95
         toast.__fadingOut = false
-        toastText:SetText(text)
         if not wasVisible then
             toast:SetAlpha(0)
             toast:Show()
@@ -140,8 +152,26 @@ do
         end)
     end
 
+    function ns.SetTopToastHold(on)
+        holdWanted = on and true or nil
+        if toast then toast.__hold = holdWanted end
+    end
+
     function ns.HideTopToast()
-        if toast then toast.__ver = (toast.__ver or 0) + 1; toast.__fadingOut = true end
+        holdWanted = nil
+        if not toast then return end
+        toast.__ver = (toast.__ver or 0) + 1
+        local ver = toast.__ver
+        toast.__hold = nil
+        toast.__fadingOut = true
+        if type(C_Timer) == "table" and C_Timer.After then
+            C_Timer.After(0.4, function()
+                if toast.__ver ~= ver then return end
+                toast:Hide()
+            end)
+        else
+            toast:Hide()
+        end
     end
 
     function ns.SetTopToastOffset(y)

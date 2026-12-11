@@ -328,17 +328,30 @@ end
 ns.LocalItemName = LocalItemName
 local ROW_MT = {
     __index = function(t, k)
-        if k == "name" and ITEM_NAME_LOCAL then
-            local nm = LocalItemName(t[1])
-            if nm then return nm end
-            -- 名字尚未缓存：中文名在英文字体下是方块，先显示物品 ID / not cached yet: avoid boxes, show the item ID
-            if ns.WIDE_UI and type(t[2]) == "string" and t[2]:find("[\228-\233]") then
-                return format(L["物品 #%d"], t[1])
-            end
-            return t[2]
+        if k == 2 then
+            local gc = ns.GearCatalog
+            local nm = gc and gc.Name(t[1]) or nil
+            return nm or ""
+        end
+        if k == 4 then
+            local gc = ns.GearCatalog
+            local ic = gc and gc.Icon(t[1]) or nil
+            return ic or ""
         end
         local f = ROW_FIELDS[k]
-        if f then return t[f] end
+        if f then
+            if f == 2 then
+                local gc = ns.GearCatalog
+                local nm = gc and gc.Name(t[1]) or nil
+                return nm or ""
+            end
+            if f == 4 then
+                local gc = ns.GearCatalog
+                local ic = gc and gc.Icon(t[1]) or nil
+                return ic or ""
+            end
+            return t[f]
+        end
         if k == "done" then return true end
         local p = t[3]
         if k == "isNew" then return math.floor(p / 33554432) % 2 == 1 end
@@ -367,6 +380,15 @@ local ROW_MT = {
 }
 
 local recs = {}
+
+local function MakeRow(id, pack)
+    if pack == nil then
+        local gc = ns.GearCatalog
+        pack = gc and gc.Pack(id)
+    end
+    if pack == nil then return nil end
+    return setmetatable({ [1] = id, [3] = pack }, ROW_MT)
+end
 
 local function GDB()
     local s = ns.GearDB().gear
@@ -422,10 +444,18 @@ function G.AskItem(id)
     if type(fn) == "function" then pcall(fn, id) end
 end
 
+function G.MakeRow(id, pack)
+    return MakeRow(id, pack)
+end
+
 local function FillRec(id)
     local r = recs[id]
     if r then return r end
-    return nil
+    local gc = ns.GearCatalog
+    if not gc then return nil end
+    local pack = gc.Pack(id)
+    if pack == nil then return nil end
+    return setmetatable({ [1] = id, [3] = pack }, ROW_MT)
 end
 
 local function QColor(q)
@@ -638,7 +668,7 @@ local function PassFilters(r)
         if type(lv) == "number" and lv > 0 then
             local rl = GD_SRC_LV and GD_SRC_LV[r[1]]
             if type(rl) == "number" and rl > lv then return false end
-            local e = recs[r[1]]
+            local e = FillRec(r[1])
             local inst = e and e.inst
             if inst and inst.id ~= nil then
                 local im = EnsureInstMin()
@@ -701,9 +731,9 @@ local function WishViewEntries()
     local out = {}
     local groups, gorder = {}, {}
     for id in pairs(WishTable()) do
-        local e = recs[id]
+        local e = FillRec(id)
         if e then
-            local rec = recs[id]
+            local rec = FillRec(id)
             if (G.search or "") == "" or (rec and NamePass(rec)) then
                 local key, label, ord = WishBucketOf(id, e)
                 local g = groups[key]
@@ -799,7 +829,7 @@ local function AutoSetList()
             if type(ids) == "table" and #ids > 0 and not SET_EXTRA_ONLY[sid] then
                 local u = 0
                 for i = 1, #ids do
-                    local rec = recs[ids[i]]
+                    local rec = FillRec(ids[i])
                     if rec then
                         u = rec.u or 0
                         break
@@ -943,7 +973,7 @@ local function SetBonusOf(s)
     if pend[s.sid] then return nil end
     local targets = {}
     for i = 1, #(s.ids or {}) do
-        if recs[s.ids[i]] then targets[#targets + 1] = s.ids[i] end
+        if FillRec(s.ids[i]) then targets[#targets + 1] = s.ids[i] end
     end
     if #targets == 0 then
         cache[s.sid] = false
@@ -1028,7 +1058,7 @@ local function VendorItemName(id)
         local ok, nm = pcall(gif, id)
         if ok and type(nm) == "string" and nm ~= "" then return nm end
     end
-    local rec = recs[id]
+    local rec = FillRec(id)
     if rec and type(rec.name) == "string" and rec.name ~= "" then return rec.name end
     return "#" .. id
 end
@@ -1101,7 +1131,7 @@ local function VendorViewEntries()
     if next(pend) then
         G.__asked = G.__asked or {}
         for id in pairs(pend) do
-            if not recs[id] and not G.__asked[id] then
+            if not FillRec(id) and not G.__asked[id] then
                 G.__asked[id] = true
                 G.AskItem(id)
             end
@@ -1164,7 +1194,7 @@ local function SetsViewEntries()
             local ids = ex.ids or {}
             G.__asked = G.__asked or {}
             for _, pid in ipairs(ids) do
-                if not recs[pid] and not G.__asked[pid] then
+                if not FillRec(pid) and not G.__asked[pid] then
                     G.__asked[pid] = true
                     G.AskItem(pid)
                 end
@@ -1339,8 +1369,11 @@ end
 
 local function CatCountsSync()
     local counts, total = {}, 0
-    for _, r in ipairs(G.catalog or {}) do
-        if CountPass(r) then
+    local __gc = ns.GearCatalog
+    local __cn = __gc and __gc.Count() or 0
+    for ci = 1, __cn do
+        local r = FillRec(__gc.IdAt(ci))
+        if r and CountPass(r) then
             total = total + 1
             local keys = PathKeysOf(r.c, r.u, r.s)
             for i = 1, #keys do
@@ -1393,7 +1426,7 @@ local function SrcLines(e)
         if boss == inst then return boss, "" end
         return boss, inst
     end
-    local r = recs[e.id]
+    local r = FillRec(e.id)
     if r and r.srcText then
         local kind, place = r.srcText:match("^(.-)|(.*)$")
         if kind then
@@ -1480,7 +1513,7 @@ local function ItemTip(owner, id)
     end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:ClearLines()
-    local r = recs[id]
+    local r = FillRec(id)
     if r then
         local cr, cg, cb = QColor(r.q)
         GameTooltip:AddLine(r.name or format(L["未识别物品 #%d"], id), cr, cg, cb, true)
@@ -1640,7 +1673,7 @@ local function PaintRow(r)
         else
             local picked
             for i = 1, math.min(#(set.ids or {}), 8) do
-                local rec = recs[set.ids[i]]
+                local rec = FillRec(set.ids[i])
                 if rec and rec.icon and rec.icon ~= "" then
                     picked = rec
                     break
@@ -2977,7 +3010,7 @@ function G.EmptyHint()
     if IsSetCat(G.cat) then
         return L["该筛选下暂无套装"]
     end
-    local totalAll = #(G.catalog or {})
+    local totalAll = (ns.GearCatalog and ns.GearCatalog.Count()) or 0
     if totalAll == 0 then return L["装备目录为空"] end
     return format(L["当前筛选无匹配装备（全库共 %d 件，可点品质标签取消筛选）"], totalAll)
 end
@@ -2992,10 +3025,15 @@ local function BuildCats(parent)
     local LayoutCats
     local rawCounts = {}
     local cidx = 0
-    for _, e in ipairs(G.catalog or {}) do
-        local keys = PathKeysOf(e.c, e.u, e.s)
-        for i = 1, #keys do
-            rawCounts[keys[i]] = (rawCounts[keys[i]] or 0) + 1
+    local __gc = ns.GearCatalog
+    local __cn = __gc and __gc.Count() or 0
+    for ci = 1, __cn do
+        local e = FillRec(__gc.IdAt(ci))
+        if e then
+            local keys = PathKeysOf(e.c, e.u, e.s)
+            for i = 1, #keys do
+                rawCounts[keys[i]] = (rawCounts[keys[i]] or 0) + 1
+            end
         end
         cidx = cidx + 1
         if cidx % 1200 == 0 then coroutine.yield() end
@@ -3820,77 +3858,73 @@ local function SortLessFor(mode, dir)
 end
 
 local function SortedCatalog()
-    local c = G.catalog or {}
+    local gc = ns.GearCatalog
+    if not gc or not gc.Ensure() then return G.__sorted or {} end
+    local cnt = gc.Count()
     local mode, dir = G.sort, G.sortDir
-    if G.__sortRef == c and G.__sortMode == mode and G.__sortDir == dir
-            and G.__sorted and #G.__sorted == #c then
+    if G.__sortRef == gc and G.__sortMode == mode and G.__sortDir == dir
+            and G.__sorted and #G.__sorted == cnt then
         return G.__sorted
     end
     local arr = G.__sorted or {}
     G.__sorted = arr
+    for i = 1, cnt do arr[i] = gc.IdAt(i) end
+    for i = cnt + 1, #arr do arr[i] = nil end
     if mode == "name" then
-        for i = 1, #c do arr[i] = c[i] end
-        for i = #c + 1, #arr do arr[i] = nil end
-        for i = 1, #arr do
-            local r = arr[i]
-            r.__sk = (ns.WIDE_UI and r.name) or r[2] or ""
-        end
-        table.sort(arr, SortLessFor("name", dir))
+        local sk = G.__nsK or {}
+        G.__nsK = sk
+        for i = 1, cnt do sk[i] = (gc.Name(arr[i]) or ""):lower() end
+        local idxs = {}
+        for i = 1, cnt do idxs[i] = i end
+        table.sort(idxs, function(a, b)
+            local x, y = sk[a], sk[b]
+            if x ~= y then
+                if dir == -1 then return x > y end
+                return x < y
+            end
+            return arr[a] < arr[b]
+        end)
+        local out = {}
+        for i = 1, cnt do out[i] = arr[idxs[i]] end
+        for i = 1, cnt do arr[i] = out[i] end
+        G.__wk = nil
     else
-        if G.__catRef ~= c then
-            G.__catRef = c
-            G.__catAsc = true
-            for i = 2, #c do
-                if c[i - 1][1] > c[i][1] then G.__catAsc = false break end
-            end
+        local useIlvl = (mode == "ilvl")
+        local bk = G.__bk
+        if not bk then
+            bk = {}
+            G.__bk = bk
+            for k = 0, 255 do bk[k] = {} end
         end
-        if G.__catAsc then
-            local bk = G.__bk
-            if not bk then
-                bk = {}
-                G.__bk = bk
-                for k = 0, 255 do bk[k] = {} end
+        for k = 0, 255 do
+            local b = bk[k]
+            for i = #b, 1, -1 do b[i] = nil end
+        end
+        for i = 1, cnt do
+            if i % 1500 == 0 and coroutine.running() then coroutine.yield() end
+            local pack = gc.PackAt(i)
+            local k = useIlvl and (math.floor(pack / 8) % 256) or (math.floor(pack / 2048) % 256)
+            if type(k) ~= "number" then k = 0 end
+            if k < 0 then k = 0 elseif k > 255 then k = 255 end
+            local b = bk[k]
+            b[#b + 1] = arr[i]
+        end
+        local w = 0
+        local __fc = 0
+        if dir == -1 then
+            for k = 255, 0, -1 do
+                local b = bk[k]
+                for i = 1, #b do w = w + 1; arr[w] = b[i]; __fc = __fc + 1; if __fc % 1500 == 0 and coroutine.running() then coroutine.yield() end end
             end
+        else
             for k = 0, 255 do
                 local b = bk[k]
-                for i = #b, 1, -1 do b[i] = nil end
+                for i = 1, #b do w = w + 1; arr[w] = b[i]; __fc = __fc + 1; if __fc % 1500 == 0 and coroutine.running() then coroutine.yield() end end
             end
-            local useIlvl = (mode == "ilvl")
-            for i = 1, #c do
-                if i % 1500 == 0 and coroutine.running() then coroutine.yield() end
-                local r = c[i]
-                local k = useIlvl and r.ilvl or r.req
-                if type(k) ~= "number" then k = 0 end
-                if k < 0 then k = 0 elseif k > 255 then k = 255 end
-                local b = bk[k]
-                b[#b + 1] = r
-            end
-            local w = 0
-            local __fc = 0
-            if dir == -1 then
-                for k = 255, 0, -1 do
-                    local b = bk[k]
-                    for i = 1, #b do w = w + 1; arr[w] = b[i]; __fc = __fc + 1; if __fc % 1500 == 0 and coroutine.running() then coroutine.yield() end end
-                end
-            else
-                for k = 0, 255 do
-                    local b = bk[k]
-                    for i = 1, #b do w = w + 1; arr[w] = b[i]; __fc = __fc + 1; if __fc % 1500 == 0 and coroutine.running() then coroutine.yield() end end
-                end
-            end
-            for i = w + 1, #arr do arr[i] = nil end
-        else
-            for i = 1, #c do arr[i] = c[i] end
-            for i = #c + 1, #arr do arr[i] = nil end
-            local useIlvl = (mode == "ilvl")
-            for i = 1, #arr do
-                local r = arr[i]
-                r.__sk = useIlvl and r.ilvl or r.req
-            end
-            table.sort(arr, SortLessFor(mode, dir))
         end
+        for i = w + 1, #arr do arr[i] = nil end
     end
-    G.__sortRef, G.__sortMode, G.__sortDir = c, mode, dir
+    G.__sortRef, G.__sortMode, G.__sortDir = gc, mode, dir
     return arr
 end
 
@@ -3947,8 +3981,9 @@ local function StartViewPipeline(gen, full)
             local t0 = debugprofilestop()
             while i < #src do
                 i = i + 1
-                local r = src[i]
-                if PassFilters(r) then out[#out + 1] = r end
+                local id = src[i]
+                local r = FillRec(id)
+                if r and PassFilters(r) then out[#out + 1] = { id = id } end
                 if debugprofilestop() - t0 > 4 then return end
             end
             stage = "counts"
@@ -3956,12 +3991,13 @@ local function StartViewPipeline(gen, full)
         end
         if stage == "counts" then
             if not cCounts then cCounts, cTotal, cidx = {}, 0, 0 end
-            local cc = G.catalog or {}
+            local gc = ns.GearCatalog
+            local ccnt = gc and gc.Count() or 0
             local t0 = debugprofilestop()
-            while cidx < #cc do
+            while cidx < ccnt do
                 cidx = cidx + 1
-                local r = cc[cidx]
-                if CountPass(r) then
+                local r = FillRec(gc.IdAt(cidx))
+                if r and CountPass(r) then
                     cTotal = cTotal + 1
                     local keys = PathKeysOf(r.c, r.u, r.s)
                     for k = 1, #keys do
@@ -4045,8 +4081,8 @@ function G.OnItemData(id)
             and GameTooltip:IsShown() and GameTooltip:GetOwner() == G.__tipOwner then
         ItemTip(G.__tipOwner, id)
     end
-    if not recs[id] and not (G.__pendingGoods and G.__pendingGoods[id]) then return end
-    local r = recs[id]
+    if not FillRec(id) and not (G.__pendingGoods and G.__pendingGoods[id]) then return end
+    local r = FillRec(id)
     if r then r.stats = nil end
     BumpView()
     QueueRefresh()
@@ -4093,78 +4129,7 @@ function G.StartWarm()
 end
 
 function G.StartIconWarm()
-    if G.__iconWarm then return end
-    G.__iconWarm = true
-    G.__iconWarmDone = nil
-    G.__iconWarmN = 0
-    EnsureGD()
-    local holder = CreateFrame("Frame", nil, UIParent)
-    holder:SetFrameStrata("BACKGROUND")
-    holder:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 1, 1)
-    holder:SetSize(24, 24)
-    holder:Show()
-    local tex = {}
-    for i = 1, 6 do
-        tex[i] = holder:CreateTexture()
-        tex[i]:SetAllPoints()
-        tex[i]:Show()
-    end
-    local function buildAndArm()
-        local seen = {}
-        local list = {}
-        local sliceT = debugprofilestop()
-        for i = 1, #GD_ITEMS do
-            local ic = GD_ITEMS[i][ROW_FIELDS.icon]
-            if ic and ic ~= "" and not seen[ic] then
-                seen[ic] = true
-                list[#list + 1] = IconTex(ic)
-            end
-            if i % 30 == 0 and coroutine.running() and debugprofilestop() - sliceT >= 1 then
-                coroutine.yield()
-                sliceT = debugprofilestop()
-            end
-        end
-        local n = #list
-        G.__iconWarmTotal = n
-        local idx = 0
-        holder:SetScript("OnUpdate", function(s)
-            if idx >= n then
-                G.__iconWarmDone = true
-                G.__iconWarmN = n
-                s:SetScript("OnUpdate", nil)
-                s:Hide()
-                return
-            end
-            local mf = _G.DungeonsForever_MainFrame
-            local shown = mf and mf.IsShown and mf:IsShown()
-            if shown then
-                local av = mf.GetAlpha and mf:GetAlpha()
-                if type(av) ~= "number" or av >= 0.05 then
-                    for k = 1, 6 do
-                        if idx < n then
-                            idx = idx + 1
-                            tex[(idx % 6) + 1]:SetTexture(list[idx])
-                        end
-                    end
-                    G.__iconWarmN = idx
-                    return
-                end
-            end
-            for k = 1, 48 do
-                if idx < n then
-                    idx = idx + 1
-                    tex[(idx % 6) + 1]:SetTexture(list[idx])
-                end
-            end
-            G.__iconWarmN = idx
-        end)
-    end
-    local Phased = ns.GearPhased
-    if type(Phased) == "function" and coroutine.running() == nil then
-        Phased(1, buildAndArm)
-    else
-        buildAndArm()
-    end
+    return
 end
 
 local function GlyphWarmFeed()
@@ -4329,24 +4294,12 @@ end
 function G.BuildCatalog()
     if G.__building then return end
     if EnsureGDCache then EnsureGDCache() end
-    if not GD_ITEMS then
-        local fn = ns.EnsureGearData
-        GD = type(fn) == "function" and fn() or nil
-        GD_ITEMS = GD and GD.items or {}
-    end
     G.__building = true
-    local __canYield = not G.__noYield and coroutine.running() ~= nil
-    local __sliceT = __canYield and debugprofilestop() or 0
     for k in pairs(recs) do recs[k] = nil end
-    for i = 1, #GD_ITEMS do
-        local it = GD_ITEMS[i]
-        setmetatable(it, ROW_MT)
-        recs[it[1]] = it
-        if __canYield and i % 30 == 0 and debugprofilestop() - __sliceT >= 1 then
-            coroutine.yield()
-            __sliceT = debugprofilestop()
-        end
-    end
+    local gc = ns.GearCatalog
+    if gc then gc.Ensure() end
+    GD_ITEMS = nil
+    local __srcOf = nil
     local srcOf = {}
     local order = {}
     local __bc = 0
@@ -4355,6 +4308,8 @@ function G.BuildCatalog()
     end
     G.instOrder = {}
     for idx, d in ipairs(order) do G.instOrder[d.id] = idx end
+    local __canYield = coroutine.running() ~= nil
+    local __sliceT = debugprofilestop()
     local function NoteSrc(id, d, boss)
         if srcOf[id] then return end
         srcOf[id] = { inst = d, boss = boss or "" }
@@ -4379,7 +4334,7 @@ function G.BuildCatalog()
         end
     end
     G.srcOf = srcOf
-    G.catalog = GD_ITEMS
+    G.catalog = nil
     autoCache = nil
     G.__building = false
     if G.built then

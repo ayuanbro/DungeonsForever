@@ -3952,6 +3952,7 @@ function O.Reveal(res, reason)
     O.Update(res)
     local mode = Cfg().mode or "auto"
     if mode == "silent" or mode == "badge" then return end
+    if Cfg().noAutoPopup ~= false then return end
     if reason == "tent" then
         if panel and panel:IsShown() then StartHideTimer(true) else Open(true) end
     elseif reason == "login" or reason == "zone" or reason == "manual" then

@@ -2761,6 +2761,36 @@ end
 PD.PILL_CAP_TEX = hostMedia("HUIPillCap")
 PD.PILL_CAP_W = 5
 
+function PD.PlaceFavIOButtons(show)
+    local imp, exp = PD.favIOImpBtn, PD.favIOExpBtn
+    if not (imp and exp) then return end
+    if not show then imp:Hide(); exp:Hide(); return end
+    local row
+    for _, r in pairs(PD.rows or {}) do
+        local sp = r.__spec
+        if sp and sp.favInfoMark then row = r; break end
+    end
+    if not row or not row.a then imp:Hide(); exp:Hide(); return end
+    if PD.scroll and PD.scroll.SetFrameLevel then
+        local lv = (PD.scroll:GetFrameLevel() or 0) + 5
+        imp:SetFrameLevel(lv)
+        exp:SetFrameLevel(lv)
+    end
+    local textW = row.a:GetStringWidth() or 0
+    local rowW = row:GetWidth() or 0
+    imp:ClearAllPoints()
+    exp:ClearAllPoints()
+    if textW > 0 and (textW + 12 + exp:GetWidth() + 8 + imp:GetWidth() + 6) < rowW then
+        exp:SetPoint("LEFT", row.a, "RIGHT", 12, 0)
+        imp:SetPoint("LEFT", exp, "RIGHT", 8, 0)
+    else
+        imp:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        exp:SetPoint("RIGHT", imp, "LEFT", -8, 0)
+    end
+    imp:Show()
+    exp:Show()
+end
+
 function PD.MakePill(parent, col, cr)
     local f = CreateFrame("Frame", nil, parent)
     col = col or ((getHui() and getHui().layer and getHui().layer.L2) or { 0.11, 0.11, 0.12, 1 })
@@ -7814,6 +7844,37 @@ function PD.Build(page)
     end)
     fb:Hide()
     PD.favBtn = fb
+    coroutine.yield()
+
+    local function makeFavIOButton(text, onClick)
+        local b = CreateFrame("Button", nil, page, "BackdropTemplate")
+        local bord
+        if hui and hui.BuildRoundedBG and hui.layer then
+            _, bord = hui.BuildRoundedBG(b, 6, hui.layer.L2, "both", true, 1)
+        end
+        b.__border = bord or {}
+        PD.PaintTileBorder(b, { 1, 1, 1, 0.10 })
+        b:SetHeight(PD.TOOL_H)
+        b:RegisterForClicks("LeftButtonUp")
+        b.lab = MakeFS(b, 13, C_TEXT, "CENTER")
+        b.lab:SetPoint("CENTER", b, "CENTER", 0, 0)
+        b.lab:SetText(text)
+        b:SetWidth(math.ceil(FSW(b.lab, PD.TextW(text, 13))) + 24)
+        b:SetScript("OnEnter", function(self) self.lab:SetTextColor(1, 0.82, 0) end)
+        b:SetScript("OnLeave", function(self) self.lab:SetTextColor(Unpack(C_TEXT)) end)
+        b:SetScript("OnClick", function()
+            playSoundSafe(1)
+            if onClick then onClick() end
+        end)
+        b:Hide()
+        return b
+    end
+    PD.favIOExpBtn = makeFavIOButton(L["导出收藏"], function()
+        if PD.FavIO and PD.FavIO.Export then PD.FavIO.Export() end
+    end)
+    PD.favIOImpBtn = makeFavIOButton(L["导入收藏"], function()
+        if PD.FavIO and PD.FavIO.Import then PD.FavIO.Import() end
+    end)
     coroutine.yield()
 
     local lvBox = CreateFrame("Frame", nil, page)
@@ -14792,6 +14853,8 @@ PD.DD_MONEY = "__ddmoney"
 PD.DD_SPEC = "__ddspec"
 PD.DD_QUALITY = "__ddquality"
 PD.DD_FAV = "__ddfav"
+PD.FAVIO_EXPORT_KEY = "__favioexp"
+PD.FAVIO_IMPORT_KEY = "__favioimp"
 PD.SPEC_NONE_KEY = "__nospec"
 PD.SPEC_ANY_KEY = "__anyspec"
 PD.DD_WRIT_ZONE = "__ddwritzone"
@@ -16436,7 +16499,12 @@ function PD.RowsRecipe(rows)
     local trunc = 0
     if realN > cap then trunc = realN - cap end
     if realN > 0 and PD.favOnly then
+        local _favInfoFrom = #rows + 1
         PushText(rows, L["这里是收藏的配方 · 按住 ALT 点击任意配方即可加入或移出收藏。"], 12, C_GOLD)
+        for _i = _favInfoFrom, #rows do
+            rows[_i].noHover = true
+            rows[_i].favInfoMark = true
+        end
     end
     if realN > 0 then
         rows[#rows + 1] = { kind = "rechead", h = 26, col = 1, noTip = true, noHover = true }
@@ -24683,6 +24751,11 @@ function PD.Render()
         end
     end
 
+    local showIO = (PD.tab == "recipe" and PD.favOnly and not PD.setOpen and PD.scroll)
+    PD.__showIO = showIO
+    if PD.favIOImpBtn and not showIO then PD.favIOImpBtn:Hide() end
+    if PD.favIOExpBtn and not showIO then PD.favIOExpBtn:Hide() end
+
     PD.specs = rows
     PD.curRows, PD.visMode = nil, false
     local sig = table.concat({
@@ -24704,6 +24777,7 @@ function PD.Render()
     perfMark("首屏")
     PD.PlaceSettingsToggles(rows)
     PD.scroll:Show()
+    if PD.PlaceFavIOButtons then PD.PlaceFavIOButtons(PD.__showIO) end
     PD.RequestRows(rows)
     PD.WarmNames()
     if PD.UpdateVScroll then PD.UpdateVScroll() end

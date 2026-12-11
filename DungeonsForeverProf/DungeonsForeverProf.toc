@@ -57,6 +57,7 @@ Core\ProfCDWatch.lua
 Core\ProfTooltips.lua
 Core\ProfMainExports.lua
 Core\ProfessionUI.lua
+Core\ProfFavIO.lua
 Core\ProfSupply.lua
 Core\ProfSourceMerge.lua
 Core\ProfGates.lua

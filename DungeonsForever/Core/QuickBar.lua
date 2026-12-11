@@ -290,6 +290,7 @@ function QB:Collect()
             picked[#picked + 1] = { text = L["团本前装备推荐"], key = "bis" }
         end
         if cfg.tier.prep then picked[#picked + 1] = { text = L["团本前推荐任务"], key = "prep" } end
+        if cfg.tier.look then picked[#picked + 1] = { text = L["T1 套装"], key = "look" } end
         picked[#picked + 1] = { text = L["团本物资"], key = "raidcons", new = true }
         if #picked > 0 then
             out[#out + 1] = { grp = L["职业指南"] }
@@ -297,6 +298,8 @@ function QB:Collect()
                 local tip
                 if e.key == "prep" then
                     tip = L["团本前推荐任务"]
+                elseif e.key == "look" then
+                    tip = L["T1 套装"]
                 elseif e.key == "raidcons" then
                     tip = L["团本物资"]
                 elseif e.key == "bis" then
@@ -553,6 +556,10 @@ function QB:Click(spec)
         end
         if spec.key == "raidcons" then
             if tierDB then tierDB.nav = "raidcons" end
+            ns.OpenPage("Tier")
+            if ns.TierModule.RequestRender then ns.TierModule.RequestRender() end
+        elseif spec.key == "look" then
+            if tierDB then tierDB.nav = "look" end
             ns.OpenPage("Tier")
             if ns.TierModule.RequestRender then ns.TierModule.RequestRender() end
         elseif spec.key == "prep" then
@@ -949,6 +956,7 @@ function QB:EnsureSettings()
                     { key = "class", label = L["本职业"] },
                     { key = "bis", label = L["团本前装备推荐"] },
                     { key = "prep", label = L["团本前推荐任务"] },
+                    { key = "look", label = L["T1 套装"] },
                 },
                 get = function(k) return ns.QuickCfg().tier[k] end,
                 set = function(k)

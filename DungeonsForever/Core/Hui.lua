@@ -2849,7 +2849,7 @@ do
             hooksecurefunc(bt, "SetBackdrop", SafePurge)
         end
         bt:SetSize(TW, TH)
-        if bt.Text then
+        if type(bt.Text) == "table" then
             bt.Text:ClearAllPoints()
             bt.Text:SetPoint("LEFT", bt, "LEFT", TW + 2, 0)
             bt:SetHitRectInsets(0, -(bt.Text:GetWidth() or 60), 0, 0)
