@@ -248,19 +248,34 @@ T.RegisterProvider({
     open = function() end,
 })
 
+local function applyTierLookNav()
+    if type(ns.ClassDB) ~= "function" then return end
+    local okdb, db = pcall(ns.ClassDB)
+    if not okdb or type(db) ~= "table" then return end
+    local t = db.tier
+    if type(t) ~= "table" then t = {}; db.tier = t end
+    t.nav = "look"
+end
+
 local function openTierLook()
-    if type(ns.OpenPage) == "function" then pcall(ns.OpenPage, "Tier") end
+    if type(ns.EnsureModuleLoaded) == "function" then pcall(ns.EnsureModuleLoaded, "Tier") end
     local tries = 0
     local function tick()
         tries = tries + 1
+        applyTierLookNav()
+        if type(ns.OpenPage) == "function" then pcall(ns.OpenPage, "Tier") end
         local TT = ns.TierModule
         if TT and TT.built then
-            if type(ns.ClassDB) == "function" then
-                local okdb, db = pcall(ns.ClassDB)
-                if okdb and type(db) == "table" then db.nav = "look" end
-            end
+            applyTierLookNav()
             if type(TT.RequestRender) == "function" then pcall(TT.RequestRender) end
-            if TT.__mode == "look" then return end
+            if C_Timer and C_Timer.After then
+                C_Timer.After(0.3, function()
+                    applyTierLookNav()
+                    local T2 = ns.TierModule
+                    if T2 and T2.built and type(T2.RequestRender) == "function" then pcall(T2.RequestRender) end
+                end)
+            end
+            return
         end
         if tries < 60 and C_Timer and C_Timer.After then
             C_Timer.After(0.25, tick)
