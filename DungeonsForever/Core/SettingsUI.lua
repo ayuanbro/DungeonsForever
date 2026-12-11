@@ -35,6 +35,60 @@ local currentPage, currentTab
 local H = {}
 local P = {}
 
+function H.T(s)
+    if type(s) ~= "string" or s == "" then return s end
+    local dict = ns.SettingsEN
+    if type(dict) ~= "table" then return s end
+    local hit = dict[s]
+    if type(hit) == "string" then return hit end
+    if not string.find(s, "[\128-\255]") then return s end
+    local keys = H._enKeys
+    if not keys then
+        keys = {}
+        for k, v in pairs(dict) do
+            if type(k) == "string" and type(v) == "string" and k ~= v and #k > 3 then
+                keys[#keys + 1] = k
+            end
+        end
+        table.sort(keys, function(a, c) return #a > #c end)
+        H._enKeys = keys
+    end
+    local out = s
+    for i = 1, #keys do
+        local k = keys[i]
+        local rep = dict[k]
+        local pos = 1
+        while true do
+            local a, bend = string.find(out, k, pos, true)
+            if not a then break end
+            out = string.sub(out, 1, a - 1) .. rep .. string.sub(out, bend + 1)
+            pos = a + #rep
+        end
+    end
+    return out
+end
+
+function H.bindFS(fs)
+    if not fs or fs.__dfT or not fs.SetText then return fs end
+    fs.__dfT = true
+    local raw = fs.SetText
+    fs.SetText = function(self, text)
+        if type(text) == "string" then text = H.T(text) end
+        return raw(self, text)
+    end
+    return fs
+end
+
+if ns.CreateButton then
+    local _createButton = ns.CreateButton
+    function ns.CreateButton(...)
+        local bt = _createButton(...)
+        local fs = bt.GetFontString and bt:GetFontString()
+        if fs then H.bindFS(fs) end
+        return bt
+    end
+end
+
 H.index = {}
 H.indexReady = false
 H.building = nil
@@ -73,6 +127,7 @@ function H.fs(parent, size, color, flags)
     local t = parent:CreateFontString(nil, "OVERLAY")
     t:SetFont(FONT, size, flags or "")
     if color then t:SetTextColor(color[1], color[2], color[3]) end
+    H.bindFS(t)
     return t
 end
 
@@ -143,9 +198,9 @@ function H.setTab(key, v)
             if ns.ConfirmReload then
                 local nm = (ns.L and ns.L[key]) or key
                 if want then
-                    ns.ConfirmReload("「" .. nm .. "」已开启，重载界面后生效")
+                    ns.ConfirmReload(string.format(H.T("「%s」已开启，重载界面后生效"), nm))
                 else
-                    ns.ConfirmReload("「" .. nm .. "」已关闭，重载后整套不再加载")
+                    ns.ConfirmReload(string.format(H.T("「%s」已关闭，重载后整套不再加载"), nm))
                 end
             end
         end
@@ -222,12 +277,12 @@ function H.select(card, spec, w)
     r.__h = h
     r.__label = spec.label
     local btn = ns.CreateButton(r)
-    local bw = math.min(96, math.floor(w * 0.42))
+    local bw = math.min(168, math.floor(w * 0.46))
     if bw < 72 then bw = 72 end
     btn:SetSize(bw, 24)
     btn:SetPoint("RIGHT", r, "RIGHT", -4, 0)
     local function labelOf(v)
-        for _, o in ipairs(spec.options) do if o[1] == v then return o[2] end end
+        for _, o in ipairs(spec.options) do if o[1] == v then return H.T(o[2]) end end
         return tostring(v)
     end
     local function paint()
@@ -242,7 +297,7 @@ function H.select(card, spec, w)
         local items = {}
         for _, o in ipairs(spec.options) do
             local val = o[1]
-            items[#items + 1] = { text = o[2], checked = (cur == val), func = function() if spec.set then spec.set(val) end paint(); H.__last = spec; if H.onChange then H.onChange() end end }
+            items[#items + 1] = { text = H.T(o[2]), checked = (cur == val), func = function() if spec.set then spec.set(val) end paint(); H.__last = spec; if H.onChange then H.onChange() end end }
         end
         ns.hui.ShowMenu(items, { owner = self, anchor = self })
     end)
@@ -411,6 +466,7 @@ function H.row(card, spec, w)
     elseif kind == "swatch" then rf = H.swatch(card, spec, w)
     else rf = H.note(card, spec, w) end
     if rf and H.building and H.indexing and kind ~= "note" then H.recordIndex(rf, spec) end
+    if rf and spec.label then rf.__label = H.T(spec.label) end
     return rf
 end
 
@@ -729,19 +785,19 @@ function H.recordIndex(rf, spec)
     if not b or not spec or not spec.label then return end
     H.index[#H.index + 1] = {
         pageKey = b.page.key,
-        pageTitle = b.page.title,
-        group = b.page.group,
+        pageTitle = H.T(b.page.title),
+        group = H.T(b.page.group),
         ti = b.ti,
-        tabName = b.tabName,
-        section = b.section or "",
+        tabName = H.T(b.tabName),
+        section = (b.section and H.T(b.section)) or "",
         kind = spec.kind,
-        label = spec.label,
-        help = spec.help,
+        label = H.T(spec.label),
+        help = spec.help and H.T(spec.help) or spec.help,
         key = spec.key,
         unit = spec.unit,
         options = spec.options,
         get = spec.get,
-        aliasText = H.aliasTextFor(spec.label, spec.alias),
+        aliasText = (spec.label or "") .. " " .. (spec.help or "") .. " " .. H.aliasTextFor(spec.label, spec.alias),
         rowFrame = rf,
         labelFS = rf.__labelFS,
     }
@@ -1053,9 +1109,9 @@ function H.openSeeAll()
     local toks = H.effectiveTokens(q)
     local matches = H.search(q)
     H.hideDrop()
-    H.seeTitle:SetText("搜索：" .. (q ~= "" and q or "（空）"))
-    local sub = #matches .. " 项设置匹配"
-    if #toks > 0 then sub = sub .. "（关键词：" .. table.concat(toks, " / ") .. "）" end
+    H.seeTitle:SetText(q ~= "" and (H.T("搜索：") .. q) or H.T("搜索：（空）"))
+    local sub = string.format(H.T("%d 项设置匹配"), #matches)
+    if #toks > 0 then sub = sub .. string.format(H.T("（关键词：%s）"), table.concat(toks, " / ")) end
     H.seeSub:SetText(sub)
     local entries = {}
     if #matches == 0 then
@@ -1947,6 +2003,7 @@ function H.refreshQuick()
 end
 function H.showToast(text)
     if not win then return end
+    text = H.T(text)
     if type(text) ~= "string" or text == "" then return end
     local toast = H.__settToast
     if not toast then
@@ -1971,6 +2028,7 @@ function H.showToast(text)
         toastText:SetPoint("RIGHT", toast, "RIGHT", -16, 0)
         toastText:SetJustifyH("CENTER")
         toastText:SetTextColor(1, 0.90, 0.62)
+        H.bindFS(toastText)
         toast:SetScript("OnUpdate", function(self, elapsed)
             local target = (self.__fadingOut and 0) or 1
             local a = self:GetAlpha() or 0
@@ -2110,15 +2168,15 @@ end
 function H.confirmResetAll()
     if not StaticPopupDialogs["DF_RESET_ALL_CONFIRM"] then
         StaticPopupDialogs["DF_RESET_ALL_CONFIRM"] = {
-            text = "确定要把全部设置恢复成默认吗？此操作不可撤销。",
-            button1 = "确定",
-            button2 = "取消",
+            text = H.T("确定要把全部设置恢复成默认吗？此操作不可撤销。"),
+            button1 = H.T("确定"),
+            button2 = H.T("取消"),
             OnAccept = function()
                 if H.resetAll then pcall(H.resetAll) end
                 if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
                 if H.syncPageMaster then pcall(H.syncPageMaster) end
                 if H.refreshQuick then pcall(H.refreshQuick) end
-                if H.showToast then H.showToast("全部设置已恢复默认") end
+                if H.showToast then H.showToast(H.T("全部设置已恢复默认")) end
             end,
             timeout = 0,
             whileDead = true,
@@ -2788,7 +2846,7 @@ P.appearanceCalib = function(pf, w)
             chip:SetPoint("LEFT", main, "RIGHT", 6, dy())
             if ns.hui and ns.hui.PaintSolidChip then ns.hui.PaintSolidChip(chip, "可共享", { 0.45, 0.86, 0.55 }) end
         end
-        val:SetText(string.format("当前偏移 %+.2f", dy()))
+        val:SetText(string.format(H.T("当前偏移 %+.2f"), dy()))
     end
     local function stepFn(s)
         return function()
@@ -3248,7 +3306,7 @@ function H.bagCardPreview(pf, x, y, w)
     end
     local ct = H.fs(chip, 12, { 1, 1, 1 })
     ct:SetPoint("CENTER")
-    ct:SetText("余" .. tostring(d.free or 0))
+    ct:SetText(H.T("余") .. tostring(d.free or 0))
     local it = d.items and d.items[1]
     if it then
         local body = H.fs(card, 13, { 0.86, 0.86, 0.88 })
@@ -3259,21 +3317,28 @@ function H.bagCardPreview(pf, x, y, w)
         body:SetPoint("TOPLEFT", card, "TOPLEFT", 50, -44)
         body:SetText("没有可摧毁的灰色物品")
     end
-    local function mkBtn(label, bx)
+    local bagX = -12
+    local function mkBtn(label)
         local b = ns.CreateButton(card)
         b:SetSize(84, 22)
-        b:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", bx, 8)
         local f = b:GetFontString()
-        if f then f:SetFont(ns.FONT, 12, ""); f:SetText(label) end
+        if f then
+            f:SetFont(ns.FONT, 12, "")
+            f:SetText(label)
+            local sw = f:GetStringWidth() or 60
+            b:SetWidth(math.max(64, math.floor(sw + 18)))
+        end
+        b:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", bagX, 8)
+        bagX = bagX - b:GetWidth() - 8
         b:SetScript("OnClick", function()
             if label == "名单管理" and ns.BagCleanupUI and ns.BagCleanupUI.Open then pcall(ns.BagCleanupUI.Open) end
         end)
         return b
     end
-    mkBtn("名单管理", -12)
+    mkBtn("名单管理")
     if it then
-        mkBtn("跳过", -104)
-        mkBtn("摧毁这一件", -196)
+        mkBtn("跳过")
+        mkBtn("摧毁这一件")
     end
     return h
 end
@@ -3331,7 +3396,7 @@ P.bagCleanup = function(pf, w)
         { kind = "button", label = "打开背包清理", text = "打开", onClick = function() if ns.BagCleanupUI and ns.BagCleanupUI.Open then pcall(ns.BagCleanupUI.Open) end end },
     } }, rightX)
     local d = (BC.Get and BC.Get()) or { free = 0, totalSlots = 0, items = {}, count = 0, totalValue = 0 }
-    local listRows = { { kind = "note", full = true, text = string.format("背包剩余 %d/%d 格 · 可摧毁 %d 件 · 合计 %s", d.free or 0, d.totalSlots or 0, d.count or 0, money(d.totalValue)) } }
+    local listRows = { { kind = "note", full = true, text = string.format(H.T("背包剩余 %d/%d 格 · 可摧毁 %d 件 · 合计 %s"), d.free or 0, d.totalSlots or 0, d.count or 0, money(d.totalValue)) } }
     listRows[#listRows + 1] = { kind = "button", label = "重新扫描", text = "重新扫描", onClick = function() if BC.Get then pcall(BC.Get, true) end; if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end end }
     local items = d.items or {}
     local n = 0
@@ -3624,10 +3689,18 @@ function H.remItemInline(parent, it, w, y)
             local label = it.btns[i]
             local bt = ns.CreateButton(c)
             bt:SetSize(54, 22)
-            bt:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", bx, 6)
             local f = bt:GetFontString()
-            if f then f:SetFont(FONT, 12, ""); f:SetText(label); f:SetTextColor(0.85, 0.85, 0.85) end
-            bx = bx - 58
+            local bw = 54
+            if f then
+                f:SetFont(FONT, 12, "")
+                f:SetText(label)
+                f:SetTextColor(0.85, 0.85, 0.85)
+                local sw = f:GetStringWidth() or 40
+                bw = math.max(48, math.floor(sw + 16))
+                bt:SetWidth(bw)
+            end
+            bt:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", bx, 6)
+            bx = bx - bw - 6
         end
     end
     c.__title = tt
@@ -3801,15 +3874,23 @@ function H.newInstBox(parent, x, y, w)
     t1:SetWidth(w - 68)
     t1:SetJustifyH("LEFT")
     t1:SetText(zone .. " 是新副本吗？ (本小时第 1 次)")
-    local labels = { { "是 60s", 74 }, { "不是", 46 }, { "永久关闭", 76 } }
+    local labels = { "是 60s", "不是", "永久关闭" }
     local bx = 58
-    for _, l in ipairs(labels) do
+    for _, lb in ipairs(labels) do
         local bt = ns.CreateButton(b)
-        bt:SetSize(l[2], 22)
+        bt:SetSize(64, 22)
         bt:SetPoint("TOPLEFT", b, "TOPLEFT", bx, -30)
         local f = bt:GetFontString()
-        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(0.85, 0.75, 0.45) end
-        bx = bx + l[2] + 6
+        local bw = 64
+        if f then
+            f:SetFont(FONT, 12, "")
+            f:SetText(lb)
+            f:SetTextColor(0.85, 0.75, 0.45)
+            local sw = f:GetStringWidth() or 40
+            bw = math.max(46, math.floor(sw + 16))
+            bt:SetWidth(bw)
+        end
+        bx = bx + bw + 6
     end
     return b, 64
 end
@@ -3834,13 +3915,23 @@ function H.realBox(parent, x, y, w)
     t1:SetWidth(w - 68)
     t1:SetJustifyH("LEFT")
     t1:SetText("拾取“盲眼猎手”雷亚尔")
-    local labels = { { "不再提示", 58 }, { "本次关闭", 140 } }
-    for _, l in ipairs(labels) do
+    local labels = { "不再提示", "本次关闭" }
+    local bx = 58
+    for _, lb in ipairs(labels) do
         local bt = ns.CreateButton(b)
         bt:SetSize(76, 22)
-        bt:SetPoint("TOPLEFT", b, "TOPLEFT", l[2], -30)
+        bt:SetPoint("TOPLEFT", b, "TOPLEFT", bx, -30)
         local f = bt:GetFontString()
-        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(0.80, 0.80, 0.80) end
+        local bw = 76
+        if f then
+            f:SetFont(FONT, 12, "")
+            f:SetText(lb)
+            f:SetTextColor(0.80, 0.80, 0.80)
+            local sw = f:GetStringWidth() or 40
+            bw = math.max(64, math.floor(sw + 16))
+            bt:SetWidth(bw)
+        end
+        bx = bx + bw + 6
     end
     return b, 64
 end
@@ -4069,7 +4160,7 @@ function H.bossEmbed(host, w, icon, yBase)
     local gridH = rows * rowStep - gap
     local cnt = H.fs(host, 12, C.dim)
     cnt:SetPoint("TOPLEFT", host, "TOPLEFT", padL, avY - gridH - 8)
-    cnt:SetText(string.format("共 %d 个 Boss · 每行 %d 个 · 点头像看掉落", n, cols))
+    cnt:SetText(string.format(H.T("共 %d 个 Boss · 每行 %d 个 · 点头像看掉落"), n, cols))
     return 6 + gridH + 8 + 18 + 4
 end
 
@@ -4184,8 +4275,16 @@ function H.remDrawer(pf, x, y, w, items, cards)
         b:SetSize(76, 24)
         b:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", bx, 8)
         local f = b:GetFontString()
-        if f then f:SetFont(FONT, 12, ""); f:SetTextColor(0.8, 0.8, 0.8); f:SetText(lb) end
-        bx = bx + 82
+        local bw = 76
+        if f then
+            f:SetFont(FONT, 12, "")
+            f:SetTextColor(0.8, 0.8, 0.8)
+            f:SetText(lb)
+            local sw = f:GetStringWidth() or 40
+            bw = math.max(64, math.floor(sw + 16))
+            b:SetWidth(bw)
+        end
+        bx = bx + bw + 6
     end
     return total
 end
@@ -4273,8 +4372,8 @@ H.addPage("地图", "reminders", "地图待办提醒", "左侧为待办窗口的
         for _, it in ipairs(H.REM.dungeon) do
             if it.key == "bossDrop" then
                 if n > 0 then
-                    it.label = string.format("Boss 详情（%d 个）", n)
-                    it.desc = string.format("本副本共 %d 个 Boss，副本追踪卡里点「Boss 详情」查看", n)
+                    it.label = string.format(H.T("Boss 详情（%d 个）"), n)
+                    it.desc = string.format(H.T("本副本共 %d 个 Boss，副本追踪卡里点「Boss 详情」查看"), n)
                 else
                     it.label = "Boss 详情"
                     it.desc = "进入有 Boss 数据的副本后，这里显示本副本 Boss 数量"
@@ -4298,7 +4397,7 @@ H.addPage("地图", "reminders", "地图待办提醒", "左侧为待办窗口的
         return H.reminderTab(pf, w, H.REM.dungeon, "待办 · 副本", { stepRow, toastRow })
     end },
     { name = "副本任务", build = function(pf, w) return H.reminderTab(pf, w, H.REM.quest, "待办 · 副本任务") end },
-    { name = "增益", build = function(pf, w) return H.reminderTab(pf, w, H.REM.gain, "待办 · 增益", { { kind = "button", label = "蹭帐篷密语", repaint = true, text = function() return string.format("第 %d 句", tonumber(H.zone().tentText) or 1) end, onClick = function(self) local CW = ns.CampWatch; local texts = {}; if CW and CW.Texts then local ok, v = pcall(CW.Texts); if ok and type(v) == "table" then texts = v end end; if #texts == 0 then return end; local cur = tonumber(H.zone().tentText) or 1; local items = {}; for i = 1, #texts do items[i] = { text = texts[i], checked = (i == cur), func = function() local c = H.zone(); c.tentText = i; local fs = self.GetFontString and self:GetFontString(); if fs then fs:SetText(string.format("第 %d 句", i)) end; if H.zRefresh then pcall(H.zRefresh) end end } end; if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = self, anchor = self, up = true }) end end }, { kind = "toggle", label = "食物语音", help = "开启后触发食物提醒时会语音播报一句", get = function() local v = H.zone().foodVoice; if v == nil then return true end; return v end, set = function(v) H.zone().foodVoice = v; if H.zRefresh then pcall(H.zRefresh) end end }, { kind = "toggle", label = "睡袋语音", help = "开启后触发睡袋提醒时会语音播报一句", get = function() local v = H.zone().restedVoice; if v == nil then return true end; return v end, set = function(v) H.zone().restedVoice = v; if H.zRefresh then pcall(H.zRefresh) end end } }) end },
+    { name = "增益", build = function(pf, w) return H.reminderTab(pf, w, H.REM.gain, "待办 · 增益", { { kind = "button", label = "蹭帐篷密语", repaint = true, text = function() return string.format(H.T("第 %d 句"), tonumber(H.zone().tentText) or 1) end, onClick = function(self) local CW = ns.CampWatch; local texts = {}; if CW and CW.Texts then local ok, v = pcall(CW.Texts); if ok and type(v) == "table" then texts = v end end; if #texts == 0 then return end; local cur = tonumber(H.zone().tentText) or 1; local items = {}; for i = 1, #texts do items[i] = { text = texts[i], checked = (i == cur), func = function() local c = H.zone(); c.tentText = i; local fs = self.GetFontString and self:GetFontString(); if fs then fs:SetText(string.format(H.T("第 %d 句"), i)) end; if H.zRefresh then pcall(H.zRefresh) end end } end; if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = self, anchor = self, up = true }) end end }, { kind = "toggle", label = "食物语音", help = "开启后触发食物提醒时会语音播报一句", get = function() local v = H.zone().foodVoice; if v == nil then return true end; return v end, set = function(v) H.zone().foodVoice = v; if H.zRefresh then pcall(H.zRefresh) end end }, { kind = "toggle", label = "睡袋语音", help = "开启后触发睡袋提醒时会语音播报一句", get = function() local v = H.zone().restedVoice; if v == nil then return true end; return v end, set = function(v) H.zone().restedVoice = v; if H.zRefresh then pcall(H.zRefresh) end end } }) end },
     { name = "其它", build = function(pf, w) return H.reminderTab(pf, w, H.REM.other, "待办 · 其它") end },
     { name = "背包清理", build = P.bagCleanup },
     { name = "外观和提醒", build = function(pf, w)
@@ -4663,12 +4762,23 @@ local function buildWindow()
     footLine:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -12, FOOT_H)
     footLine:SetHeight(1)
 
-    local function footBtn(text, w, x, onClick, color)
+    local footX = -14
+    local function footBtn(text, onClick, color)
         local bt = ns.CreateButton(win)
-        bt:SetSize(w, 24)
-        bt:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", x, 14)
+        bt:SetHeight(24)
         local fs = bt:GetFontString()
-        if fs then fs:SetFont(FONT, 14, ""); fs:SetText(text); if color then fs:SetTextColor(color[1], color[2], color[3]) end end
+        local shown = H.T(text)
+        local w = 80
+        if fs then
+            fs:SetFont(FONT, 14, "")
+            fs:SetText(shown)
+            if color then fs:SetTextColor(color[1], color[2], color[3]) end
+            local sw = fs:GetStringWidth() or 48
+            w = math.max(72, math.floor(sw + 28))
+        end
+        bt:SetWidth(w)
+        bt:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", footX, 14)
+        footX = footX - w - 8
         if color then
             bt.__huiKeepTextColor = true
             bt:HookScript("OnEnter", function() if fs then fs:SetTextColor(color[1], color[2], color[3]) end end)
@@ -4677,9 +4787,9 @@ local function buildWindow()
         bt:SetScript("OnClick", function() ping(); onClick() end)
         return bt
     end
-    footBtn("关闭", 80, -14, function() SW.Close() end)
-    footBtn("重置本页", 96, -102, function() local ok = H.resetTab and H.resetTab(SW.curKey, SW.currentTab); if ok then H.rebuildCurrentTab(); if H.syncPageMaster then pcall(H.syncPageMaster) end; H.showToast("本页已恢复默认") else H.showToast("部分项目需在对应专用面板重置") end end)
-    footBtn("重置全部设置", 110, -206, function() if H.confirmResetAll then H.confirmResetAll() end end, {0.95, 0.36, 0.36})
+    footBtn("关闭", function() SW.Close() end)
+    footBtn("重置本页", function() local ok = H.resetTab and H.resetTab(SW.curKey, SW.currentTab); if ok then H.rebuildCurrentTab(); if H.syncPageMaster then pcall(H.syncPageMaster) end; H.showToast("本页已恢复默认") else H.showToast("部分项目需在对应专用面板重置") end end)
+    footBtn("重置全部设置", function() if H.confirmResetAll then H.confirmResetAll() end end, {0.95, 0.36, 0.36})
 
     buildNav()
     SW.Select("general")
