@@ -63,9 +63,12 @@ function BC.MoneyText(c)
     local g = math.floor(c / 10000)
     local s = math.floor((c % 10000) / 100)
     local co = c % 100
-    if g > 0 then return string.format("%d金%d银%02d铜", g, s, co) end
-    if s > 0 then return string.format("%d银%02d铜", s, co) end
-    return string.format("%d铜", co)
+    local G = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:0:0|t"
+    local S = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:0:0|t"
+    local C = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:0:0|t"
+    if g > 0 then return g .. G .. s .. S .. co .. C end
+    if s > 0 then return s .. S .. co .. C end
+    return co .. C
 end
 
 local cache = { t = 0, data = nil }

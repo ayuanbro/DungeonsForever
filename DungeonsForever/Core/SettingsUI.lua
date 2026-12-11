@@ -3535,11 +3535,22 @@ function H.coinText(c)
     local g = math.floor(c / 10000)
     local s = math.floor((c % 10000) / 100)
     local b = c % 100
+    local loc = (type(DF_Locale) == "function") and DF_Locale() or nil
+    if loc == "zhCN" or loc == "zhTW" then
+        local o = ""
+        if g > 0 then o = o .. g .. "金" end
+        if s > 0 then o = o .. s .. "银" end
+        if b > 0 then o = o .. b .. "铜" end
+        if o == "" then o = "0" end
+        return o
+    end
+    local G = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:0:0|t"
+    local S = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:0:0|t"
+    local C = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:0:0|t"
     local o = ""
-    if g > 0 then o = o .. g .. "金" end
-    if s > 0 then o = o .. s .. "银" end
-    if b > 0 then o = o .. b .. "铜" end
-    if o == "" then o = "0" end
+    if g > 0 then o = o .. g .. G end
+    if s > 0 then o = o .. s .. S end
+    if b > 0 or o == "" then o = o .. b .. C end
     return o
 end
 

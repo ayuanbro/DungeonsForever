@@ -557,15 +557,15 @@ local function MakeRareBtn(card)
     b.t1:SetFont(ns.FONT, 10, "")
     b.t1:SetPoint("TOP", b, "TOP", 0, -4)
     b.t1:SetTextColor(ACC[1], ACC[2], ACC[3])
-    b.t1:SetText("导入")
+    b.t1:SetText(L["导入"])
     b.t2 = b:CreateFontString(nil, "OVERLAY")
     b.t2:SetFont(ns.FONT, 10, "")
     b.t2:SetPoint("BOTTOM", b, "BOTTOM", 0, 4)
     b.t2:SetTextColor(ACC[1], ACC[2], ACC[3])
-    b.t2:SetText("稀有")
+    b.t2:SetText(L["稀有"])
     b:SetScript("OnEnter", function()
         local hasRare = type(O.rareList) == "table" and #O.rareList > 0
-        if hasRare then Tip(b, "稀有", "选择本副本的稀有名称填入标记目标") else Tip(b, "目标", "把当前选中的目标名字填入标记目标") end
+        if hasRare then Tip(b, L["稀有"], L["选择本副本的稀有名称填入标记目标"]) else Tip(b, L["当前目标"], L["把当前选中的目标名字填入标记目标"]) end
     end)
     b:SetScript("OnLeave", HideTip)
     b:SetScript("OnClick", function()
@@ -577,7 +577,7 @@ local function MakeRareBtn(card)
             if tn ~= "" then
                 O.ImportTarget(tn)
             else
-                print("|cff46bf72[无限副本手册]|r 请先选中一个目标再导入")
+                print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["请先选中一个目标再导入"])
             end
             return
         end
@@ -837,7 +837,13 @@ local function PaintStatusCard(card, it)
     eb:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -30)
     eb:Show()
     if card.rareBtn then
-        if card.rareBtn.t2 then card.rareBtn.t2:SetText(hasRare and "稀有" or "目标") end
+        if card.rareBtn.t2 then card.rareBtn.t2:SetText(hasRare and L["稀有"] or L["当前目标"]) end
+        local w1 = card.rareBtn.t1 and (card.rareBtn.t1:GetStringWidth() or 0) or 0
+        local w2 = card.rareBtn.t2 and (card.rareBtn.t2:GetStringWidth() or 0) or 0
+        local bw = math.floor(math.max(w1, w2, 28) + 12)
+        if bw < 40 then bw = 40 end
+        if bw > 72 then bw = 72 end
+        card.rareBtn:SetWidth(bw)
         card.rareBtn:Show()
     end
     SetOffOverlay(card, card.icon, "statusCard", nil, L["已永久关闭该提醒"])
@@ -1130,15 +1136,25 @@ SetOffOverlay = function(host, icon, key, action, msg)
     end
 end
 
+local function zhTime()
+    local loc = (type(DF_Locale) == "function") and DF_Locale() or nil
+    return loc == "zhCN" or loc == "zhTW"
+end
+
 local function durStr(sec)
     sec = math.floor(tonumber(sec) or 0)
     if sec < 0 then sec = 0 end
     local m = math.floor(sec / 60)
     local s = sec % 60
     if m >= 60 then
-        return string.format("%d小时%d分", math.floor(m / 60), m % 60)
+        local h = math.floor(m / 60)
+        local rm = m % 60
+        if zhTime() then return string.format("%d小时%d分", h, rm) end
+        return string.format("%dh %dm", h, rm)
     end
-    return string.format("%d分%02d秒", m, s)
+    if zhTime() then return string.format("%d分%02d秒", m, s) end
+    if m > 0 then return string.format("%dm %02ds", m, s) end
+    return string.format("%ds", s)
 end
 
 local CLAB = "|cfff2f5fa"
@@ -1888,18 +1904,29 @@ local function coinText(c)
     local g = math.floor(c / 10000)
     local s = math.floor((c % 10000) / 100)
     local b = c % 100
+    if zhTime() then
+        local o = ""
+        if g > 0 then o = o .. g .. "金" end
+        if s > 0 then o = o .. s .. "银" end
+        if b > 0 then o = o .. b .. "铜" end
+        if o == "" then o = "0" end
+        return o
+    end
+    local G = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:0:0|t"
+    local S = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:0:0|t"
+    local C = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:0:0|t"
     local o = ""
-    if g > 0 then o = o .. g .. "金" end
-    if s > 0 then o = o .. s .. "银" end
-    if b > 0 then o = o .. b .. "铜" end
-    if o == "" then o = "0" end
+    if g > 0 then o = o .. g .. G end
+    if s > 0 then o = o .. s .. S end
+    if b > 0 or o == "" then o = o .. b .. C end
     return o
 end
 
 local function fmtTime(ts)
     ts = tonumber(ts) or 0
     if ts <= 0 then return "" end
-    local ok, s = pcall(date, "%Y年%m月%d日%H:%M:%S", ts)
+    local fmt = zhTime() and "%Y年%m月%d日 %H:%M:%S" or "%Y-%m-%d %H:%M:%S"
+    local ok, s = pcall(date, fmt, ts)
     if ok and s then return s end
     return ""
 end
