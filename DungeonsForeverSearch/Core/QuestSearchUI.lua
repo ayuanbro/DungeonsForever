@@ -81,9 +81,16 @@ function QS.ExtraZone(id)
 end
 
 function QS.ClientQuestName(id)
-    if not (DG and type(DG.QuestName) == "function") then return nil end
-    local ok, n = pcall(DG.QuestName, id)
-    if ok and type(n) == "string" and n ~= "" then return n end
+    id = tonumber(id)
+    if not id then return nil end
+    if DG and type(DG.QuestName) == "function" then
+        local ok, n = pcall(DG.QuestName, id)
+        if ok and type(n) == "string" and n ~= "" then return n end
+    end
+    if C_QuestLog and type(C_QuestLog.GetTitleForQuestID) == "function" then
+        local ok2, n2 = pcall(C_QuestLog.GetTitleForQuestID, id)
+        if ok2 and type(n2) == "string" and n2 ~= "" then return n2 end
+    end
     return nil
 end
 
@@ -159,7 +166,16 @@ local function NameOf(id, kind)
         local ok, v = pcall(fn, id, "name")
         if ok and type(v) == "string" and v ~= "" then name = v end
     end
-    if not name and kind == "quest" then name = QS.ExtraName(id) end
+    if not name and kind == "quest" then
+        name = QS.ExtraName(id)
+        if not name then
+            local cq = QS.ClientQuestName(id)
+            if cq then
+                QS.__cli[id] = cq
+                name = cq
+            end
+        end
+    end
     if not name and kind == "item" then
         local ci = QS.__cliItem[id]
         if type(ci) == "string" and ci ~= "" then

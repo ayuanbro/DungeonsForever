@@ -20,6 +20,8 @@ Core\ZoneMap.lua
 Core\Data_QuestRewards.lua
 Core\Data_QuestExtra.lua
 Core\Data_QuestChain.lua
+Core\Data_ItemVendors.lua
+Core\Data_T1Set.lua
 Core\LocalQuestDB.lua
 Core\QuestSearchUI.lua
 Core\SearchBar.lua

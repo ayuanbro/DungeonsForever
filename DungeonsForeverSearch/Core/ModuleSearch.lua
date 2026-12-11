@@ -218,6 +218,131 @@ T.RegisterProvider({
     end,
 })
 
+T.RegisterProvider({
+    key = "settings",
+    label = L["设置"],
+    cap = 8,
+    prio = 2,
+    target = L["设置"],
+    search = function(q, cap)
+        local SW = ns.SettingsWindow
+        if not (SW and type(SW.SearchSettings) == "function") then return {} end
+        local ok, matches = pcall(SW.SearchSettings, q)
+        if not ok or type(matches) ~= "table" then return {} end
+        local out = {}
+        for i = 1, math.min(#matches, cap or 8) do
+            local rec = matches[i] and matches[i].rec
+            if rec and rec.label then
+                local page = rec.pageTitle or L["设置"]
+                out[#out + 1] = {
+                    id = "set:" .. tostring(i),
+                    name = rec.label,
+                    score = 85,
+                    target = L["设置·"] .. page,
+                    open = function() pcall(SW.Open); pcall(SW.JumpSetting, rec) end,
+                }
+            end
+        end
+        return out
+    end,
+    open = function() end,
+})
+
+local function openTierLook()
+    if type(ns.OpenPage) == "function" then pcall(ns.OpenPage, "Tier") end
+    local tries = 0
+    local function tick()
+        tries = tries + 1
+        local TT = ns.TierModule
+        if TT and TT.built then
+            if type(ns.ClassDB) == "function" then
+                local okdb, db = pcall(ns.ClassDB)
+                if okdb and type(db) == "table" then db.nav = "look" end
+            end
+            if type(TT.RequestRender) == "function" then pcall(TT.RequestRender) end
+            if TT.__mode == "look" then return end
+        end
+        if tries < 60 and C_Timer and C_Timer.After then
+            C_Timer.After(0.25, tick)
+        end
+    end
+    tick()
+end
+
+local T1_CACHE = nil
+local function t1IndexOf()
+    if T1_CACHE then return T1_CACHE end
+    local D = ns.QST1Set
+    local idx = {}
+    if type(D) == "table" then
+        local SLOT = {
+            head = L["头部"], shoulder = L["肩部"], chest = L["胸甲"],
+            hand = L["手部"], legs = L["腿部"], feet = L["鞋子"],
+        }
+        idx[#idx + 1] = { name = L["T1 套装"] }
+        local seen = {}
+        local toks = D.tokens or {}
+        for i = 1, #toks do
+            local t = toks[i]
+            local nm
+            if C_Item and type(C_Item.GetItemNameByID) == "function" then
+                local ok, v = pcall(C_Item.GetItemNameByID, t.id)
+                if ok and type(v) == "string" and v ~= "" then nm = v end
+            end
+            local slot = SLOT[t.slot] or t.slot or ""
+            if nm and not seen[nm] then
+                seen[nm] = true
+                idx[#idx + 1] = { name = nm }
+            end
+            local alias = L["T1 套装"] .. " · " .. slot
+            if slot ~= "" and not seen[alias] then
+                seen[alias] = true
+                idx[#idx + 1] = { name = alias }
+            end
+        end
+        local qs = D.quests or {}
+        for i = 1, #qs do
+            local q = qs[i]
+            if type(q.name) == "string" and q.name ~= "" and not seen[q.name] then
+                seen[q.name] = true
+                idx[#idx + 1] = { name = q.name }
+            end
+        end
+        if type(D.npc) == "table" and type(D.npc.name) == "string" and D.npc.name ~= "" and not seen[D.npc.name] then
+            seen[D.npc.name] = true
+            idx[#idx + 1] = { name = D.npc.name }
+        end
+    end
+    T1_CACHE = idx
+    return idx
+end
+
+T.RegisterProvider({
+    key = "tier",
+    label = L["指南"],
+    cap = 8,
+    prio = 3,
+    target = L["指南"],
+    search = function(q, cap)
+        local ql = string.lower(tostring(q or ""))
+        if ql == "" then return {} end
+        local idx = t1IndexOf()
+        local out = {}
+        local tgt = L["指南"] .. "·" .. L["T1 套装"]
+        for i = 1, #idx do
+            local nm = idx[i].name
+            local pos = string.find(string.lower(nm), ql, 1, true)
+            if pos then
+                local sc = (pos == 1) and ((string.lower(nm) == ql) and 100 or 90) or 60
+                out[#out + 1] = { id = "t1:" .. i, name = nm, score = sc, target = tgt, open = function() openTierLook() end }
+                if #out >= (cap or 8) then break end
+            end
+        end
+        return out
+    end,
+    open = function() end,
+})
+
 local function openRaid(e)
     local U = ns.ProfHost and ns.ProfHost.U
     if U and type(U.SwitchSub) == "function" then pcall(U.SwitchSub, U, "Raids") end

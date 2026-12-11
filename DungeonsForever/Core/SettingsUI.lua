@@ -2075,6 +2075,12 @@ function H.resetTab(pageKey, ti)
             if b then b.on = nil; b.hideEmpty = nil; b.dblDestroy = nil; b.minValue = nil; b.minFree = nil end
             return true
         end
+        if ti == 8 then
+            local cfg = H.zone()
+            cfg.onlyTodo = nil; cfg.noZonePopup = nil; cfg.noAutoPopup = nil; cfg.icon = nil
+            if H.zRefresh then pcall(H.zRefresh) end
+            return true
+        end
     elseif pageKey == "enhance" then
         local db2 = H.db()
         if type(db2.ui) ~= "table" then db2.ui = {} end
@@ -3404,8 +3410,6 @@ H.REM = {
         { key = "rareTarget", label = "副本稀有目标", desc = "进入副本自动把目标填成本副本稀有怪", short = "稀", color = { 0.70, 0.60, 0.95 } },
         { key = "carrot", label = "胡萝卜提醒", desc = "显示胡萝卜状态卡并上马自动换装", short = "萝", color = { 0.85, 0.70, 0.40 }, toast = true },
         { key = "argent", label = "银色黎明徽章提醒", desc = "在斯坦索姆、通灵学院、东西瘟疫之地提醒穿戴，离开时自动换回原饰品", short = "黎", color = { 0.85, 0.55, 0.30 }, toast = true },
-        { key = "onlyTodo", label = "仅有待办时显示", desc = "没有待办时隐藏圆形按钮", short = "隐", color = { 0.60, 0.60, 0.60 }, dflt = false, noPreview = true },
-        { key = "noZonePopup", label = "进新场景不弹窗", desc = "进入新场景不自动弹出待办窗口", short = "窗", color = { 0.60, 0.80, 0.50 }, noPreview = true },
     },
 }
 
@@ -4288,12 +4292,26 @@ H.addPage("地图", "reminders", "地图待办提醒", "左侧为待办窗口的
                 if H.zRefresh then pcall(H.zRefresh) end
                 if C_Timer and C_Timer.After and H.rebuildCurrentTab then C_Timer.After(0, function() pcall(H.rebuildCurrentTab) end) end
             end }
-        return H.reminderTab(pf, w, H.REM.dungeon, "待办 · 副本", { stepRow })
+        local toastRow = { kind = "select", label = "弹窗倒计时", help = "新副本提示在圆球上方停留多久（15 / 30 / 60 秒）", options = { { "15", "15 秒" }, { "30", "30 秒" }, { "60", "60 秒" } },
+            get = function() local v = tonumber(H.zone().instToastSec) or 60; if v ~= 15 and v ~= 30 and v ~= 60 then v = 60 end; return tostring(v) end,
+            set = function(v) H.zone().instToastSec = tonumber(v) or 60; H.zRefresh() end }
+        return H.reminderTab(pf, w, H.REM.dungeon, "待办 · 副本", { stepRow, toastRow })
     end },
     { name = "副本任务", build = function(pf, w) return H.reminderTab(pf, w, H.REM.quest, "待办 · 副本任务") end },
-    { name = "增益", build = function(pf, w) return H.reminderTab(pf, w, H.REM.gain, "待办 · 增益", { { kind = "button", label = "蹭帐篷密语", repaint = true, text = function() return string.format("第 %d 句", tonumber(H.zone().tentText) or 1) end, onClick = function(self) local CW = ns.CampWatch; local texts = {}; if CW and CW.Texts then local ok, v = pcall(CW.Texts); if ok and type(v) == "table" then texts = v end end; if #texts == 0 then return end; local cur = tonumber(H.zone().tentText) or 1; local items = {}; for i = 1, #texts do items[i] = { text = texts[i], checked = (i == cur), func = function() local c = H.zone(); c.tentText = i; local fs = self.GetFontString and self:GetFontString(); if fs then fs:SetText(string.format("第 %d 句", i)) end; if H.zRefresh then pcall(H.zRefresh) end end } end; if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = self, anchor = self, up = true }) end end } }) end },
-    { name = "其它", build = function(pf, w) return H.reminderTab(pf, w, H.REM.other, "待办 · 其它", { { kind = "stepper", label = "待办图标大小", min = 24, max = 40, step = 4, get = function() return H.zone().icon or 32 end, set = function(v) H.zone().icon = v; if H.zRefresh then pcall(H.zRefresh) end end } }) end },
+    { name = "增益", build = function(pf, w) return H.reminderTab(pf, w, H.REM.gain, "待办 · 增益", { { kind = "button", label = "蹭帐篷密语", repaint = true, text = function() return string.format("第 %d 句", tonumber(H.zone().tentText) or 1) end, onClick = function(self) local CW = ns.CampWatch; local texts = {}; if CW and CW.Texts then local ok, v = pcall(CW.Texts); if ok and type(v) == "table" then texts = v end end; if #texts == 0 then return end; local cur = tonumber(H.zone().tentText) or 1; local items = {}; for i = 1, #texts do items[i] = { text = texts[i], checked = (i == cur), func = function() local c = H.zone(); c.tentText = i; local fs = self.GetFontString and self:GetFontString(); if fs then fs:SetText(string.format("第 %d 句", i)) end; if H.zRefresh then pcall(H.zRefresh) end end } end; if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = self, anchor = self, up = true }) end end }, { kind = "toggle", label = "食物语音", help = "开启后触发食物提醒时会语音播报一句", get = function() local v = H.zone().foodVoice; if v == nil then return true end; return v end, set = function(v) H.zone().foodVoice = v; if H.zRefresh then pcall(H.zRefresh) end end }, { kind = "toggle", label = "睡袋语音", help = "开启后触发睡袋提醒时会语音播报一句", get = function() local v = H.zone().restedVoice; if v == nil then return true end; return v end, set = function(v) H.zone().restedVoice = v; if H.zRefresh then pcall(H.zRefresh) end end } }) end },
+    { name = "其它", build = function(pf, w) return H.reminderTab(pf, w, H.REM.other, "待办 · 其它") end },
     { name = "背包清理", build = P.bagCleanup },
+    { name = "外观和提醒", build = function(pf, w)
+        return H.reminderTab(pf, w, {
+            { key = "onlyTodo", label = "仅有待办时显示", desc = "没有待办时隐藏圆形按钮", short = "隐", color = { 0.60, 0.60, 0.60 }, dflt = false, noPreview = true },
+            { key = "noZonePopup", label = "进新场景不弹窗", desc = "进入新场景时不自动弹出待办窗口", short = "场", color = { 0.60, 0.80, 0.50 }, noPreview = true },
+            { key = "noAutoPopup", label = "永久不弹窗", desc = "任何情况下都不自动弹出待办窗口（含新副本提示、蹭帐篷卡片、掉落提醒），只手动点圆球查看", short = "永", color = { 0.85, 0.45, 0.40 }, noPreview = true },
+        }, "待办 · 外观和提醒", {
+            { kind = "stepper", label = "待办图标大小", min = 24, max = 40, step = 4,
+              get = function() return H.zone().icon or 32 end,
+              set = function(v) H.zone().icon = v; if H.zRefresh then pcall(H.zRefresh) end end },
+        })
+    end },
 })
 H.addPage("系统", "keybinds", "快捷键", "打开 / 关闭主界面的按键绑定。", { { name = "快捷键", build = P.keybinds } })
 H.addPage("系统", "misc", "其它", "音效、小地图与杂项。", { { name = "其它", build = P.misc2 } })
@@ -4702,6 +4720,19 @@ function SW.SetSearch(q)
     if not searchBox then return end
     searchBox:SetText(q or "")
     H.globalSearch(q or "")
+end
+
+function SW.SearchSettings(q)
+    H.buildIndex()
+    return H.search(q or "")
+end
+
+function SW.JumpSetting(rec)
+    H.jump(rec)
+end
+
+function SW.SettingValue(rec)
+    return H.valueText(rec)
 end
 
 if SlashCmdList and type(SlashCmdList) == "table" then

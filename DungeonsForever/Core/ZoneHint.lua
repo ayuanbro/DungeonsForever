@@ -85,6 +85,7 @@ local function CFG()
     if c.profcd == nil then c.profcd = true end
     if c.onlyTodo == nil then c.onlyTodo = false end
     if c.noZonePopup == nil then c.noZonePopup = true end
+    if c.noAutoPopup == nil then c.noAutoPopup = true end
     if c.instCard == nil then c.instCard = true end
     if c.bossCard == nil then c.bossCard = true end
     if c.bossToast == nil then c.bossToast = true end

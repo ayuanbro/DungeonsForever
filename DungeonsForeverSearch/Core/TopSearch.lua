@@ -100,6 +100,8 @@ for i = 1, MAX do
     r.target:SetPoint("RIGHT", r, "RIGHT", -6, 0)
     r.target:SetWidth(TARGET_W)
     r.target:SetJustifyH("RIGHT")
+    if r.target.SetWordWrap then r.target:SetWordWrap(false) end
+    if r.target.SetMaxLines then r.target:SetMaxLines(1) end
     r.target:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
     r:SetScript("OnEnter", function()
         T.sel = i

@@ -1522,6 +1522,30 @@ function M.SkillsFor(id, en)
     return sk
 end
 
+M.SKILL_NAME_TO_ID = {
+    ["火息术"] = 18435, ["龙翼攻击"] = 18500, ["龙尾扫击"] = 15847, ["顺劈斩"] = 19983,
+    ["击退"] = 19633, ["火球术"] = 18392, ["吐息"] = 17086, ["低沉咆哮"] = 22686,
+}
+
+function M.GuideSkills(id, en)
+    local g = (ns.DungeonGuide or {})[id]
+    local bs = g and g.bosses
+    if type(bs) ~= "table" then return nil end
+    local TOID = M.SKILL_NAME_TO_ID
+    for i = 1, #bs do
+        local b = bs[i]
+        if b and b.en == en and type(b.skills) == "table" then
+            local out = {}
+            for k = 1, #b.skills do
+                local row = b.skills[k]
+                out[k] = { name = row[1], text = row[2], id = TOID[row[1]] }
+            end
+            return out
+        end
+    end
+    return nil
+end
+
 local SKILL_TIP_META = {
     "码距离$", "施法时间$", "^瞬发$", "^冷却时间", "法力值$", "^%d+%.?%d*%%基础法力值$",
     " yd range$", " sec cast$", " sec cooldown$", " of base mana$", "^Instant$",
@@ -4696,6 +4720,22 @@ function M.SyncSide(forceFrame)
                 local fbIcon = (type(slug) == "string" and slug ~= "")
                     and ("Interface\\Icons\\" .. slug) or nil
                 local cn, ic, cd = M.SpellRowFor(sidN, nm, ds ~= "" and ds or nil, fbIcon)
+                if sidN and ((cn == nil or cn == "") or (cd == nil or cd == "")) then
+                    local gsk = M.GuideSkills(id, detailEn)
+                    local hit
+                    for gi = 1, #(gsk or {}) do
+                        if gsk[gi].id == sidN then hit = gsk[gi] break end
+                    end
+                    if not hit and sk[i][4] and sk[i][4] ~= "" then
+                        for gi = 1, #(gsk or {}) do
+                            if gsk[gi].name == sk[i][4] then hit = gsk[gi] break end
+                        end
+                    end
+                    if hit then
+                        if cn == nil or cn == "" then cn = hit.name end
+                        if cd == nil or cd == "" then cd = hit.text end
+                    end
+                end
                 if sidN and (cn == nil or cn == "") then cn = "法术 #" .. sidN end
                 r.__sid = sidN
                 r.fs:SetText(cn or "")

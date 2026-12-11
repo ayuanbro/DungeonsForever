@@ -54,7 +54,7 @@ end
 local P = {
     quest = { name = decode(D.questName), startEnd = decode(D.questStartEnd) },
     npc = { name = decode(D.npcName), spawn = decode(D.npcSpawns) },
-    item = { name = decode(D.itemName), drop = decode(D.itemDrops) },
+    item = { name = decode(D.itemName), drop = decode(D.itemDrops), vendor = decode(ns.QSItemVendors) },
     object = { name = decode(D.objName), spawn = decode(D.objSpawns) },
 }
 
@@ -127,6 +127,14 @@ local function fieldOf(kind, id, field)
     elseif kind == "item" then
         if field == "npcDrops" then local a = dropsOf(p.drop, id); return a or nil end
         if field == "objectDrops" then local _, b = dropsOf(p.drop, id); return b or nil end
+        if field == "vendors" then
+            local str = p.vendor and linesById(p.vendor, id)
+            if not str then return nil end
+            local out = {}
+            for tok in str:gmatch("%d+") do out[#out + 1] = tonumber(tok) end
+            if #out == 0 then return nil end
+            return out
+        end
         return nil
     elseif kind == "quest" then
         if field == "startedBy" then local s = startEndOf(p.startEnd, id); return s and { [1] = s } or nil end
@@ -187,7 +195,13 @@ end
 
 function S.GetQuest(id)
     local p = P.quest and P.quest.name
-    if not (p and indexOf(p, id)) then return nil end
+    if not (p and indexOf(p, id)) then
+        if C_QuestLog and type(C_QuestLog.GetTitleForQuestID) == "function" then
+            local okc, nc = pcall(C_QuestLog.GetTitleForQuestID, id)
+            if okc and type(nc) == "string" and nc ~= "" then return {} end
+        end
+        return nil
+    end
     local r = {}
     local g, s, c, n = chainParts(id)
     if g and #g > 0 then r.preQuestGroup = g end
