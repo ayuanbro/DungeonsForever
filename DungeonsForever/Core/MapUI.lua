@@ -3498,7 +3498,9 @@ function M.SyncNoBadges(host, tag, cw, ch, items, uk)
     local p = noPoolFor(host, tag)
     local used = p.n
     p.n = 0
-    local d = noD() * M.PinScale() * (uk or 1)
+    local hostScale = (host.GetScale and host:GetScale()) or 1
+    if hostScale <= 0 then hostScale = 1 end
+    local d = noD() * M.PinScale() * (uk or 1) / hostScale
     local di = d * 0.7
     local dy = 0
     if items and cw and ch and cw > 0 and ch > 0 then
@@ -3514,6 +3516,7 @@ function M.SyncNoBadges(host, tag, cw, ch, items, uk)
             e.inner:SetPoint("CENTER", host, "TOPLEFT", x, y)
             e.inner:SetSize(di, di)
             e.txt:SetFont(ns.SafeFont("Fonts\\ARHei.ttf"), math.floor(d * (it[7] and 0.44 or 0.58)), "OUTLINE")
+            e.__big = it[7] and true or false
             e.txt:SetText(it[4])
             e.txt:ClearAllPoints()
             e.txt:SetPoint("CENTER", host, "TOPLEFT", x, y)
@@ -3533,6 +3536,28 @@ function M.SyncNoBadges(host, tag, cw, ch, items, uk)
         end
     end
     return p.n
+end
+
+function M.RefreshNoBadgeScale(host, uk)
+    if not host then return end
+    local hostScale = (host.GetScale and host:GetScale()) or 1
+    if hostScale <= 0 then hostScale = 1 end
+    local d = noD() * M.PinScale() * (uk or 1) / hostScale
+    local di = d * 0.7
+    local fBig = math.floor(d * 0.44)
+    local fSmall = math.floor(d * 0.58)
+    for _, p in pairs(noPools) do
+        if p.host == host then
+            for i = 1, p.n do
+                local e = p.list[i]
+                if e and e.rim and e.rim.IsShown and e.rim:IsShown() then
+                    e.rim:SetSize(d, d)
+                    e.inner:SetSize(di, di)
+                    e.txt:SetFont(ns.SafeFont("Fonts\\ARHei.ttf"), (e.__big and fBig or fSmall), "OUTLINE")
+                end
+            end
+        end
+    end
 end
 
 function M.SegNoItems(id, floor, segs, cw, ch, hidden)
@@ -3686,6 +3711,7 @@ local function resyncRouteAll()
     local W = ns.MapWorldModule
     if W and W.Sync then pcall(W.Sync) end
 end
+M.ResyncRouteAll = resyncRouteAll
 
 function M.RouteSetItems(rebuild)
     rebuild = rebuild or function() end

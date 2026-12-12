@@ -2271,6 +2271,16 @@ function H.applyRouteCfg()
     end
 end
 
+function H.resyncMaps()
+    local M2 = ns.MapModule
+    if M2 and M2.ResyncRouteAll then pcall(M2.ResyncRouteAll) end
+    local MWm = ns.MapWindowModule
+    if MWm and MWm.Sync then pcall(MWm.Sync) end
+    if MWm and MWm.MiniSync then pcall(MWm.MiniSync, true) end
+    local W = ns.MapWorldModule
+    if W and W.Sync then pcall(W.Sync) end
+end
+
 function H.onChange()
     local sp = H.__last
     local live = sp and sp.live
@@ -2283,9 +2293,10 @@ function H.onChange()
         if live == "self" then
             if H.drawSelf then H.drawSelf(ih, ih:GetWidth() or 700, ih:GetHeight() or 328) end
         elseif live == "route" or live == "pins" then
+            if H.applyMapFlags then H.applyMapFlags() end
+            if H.applyRouteCfg then H.applyRouteCfg() end
+            if H.resyncMaps then H.resyncMaps() end
             if ns.MapWindowModule and ns.MapWindowModule.RenderPreview then
-                if H.applyMapFlags then H.applyMapFlags() end
-                if H.applyRouteCfg then H.applyRouteCfg() end
                 local w, h = ih:GetWidth() or 700, ih:GetHeight() or 328
                 pcall(ns.MapWindowModule.EndRenderPreview)
                 pcall(ns.MapWindowModule.RenderPreview, ih, "shapers_terrace", w, h)
@@ -3165,7 +3176,7 @@ P.mapsDungeon = function(pf, w)
         { kind = "select", live = "route", label = "路线配色", options = { { "rainbow", "彩虹渐变" }, { "sunset", "落日渐变" }, { "lime", "青柠渐变" }, { "nebula", "蓝紫渐变" }, { "aurora", "极光渐变" } },
           get = function() return H.dg().mapRoutePal or "sunset" end, set = function(v) H.dg().mapRoutePal = v end },
         { kind = "toggle", live = "route", label = "路线细线", get = function() return H.dg().mapRouteThin ~= false end, set = function(v) H.dg().mapRouteThin = v end },
-        { kind = "stepper", label = "序号大小", min = 14, max = 34, step = 4, get = function() return H.dg().mapNoSize or 20 end, set = function(v) H.dg().mapNoSize = v end },
+        { kind = "stepper", live = "route", label = "序号大小", min = 14, max = 34, step = 4, get = function() return H.dg().mapNoSize or 20 end, set = function(v) H.dg().mapNoSize = v end },
         { kind = "select", live = "route", label = "路线精度（性能向）", options = { { "4", "低" }, { "2", "中" }, { "1", "高" } }, get = function() local v = tonumber(H.dg().mapStep); if v ~= 4 and v ~= 2 and v ~= 1 then v = 2 end return tostring(v) end, set = function(v) H.dg().mapStep = tonumber(v) or 2 end },
     }
     local yPin = H.section(pf, y, rightW, { title = "图钉显示", single = true, rows = pinRows }, mapW + GAP)
