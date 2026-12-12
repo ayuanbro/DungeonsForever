@@ -3211,19 +3211,19 @@ local function PaintQuestDetail(rec)
         end
     end
     if repTxt then
-        Body(HEX_GREY .. L["重复"] .. "：|r" .. repTxt, C_MAIN, 4)
+        Body(HEX_GREY .. L["重复"] .. L["：|r"] .. repTxt, C_MAIN, 4)
     end
 
     if type(qrec.requiredSkill) == "table" and #qrec.requiredSkill >= 2 then
-        Body(HEX_GREY .. L["需要专业"] .. "：|r" .. string.format("%s %d", tostring(qrec.requiredSkill[1]), tonumber(qrec.requiredSkill[2]) or 0), C_MAIN, 4)
+        Body(HEX_GREY .. L["需要专业"] .. L["：|r"] .. string.format("%s %d", tostring(qrec.requiredSkill[1]), tonumber(qrec.requiredSkill[2]) or 0), C_MAIN, 4)
     end
     if type(qrec.requiredMinRep) == "table" and #qrec.requiredMinRep >= 2 then
         local fn = FactionLabel(qrec.requiredMinRep[1]) or tostring(qrec.requiredMinRep[1])
-        Body(HEX_GREY .. L["需要声望"] .. "：|r" .. string.format("%s %d", fn, tonumber(qrec.requiredMinRep[2]) or 0), C_MAIN, 4)
+        Body(HEX_GREY .. L["需要声望"] .. L["：|r"] .. string.format("%s %d", fn, tonumber(qrec.requiredMinRep[2]) or 0), C_MAIN, 4)
     end
     if type(qrec.requiredMaxRep) == "table" and #qrec.requiredMaxRep >= 2 then
         local fx = FactionLabel(qrec.requiredMaxRep[1]) or tostring(qrec.requiredMaxRep[1])
-        Body(HEX_GREY .. L["声望上限"] .. "：|r" .. string.format("%s %d", fx, tonumber(qrec.requiredMaxRep[2]) or 0), C_MAIN, 4)
+        Body(HEX_GREY .. L["声望上限"] .. L["：|r"] .. string.format("%s %d", fx, tonumber(qrec.requiredMaxRep[2]) or 0), C_MAIN, 4)
     end
 
     local stRec = qrec.Starts

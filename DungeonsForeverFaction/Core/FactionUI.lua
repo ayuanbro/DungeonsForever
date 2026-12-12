@@ -1793,7 +1793,8 @@ function FV:PaintList()
             local __sc = STANDINGS[__ti].color
             r.name:SetTextColor(__sc[1], __sc[2], __sc[3])
             local __side = SIDE_INFO[x.side] or SIDE_INFO.neutral
-            r.sub:SetText(__side.text .. L["阵营"])
+            -- 英文端在阵营名与“阵营”之间加空格 / non-Chinese UI: put a space between the side name and "Faction"
+            r.sub:SetText(__side.text .. (ns.WIDE_UI and " " or "") .. L["阵营"])
             r.sub:SetTextColor(__side.color[1], __side.color[2], __side.color[3])
             r.badge:SetText(STANDINGS[__ti].label .. " " .. NumStr(__lv - STANDINGS[__ti].bottom)
                 .. "/" .. NumStr(STANDINGS[__ti].span))
@@ -2060,7 +2061,7 @@ end
 function FV:PaintSellLab(f, grp)
     local nS = 0
     for _, ids in ipairs(grp.slots or {}) do nS = nS + #ids end
-    f:SetText(format(L["%s · %d 个部位 %d 张"], grp.title, #(grp.slots or {}), nS))
+    f:SetText(format(L["%s · %d 个部位 %d 张"], L[grp.title], #(grp.slots or {}), nS))
     f:SetTextColor(Unpack(C_GREY))
 end
 

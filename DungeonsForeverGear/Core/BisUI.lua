@@ -7869,7 +7869,7 @@ function BG.BuildGenPop()
     end
     for i, key in ipairs(BG.GENSPEED.order) do
         local lv = BG.GENSPEED.levels[key]
-        local bt = MkBtn(pop, lv.label, 56)
+        local bt = MkBtn(pop, L[lv.label], 56)
         bt:SetPoint("TOPLEFT", pop, "TOPLEFT", 16 + (i - 1) * 62, -518)
         bt.label = bt:GetFontString()
         bt:SetScript("OnClick", function()
@@ -7880,8 +7880,8 @@ function BG.BuildGenPop()
         bt:SetScript("OnEnter", function(self)
             if GameTooltip then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:AddLine(lv.label, 1, 0.82, 0)
-                GameTooltip:AddLine(lv.desc, 0.8, 0.8, 0.8)
+                GameTooltip:AddLine(L[lv.label], 1, 0.82, 0)
+                GameTooltip:AddLine(L[lv.desc], 0.8, 0.8, 0.8)
                 GameTooltip:Show()
             end
         end)
@@ -7896,7 +7896,7 @@ function BG.BuildGenPop()
     BG.genSpeedDesc = speedDesc
     local function PaintSpeedDesc()
         local lv = BG.GENSPEED.levels[BG.GenSpeed()]
-        if speedDesc then speedDesc:SetText(lv and lv.desc or "") end
+        if speedDesc then speedDesc:SetText(lv and L[lv.desc] or "") end
     end
     PaintSpeed()
     PaintSpeedDesc()

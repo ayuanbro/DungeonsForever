@@ -560,16 +560,23 @@ local CLASS_BITS = {
     { 256, "术士" }, { 1024, "德鲁伊" },
 }
 
+-- 名称走主插件的 L[]（中文端原样返回）/ names go through the core L[] table (unchanged on Chinese clients)
+local function TR(s)
+    local l = ns.L
+    if type(l) == "table" then return l[s] end
+    return s
+end
+
 local function namesFromMask(mask, bits)
     local n = tonumber(mask) or 0
     if n <= 0 then return nil end
     local out = {}
     for i = 1, #bits do
-        if n % (bits[i][1] * 2) >= bits[i][1] then out[#out + 1] = bits[i][2] end
+        if n % (bits[i][1] * 2) >= bits[i][1] then out[#out + 1] = TR(bits[i][2]) end
     end
     if #out == 0 then return nil end
-    if #out == #bits then return "全部" end
-    return table.concat(out, "、")
+    if #out == #bits then return TR("全部") end
+    return table.concat(out, TR("、"))
 end
 
 function S.RacesOf(mask)
@@ -583,10 +590,10 @@ end
 function S.RepeatableOf(flags, special)
     local f = tonumber(flags) or 0
     local sp = tonumber(special) or 0
-    if f % 1048576 >= 524288 then return "每日" end
-    if sp % 512 >= 256 then return "每周" end
-    if sp % 256 >= 128 then return "每月" end
-    if f % 2 >= 1 then return "可重复" end
+    if f % 1048576 >= 524288 then return TR("每日") end
+    if sp % 512 >= 256 then return TR("每周") end
+    if sp % 256 >= 128 then return TR("每月") end
+    if f % 2 >= 1 then return TR("可重复") end
     return nil
 end
 

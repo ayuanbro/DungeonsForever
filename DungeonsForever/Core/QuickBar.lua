@@ -201,10 +201,12 @@ local function BossCountText(rec)
 end
 
 local function RaidRow(name, rec)
+    -- 团本以中文名为键，显示走 L[] / raids are keyed by Chinese name; display goes through L[]
+    local shown = L[name]
     return {
-        text = name,
-        tip = name .. "  " .. (rec.nameEn or "") .. "\n"
-            .. (rec.zone and rec.zone ~= "" and (rec.zone .. " · ") or "")
+        text = shown,
+        tip = shown .. "  " .. ((rec.nameEn ~= shown) and rec.nameEn or "") .. "\n"
+            .. (rec.zone and rec.zone ~= "" and (L[rec.zone] .. " · ") or "")
             .. L["团本"] .. " · " .. format(L["等级 %d-%d"], rec.levelMin or 0, rec.levelMax or 0)
             .. "\n" .. BossCountText(rec),
         act = "raid",
