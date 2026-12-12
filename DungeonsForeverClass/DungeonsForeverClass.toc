@@ -32,7 +32,6 @@ Core\Data\enUS\Data_PrepGuide.lua [AllowLoadTextLocale enUS]
 Core\Data\Data_TalentTrees.lua
 Core\Data\enUS\Data_TalentTrees.lua [AllowLoadTextLocale enUS]
 Core\Data\Data_TalentPlans.lua
-Core\Data\enUS\Data_TalentPlans.lua [AllowLoadTextLocale enUS]
 Core\Data\Data_LegacyPlan.lua
 Core\Data\enUS\Data_LegacyPlan.lua [AllowLoadTextLocale enUS]
 Core\Data\zhTW\Data_ClassGuide.lua [AllowLoadTextLocale zhTW]

@@ -4898,4 +4898,5 @@ Core\SearchBar.lua
 Core\Data_SearchIndex.lua
 Core\TopSearch.lua
 Core\ModuleSearch.lua
+Core\enUS\Data_IntentKeys.lua [AllowLoadTextLocale enUS]
 Core\IntentSearch.lua
