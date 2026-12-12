@@ -920,7 +920,10 @@ local function cancelRouteJob(view)
 end
 
 local function syncRoute(view, id, floor, cw, ch)
-    local key = tostring(id) .. "|" .. tostring(floor) .. "|" .. tostring(cw) .. "|" .. tostring(ch)
+    local k = (ns.MapZoom and ns.MapZoom.k) or 1
+    if k <= 0 then k = 1 end
+    local bw, bh = cw / k, ch / k
+    local key = tostring(id) .. "|" .. tostring(floor) .. "|" .. tostring(bw) .. "|" .. tostring(bh)
         .. "|" .. tostring(M.routeOff) .. "|" .. tostring(view.__uiK)
     local segs0 = ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
     if type(segs0) == "table" then
@@ -961,7 +964,7 @@ local function syncRoute(view, id, floor, cw, ch)
                         local src = segs[si].pts
                         local dst = {}
                         for i = 1, #src do
-                            dst[i] = { (src[i][1] / 100) * cw, (src[i][2] / 100) * ch }
+                            dst[i] = { (src[i][1] / 100) * bw, (src[i][2] / 100) * bh }
                         end
                         dst = smoothPts(dst)
                         for i = 2, #dst do
@@ -1032,7 +1035,7 @@ local function syncRoute(view, id, floor, cw, ch)
             end
         end
         local rsegs = id and floor and ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
-        local nb = M.SyncNoBadges(view.route, "world", cw, ch, M.SegNoItems(id, floor, rsegs, cw, ch, function(i)
+        local nb = M.SyncNoBadges(view.route, "world", bw, bh, M.SegNoItems(id, floor, rsegs, bw, bh, function(i)
             return M.routeOff or M.routeHidden[M.RouteSegKey(id, floor, i)]
         end), view.__uiK)
         view.route:SetShown(n > 0 or (nb or 0) > 0)
@@ -1381,7 +1384,7 @@ local function syncButtons(view, id)
     local vis, tot = 0, 0
     if id and floor then vis, tot = M.RouteVisibleCount(id, floor) end
     rb:SetText(L["路线显示"])
-    setPicked(rb, (tot > 0) and (vis < tot))
+    setPicked(rb, (tot > 0) and (vis < tot) or M.routeOff)
     rb:SetShown(M.HasRoute(id) and true or false)
     local any = M.HasKindPins(id, "boss") or M.HasKindPins(id, "quest")
         or M.HasKindPins(id, "note") or M.HasKindPins(id, "stairs")
@@ -1780,7 +1783,9 @@ local function layout(view)
     if view.route then
         view.route:ClearAllPoints()
         view.route:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", 0, 0)
-        view.route:SetSize(zw, zh)
+        view.route:SetSize(cw, ch)
+        view.route:SetScale(k)
+        if M.SyncHoverHitScale then M.SyncHoverHitScale(view.route) end
     end
     if view.pins then
         view.pins:ClearAllPoints()
@@ -2369,7 +2374,6 @@ local function routeToggle(self, button)
     local vis, tot = 0, 0
     if floor then vis, tot = M.RouteVisibleCount(id, floor) end
     if M.routeOff or (tot > 0 and vis < tot) then
-        M.routeOff = nil
         local segs = floor and ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
         if type(segs) == "table" and #segs > 0 then
             for i = 1, #segs do
@@ -2377,10 +2381,10 @@ local function routeToggle(self, button)
             end
             M.SaveSegHidden(id, floor)
         end
+        M.SetRouteOff(false)
     else
-        M.routeOff = true
+        M.SetRouteOff(true)
     end
-    M.SaveMapFlags()
     W.Sync()
 end
 
@@ -3911,6 +3915,7 @@ function MP.Sync(view)
         return
     end
     local px, py
+    view.__mpPx, view.__mpPy = nil, nil
     local MC = ns.MapCalib
     if MC then
         local aff = MC.Get(id, view.__mpFloor)
@@ -3945,9 +3950,11 @@ function MP.Sync(view)
         px, py = view.__mpHoldX, view.__mpHoldY
     end
     if not px or px < -0.02 or px > 1.02 or py < -0.02 or py > 1.02 then
+        view.__mpPx, view.__mpPy = nil, nil
         f:Hide()
         return
     end
+    view.__mpPx, view.__mpPy = px, py
     f:ClearAllPoints()
     f:SetPoint("CENTER", base, "CENTER", (px - 0.5) * cw, -(py - 0.5) * ch)
     f:Show()

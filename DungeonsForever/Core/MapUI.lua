@@ -2881,6 +2881,18 @@ function M.RouteSegKey(id, floor, idx)
     return tostring(id) .. ":" .. tostring(floor) .. ":" .. tostring(idx)
 end
 
+function M.SetRouteOff(v)
+    M.routeOff = v and true or false
+    M.SaveMapFlags()
+    local MW = ns.MapWindowModule
+    if MW then
+        if MW.Sync then pcall(MW.Sync) end
+        if MW.MiniSync then pcall(MW.MiniSync, true) end
+    end
+    local W = ns.MapWorldModule
+    if W and W.Sync then pcall(W.Sync) end
+end
+
 function M.MapStore()
     local db = DungeonsForeverDB
     if type(db) ~= "table" then return nil end
@@ -3114,6 +3126,19 @@ local function paintSeg(si, on)
     end
 end
 
+function M.SyncHoverHitScale(host)
+    local st = host and hovers[host]
+    if not st then return end
+    local shown = st.hi or 0
+    local zk = (ns.MapZoom and ns.MapZoom.k) or 1
+    if zk <= 0 then zk = 1 end
+    local hs = M.HIT_SIZE / zk
+    for i = 1, shown do
+        local b = st.pool[i]
+        if b then b:SetSize(hs, hs) end
+    end
+end
+
 function M.NewSegHover(parent, paintFn)
     local st = hovers[parent]
     if st then
@@ -3212,6 +3237,11 @@ function M.NewSegHover(parent, paintFn)
         for i = shown + 1, #self.pool do self.pool[i]:Hide() end
         self.hi = hi
         self.parent = host
+        local zk = (ns.MapZoom and ns.MapZoom.k) or 1
+        if zk > 0 and math.abs(zk - 1) > 0.001 then
+            local hs = M.HIT_SIZE / zk
+            for i = 1, shown do self.pool[i]:SetSize(hs, hs) end
+        end
         return shown
     end
     local tick = CreateFrame("Button", nil, parent)
@@ -3559,8 +3589,7 @@ function M.ShowRouteMenu(owner)
         checked = not M.routeOff,
         color = M.routeOff and "|cff7a6a52" or nil,
         func = function()
-            if M.routeOff then M.routeOff = nil else M.routeOff = true end
-            M.SaveMapFlags()
+            M.SetRouteOff(not M.routeOff)
             M.SyncRoute(id, floor, M.frame and M.frame.pinW, M.frame and M.frame.pinH)
             M.SyncPinBtns()
             M.ShowRouteMenu(owner)
@@ -3569,12 +3598,16 @@ function M.ShowRouteMenu(owner)
     items[#items + 1] = {
         text = L["全部显示"],
         func = function()
-            M.routeOff = nil
-            M.SaveMapFlags()
+            local wasOff = M.routeOff
             for i = 1, #segs do
                 M.routeHidden[M.RouteSegKey(id, floor, i)] = nil
             end
             M.SaveSegHidden(id, floor)
+            if wasOff then
+                M.SetRouteOff(false)
+            else
+                M.SaveMapFlags()
+            end
             M.SyncRoute(id, floor, M.frame and M.frame.pinW, M.frame and M.frame.pinH)
             M.SyncPinBtns()
             M.ShowRouteMenu(owner)
@@ -3600,9 +3633,8 @@ function M.ShowRouteMenu(owner)
             color = hid and "|cff7a6a52" or nil,
             func = function()
                 if M.routeOff then
-                    M.routeOff = nil
                     M.routeHidden[k] = nil
-                    M.SaveMapFlags()
+                    M.SetRouteOff(false)
                 elseif hid then
                     M.routeHidden[k] = nil
                 else
@@ -3647,6 +3679,9 @@ local function resyncRouteAll()
     end
     local MWm = ns.MapWindowModule
     if MWm and MWm.Sync then pcall(MWm.Sync) end
+    if MWm and MWm.MiniSync then pcall(MWm.MiniSync, true) end
+    local W = ns.MapWorldModule
+    if W and W.Sync then pcall(W.Sync) end
 end
 
 function M.RouteSetItems(rebuild)

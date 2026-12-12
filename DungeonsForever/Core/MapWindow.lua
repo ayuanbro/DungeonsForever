@@ -1235,7 +1235,9 @@ layout = function()
     if view.route then
         view.route:ClearAllPoints()
         view.route:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", 0, 0)
-        view.route:SetSize(zw, zh)
+        view.route:SetSize(cw, ch)
+        view.route:SetScale(k)
+        if M.SyncHoverHitScale then M.SyncHoverHitScale(view.route) end
     end
     if view.pins then
         view.pins:ClearAllPoints()
@@ -1260,6 +1262,10 @@ end
 
 layoutMini = function()
     if not mview then return end
+    if mview.followOn == nil then
+        local s = M.MapStore and M.MapStore()
+        mview.followOn = (not (s and s.mapMiniFollow == false))
+    end
     local bw, bh = M.FitBox(MAP_W, MAP_H)
     local es = (mini and mini.GetEffectiveScale and mini:GetEffectiveScale()) or 1
     if es <= 0 then es = 1 end
@@ -1295,12 +1301,22 @@ layoutMini = function()
     mview:SetSize(w, h)
     local ZM = ns.MapZoom
     local k2 = (ZM and ZM.k) or 1
-    if ZM then
-        local lx, ly = ZM.Limits(bw, bh)
-        ZM.ClampTo(lx, ly)
+    local follow = mview.followOn and mview.followAimX and mview.followAimY
+    local zx, zy
+    if follow then
+        zx, zy = mview.followAimX, mview.followAimY
+        local mx = math.max(0, (bw * k2 - bw) / 2)
+        local my = math.max(0, (bh * k2 - bh) / 2)
+        if zx > mx then zx = mx elseif zx < -mx then zx = -mx end
+        if zy > my then zy = my elseif zy < -my then zy = -my end
+    else
+        if ZM then
+            local lx, ly = ZM.Limits(bw, bh)
+            ZM.ClampTo(lx, ly)
+        end
+        zx = (ZM and ZM.x) or 0
+        zy = (ZM and ZM.y) or 0
     end
-    local zx = (ZM and ZM.x) or 0
-    local zy = (ZM and ZM.y) or 0
     local zw, zh = bw * k2, bh * k2
     mview.zw, mview.zh = zw, zh
     if mview.canvas then
@@ -1311,7 +1327,9 @@ layoutMini = function()
     if mview.route then
         mview.route:ClearAllPoints()
         mview.route:SetPoint("TOPLEFT", mview.canvas, "TOPLEFT", 0, 0)
-        mview.route:SetSize(zw, zh)
+        mview.route:SetSize(bw, bh)
+        mview.route:SetScale(k2)
+        if M.SyncHoverHitScale then M.SyncHoverHitScale(mview.route) end
     end
     if mview.pins then
         mview.pins:ClearAllPoints()
@@ -1322,6 +1340,46 @@ layoutMini = function()
         local need = (mini.skipBtn:GetWidth() or 88) + 56
         mini.skipBtn:SetShown(w >= need)
     end
+end
+
+local function miniFollowAim(view)
+    local ZM = ns.MapZoom
+    if not (view and ZM) then return false end
+    local bw, bh = view.cw or 0, view.ch or 0
+    local px, py = view.__mpPx, view.__mpPy
+    if bw <= 0 or bh <= 0 or type(px) ~= "number" or type(py) ~= "number" then return false end
+    local k = ZM.k or 1
+    local mx = math.max(0, (bw * k - bw) / 2)
+    local my = math.max(0, (bh * k - bh) / 2)
+    local ax = (0.5 - px) * bw * k
+    local ay = (py - 0.5) * bh * k
+    if ax > mx then ax = mx elseif ax < -mx then ax = -mx end
+    if ay > my then ay = my elseif ay < -my then ay = -my end
+    view.followAimX, view.followAimY = ax, ay
+    return true
+end
+
+local function miniFollowTick(driver, dt)
+    local view = mview
+    if not (mini and mini:IsShown() and view) then return end
+    if not view.followOn then return end
+    driver.acc = (driver.acc or 0) + (dt or 0)
+    if driver.acc < 0.033 then return end
+    driver.acc = 0
+    if not miniFollowAim(view) then return end
+    local cv = view.canvas
+    if not cv then return end
+    local ax, ay = view.followAimX, view.followAimY
+    local cx, cy = view.__fCurX or ax, view.__fCurY or ay
+    local tx, ty = ax - cx, ay - cy
+    if math.abs(tx) + math.abs(ty) < 0.15 then
+        cx, cy = ax, ay
+    else
+        cx, cy = cx + tx * 0.35, cy + ty * 0.35
+    end
+    view.__fCurX, view.__fCurY = cx, cy
+    cv:ClearAllPoints()
+    cv:SetPoint("CENTER", view.stage, "CENTER", cx, cy)
 end
 
 local function miniDragUpdate(self)
@@ -1700,6 +1758,41 @@ local function ensureMini()
     end)
     mini.xbtn = xbtn
 
+    local fbtn = CreateFrame("Button", nil, mf, "BackdropTemplate")
+    fbtn:SetSize(PILL_H, PILL_H)
+    fbtn:SetPoint("BOTTOMLEFT", mf, "BOTTOMLEFT", 6 + PILL_W + 8, 6)
+    fbtn:SetFrameLevel(mf:GetFrameLevel() + 12)
+    if ns.hui and ns.hui.SkinButton then pcall(ns.hui.SkinButton, fbtn) end
+    local fig = fbtn:CreateTexture(nil, "ARTWORK")
+    fig:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Pins\\EntryPin")
+    fig:SetSize(20, 20)
+    fig:SetPoint("CENTER", fbtn, "CENTER", 0, 0)
+    local ftip = L["迷你地图：人物居中跟随"]
+    fbtn:SetScript("OnEnter", function()
+        GameTooltip:SetOwner(fbtn, "ANCHOR_TOP")
+        GameTooltip:AddLine(ftip, 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    fbtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    fbtn:SetScript("OnClick", function()
+        local v = mview
+        if not v then return end
+        v.followOn = not v.followOn
+        v.__fCurX, v.__fCurY = nil, nil
+        local s = M.MapStore and M.MapStore()
+        if s then
+            s.mapMiniFollow = (not v.followOn) or nil
+        end
+        layoutMini()
+        MW.MiniSync(true)
+    end)
+    fbtn.Refresh = function()
+        local on = mview and mview.followOn
+        if on then fig:SetVertexColor(0.36, 0.85, 1.0, 1) else fig:SetVertexColor(0.55, 0.55, 0.58, 0.85) end
+    end
+    mini.followBtn = fbtn
+    fbtn:Refresh()
+
     local sbtn = CreateFrame("Button", nil, mf, "BackdropTemplate")
     sbtn:SetSize(88, 24)
     sbtn:SetPoint("RIGHT", xbtn, "LEFT", -6, 0)
@@ -1722,6 +1815,7 @@ local function ensureMini()
     mini.skipBtn = sbtn
 
     mv:SetScript("OnUpdate", function(self, dt)
+        miniFollowTick(self, dt)
         self.__t = (self.__t or 0) + dt
         if self.__t < 0.5 then return end
         self.__t = 0
@@ -1878,8 +1972,7 @@ function MW.MiniSync(force)
     local sig
     if not force then
         local dg = ns.DungeonUI
-        sig = tostring(id) .. "|" .. tostring(idx) .. "|" .. cw .. "|" .. ch
-            .. "|" .. tostring(mview.zw) .. "|" .. tostring(mview.zh)
+        sig = tostring(id) .. "|" .. tostring(idx) .. "|" .. tostring(mview.cw) .. "|" .. tostring(mview.ch)
             .. "|" .. tostring(dg and dg.questRev)
         if mview.__sig == sig then return end
     end
@@ -1898,6 +1991,8 @@ function MW.MiniSync(force)
     Rl.paintArea(mview, id, floor, cw, ch)
     Rl.syncRoute(mview, id, floor, cw, ch)
     Rl.syncPins(mview, id, floor, cw, ch)
+    if ns.MapPlayer and ns.MapPlayer.Set then ns.MapPlayer.Set(mview, id, floor) end
+    if mini and mini.followBtn and mini.followBtn.Refresh then mini.followBtn:Refresh() end
 end
 
 local function MiniRestorePos()
