@@ -1265,6 +1265,14 @@ layoutMini = function()
     if mview.followOn == nil then
         local s = M.MapStore and M.MapStore()
         mview.followOn = (not (s and s.mapMiniFollow == false))
+        if mview.followOn then
+            local ZM0 = ns.MapZoom
+            if ZM0 then
+                mview.__preFollowK = ZM0.k or 1
+                ZM0.k = ZM0.max or 3
+                ZM0.x, ZM0.y = 0, 0
+            end
+        end
     end
     local bw, bh = M.FitBox(MAP_W, MAP_H)
     local es = (mini and mini.GetEffectiveScale and mini:GetEffectiveScale()) or 1
@@ -1300,7 +1308,7 @@ layoutMini = function()
     end
     mview:SetSize(w, h)
     local ZM = ns.MapZoom
-    local k2 = (ZM and ZM.k) or 1
+    local k2 = (mview.followOn and ((ZM and ZM.max) or 3)) or ((ZM and ZM.k) or 1)
     local follow = mview.followOn and mview.followAimX and mview.followAimY
     local zx, zy
     if follow then
@@ -1342,13 +1350,20 @@ layoutMini = function()
     end
 end
 
+local function miniFollowK(ZM, view)
+    if view and view.followOn then
+        return (ZM and ZM.max) or 3
+    end
+    return (ZM and ZM.k) or 1
+end
+
 local function miniFollowAim(view)
     local ZM = ns.MapZoom
     if not (view and ZM) then return false end
     local bw, bh = view.cw or 0, view.ch or 0
     local px, py = view.__mpPx, view.__mpPy
     if bw <= 0 or bh <= 0 or type(px) ~= "number" or type(py) ~= "number" then return false end
-    local k = ZM.k or 1
+    local k = miniFollowK(ZM, view)
     local mx = math.max(0, (bw * k - bw) / 2)
     local my = math.max(0, (bh * k - bh) / 2)
     local ax = (0.5 - px) * bw * k
@@ -1779,12 +1794,26 @@ local function ensureMini()
         if not v then return end
         v.followOn = not v.followOn
         v.__fCurX, v.__fCurY = nil, nil
+        local ZM = ns.MapZoom
+        if v.followOn and ZM then
+            v.__preFollowK = ZM.k or 1
+            ZM.k = ZM.max or 3
+            local bw, bh = v.cw or MAP_W, v.ch or MAP_H
+            ZM.x, ZM.y = 0, 0
+            local lx, ly = ZM.Limits(bw, bh)
+            ZM.ClampTo(lx, ly)
+        elseif ZM and v.__preFollowK then
+            ZM.k = v.__preFollowK
+            ZM.x, ZM.y = 0, 0
+            v.__preFollowK = nil
+        end
         local s = M.MapStore and M.MapStore()
         if s then
             s.mapMiniFollow = (not v.followOn) or nil
         end
         layoutMini()
         MW.MiniSync(true)
+        fbtn:Refresh()
     end)
     fbtn.Refresh = function()
         local on = mview and mview.followOn

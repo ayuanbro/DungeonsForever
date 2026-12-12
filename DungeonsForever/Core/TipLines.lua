@@ -27,14 +27,14 @@ local C_SC_DOWN = { 0.92, 0.42, 0.38 }
 local LOGO = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp:16:16:0:0:128:128:0:128:0:128|t "
 local LOGO_GAP = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DF_Blank.tga:16:16:0:0:32:32:0:32:0:32|t "
 
-local TIP_VER = 3
-local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime" }
+local TIP_VER = 6
+local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion" }
 local TIP_DEF = {
     src = true, bis = false, bisAllClass = false, bisScore = true, wish = false,
     quest = true, ilvl = true, need = true, price = true, matPrice = true,
     prodPrice = false, prodOwnOnly = true, vendorRec = true, disenchant = false,
     questStatus = true, ahPrice = false, vendorPrice = false, ahFiltered = false, craftTier = true,
-    ahQty = false, ahScanTime = false,
+    ahQty = false, ahScanTime = false, questClassFilter = true, questMat = false, questPotion = false,
 }
 
 local function Cfg()
@@ -183,6 +183,87 @@ local function QRewIdx()
     return qrewIdx
 end
 
+local CLASS_TOKEN = {
+    WARRIOR = "WARRIOR", PALADIN = "PALADIN", HUNTER = "HUNTER", ROGUE = "ROGUE",
+    PRIEST = "PRIEST", DEATHKNIGHT = "DEATHKNIGHT", SHAMAN = "SHAMAN", MAGE = "MAGE",
+    WARLOCK = "WARLOCK", MONK = "MONK", DRUID = "DRUID", DEMONHUNTER = "DEMONHUNTER",
+    EVOKER = "EVOKER",
+}
+
+local CLASS_BITS = { 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096 }
+
+local CLASS_ORDER = {
+    "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST",
+    "SHAMAN", "MAGE", "WARLOCK", "DRUID", "DEATHKNIGHT",
+    "MONK", "DEMONHUNTER", "EVOKER",
+}
+
+local playerClassMask
+local function PlayerClassMask()
+    if playerClassMask ~= nil then return playerClassMask or nil end
+    local _, token = UnitClass("player")
+    if type(token) ~= "string" then return nil end
+    for i = 1, #CLASS_ORDER do
+        if CLASS_ORDER[i] == token then
+            playerClassMask = CLASS_BITS[i]
+            return playerClassMask
+        end
+    end
+    playerClassMask = false
+    return nil
+end
+
+local itemKindCache
+
+local function ItemKindOf(itemID)
+    if type(itemID) ~= "number" then return nil, nil end
+    if not itemKindCache then itemKindCache = {} end
+    local hit = itemKindCache[itemID]
+    if hit ~= nil then return hit[1], hit[2] end
+    local cls, sub
+    if C_Item and type(C_Item.GetItemInfoInstant) == "function" then
+        local ok, _, className, subName = pcall(C_Item.GetItemInfoInstant, itemID)
+        if ok then
+            if type(className) == "string" then cls = className end
+            if type(subName) == "string" then sub = subName end
+        end
+    end
+    if not cls then
+        local gi = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+        if type(gi) == "function" then
+            local p = { pcall(gi, itemID) }
+            if type(p[7]) == "string" then cls = p[7] end
+            if type(p[8]) == "string" then sub = p[8] end
+        end
+    end
+    itemKindCache[itemID] = { cls, sub }
+    return cls, sub
+end
+
+local function IsMaterialItem(itemID)
+    local cls = ItemKindOf(itemID)
+    return type(cls) == "string" and cls == L["商品"]
+end
+
+local function IsPotionItem(itemID)
+    local cls, sub = ItemKindOf(itemID)
+    if type(cls) ~= "string" or cls ~= L["消耗品"] then return false end
+    if type(sub) ~= "string" then return false end
+    return sub == L["药水"] or sub == L["药剂"]
+end
+
+local function QuestClassAllowed(qid, sdb)
+    if not sdb or type(sdb.GetQuestReq) ~= "function" then return true end
+    local myMask = PlayerClassMask()
+    if not myMask then return true end
+    local ok, rec = pcall(sdb.GetQuestReq, qid)
+    if not ok or type(rec) ~= "table" then return true end
+    local cm = tonumber(rec.requiredClasses) or 0
+    if cm <= 0 then return true end
+    if cm % (myMask * 2) >= myMask then return true end
+    return false
+end
+
 local function QuestQids(id)
     local ids = {}
     local gq = GearSrcQ()
@@ -212,6 +293,14 @@ local function QuestQids(id)
                 end
             end
         end
+    end
+    if Cfg().questClassFilter then
+        local sdb2 = ns.LocalQuestDB
+        local kept = {}
+        for i = 1, #ids do
+            if QuestClassAllowed(ids[i], sdb2) then kept[#kept + 1] = ids[i] end
+        end
+        ids = kept
     end
     return ids
 end
@@ -1334,7 +1423,10 @@ function TL.Lines(id, link, title, opts)
         end
     end
 
-    if cfg.quest then
+    local matHidden = false
+    if not cfg.questMat and IsMaterialItem(id) then matHidden = true end
+    if not cfg.questPotion and IsPotionItem(id) then matHidden = true end
+    if cfg.quest and not matHidden then
         local nm = QuestOf(id)
         if nm then
             local status = QuestStatusText(id)
@@ -1347,7 +1439,7 @@ function TL.Lines(id, link, title, opts)
             end
         end
     end
-    if cfg.questStatus then
+    if cfg.questStatus and not matHidden then
         local st, done, total = QuestStatusOf(id)
         local multi = (tonumber(total) or 0) > 1
         if st == "all" then
