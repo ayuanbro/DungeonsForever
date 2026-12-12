@@ -2178,9 +2178,25 @@ function CB.PaintSel(fr, top, presets)
     end
 end
 
+local function PageLive()
+    local fr = CB.frame
+    if not fr then return false end
+    if fr.IsVisible then
+        local ok, v = pcall(fr.IsVisible, fr)
+        if ok then return v and true or false end
+    end
+    local ok2, v2 = pcall(fr.IsShown, fr)
+    return (ok2 and v2) and true or false
+end
+CB.PageLive = PageLive
+
 function CB.Paint()
     local fr = CB.frame
     if not fr then return end
+    if not PageLive() then
+        CB.__nameMiss = nil
+        return
+    end
     if CB.view == "route" then
         CB.ShowRoute()
         CB.PaintViewButtons()
@@ -3734,24 +3750,42 @@ local nameWatch = CreateFrame("Frame")
 local NAME_WATCH_MS = 0.25
 local nameWait = 0
 
-local function NameArrived()
-    if not CB.__nameMiss then return end
-    CB.__nameMiss = nil
-    if CB.built and CB.frame and CB.frame:IsShown() then
+local function NameTick(_, dt)
+    if not CB.__nameMiss then
+        CB.__nameArmed = nil
+        nameWait = 0
+        nameWatch:SetScript("OnUpdate", nil)
+        return
+    end
+    nameWait = nameWait + (dt or 0)
+    if nameWait < NAME_WATCH_MS then return end
+    nameWait = 0
+    if CB.built and PageLive() then
         pcall(CB.Paint)
+    else
+        CB.__nameMiss = nil
     end
 end
 
-nameWatch:SetScript("OnUpdate", function(_, dt)
+local function ArmNameTicker()
+    if CB.__nameArmed then return end
+    CB.__nameArmed = true
+    nameWait = 0
+    nameWatch:SetScript("OnUpdate", NameTick)
+end
+
+local function NameArrived()
     if not CB.__nameMiss then return end
-    nameWait = nameWait + (dt or 0)
-    if nameWait >= NAME_WATCH_MS then
-        nameWait = 0
-        NameArrived()
+    if not (CB.built and PageLive()) then
+        CB.__nameMiss = nil
+        return
     end
-end)
+    ArmNameTicker()
+end
+
 nameWatch:SetScript("OnEvent", function()
     NameArrived()
 end)
+
 nameWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 nameWatch:RegisterEvent("ITEM_DATA_LOAD_RESULT")
