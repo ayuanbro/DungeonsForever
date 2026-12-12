@@ -217,6 +217,14 @@ function PE.DenoiseItem(levels, shareOverride, cfgOverride)
     return denoised, remTotal, trimmedQty, trimmedLots, rawTotal, robust
 end
 
+function PE.LowestPrice(levels)
+    local rows = normalizeLevelsFast(levels)
+    if type(rows) ~= "table" or #rows == 0 then return nil end
+    local p = rows[1][1]
+    if validNum(p) and p > 0 then return p end
+    return nil
+end
+
 function PE.RobustReferencePrice(levels, shareOverride, cfgOverride)
     local denoised, remTotal, _, _, rawTotal = PE.TrimFishingOrders(levels, cfgOverride)
     return PE.RobustPriceFromDenoised(denoised, remTotal, rawTotal, shareOverride)

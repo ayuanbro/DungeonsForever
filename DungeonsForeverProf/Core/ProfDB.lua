@@ -48,6 +48,8 @@ DB.SETTING_DEF = {
     auctionRecoveryEnabled = true,
     recoveryFeePercent = (type(pricingCfg) == "table" and type(pricingCfg.DEFAULT_RECOVERY_FEE_PCT) == "number" and pricingCfg.DEFAULT_RECOVERY_FEE_PCT) or 5,
     recoveryBudgetCopper = 0,
+    matLowestPrice = false,
+    productLowestPrice = true,
     autoCraftTools = true,
     autoFromCurrent = true,
     autoStartSkill = 1,
@@ -100,6 +102,8 @@ DB.PROF_SETTING_KEYS = {
     recoveryBudgetCopper = true,
     autoRouteRiskMode = true,
     autoReserveMode = true,
+    matLowestPrice = true,
+    productLowestPrice = true,
 }
 
 local RETIRED_SETTINGS = {

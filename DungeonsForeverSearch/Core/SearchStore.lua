@@ -35,6 +35,25 @@ end
 
 local ADDON = "DungeonsForeverSearch"
 
+local textCache = {}
+
+local function fetchText(addon, key)
+    local c = textCache[key]
+    if c ~= nil then return c or nil end
+    local s = getStored(addon, key)
+    if not s then textCache[key] = false return nil end
+    local ok1, bytes = pcall(E.DecodeBase64, s)
+    if not ok1 or type(bytes) ~= "string" then textCache[key] = false return nil end
+    local ok2, raw = pcall(E.DecompressString, bytes, 1)
+    if not ok2 or type(raw) ~= "string" then textCache[key] = false return nil end
+    textCache[key] = raw
+    return raw
+end
+
+function ns.__SearchStoreText(key)
+    return fetchText(ADDON, key)
+end
+
 local function readKey(key)
     local c = cache[key]
     if c ~= nil then return c or nil end
@@ -69,6 +88,7 @@ end
 
 function ns.__SearchReleaseData()
     for k in pairs(cache) do cache[k] = nil end
+    for k in pairs(textCache) do textCache[k] = nil end
     for tag, box in pairs(boxCache) do
         for k in pairs(box) do rawset(box, k, nil) end
     end

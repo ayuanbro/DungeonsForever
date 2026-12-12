@@ -1380,6 +1380,19 @@ local function WeightSchemeMenu(owner, idx)
     ns.hui.ShowMenu(items, { owner = owner })
 end
 
+BG.LOOT_REV = 3
+
+BG.LOC_SLOT = {
+    INVTYPE_HEAD = "head", INVTYPE_NECK = "neck", INVTYPE_SHOULDER = "shoulder",
+    INVTYPE_CLOAK = "back", INVTYPE_CHEST = "chest", INVTYPE_ROBE = "chest",
+    INVTYPE_WRIST = "wrist", INVTYPE_HAND = "hands", INVTYPE_WAIST = "waist",
+    INVTYPE_LEGS = "legs", INVTYPE_FEET = "feet", INVTYPE_FINGER = "finger",
+    INVTYPE_TRINKET = "trinket", INVTYPE_WEAPON = "main-hand", INVTYPE_2HWEAPON = "two-hand",
+    INVTYPE_WEAPONMAINHAND = "main-hand", INVTYPE_WEAPONOFFHAND = "off-hand",
+    INVTYPE_HOLDABLE = "off-hand", INVTYPE_SHIELD = "shield",
+    INVTYPE_RANGED = "ranged", INVTYPE_RELIC = "relic",
+}
+
 local SLOT_GEAR = {
     head = { "Head" }, neck = { "Neck" }, shoulder = { "Shoulder" },
     back = { "Back" }, chest = { "Chest" }, wrist = { "Wrist" },
@@ -1392,6 +1405,34 @@ local SLOT_GEAR = {
     ["off-wep"] = { "One-Hand", "Off Hand" },
     ranged = { "Ranged", "Thrown", "Relic" },
 }
+
+BG.SLOT_GEAR_NAMES = {}
+
+do
+    local slots = ns.GearSlots
+    if type(slots) ~= "table" then slots = {} end
+    for i = 1, #slots do
+        if type(slots[i]) == "string" and slots[i] ~= "" then
+            BG.SLOT_GEAR_NAMES[i - 1] = { slots[i] }
+        end
+    end
+    for key, list in pairs(SLOT_GEAR) do
+        if type(list) == "table" then
+            for i = 1, #list do
+                local nm = list[i]
+                local found = false
+                for k = 0, 63 do
+                    local g = BG.SLOT_GEAR_NAMES[k]
+                    if g and g[1] == nm then found = true break end
+                end
+                if not found then
+                    BG.SLOT_GEAR_NAMES[64] = BG.SLOT_GEAR_NAMES[64] or {}
+                    BG.SLOT_GEAR_NAMES[64][#BG.SLOT_GEAR_NAMES[64] + 1] = nm
+                end
+            end
+        end
+    end
+end
 
 local USABLE = {
     warrior = { armor = { 1, 2, 3, 4 },
@@ -1532,6 +1573,7 @@ local function CatRowsFor(rkey)
     local __am0 = _G.DF_PROBE and debugprofilestop()
     local key = rkey .. ":" .. tostring(cap) .. ":" .. BG.cls .. ":" .. tostring(BG.instGen or 0)
         .. ":" .. tostring(BG.tspec or "") .. ":" .. tostring(BG.ArmorMask())
+        .. ":" .. tostring(BG.LOOT_REV) .. ":" .. tostring(BG.LOOT_LIVE and BG.LOOT_LIVE.n or 0)
     if _G.DF_PROBE and __am0 then local __d = debugprofilestop() - __am0; if __d > (_G.DF_PROBE.armorMaskMax or 0) then _G.DF_PROBE.armorMaskMax = __d end end
     if catKey == key then return catItems end
     local slots = SLOT_GEAR[rkey]
@@ -1570,6 +1612,26 @@ local function CatRowsFor(rkey)
         end
         _G.DF_SECDISP = "catAfter"
     end
+    if cat and slots and BG.LootSlotIds then
+        local lb = BG.LootSlotIds()
+        local gm = ns.GearModule
+        for si = 1, #slots do
+            local ids = lb.slot[slots[si]]
+            if type(ids) == "table" then
+                for i = 1, #ids do
+                    ns.__yslice()
+                    local pid = ids[i]
+                    if BG.LootPack then BG.LootPack(pid) end
+                    local pack = BG.__packCache and BG.__packCache[pid]
+                    local r = gm and gm.MakeRow and gm.MakeRow(pid, pack) or nil
+                    if r and ClassWear(BG.cls, r.c, r.u, BG.tspec, r.s, cap) and ClsOK(r.id)
+                        and (r.req or 0) <= cap then
+                        out[#out + 1] = r
+                    end
+                end
+            end
+        end
+    end
     catItems, catKey = out, key
     return out
 end
@@ -1598,7 +1660,220 @@ function BG.CatRowsForMain()
     return out
 end
 
+BG.LOC_SLOT_IDX = {
+    ["Back"] = 1, ["Chest"] = 2, ["Feet"] = 3, ["Finger"] = 4, ["Hands"] = 5, ["Head"] = 6,
+    ["Held In Off-hand"] = 7, ["Legs"] = 8, ["Main Hand"] = 9, ["Neck"] = 10, ["Off Hand"] = 11,
+    ["One-Hand"] = 12, ["Ranged"] = 13, ["Relic"] = 14, ["Shield"] = 15, ["Shirt"] = 16,
+    ["Shoulder"] = 17, ["Tabard"] = 18, ["Thrown"] = 19, ["Trinket"] = 20, ["Two-Hand"] = 21,
+    ["Waist"] = 22, ["Wrist"] = 23,
+}
+
+BG.SLOT_IDX_OF = {}
+
+do
+    local src = BG.LOC_SLOT_IDX
+    for name, idx in pairs(src) do
+        BG.SLOT_IDX_OF[string.lower(name)] = idx
+    end
+end
+
+function BG.LootNeed()
+    return BG.LOOT_DONE ~= BG.LOOT_REV
+end
+
+function BG.ItemInstant(id)
+    if C_Item and type(C_Item.GetItemInfoInstant) == "function" then
+        local ok, a, b, c, d, e, f = pcall(C_Item.GetItemInfoInstant, id)
+        if ok then return a, b, c, d, e, f end
+    end
+    if type(_G.GetItemInfoInstant) == "function" then return _G.GetItemInfoInstant(id) end
+    return nil
+end
+
+function BG.ItemInfo(id)
+    if C_Item and type(C_Item.GetItemInfo) == "function" then
+        local ok, a, b, c, d, e = pcall(C_Item.GetItemInfo, id)
+        if ok then return a, b, c, d, e end
+    end
+    if type(_G.GetItemInfo) == "function" then return _G.GetItemInfo(id) end
+    return nil
+end
+
+function BG.LootPack(id)
+    local cached = BG.__packCache and BG.__packCache[id]
+    if type(cached) == "number" and cached ~= 0 then return cached end
+    local gc = ns.GearCatalog
+    local pack = gc and gc.Pack and gc.Pack(id)
+    if type(pack) == "number" and pack ~= 0 then return pack end
+    local _, _, _, eq, _, cl, sub = BG.ItemInstant(id)
+    local slotName = eq and BG.LOC_SLOT[eq]
+    local sl = slotName and (BG.SLOT_IDX_OF[slotName] or BG.LOC_SLOT_IDX[slotName])
+    if not sl then return nil end
+    local _, _, q, ilvl, req = BG.ItemInfo(id)
+    if type(q) ~= "number" or q <= 0 then return nil end
+    local armor = (cl == 4) and 16777216 or 0
+    local u = tonumber(sub) or 0
+    local pack2 = (q % 8)
+        + (math.floor(ilvl or 0) % 256) * 8
+        + (math.floor(req or 0) % 256) * 2048
+        + (u % 32) * 524288
+        + (sl % 64) * 67108864
+        + armor
+    if gc and gc.SetPack then pcall(gc.SetPack, id, pack2) end
+    local gd = ns.EnsureGearData and ns.EnsureGearData()
+    if type(gd) == "table" then
+        local by = gd.byId
+        if type(by) ~= "table" then by = {}; gd.byId = by end
+        local rec = by[id]
+        if type(rec) == "table" then rec[3] = pack2 else by[id] = { id, BG.ItemInfo(id), pack2 } end
+    end
+    BG.__packCache = BG.__packCache or {}
+    BG.__packCache[id] = pack2
+    return pack2
+end
+
+function BG.LootScan()
+    if not BG.LootNeed() then return true end
+    local todo, ok = 0, false
+    for id, _ in pairs(BG.LOOT_SRC or {}) do
+        local pack = BG.LootPack(id)
+        if pack then
+            ok = true
+        elseif not BG.LOOT_PEND or not BG.LOOT_PEND[id] then
+            BG.LOOT_PEND = BG.LOOT_PEND or {}
+            BG.LOOT_PEND[id] = true
+            if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+            todo = todo + 1
+        end
+    end
+    if todo == 0 and ok then
+        BG.LOOT_DONE = BG.LOOT_REV
+        return true
+    end
+    return false
+end
+
+function BG.LOOT_BY_SLOT_RESET()
+    BG.LOOT_BY_SLOT = nil
+end
+
+BG.LOOT_SCAN = { at = 0, req = 0 }
+
+function BG.LootKick()
+    local t = BG.LOOT_SCAN
+    local now = (type(GetTime) == "function" and GetTime()) or 0
+    if now - t.at < 1.0 then return end
+    t.at = now
+    for id, _ in pairs(BG.LOOT_SRC or {}) do
+        if not (BG.__packCache and BG.__packCache[id]) then
+            t.req = t.req + 1
+            if C_Item and C_Item.RequestLoadItemDataByID then
+                pcall(C_Item.RequestLoadItemDataByID, id)
+            end
+        end
+    end
+end
+
+function BG.LootSlotIds()
+    local total = 0
+    for _ in pairs(BG.LOOT_SRC or {}) do total = total + 1 end
+    local c = BG.LOOT_BY_SLOT
+    if c and c.rev == BG.LOOT_REV and type(c.n) == "number" and c.n > 0
+        and (total == 0 or c.n * 2 >= total) then
+        return c
+    end
+    local by = { rev = BG.LOOT_REV, slot = {}, n = 0 }
+    for id, _ in pairs(BG.LOOT_SRC or {}) do
+        local okp, pack = pcall(BG.LootPack, id)
+        if not okp then pack = nil end
+        if pack then
+            local idx = math.floor(pack / 67108864) % 64
+            local names = BG.SLOT_GEAR_NAMES[idx]
+            if names then
+                for i = 1, #names do
+                    local nm = names[i]
+                    by.slot[nm] = by.slot[nm] or {}
+                    local t = by.slot[nm]
+                    t[#t + 1] = id
+                    by.n = by.n + 1
+                end
+            end
+        end
+    end
+    c = c or {}
+    BG.LOOT_BY_SLOT_RESET()
+    if total == 0 or by.n * 2 >= total then
+        BG.LOOT_BY_SLOT = by
+        BG.LOOT_LIVE = by
+    else
+        BG.LOOT_LIVE = by
+        BG.LootKick()
+    end
+    return by
+end
+
+function BG.LootStore()
+    local gdb = ns.GearDB
+    if type(gdb) ~= "function" then return nil end
+    local db = gdb()
+    if type(db) ~= "table" then return nil end
+    if db.lootRev ~= BG.LOOT_REV then
+        db.lootRev = BG.LOOT_REV
+        db.lootDone = {}
+    end
+    local d = db.lootDone
+    if type(d) ~= "table" then d = {}; db.lootDone = d end
+    return db, d
+end
+
+function BG.LootNameOf(id)
+    local src = BG.LOOT_SRC
+    if type(src) ~= "table" then return nil end
+    return string.match(src[id] or "", "^(.-)|(.*)$")
+end
+
+function BG.LootPlace(id)
+    local _, place = BG.LootNameOf(id)
+    return place
+end
+
+function BG.LootWrite(def, map)
+    local lo = ns.DungeonLoot
+    local src = BG.LOOT_SRC
+    if type(lo) ~= "table" or type(src) ~= "table" then return end
+    local db, done = BG.LootStore()
+    if not db then return end
+    for key, rows in pairs(lo) do
+        local e = type(key) == "string" and def[key]
+        if e and e.group == "raid" and type(rows) == "table" then
+            for bi = 1, #rows do
+                local row = rows[bi]
+                local items = type(row) == "table" and row[5]
+                if type(items) == "table" then
+                for ri = 1, #items do
+                    local it = items[ri]
+                    local iid = type(it) == "table" and tonumber(it[1])
+                    if iid and not map[iid] and src[iid] then
+                        done[iid] = true
+                        map[iid] = key
+                        if ns.GearStore and ns.GearStore.WriteKey then
+                            pcall(ns.GearStore.WriteKey, "DungeonsForeverGear", "X-DFG-GEAR-GearSrc." .. tostring(iid), src[iid])
+                        end
+                        local gc = ns.GearCatalog
+                        if gc and gc.Insert then pcall(gc.Insert, iid) end
+                        BG.LOOT_BY_SLOT = nil
+                        BG.LOOT_LIVE = nil
+                    end
+                end
+                end
+            end
+        end
+    end
+end
+
 local function CatSrcOf(id)
+    local own = BG.LootPlace(id)
+    if own then return (BG.LootNameOf(id) or "") .. "|" .. own end
     local gm = ns.GearModule
     local so = gm and gm.srcOf and gm.srcOf[id]
     if so and so.inst then return nil, so end
@@ -1622,23 +1897,106 @@ function BG.NameCore(s)
     return (string.gsub(out, "%s+$", ""))
 end
 
+BG.INST_GROUP_SEP = ", "
+BG.INST_GROUP_MIN = 2
+
+BG.INST_ROWS = {
+    ["未明确归属"] = true, ["未明確歸屬"] = true, ["Unattributed"] = true,
+    ["小怪"] = true, ["Trash mobs"] = true,
+    ["图纸"] = true, ["圖紙"] = true, ["Plans"] = true,
+}
+
+function BG.InstRowOK(name)
+    if type(name) ~= "string" or name == "" then return false end
+    if BG.INST_ROWS[name] then return false end
+    if string.find(name, "\194\183", 1, true) then return false end
+    if string.find(name, "\227\128\144", 1, true) then return false end
+    return true
+end
+
 function BG.InstPlace(place)
     local t = BG.__instNames
     if not t then
         t = {}
+        BG.__instSeen = {}
+        local seen = BG.__instSeen
+        local function add(s)
+            if type(s) == "string" and s ~= "" and not seen[s] then
+                seen[s] = true
+                t[#t + 1] = s
+            end
+        end
         local d = ns.DungeonData and ns.DungeonData.dungeons
         if type(d) == "table" then
             for i = 1, #d do
                 local nm, en = d[i].name, d[i].nameEn
                 if type(nm) == "string" and nm ~= "" then
-                    t[#t + 1] = nm
-                    local c1 = BG.NameCore(nm)
-                    if c1 ~= nm then t[#t + 1] = c1 end
+                    add(nm)
+                    add(BG.NameCore(nm))
                 end
                 if type(en) == "string" and en ~= "" then
-                    t[#t + 1] = en
-                    local c2 = BG.NameCore(en)
-                    if c2 ~= en then t[#t + 1] = c2 end
+                    add(en)
+                    add(BG.NameCore(en))
+                end
+            end
+        end
+        local lo = ns.DungeonLoot
+        if type(lo) == "table" then
+            local groups, gk = {}, {}
+            for key, v in pairs(lo) do
+                if type(key) == "string" and type(v) == "table" and #v > 0 then
+                    local gn, gseen = {}, {}
+                    for bi = 1, #v do
+                        local row = v[bi]
+                        local group = type(row) == "table" and row[4]
+                        local label = type(row) == "table" and row[2]
+                        if type(group) == "string" and group ~= "" and type(label) == "string" and label ~= "" then
+                            local g = gn[group]
+                            if not g then g = {}; gn[group] = g end
+                            if not gseen[group] then gseen[group] = true; g[#g + 1] = label end
+                        end
+                    end
+                    for group, names in pairs(gn) do
+                        if #names >= BG.INST_GROUP_MIN then
+                            local k2 = key .. "\1" .. group
+                            local g = gk[k2]
+                            if not g then g = { names = names }; gk[k2] = g; groups[#groups + 1] = g end
+                        end
+                    end
+                end
+            end
+            for i = 1, #groups do
+                local g = groups[i]
+                local n = #g.names
+                local sj = BG.INST_GROUP_SEP
+                local j = 1
+                while j <= n do
+                    local pre, k = nil, j
+                    while k <= n do
+                        local nm = g.names[k]
+                        local p = nil
+                        local a, b = string.find(nm, sj, 1, true)
+                        if a and b < #nm then p = string.sub(nm, 1, a - 1) end
+                        if not p then break end
+                        if pre == nil then pre = p elseif pre ~= p then break end
+                        k = k + 1
+                    end
+                    if pre ~= nil and (k - j) >= BG.INST_GROUP_MIN and BG.InstRowOK(pre) then
+                        add(pre)
+                        add(BG.NameCore(pre))
+                        j = k
+                    else
+                        local nm = g.names[j]
+                        if type(nm) == "string" then
+                            if BG.InstRowOK(nm) then add(nm) end
+                            local a = string.find(nm, sj, 1, true)
+                            if a then
+                                local p = string.sub(nm, 1, a - 1)
+                                if BG.InstRowOK(p) then add(p) end
+                            end
+                        end
+                        j = j + 1
+                    end
                 end
             end
         end
@@ -1694,6 +2052,7 @@ function BG.EnsurePvpIds()
 end
 
 local function CatKind(id)
+    if BG.LootPlace(id) then return "boss" end
     if BG.EnsurePvpIds()[id] then return "pvp" end
     local _, so = CatSrcOf(id)
     if so then return "boss" end
@@ -1791,6 +2150,20 @@ BG.INST_ALIAS = {
     ["莱索恩"] = "emerald",
     ["艾萨拉·艾索雷葛斯"] = "azuregos",
     ["腐烂之痕·卡扎克"] = "kazzak",
+    ["深穴"] = "barrow_deeps",
+    ["Barrow Deeps"] = "barrow_deeps",
+    ["寒嚎"] = "barrow_deeps",
+    ["长者纠爪"] = "barrow_deeps",
+    ["恐网者卡利斯"] = "barrow_deeps",
+    ["悲伤之井"] = "barrow_deeps",
+    ["阿梅斯拉克斯"] = "barrow_deeps",
+    ["德利纳尔·歌木"] = "barrow_deeps",
+    ["拉弗斯与达莉莎"] = "barrow_deeps",
+    ["索尼娅·暗影之谷"] = "barrow_deeps",
+    ["翁布里诺斯"] = "barrow_deeps",
+    ["海加尔峰"] = "hyjal_summit",
+    ["海加尔山"] = "hyjal_summit",
+    ["Hyjal Summit"] = "hyjal_summit",
     ["希利苏斯·奥罗"] = "aq40",
     ["东瘟疫之地·萨菲隆"] = "naxx",
     ["荆棘谷·高阶祭司娅尔罗"] = "zg",
@@ -1801,6 +2174,14 @@ BG.INST_ALIAS = {
     ["希利苏斯·斯古恩男爵"] = "silithus",
     ["希利苏斯·卡苏姆男爵"] = "silithus",
     ["希利苏斯·大元帅维拉希斯"] = "silithus",
+    ["血色修道院"] = "sm_cathedral",
+    ["Scarlet Monastery"] = "sm_cathedral",
+    ["厄运之槌"] = "dire_maul_east",
+    ["Dire Maul"] = "dire_maul_east",
+    ["黑石塔"] = "lower_blackrock_spire",
+    ["Blackrock Spire"] = "lower_blackrock_spire",
+    ["斯坦索姆"] = "stratholme_main",
+    ["Stratholme"] = "stratholme_main",
 }
 
 BG.INST_BOSS = {
@@ -1816,6 +2197,18 @@ BG.INST_BOSS = {
     ["奥妮克希亚"] = "ony",
 }
 
+BG.INST_BOSS_NAME = {
+    barrow_deeps = { "寒嚎", "长者纠爪", "恐网者卡利斯", "悲伤之井", "阿梅斯拉克斯",
+                     "德利纳尔·歌木", "拉弗斯与达莉莎", "索尼娅·暗影之谷", "翁布里诺斯" },
+    hyjal_summit = { "班达拉尔", "腐朽古树", "迷时军团", "希尔维斯翠丝·暮歌", "老暮暗潜伏者",
+                     "深渊者加拉里斯", "鬼影缠身的卡斯里斯", "阿娜拉·寒风", "长者敏德雷尔", "追踪者静风",
+                     "荆棘议会", "缚梦者尼苏斯", "荒野之王" },
+}
+
+BG.RAID_KEYS = { "mc", "bwl", "aq40", "aq20", "zg", "naxx", "ony", "barrow_deeps", "hyjal_summit", "unavail" }
+
+BG.DEFAULT_RAIDS = { "ony", "barrow_deeps", "hyjal_summit" }
+
 BG.INST_EXTRA = {
     { key = "mc", name = "熔火之心", nameEn = "Molten Core", nameTw = "熔火之心", group = "raid" },
     { key = "bwl", name = "黑翼之巢", nameEn = "Blackwing Lair", nameTw = "黑翼之巢", group = "raid" },
@@ -1828,6 +2221,8 @@ BG.INST_EXTRA = {
     { key = "azuregos", name = "蓝龙", nameEn = "Azuregos", nameTw = "藍龍", group = "world" },
     { key = "kazzak", name = "卡扎克", nameEn = "Lord Kazzak", nameTw = "卡扎克", group = "world" },
     { key = "silithus", name = "安其拉开门首领", nameEn = "Ahn'Qiraj War Leaders", nameTw = "安其拉開門首領", group = "world" },
+    { key = "barrow_deeps", name = "深穴", nameEn = "Barrow Deeps", nameTw = "深穴", group = "raid" },
+    { key = "hyjal_summit", name = "海加尔峰", nameEn = "Hyjal Summit", nameTw = "海加爾峰", group = "raid" },
     { key = "unavail", name = "未实装装备", nameEn = "Not Implemented", nameTw = "未實裝裝備", group = "raid" },
 }
 
@@ -1868,12 +2263,125 @@ function BG.InstNameHit(place, core, ...)
     return false
 end
 
+function BG.InstAliasOf(place)
+    if type(place) ~= "string" or place == "" then return nil end
+    local k = BG.INST_ALIAS[place]
+    if k then return k end
+    local i = #place
+    while i > 1 do
+        local c = string.sub(place, i, i)
+        if c == "," or c == ";" or c == "，" or c == "；" or c == "、" then
+            local head = string.sub(place, 1, i - 1)
+            head = string.gsub(head, "%s+$", "")
+            local h = BG.INST_ALIAS[head]
+            if h then return h end
+        end
+        i = i - 1
+    end
+    return nil
+end
+
+BG.LOOT_SRC_DATE = 20261212
+BG.LOOT_SRC = {
+    [16665] = "追踪者静风", [18202] = "班达拉尔", [18203] = "希尔维斯翠丝·暮歌", [18204] = "寒嚎",
+    [18291] = "小怪", [272403] = "腐朽古树", [275985] = "小怪", [277172] = "寒嚎",
+    [277174] = "恐网者卡利斯", [277175] = "长者纠爪", [277178] = "悲伤之井", [277179] = "阿梅斯拉克斯",
+    [278202] = "班达拉尔", [278203] = "班达拉尔", [278204] = "班达拉尔", [278205] = "班达拉尔",
+    [278206] = "班达拉尔", [278207] = "班达拉尔", [278208] = "班达拉尔", [278209] = "班达拉尔",
+    [278210] = "班达拉尔", [278211] = "班达拉尔", [278212] = "班达拉尔", [278213] = "班达拉尔",
+    [278214] = "班达拉尔", [278215] = "班达拉尔", [278216] = "腐朽古树", [278217] = "腐朽古树",
+    [278218] = "小怪", [278219] = "希尔维斯翠丝·暮歌", [278220] = "希尔维斯翠丝·暮歌", [278221] = "阿娜拉·寒风",
+    [278224] = "追踪者静风", [278226] = "老暮暗潜伏者", [278227] = "老暮暗潜伏者", [278228] = "深渊者加拉里斯",
+    [278229] = "鬼影缠身的卡斯里斯", [278236] = "腐朽古树", [278237] = "腐朽古树", [278238] = "腐朽古树",
+    [278239] = "腐朽古树", [278240] = "腐朽古树", [278247] = "腐朽古树", [278248] = "腐朽古树",
+    [278250] = "腐朽古树", [278251] = "腐朽古树", [278253] = "腐朽古树", [278254] = "迷时军团",
+    [278255] = "小怪", [278256] = "迷时军团", [278257] = "小怪", [278258] = "迷时军团",
+    [278259] = "荆棘议会", [278260] = "迷时军团", [278263] = "小怪", [278264] = "迷时军团",
+    [278266] = "迷时军团", [278267] = "迷时军团", [278268] = "迷时军团", [278269] = "荆棘议会",
+    [278270] = "腐朽古树", [278271] = "腐朽古树", [278272] = "希尔维斯翠丝·暮歌", [278273] = "希尔维斯翠丝·暮歌",
+    [278274] = "希尔维斯翠丝·暮歌", [278275] = "希尔维斯翠丝·暮歌", [278277] = "希尔维斯翠丝·暮歌", [278278] = "希尔维斯翠丝·暮歌",
+    [278280] = "希尔维斯翠丝·暮歌", [278294] = "希尔维斯翠丝·暮歌", [278295] = "希尔维斯翠丝·暮歌", [278296] = "希尔维斯翠丝·暮歌",
+    [278297] = "希尔维斯翠丝·暮歌", [278299] = "阿娜拉·寒风", [278300] = "阿娜拉·寒风", [278301] = "阿娜拉·寒风",
+    [278302] = "阿娜拉·寒风", [278303] = "阿娜拉·寒风", [278304] = "阿娜拉·寒风", [278305] = "阿娜拉·寒风",
+    [278306] = "阿娜拉·寒风", [278307] = "阿娜拉·寒风", [278308] = "阿娜拉·寒风", [278309] = "阿娜拉·寒风",
+    [278310] = "阿娜拉·寒风", [278311] = "小怪", [278312] = "小怪", [278313] = "长者敏德雷尔",
+    [278314] = "长者敏德雷尔", [278315] = "长者敏德雷尔", [278316] = "长者敏德雷尔", [278317] = "长者敏德雷尔",
+    [278318] = "长者敏德雷尔", [278319] = "长者敏德雷尔", [278320] = "长者敏德雷尔", [278389] = "小怪",
+    [278390] = "追踪者静风", [278394] = "缚梦者尼苏斯", [278395] = "缚梦者尼苏斯", [278405] = "缚梦者尼苏斯",
+    [278410] = "追踪者静风", [278412] = "追踪者静风", [278413] = "老暮暗潜伏者", [278414] = "老暮暗潜伏者",
+    [278416] = "老暮暗潜伏者", [278417] = "老暮暗潜伏者", [278418] = "老暮暗潜伏者", [278419] = "老暮暗潜伏者",
+    [278420] = "老暮暗潜伏者", [278421] = "老暮暗潜伏者", [278422] = "老暮暗潜伏者", [278424] = "老暮暗潜伏者",
+    [278425] = "老暮暗潜伏者", [278426] = "老暮暗潜伏者", [278428] = "深渊者加拉里斯", [278429] = "缚梦者尼苏斯",
+    [278430] = "深渊者加拉里斯", [278431] = "深渊者加拉里斯", [278432] = "深渊者加拉里斯", [278433] = "深渊者加拉里斯",
+    [278434] = "深渊者加拉里斯", [278435] = "深渊者加拉里斯", [278436] = "深渊者加拉里斯", [278438] = "深渊者加拉里斯",
+    [278439] = "深渊者加拉里斯", [278440] = "深渊者加拉里斯", [278441] = "深渊者加拉里斯", [278442] = "深渊者加拉里斯",
+    [278443] = "荆棘议会", [278445] = "小怪", [278449] = "小怪", [278450] = "鬼影缠身的卡斯里斯",
+    [278451] = "追踪者静风", [278453] = "鬼影缠身的卡斯里斯", [278455] = "荆棘议会", [278456] = "荆棘议会",
+    [278461] = "缚梦者尼苏斯", [278463] = "鬼影缠身的卡斯里斯", [278464] = "缚梦者尼苏斯", [278473] = "缚梦者尼苏斯",
+    [278474] = "缚梦者尼苏斯", [278475] = "缚梦者尼苏斯", [278477] = "荒野之王", [278480] = "长者敏德雷尔",
+    [278488] = "荒野之王", [278496] = "班达拉尔", [278498] = "迷时军团", [278500] = "阿娜拉·寒风",
+    [278502] = "追踪者静风", [278503] = "老暮暗潜伏者", [278504] = "深渊者加拉里斯", [278506] = "荆棘议会",
+    [278508] = "老暮暗潜伏者", [278509] = "班达拉尔", [278510] = "老暮暗潜伏者", [278511] = "腐朽古树",
+    [278513] = "班达拉尔", [278514] = "老暮暗潜伏者", [278519] = "班达拉尔", [278520] = "迷时军团",
+    [278524] = "阿娜拉·寒风", [278526] = "迷时军团", [278538] = "阿娜拉·寒风", [278539] = "迷时军团",
+    [278540] = "小怪", [278541] = "长者敏德雷尔", [278542] = "长者敏德雷尔", [278545] = "深渊者加拉里斯",
+    [278546] = "希尔维斯翠丝·暮歌", [278547] = "希尔维斯翠丝·暮歌", [278549] = "小怪", [278552] = "小怪",
+    [278555] = "寒嚎", [278607] = "小怪", [278611] = "寒嚎", [278614] = "阿梅斯拉克斯",
+    [278615] = "寒嚎", [278616] = "寒嚎", [278656] = "寒嚎", [278657] = "寒嚎",
+    [278658] = "阿梅斯拉克斯", [278659] = "小怪", [278660] = "恐网者卡利斯", [278661] = "小怪",
+    [278662] = "小怪", [278663] = "小怪", [278664] = "恐网者卡利斯", [278666] = "寒嚎",
+    [278667] = "悲伤之井", [278668] = "长者纠爪", [278669] = "长者纠爪", [278914] = "阿梅斯拉克斯",
+    [278918] = "阿梅斯拉克斯", [278919] = "小怪", [278920] = "阿梅斯拉克斯", [278921] = "阿梅斯拉克斯",
+    [278927] = "悲伤之井", [278928] = "悲伤之井", [278929] = "小怪", [278930] = "小怪",
+    [278931] = "悲伤之井", [278932] = "悲伤之井", [278933] = "小怪", [278934] = "恐网者卡利斯",
+    [278935] = "恐网者卡利斯", [278936] = "恐网者卡利斯", [278938] = "恐网者卡利斯", [278939] = "恐网者卡利斯",
+    [278942] = "恐网者卡利斯", [278947] = "长者纠爪", [278958] = "长者纠爪", [278959] = "长者纠爪",
+    [278960] = "长者纠爪", [278961] = "长者纠爪", [278962] = "长者纠爪", [278963] = "长者纠爪",
+    [278992] = "小怪", [279024] = "荒野之王", [279025] = "荒野之王", [279026] = "荒野之王",
+    [279028] = "鬼影缠身的卡斯里斯", [279029] = "鬼影缠身的卡斯里斯", [279030] = "鬼影缠身的卡斯里斯", [279040] = "追踪者静风",
+    [279041] = "追踪者静风", [279042] = "追踪者静风", [279047] = "小怪", [279302] = "小怪",
+    [279304] = "小怪", [279321] = "小怪", [279484] = "腐朽古树", [279485] = "腐朽古树",
+    [279486] = "腐朽古树", [279488] = "荆棘议会", [279489] = "小怪", [279490] = "荆棘议会",
+    [279491] = "深渊者加拉里斯", [279492] = "深渊者加拉里斯", [279493] = "寒嚎", [279494] = "阿梅斯拉克斯",
+    [279495] = "悲伤之井", [279496] = "恐网者卡利斯", [279497] = "长者纠爪", [279511] = "小怪",
+    [279512] = "小怪", [279516] = "小怪", [280206] = "深渊者加拉里斯", [280213] = "荒野之王",
+    [280544] = "小怪",
+}
+BG.INST_GROUP = {
+    ["安其拉"] = "aq40",
+    ["Ahn'Qiraj"] = "aq40",
+    ["黑石塔"] = "lower_blackrock_spire",
+    ["Blackrock Spire"] = "lower_blackrock_spire",
+    ["厄运之槌"] = "dire_maul_east",
+    ["Dire Maul"] = "dire_maul_east",
+    ["血色修道院"] = "sm_cathedral",
+    ["Scarlet Monastery"] = "sm_cathedral",
+    ["斯坦索姆"] = "stratholme_main",
+    ["Stratholme"] = "stratholme_main",
+    ["黑喉要塞"] = "blackmaw_hold",
+    ["塑造者平台"] = "shapers_terrace",
+    ["塑造者之台"] = "shapers_terrace",
+    ["Shaper's Terrace"] = "shapers_terrace",
+    ["达拉然城"] = "city_of_dalaran",
+    ["沉没之城"] = "the_drowned_city",
+    ["克罗多克要塞"] = "kroldok_stronghold",
+    ["奥卡兹监狱"] = "alcaz_prison",
+    ["领主大厅"] = "hall_of_thanes",
+    ["洛丹伦废墟"] = "ruins_of_lordaeron",
+    ["挖掘场：湿地"] = "excavation_wetlands",
+}
+
 function BG.InstKeysOf(place, kind, def)
     local out, seen = {}, {}
     local k0 = BG.InstKeyOf(place, kind)
     if k0 and def[k0] then
         out[1] = k0
         return k0
+    end
+    local ka = BG.InstAliasOf(place)
+    if ka and def[ka] then
+        out[1] = ka
+        return ka
     end
     if type(place) == "string" and place ~= "" then
         local core = BG.NameCore(place)
@@ -1883,6 +2391,27 @@ function BG.InstKeysOf(place, kind, def)
                 seen[k] = true
                 out[#out + 1] = k
             end
+        end
+        local bm = BG.INST_BOSS_NAME
+        if type(bm) == "table" then
+            for bk, list in pairs(bm) do
+                if not seen[bk] and def[bk] and type(list) == "table" then
+                    for bi = 1, #list do
+                        if BG.InstNameHit(place, core, list[bi]) then
+                            seen[bk] = true
+                            out[#out + 1] = bk
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if #out == 0 then
+        local kg = BG.INST_GROUP[kind] or BG.InstAliasOf(place)
+        if kg and def[kg] then
+            out[1] = kg
+            return kg
         end
     end
     if #out == 0 then return nil end
@@ -1910,10 +2439,48 @@ function BG.InstBuild()
         local s = BG.INST_EXTRA[i]
         local rec = { key = s.key, name = s.name, nameEn = s.nameEn,
                       group = s.group, open = (s.open == true), n = 0 }
-        defs[s.group][#defs[s.group] + 1] = rec
+        if s.group ~= "raid" then
+            defs[s.group][#defs[s.group] + 1] = rec
+        end
         def[s.key] = rec
     end
+    do
+        local named = {}
+        for i = 1, #BG.INST_EXTRA do named[BG.INST_EXTRA[i].key] = true end
+        local rk = BG.RAID_KEYS
+        if type(rk) == "table" then
+            for i = 1, #rk do
+                local k = rk[i]
+                local e = def[k]
+                if e and named[k] and e.group == "raid" then
+                    defs.raid[#defs.raid + 1] = e
+                end
+            end
+        end
+    end
     local map = {}
+    local lo = ns.DungeonLoot
+    if type(lo) == "table" then
+        for key, rows in pairs(lo) do
+            local e = type(key) == "string" and def[key]
+            if e and e.group == "raid" and type(rows) == "table" then
+                for bi = 1, #rows do
+                    local row = rows[bi]
+                    local items = type(row) == "table" and row[5]
+                    if type(items) == "table" then
+                        for ri = 1, #items do
+                            local it = items[ri]
+                            local iid = type(it) == "table" and tonumber(it[1])
+                            if iid and not map[iid] then
+                                map[iid] = key
+                                e.n = e.n + 1
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
     local gs = ns.EnsureGearSrc and ns.EnsureGearSrc()
     if type(gs) == "table" then
         local ikey = {}
@@ -1928,14 +2495,75 @@ function BG.InstBuild()
                     if k == nil then k = BG.InstKeysOf(place, kind, def) or false; ikey[ck2] = k end
                     if k == false then k = nil end
                     if k then
+                        if type(k) == "table" then
+                            local ok = {}
+                            for i = 1, #k do
+                                if def[k[i]] then ok[#ok + 1] = k[i] end
+                            end
+                            if #ok == 0 then k = nil elseif #ok == 1 then k = ok[1] elseif #ok ~= #k then k = ok end
+                        elseif not def[k] then
+                            k = nil
+                        end
+                    end
+                    if k then
                         map[id] = k
                         if ck == "boss" then
                             if type(k) == "table" then
-                                for i = 1, #k do def[k[i]].n = def[k[i]].n + 1 end
+                                for i = 1, #k do
+                                    local e = def[k[i]]
+                                    if e and e.group ~= "world" then e.n = e.n + 1 end
+                                end
                             else
-                                def[k].n = def[k].n + 1
+                                local e = def[k]
+                                if e and e.group ~= "world" then e.n = e.n + 1 end
                             end
                         end
+                    end
+                end
+            end
+        end
+    end
+    local gd = ns.EnsureGearData and ns.EnsureGearData()
+    if type(gd) == "table" and type(gd.items) == "table" then
+        local by = gd.byId
+        if type(by) ~= "table" then by = {}; gd.byId = by end
+        for i = 1, #gd.items do
+            local r = gd.items[i]
+            if type(r) == "table" and (r[2] == nil or r[2] == "") then
+                local nm = BG.LootNameOf(r[1])
+                if nm then
+                    r[2] = nm
+                    if by[r[1]] then by[r[1]][2] = nm end
+                end
+            end
+        end
+    end
+    BG.LootWrite(def, map)
+    do
+        if type(BG.__instNames) ~= "table" then BG.__instNames = {} end
+        local names = BG.__instNames
+        local function addName(v)
+            if type(v) ~= "string" or v == "" then return end
+            for ci = 1, #names do
+                if names[ci] == v then return end
+            end
+            names[#names + 1] = v
+        end
+        local ent = def.ony
+        if ent then
+            addName(ent.name)
+            addName(ent.nameEn)
+        end
+        local rk = BG.RAID_KEYS
+        if type(rk) == "table" then
+            for i = 1, #rk do
+                local e = def[rk[i]]
+                if e and e.group == "raid" then
+                    addName(e.name)
+                    addName(e.nameEn)
+                    local bm = BG.INST_BOSS_NAME[rk[i]]
+                    if type(bm) == "table" then
+                        for bi = 1, #bm do addName(bm[bi]) end
                     end
                 end
             end
@@ -1997,6 +2625,10 @@ function BG.DefaultInstOn(defs)
             end
         end
     end
+    local rd = BG.DEFAULT_RAIDS
+    if type(rd) == "table" then
+        for i = 1, #rd do on[rd[i]] = true end
+    end
     return on
 end
 
@@ -2020,6 +2652,8 @@ function BG.InstOf(id)
     if not BG.__instItem then BG.InstBuild() end
     local k = BG.__instItem and BG.__instItem[id]
     if k then return k end
+    local e = BG.InstOfName and BG.InstOfName[id]
+    if e then return e end
     local gm = ns.GearModule
     local so = gm and gm.srcOf and gm.srcOf[id]
     local iid = so and so.inst and so.inst.id
@@ -2223,8 +2857,8 @@ local function LoadFilterPrefs()
     if coroutine.running() then coroutine.yield() end
     local known = (type(s.fInstKnown) == "table") and s.fInstKnown or {}
     local stored = (type(s.fInstSet) == "table") and s.fInstSet or {}
-    if s.fInstVer ~= 2 then
-        s.fInstVer = 2
+    if s.fInstVer ~= 6 then
+        s.fInstVer = 6
         known, stored = {}, {}
     end
     BG.instSet = {}
@@ -3240,7 +3874,35 @@ local AUTO_SRC_KNOWN = { craft = true, quest = true, boss = true, rare = true, v
 local AUTO_SRC_DQ = { boss = true, quest = true }
 local AUTO_SRC_DG = { boss = true }
 local AUTO_SNAP_MAX = 6
+BG.GENSPEED = {
+    order = { "low", "mid", "fast" },
+    ms = 1,
+    levels = {
+        low = { ms = 1, label = "低", desc = "每帧 1ms，最平滑" },
+        mid = { ms = 4, label = "中", desc = "每帧 4ms，较平衡" },
+        fast = { ms = 10, label = "快", desc = "每帧 10ms，最快但可能掉帧" },
+    },
+}
 local AUTO_BUDGET_MS = 1
+
+function BG.GenSpeed()
+    local db = DB()
+    local k = db and db.genSpeed
+    if type(k) ~= "string" or not BG.GENSPEED.levels[k] then k = "low" end
+    return k
+end
+
+function BG.SetGenSpeed(k)
+    if not BG.GENSPEED.levels[k] then return end
+    local db = DB()
+    if type(db) == "table" then db.genSpeed = k end
+    AUTO_BUDGET_MS = BG.GENSPEED.levels[k].ms
+    if BG.SyncGenPop then BG.SyncGenPop() end
+end
+
+local function ApplyGenSpeed()
+    AUTO_BUDGET_MS = BG.GENSPEED.levels[BG.GenSpeed()].ms
+end
 local AUTO_TOP_N = 40
 
 BG.AUTO_SRC = { dungeon = AUTO_SRC_DG, known = AUTO_SRC_KNOWN, dq = AUTO_SRC_DQ }
@@ -3562,7 +4224,7 @@ function BG.AutoInstOK(job, id, kind)
 end
 
 local function AutoBuckets(job)
-    local cat = job.cat
+    local cat = job.rows or job.cat
     if not cat or job.total < 1 then return true end
     local i = job.ci
     while i < job.total do
@@ -3714,12 +4376,53 @@ local function AutoPick(job)
     return true
 end
 
+local function AutoBuildRows()
+    local gc = ns.GearCatalog
+    if not gc then return nil end
+    if not (gc.Ensure and gc.Ensure()) then return nil end
+    local out = {}
+    local seen = {}
+    local gm = ns.GearModule
+    for _, slots in pairs(SLOT_GEAR) do
+        for si = 1, #slots do
+            local b = gc.SlotClassItems and gc.SlotClassItems(slots[si], BG.cls)
+            if b then
+                for i = 1, #b do
+                    ns.__yslice()
+                    local r = b[i]
+                    if type(r) == "number" and gm and gm.MakeRow then r = gm.MakeRow(r) end
+                    if type(r) == "table" and type(r.id) == "number" and not seen[r.id] then
+                        seen[r.id] = true
+                        out[#out + 1] = r
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
 local function AutoPump(jobId)
     local job = autoJob
     if not job or job.id ~= jobId then return end
     if job.phase == 1 and job.cat == nil then
-        job.cat = EnsureCatalog()
-        job.total = job.cat and #job.cat or 0
+        if not job.rows then
+            local cat = EnsureCatalog()
+            local built = AutoBuildRows()
+            if type(built) == "table" and #built > 0 then
+                job.rows = built
+                job.total = #built
+                job.cat = built
+            elseif cat and cat.__desc then
+                job.rows = AutoBuildRows()
+                job.total = job.rows and #job.rows or 0
+                job.cat = job.rows or {}
+            else
+                job.cat = cat
+                job.total = cat and (#cat > 0 and #cat or (cat.n or 0)) or 0
+                job.rows = cat
+            end
+        end
         if job.total < 1 then
             job.retry = (job.retry or 0) + 1
             if job.retry > 25 then
@@ -3728,6 +4431,7 @@ local function AutoPump(jobId)
                 return
             end
             job.cat = nil
+            job.rows = nil
             BG.PaintAutoProg(0)
             C_Timer.After(0.2, function() AutoPump(jobId) end)
             return
@@ -3799,6 +4503,14 @@ function BG.AutoInstCopy()
 end
 
 local function AutoJobStart(mode, cap, sig, srcSet)
+    if BG.LootNeed and BG.LootNeed() and BG.LootScan and not BG.LootScan() then
+        BG.lootWait = (BG.lootWait or 0) + 1
+        if BG.lootWait < 12 then
+            C_Timer.After(0.5, function() AutoJobStart(mode, cap, sig, srcSet) end)
+            return
+        end
+    end
+    BG.lootWait = nil
     autoJobSeq = autoJobSeq + 1
     local sp = SpecRec()
     if not sp then return end
@@ -3828,6 +4540,31 @@ end
 function BG.AutoJobState()
     if not autoJob then return nil end
     return autoJob.mode, autoJob.phase, autoJob.ki, autoJob.ci, autoJob.total
+end
+
+function BG.RegenerateAuto(mode)
+    if not mode then return end
+    if not autoSnapsLoaded then LoadAutoSnaps() end
+    local cap = BG.AutoLevel()
+    local sig = AutoSig(mode, cap)
+    if autoSnaps then autoSnaps[sig] = nil end
+    local list = DB().autoSnaps
+    if type(list) == "table" then
+        local keep = {}
+        for i = 1, #list do
+            local e = list[i]
+            if type(e) == "table" and e.sig ~= sig then keep[#keep + 1] = e end
+        end
+        DB().autoSnaps = keep
+    end
+    BG.autoPlan = mode
+    BG.usingPlan = nil
+    BG.autoStale = nil
+    AutoJobCancel()
+    BG.cur = {}
+    BG.ench = {}
+    BG.RequestRender()
+    AutoJobStart(mode, cap, sig)
 end
 
 function BG.UseAutoPlan(mode)
@@ -3903,6 +4640,15 @@ end
 
 function BG.StartManualGen()
     if not SpecRec() then return end
+    if BG.LootNeed and BG.LootNeed() and BG.LootScan and not BG.LootScan() then
+        BG.lootWait = (BG.lootWait or 0) + 1
+        if BG.lootWait < 12 then
+            C_Timer.After(0.5, function() BG.StartManualGen() end)
+            return
+        end
+    end
+    BG.lootWait = nil
+    AUTO_BUDGET_MS = BG.GENSPEED.levels[BG.GenSpeed()].ms
     local ss = {}
     for k, v in pairs(BG.srcSet) do ss[k] = v end
     local old = ManualGet()
@@ -3920,9 +4666,34 @@ end
 local function PresetList()
     local out = {}
     local src = BG.AUTO_SRC or {}
-    local __pr = BG.PreRaidPlan and BG.PreRaidPlan()
-    if __pr then
-        out[#out + 1] = { fixed = "preraid", lv = 60 }
+    local gp = BG.GuidePlans and BG.GuidePlans() or nil
+    local guideHasPre = false
+    if type(gp) == "table" then
+        for i = 1, #gp do
+            if gp[i].tab == L["团本前推荐"] then guideHasPre = true break end
+        end
+    end
+    local __pr = nil
+    if not (type(gp) == "table" and #gp > 0 and not guideHasPre) then
+        __pr = BG.PreRaidPlan and BG.PreRaidPlan()
+        if __pr then
+            out[#out + 1] = { fixed = "preraid", lv = 60 }
+        end
+    end
+    if _G.DF_DEBUG_PLAN then
+        print("[BIS-PLAN] PresetList cls=" .. tostring(BG.cls) .. " tspec=" .. tostring(BG.tspec)
+              .. " guideN=" .. tostring(type(gp) == "table" and #gp or -1))
+    end
+    if type(gp) == "table" and #gp > 0 then
+        for i = 1, #gp do
+            local g = gp[i]
+            local dup = false
+            if __pr and g.tab == L["团本前推荐"] then dup = true end
+            if not dup then
+                out[#out + 1] = { guide = g.id, gtab = g.tab, lv = 60,
+                                  gitems = g.items, gmissing = g.missing }
+            end
+        end
     end
     local __lv = BG.AutoLevel()
     out[#out + 1] = { auto = "dungeon", lv = __lv, srcSet = src.dungeon }
@@ -3937,6 +4708,7 @@ local function PresetList()
 end
 
 local function PresetText(pe)
+    if pe.guide then return pe.gtab end
     if pe.fixed then return L["团本前推荐"] end
     if pe.manual then return pe.type end
     if pe.auto then return format(L["%d级 自动方案"], pe.lv) end
@@ -4093,6 +4865,11 @@ local function PaintPlans()
     local __p1 = _G.DF_PROBE and debugprofilestop()
     local presets = PresetList()
     if _G.DF_PROBE and __p1 then local __d = debugprofilestop() - __p1; if __d > (_G.DF_PROBE.presetMax or 0) then _G.DF_PROBE.presetMax = __d end end
+    if type(presets) == "table" and #presets > N_PRESET then
+        N_PRESET = #presets
+        if BG.EnsurePlanRows then BG.EnsurePlanRows() end
+        rows = BG.planRows or rows
+    end
     ns.__yslice()
     if coroutine.running() then coroutine.yield() end
     for i = 1, N_PRESET do
@@ -4106,6 +4883,8 @@ local function PaintPlans()
                 active = (BG.usingPlan == nil and BG.autoPlan == pe.auto)
             elseif pe.fixed then
                 active = (BG.usingPlan ~= nil and BG.usingPlan.fixed == pe.fixed)
+            elseif pe.guide then
+                active = (BG.usingPlan ~= nil and BG.usingPlan.guide == pe.guide)
             else
                 active = (BG.usingPlan ~= nil and BG.usingPlan.manual == true)
             end
@@ -4136,15 +4915,21 @@ local function PaintPlans()
                 r.title:SetJustifyV("MIDDLE")
             end
             local gb = r.guideBtn
-            if pe.fixed then
+            if pe.fixed or pe.guide then
                 if not gb then
                     gb = NewButton(r, L["查看详情"], 64, 18, 12)
                     gb:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -6, 5)
                     gb:SetFrameLevel((r:GetFrameLevel() or 0) + 3)
                     SetButtonSelected(gb, false)
-                    gb:SetScript("OnClick", function() BG.OpenPreraidGuide() end)
                     r.guideBtn = gb
                 end
+                gb:SetScript("OnClick", function()
+                    if pe.guide and BG.OpenGuidePlan then
+                        BG.OpenGuidePlan(pe)
+                    else
+                        BG.OpenPreraidGuide()
+                    end
+                end)
                 gb:Show()
                 r.dot:ClearAllPoints()
                 r.dot:SetPoint("RIGHT", gb, "LEFT", -6, 0)
@@ -4171,6 +4956,7 @@ local function PaintPlans()
             r.__auto = pe.auto
             r.__manual = pe.manual
             r.__fixed = pe.fixed
+            r.__guide = pe
             r.__sel = active
             if r.__huiCard then
                 ns.hui.HuiCardState(r, (active or r:IsMouseOver()) and "hover" or "norm")
@@ -4225,6 +5011,10 @@ local function PaintPlans()
         if r0:IsShown() then r0:Hide() end
         r0.__plan = nil
         r0.__on = nil
+    end
+    if BG.regenBtn then
+        local showRegen = (BG.usingPlan == nil and type(BG.autoPlan) == "string")
+        BG.regenBtn:SetShown(showRegen)
     end
     local br = rows[N_PRESET + N_USER + 1]
     br:Show()
@@ -4807,7 +5597,7 @@ local function PaintBrowser()
                 if pass and BG.bwSrcTab == nil and BG.bwHidePvpInAll and kind == "pvp" then pass = false end
                 if pass and lv and not UsableAt(r.id, lv, r.req or 0) then pass = false end
                 if pass then
-                    if type(BG.bwInstSet) ~= "table" then BG.BWEnsureInstSet() end
+                    BG.BWEnsureInstSet()
                     if not BG.InstAllowed(BG.bwInstSet, r.id) then pass = false end
                 end
                 if pass then local __po0 = _G.DF_PROBE and debugprofilestop(); local __pok = BG.PoolOK(r.id); if _G.DF_PROBE and __po0 then local __d = debugprofilestop() - __po0; if __d > (_G.DF_PROBE.poolOkMax or 0) then _G.DF_PROBE.poolOkMax = __d end end; if not __pok then pass = false end end
@@ -4828,9 +5618,14 @@ local function PaintBrowser()
         if BG.__bwBusy and _G.DF_BisProgress then pcall(_G.DF_BisProgress.Show, 0.6, L["正在计算评分"]) end
         BG.scanBudget = 0
         local _scN = 0
+        local __scanned = 0
         for i = 1, #pool do
             ns.__yslice()
             local r = pool[i]
+            if statCache[r.id] == nil and __scanned < 160 then
+                __scanned = __scanned + 1
+                pcall(ItemStatsOf, r.id)
+            end
             if statCache[r.id] ~= nil then
                 local __is0 = debugprofilestop(); sMap[r] = ItemScore(r.id, w, nil, aref); if _G.DF_PROBE then local __isd = debugprofilestop() - __is0; if __isd > (_G.DF_PROBE.isMax or 0) then _G.DF_PROBE.isMax = __isd end; _G.DF_PROBE.isSum = (_G.DF_PROBE.isSum or 0) + __isd end
             else
@@ -5410,7 +6205,8 @@ function BG.SweepNames()
                 end
             end
         end
-        local __pool = BG.pool or {}
+        local __pool = BG.__pPool
+        if type(__pool) ~= "table" or #__pool == 0 then __pool = BG.pool or {} end
         local __i = BG.__swI or 1
         local __stop = math.min(#__pool, __i + 19)
         for k = __i, __stop do
@@ -6020,6 +6816,15 @@ local function MakePlanRow(parent)
         end
         if self.__plan then
             BG.UsePlan(self.__plan)
+        elseif self.__guide then
+            if _G.DF_DEBUG_PLAN then
+                local g = self.__guide
+                local n = 0
+                if type(g.gitems) == "table" then for _ in pairs(g.gitems) do n = n + 1 end end
+                print("[BIS-PLAN] click guide id=" .. tostring(g.guide) .. " tab=" .. tostring(g.gtab) .. " gitems=" .. n)
+            end
+            local ok = BG.UseGuidePlan(self.__guide)
+            if _G.DF_DEBUG_PLAN then print("[BIS-PLAN] UseGuidePlan ok=" .. tostring(ok)) end
         elseif self.__fixed then
             BG.UsePreRaid()
         elseif self.__auto then
@@ -6091,6 +6896,17 @@ local function BuildMid(m1, m2)
     end
     genEntry:SetPushedTextOffset(0, 0)
     genEntry:SetPoint("TOPLEFT", m1, "TOPLEFT", x, -72)
+
+    local regen = NewButton(m1, L["重新生成"], 88, 24, 14)
+    regen:SetPoint("LEFT", genEntry, "RIGHT", 8, 0)
+    regen:Hide()
+    regen:SetScript("OnClick", function()
+        ns.PlaySound(1)
+        local mode = BG.autoPlan
+        if not mode or BG.usingPlan ~= nil then return end
+        if BG.RegenerateAuto then BG.RegenerateAuto(mode) end
+    end)
+    BG.regenBtn = regen
     genEntry:SetScript("OnClick", function()
         ns.PlaySound(1)
         if BG.OpenGenPop then BG.OpenGenPop() end
@@ -6117,6 +6933,15 @@ local function BuildMid(m1, m2)
         BG.planRows[i] = r
     end
     BG.planBar = BuildVBar(pool, child, function() BG.FitPlanRows() end)
+    BG.EnsurePlanRows = function()
+        local need = N_PRESET + N_USER + 1
+        local have = BG.planRows and #BG.planRows or 0
+        if need <= have then return end
+        for i = have + 1, need do
+            ns.__yslice()
+            BG.planRows[i] = MakePlanRow(child)
+        end
+    end
 
     BG.statHead = MakeFS(m2, 16, C_WHITE, "LEFT")
     BG.statHead:SetPoint("TOPLEFT", m2, "TOPLEFT", x, -8)
@@ -6611,7 +7436,7 @@ end
 function BG.BuildGenPop()
     if BG.genPop then return end
     local host = ns.MainFrame or UIParent
-    local W, H = 588, 572
+    local W, H = 588, 640
     local CheckRingTex = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckRing"
     local CheckDiscTex = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc"
     local CheckMarkTex = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark"
@@ -6967,6 +7792,58 @@ function BG.BuildGenPop()
         ns.hui.ShowMenu(items, { owner = self })
     end)
 
+    Head(-496, L["生成速度"])
+    BG.genSpeedBtns = {}
+    local function PaintSpeed()
+        local cur = BG.GenSpeed()
+        for k, bt in pairs(BG.genSpeedBtns or {}) do
+            if bt and bt.label then
+                if k == cur then
+                    bt.label:SetTextColor(0.91, 0.78, 0.42)
+                else
+                    bt.label:SetTextColor(0.62, 0.64, 0.70)
+                end
+            end
+        end
+    end
+    for i, key in ipairs(BG.GENSPEED.order) do
+        local lv = BG.GENSPEED.levels[key]
+        local bt = MkBtn(pop, lv.label, 56)
+        bt:SetPoint("TOPLEFT", pop, "TOPLEFT", 16 + (i - 1) * 62, -518)
+        bt.label = bt:GetFontString()
+        bt:SetScript("OnClick", function()
+            ns.PlaySound(1)
+            BG.SetGenSpeed(key)
+            PaintSpeed()
+        end)
+        bt:SetScript("OnEnter", function(self)
+            if GameTooltip then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(lv.label, 1, 0.82, 0)
+                GameTooltip:AddLine(lv.desc, 0.8, 0.8, 0.8)
+                GameTooltip:Show()
+            end
+        end)
+        bt:SetScript("OnLeave", function()
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+        BG.genSpeedBtns[key] = bt
+    end
+    local speedDesc = MakeFS(pop, 12, C_SUB or C_TEXT, "LEFT")
+    speedDesc:SetPoint("TOPLEFT", pop, "TOPLEFT", 210, -524)
+    speedDesc:SetWordWrap(false)
+    BG.genSpeedDesc = speedDesc
+    local function PaintSpeedDesc()
+        local lv = BG.GENSPEED.levels[BG.GenSpeed()]
+        if speedDesc then speedDesc:SetText(lv and lv.desc or "") end
+    end
+    PaintSpeed()
+    PaintSpeedDesc()
+    BG.PaintGenSpeed = function()
+        PaintSpeed()
+        PaintSpeedDesc()
+    end
+
     local genBtn = MkBtn(pop, L["生成 BiS 方案"], 140)
     genBtn:SetPoint("BOTTOMRIGHT", pop, "BOTTOMRIGHT", -12, 12)
     genBtn:SetScript("OnClick", function()
@@ -6989,6 +7866,7 @@ function BG.BuildGenPop()
 
     BG.SyncGenPop = function()
         if not BG.genPop then return end
+        if BG.PaintGenSpeed then BG.PaintGenSpeed() end
         PaintCheck(BG.genUsableChk, BG.onlyUsable and true or false)
         if lvEdit and lvEdit.SetText then
             lvEdit:SetText(BG.filterLv and tostring(BG.filterLv) or "")
@@ -7020,11 +7898,34 @@ function BG.BuildGenPop()
 end
 
 function BG.BWEnsureInstSet()
-    if type(BG.bwInstSet) == "table" then return BG.bwInstSet end
-    local defOn = BG.DefaultInstOn(BG.InstDefs())
-    BG.bwInstSet = {}
-    for k, v in pairs(defOn) do BG.bwInstSet[k] = v end
+    if BG.instReady ~= true then
+        if type(BG.bwInstSet) ~= "table" then BG.bwInstSet = {} end
+        BG.bwInstSetKey = nil
+        local defOn = BG.DefaultInstOn(BG.InstDefs())
+        for k, v in pairs(defOn) do BG.bwInstSet[k] = v end
+        if type(BG.instSet) == "table" then
+            for k, v in pairs(BG.instSet) do BG.bwInstSet[k] = v end
+        end
+        return BG.bwInstSet
+    end
+    local key = tostring(BG.instGen or 0) .. ":" .. tostring(BG.__bwDefRev or 0)
+    if type(BG.bwInstSet) == "table" and BG.bwInstSetKey == key then return BG.bwInstSet end
+    if type(BG.bwInstSet) ~= "table" then
+        local defOn = BG.DefaultInstOn(BG.InstDefs())
+        BG.bwInstSet = {}
+        for k, v in pairs(defOn) do BG.bwInstSet[k] = v end
+        BG.bwInstSetKey = key
+        return BG.bwInstSet
+    end
+    if type(BG.instSet) == "table" then
+        for k, v in pairs(BG.instSet) do BG.bwInstSet[k] = v end
+    end
+    BG.bwInstSetKey = key
     return BG.bwInstSet
+end
+
+function BG.BWInstChanged()
+    BG.bwInstGen = (BG.bwInstGen or 0) + 1
 end
 
 function BG.BuildBwFilter()
@@ -8522,6 +9423,88 @@ function BG.UsePreRaid()
     return true
 end
 
+local function GuideSpecKeys()
+    local out = {}
+    local bgskey = tostring(BG.skey or BG.tspec or "")
+    local bgtspec = tostring(BG.tspec or "")
+    if bgskey ~= "" then out[#out + 1] = bgskey end
+    if bgtspec ~= "" and bgtspec ~= bgskey then out[#out + 1] = bgtspec end
+    local SPEC_ALIAS = { protection = "prot", retribution = "ret", beastmastery = "bm",
+                         marksmanship = "mm", survival = "surv", assassination = "assa",
+                         combat = "combat", subtlety = "sub", discipline = "disc",
+                         holy = "holy", shadow = "shadow", elemental = "ele",
+                         enhancement = "enh", restoration = "resto", balance = "balance",
+                         feral = "cat", guardian = "bear", arcane = "arcane",
+                         fire = "fire", frost = "frost", affliction = "affli",
+                         demonology = "demo", destruction = "destro", arms = "arms",
+                         fury = "fury" }
+    local k2 = SPEC_ALIAS[bgskey] or SPEC_ALIAS[bgtspec]
+    if k2 and k2 ~= bgskey then out[#out + 1] = k2 end
+    return out
+end
+
+function BG.GuidePlans()
+    local BP = ns.BisPreset
+    if type(BP) ~= "table" then return nil end
+    local slug = tostring(BG.cls or "")
+    if slug == "" then return nil end
+    local keys = GuideSpecKeys()
+    if #keys == 0 then return nil end
+    for i = 1, #BP do
+        local c = BP[i]
+        if type(c) == "table" and c.slug == slug and type(c.specs) == "table" then
+            for j = 1, #c.specs do
+                local sp = c.specs[j]
+                if type(sp) == "table" and type(sp.presets) == "table" then
+                    local match = false
+                    for _, k in ipairs(keys) do
+                        if sp.key == k then match = true break end
+                    end
+                    if match then
+                        local out = {}
+                        for pi = 1, #sp.presets do
+                            local pr = sp.presets[pi]
+                            local tab = type(pr) == "table" and (pr.tab or pr.label) or nil
+                            local items = type(pr) == "table" and pr.items or nil
+                            if type(items) == "table" and type(tab) == "string" and tab ~= "" then
+                                local flat, missing, n = {}, {}, 0
+                                for k, v in pairs(items) do
+                                    local iid = type(v) == "table" and tonumber(v[1]) or nil
+                                    if iid then
+                                        flat[k] = iid
+                                        n = n + 1
+                                    end
+                                end
+                                if n > 0 then
+                                    missing = type(pr.missingSlots) == "table" and pr.missingSlots or {}
+                                    out[#out + 1] = { id = pr.id or ("g" .. pi), tab = tab,
+                                                      items = flat, missing = missing }
+                                end
+                            end
+                        end
+                        if #out > 0 then return out end
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+function BG.UseGuidePlan(pe)
+    if type(pe) ~= "table" or type(pe.gitems) ~= "table" then return false end
+    local items = {}
+    for k, v in pairs(pe.gitems) do items[k] = v end
+    if next(items) == nil then return false end
+    local p = { name = tostring(pe.gtab or L["团本前推荐"]), vol = 60, tspec = BG.tspec,
+                items = items, guide = tostring(pe.guide or "guide"), noEnch = true }
+    BG.UsePlan(p)
+    BG.cur = items
+    BG.ench = {}
+    BG.RequestRender()
+    return true
+end
+
 function BG.OpenPreraidGuide()
     if not (ns.TierModule and ns.ClassDB) then return end
     local cg = ns.EnsureClassGuide and ns.EnsureClassGuide()
@@ -8542,6 +9525,31 @@ function BG.OpenPreraidGuide()
     ns.OpenPage("Tier")
     if ns.TierModule.RequestRender then ns.TierModule.RequestRender() end
     ns.PlaySound(1)
+end
+
+function BG.OpenGuidePlan(pe)
+    BG.OpenPreraidGuide()
+    local CB = ns.ClassBisUI
+    if type(CB) ~= "table" or not CB.PresetList then
+        CB = ns.ClassCombatUI
+    end
+    if type(CB) ~= "table" or not CB.PresetList then return end
+    local tab = type(pe) == "table" and pe.gtab or nil
+    if type(tab) ~= "string" or tab == "" then return end
+    local sp = BG.tspec
+    if sp == "cat" then sp = "feral" end
+    local list = CB.PresetList and CB.PresetList(tostring(BG.cls or ""), tostring(sp or ""))
+    if type(list) ~= "table" then return end
+    if CB.SortedPresets then list = CB.SortedPresets(list) end
+    for i = 1, #list do
+        local pr = list[i]
+        local t2 = type(pr) == "table" and (pr.tab or pr.label) or nil
+        if t2 == tab then
+            CB.presetIdx = i
+            if CB.Paint then pcall(CB.Paint) end
+            break
+        end
+    end
 end
 
 if type(C_Timer) == "table" and type(C_Timer.After) == "function" then

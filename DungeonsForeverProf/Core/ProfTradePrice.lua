@@ -1,0 +1,642 @@
+local _, ns = ...
+if type(ns) ~= "table" then ns = _G.DF_NS or {} end
+local gns = _G.DF_NS
+
+local TP = ns.ProfTradePrice or (type(gns) == "table" and gns.ProfTradePrice) or {}
+ns.ProfTradePrice = TP
+if type(gns) == "table" and gns ~= ns then
+    gns.ProfTradePrice = TP
+end
+
+local format = string.format
+
+TP.TAX_RATE = 0.05
+TP.TAX_LABEL = "5"
+TP.LINE_H = 17
+TP.LINE_COUNT = 4
+TP.LINE_GAP = 1
+TP.BOTTOM_GAP = 4
+TP.LEFT_GAP = 4
+TP.FS = 14
+TP.COL_W = 114
+TP.VAL_W = 120
+TP.MAX_W = 430
+TP.MIN_W = 180
+TP.RIGHT_GAP = 8
+TP.ALIGN_TEXT = "材料："
+
+local ROW_C = { 1, 1, 1 }
+local AH_C = { 1, 1, 1 }
+local VENDOR_C = { 1, 1, 1 }
+local COST_C = { 1, 1, 1 }
+local PROFIT_C = { 1, 1, 1 }
+local PROFIT_NEG_C = { 1, 1, 1 }
+local ZERO_C = { 1, 1, 1 }
+local NONE_C = { 1, 1, 1 }
+
+local DASH = "\226\128\148"
+
+local function getRA()
+    return ns.ProfRouteAuto or (type(gns) == "table" and gns.ProfRouteAuto) or nil
+end
+
+local function getSettings()
+    local s = ns.ProfSettings or ns.ProfDB
+    if type(s) == "table" then return s end
+    return (type(gns) == "table" and (gns.ProfSettings or gns.ProfDB)) or nil
+end
+
+local function ensureDB()
+    local db = ns.ProfDB or (type(gns) == "table" and gns.ProfDB) or nil
+    if type(db) ~= "table" then return nil end
+    local sub = db.Prof or db.prof
+    if type(sub) ~= "table" then return nil end
+    if type(sub.tradePrice) ~= "table" then sub.tradePrice = {} end
+    return sub.tradePrice
+end
+
+local hideAll
+
+local function isLive(frame)
+    if type(frame) ~= "table" then return false end
+    local ok, v = pcall(frame.IsShown, frame)
+    return ok and v ~= nil
+end
+
+function TP.Enabled()
+    local main = (type(gns) == "table" and type(gns.TradePriceOn) == "function") and gns
+        or ((type(ns) == "table" and type(ns.TradePriceOn) == "function") and ns or nil)
+    if main then
+        local ok, v = pcall(main.TradePriceOn)
+        if ok then return v and true or false end
+    end
+    return false
+end
+
+function TP.ApplyEnabled()
+    if not TP.Enabled() then
+        if hideAll then hideAll() end
+        return
+    end
+    pcall(TP.Install)
+    pcall(TP.Refresh)
+end
+
+local function money(copper)
+    local n = tonumber(copper)
+    if type(n) ~= "number" or not (n > -math.huge and n < math.huge) then return "0" end
+    n = math.floor(n)
+    if n < 0 then n = 0 end
+    local ra = getRA()
+    if ra and type(ra.MoneyStr) == "function" then
+        local ok, s = pcall(ra.MoneyStr, n, "copper")
+        if ok and type(s) == "string" then return s end
+    end
+    return format("%d", n)
+end
+
+local function pickCtx()
+    local out = {}
+    local C = _G.C_ProfessionInfo
+    if type(C) == "table" and type(C.GetProfessionInfo) == "function" then
+        local ok, info = pcall(C.GetProfessionInfo)
+        if ok and type(info) == "table" then
+            if info.professionID then out.skillLines = { info.professionID } end
+        end
+    end
+    return out
+end
+
+function TP.Amounts(mats, productID)
+    local ra = getRA()
+    local res = { ah = nil, vendor = nil, cost = nil, costKnown = false, missing = 0, total = 0, profit = nil }
+    if type(productID) == "number" and productID > 0 and ra and type(ra.AHPriceOf) == "function" then
+        local ok, v = pcall(ra.AHPriceOf, productID)
+        if ok and type(v) == "number" and v > 0 and v < math.huge then res.ah = v end
+    end
+    if type(productID) == "number" and productID > 0 and ra and type(ra.NPCSellPriceOf) == "function" then
+        local ok, v = pcall(ra.NPCSellPriceOf, productID)
+        if ok and type(v) == "number" and v > 0 and v < math.huge then res.vendor = v end
+    end
+    if type(mats) == "table" and #mats > 0 then
+        res.total = #mats
+        if ra and type(ra.MatListCost) == "function" then
+            local ok, total, unpriced = pcall(ra.MatListCost, mats, pickCtx())
+            if ok and type(total) == "number" and total >= 0 then
+                res.cost = total
+                res.missing = tonumber(unpriced) or 0
+                res.costKnown = total > 0 and res.missing < #mats
+            end
+        end
+    else
+        res.cost = 0
+        res.costKnown = true
+    end
+    if res.ah and res.costKnown and res.cost then
+        res.profit = math.floor(res.ah * (1 - TP.TAX_RATE) - res.cost)
+    end
+    return res
+end
+
+local function costText(res)
+    if res.costKnown and res.cost then
+        if res.missing and res.missing > 0 then
+            return ("~%s (|cffff7f7f%d|r)"):format(money(res.cost), res.missing), COST_C
+        end
+        return money(res.cost), COST_C
+    end
+    if res.total and res.total > 0 and res.missing > 0 then
+        return format("%s (|cffff7f7f%d/%d|r)", DASH, res.missing, res.total), NONE_C
+    end
+    return DASH, NONE_C
+end
+
+local function idFromHyperlink(link)
+    if type(link) ~= "string" then return nil end
+    local id = link:match("item:(%d+)")
+    if id and tonumber(id) and tonumber(id) > 0 then return tonumber(id) end
+    return nil
+end
+
+local function outputItemIDOf(ri)
+    if type(ri) ~= "table" then return nil end
+    if type(ri.outputItemID) == "number" and ri.outputItemID > 0 then return ri.outputItemID end
+    if type(ri.itemID) == "number" and ri.itemID > 0 then return ri.itemID end
+    local derived = ri.derivedOutputItemID
+    if type(derived) == "number" and derived > 0 then return derived end
+    local rid = ri.recipeID
+    if type(rid) == "number" then
+        local ctui = _G.C_TradeSkillUI
+        if type(ctui) == "table" and type(ctui.GetRecipeOutputItemData) == "function" then
+            local ok, data = pcall(ctui.GetRecipeOutputItemData, rid)
+            if ok and type(data) == "table" then
+                if type(data.itemID) == "number" and data.itemID > 0 then return data.itemID end
+                local fromData = idFromHyperlink(data.hyperlink)
+                if fromData then return fromData end
+            end
+        end
+    end
+    return idFromHyperlink(ri.hyperlink)
+end
+
+function TP.BuildLines(recipe)
+    if type(recipe) ~= "table" then return nil end
+    local mats = recipe.reagents or recipe.mats or recipe.materials
+    local productID = recipe.productID or recipe.outputID
+    if type(productID) ~= "number" or productID <= 0 then
+        productID = outputItemIDOf(recipe)
+    end
+    local res = TP.Amounts(mats, productID)
+    local lines = {}
+    local pfx = format("收益（扣除%s%%）：", TP.TAX_LABEL)
+    local p, pc
+    if res.profit and res.profit > 0 then
+        p, pc = money(res.profit), PROFIT_C
+    elseif res.profit and res.profit < 0 then
+        p, pc = "-" .. money(-res.profit), PROFIT_NEG_C
+    elseif res.profit == 0 then
+        p, pc = "0", ZERO_C
+    elseif not res.ah then
+        p, pc = DASH .. " 无拍卖价", NONE_C
+    elseif res.missing and res.missing > 0 then
+        p, pc = format("%s 缺%d样材料价", DASH, res.missing), NONE_C
+    else
+        p, pc = DASH .. " 缺材料价", NONE_C
+    end
+    local ct, cc = costText(res)
+    lines[1] = { label = "制造总成本：", labelColor = ROW_C, value = ct, valueColor = cc }
+    lines[2] = {
+        label = "拍卖行价格：",
+        labelColor = ROW_C,
+        value = res.ah and money(res.ah) or DASH,
+        valueColor = res.ah and AH_C or NONE_C,
+    }
+    lines[3] = {
+        label = "卖商人价格：",
+        labelColor = ROW_C,
+        value = res.vendor and money(res.vendor) or DASH,
+        valueColor = res.vendor and VENDOR_C or NONE_C,
+    }
+    lines[4] = { label = pfx, labelColor = ROW_C, value = p, valueColor = pc }
+    return lines, res
+end
+
+local FONT_PATHS = {
+    "Fonts\\ARKai_T.ttf",
+    "Fonts\\FRIZQT__.TTF",
+}
+local fallbackFont = nil
+
+local function probeFont()
+    if fallbackFont then return fallbackFont end
+    local gf = _G.GameFontNormal
+    if type(gf) == "table" and type(gf.GetFont) == "function" then
+        local ok, path = pcall(gf.GetFont, gf)
+        if ok and type(path) == "string" and path ~= "" then
+            fallbackFont = path
+            return path
+        end
+    end
+    for i = 1, #FONT_PATHS do
+        fallbackFont = FONT_PATHS[i]
+        return fallbackFont
+    end
+    return FONT_PATHS[1]
+end
+
+local function fontOf(fs)
+    if type(fs) ~= "table" or type(fs.GetFont) ~= "function" then return nil end
+    local ok, path, _, flags = pcall(fs.GetFont, fs)
+    if ok and type(path) == "string" and path ~= "" then return path, flags end
+    return nil
+end
+
+local function applyFont(fs, sourceList)
+    for i = 1, #sourceList do
+        local path, flags = fontOf(sourceList[i])
+        if path then
+            local ok = pcall(fs.SetFont, fs, path, TP.FS, flags or "")
+            if ok then return true end
+        end
+    end
+    local ok = pcall(fs.SetFont, fs, probeFont(), TP.FS, "")
+    return ok
+end
+
+local function findLabelFrame(root, text)
+    if type(root) ~= "table" or type(root.GetChildren) ~= "function" then return nil end
+    local seen = 0
+    local function scan(f, depth)
+        if depth > 7 or seen > 4000 then return nil end
+        local okr, regs = pcall(function() return { f:GetRegions() } end)
+        if okr then
+            for i = 1, #regs do
+                local r = regs[i]
+                if r and type(r.GetObjectType) == "function" and r:GetObjectType() == "FontString" then
+                    local okt, t = pcall(r.GetText, r)
+                    if okt and t == text then return r end
+                end
+            end
+        end
+        local okc, kids = pcall(function() return { f:GetChildren() } end)
+        if not okc then return nil end
+        for i = 1, #kids do
+            seen = seen + 1
+            local hit = scan(kids[i], depth + 1)
+            if hit then return hit end
+        end
+        return nil
+    end
+    return scan(root, 0)
+end
+
+local function safeRightEdge(sf)
+    local tr = sf and sf.TrackRecipeCheckbox
+    if type(tr) == "table" and type(tr.GetLeft) == "function" then
+        local ok, l = pcall(tr.GetLeft, tr)
+        if ok and type(l) == "number" then return l - TP.RIGHT_GAP end
+    end
+    local sl = sf:GetLeft()
+    if sl then return sl + TP.MAX_W end
+    return nil
+end
+
+local function layoutCard(card)
+    local sf = card and card.sf
+    if not sf then return end
+    local right = safeRightEdge(sf)
+    if not right then
+        card.holder:SetWidth(TP.MAX_W)
+        return
+    end
+    local left = card.labelLeft
+    if type(left) ~= "number" then
+        local ok, l = pcall(card.holder.GetLeft, card.holder)
+        left = ok and l or nil
+    end
+    local w = TP.MAX_W
+    if type(left) == "number" then
+        local avail = right - left
+        if avail < TP.MIN_W then avail = TP.MIN_W end
+        if avail < w then w = avail end
+    end
+    if card.width and math.abs(card.width - w) < 0.5 then return end
+    card.width = w
+    card.holder:SetWidth(w)
+end
+
+local function buildCard(sf)
+    if type(sf) ~= "table" then return nil end
+    local sources = { sf.Description, sf.OutputSubText, sf.RequiredTools, sf.Cooldown }
+    local holder = CreateFrame("Frame", nil, sf)
+    holder:SetFrameStrata("HIGH")
+    holder:SetFrameLevel(sf:GetFrameLevel() + 40)
+    holder:SetPoint("BOTTOMLEFT", sf, "BOTTOMLEFT", TP.LEFT_GAP, TP.BOTTOM_GAP)
+    holder:SetHeight(TP.LINE_H * TP.LINE_COUNT + TP.LINE_GAP * (TP.LINE_COUNT - 1))
+    holder:SetWidth(TP.MAX_W)
+    holder:EnableMouse(false)
+    local rows = {}
+    local last = TP.LINE_COUNT
+    for i = 1, last do
+        local base = holder:CreateFontString(nil, "OVERLAY")
+        if not applyFont(base, sources) then return nil end
+        pcall(base.SetJustifyH, base, "LEFT")
+        pcall(base.SetWordWrap, base, false)
+        base:SetHeight(TP.LINE_H)
+        local val = holder:CreateFontString(nil, "OVERLAY")
+        if not applyFont(val, sources) then return nil end
+        pcall(val.SetJustifyH, val, "RIGHT")
+        pcall(val.SetWordWrap, val, false)
+        val:SetHeight(TP.LINE_H)
+        val:SetText(" ")
+        rows[i] = { base = base, val = val }
+    end
+    rows[last].base:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", 0, 0)
+    for i = last - 1, 1, -1 do
+        rows[i].base:SetPoint("BOTTOMLEFT", rows[i + 1].base, "TOPLEFT", 0, TP.LINE_GAP)
+    end
+    for i = 1, last do
+        local row = rows[i]
+        row.val:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
+        row.val:SetPoint("BOTTOM", row.base, "BOTTOM", 0, 0)
+    end
+    holder.__dfTpRows = {}
+    for i = 1, last do holder.__dfTpRows[i] = rows[i].base end
+    return { holder = holder, rows = rows, sf = sf, sources = sources, bottom = holder }
+end
+
+local function alignToLabel(card)
+    local sf = card and card.sf
+    if not sf then return end
+    local label = findLabelFrame(_G.ProfessionsFrame, TP.ALIGN_TEXT)
+    card.holder:ClearAllPoints()
+    if label then
+        card.holder:SetPoint("BOTTOMLEFT", sf, "BOTTOMLEFT", 0, TP.BOTTOM_GAP)
+        card.holder:SetPoint("LEFT", label, "LEFT", 0, 0)
+        local okl, l = pcall(label.GetLeft, label)
+        if okl and type(l) == "number" then card.labelLeft = l end
+        return
+    end
+    if TP.lastAlignDX then
+        card.holder:SetPoint("BOTTOMLEFT", sf, "BOTTOMLEFT", TP.lastAlignDX, TP.BOTTOM_GAP)
+        return
+    end
+    card.holder:SetPoint("BOTTOMLEFT", sf, "BOTTOMLEFT", TP.LEFT_GAP, TP.BOTTOM_GAP)
+end
+
+local function rememberAlign(card)
+    local sf = card and card.sf
+    if not sf then return end
+    local l, sl = card.holder:GetLeft(), sf:GetLeft()
+    if l and sl then TP.lastAlignDX = l - sl end
+end
+
+local card = nil
+
+local function destroyCard()
+    local c = card
+    card = nil
+    if c and c.holder then
+        pcall(c.holder.ClearAllPoints, c.holder)
+        pcall(c.holder.Hide, c.holder)
+        c.holder.__dfTpDead = true
+    end
+end
+
+local function looksLikeCard(k)
+    if type(k) ~= "table" then return false end
+    local okn, nm = pcall(k.GetName, k)
+    if okn and nm ~= nil then return false end
+    local okh, h = pcall(k.GetHeight, k)
+    local okw, w = pcall(k.GetWidth, k)
+    if not (okh and okw and type(h) == "number" and type(w) == "number") then return false end
+    local expectH = TP.LINE_H * TP.LINE_COUNT
+    if math.abs(h - expectH) > 3 then return false end
+    if w < TP.MIN_W - 10 or w > TP.MAX_W + 10 then return false end
+    local okr, regs = pcall(function() return { k:GetRegions() } end)
+    if not okr then return false end
+    local c = 0
+    for i = 1, #regs do
+        local r = regs[i]
+        local okt, t = pcall(r.GetText, r)
+        if okt and type(t) == "string" and t ~= "" then c = c + 1 end
+    end
+    return c >= TP.LINE_COUNT
+end
+
+local function killFrame(k)
+    if type(k) ~= "table" then return end
+    pcall(k.ClearAllPoints, k)
+    pcall(k.Hide, k)
+    local okr, regs = pcall(function() return { k:GetRegions() } end)
+    if okr then
+        for i = 1, #regs do
+            pcall(regs[i].SetText, regs[i], "")
+        end
+    end
+end
+
+local function sweepOrphans(sf)
+    if type(sf) ~= "table" or type(sf.GetChildren) ~= "function" then return end
+    local ok, kids = pcall(function() return { sf:GetChildren() } end)
+    if not ok then return end
+    for i = 1, #kids do
+        local k = kids[i]
+        if k and not rawequal(k, card and card.holder) then
+            if k.__dfTpDead or looksLikeCard(k) then killFrame(k) end
+        end
+    end
+end
+
+hideAll = function()
+    if not card then return end
+    for i = 1, #card.rows do
+        local r = card.rows[i]
+        if r then
+            if r.base and isLive(r.base) then r.base:SetText("") end
+            if r.val and isLive(r.val) then r.val:SetText("") end
+        end
+    end
+    card.holder:Hide()
+end
+
+local function findSchematic()
+    local pf = _G.ProfessionsFrame
+    if type(pf) ~= "table" then return nil end
+    local cp = pf.CraftingPage
+    if type(cp) ~= "table" then return nil end
+    return cp.SchematicForm
+end
+
+local function findRecipe(sf)
+    if type(sf) ~= "table" then return nil end
+    if type(sf.GetRecipeInfo) == "function" then
+        local ok, ri = pcall(sf.GetRecipeInfo, sf)
+        if ok and type(ri) == "table" then return ri end
+    end
+    return nil
+end
+
+local function schematicOf(ri)
+    if type(ri) ~= "table" then return nil end
+    if type(ri.schematic) == "table" then return ri.schematic end
+    local rid = ri.recipeID
+    local ctui = _G.C_TradeSkillUI
+    if type(rid) ~= "number" or type(ctui) ~= "table" then return nil end
+    if type(ctui.GetRecipeSchematic) ~= "function" then return nil end
+    local ok, sch = pcall(ctui.GetRecipeSchematic, rid, false)
+    if ok and type(sch) == "table" then return sch end
+    return nil
+end
+
+local function fromRecipeInfo(ri)
+    if type(ri) ~= "table" then return nil end
+    local out = {}
+    out.productID = outputItemIDOf(ri)
+    local mats = nil
+    local sch = schematicOf(ri)
+    if type(sch) == "table" then
+        local rs = sch.reagentSlotSchematics
+        if type(rs) == "table" then
+            mats = {}
+            for i = 1, #rs do
+                local slot = rs[i]
+                if type(slot) == "table" then
+                    local rid = slot.reagents and slot.reagents[1]
+                    local q = slot.quantityRequired
+                    local iid = nil
+                    if type(rid) == "table" then
+                        iid = rid.itemID or rid[1]
+                    end
+                    if type(iid) == "number" and type(q) == "number" and q > 0 then
+                        mats[#mats + 1] = { iid, q }
+                    end
+                end
+            end
+            if #mats == 0 then mats = nil end
+        end
+    end
+    if not mats and type(ri.reagents) == "table" then mats = ri.reagents end
+    out.reagents = mats
+    return out
+end
+
+local function ensureCard(sf)
+    if card and card.sf == sf then
+        if not isLive(card.holder) then
+            destroyCard()
+        else
+            pcall(alignToLabel, card)
+            return card
+        end
+    end
+    destroyCard()
+    sweepOrphans(sf)
+    local ok, c = pcall(buildCard, sf)
+    if not ok or not c then return nil end
+    card = c
+    pcall(alignToLabel, card)
+    return card
+end
+
+local function paintLines(lines)
+    if not card then return false end
+    card.holder:Hide()
+    for i = 1, TP.LINE_COUNT do
+        local r = card.rows[i]
+        local ln = lines[i]
+        if r and ln then
+            r.base:SetText(ln.label or "")
+            local lc = ln.labelColor or ln.color or ROW_C
+            r.base:SetTextColor(lc[1], lc[2], lc[3], 1)
+            r.val:SetText(ln.value or "")
+            local vc = ln.valueColor or lc
+            r.val:SetTextColor(vc[1], vc[2], vc[3], 1)
+        end
+    end
+    for i = 1, TP.LINE_COUNT do
+        local r = card.rows[i]
+        if r and r.val then
+            pcall(r.val.GetStringWidth, r.val)
+        end
+    end
+    layoutCard(card)
+    card.holder:Show()
+    return true
+end
+
+function TP.Refresh()
+    if not TP.Enabled() then hideAll() return end
+    local sf = findSchematic()
+    if not sf or not sf:IsShown() then hideAll() return end
+    if not ensureCard(sf) then hideAll() return end
+    local recipe = fromRecipeInfo(findRecipe(sf))
+    if not recipe then hideAll() return end
+    local lines = TP.BuildLines(recipe)
+    if not lines then hideAll() return end
+    paintLines(lines)
+end
+
+function TP.RenderTest(sf, recipe)
+    if type(sf) ~= "table" then sf = findSchematic() end
+    if not sf then return false, "no schematic form" end
+    if not ensureCard(sf) then return false, "build failed" end
+    local lines = TP.BuildLines(recipe)
+    if not lines then return false, "no lines" end
+    return paintLines(lines)
+end
+
+function TP.Rows()
+    if not card then return nil end
+    local out = {}
+    for i = 1, #card.rows do
+        local r = card.rows[i]
+        out[i] = {
+            text = r.base:GetText(),
+            shown = r.base:IsShown(),
+        }
+    end
+    return out, card.holder:IsShown(), card.holder
+end
+
+function TP.Install()
+    local pf = _G.ProfessionsFrame
+    if type(pf) ~= "table" then return false end
+    local sf = findSchematic()
+    if type(sf) ~= "table" then return false end
+    if pf.__dfTradePriceHooked then return true end
+    pf.__dfTradePriceHooked = true
+    if type(sf.Update) == "function" then
+        hooksecurefunc(sf, "Update", function() pcall(TP.Refresh) end)
+    end
+    if type(sf.Init) == "function" then
+        hooksecurefunc(sf, "Init", function() pcall(TP.Refresh) end)
+    end
+    if type(sf.HookScript) == "function" then
+        sf:HookScript("OnShow", function() pcall(TP.Refresh) end)
+        sf:HookScript("OnHide", function() hideAll() end)
+    end
+    return true
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("ADDON_LOADED")
+f:RegisterEvent("TRADE_SKILL_LIST_UPDATE")
+f:RegisterEvent("TRADE_SKILL_DATA_SOURCE_CHANGED")
+f:RegisterEvent("SKILL_LINES_CHANGED")
+f:RegisterEvent("NEW_RECIPE_LEARNED")
+f:SetScript("OnEvent", function(self, evt, arg1)
+    if evt == "ADDON_LOADED" then
+        if arg1 == "Blizzard_Professions" or arg1 == "Blizzard_ProfessionsTemplates" then
+            pcall(TP.Install)
+        end
+    else
+        pcall(TP.Refresh)
+    end
+end)
+
+function TP.Reset()
+    destroyCard()
+    local sf = findSchematic()
+    if sf then sweepOrphans(sf) end
+end

@@ -195,6 +195,14 @@ function S.RobustReferencePrice(levels, shareOverride, cfgOverride)
     return nil
 end
 
+function S.LowestPrice(levels)
+    local PE = getPE()
+    if PE and type(PE.LowestPrice) == "function" then
+        return PE.LowestPrice(levels)
+    end
+    return nil
+end
+
 S.RobustFloorPrice = S.RobustReferencePrice
 
 local fallbackScanDB = {}
@@ -459,6 +467,7 @@ local function getDenoisedItem(batch, id)
     local price = (type(robust) == "number" and robust > 0) and robust or item.p
     cached = {
         p = price,
+        low = S.LowestPrice(item.d),
         quantity = denoisedTotal,
         rawQuantity = item.q,
         trimmedQuantity = trimmedQty,
@@ -925,7 +934,7 @@ function S.GetAuctionSupply(id)
     local batch, _, isForcedExpired, _, now = verifiedBatchFast()
     if not batch then return nil end
     if not isForcedExpired and batch.c ~= true then return nil end
-    local q, rawQ, trimmedQ, p
+    local q, rawQ, trimmedQ, p, lowest
     local item = type(batch.items) == "table" and batch.items[id] or nil
     if item ~= nil then
         if type(item) ~= "table" or item.failure then return nil end
@@ -935,6 +944,7 @@ function S.GetAuctionSupply(id)
         rawQ = tonumber(dEntry and dEntry.rawQuantity or (item.q or 0))
         trimmedQ = tonumber(dEntry and dEntry.trimmedQuantity) or 0
         p = tonumber(dEntry and dEntry.p or item.p)
+        lowest = tonumber(dEntry and dEntry.low)
     else
         local refItem = type(batch.ref) == "table" and batch.ref[id] or nil
         if refItem and type(refItem) == "table" then
@@ -958,6 +968,7 @@ function S.GetAuctionSupply(id)
         ownerExcluded = (batch.ox ~= false),
         source = "client-auction-results",
         market = p,
+        lowest = lowest,
         marketKey = batch.mk,
         observer = batch.ob,
         method = batch.method or "native-replicate-scan",
@@ -1015,6 +1026,11 @@ function S.GetAuctionQuote(id)
         local p = tonumber(dEntry and dEntry.p or item.p)
         if not (q > 0 and validNum(p) and p > 0) then p = nil end
         local book = (batch.dv == 1 and dEntry and dEntry.levels and #dEntry.levels > 0) and getPrefixBook(dEntry) or nil
+        if type(meta) == "table" and meta.lowest == nil then
+            meta = {}
+            for k, v in pairs(batchSupplyMeta(batch)) do meta[k] = v end
+        end
+        if type(meta) == "table" then meta.lowest = tonumber(dEntry and dEntry.low) end
         return p, q, book, true, meta
     end
     local refItem = type(batch.ref) == "table" and batch.ref[id] or nil

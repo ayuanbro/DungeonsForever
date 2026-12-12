@@ -223,9 +223,11 @@ function RU.NewCard(page)
     c.dim:SetColorTexture(0, 0, 0, 0.38)
     c.dim:Hide()
     c.name = MakeFS(c, 16, C_WHITE, "LEFT")
-    c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -22)
+    c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -30)
     c.size = MakeFS(c, 14, C_GREY, "RIGHT")
-    c.size:SetPoint("TOPRIGHT", c, "TOPRIGHT", -20, -24)
+    c.size:SetPoint("TOPRIGHT", c, "TOPRIGHT", -20, -32)
+    c.boss = MakeFS(c, 14, C_GREY, "LEFT")
+    c.boss:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -54)
     c.__hovOn = false
     c:SetScript("OnEnter", function(self)
         self.__hovOn = true
@@ -257,6 +259,8 @@ function RU.PaintCard(c, rec, ec, ea)
     c.size:SetText(SizeText(rec.size))
     local cr, cg, cb = SizeColor(rec.size)
     c.size:SetTextColor(cr, cg, cb)
+    local nBoss = det and det.bosses and #det.bosses or nil
+    c.boss:SetText(nBoss and (nBoss .. " " .. L["个首领"]) or L["首领数量未知"])
     c.__edge = { ec[1], ec[2], ec[3], ea or 0.7 }
     if c.IsMouseOver and c:IsMouseOver() then
         c.__hovOn = true
@@ -1003,6 +1007,11 @@ function RU.DungeonRec(name)
         bossCount = d.bosses and #d.bosses or nil,
         raid = true,
     }
+end
+
+function RU.RaidRowOk(name)
+    local d = type(name) == "string" and RU.DETAILS[name] or nil
+    return (d and d.id) and true or false
 end
 
 function RU.OpenDetail(name)

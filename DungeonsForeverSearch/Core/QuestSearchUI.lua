@@ -873,6 +873,14 @@ local function ItemSourceText(id)
     return SRC_TEXT[s], SRC_INK[s]
 end
 
+local function DBItemQuests(itemId)
+    local DB = QDB()
+    if not DB or type(DB.GetItemQuests) ~= "function" then return nil end
+    local ok, v = pcall(DB.GetItemQuests, itemId)
+    if ok and type(v) == "table" and #v > 0 then return v end
+    return nil
+end
+
 local function RowSub(rec)
     if rec.kind == "quest" then
         local lv = QuestLevelOf(rec.id)
@@ -888,6 +896,18 @@ local function RowSub(rec)
         local kt = ItemKindText(rec.id)
         local s = kt or L["物品"]
         if il > 0 then s = s .. " · " .. string.format(L["物品等级 %d"], il) end
+        local qs = DBItemQuests(rec.id)
+        if qs and #qs > 0 then
+            local sts = {}
+            for i = 1, #qs do
+                local st = StatusOf(qs[i].id)
+                if st == "done" then sts[#sts + 1] = L["已完成"]
+                elseif st == "act" then sts[#sts + 1] = L["进行中"] end
+            end
+            local body = string.format(L["任务 %d 个"], #qs)
+            if #sts > 0 then body = body .. " · " .. table.concat(sts, "/") end
+            s = s .. " · " .. body
+        end
         return s
     end
     if rec.kind == "npc" then
@@ -905,6 +925,14 @@ end
 
 local function RowChip(rec)
     if rec.kind == "item" then
+        local qs = DBItemQuests(rec.id)
+        if qs and #qs > 0 then
+            local st = StatusOf(qs[1].id)
+            local nm = NameOf(qs[1].id, "quest") or string.format(L["任务 #%d"], qs[1].id)
+            if st == "done" then return L["已完成"], INK_DONE end
+            if st == "act" then return L["进行中"], INK_ACT end
+            return nm, INK_NEUTRAL
+        end
         local text, ink = ItemKindText(rec.id)
         if text then return text, ink or INK_KIND end
         return KindText(rec.kind), INK_KIND
@@ -1334,6 +1362,11 @@ end
 local function RaceStr(mask)
     local n = tonumber(mask) or 0
     if n == 0 then return nil end
+    local DBr = QDB()
+    if DBr and type(DBr.RacesOf) == "function" then
+        local okr, vr = pcall(DBr.RacesOf, n)
+        if okr and type(vr) == "string" and vr ~= "" then return vr end
+    end
     local lib = QLIB()
     if lib and type(lib.GetRaceString) == "function" then
         local ok, v = pcall(lib.GetRaceString, lib, n)
@@ -1345,6 +1378,11 @@ end
 local function ClassStr(mask)
     local n = tonumber(mask) or 0
     if n == 0 then return nil end
+    local DBc = QDB()
+    if DBc and type(DBc.ClassesOf) == "function" then
+        local okc, vc = pcall(DBc.ClassesOf, n)
+        if okc and type(vc) == "string" and vc ~= "" then return vc end
+    end
     local lib = QLIB()
     if lib and type(lib.GetClassString) == "function" then
         local ok, v = pcall(lib.GetClassString, lib, n)
@@ -1542,7 +1580,7 @@ local function QuestCardRow(qid, ind, facPre)
     r.qid = qid
     r.__fromItem = nil
     local st = StatusOf(qid)
-    local tag, ink = "", C_MAIN
+    local tag, ink = L["未完成"], C_SUB
     if st == "done" then
         tag, ink = L["已完成"], INK_DONE
     elseif st == "act" then
@@ -2119,7 +2157,7 @@ function TB.Vendor(rows)
     R.ri = R.ri + 1
     local probe = NpcRow(R.ri)
     R.ri = R.ri - 1
-    probe.name:SetText(L["供应商"])
+    probe.name:SetText(L["名称"])
     local hw = probe.name:GetStringWidth()
     if type(hw) == "number" and hw > nameW then nameW = hw end
     probe.name:SetText(L["区域"])
@@ -2139,7 +2177,7 @@ function TB.Vendor(rows)
     local maxZone = math.floor((DetW() - 120) * 0.40)
     if zoneCell > maxZone then zoneCell = maxZone end
     local head = TB.Layout({
-        { t = L["供应商"], w = math.ceil(nameW) + 4 },
+        { t = L["名称"], w = math.ceil(nameW) + 4 },
         { t = L["区域"], w = zoneCell },
         { t = L["编号"], w = TB.ID_W },
     }, DetW(), hasBtn)
@@ -3152,8 +3190,40 @@ local function PaintQuestDetail(rec)
     if cls then
         Body(HEX_GREY .. L["职业"] .. "：|r" .. cls, C_MAIN, 4)
     end
+    local function FactionLabel(fid)
+        local fidn = tonumber(fid)
+        if not fidn then return nil end
+        if type(C_Reputation) == "table" and type(C_Reputation.GetFactionDataByID) == "function" then
+            local okf, d = pcall(C_Reputation.GetFactionDataByID, fidn)
+            if okf and type(d) == "table" and type(d.name) == "string" and d.name ~= "" then return d.name end
+        end
+        return nil
+    end
+
+    local repTxt
     if qrec.IsRepeatable then
-        Body(HEX_GREY .. L["可重复"] .. "|r", C_MAIN, 4)
+        repTxt = L["可重复"]
+    else
+        local DBY = QDB()
+        if DBY and type(DBY.RepeatableOf) == "function" then
+            local okr, rv = pcall(DBY.RepeatableOf, qrec.questFlags, qrec.specialFlags)
+            if okr and type(rv) == "string" then repTxt = rv end
+        end
+    end
+    if repTxt then
+        Body(HEX_GREY .. L["重复"] .. "：|r" .. repTxt, C_MAIN, 4)
+    end
+
+    if type(qrec.requiredSkill) == "table" and #qrec.requiredSkill >= 2 then
+        Body(HEX_GREY .. L["需要专业"] .. "：|r" .. string.format("%s %d", tostring(qrec.requiredSkill[1]), tonumber(qrec.requiredSkill[2]) or 0), C_MAIN, 4)
+    end
+    if type(qrec.requiredMinRep) == "table" and #qrec.requiredMinRep >= 2 then
+        local fn = FactionLabel(qrec.requiredMinRep[1]) or tostring(qrec.requiredMinRep[1])
+        Body(HEX_GREY .. L["需要声望"] .. "：|r" .. string.format("%s %d", fn, tonumber(qrec.requiredMinRep[2]) or 0), C_MAIN, 4)
+    end
+    if type(qrec.requiredMaxRep) == "table" and #qrec.requiredMaxRep >= 2 then
+        local fx = FactionLabel(qrec.requiredMaxRep[1]) or tostring(qrec.requiredMaxRep[1])
+        Body(HEX_GREY .. L["声望上限"] .. "：|r" .. string.format("%s %d", fx, tonumber(qrec.requiredMaxRep[2]) or 0), C_MAIN, 4)
     end
 
     local stRec = qrec.Starts
@@ -3692,6 +3762,25 @@ local function PaintItemDetail(rec)
             end
         end
     end
+    local relQs = DBItemQuests(id)
+    if relQs and #relQs > 0 then
+        Head(L["相关任务"] .. string.format(L[" · %d 个"], #relQs))
+        for i2 = 1, math.min(#relQs, 20) do
+            local q = relQs[i2]
+            local pre = ""
+            local ks = q.kinds or ""
+            if ks:find("o", 1, true) then pre = L["需要收集"] .. " · "
+            elseif ks:find("d", 1, true) then pre = L["任务道具"] .. " · "
+            elseif ks:find("r", 1, true) then pre = L["任务所需"] .. " · "
+            elseif ks:find("w", 1, true) then pre = L["任务奖励"] .. " · "
+            end
+            QuestCardRow(q.id, 0, pre)
+        end
+        if #relQs > 20 then
+            Line({ text = string.format(L["另有 %d 个任务"], #relQs - 20), ink = C_SUB, indent = 16 })
+        end
+    end
+
     End()
 end
 

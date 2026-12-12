@@ -180,15 +180,18 @@ ns.options = ns.options or {}
 if ns.options.buttonSound == nil then ns.options.buttonSound = true end
 
 ns.QUICK_VER = 1
-ns.QUICK_GROUPS = { "dungeon", "prof", "explore", "tier" }
+ns.QUICK_GROUPS = { "raid", "dungeon", "prof", "explore", "tier" }
 ns.QUICK_EXPLORE = { "books", "bag" }
-ns.QUICK_TIER = { "class", "bis", "prep", "look" }
+ns.QUICK_TIER = { "class", "bis", "prep", "look", "raidcons" }
+ns.QUICK_RAID = { "深穴", "海加尔峰", "奥妮克希亚的巢穴" }
 ns.QUICK_TABS = { "Dungeons", "Raids", "Professions", "Explore", "Collections", "Factions", "Bis", "Tier", "PvP", "Gear", "QuestSearch" }
 
 local QUICK_EXPLORE_SET = {}
 for _, k in ipairs(ns.QUICK_EXPLORE) do QUICK_EXPLORE_SET[k] = true end
 local QUICK_TIER_SET = {}
 for _, k in ipairs(ns.QUICK_TIER) do QUICK_TIER_SET[k] = true end
+local QUICK_RAID_SET = {}
+for _, k in ipairs(ns.QUICK_RAID) do QUICK_RAID_SET[k] = true end
 
 function ns.QuickCfg()
     local ui = DB().ui
@@ -227,7 +230,28 @@ function ns.QuickCfg()
     for _, k in ipairs(ns.QUICK_TABS) do
         if q.tabs[k] == nil then q.tabs[k] = true end
     end
+    if type(q.raid) ~= "table" then q.raid = {} end
+    for _, k in ipairs(ns.QUICK_RAID) do
+        if q.raid[k] == nil then q.raid[k] = true end
+    end
+    for k in pairs(q.raid) do
+        if not QUICK_RAID_SET[k] then q.raid[k] = nil end
+    end
     return q
+end
+
+function ns.RaidCustom()
+    local q = ns.QuickCfg()
+    q.raidCustomList = q.raidCustomList or {}
+    return q.raidCustomList
+end
+
+function ns.RaidCustomSet(name, on)
+    local list = ns.RaidCustom()
+    for i = #list, 1, -1 do
+        if list[i] == name then table.remove(list, i) end
+    end
+    if on then list[#list + 1] = name end
 end
 
 function ns.SpellTabsTaken()
@@ -393,6 +417,20 @@ function ns.SetAHScan(on)
     local S = ns.ProfAuctionScanner
     if type(S) == "table" and type(S.ApplyScanEnabled) == "function" then
         pcall(S.ApplyScanEnabled)
+    end
+end
+
+function ns.TradePriceOn()
+    local v = DB().ui.tradePriceCard
+    if v == nil then return false end
+    return v == true
+end
+
+function ns.SetTradePrice(on)
+    DB().ui.tradePriceCard = on and true or false
+    local T = ns.ProfTradePrice
+    if type(T) == "table" and type(T.ApplyEnabled) == "function" then
+        pcall(T.ApplyEnabled)
     end
 end
 

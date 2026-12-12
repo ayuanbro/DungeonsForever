@@ -417,5 +417,6 @@ ns.BossModelDisplay = {
         ["Anara Chillwind"] = 136065,
         ["Tracker Stillwind"] = 136167,
         ["Nythus the Dreambound"] = 137726,
+        ["Council of Thorns"] = 136168,
     },
 }

@@ -2831,6 +2831,7 @@ P.enhance = function(pf, w)
           text = function() local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "cur"; if s == "all" then return "任一专精" elseif s == "manual" then return "跟随选择" end return "当前天赋" end,
           onClick = function() if ns.BagArrow and ns.BagArrow.CycleScope then ns.BagArrow.CycleScope() end end, repaint = true },
         { kind = "toggle", label = "拍卖行扫描", get = function() return ns.AHScanOn and ns.AHScanOn() end, set = function(v) if ns.SetAHScan then ns.SetAHScan(v) end end },
+        { kind = "toggle", label = "专业页·价格卡", help = "专业窗口左下角显示拍卖行价/成本/收益", inlineHelp = true, get = function() return ns.TradePriceOn and ns.TradePriceOn() end, set = function(v) if ns.SetTradePrice then ns.SetTradePrice(v) end end },
     } })
     return -y + 6
 end
@@ -2844,6 +2845,7 @@ P.tooltipProf = function(body, w)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
+        H.tipToggle("src", "专业来源", pageFrame),
         H.tipToggle("matPrice", "配方·材料 价格", pageFrame),
         H.tipToggle("prodPrice", "产物·材料 价格", pageFrame),
         H.tipToggle("prodOwnOnly", "只显示已学专业", pageFrame),
@@ -2862,15 +2864,18 @@ P.tooltipGear = function(body, w)
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("ilvl", "物品等级", pageFrame),
-        H.tipToggle("bis", "BIS 推荐", pageFrame),
-        H.tipToggle("bisScore", "BIS 评分", pageFrame),
         H.tipToggle("wish", "心愿标记", pageFrame),
         H.tipToggle("src", "掉落来源", pageFrame),
         H.tipToggle("disenchant", "分解预测", pageFrame),
         H.tipToggle("vendorRec", "推荐直接卖商人", pageFrame),
-        H.tipToggle("quest", "任务来源", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "装备", rows = rows, single = true }, xr)
+    local bisRows = {
+        H.tipToggle("bis", "BIS 推荐", pageFrame),
+        H.tipToggle("bisAllClass", "显示全职业", pageFrame),
+        H.tipToggle("bisScore", "装备评分", pageFrame),
+    }
+    y = H.section(body, y, rightW, { title = "BIS 推荐", rows = bisRows, single = true }, xr)
     return -math.min(yL, y) + 6
 end
 
@@ -2901,6 +2906,41 @@ P.tooltipOther = function(body, w)
         H.tipToggle("need", "材料用处", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "其他", rows = rows, single = true }, xr)
+    return -math.min(yL, y) + 6
+end
+
+P.tooltipQuest = function(body, w)
+    local pageFrame = body.__page or body
+    local leftW = math.floor(w * 0.56)
+    local rightW = w - leftW - 8
+    local xr = leftW + 8
+    local yL = H.previewArea(body, 0, -2, leftW, { 6181, 12219 }, pageFrame, 300)
+    local y = -2
+    y = H.tipShared(body, pageFrame, y, rightW, xr)
+    local rows = {
+        H.tipToggle("quest", "来源任务", pageFrame),
+        H.tipToggle("questStatus", "任务完成状态", pageFrame),
+    }
+    y = H.section(body, y, rightW, { title = "任务", rows = rows, single = true }, xr)
+    return -math.min(yL, y) + 6
+end
+
+P.tooltipAH = function(body, w)
+    local pageFrame = body.__page or body
+    local leftW = math.floor(w * 0.56)
+    local rightW = w - leftW - 8
+    local xr = leftW + 8
+    local yL = H.previewArea(body, 0, -2, leftW, { 7078, 12359 }, pageFrame, 300)
+    local y = -2
+    y = H.tipShared(body, pageFrame, y, rightW, xr)
+    local rows = {
+        H.tipToggle("ahPrice", "拍卖行价格行", pageFrame),
+        H.tipToggle("ahFiltered", "使用过滤后的价格", pageFrame),
+        H.tipToggle("ahQty", "挂单数量", pageFrame),
+        H.tipToggle("ahScanTime", "上次扫描时间", pageFrame),
+        H.tipToggle("vendorPrice", "商人卖价", pageFrame),
+    }
+    y = H.section(body, y, rightW, { title = "拍卖行", rows = rows, single = true }, xr)
     return -math.min(yL, y) + 6
 end
 
@@ -4255,7 +4295,7 @@ H.addPage("常规", "appearance", "外观", "主界面共用的主题色与图�
     { name = "卡片对齐", build = P.appearanceCalib },
 })
 H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "增强", build = P.enhance } })
-H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther } })
+H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther }, { name = "任务", build = P.tooltipQuest }, { name = "拍卖行", build = P.tooltipAH } })
 H.addPage("功能", "modules", "模块加载", "各子模块（子插件）的加载开关，需重载界面生效。", { { name = "模块", build = P.modules } })
 H.addPage("功能", "globalsearch", "全局搜索", "顶部常驻全局搜索条与搜索入口的开关。", { { name = "全局搜索", build = P.globalsearch } })
 H.addPage("地图", "maps", "地图与标记", "副本地图与图钉，分开设置。", {
