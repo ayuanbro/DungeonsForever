@@ -1765,16 +1765,41 @@ function CB.PresetCols(preset)
 end
 
 
+CB.NAME_GIVEUP_AT = 3
+
+local NAME_FAIL = {}
+local NAME_FAIL_N = 0
+
+local function NameFailed(id)
+    local n = (NAME_FAIL[id] or 0) + 1
+    NAME_FAIL[id] = n
+    NAME_FAIL_N = NAME_FAIL_N + 1
+    if NAME_FAIL_N > 3000 then
+        for k in pairs(NAME_FAIL) do NAME_FAIL[k] = nil end
+        NAME_FAIL_N = 0
+        NAME_FAIL[id] = n
+    end
+    return n
+end
+
+local function NameOK(id)
+    if not NAME_FAIL[id] then return end
+    NAME_FAIL[id] = nil
+    NAME_FAIL_N = NAME_FAIL_N > 0 and (NAME_FAIL_N - 1) or 0
+end
+
 local function NameOf(id)
     local n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
-    if type(n) == "string" and n ~= "" then return n end
+    if type(n) == "string" and n ~= "" then NameOK(id) return n end
     local ok, n2 = pcall(GetItemInfo, id)
-    if ok and type(n2) == "string" and n2 ~= "" then return n2 end
+    if ok and type(n2) == "string" and n2 ~= "" then NameOK(id) return n2 end
+    if (NAME_FAIL[id] or 0) >= CB.NAME_GIVEUP_AT then return format("#%d", id) end
     if C_Item and type(C_Item.RequestLoadItemDataByID) == "function" then
         pcall(C_Item.RequestLoadItemDataByID, id)
     elseif type(Item) == "table" and type(Item.CreateFromItemID) == "function" then
         pcall(function() return Item:CreateFromItemID(id) end)
     end
+    NameFailed(id)
     CB.__nameMiss = true
     return format("#%d", id)
 end
@@ -2197,6 +2222,7 @@ function CB.Paint()
         CB.__nameMiss = nil
         return
     end
+    CB.__nameMiss = nil
     if CB.view == "route" then
         CB.ShowRoute()
         CB.PaintViewButtons()
@@ -3749,9 +3775,20 @@ end
 local nameWatch = CreateFrame("Frame")
 local NAME_WATCH_MS = 0.25
 local nameWait = 0
+local NAME_MAX_ROUNDS = 6
+
+local function NamePending()
+    if not CB.__nameMiss then return false end
+    if (CB.__nameRounds or 0) >= NAME_MAX_ROUNDS then
+        CB.__nameMiss = nil
+        CB.__nameRounds = nil
+        return false
+    end
+    return true
+end
 
 local function NameTick(_, dt)
-    if not CB.__nameMiss then
+    if not NamePending() then
         CB.__nameArmed = nil
         nameWait = 0
         nameWatch:SetScript("OnUpdate", nil)
@@ -3761,6 +3798,8 @@ local function NameTick(_, dt)
     if nameWait < NAME_WATCH_MS then return end
     nameWait = 0
     if CB.built and PageLive() then
+        CB.__nameRounds = (CB.__nameRounds or 0) + 1
+        CB.__nameMiss = nil
         pcall(CB.Paint)
     else
         CB.__nameMiss = nil
@@ -3770,6 +3809,7 @@ end
 local function ArmNameTicker()
     if CB.__nameArmed then return end
     CB.__nameArmed = true
+    CB.__nameRounds = 0
     nameWait = 0
     nameWatch:SetScript("OnUpdate", NameTick)
 end
@@ -3780,10 +3820,39 @@ local function NameArrived()
         CB.__nameMiss = nil
         return
     end
+    CB.__nameMiss = nil
+    CB.__nameRounds = 0
     ArmNameTicker()
 end
 
-nameWatch:SetScript("OnEvent", function()
+CB.NameBecameAvailable = NameOK
+
+local function ReviveOnItem(id)
+    if not id then return end
+    if not NAME_FAIL[id] then return end
+    local ok, nm = pcall(function()
+        local a = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+        if type(a) == "string" and a ~= "" then return a end
+        local b = GetItemInfo and select(1, GetItemInfo(id))
+        if type(b) == "string" and b ~= "" then return b end
+        return nil
+    end)
+    if not (ok and type(nm) == "string" and nm ~= "") then return end
+    NameOK(id)
+    if CB.built and PageLive() and not CB.__nameMiss then
+        CB.__nameMiss = true
+        CB.__nameRounds = 0
+        ArmNameTicker()
+    end
+end
+
+nameWatch:SetScript("OnEvent", function(_, event, arg1)
+    if event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
+        if type(arg1) == "number" then
+            pcall(ReviveOnItem, arg1)
+        end
+        return
+    end
     NameArrived()
 end)
 
