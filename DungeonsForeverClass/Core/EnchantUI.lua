@@ -1333,6 +1333,10 @@ function E.Render()
     if not TT.built then return end
     Build()
     if not E.built then return end
+    if not (TT.page and TT.page:IsVisible()) then
+        E.shown = false
+        return
+    end
     E.host:Show()
     if E.ls then E.ls:Show() end
     local entering = not E.shown
@@ -1638,17 +1642,24 @@ function E.Render()
     end
 end
 
+local function PageLive()
+    if not E.shown then return false end
+    local host = E.host
+    if host and host.IsVisible then return host:IsVisible() and true or false end
+    return E.shown
+end
+
 local watcher = CreateFrame("Frame")
 watcher:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 watcher:RegisterEvent("BAG_UPDATE")
 watcher:SetScript("OnEvent", function()
-    if not E.shown then return end
+    if not PageLive() then return end
     if E.__pend then return end
     E.__pend = true
     if C_Timer and C_Timer.After then
         C_Timer.After(0.2, function()
             E.__pend = false
-            if E.shown then E.Render() end
+            if PageLive() then E.Render() end
         end)
     else
         E.__pend = false

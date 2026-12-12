@@ -878,6 +878,10 @@ end
 
 function SL.Paint()
     if not SL.built or not SL.shown then return end
+    if not (SL.page and SL.page:IsVisible()) then
+        SL.shown = false
+        return
+    end
     local A = ns.T1Access
     if not A then return end
     SL.PaintList()

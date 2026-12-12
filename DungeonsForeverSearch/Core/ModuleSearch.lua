@@ -174,56 +174,6 @@ for _, src in ipairs(P) do
     })
 end
 
-local QA_PAGES = {
-    reminders = { key = "reminders", target = L["设置·地图待办"] },
-    globalsearch = { key = "globalsearch", target = L["设置·全局搜索"] },
-}
-local function openQAPage(targetKey)
-    local SW = ns.SettingsWindow
-    if not SW then return end
-    if type(SW.Open) == "function" then pcall(SW.Open) end
-    if type(SW.Select) == "function" then pcall(SW.Select, targetKey or "reminders") end
-end
-
-local QA = {
-    { "如何打开悬浮窗", "reminders" },
-    { "如何打开地图待办", "reminders" },
-    { "如何打开小圆点", "reminders" },
-    { "如何打开快捷图标", "reminders" },
-    { "小圆点没了/地图待办没了/快捷图标没了", "reminders" },
-    { "打开全局搜索/打开搜索/开启全局搜索/开启搜索/显示全局搜索/显示搜索条/搜索条怎么打开", "globalsearch" },
-    { "搜索没了/搜索条没了/顶部搜索没了", "globalsearch" },
-    { "关闭全局搜索/关闭搜索/关掉全局搜索/关掉搜索/隐藏全局搜索/隐藏搜索条/搜索条怎么关闭/不想显示搜索", "globalsearch" },
-}
-T.RegisterProvider({
-    key = "qa",
-    label = L["问答"],
-    cap = 6,
-    prio = 1,
-    target = L["设置"],
-    search = function(q, cap)
-        local ql = string.lower(tostring(q or ""))
-        local out = {}
-        for i = 1, #QA do
-            local nm = QA[i][1]
-            local pos = string.find(string.lower(nm), ql, 1, true)
-            if pos then
-                local sc = (pos == 1) and ((string.lower(nm) == ql) and 100 or 90) or 60
-                local page = QA[i][2]
-                local tgt = (QA_PAGES[page] and QA_PAGES[page].target) or L["设置"]
-                out[#out + 1] = { id = "qa:" .. i, name = nm, score = sc, target = tgt }
-                if #out >= (cap or 6) then break end
-            end
-        end
-        return out
-    end,
-    open = function(e)
-        local idx = tonumber(string.match(tostring(e.id or ""), "^qa:(%d+)"))
-        local page = idx and QA[idx] and QA[idx][2]
-        openQAPage(page)
-    end,
-})
-
 T.RegisterProvider({
     key = "settings",
     label = L["设置"],

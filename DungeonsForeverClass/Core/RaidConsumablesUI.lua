@@ -1661,6 +1661,10 @@ function R.Render()
     if not TT.built then return end
     Build()
     if not R.built then return end
+    if not (TT.page and TT.page:IsVisible()) then
+        R.shown = false
+        return
+    end
     local d = DB()
     if not d.cls then
         local dc, ds = DetectPlayerSpec()

@@ -15,7 +15,7 @@ end
 local MAX = 10
 local ROW_H = 26
 local TYPE_X = 6
-local TYPE_W = 44
+local TYPE_W = 76
 local ICON_X = TYPE_X + TYPE_W + 4
 local NAME_X = ICON_X + 16 + 6
 local PAD = 6
@@ -81,6 +81,8 @@ for i = 1, MAX do
     r.type:SetPoint("LEFT", r, "LEFT", TYPE_X, 0)
     r.type:SetWidth(TYPE_W)
     r.type:SetJustifyH("LEFT")
+    if r.type.SetWordWrap then r.type:SetWordWrap(false) end
+    if r.type.SetMaxLines then r.type:SetMaxLines(1) end
     r.type:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(16, 16)
