@@ -55,6 +55,7 @@ Core\ProfPolicies.lua
 Core\ProfRouteAuto.lua
 Core\ProfCDWatch.lua
 Core\ProfTooltips.lua
+Core\ProfTradePrice.lua
 Core\ProfMainExports.lua
 Core\ProfessionUI.lua
 Core\ProfFavIO.lua

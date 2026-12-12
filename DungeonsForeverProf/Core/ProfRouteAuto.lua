@@ -557,7 +557,54 @@ local function pureVendorUnit(itemID, ctx)
     return bestUnit
 end
 
-function RA.AHPriceOf(itemID, ctx)
+local function currentSlug()
+    local pd = ns.ProfModule or (type(gns) == "table" and gns.ProfModule) or nil
+    local cur = pd and type(pd.cur) == "string" and pd.cur or nil
+    return (cur and cur ~= "" and cur) or nil
+end
+
+local PRICE_KEYS = { material = "matLowestPrice", product = "productLowestPrice" }
+
+local function readLowestPriceSetting(key, slug)
+    local k = PRICE_KEYS[key] or PRICE_KEYS.product
+    local sk = (type(slug) == "string" and slug ~= "" and slug) or currentSlug()
+    local v = readSettingRaw(k, sk, nil)
+    if v ~= nil then return v == true end
+    return false
+end
+
+function RA.LowestPriceOf(itemID, ctx)
+    if type(itemID) ~= "number" or not (itemID > -math.huge and itemID < math.huge) then return nil end
+    if type(ctx) == "table" then
+        if type(ctx.ahLowest) == "table" and type(ctx.ahLowest[itemID]) == "number" then
+            local ov = ctx.ahLowest[itemID]
+            return (ov > 0 and ov < math.huge) and ov or nil
+        end
+        if type(ctx.ahPrices) == "table" and type(ctx.ahPrices[itemID]) == "number" then
+            return nil
+        end
+        if type(ctx.prices) == "table" and type(ctx.prices[itemID]) == "number" then
+            return nil
+        end
+        if type(ctx.snapshot) == "table" and type(ctx.snapshot.prices) == "table"
+            and type(ctx.snapshot.prices[itemID]) == "number" then
+            return nil
+        end
+    end
+    local bridge = getAuctionBridge()
+    if not bridge then return nil end
+    local supply = type(bridge.GetAuctionSupply) == "function" and bridge.GetAuctionSupply(itemID) or nil
+    local low = type(supply) == "table" and tonumber(supply.lowest) or nil
+    if low and low > 0 and low < math.huge then return low end
+    if type(bridge.GetAuctionQuote) == "function" then
+        local _, _, _, _, qmeta = bridge.GetAuctionQuote(itemID)
+        local qlow = type(qmeta) == "table" and tonumber(qmeta.lowest) or nil
+        if qlow and qlow > 0 and qlow < math.huge then return qlow end
+    end
+    return nil
+end
+
+function RA.AHMarketOf(itemID, ctx)
     if type(itemID) ~= "number" or not (itemID > -math.huge and itemID < math.huge) then return nil end
     if type(ctx) == "table" then
         if type(ctx.ahPrices) == "table" and type(ctx.ahPrices[itemID]) == "number" then
@@ -574,14 +621,42 @@ function RA.AHPriceOf(itemID, ctx)
         end
     end
     local bridge = getAuctionBridge()
-    if bridge and type(bridge.SupplyRevision) == "function" then
-        return AHPrice(itemID)
-    end
     local supply = bridge and type(bridge.GetAuctionSupply) == "function" and bridge.GetAuctionSupply(itemID) or nil
-    if supply and (supply.quantity or 0) > 0 and type(supply.market) == "number" and supply.market > 0 and supply.market < math.huge then
-        return supply.market
+    local supplied
+    if type(supply) == "table" and (supply.quantity or 0) > 0
+        and type(supply.market) == "number" and supply.market > 0 and supply.market < math.huge then
+        supplied = supply.market
     end
+    if bridge and type(bridge.SupplyRevision) == "function" then
+        local p = AHPrice(itemID)
+        if p then return p end
+        return supplied
+    end
+    if supplied then return supplied end
     return AHPrice(itemID)
+end
+
+function RA.LowestPriceEnabled(key, slug)
+    return readLowestPriceSetting(key or "product", slug)
+end
+
+function RA.MaterialPriceOf(itemID, ctx)
+    if not readLowestPriceSetting("material") then return RA.AHMarketOf(itemID, ctx) end
+    local low = RA.LowestPriceOf(itemID, ctx)
+    if low then return low end
+    return RA.AHMarketOf(itemID, ctx)
+end
+
+function RA.ProductPriceOf(itemID, ctx)
+    if not readLowestPriceSetting("product") then return RA.AHMarketOf(itemID, ctx) end
+    local low = RA.LowestPriceOf(itemID, ctx)
+    if low then return low end
+    return RA.AHMarketOf(itemID, ctx)
+end
+
+function RA.AHPriceOf(itemID, ctx)
+    if type(itemID) ~= "number" or not (itemID > -math.huge and itemID < math.huge) then return nil end
+    return RA.ProductPriceOf(itemID, ctx)
 end
 
 function RA.EffectiveCost(itemID, qtyOrCtx, ctxOrNil)
@@ -597,7 +672,7 @@ function RA.EffectiveCost(itemID, qtyOrCtx, ctxOrNil)
     if qty <= 0 then return 0 end
 
     local v = pureVendorUnit(itemID, ctx)
-    local a = RA.AHPriceOf(itemID, ctx)
+    local a = RA.MaterialPriceOf(itemID, ctx)
     if type(a) ~= "number" or a <= 0 or a >= math.huge then a = nil end
     local best
     if v and a then

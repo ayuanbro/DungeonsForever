@@ -1607,6 +1607,26 @@ function CB.PresetList(slug, key)
     return nil
 end
 
+function CB.PresetIsRaid(preset)
+    if type(preset) ~= "table" then return false end
+    local tab = preset.tab or preset.label
+    return type(tab) == "string" and tab == T("团本推荐", "Raid Recommended")
+end
+
+function CB.SortedPresets(presets)
+    if type(presets) ~= "table" or #presets < 2 then return presets end
+    local raidIdx = nil
+    for i = 1, #presets do
+        if CB.PresetIsRaid(presets[i]) then raidIdx = i break end
+    end
+    if raidIdx == nil or raidIdx == 1 then return presets end
+    local out = { presets[raidIdx] }
+    for i = 1, #presets do
+        if i ~= raidIdx then out[#out + 1] = presets[i] end
+    end
+    return out
+end
+
 function CB.GuidePreset(sp)
     if type(sp) ~= "table" or type(sp.slots) ~= "table" then return nil end
     local order = {}
@@ -1666,7 +1686,7 @@ function CB.GuidePresetFromRank(slug, specKey)
         end
     end
     if next(items) == nil then return nil end
-    return { id = "guide", label = T("团本前推荐", "Pre-Raid Recommended"), level = 60, items = items, missingSlots = missing, incomplete = false, __guide = true }
+    return { id = "guide", label = T("团本推荐", "Raid Recommended"), level = 60, items = items, missingSlots = missing, incomplete = false, __guide = true }
 end
 
 function CB.RankList(slug, specKey, slotKey)
@@ -1720,8 +1740,12 @@ function CB.ClassUsable(id)
 end
 
 function CB.PresetLabel(preset)
-    if type(preset) == "table" and type(preset.label) == "string" and preset.label ~= "" then
+    if type(preset) ~= "table" then return T("团本前推荐", "Pre-Raid Recommended") end
+    if type(preset.label) == "string" and preset.label ~= "" then
         return preset.label
+    end
+    if type(preset.tab) == "string" and preset.tab ~= "" then
+        return preset.tab
     end
     return T("团本前推荐", "Pre-Raid Recommended")
 end
@@ -1749,6 +1773,12 @@ local function NameOf(id)
     if type(n) == "string" and n ~= "" then return n end
     local ok, n2 = pcall(GetItemInfo, id)
     if ok and type(n2) == "string" and n2 ~= "" then return n2 end
+    if C_Item and type(C_Item.RequestLoadItemDataByID) == "function" then
+        pcall(C_Item.RequestLoadItemDataByID, id)
+    elseif type(Item) == "table" and type(Item.CreateFromItemID) == "function" then
+        pcall(function() return Item:CreateFromItemID(id) end)
+    end
+    CB.__nameMiss = true
     return format("#%d", id)
 end
 
@@ -2179,6 +2209,7 @@ function CB.Paint()
     local presets = nil
     local guideMode = false
     presets = sp and CB.PresetList(CB.slug, sp.key) or nil
+    if presets then presets = CB.SortedPresets(presets) end
     if not (presets and #presets > 0) then
         local gp = CB.GuidePresetFromRank(CB.slug, sp.key)
         if gp then presets = { gp } guideMode = true end
@@ -3707,5 +3738,28 @@ function CB.ShowRoute()
     if RT.built then CB.PaintRoute() end
 end
 
+local nameWatch = CreateFrame("Frame")
+local NAME_WATCH_MS = 0.25
+local nameWait = 0
 
+local function NameArrived()
+    if not CB.__nameMiss then return end
+    CB.__nameMiss = nil
+    if CB.built and CB.frame and CB.frame:IsShown() then
+        pcall(CB.Paint)
+    end
+end
 
+nameWatch:SetScript("OnUpdate", function(_, dt)
+    if not CB.__nameMiss then return end
+    nameWait = nameWait + (dt or 0)
+    if nameWait >= NAME_WATCH_MS then
+        nameWait = 0
+        NameArrived()
+    end
+end)
+nameWatch:SetScript("OnEvent", function()
+    NameArrived()
+end)
+nameWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+nameWatch:RegisterEvent("ITEM_DATA_LOAD_RESULT")

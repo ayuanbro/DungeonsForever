@@ -309,6 +309,7 @@ function S.ReleaseCaches()
         P[kind] = makeSlot(kind, fields)
     end
     QCv = nil
+    if REQUPDATE then REQUPDATE() end
 end
 local function chainParts(id)
     if QCv == nil then
@@ -375,6 +376,9 @@ local function startEndOf(d, id)
     return numArray(sstr), numArray(estr)
 end
 
+local NPC_START_OF, NPC_END_OF, OBJ_START_OF, OBJ_END_OF
+local REQ_OF
+
 local function fieldOf(kind, id, field)
     local p = P[kind]
     if not p then return nil end
@@ -385,7 +389,14 @@ local function fieldOf(kind, id, field)
     end
     if kind == "npc" or kind == "object" then
         if field == "spawns" then return spawnsOf(p.spawn, id) end
-        if field == "questStarts" or field == "questEnds" then return nil end
+        if field == "questStarts" then
+            if kind == "npc" then return NPC_START_OF and NPC_START_OF(id) end
+            return OBJ_START_OF and OBJ_START_OF(id)
+        end
+        if field == "questEnds" then
+            if kind == "npc" then return NPC_END_OF and NPC_END_OF(id) end
+            return OBJ_END_OF and OBJ_END_OF(id)
+        end
         return nil
     elseif kind == "item" then
         if field == "npcDrops" then local a = dropsOf(p.drop, id); return a or nil end
@@ -398,10 +409,25 @@ local function fieldOf(kind, id, field)
             if #out == 0 then return nil end
             return out
         end
-        return nil
     elseif kind == "quest" then
         if field == "startedBy" then local s = startEndOf(p.startEnd, id); return s and { [1] = s } or nil end
         if field == "finishedBy" then local _, e = startEndOf(p.startEnd, id); return e and { [1] = e } or nil end
+        local rq = REQ_OF and REQ_OF(id)
+        if rq then
+            if field == "requiredLevel" then return rq.requiredLevel end
+            if field == "questLevel" then return rq.questLevel end
+            if field == "requiredRaces" then return rq.requiredRaces end
+            if field == "requiredClasses" then return rq.requiredClasses end
+            if field == "zoneOrSort" then return rq.zoneOrSort end
+            if field == "requiredSkill" then return rq.requiredSkill end
+            if field == "requiredMinRep" then return rq.requiredMinRep end
+            if field == "requiredMaxRep" then return rq.requiredMaxRep end
+            if field == "questFlags" then return rq.questFlags end
+            if field == "specialFlags" then return rq.specialFlags end
+            if field == "parentQuest" then return rq.parentQuest end
+            if field == "exclusiveTo" then return rq.exclusiveTo end
+            if field == "breadcrumbForQuestId" then return rq.breadcrumbForQuestId end
+        end
         return nil
     end
     return nil
@@ -478,6 +504,232 @@ local function buildNextIndex()
     end
 end
 
+local QREQ
+local QREQ_READY = false
+local REQUPDATE
+
+local function loadReqData()
+    if QREQ_READY then return end
+    QREQ_READY = true
+    local T2 = ns.__SearchStoreText
+    if not T2 then return end
+    local raw = T2("X-DFS-QREQ")
+    if type(raw) ~= "string" then return end
+    local t = {}
+    for line in raw:gmatch("[^\n]+") do
+        local qid, rest = line:match("^(%d+)|(.*)$")
+        if qid then t[tonumber(qid)] = rest end
+    end
+    QREQ = t
+end
+
+local function parseKV(s)
+    local out = {}
+    if type(s) ~= "string" then return out end
+    for seg in s:gmatch("[^;]+") do
+        local k, v = seg:match("^(%d+)=(.*)$")
+        if k then out[tonumber(k)] = v end
+    end
+    return out
+end
+
+local function numList(s)
+    local out = {}
+    if type(s) ~= "string" or s == "" then return out end
+    for tok in s:gmatch("%-?%d+") do out[#out + 1] = tonumber(tok) end
+    return out
+end
+
+local function splitSlash(s)
+    local out = {}
+    if type(s) ~= "string" then return out end
+    if s == "" then return out end
+    for part in (s .. "/"):gmatch("([^/]*)/") do out[#out + 1] = part end
+    return out
+end
+
+local RACE_BITS = {
+    { 1, "人类" }, { 2, "兽人" }, { 4, "矮人" }, { 8, "暗夜精灵" },
+    { 16, "亡灵" }, { 32, "牛头人" }, { 64, "侏儒" }, { 128, "巨魔" },
+    { 512, "血精灵" }, { 1024, "德莱尼" },
+}
+
+local CLASS_BITS = {
+    { 1, "战士" }, { 2, "圣骑士" }, { 4, "猎人" }, { 8, "潜行者" },
+    { 16, "牧师" }, { 32, "死亡骑士" }, { 64, "萨满" }, { 128, "法师" },
+    { 256, "术士" }, { 1024, "德鲁伊" },
+}
+
+local function namesFromMask(mask, bits)
+    local n = tonumber(mask) or 0
+    if n <= 0 then return nil end
+    local out = {}
+    for i = 1, #bits do
+        if n % (bits[i][1] * 2) >= bits[i][1] then out[#out + 1] = bits[i][2] end
+    end
+    if #out == 0 then return nil end
+    if #out == #bits then return "全部" end
+    return table.concat(out, "、")
+end
+
+function S.RacesOf(mask)
+    return namesFromMask(mask, RACE_BITS)
+end
+
+function S.ClassesOf(mask)
+    return namesFromMask(mask, CLASS_BITS)
+end
+
+function S.RepeatableOf(flags, special)
+    local f = tonumber(flags) or 0
+    local sp = tonumber(special) or 0
+    if f % 1048576 >= 524288 then return "每日" end
+    if sp % 512 >= 256 then return "每周" end
+    if sp % 256 >= 128 then return "每月" end
+    if f % 2 >= 1 then return "可重复" end
+    return nil
+end
+
+function S.GetQuestReq(id)
+    if type(id) ~= "number" then return nil end
+    loadReqData()
+    local line = QREQ and QREQ[id]
+    if not line then return nil end
+    local kv = parseKV(line)
+    local rec = {}
+    if kv[4] then rec.requiredLevel = tonumber(kv[4]) end
+    if kv[5] then rec.questLevel = tonumber(kv[5]) end
+    if kv[6] then rec.requiredRaces = tonumber(kv[6]) end
+    if kv[7] then rec.requiredClasses = tonumber(kv[7]) end
+    if kv[17] then rec.zoneOrSort = tonumber(kv[17]) end
+    if kv[18] then rec.requiredSkill = numList(kv[18]) end
+    if kv[19] then rec.requiredMinRep = numList(kv[19]) end
+    if kv[20] then rec.requiredMaxRep = numList(kv[20]) end
+    if kv[23] then rec.questFlags = tonumber(kv[23]) end
+    if kv[24] then rec.specialFlags = tonumber(kv[24]) end
+    if kv[25] then rec.parentQuest = tonumber(kv[25]) end
+    if kv[27] then rec.breadcrumbForQuestId = tonumber(kv[27]) end
+    if kv[16] then rec.exclusiveTo = numList(kv[16]) end
+    if kv[2] then
+        local segs = splitSlash(kv[2])
+        rec.startedByNpc = numList(segs[1])
+        rec.startedByObject = numList(segs[2])
+        rec.startedByItem = numList(segs[3])
+    end
+
+REQ_OF = S.GetQuestReq
+    if kv[3] then
+        local segs = splitSlash(kv[3])
+        rec.finishedByNpc = numList(segs[1])
+        rec.finishedByObject = numList(segs[2])
+    end
+    if kv[10] then rec.objectiveIds = numList(kv[10]) end
+    return rec
+end
+
+local function loadIdx(key)
+    local T2 = ns.__SearchStoreText
+    if not T2 then return nil end
+    local raw = T2(key)
+    if type(raw) ~= "string" then return nil end
+    local t = {}
+    for line in raw:gmatch("[^\n]+") do
+        local nid, rest = line:match("^(%d+):(.*)$")
+        if nid then t[tonumber(nid)] = numList(rest) end
+    end
+    return t
+end
+
+local NPC_S, NPC_E, OBJ_S, OBJ_E, ITEM_S
+local IDX_READY = false
+
+REQUPDATE = function()
+    QREQ = nil
+    QREQ_READY = false
+    NPC_S, NPC_E, OBJ_S, OBJ_E, ITEM_S = nil, nil, nil, nil, nil
+    IDX_READY = false
+    if ITEMQ_RESET then ITEMQ_RESET() end
+end
+
+local function loadIdxAll()
+    if IDX_READY then return end
+    IDX_READY = true
+    NPC_S = loadIdx("X-DFS-NPCSTART")
+    NPC_E = loadIdx("X-DFS-NPCEND")
+    OBJ_S = loadIdx("X-DFS-OBJSTART")
+    OBJ_E = loadIdx("X-DFS-OBJEND")
+    ITEM_S = loadIdx("X-DFS-ITEMSTART")
+end
+
+function S.GetNpcQuestStarts(npcId)
+    loadIdxAll()
+    return NPC_S and NPC_S[npcId] or nil
+end
+
+function S.GetNpcQuestEnds(npcId)
+    loadIdxAll()
+    return NPC_E and NPC_E[npcId] or nil
+end
+
+function S.GetObjectQuestStarts(objId)
+    loadIdxAll()
+    return OBJ_S and OBJ_S[objId] or nil
+end
+
+function S.GetObjectQuestEnds(objId)
+    loadIdxAll()
+    return OBJ_E and OBJ_E[objId] or nil
+end
+
+function S.GetItemQuestStarts(itemId)
+    loadIdxAll()
+    return ITEM_S and ITEM_S[itemId] or nil
+end
+
+local ITEMQ
+local ITEMQ_READY = false
+
+local function loadItemQ()
+    if ITEMQ_READY then return end
+    ITEMQ_READY = true
+    local T2 = ns.__SearchStoreText
+    if not T2 then return end
+    local raw = T2("X-DFS-ITEMQ")
+    if type(raw) ~= "string" then return end
+    local t = {}
+    for line in raw:gmatch("[^\n]+") do
+        local iid, rest = line:match("^(%d+)|(.*)$")
+        if iid then
+            local out = {}
+            for seg in rest:gmatch("[^;]+") do
+                local qid, kinds = seg:match("^(%d+):(%a*)$")
+                if qid then
+                    out[#out + 1] = { id = tonumber(qid), kinds = kinds or "" }
+                end
+            end
+            if #out > 0 then t[tonumber(iid)] = out end
+        end
+    end
+    ITEMQ = t
+end
+
+function S.GetItemQuests(itemId)
+    if type(itemId) ~= "number" then return nil end
+    loadItemQ()
+    return ITEMQ and ITEMQ[itemId] or nil
+end
+
+ITEMQ_RESET = function()
+    ITEMQ = nil
+    ITEMQ_READY = false
+end
+
+
+NPC_START_OF = S.GetNpcQuestStarts
+NPC_END_OF = S.GetNpcQuestEnds
+OBJ_START_OF = S.GetObjectQuestStarts
+OBJ_END_OF = S.GetObjectQuestEnds
+
 function S.GetQuest(id)
     local has = nameByIdPaged("questName", id) ~= nil
     if not has then
@@ -512,6 +764,24 @@ function S.GetQuest(id)
             for j = 1, #cc do if cc[j] == x then dup = true break end end
             if not dup then cc[#cc + 1] = x end
         end
+    end
+    local req = S.GetQuestReq(id)
+    if req then
+        if req.requiredLevel and req.requiredLevel > 0 then r.requiredLevel = req.requiredLevel end
+        if req.questLevel and req.questLevel > 0 then r.questLevel = req.questLevel end
+        if req.requiredRaces and req.requiredRaces > 0 then r.requiredRaces = req.requiredRaces end
+        if req.requiredClasses and req.requiredClasses > 0 then r.requiredClasses = req.requiredClasses end
+        if req.zoneOrSort then r.zoneOrSort = req.zoneOrSort end
+        if req.requiredSkill and #req.requiredSkill > 0 then r.requiredSkill = req.requiredSkill end
+        if req.requiredMinRep and #req.requiredMinRep > 0 then r.requiredMinRep = req.requiredMinRep end
+        if req.requiredMaxRep and #req.requiredMaxRep > 0 then r.requiredMaxRep = req.requiredMaxRep end
+        if req.questFlags then r.questFlags = req.questFlags end
+        if req.specialFlags then r.specialFlags = req.specialFlags end
+        if req.parentQuest then r.parentQuest = req.parentQuest end
+        if req.breadcrumbForQuestId then r.breadcrumbForQuestId = req.breadcrumbForQuestId end
+        if req.exclusiveTo and #req.exclusiveTo > 0 then r.exclusiveTo = req.exclusiveTo end
+        if req.startedByNpc and #req.startedByNpc > 0 then r.startedByNpc = req.startedByNpc end
+        if req.finishedByNpc and #req.finishedByNpc > 0 then r.finishedByNpc = req.finishedByNpc end
     end
     return r
 end

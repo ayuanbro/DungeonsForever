@@ -1685,7 +1685,8 @@ function BuildTipCard()
     local TIP_ITEMS = {
         { key = "src",      label = L["掉落来源"] },
         { key = "bis",      label = L["BIS 推荐"] },
-        { key = "bisScore", label = L["BIS 评分"] },
+        { key = "bisAllClass", label = L["显示全职业"], sub = true },
+        { key = "bisScore", label = L["装备评分"] },
         { key = "wish",     label = L["心愿标记"] },
         { key = "quest",    label = L["任务来源"] },
         { key = "ilvl",     label = L["物品等级"] },
