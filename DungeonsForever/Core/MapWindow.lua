@@ -1238,6 +1238,7 @@ layout = function()
         view.route:SetSize(cw, ch)
         view.route:SetScale(k)
         if M.SyncHoverHitScale then M.SyncHoverHitScale(view.route) end
+        if M.RefreshNoBadgeScale then pcall(M.RefreshNoBadgeScale, view.route, view.__uiK) end
     end
     if view.pins then
         view.pins:ClearAllPoints()
@@ -1269,6 +1270,7 @@ layoutMini = function()
             local ZM0 = ns.MapZoom
             if ZM0 then
                 mview.__preFollowK = ZM0.k or 1
+                mview.followK = ZM0.max or 3
                 ZM0.k = ZM0.max or 3
                 ZM0.x, ZM0.y = 0, 0
             end
@@ -1308,7 +1310,7 @@ layoutMini = function()
     end
     mview:SetSize(w, h)
     local ZM = ns.MapZoom
-    local k2 = (mview.followOn and ((ZM and ZM.max) or 3)) or ((ZM and ZM.k) or 1)
+    local k2 = (mview.followOn and (mview.followK or (ZM and ZM.max) or 3)) or ((ZM and ZM.k) or 1)
     local follow = mview.followOn and mview.followAimX and mview.followAimY
     local zx, zy
     if follow then
@@ -1338,6 +1340,7 @@ layoutMini = function()
         mview.route:SetSize(bw, bh)
         mview.route:SetScale(k2)
         if M.SyncHoverHitScale then M.SyncHoverHitScale(mview.route) end
+        if M.RefreshNoBadgeScale then pcall(M.RefreshNoBadgeScale, mview.route, mview.__uiK) end
     end
     if mview.pins then
         mview.pins:ClearAllPoints()
@@ -1352,7 +1355,7 @@ end
 
 local function miniFollowK(ZM, view)
     if view and view.followOn then
-        return (ZM and ZM.max) or 3
+        return view.followK or ((ZM and ZM.max) or 3)
     end
     return (ZM and ZM.k) or 1
 end
@@ -1719,13 +1722,52 @@ local function ensureMini()
     mf:SetScript("OnMouseWheel", function(_, d)
         local ZM = ns.MapZoom
         if not (ZM and mview) then return end
+        if mview.followOn then
+            mview.followOn = false
+            mview.__fCurX, mview.__fCurY = nil, nil
+            local store = M.MapStore and M.MapStore()
+            if store then store.mapMiniFollow = true end
+            if mview.followK then
+                ZM.k = mview.followK
+                mview.followK = nil
+            end
+            if mview.followAimX then ZM.x = mview.followAimX end
+            if mview.followAimY then ZM.y = mview.followAimY end
+            if mini and mini.followBtn and mini.followBtn.Refresh then
+                pcall(mini.followBtn.Refresh)
+            end
+            layoutMini()
+        end
         local bw, bh = mview.cw or MAP_W, mview.ch or MAP_H
-        local nk = (ZM.k or 1) * ((d > 0) and 1.15 or (1 / 1.15))
+        local old = ZM.k or 1
+        local nk = old * ((d > 0) and 1.15 or (1 / 1.15))
         if nk < 1 then nk = 1 end
-        if nk > (ZM.max or 3) then nk = (ZM.max or 3) end
-        ZM.k = nk
-        local lx, ly = ZM.Limits(bw, bh)
-        ZM.ClampTo(lx, ly)
+        if nk > (ZM.max or 3) then nk = ZM.max or 3 end
+        if nk ~= old then
+            local st = mview.stage
+            local cx, cy
+            if GetCursorPosition and UIParent then
+                local px, py = GetCursorPosition()
+                local uiS = UIParent:GetEffectiveScale() or 1
+                local stS = (st and st.GetEffectiveScale and st:GetEffectiveScale()) or 1
+                if uiS > 0 and stS > 0 then cx, cy = px / uiS * (uiS / stS), py / uiS * (uiS / stS) end
+            end
+            local sl, stp = st and st:GetLeft(), st and st:GetTop()
+            local sw, sh = st and st:GetWidth(), st and st:GetHeight()
+            if cx and sl and stp and sw and sh and sw > 0 and sh > 0
+                    and cx >= sl and cx <= sl + sw and cy <= stp and cy >= stp - sh then
+                local u = (cx - sl) / sw
+                local v = (stp - cy) / sh
+                local nw, nh = bw * nk, bh * nk
+                ZM.k = nk
+                ZM.x = (cx - u * nw + nw / 2) - (sl + sw / 2)
+                ZM.y = (cy + v * nh - nh / 2) - (stp - sh / 2)
+            else
+                ZM.k = nk
+            end
+            local lx, ly = ZM.Limits(bw, bh)
+            ZM.ClampTo(lx, ly)
+        end
         MW.MiniSync(true)
     end)
     mf:SetScript("OnHide", function(self)
@@ -1775,7 +1817,7 @@ local function ensureMini()
 
     local fbtn = CreateFrame("Button", nil, mf, "BackdropTemplate")
     fbtn:SetSize(PILL_H, PILL_H)
-    fbtn:SetPoint("BOTTOMLEFT", mf, "BOTTOMLEFT", 6 + PILL_W + 8, 6)
+    fbtn:SetPoint("BOTTOMRIGHT", mf, "BOTTOMRIGHT", -4, 4)
     fbtn:SetFrameLevel(mf:GetFrameLevel() + 12)
     if ns.hui and ns.hui.SkinButton then pcall(ns.hui.SkinButton, fbtn) end
     local fig = fbtn:CreateTexture(nil, "ARTWORK")
@@ -1797,15 +1839,17 @@ local function ensureMini()
         local ZM = ns.MapZoom
         if v.followOn and ZM then
             v.__preFollowK = ZM.k or 1
+            v.followK = ZM.max or 3
             ZM.k = ZM.max or 3
             local bw, bh = v.cw or MAP_W, v.ch or MAP_H
             ZM.x, ZM.y = 0, 0
             local lx, ly = ZM.Limits(bw, bh)
             ZM.ClampTo(lx, ly)
-        elseif ZM and v.__preFollowK then
-            ZM.k = v.__preFollowK
+        elseif ZM then
+            ZM.k = v.__preFollowK or 1
             ZM.x, ZM.y = 0, 0
             v.__preFollowK = nil
+            v.followK = nil
         end
         local s = M.MapStore and M.MapStore()
         if s then
@@ -1817,7 +1861,12 @@ local function ensureMini()
     end)
     fbtn.Refresh = function()
         local on = mview and mview.followOn
-        if on then fig:SetVertexColor(0.36, 0.85, 1.0, 1) else fig:SetVertexColor(0.55, 0.55, 0.58, 0.85) end
+        local ac = (ns.hui and ns.hui.ACCENT) or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
+        if on then
+            fig:SetVertexColor(ac[1], ac[2], ac[3], 1)
+        else
+            fig:SetVertexColor(0.55, 0.55, 0.58, 0.85)
+        end
     end
     mini.followBtn = fbtn
     fbtn:Refresh()
@@ -2068,12 +2117,15 @@ function MW.MiniOpen()
     local mk = {}
     if mview then
         for _, c in ipairs({ mview:GetChildren() }) do
-            if c:IsShown() then mk[#mk + 1] = c end
+            if c:IsShown() or c == mview.stage then mk[#mk + 1] = c end
         end
         for i = 1, #mk do pcall(mk[i].Hide, mk[i]) end
         mview:Hide()
     end
     mini:Show()
+    if mview and mview.stage and mview.stage.Show then
+        pcall(mview.stage.Show, mview.stage)
+    end
     local mkey = tostring(MW.curId) .. "|" .. tostring(MW.curLayer)
     if MW.__miniKey ~= mkey then
         MW.__miniKey = mkey
@@ -2167,8 +2219,19 @@ function MW.MiniAuto(id, layer)
     M.detailEn = nil
     MiniRestorePos()
     mini:Show()
+    if mview then
+        pcall(mview.Show, mview)
+        if mview.stage and mview.stage.Show then pcall(mview.stage.Show, mview.stage) end
+    end
     applyMiniAlpha()
     if ns.MapZoom then ns.MapZoom.Reset() end
+    if mview and mview.followOn then
+        local ZMf = ns.MapZoom
+        mview.followK = (ZMf and ZMf.max) or 3
+        if ZMf then ZMf.k = mview.followK end
+        mview.__fCurX, mview.__fCurY = nil, nil
+        layoutMini()
+    end
     MW.MiniSync(true)
 end
 

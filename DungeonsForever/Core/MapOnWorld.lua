@@ -920,7 +920,11 @@ local function cancelRouteJob(view)
 end
 
 local function syncRoute(view, id, floor, cw, ch)
-    local k = (ns.MapZoom and ns.MapZoom.k) or 1
+    local ZMk = ns.MapZoom
+    local k = (ZMk and ZMk.k) or 1
+    if view and view.followOn then
+        k = view.followK or ((ZMk and ZMk.max) or 3)
+    end
     if k <= 0 then k = 1 end
     local bw, bh = cw / k, ch / k
     local key = tostring(id) .. "|" .. tostring(floor) .. "|" .. tostring(bw) .. "|" .. tostring(bh)
@@ -933,7 +937,12 @@ local function syncRoute(view, id, floor, cw, ch)
         end
         key = key .. "|" .. table.concat(b)
     end
-    if view.__routeDone == key then return end
+    if view.__routeDone == key then
+        if view.route and view.routeUsed and view.routeUsed > 0 and not view.route:IsShown() then
+            view.route:Show()
+        end
+        return
+    end
     if view.__routeDrawing and view.__routeKey == key then return end
     if ns.PaintJob then ns.PaintJob.Cancel(routeJobKey(view)) end
     view.__routeKey = key
@@ -1786,6 +1795,7 @@ local function layout(view)
         view.route:SetSize(cw, ch)
         view.route:SetScale(k)
         if M.SyncHoverHitScale then M.SyncHoverHitScale(view.route) end
+        if M.RefreshNoBadgeScale then pcall(M.RefreshNoBadgeScale, view.route, view.__uiK) end
     end
     if view.pins then
         view.pins:ClearAllPoints()
