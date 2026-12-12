@@ -3153,11 +3153,11 @@ local function PaintQuestDetail(rec)
     if lv > 0 then
         lvSeg = lvSeg .. " · " .. lvHex .. string.format(L["任务等级 Lv%s"], tostring(lv)) .. "|r"
     end
-    Body(HEX_GREY .. L["可接等级"] .. "：|r" .. lvSeg, C_MAIN, 4)
+    Body(HEX_GREY .. L["可接等级"] .. L["：|r"] .. lvSeg, C_MAIN, 4)
 
     local diff = DiffText(lv, needLv)
     if diff ~= "" then
-        Body(HEX_GREY .. L["任务难度"] .. "：|r" .. diff, C_MAIN, 4)
+        Body(HEX_GREY .. L["任务难度"] .. L["：|r"] .. diff, C_MAIN, 4)
     end
 
     local fac, facInk = L["双阵营共有"], nil
@@ -3184,11 +3184,11 @@ local function PaintQuestDetail(rec)
     end
     local facTxt = fac
     if facInk then facTxt = InkHex(facInk) .. fac .. "|r" end
-    Body(HEX_GREY .. L["阵营"] .. "：|r" .. facTxt, C_MAIN, 4)
+    Body(HEX_GREY .. L["阵营"] .. L["：|r"] .. facTxt, C_MAIN, 4)
 
     local cls = ClassStr(qrec.requiredClasses)
     if cls then
-        Body(HEX_GREY .. L["职业"] .. "：|r" .. cls, C_MAIN, 4)
+        Body(HEX_GREY .. L["职业"] .. L["：|r"] .. cls, C_MAIN, 4)
     end
     local function FactionLabel(fid)
         local fidn = tonumber(fid)
@@ -3211,19 +3211,19 @@ local function PaintQuestDetail(rec)
         end
     end
     if repTxt then
-        Body(HEX_GREY .. L["重复"] .. "：|r" .. repTxt, C_MAIN, 4)
+        Body(HEX_GREY .. L["重复"] .. L["：|r"] .. repTxt, C_MAIN, 4)
     end
 
     if type(qrec.requiredSkill) == "table" and #qrec.requiredSkill >= 2 then
-        Body(HEX_GREY .. L["需要专业"] .. "：|r" .. string.format("%s %d", tostring(qrec.requiredSkill[1]), tonumber(qrec.requiredSkill[2]) or 0), C_MAIN, 4)
+        Body(HEX_GREY .. L["需要专业"] .. L["：|r"] .. string.format("%s %d", tostring(qrec.requiredSkill[1]), tonumber(qrec.requiredSkill[2]) or 0), C_MAIN, 4)
     end
     if type(qrec.requiredMinRep) == "table" and #qrec.requiredMinRep >= 2 then
         local fn = FactionLabel(qrec.requiredMinRep[1]) or tostring(qrec.requiredMinRep[1])
-        Body(HEX_GREY .. L["需要声望"] .. "：|r" .. string.format("%s %d", fn, tonumber(qrec.requiredMinRep[2]) or 0), C_MAIN, 4)
+        Body(HEX_GREY .. L["需要声望"] .. L["：|r"] .. string.format("%s %d", fn, tonumber(qrec.requiredMinRep[2]) or 0), C_MAIN, 4)
     end
     if type(qrec.requiredMaxRep) == "table" and #qrec.requiredMaxRep >= 2 then
         local fx = FactionLabel(qrec.requiredMaxRep[1]) or tostring(qrec.requiredMaxRep[1])
-        Body(HEX_GREY .. L["声望上限"] .. "：|r" .. string.format("%s %d", fx, tonumber(qrec.requiredMaxRep[2]) or 0), C_MAIN, 4)
+        Body(HEX_GREY .. L["声望上限"] .. L["：|r"] .. string.format("%s %d", fx, tonumber(qrec.requiredMaxRep[2]) or 0), C_MAIN, 4)
     end
 
     local stRec = qrec.Starts
@@ -3356,7 +3356,7 @@ local function PlaceInfoText(id, kind)
         elseif fa == "H" then
             txt = L["部落"]
         end
-        parts[#parts + 1] = L["阵营"] .. "：" .. txt
+        parts[#parts + 1] = L["阵营"] .. L["："] .. txt
     end
     return table.concat(parts, " · ")
 end
@@ -3390,7 +3390,7 @@ local function PaintPlaceDetail(rec)
     if infoTxt ~= "" then Body(infoTxt, C_SUB) end
 
     if #pts == 0 then
-        Head(L["刷新位置"] .. "：" ..
+        Head(L["刷新位置"] .. L["："] ..
             ((boss and boss.dungeon) or L["没有收录刷新位置"]))
     else
         Head(L["刷新位置"])

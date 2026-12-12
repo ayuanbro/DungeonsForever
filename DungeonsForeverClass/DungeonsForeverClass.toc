@@ -25,16 +25,25 @@ Core\Data\Data_ClassQuest.lua
 Core\Data\Data_PrepGuide.lua
 Core\Data\Data_PrepT05.lua
 Core\Data\Data_T1Access.lua
+Core\Data\enUS\Data_T1Access.lua [AllowLoadTextLocale enUS]
 Core\Data\Data_T1Icons.lua
+Core\Data\enUS\Data_PrepT05.lua [AllowLoadTextLocale enUS]
+Core\Data\enUS\Data_PrepGuide.lua [AllowLoadTextLocale enUS]
 Core\Data\Data_TalentTrees.lua
+Core\Data\enUS\Data_TalentTrees.lua [AllowLoadTextLocale enUS]
 Core\Data\Data_TalentPlans.lua
+Core\Data\enUS\Data_TalentPlans.lua [AllowLoadTextLocale enUS]
 Core\Data\Data_LegacyPlan.lua
+Core\Data\enUS\Data_LegacyPlan.lua [AllowLoadTextLocale enUS]
 Core\Data\zhTW\Data_ClassGuide.lua [AllowLoadTextLocale zhTW]
 Core\Data\zhTW\Data_ClassTier.lua [AllowLoadTextLocale zhTW]
 Core\Data\zhTW\Data_ClassCombat.lua [AllowLoadTextLocale zhTW]
 Core\Data\enUS\Data_ClassGuide.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_ClassTier.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_ClassCombat.lua [AllowLoadTextLocale enUS]
+Core\Data\enUS\Data_ClassQuest.lua [AllowLoadTextLocale enUS]
+Core\Data\enUS\Data_ClassEnchant.lua [AllowLoadTextLocale enUS]
+Core\Data\enUS\Data_RaidConsumables.lua [AllowLoadTextLocale enUS]
 Core\TierUI.lua
 Core\SetLookUI.lua
 Core\EnchantUI.lua

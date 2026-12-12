@@ -96,7 +96,7 @@ local function BuildSrc()
     if type(rd) == "table" then
         for cn, rec in pairs(rd) do
             if type(cn) == "string" and type(rec) == "table" and type(rec.id) == "string" then
-                nameOf[rec.id] = cn
+                nameOf[rec.id] = L[cn]
             end
         end
     end
@@ -546,6 +546,18 @@ local SPEC_ZH_FALLBACK = {
     druid = { balance = "平衡", cat = "野性", bear = "守护", resto = "恢复" },
 }
 
+TL.SPEC_EN_FALLBACK = {
+    warrior = { arms = "Arms", fury = "Fury", prot = "Protection" },
+    paladin = { holy = "Holy", prot = "Protection", ret = "Retribution" },
+    hunter = { bm = "Beast Mastery", mm = "Marksmanship", surv = "Survival" },
+    rogue = { assa = "Assassination", combat = "Combat", sub = "Subtlety" },
+    priest = { disc = "Discipline", holy = "Holy", shadow = "Shadow" },
+    shaman = { ele = "Elemental", enh = "Enhancement", resto = "Restoration" },
+    mage = { arcane = "Arcane", fire = "Fire", frost = "Frost" },
+    warlock = { affli = "Affliction", demo = "Demonology", destro = "Destruction" },
+    druid = { balance = "Balance", cat = "Feral (Cat)", bear = "Feral (Bear)", resto = "Restoration" },
+}
+
 local function SpecZh(specKey, slug)
     if type(specKey) ~= "string" or specKey == "" then return nil end
     if not KnownSlug(slug) then slug = KnownSlug(ClassSlug()) end
@@ -563,6 +575,12 @@ local function SpecZh(specKey, slug)
         end
     end
     local fb = slug and SPEC_ZH_FALLBACK[slug] or nil
+    -- 英文客户端：兜底专精名用英文（不走通用 L[]，以免与同名词条冲突）
+    -- Non-Chinese UI: English fallback spec names (kept out of the shared L[] table to avoid key clashes)
+    if ns.WIDE_UI then
+        local en = TL.SPEC_EN_FALLBACK[slug or ""]
+        if en and en[specKey] then return en[specKey] end
+    end
     return fb and fb[specKey] or nil
 end
 

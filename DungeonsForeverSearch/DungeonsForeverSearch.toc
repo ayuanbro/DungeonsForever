@@ -4887,9 +4887,11 @@ Core\Data_Baked.lua
 Core\ZoneMap.lua
 Core\Data_QuestRewards.lua
 Core\Data_QuestExtra.lua
+Core\enUS\Data_QuestExtra.lua [AllowLoadTextLocale enUS]
 Core\Data_QuestChain.lua
 Core\Data_ItemVendors.lua
 Core\Data_T1Set.lua
+Core\enUS\Data_T1Set.lua [AllowLoadTextLocale enUS]
 Core\LocalQuestDB.lua
 Core\QuestSearchUI.lua
 Core\SearchBar.lua

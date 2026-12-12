@@ -20,7 +20,10 @@ function P.Show(pct, label)
     if pct > 1 then pct = 1 end
     P.hold = true
     if ns.SetTopToastHold then pcall(ns.SetTopToastHold, true) end
-    ns.ShowTopToast((label or "正在准备装备数据") .. " · " .. math.floor(pct * 100 + 0.5) .. "%")
+    local shown = label or "正在准备装备数据"
+    local L = ns.L
+    if L then shown = L[shown] or shown end
+    ns.ShowTopToast(shown .. " · " .. math.floor(pct * 100 + 0.5) .. "%")
 end
 
 function P.Hide(force)

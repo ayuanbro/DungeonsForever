@@ -2076,11 +2076,11 @@ local function Step(now, elapsed)
         local done = Measure()
         if done == false then
             Locator.Stop()
-            print("[DF] 定位：游戏在此处隐藏了导航标记的尺寸，无法确定你的位置。")
+            print(ns.L["[DF] 定位：游戏在此处隐藏了导航标记的尺寸，无法确定你的位置。"])
             return
         elseif done == nil and now - stats.start > K.FRAME_WAIT then
             Locator.Stop()
-            print(string.format("[DF] 定位：游戏未在 %d 秒内为 %d 个飞行点生成导航标记，无法确定你的位置。",
+            print(string.format(ns.L["[DF] 定位：游戏未在 %d 秒内为 %d 个飞行点生成导航标记，无法确定你的位置。"],
                 K.FRAME_WAIT, stats.switches))
             return
         end
@@ -2101,7 +2101,7 @@ local function Step(now, elapsed)
             local x, y, secret = Read()
             if secret then
                 Locator.Stop()
-                print("[DF] 定位：游戏在此处隐藏了导航标记的位置，无法确定你的位置。")
+                print(ns.L["[DF] 定位：游戏在此处隐藏了导航标记的位置，无法确定你的位置。"])
                 return
             elseif x then
                 if age < hold then

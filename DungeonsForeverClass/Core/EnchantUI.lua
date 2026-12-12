@@ -49,7 +49,7 @@ local function ItemName(id)
     local n2 = GetInfo(id)
     if type(n2) == "string" and n2 ~= "" then return n2 end
     local n = safeCall(DG.ItemName, id)
-    if type(n) == "string" and n ~= "" and n ~= tostring(id) and n ~= "暂时没有客户端数据" then return n end
+    if type(n) == "string" and n ~= "" and n ~= tostring(id) and n ~= "暂时没有客户端数据" and n ~= L["暂时没有客户端数据"] then return n end
     if type(id) == "number" and C_Item and C_Item.RequestLoadItemDataByID then
         safeCall(C_Item.RequestLoadItemDataByID, id)
     end
@@ -706,7 +706,7 @@ local function PaintMap(rec, spawnMap, zones, selZone, availW, availH)
             b.__zi = zi
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", rec.frame, "TOPLEFT", 6 + zx, zy)
-            b:SetText(z.zoneName or ("区域 " .. zi))
+            b:SetText(z.zoneName or (L["区域 "] .. zi))
             local fs = b.GetFontString and b:GetFontString() or nil
             if fs then
                 if zi == selZone then fs:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3]) else fs:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3]) end
@@ -857,7 +857,7 @@ local function Build()
         c.nm:SetWordWrap(false)
         c.zone = MakeFS(c, 14, C_DIM, "LEFT")
         c.zone:SetPoint("TOPLEFT", c, "TOPLEFT", 32, -28)
-        c.zone:SetWidth(150)
+        c.zone:SetWidth(ns.WIDE_UI and 200 or 150)
         c.zone:SetWordWrap(false)
         c.own = Chip(c)
         if c.own then c.own:SetFrameLevel((c:GetFrameLevel() or 1) + 4) end

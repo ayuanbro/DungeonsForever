@@ -123,11 +123,32 @@ function G.Get(id)
     }
 end
 
+local nameIsLocal
+local function NameIsLocal()
+    if nameIsLocal == nil then
+        local lc = (type(DF_Locale) == "function" and DF_Locale()) or (GetLocale and GetLocale()) or "zhCN"
+        nameIsLocal = (lc ~= "zhCN" and lc ~= "zhTW")
+    end
+    return nameIsLocal
+end
+
 function G.Name(id)
     local c = nameCache[id]
     if c ~= nil then return c end
     local rec = G.Get(id)
     local n = rec and rec.name or ""
+    -- 非中文客户端：按 ID 取客户端本地化物品名；尚未缓存时先显示物品 ID（中文名在英文字体下是方块），且不写入缓存。
+    -- Non-Chinese clients: use the client's localized item name by ID; while it is not cached yet show the
+    -- item ID instead of the Chinese name (boxes in Latin fonts) and do not memoize, so it resolves later.
+    if n ~= "" and NameIsLocal() then
+        local ln = ns.LocalItemName and ns.LocalItemName(id)
+        if ln then
+            n = ln
+        elseif n:find("[\228-\233]") then
+            local L = ns.L
+            return string.format((L and L["物品 #%d"]) or "#%d", id)
+        end
+    end
     nameCache[id] = n
     return n
 end
