@@ -49,9 +49,9 @@ local function CharKey()
         realm = r
     end
     if realm == nil or realm == "" then
-        if GetNormalizedRealmName then realm = GetNormalizedRealmName() end
+        if _G.GetNormalizedRealmName then realm = _G.GetNormalizedRealmName() end
         if realm == nil or realm == "" then
-            realm = GetRealmName and GetRealmName() or "?"
+            realm = _G.GetRealmName and _G.GetRealmName() or "?"
         end
     end
     return n .. "-" .. realm
