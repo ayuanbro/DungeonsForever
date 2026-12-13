@@ -494,6 +494,8 @@ end
 local function BookRows(ctx)
     local EG = ns.ExploreModule
     if not (EG and EG.IsBookFound) then return nil end
+    if EG.ScanAuto then pcall(EG.ScanAuto) end
+    local Got = EG.IsBookGot or EG.IsBookFound
     local books = ns.ExploreBooks
     if type(books) ~= "table" then return nil end
     local keys, locs = {}, {}
@@ -502,10 +504,10 @@ local function BookRows(ctx)
         if loc then
             local iid = (rec and rec[1]) or bk
             local found = false
-            local ok, v = pcall(EG.IsBookFound, bk)
+            local ok, v = pcall(Got, bk)
             if ok and v then found = true end
-            if not found then
-                local ok2, v2 = pcall(EG.IsBookFound, iid)
+            if not found and iid ~= bk then
+                local ok2, v2 = pcall(Got, iid)
                 if ok2 and v2 then found = true end
             end
             if not found and not Z.IsIgnored(ItemKey("book", iid)) then

@@ -208,10 +208,14 @@ local function project(uiMap, x, y, disp, pad)
     return nil
 end
 
+local function bookGot(id)
+    if EG.IsBookGot then return EG.IsBookGot(id) and true or false end
+    return EG.IsBookFound(id) and true or false
+end
 local function countDone()
     local n = 0
     for _, rec in ipairs(BOOKS or {}) do
-        if EG.IsBookFound(rec[1]) then n = n + 1 end
+        if bookGot(rec[1]) then n = n + 1 end
     end
     return n
 end
@@ -247,7 +251,7 @@ local function buildCandidates()
     for i, rec in ipairs(BOOKS or {}) do
         local id = rec[1]
         if UNVER[id] and not includeUnver then
-        elseif not EG.IsBookFound(id) and not skipped[id] then
+        elseif not bookGot(id) and not skipped[id] then
             local set = bookSet(id)
             if type(rec[3]) == "number" and type(rec[4]) == "number" then
                 cands[#cands + 1] = { rec = rec, set = set,
@@ -460,7 +464,7 @@ local function meLineTarget()
     if (cfg().bookMode or "manual") == "auto" then
         s2 = route[1]
     else
-        s2 = manualTrack and not EG.IsBookFound(manualTrack[1]) and stepOfRec(manualTrack) or nil
+        s2 = manualTrack and not bookGot(manualTrack[1]) and stepOfRec(manualTrack) or nil
     end
     if not s2 then return nil end
     if not waypointMatches(s2) then return nil end
@@ -791,7 +795,7 @@ local function miniBuild(m)
     local items = {}
     for _, rec in ipairs(BOOKS or {}) do
         local isUnver = UNVER[rec[1]] == true
-        if not EG.IsBookFound(rec[1]) and not (isUnver and not c.showUnver) then
+        if not bookGot(rec[1]) and not (isUnver and not c.showUnver) then
             for _, loc in ipairs(locsOf(rec)) do
                 local ui = uiMapOf(loc[1])
                 local cont, wp = worldVec(ui, loc[2], loc[3])
@@ -865,7 +869,7 @@ local function playerMoved()
 end
 
 local function miniRefresh()
-    if refreshAuto() then
+    if refreshAuto() or not EG._auto then
         miniCache, miniLastSig = nil, nil
     end
     local c = cfg()
@@ -965,7 +969,7 @@ local function miniRefresh()
         local ox, oy = sx * ppx, sy * ppy
         local d = square and math.max(math.abs(ox), math.abs(oy))
             or math.sqrt(ox * ox + oy * oy)
-        if d <= lim * MINI_EDGE then
+        if d <= lim * MINI_EDGE and it.rec and not bookGot(it.rec[1]) then
             n = n + 1
             local p = miniPins[n]
             if not p then
@@ -1026,7 +1030,7 @@ function ns.ExploreMapRefresh()
     if not (WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()
             and WorldMapFrame.GetMapID) then return end
     if routeOn and cfg().autoRecalc ~= false and route[1]
-            and EG.IsBookFound(route[1].rec[1]) then
+            and bookGot(route[1].rec[1]) then
         BuildRoute()
         if tracker then updateTrackerFn() end
     end
@@ -1034,10 +1038,21 @@ function ns.ExploreMapRefresh()
     releaseGraves()
     releaseAreas()
     releaseLines()
+    refreshAuto()
     local okID, disp = pcall(WorldMapFrame.GetMapID, WorldMapFrame)
     if not okID or not disp or not alive(disp) then return end
     local okC, canvas = pcall(WorldMapFrame.GetCanvas, WorldMapFrame)
     if not okC or not canvas then return end
+    for i = #pins, 1, -1 do
+        local p = pins[i]
+        if p.rec and bookGot(p.rec[1]) then
+            p:Hide()
+            p:ClearAllPoints()
+            pins[i] = pins[#pins]
+            pins[#pins] = nil
+            pinPool[#pinPool + 1] = p
+        end
+    end
     local okW, w = pcall(canvas.GetWidth, canvas)
     local okH, h = pcall(canvas.GetHeight, canvas)
     w = (okW and type(w) == "number" and w > 0 and w) or 700
@@ -1053,9 +1068,15 @@ function ns.ExploreMapRefresh()
         and (c.showZonePins ~= false or not subMap)
 
     if showHere then
+        if not EG._auto or EG.__scanDirty == true then
+            if EG.ScanAuto then pcall(EG.ScanAuto) end
+            if EG.PersistAutoFound then pcall(EG.PersistAutoFound) end
+        end
+        local shown = 0
         for _, rec in ipairs(BOOKS or {}) do
             local isUnver = UNVER[rec[1]] == true
-            if not EG.IsBookFound(rec[1]) and not (isUnver and not c.showUnver) then
+            if not bookGot(rec[1]) and not (isUnver and not c.showUnver) then
+                shown = shown + 1
                 for _, loc in ipairs(locsOf(rec)) do
                     local lx, ly = loc[2], loc[3]
                     local nd = PIN_NUDGE[rec[1]]
@@ -1085,6 +1106,9 @@ function ns.ExploreMapRefresh()
                         p:SetFrameLevel(pinLevel)
                         p:Show()
                         pins[#pins + 1] = p
+                        if bookGot(rec[1]) then
+                            p:Hide()
+                        end
                     end
                 end
             end
@@ -1212,7 +1236,7 @@ local function updateTracker()
     if (cfg().bookMode or "manual") == "auto" then
         s = route[1]
     elseif manualTrack then
-        if EG.IsBookFound(manualTrack[1]) then
+        if bookGot(manualTrack[1]) then
             manualTrack = nil
         else
             s = stepOfRec(manualTrack)
@@ -2106,7 +2130,7 @@ local function Init()
             end
             miniKick()
             if WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
-                refreshAuto()
+                if event == "BAG_UPDATE_DELAYED" then refreshAuto() end
                 ns.ExploreMapRefresh()
                 return
             end
@@ -2132,6 +2156,12 @@ local function Init()
     end
     if WorldMapFrame.HookScript then
         pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", function()
+            if EG and EG.__scanDirty == true and EG.ScanAuto then
+                pcall(EG.ScanAuto)
+                if EG.PersistAutoFound then pcall(EG.PersistAutoFound) end
+            elseif not EG._auto and EG.ScanAuto then
+                pcall(EG.ScanAuto)
+            end
             refreshAuto()
             ns.ExploreMapRefresh()
             if armExploreDrive then armExploreDrive() end

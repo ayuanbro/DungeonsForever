@@ -414,7 +414,7 @@ function LF.GetStore()
         lf.ver = LF.VER
     end
 
-    local realm = (type(GetRealmName) == "function" and GetRealmName()) or nil
+    local realm = (type(_G.GetRealmName) == "function" and _G.GetRealmName()) or nil
     if type(realm) ~= "string" or realm == "" then realm = "未知服务器" end
     local char = (type(UnitName) == "function" and UnitName("player")) or nil
     if type(char) ~= "string" or char == "" then char = "未知角色" end
