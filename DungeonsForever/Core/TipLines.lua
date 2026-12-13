@@ -1315,6 +1315,7 @@ function TL.Lines(id, link, title, opts)
     if type(id) ~= "number" then return nil end
     local cfg = Cfg()
     local out
+    local scoreN = 0
     local function add(text, col, cont, mark)
         if not out then out = {} end
         out[#out + 1] = { text, col[1], col[2], col[3], cont, mark }
@@ -1389,9 +1390,10 @@ function TL.Lines(id, link, title, opts)
     if cfg.bisScore then
         local rows = ScoreRows(id, link)
         if rows then
+            scoreN = #rows
             for i = 1, #rows do
                 local r = rows[i]
-                add(r[1], r[2], i > 1, r[3])
+                add(r[1], r[2], i > 1, true)
             end
         end
     end
@@ -1498,16 +1500,17 @@ function TL.Lines(id, link, title, opts)
             out[#out + 1] = { L["扫描时间"], C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, st, C_WHITE[1], C_WHITE[2], C_WHITE[3] }
         end
     end
-    return out
+    return out, scoreN
 end
 
-local function Append(tip, lines, skipN)
-    if type(lines) ~= "table" then return end
+local function Append(tip, lines, skipN, scoreN)
+    if type(lines) ~= "table" then return 0, 0 end
     local total = #lines
     local from = skipN or 0
-    if from >= total then return end
+    if from >= total then return 0, 0 end
     if from == 0 then tip:AddLine(" ") end
     local first = from == 0
+    local written = 0
     for i = from + 1, total do
         local ln = lines[i]
         if type(ln) == "table" and type(ln[1]) == "string" then
@@ -1520,9 +1523,13 @@ local function Append(tip, lines, skipN)
             else
                 tip:AddLine(pre .. ln[1], ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
             end
+            written = written + 1
             first = false
         end
     end
+    local sn = tonumber(scoreN) or 0
+    if sn > written then sn = written end
+    return written, sn
 end
 TL.Append = Append
 
@@ -1590,18 +1597,13 @@ local function Augment(tt, data)
     end
     augStamp[tt] = id
     tt.__dfAugId = id
-    local lines = TL.TipLines(id, link, TipTitle(tt))
-    Append(tt, lines, 0)
+    local lines, scoreN = TL.TipLines(id, link, TipTitle(tt))
+    local written, appended = Append(tt, lines, 0, scoreN)
     if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
     local n = type(lines) == "table" and #lines or 0
     tt.__dfAugN = n
-    for i = 1, n do
-        local ln = lines[i]
-        if type(ln) == "table" and ln[6] then
-            tt.__dfScoreShown = true
-            break
-        end
-    end
+    tt.__dfScoreN = tonumber(appended) or 0
+    tt.__dfScoreShown = tt.__dfScoreN > 0
     if cfg.global and cfg.bisScore and C_Timer and C_Timer.After and not tt.__dfScoreShown then
         tt.__dfAugTries = 3
         local function Retry()
@@ -1609,20 +1611,26 @@ local function Augment(tt, data)
             if tt.__dfOwn or augStamp[tt] ~= id then return end
             if DG2 and DG2.__tipBusy then return end
             if tt.__dfAugId ~= id then return end
+            if tt.__dfScoreShown then return end
             local rows = ScoreRows(id, link)
             if rows then
                 if (tt.__dfAugN or 0) == 0 then
-                    local ls = TL.TipLines(id, link, TipTitle(tt))
-                    Append(tt, ls, 0)
+                    local ls, sN = TL.TipLines(id, link, TipTitle(tt))
+                    local _, got = Append(tt, ls, 0, sN)
                     tt.__dfAugN = type(ls) == "table" and #ls or 0
+                    tt.__dfScoreN = (tt.__dfScoreN or 0) + (tonumber(got) or 0)
                 else
+                    local addedN = 0
                     for i = 1, #rows do
                         local r = rows[i]
                         tt:AddLine(LOGO_GAP .. r[1], r[2][1], r[2][2], r[2][3], true)
                         tt.__dfAugN = (tt.__dfAugN or 0) + 1
+                        addedN = addedN + 1
                     end
+                    tt.__dfScoreN = (tt.__dfScoreN or 0) + addedN
                 end
-                tt.__dfScoreShown = true
+                tt.__dfScoreShown = (tt.__dfScoreN or 0) > 0
+                if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
             elseif tt.__dfAugTries > 0 then
                 tt.__dfAugTries = tt.__dfAugTries - 1
                 C_Timer.After(0.6, Retry)
@@ -1640,6 +1648,7 @@ local function HookTip(tt, withSetItem)
         augStamp[self] = nil
         self.__dfAugId = nil
         self.__dfAugN = nil
+        self.__dfScoreN = nil
         self.__dfAugTries = nil
         self.__dfScoreShown = nil
     end)
@@ -1933,7 +1942,8 @@ function TL.EnsurePreview(card)
         end
         if not id then return end
         augStamp[self] = id
-        Append(self, TL.TipLines(id, link))
+        local ls, sN = TL.TipLines(id, link)
+        Append(self, ls, 0, sN)
     end)
     tip:Hide()
     return tip
@@ -1989,7 +1999,8 @@ function TL.RefreshPreview()
     end
     if augStamp[tip] ~= id then
         augStamp[tip] = id
-        Append(tip, TL.TipLines(id))
+        local ls, sN = TL.TipLines(id)
+        Append(tip, ls, 0, sN)
     end
     tip:Show()
     local w = PlainWidth(tip) or 0

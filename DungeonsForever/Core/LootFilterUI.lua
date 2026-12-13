@@ -30,7 +30,6 @@ local CFG_ROW1_Y, CFG_HDR_Y, CFG_SCROLL_TOP = -32, -8, 58
 local C_WHITE = { 1, 1, 1 }
 local C_TEXT = { 0.88, 0.88, 0.88 }
 local C_DIM = { 0.62, 0.62, 0.62 }
-local C_RED = { 1, 0.35, 0.30 }
 
 local GROUP_ORDER = {
     { "Weapon",  "武器" },
@@ -150,6 +149,7 @@ local function SchemeActionMenu(idx)
     local store = LF.GetStore()
     local sch = store[idx]
     if not sch then return end
+    local locked = LF.IsPreset(sch)
     local menu = {
         { text = L["切换到此方案"], func = function()
             LF.SetActiveScheme(idx); UI:RefreshBar(); UI:RefreshConfig()
@@ -157,17 +157,26 @@ local function SchemeActionMenu(idx)
         { text = L["关闭过滤"], func = function()
             LF.SetActiveScheme(nil); UI:RefreshBar(); UI:RefreshConfig()
         end },
-        { text = L["重命名 / 更换图标"], func = function() UI:OpenSchemeDialog("edit", idx) end },
-        { text = L["左移"], func = function()
-            LF.MoveScheme(idx, -1); UI:RefreshBar(); UI:RefreshConfig()
-        end },
-        { text = L["右移"], func = function()
-            LF.MoveScheme(idx, 1); UI:RefreshBar(); UI:RefreshConfig()
-        end },
-        { text = L["删除方案"], func = function()
-            LF.DeleteScheme(idx); UI:RefreshBar(); UI:RefreshConfig()
+        { text = L["复制为自定义方案"], func = function()
+            local ni = LF.CopyScheme(idx)
+            UI:RefreshBar(); UI:RefreshConfig()
+            if not ni then UI:ConfigHint(L["方案数量已达上限（最多 6 个）"]) end
         end },
     }
+    if not locked then
+        menu[#menu + 1] = { text = L["重命名 / 更换图标"], func = function() UI:OpenSchemeDialog("edit", idx) end }
+    end
+    menu[#menu + 1] = { text = L["左移"], func = function()
+        LF.MoveScheme(idx, -1); UI:RefreshBar(); UI:RefreshConfig()
+    end }
+    menu[#menu + 1] = { text = L["右移"], func = function()
+        LF.MoveScheme(idx, 1); UI:RefreshBar(); UI:RefreshConfig()
+    end }
+    if not locked then
+        menu[#menu + 1] = { text = L["删除方案"], func = function()
+            LF.DeleteScheme(idx); UI:RefreshBar(); UI:RefreshConfig()
+        end }
+    end
     OpenMenu(nil, menu)
 end
 
@@ -259,24 +268,11 @@ function UI:EnsureBar()
         prev = bt
     end
 
-    UI.barHint = MakeFS(bar, 14, C_RED, "RIGHT")
-    UI.barHint:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", 0, -2)
-    UI.barHint:Hide()
-
     return bar
 end
 
 function UI:FlashHint(anchor, text)
-    if not UI.barHint then return end
-    UI.barHint:SetText(text)
-    UI.barHint:Show()
-    UI.__hintN = (UI.__hintN or 0) + 1
-    local n = UI.__hintN
-    if C_Timer and C_Timer.After then
-        C_Timer.After(2, function()
-            if UI.__hintN == n and UI.barHint then UI.barHint:Hide() end
-        end)
-    end
+    UI:ConfigHint(text)
 end
 
 function UI:RefreshBar()
@@ -394,7 +390,11 @@ function UI:EnsureConfig()
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:ClearLines()
             GameTooltip:AddLine(sch.Name or "", 1, 1, 1, true)
-            GameTooltip:AddLine(L["左键开关过滤 · 右键菜单"], 0.7, 0.75, 0.8, true)
+            if LF.IsPreset(sch) then
+                GameTooltip:AddLine(L["预设方案，不可修改；右键可复制为自定义方案"], 0.7, 0.75, 0.8, true)
+            else
+                GameTooltip:AddLine(L["左键开关过滤 · 右键菜单"], 0.7, 0.75, 0.8, true)
+            end
             GameTooltip:Show()
         end)
         bt:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -435,12 +435,14 @@ function UI:EnsureConfig()
             local st = LF.GetStore()
             local sch = st.chooseID and st[st.chooseID]
             if not sch then UI:ConfigHint(L["请先选择一个方案"]); return end
+            if LF.IsPreset(sch) then UI:ConfigHint(L["预设方案不可修改，请先右键复制为自定义方案"]); return end
             LF.ToggleBulk(sch, "all"); LF.ApplyAll(); UI:RefreshConfig()
         end }
         menu[#menu + 1] = { text = L["取消勾选全部"], func = function()
             local st = LF.GetStore()
             local sch = st.chooseID and st[st.chooseID]
             if not sch then UI:ConfigHint(L["请先选择一个方案"]); return end
+            if LF.IsPreset(sch) then UI:ConfigHint(L["预设方案不可修改，请先右键复制为自定义方案"]); return end
             LF.ToggleBulk(sch, "none"); LF.ApplyAll(); UI:RefreshConfig()
         end }
         OpenMenu(self, menu)
@@ -513,6 +515,11 @@ function UI:EnsureConfig()
                     local st = LF.GetStore()
                     local sch = st.chooseID and st[st.chooseID]
                     if not sch then self:SetChecked(false); return end
+                    if LF.IsPreset(sch) then
+                        self:SetChecked(type(sch[self.dim]) == "table" and sch[self.dim][self.key] == 1)
+                        UI:ConfigHint(L["预设方案不可修改，请先右键复制为自定义方案"])
+                        return
+                    end
                     local on = not (type(sch[self.dim]) == "table" and sch[self.dim][self.key] == 1)
                     LF.SetOption(sch, self.dim, self.key, on)
                     self:SetChecked(on)
@@ -567,11 +574,6 @@ function UI:EnsureConfig()
             cfg.toggles[#cfg.toggles + 1] = bt
         end
     end
-
-    local hint = MakeFS(popup, 14, C_RED, "LEFT")
-    hint:SetPoint("BOTTOMLEFT", popup, "BOTTOMLEFT", 14, 10)
-    hint:Hide()
-    cfg.hint = hint
 
     UI.cfg = cfg
     UI:LayoutConfig()
@@ -665,15 +667,9 @@ function UI:TurnPage(dir)
 end
 
 function UI:ConfigHint(text)
-    if not UI.cfg or not UI.cfg.hint then return end
-    UI.cfg.hint:SetText(text)
-    UI.cfg.hint:Show()
-    UI.__cfgHintN = (UI.__cfgHintN or 0) + 1
-    local n = UI.__cfgHintN
-    if C_Timer and C_Timer.After then
-        C_Timer.After(2.5, function()
-            if UI.__cfgHintN == n and UI.cfg and UI.cfg.hint then UI.cfg.hint:Hide() end
-        end)
+    if type(text) ~= "string" or text == "" then return end
+    if type(ns.ShowTopToast) == "function" then
+        ns.ShowTopToast(text)
     end
 end
 
@@ -817,10 +813,6 @@ function UI:EnsureDialog()
         icons[i] = bt
     end
 
-    local hint = MakeFS(popup, 14, C_RED, "LEFT")
-    hint:SetPoint("TOPLEFT", popup, "TOPLEFT", 16, -196)
-    hint:Hide()
-
     local ok = NewBtn(popup, L["确定"], 84, 24)
     ok:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -16, 14)
     ok:SetScript("OnClick", function()
@@ -832,7 +824,7 @@ function UI:EnsureDialog()
     back:SetPoint("RIGHT", ok, "LEFT", -10, 0)
     back:SetScript("OnClick", function() ns.PlaySound(1); popup:Hide() end)
 
-    UI.dlg = { popup = popup, title = title, edit = edit, icons = icons, hint = hint, picked = D.DEFAULT_ICON }
+    UI.dlg = { popup = popup, title = title, edit = edit, icons = icons, picked = D.DEFAULT_ICON }
     return UI.dlg
 end
 
@@ -841,7 +833,6 @@ function UI:OpenSchemeDialog(mode, idx)
     if not UI.dlg then return end
     UI.dlg.mode = mode
     UI.dlg.idx = idx
-    UI.dlg.hint:Hide()
     if mode == "edit" then
         local store = LF.GetStore()
         local s = store[idx]
@@ -885,8 +876,7 @@ function UI:CommitSchemeDialog()
     else
         local idx = LF.AddScheme(name, icon)
         if not idx then
-            UI.dlg.hint:SetText(L["方案数量已达上限（最多 6 个）"])
-            UI.dlg.hint:Show()
+            UI:ConfigHint(L["方案数量已达上限（最多 6 个）"])
             return
         end
         LF.SetActiveScheme(idx)
