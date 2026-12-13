@@ -2526,6 +2526,80 @@ function CB.Paint()
         end
     end
     if CB.optIdx > #list2 then CB.optIdx = 1 end
+    if type(presets) == "table" and #presets > 1 and type(pool) == "table" then
+        local curP = presets[CB.presetIdx]
+        local seen = {}
+        for i = 1, #list2 do
+            local id = list2[i] and list2[i][1]
+            if id then seen[id] = true end
+        end
+
+        local function mkrec(id)
+            local rec
+            local row = byId[id]
+            if type(row) == "table" then
+                rec = {}
+                for nn = 1, 7 do rec[nn] = row[nn] end
+            else
+                local q, lv = CB.ItemMeta(id)
+                local k2, pl2, bs2 = CB.GearSrc(id)
+                if k2 then
+                    rec = { id, k2, pl2 or "", bs2 or "", lv > 0 and lv or "", q }
+                else
+                    rec = { id, "n", "", "", lv > 0 and lv or "", q }
+                end
+            end
+            CB.FixRec(rec)
+            return rec
+        end
+
+        local head = {}
+        if type(curP) == "table" and type(curP.items) == "table" then
+            local pids = curP.items[key]
+            if type(pids) == "table" and #pids > 0 and pids[1] ~= nil then
+                local id = pids[1]
+                if CB.Resolvable(id) and CB.ClassUsable(id) then
+                    seen[id] = true
+                    local rec = mkrec(id)
+                    rec[CB.TIER_F] = 1
+                    head[#head + 1] = rec
+                end
+            end
+        end
+
+        local extra = {}
+        for pi = 1, #presets do
+            local p2 = presets[pi]
+            if pi ~= CB.presetIdx and type(p2) == "table" and type(p2.items) == "table" then
+                local pids = p2.items[key]
+                if type(pids) == "table" and #pids > 0 then
+                    local id = pids[1]
+                    if id ~= nil and not seen[id] and CB.Resolvable(id) and CB.ClassUsable(id) then
+                        seen[id] = true
+                        local rec = mkrec(id)
+                        rec[CB.TIER_F] = 1
+                        extra[#extra + 1] = rec
+                    end
+                end
+            end
+        end
+
+        if #head > 0 or #extra > 0 then
+            local inHead = {}
+            for i = 1, #head do inHead[head[i][1]] = true end
+            local merged = {}
+            for i = 1, #head do merged[#merged + 1] = head[i] end
+            for i = 1, #extra do merged[#merged + 1] = extra[i] end
+            for i = 1, #list2 do
+                local id = list2[i] and list2[i][1]
+                if not (id and inHead[id]) then
+                    merged[#merged + 1] = list2[i]
+                end
+            end
+            list2 = merged
+        end
+    end
+
     local nopt = #list2
     local rowH = cellH
     if rowH < CB.CELL_MIN then rowH = CB.CELL_MIN end

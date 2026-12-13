@@ -5313,6 +5313,66 @@ end
 
 local wpins, wpinPool = {}, {}
 local wpStaticRows
+local wpCanvasScale
+local wpScaleWatch
+
+local function wpScaleOf()
+    local wmf = WorldMapFrame
+    local sc = wmf and wmf.ScrollContainer
+    if sc and sc.Child then
+        local ok, s = pcall(sc.Child.GetScale, sc.Child)
+        if ok and type(s) == "number" and s > 0 then return s end
+    end
+    if sc and sc.GetCanvasScale then
+        local ok, v = pcall(sc.GetCanvasScale, sc)
+        if ok and type(v) == "number" and v > 0 then return v end
+    end
+    return 1
+end
+
+local function wpScaleChanged(a, b)
+    if a == nil or b == nil then return true end
+    local d = (a > b) and (a - b) or (b - a)
+    return d > b * 0.02
+end
+
+local function wpResize(s)
+    if not s or s <= 0 then return end
+    local ps = 1 / s
+    for i = 1, #wpins do
+        local p = wpins[i]
+        if p:IsShown() and p.normalizedX then
+            local cv = p:GetParent()
+            local okW, cw, chh = pcall(cv.GetSize, cv)
+            if okW and cw and cw > 0 and chh and chh > 0 and math.abs((p:GetScale() or 0) - ps) > 0.0005 then
+                p:SetScale(ps)
+                p:ClearAllPoints()
+                p:SetPoint("CENTER", cv, "TOPLEFT", (cw * p.normalizedX) / ps, -(chh * p.normalizedY) / ps)
+            end
+        end
+    end
+end
+
+local function wpScaleWatchTick()
+    local wmf = WorldMapFrame
+    if not (wmf and wmf.IsShown and wmf:IsShown()) then return end
+    local s = wpScaleOf()
+    if #wpins > 0 and wpScaleChanged(s, wpCanvasScale) then
+        wpCanvasScale = s
+        wpResize(s)
+    else
+        wpCanvasScale = s
+    end
+end
+
+local function wpScaleWatchOn()
+    if not WorldMapFrame then return end
+    if not wpScaleWatch then
+        wpScaleWatch = CreateFrame("Frame", nil, WorldMapFrame)
+        wpScaleWatch:SetScript("OnUpdate", wpScaleWatchTick)
+    end
+    wpScaleWatch:Show()
+end
 
 local function wpRelease()
     for i = #wpins, 1, -1 do
@@ -5572,13 +5632,10 @@ function M.SyncWorldQuestPins()
     local okH, h = pcall(canvas.GetHeight, canvas)
     w = (okW and type(w) == "number" and w > 0 and w) or 700
     h = (okH and type(h) == "number" and h > 0 and h) or 500
-    local scale = 1
-    local sc = WorldMapFrame.ScrollContainer
-    if sc and sc.GetCanvasScale then
-        local okS, v = pcall(sc.GetCanvasScale, sc)
-        if okS and type(v) == "number" and v > 0 then scale = v end
-    end
+    local scale = wpScaleOf()
+    wpCanvasScale = scale
     if scale < 0.4 then
+        wpScaleWatchOn()
         if C_Timer and C_Timer.After then
             C_Timer.After(0.15, function()
                 if WorldMapFrame and WorldMapFrame:IsShown() then M.SyncWorldQuestPins() end
@@ -5586,6 +5643,7 @@ function M.SyncWorldQuestPins()
         end
         return
     end
+    wpScaleWatchOn()
     local size = wpCfg().size or WP_DEF.size
     local base
     if WorldMapFrame.GetPinFrameLevelsManager then
@@ -5816,9 +5874,12 @@ function M.SyncWorldQuestPins()
             p.__zone = e.loc[4]
             local key = hasReady and "avail" or (hasLocked and "locked" or "pre")
             M.PaintQuestPin(p, key, 1, "world")
-            p:SetSize(size / scale, size / scale)
+            p.normalizedX, p.normalizedY = x, y
+            p.startScale, p.endScale = 1, 1
+            p:SetSize(size, size)
+            p:SetScale(1 / scale)
             p:ClearAllPoints()
-            p:SetPoint("CENTER", canvas, "TOPLEFT", w * x, -h * y)
+            p:SetPoint("CENTER", canvas, "TOPLEFT", (w * x) / (1 / scale), -(h * y) / (1 / scale))
             if lvl then
                 p:SetFrameStrata(canvas:GetFrameStrata())
                 p:SetFrameLevel(lvl)
@@ -5864,6 +5925,7 @@ local function wpInit()
             wpRedrawSoon()
         end)
     end
+    wpScaleWatchOn()
 end
 
 local wpBoot = CreateFrame("Frame")

@@ -13,7 +13,7 @@ local format = string.format
 TP.TAX_RATE = 0.05
 TP.TAX_LABEL = "5"
 TP.LINE_H = 17
-TP.LINE_COUNT = 4
+TP.LINE_COUNT = 5
 TP.LINE_GAP = 1
 TP.BOTTOM_GAP = 4
 TP.LEFT_GAP = 4
@@ -24,6 +24,51 @@ TP.MAX_W = 430
 TP.MIN_W = 180
 TP.RIGHT_GAP = 8
 TP.ALIGN_TEXT = "材料："
+
+local DIFF_HEX = {
+    [1] = "|cffff5040",
+    [2] = "|cffffd100",
+    [3] = "|cff40d940",
+    [4] = "|cff9d9d9d",
+}
+
+function TP.DifficultyOf(recipe)
+    if type(recipe) ~= "table" then return nil end
+    local spellID = recipe.spell or recipe.spellID or recipe.recipeID
+    local ds = ns.ProfDataStore or (type(gns) == "table" and gns.ProfDataStore) or nil
+    local rec = nil
+    if type(spellID) == "number" and spellID > 0 and ds and type(ds.Recipe) == "function" then
+        local ok, r = pcall(ds.Recipe, spellID)
+        if ok then rec = r end
+    end
+    if type(rec) ~= "table" then
+        local learn = recipe.learn or recipe.learnedAt
+        local yellow = recipe.yellow
+        local green = recipe.green
+        local grey = recipe.grey
+        if learn or yellow or green or grey then
+            rec = { learnedAt = learn, yellow = yellow, green = green, grey = grey }
+        end
+    end
+    if type(rec) ~= "table" then return nil end
+    local learn = tonumber(rec.learnedAt or rec.learn or rec.orange)
+    local yellow = tonumber(rec.yellow)
+    local green = tonumber(rec.green)
+    local grey = tonumber(rec.grey)
+    if not (learn or yellow or green or grey) then return nil end
+    return learn, yellow, green, grey
+end
+
+function TP.DifficultyText(...)
+    local learn, yellow, green, grey = ...
+    if not (learn or yellow or green or grey) then return nil end
+    local function seg(hex, v)
+        if v then return hex .. tostring(v) .. "|r" end
+        return "|cff666666—|r"
+    end
+    return seg(DIFF_HEX[1], learn) .. " " .. seg(DIFF_HEX[2], yellow)
+        .. " " .. seg(DIFF_HEX[3], green) .. " " .. seg(DIFF_HEX[4], grey)
+end
 
 local ROW_C = { 1, 1, 1 }
 local AH_C = { 1, 1, 1 }
@@ -109,10 +154,25 @@ end
 
 function TP.Amounts(mats, productID)
     local ra = getRA()
-    local res = { ah = nil, vendor = nil, cost = nil, costKnown = false, missing = 0, total = 0, profit = nil }
-    if type(productID) == "number" and productID > 0 and ra and type(ra.AHPriceOf) == "function" then
-        local ok, v = pcall(ra.AHPriceOf, productID)
-        if ok and type(v) == "number" and v > 0 and v < math.huge then res.ah = v end
+    local res = { ah = nil, ahQty = nil, vendor = nil, cost = nil,
+                  costKnown = false, missing = 0, total = 0, profit = nil }
+    if type(productID) == "number" and productID > 0 then
+        if ra and type(ra.LowestPriceOf) == "function" then
+            local ok, v = pcall(ra.LowestPriceOf, productID)
+            if ok and type(v) == "number" and v > 0 and v < math.huge then res.ah = v end
+        end
+        if not res.ah and ra and type(ra.AHPriceOf) == "function" then
+            local ok, v = pcall(ra.AHPriceOf, productID)
+            if ok and type(v) == "number" and v > 0 and v < math.huge then res.ah = v end
+        end
+        local bridge = ns.ProfAuctionScanner or (type(gns) == "table" and gns.ProfAuctionScanner) or nil
+        if bridge and type(bridge.GetAuctionSupply) == "function" then
+            local ok, sup = pcall(bridge.GetAuctionSupply, productID)
+            if ok and type(sup) == "table" then
+                local q = tonumber(sup.quantity)
+                if q and q >= 0 and q < math.huge and q == math.floor(q) then res.ahQty = q end
+            end
+        end
     end
     if type(productID) == "number" and productID > 0 and ra and type(ra.NPCSellPriceOf) == "function" then
         local ok, v = pcall(ra.NPCSellPriceOf, productID)
@@ -204,20 +264,31 @@ function TP.BuildLines(recipe)
         p, pc = DASH .. " 缺材料价", NONE_C
     end
     local ct, cc = costText(res)
-    lines[1] = { label = "制造总成本：", labelColor = ROW_C, value = ct, valueColor = cc }
-    lines[2] = {
+    local dText = TP.DifficultyText(TP.DifficultyOf(recipe))
+    lines[1] = {
+        label = "配方难度：",
+        labelColor = ROW_C,
+        value = dText or DASH,
+        valueColor = ROW_C,
+    }
+    lines[2] = { label = "制造总成本：", labelColor = ROW_C, value = ct, valueColor = cc }
+    local ahText = res.ah and money(res.ah) or DASH
+    if res.ah and res.ahQty then
+        ahText = ahText .. format(" |cff8c8c8c(%d 件)|r", res.ahQty)
+    end
+    lines[3] = {
         label = "拍卖行价格：",
         labelColor = ROW_C,
-        value = res.ah and money(res.ah) or DASH,
+        value = ahText,
         valueColor = res.ah and AH_C or NONE_C,
     }
-    lines[3] = {
+    lines[4] = {
         label = "卖商人价格：",
         labelColor = ROW_C,
         value = res.vendor and money(res.vendor) or DASH,
         valueColor = res.vendor and VENDOR_C or NONE_C,
     }
-    lines[4] = { label = pfx, labelColor = ROW_C, value = p, valueColor = pc }
+    lines[5] = { label = pfx, labelColor = ROW_C, value = p, valueColor = pc }
     return lines, res
 end
 
@@ -492,6 +563,8 @@ end
 local function fromRecipeInfo(ri)
     if type(ri) ~= "table" then return nil end
     local out = {}
+    out.recipeID = ri.recipeID
+    out.spellID = ri.recipeID
     out.productID = outputItemIDOf(ri)
     local mats = nil
     local sch = schematicOf(ri)
