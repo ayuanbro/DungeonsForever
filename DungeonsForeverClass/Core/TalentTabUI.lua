@@ -634,7 +634,8 @@ OpenPlanPop = function()
     for i = 1, #plans do
         local nm = plans[i].name or format(L["方案%d"], i)
         local cat = "other"
-        if string.find(nm, "·升级", 1, true) then cat = "leveling"
+        if plans[i].cat then cat = plans[i].cat
+        elseif string.find(nm, "·升级", 1, true) then cat = "leveling"
         elseif string.find(nm, "·PvE", 1, true) then cat = "pve"
         elseif string.find(nm, "·PvP", 1, true) then cat = "pvp" end
         rows[#rows + 1] = { label = nm, alloc = plans[i].alloc, seq = plans[i].seq, sel = i, cat = cat }
