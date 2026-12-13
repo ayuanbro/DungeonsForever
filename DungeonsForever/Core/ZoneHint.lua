@@ -90,6 +90,7 @@ local function CFG()
     if c.bossCard == nil then c.bossCard = true end
     if c.bossToast == nil then c.bossToast = true end
     if c.bossDrop == nil then c.bossDrop = true end
+    if c.bossWin == nil then c.bossWin = true end
     local _bc = tonumber(c.bossCols)
     if _bc == nil or _bc < 6 or _bc > 10 then c.bossCols = 8 end
     if c.mapCard == nil then c.mapCard = true end
@@ -3124,7 +3125,11 @@ ns.Init(function()
             end
         elseif event == "BAG_UPDATE_DELAYED" or event == "QUEST_LOG_UPDATE" then
             local EG = ns.ExploreModule
-            if EG then EG._auto = nil end
+            if EG then
+                if EG.ScanAuto then pcall(EG.ScanAuto, true) end
+                if EG.PersistAutoFound then pcall(EG.PersistAutoFound) end
+            end
+            if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
             questCache.t = -1e9
             qscan = nil
             Z.ScheduleSoft(0.6, true)

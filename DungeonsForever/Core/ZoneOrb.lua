@@ -34,6 +34,7 @@ local GRAY = (ns.hui and ns.hui.TEXT and ns.hui.TEXT[3]) or DIM
 local orb, panel, badge, badgeText, tweener, icon, disc, ring, voiceBtn
 local cards, heads, subRows, row, btnOpen, btnSkip, btnBlock, manage, moreText
 local bossLoot, PaintBossLootRows
+local bw, coinStr, fmtNum
 local Tip, HideTip
 local EnsureOffOverlay, SetOffOverlay
 local findDungeonRec
@@ -598,12 +599,14 @@ local function MakeRareBtn(card)
     card.rareBtn = b
 end
 
-local function MakeCard(i)
+O.MakeCard = function(i, parent, bg)
+    if type(cards) ~= "table" then cards = {} end
     local card = cards[i]
     if card then return card end
-    card = CreateFrame("Frame", nil, panel, "BackdropTemplate")
+    local host = parent or panel
+    card = CreateFrame("Frame", nil, host, "BackdropTemplate")
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(card, 8, "both", ns.hui.layer.L1)
+        ns.hui.SkinPopup(card, 8, "both", bg or ns.hui.layer.L1)
     end
     card.icon = card:CreateTexture(nil, "ARTWORK")
     card.icon:SetSize(32, 32)
@@ -631,7 +634,7 @@ local function MakeCard(i)
     card.text:SetWidth(PANEL_W - PAD * 2 - 60)
     card.text:SetWordWrap(false)
     if ns.hui and ns.hui.MakeSolidChip then
-        card.chip = ns.hui.MakeSolidChip(card, panel:GetFrameLevel() + 3)
+        card.chip = ns.hui.MakeSolidChip(card, host:GetFrameLevel() + 3)
         card.chip:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -7)
     end
     card.act = ns.CreateButton(card)
@@ -969,65 +972,99 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
         sec:SetFrameLevel(card:GetFrameLevel() + 2)
         card.bossSec = sec
         sec.avs = {}
+        sec.head = sec:CreateFontString(nil, "OVERLAY")
+        sec.head:SetFont(ns.FONT, 11, "")
+        sec.head:SetJustifyH("LEFT")
+        sec.head:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        sec.tail = sec:CreateFontString(nil, "OVERLAY")
+        sec.tail:SetFont(ns.FONT, 11, "")
+        sec.tail:SetJustifyH("RIGHT")
+        sec.tail:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        sec.tail:SetText(L["点头像看掉落"])
     end
     local sec = card.bossSec
-    sec:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -topOffset)
-    sec:SetHeight(O.BossSecH(#bosses))
-    sec:Show()
     local n = #bosses
-    local cell, cols, gap, startX, rowH = O.BossLayout(n)
+    local cell = 24
+    local gap = 6
+    local headH = 16
+    local innerW = (card:GetWidth() or 264) - 20
+    local cols = math.max(1, math.floor((innerW + gap) / (cell + gap)))
+    local rows = math.ceil(n / cols)
+    local h = headH + rows * cell + (rows - 1) * gap
+    sec:ClearAllPoints()
+    sec:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -topOffset)
+    sec:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -topOffset)
+    sec:SetHeight(h)
+    sec:Show()
     local kd = (ns.MapModule and ns.MapModule.BossKilled) or nil
+    local killed = 0
     for i = 1, n do
-        local b = sec.avs[i]
-        if not b then
-            b = CreateFrame("Button", nil, sec)
-            b.ring = b:CreateTexture(nil, "BACKGROUND")
-            b.ring:SetAllPoints(b)
-            b.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
-            O.BossRoundMask(b.ring)
-            b.portrait = b:CreateTexture(nil, "ARTWORK")
-            b.portrait:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
-            b.portrait:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
-            b.portrait:SetTexCoord(0, 1, 0, 1)
-            O.BossRoundMask(b.portrait)
-            b.kill = b:CreateTexture(nil, "OVERLAY")
-            b.kill:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CrossMark")
-            b.kill:SetPoint("CENTER", b, "CENTER", 0, 0)
-            b.kill:SetVertexColor(0.95, 0.15, 0.15)
-            b.kill:Hide()
-            b:SetScript("OnEnter", function(self)
+        if kd and kd(slug, bosses[i].en) then killed = killed + 1 end
+    end
+    sec.head:ClearAllPoints()
+    sec.head:SetPoint("TOPLEFT", sec, "TOPLEFT", 0, 0)
+    sec.head:SetText(string.format(L["Boss %d / %d 已击杀"], killed, n))
+    sec.head:Show()
+    sec.tail:ClearAllPoints()
+    sec.tail:SetPoint("TOPRIGHT", sec, "TOPRIGHT", 0, 0)
+    sec.tail:SetWidth(math.floor(innerW * 0.45))
+    sec.tail:Show()
+    for i = 1, n do
+        local av = sec.avs[i]
+        if not av then
+            av = CreateFrame("Button", nil, sec)
+            av.ring = av:CreateTexture(nil, "BACKGROUND")
+            av.ring:SetAllPoints(av)
+            av.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
+            O.BossRoundMask(av.ring)
+            av.portrait = av:CreateTexture(nil, "ARTWORK")
+            av.portrait:SetPoint("TOPLEFT", av, "TOPLEFT", 1, -1)
+            av.portrait:SetPoint("BOTTOMRIGHT", av, "BOTTOMRIGHT", -1, 1)
+            av.portrait:SetTexCoord(0, 1, 0, 1)
+            O.BossRoundMask(av.portrait)
+            av.kill = av:CreateTexture(nil, "OVERLAY")
+            av.kill:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CrossMark")
+            av.kill:SetPoint("CENTER", av, "CENTER", 0, 0)
+            av.kill:SetVertexColor(0.95, 0.15, 0.15)
+            av.kill:Hide()
+            av:SetScript("OnEnter", function(self)
                 self.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.95)
                 if self.boss then Tip(self, self.boss.cn, L["点击头像查看该 Boss 的掉落"]) end
             end)
-            b:SetScript("OnLeave", function(self)
+            av:SetScript("OnLeave", function(self)
                 self.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
                 HideTip()
             end)
-            b:SetScript("OnClick", function(self)
+            av:SetScript("OnClick", function(self)
                 ns.PlaySound(1)
                 if self.boss and O.OpenBossLoot then O.OpenBossLoot(self.boss) end
             end)
-            sec.avs[i] = b
+            sec.avs[i] = av
         end
-        b.idx = i
-        b.boss = bosses[i]
-        b:SetSize(cell, cell)
-        b.kill:SetSize(cell - 4, cell - 4)
-        BossPortraitSet(b.portrait, bosses[i].disp)
-        b.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
-        if kd and kd(slug, bosses[i].en) then b.kill:Show(); b.portrait:SetDesaturated(true); b.portrait:SetAlpha(0.55)
-        else b.kill:Hide(); b.portrait:SetDesaturated(false); b.portrait:SetAlpha(1) end
-        local col = (i - 1) % cols
-        local row = math.floor((i - 1) / cols)
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", card, "TOPLEFT", startX + col * (cell + gap), -(topOffset + 6 + row * rowH))
-        b:Show()
+        local boss = bosses[i]
+        av.boss = boss
+        av:SetSize(cell, cell)
+        av.kill:SetSize(cell - 4, cell - 4)
+        BossPortraitSet(av.portrait, boss.disp)
+        av.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
+        if kd and kd(slug, boss.en) then
+            av.kill:Show()
+            av.portrait:SetDesaturated(true)
+            av.portrait:SetAlpha(0.55)
+        else
+            av.kill:Hide()
+            av.portrait:SetDesaturated(false)
+            av.portrait:SetAlpha(1)
+        end
+        av:ClearAllPoints()
+        av:SetPoint("TOPLEFT", sec, "TOPLEFT", ((i - 1) % cols) * (cell + gap), -(headH + math.floor((i - 1) / cols) * (cell + gap)))
+        av:Show()
     end
     for i = n + 1, #sec.avs do sec.avs[i]:Hide() end
-    return O.BossSecH(n)
+    return h + 6
 end
 
-local function fmtNum(n)
+fmtNum = function(n)
     n = math.floor(tonumber(n) or 0)
     local s = tostring(n)
     local k
@@ -1040,7 +1077,7 @@ end
 local GOLD_ICON = "Interface\\MoneyFrame\\UI-GoldIcon"
 local SILVER_ICON = "Interface\\MoneyFrame\\UI-SilverIcon"
 local COPPER_ICON = "Interface\\MoneyFrame\\UI-CopperIcon"
-local function coinStr(c)
+coinStr = function(c)
     c = math.floor(tonumber(c) or 0)
     if c < 0 then c = 0 end
     local g = math.floor(c / 10000)
@@ -1055,6 +1092,22 @@ local function coinStr(c)
         out = b .. "|T" .. COPPER_ICON .. ":14:14:0:0|t"
     end
     return out
+end
+
+O.coinShort = function(c)
+    c = math.floor(tonumber(c) or 0)
+    if c < 0 then c = 0 end
+    local g = math.floor(c / 10000)
+    local s = math.floor((c % 10000) / 100)
+    local b = c % 100
+    if g > 0 then
+        if s > 0 then return g .. "|T" .. GOLD_ICON .. ":12:12:0:0|t" .. s .. "|T" .. SILVER_ICON .. ":12:12:0:0|t" end
+        return g .. "|T" .. GOLD_ICON .. ":12:12:0:0|t"
+    elseif s > 0 then
+        if b > 0 then return s .. "|T" .. SILVER_ICON .. ":12:12:0:0|t" .. b .. "|T" .. COPPER_ICON .. ":12:12:0:0|t" end
+        return s .. "|T" .. SILVER_ICON .. ":12:12:0:0|t"
+    end
+    return b .. "|T" .. COPPER_ICON .. ":12:12:0:0|t"
 end
 
 EnsureOffOverlay = function(host)
@@ -1146,17 +1199,173 @@ local function ThemeHex()
     local c = ACC or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
     return string.format("|cff%02x%02x%02x", math.floor((c[1] or 0) * 255 + 0.5), math.floor((c[2] or 0) * 255 + 0.5), math.floor((c[3] or 0) * 255 + 0.5))
 end
-local function PaintInstanceCard(card, it)
+local TOGGLE_DIM = { 0.63, 0.65, 0.68 }
+local function PaintToggle(bb, on)
+    if not (bb and bb.t1) then return end
+    local c = on and ACC or TOGGLE_DIM
+    bb.t1:SetTextColor(c[1], c[2], c[3])
+    bb.t2:SetTextColor(c[1], c[2], c[3])
+end
+O.PaintToggle = PaintToggle
+
+local function MakeToggle(card, text, kind)
+    local bb = ns.CreateButton(card)
+    bb.cs = (bb.GetFontString and bb:GetFontString()) or nil
+    if bb.cs then bb.cs:Hide() end
+    bb.t1 = bb:CreateFontString(nil, "OVERLAY")
+    bb.t1:SetFont(ns.FONT, 11, "")
+    bb.t1:SetPoint("CENTER", bb, "CENTER", 0, 0)
+    bb.t1:SetJustifyH("CENTER")
+    bb.t2 = bb.t1
+    bb.t1:SetText(text)
+    bb.kind = kind
+    bb:SetFrameLevel(card:GetFrameLevel() + 6)
+    PaintToggle(bb, false)
+    return bb
+end
+
+O.EnsureWinToggle = function(card)
+    if card.winBtn then return card.winBtn end
+    local bb = MakeToggle(card, L["独立窗口"], "win")
+    bb:SetScript("OnClick", function()
+        ns.PlaySound(1)
+        O.ToggleBossWin(not O.__bossWinOn)
+    end)
+    bb:SetScript("OnEnter", function() Tip(bb, L["独立窗口"], L["点击打开或收起独立的副本追踪窗口"]) end)
+    bb:SetScript("OnLeave", HideTip)
+    card.winBtn = bb
+    return bb
+end
+
+O.EnsureBossToggle = function(card)
+    if card.bossBtn then return card.bossBtn end
+    local bb = MakeToggle(card, L["Boss 详情"], "boss")
+    bb:SetScript("OnClick", function()
+        ns.PlaySound(1)
+        O.__bossOpen = not O.__bossOpen
+        if O.Refresh then O.Refresh() end
+        if bw and bw:IsShown() then O.PaintBossWin() end
+    end)
+    bb:SetScript("OnEnter", function() Tip(bb, L["Boss 详情"], L["点击展开或收起本副本的 Boss 掉落"]) end)
+    bb:SetScript("OnLeave", HideTip)
+    card.bossBtn = bb
+    return bb
+end
+
+O.EnsureLogToggle = function(card)
+    if card.logBtn then return card.logBtn end
+    local bb = MakeToggle(card, L["副本记录"], "log")
+    bb:SetScript("OnClick", function()
+        ns.PlaySound(1)
+        if O.OpenInstanceLog then O.OpenInstanceLog() end
+    end)
+    bb:SetScript("OnEnter", function() Tip(bb, L["副本记录"], L["查看副本记录"]) end)
+    bb:SetScript("OnLeave", HideTip)
+    card.logBtn = bb
+    return bb
+end
+
+O.HideInstanceExtras = function(card)
+    if not card then return end
+    local g = card.s2
+    if g then
+        if g.sub then g.sub:Hide() end
+        if g.barBg then g.barBg:Hide() end
+        if g.bar then g.bar:Hide() end
+        if g.capL then g.capL:Hide() end
+        if g.capR then g.capR:Hide() end
+        if g.boxFrame then
+            g.boxFrame:Hide()
+            for i = 1, 4 do
+                local c = g.cells and g.cells[i]
+                if c then
+                    c.lab:Hide()
+                    c.val:Hide()
+                    c.sep:Hide()
+                end
+            end
+        end
+    end
+    if card.bossBtn then card.bossBtn:Hide() end
+    if card.winBtn then card.winBtn:Hide() end
+    if card.logBtn then card.logBtn:Hide() end
+    if card.bossSec then card.bossSec:Hide() end
+    if card.winClose then card.winClose:Hide() end
+end
+
+O.PaintInstanceCard = function(card, it)
     local s = it.snap or {}
-    local CLAB = ThemeHex()
-    local CVAL = "|cffffffff"
-    O.__instCardFrame = card
+    if not it.win then O.__instCardFrame = card end
+    O.HideInstanceExtras(card)
+    local W = card:GetWidth() or 264
+    local PADX = 10
+    local innerW = W - PADX * 2
+    local greenOn = { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
+    local redOn = { 0.89, 0.33, 0.31 }
+
     card.title:SetText(s.name or L["副本"])
     if O.SetRowArt then O.SetRowArt(card.icon, s.name, s.slug) else card.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01") end
+    local iconSz = 36
+    card.icon:SetSize(iconSz, iconSz)
     card.icon:ClearAllPoints()
-    card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
+    card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", PADX, -10)
     card.icon:Show()
+
     if card.chip then card.chip:Hide() end
+    local hideAll = { "text", "lockL", "lockR", "bL", "bV", "bDiv", "rLab", "rBig", "rCd", "rCol", "dur", "gear", "stat", "status", "guide", "edit", "act", "act2", "act3" }
+    for i = 1, #hideAll do
+        local f = card[hideAll[i]]
+        if f then f:Hide() end
+    end
+    if card.ichips then
+        for q = 1, #card.ichips do card.ichips[q]:Hide() end
+    end
+
+    if not card.s2 then
+        local g = {}
+        g.sub = card:CreateFontString(nil, "OVERLAY")
+        g.sub:SetFont(ns.FONT, 11, "")
+        g.sub:SetJustifyH("LEFT")
+        g.sub:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        g.barBg = card:CreateTexture(nil, "ARTWORK")
+        g.barBg:SetColorTexture(1, 1, 1, 0.10)
+        g.bar = card:CreateTexture(nil, "OVERLAY")
+        g.capL = card:CreateFontString(nil, "OVERLAY")
+        g.capL:SetFont(ns.FONT, 11, "")
+        g.capL:SetJustifyH("LEFT")
+        g.capL:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        g.capR = card:CreateFontString(nil, "OVERLAY")
+        g.capR:SetFont(ns.FONT, 11, "")
+        g.capR:SetJustifyH("RIGHT")
+        g.boxFrame = CreateFrame("Frame", nil, card)
+        if ns.hui and ns.hui.BuildRoundedBG then
+            ns.hui.BuildRoundedBG(g.boxFrame, 6, ns.hui.layer.L1, "both", false)
+        else
+            local t = g.boxFrame:CreateTexture(nil, "BACKGROUND")
+            t:SetAllPoints(g.boxFrame)
+            t:SetColorTexture(1, 1, 1, 0.04)
+        end
+        g.cells = {}
+        for i = 1, 4 do
+            local c = {}
+            c.lab = g.boxFrame:CreateFontString(nil, "OVERLAY")
+            c.lab:SetFont(ns.FONT, 11, "")
+            c.lab:SetJustifyH("CENTER")
+            c.lab:SetWordWrap(false)
+            c.lab:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+            c.val = g.boxFrame:CreateFontString(nil, "OVERLAY")
+            c.val:SetFont(ns.FONT, 12, "")
+            c.val:SetJustifyH("CENTER")
+            c.val:SetWordWrap(false)
+            c.val:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+            c.sep = g.boxFrame:CreateTexture(nil, "ARTWORK")
+            c.sep:SetColorTexture(1, 1, 1, 0.08)
+            g.cells[i] = c
+        end
+        card.s2 = g
+    end
+    local g = card.s2
+
     local dl = s.diffLabel or ""
     local dlTxt = ""
     if dl == "H" then
@@ -1164,144 +1373,62 @@ local function PaintInstanceCard(card, it)
     elseif dl == "M" then
         dlTxt = "|cffa335eeM|r"
     end
+    card.title:ClearAllPoints()
+    card.title:SetPoint("TOPLEFT", card, "TOPLEFT", PADX + iconSz + 10, -11)
+    card.title:SetText(s.name or L["副本"])
+    card.title:SetWidth(innerW - iconSz - 10)
     if dlTxt ~= "" then
         card.name:SetText(dlTxt)
         card.name:ClearAllPoints()
-        card.name:SetPoint("LEFT", card.title, "RIGHT", 6, -1)
+        card.name:SetPoint("LEFT", card.title, "RIGHT", 6, 0)
         card.name:Show()
-    else
-        card.name:SetText("")
-        card.name:Hide()
     end
-    card.title:SetWidth((card.title:GetStringWidth() or 40) + 4)
+    if card.name then card.name:SetText("") card.name:Hide() end
+
     local secs = tonumber(s.seconds) or 0
-    local LHEX = string.format("|cff%02x%02x%02x", math.floor(FAINT[1] * 255 + 0.5), math.floor(FAINT[2] * 255 + 0.5), math.floor(FAINT[3] * 255 + 0.5))
-    local iconSz = tonumber(Cfg().icon) or 32
-    if iconSz < 20 then iconSz = 20 end
-    if iconSz > 44 then iconSz = 44 end
-    card.icon:SetSize(iconSz, iconSz)
-    card.icon:ClearAllPoints()
-    card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
-    if not card.dur then
-        card.dur = card:CreateFontString(nil, "OVERLAY")
-        card.dur:SetFont(ns.FONT, 12, "")
-    end
-    card.dur:SetJustifyH("LEFT")
-    card.dur:ClearAllPoints()
-    card.dur:SetPoint("TOPLEFT", card, "TOPLEFT", 178, -30)
-    card.dur:SetText(LHEX .. L["用时"] .. "|r " .. CVAL .. string.format("%d:%02d", math.floor(secs / 60), secs % 60) .. "|r")
-    card.dur:Hide()
-    if card.text then card.text:Hide() end
-    if card.lockL then card.lockL:Hide() end
-    if card.lockR then card.lockR:Hide() end
-    local labels, values = {}, {}
-    labels[#labels + 1] = LHEX .. L["击杀"] .. "|r"
-    values[#values + 1] = CVAL .. tostring(tonumber(s.kills) or 0) .. "|r"
-    local lvNow = (type(UnitLevel) == "function") and (UnitLevel("player") or 0) or 0
-    local capNow = 60
-    if type(GetMaxPlayerLevel) == "function" then
-        local okCap, vCap = pcall(GetMaxPlayerLevel)
-        if okCap and type(vCap) == "number" and vCap > 0 then capNow = vCap end
-    end
-    if lvNow < capNow then
-        labels[#labels + 1] = LHEX .. L["经验"] .. "|r"
-        values[#values + 1] = CVAL .. "+" .. fmtNum(s.xp) .. "|r"
-    end
-    labels[#labels + 1] = LHEX .. L["金币"] .. "|r"
-    values[#values + 1] = CVAL .. "+" .. coinStr(s.money) .. "|r"
-    local d = (O.FindDungeon and O.FindDungeon(s.name)) or nil
-    local dropsReal = d and d.id and ns.RealTrack and ns.RealTrack.DungeonDropsReal and ns.RealTrack.DungeonDropsReal(d.id)
-    if dropsReal then
-        labels[#labels + 1] = LHEX .. L["雷亚尔"] .. "|r"
-        values[#values + 1] = CVAL .. tostring(tonumber(s.real) or 0) .. "|r"
-    end
-    local nRows = #labels
-    if nRows < 1 then nRows = 1 end
-    local Hc = nRows * 16
-    if not card.bL then
-        card.bL = card:CreateFontString(nil, "OVERLAY")
-        card.bL:SetFont(ns.FONT, 12, "")
-        card.bL:SetJustifyH("LEFT")
-        card.bV = card:CreateFontString(nil, "OVERLAY")
-        card.bV:SetFont(ns.FONT, 12, "")
-        card.bV:SetJustifyH("LEFT")
-        card.rLab = card:CreateFontString(nil, "OVERLAY")
-        card.rLab:SetFont(ns.FONT, 11, "")
-        card.rLab:SetJustifyH("LEFT")
-        card.rLab:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
-        card.rBig = card:CreateFontString(nil, "OVERLAY")
-        card.rBig:SetFont(ns.FONT, 16, "")
-        card.rBig:SetJustifyH("LEFT")
-        card.rBig:SetTextColor(ACC[1], ACC[2], ACC[3])
-        card.rCd = card:CreateFontString(nil, "OVERLAY")
-        card.rCd:SetFont(ns.FONT, 11, "")
-        card.rCd:SetJustifyH("LEFT")
-        card.rCd:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
-        card.rCd:SetWidth(92)
-        card.bDiv = card:CreateTexture(nil, "ARTWORK")
-        card.bDiv:SetColorTexture(1, 1, 1, 0.08)
-    end
-    local topY = -28
-    card.bL:ClearAllPoints()
-    card.bL:SetPoint("TOPLEFT", card, "TOPLEFT", 50, topY)
-    card.bL:SetWidth(46)
-    card.bL:SetText(table.concat(labels, "\n"))
-    card.bL:SetTextColor(0.9, 0.93, 0.97)
-    card.bL:Show()
-    Hc = card.bL:GetStringHeight() or Hc
-    local Lh = Hc / math.max(nRows, 1)
-    card.bV:ClearAllPoints()
-    card.bV:SetPoint("TOPLEFT", card, "TOPLEFT", 96, topY)
-    card.bV:SetWidth(70)
-    card.bV:SetText(table.concat(values, "\n"))
-    card.bV:SetTextColor(0.9, 0.93, 0.97)
-    card.bV:Show()
-    card.bDiv:ClearAllPoints()
-    card.bDiv:SetPoint("TOPLEFT", card, "TOPLEFT", 168, topY + 2)
-    card.bDiv:SetSize(1, math.max(Hc, Lh + 54) + 2)
-    card.bDiv:Show()
-    if card.rCol then card.rCol:Hide() end
-    card.dur:ClearAllPoints()
-    card.dur:SetJustifyH("LEFT")
-    card.dur:SetPoint("TOPLEFT", card, "TOPLEFT", 178, topY)
-    card.dur:SetText(LHEX .. L["用时"] .. "|r " .. CVAL .. string.format("%d:%02d", math.floor(secs / 60), secs % 60) .. "|r")
-    card.dur:Show()
-    if not card.rLab then
-        card.rLab = card:CreateFontString(nil, "OVERLAY")
-        card.rLab:SetFont(ns.FONT, 11, "")
-        card.rLab:SetJustifyH("LEFT")
-        card.rLab:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
-        card.rBig = card:CreateFontString(nil, "OVERLAY")
-        card.rBig:SetFont(ns.FONT, 16, "")
-        card.rBig:SetJustifyH("LEFT")
-        card.rBig:SetTextColor(ACC[1], ACC[2], ACC[3])
-        card.rCd = card:CreateFontString(nil, "OVERLAY")
-        card.rCd:SetFont(ns.FONT, 11, "")
-        card.rCd:SetJustifyH("LEFT")
-        card.rCd:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
-        card.rCd:SetWidth(92)
-    end
-    card.rLab:ClearAllPoints()
-    card.rLab:SetPoint("TOPLEFT", card, "TOPLEFT", 178, topY - Lh)
-    card.rLab:SetText(L["重置次数"])
-    card.rLab:Show()
-    card.rBig:ClearAllPoints()
-    card.rBig:SetPoint("TOPLEFT", card.rLab, "BOTTOMLEFT", 0, -1)
-    card.rBig:SetText(tostring(tonumber(s.hourCount) or 0) .. "/" .. tostring(tonumber(s.hourLimit) or 1))
+    local timeTxt = string.format("%d:%02d", math.floor(secs / 60), secs % 60)
+    g.sub:ClearAllPoints()
+    g.sub:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, 0)
+    g.sub:SetWidth(innerW - iconSz - 10)
+    g.sub:SetText((s.active and L["进行中"] or L["已结束"]) .. " · " .. L["已用"] .. " " .. timeTxt)
+    g.sub:Show()
+
     local hc = tonumber(s.hourCount) or 0
     local hl = tonumber(s.hourLimit) or 1
-    if hc > hl then
-        card.rBig:SetTextColor(0.90, 0.32, 0.30)
-    elseif hc == hl then
-        card.rBig:SetTextColor(1.00, 0.62, 0.20)
+    if hl < 1 then hl = 1 end
+    local full = hc >= hl
+    local frac = hc / hl
+    if frac > 1 then frac = 1 end
+    local barY = -(10 + iconSz + 4)
+    g.barBg:ClearAllPoints()
+    g.barBg:SetPoint("TOPLEFT", card, "TOPLEFT", PADX, barY)
+    g.barBg:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PADX, barY)
+    g.barBg:SetHeight(6)
+    g.barBg:Show()
+    g.bar:ClearAllPoints()
+    g.bar:SetPoint("TOPLEFT", g.barBg, "TOPLEFT", 0, 0)
+    g.bar:SetHeight(6)
+    g.bar:SetWidth(math.max(0.01, innerW * frac))
+    if full then
+        g.bar:SetColorTexture(redOn[1], redOn[2], redOn[3], 1)
     else
-        card.rBig:SetTextColor(ACC[1], ACC[2], ACC[3])
+        g.bar:SetColorTexture(greenOn[1], greenOn[2], greenOn[3], 1)
     end
-    card.rBig:Show()
-    card.rCd:ClearAllPoints()
-    card.rCd:SetPoint("TOPLEFT", card.rBig, "BOTTOMLEFT", 0, -3)
+    g.bar:Show()
+
+    local capY = barY - 10
+    g.capL:ClearAllPoints()
+    g.capL:SetPoint("TOPLEFT", card, "TOPLEFT", PADX + 2, capY)
+    g.capL:SetWidth(innerW * 0.6)
+    g.capL:SetText(string.format(L["本小时 %d / %d 次"], hc, hl))
+    g.capL:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    g.capL:Show()
+    g.capR:ClearAllPoints()
+    g.capR:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PADX - 2, capY)
+    g.capR:SetWidth(innerW * 0.4)
     if s.canEnter then
-        card.rCd:SetText(L["可进入"])
+        g.capR:SetText(L["现在可进"])
+        g.capR:SetTextColor(greenOn[1], greenOn[2], greenOn[3])
     else
         local na = tonumber(s.nextAvail) or 0
         local cd
@@ -1310,26 +1437,11 @@ local function PaintInstanceCard(card, it)
         else
             cd = tostring(na) .. L["秒后可进"]
         end
-        card.rCd:SetText(cd)
+        g.capR:SetText(cd)
+        g.capR:SetTextColor(redOn[1], redOn[2], redOn[3])
     end
-    card.rCd:Show()
-    local rcH = Lh + 52
-    card.act:SetText(L["副本记录"])
-    card.act:SetWidth(80)
-    card.act:SetHeight(18)
-    card.act:ClearAllPoints()
-    card.act:SetPoint("TOPRIGHT", card, "TOPRIGHT", -8, -8)
-    card.onAct = function()
-        if O.OpenInstanceLog then O.OpenInstanceLog() end
-    end
-    card.hint = L["查看副本记录"]
-    card.act:Show()
-    if card.gear then card.gear:Hide() end
-    if card.ichips then
-        for q = 1, #card.ichips do card.ichips[q]:Hide() end
-    end
-    SetOffOverlay(card, card.icon, "instCard", nil, L["已永久关闭副本追踪卡"])
-    local ch = (-topY) + math.max(Hc, rcH) + 4
+    g.capR:Show()
+
     local zc = Cfg()
     local bossSlug = s.slug
     local cur = O.CurDungeonId and O.CurDungeonId()
@@ -1342,54 +1454,112 @@ local function PaintInstanceCard(card, it)
         end
     end
     local bosses = zc.bossDrop ~= false and bossSlug and BossCardList(bossSlug) or nil
-    if not card.bossBtn then
-        local bb = ns.CreateButton(card)
-        bb:SetSize(40, 30)
-        bb.cs = (bb.GetFontString and bb:GetFontString()) or nil
-        if bb.cs then bb.cs:Hide() end
-        bb.t1 = bb:CreateFontString(nil, "OVERLAY")
-        bb.t1:SetFont(ns.FONT, 12, "")
-        bb.t1:SetPoint("TOP", bb, "TOP", 0, -4)
-        bb.t1:SetJustifyH("CENTER")
-        bb.t2 = bb:CreateFontString(nil, "OVERLAY")
-        bb.t2:SetFont(ns.FONT, 12, "")
-        bb.t2:SetPoint("BOTTOM", bb, "BOTTOM", 0, 4)
-        bb.t2:SetJustifyH("CENTER")
-        local full = L["Boss 详情"]
-        local wa, wb = full:match("^(.-)%s+(.+)$")
-        bb.t1:SetText(wa or full)
-        bb.t2:SetText(wb or "")
-        if ns.WIDE_UI and ns.FitFS then ns.FitFS(bb.t2, 36, 8) end
-        bb:SetScript("OnClick", function()
-            ns.PlaySound(1)
-            O.__bossOpen = not O.__bossOpen
-            local db = ns.DB and ns.DB()
-            if db then db.ui = db.ui or {}; db.ui.bossOpen = O.__bossOpen and true or false end
-            if O.Refresh then O.Refresh() end
-        end)
-        bb:SetScript("OnEnter", function() Tip(bb, L["Boss 详情"], L["点击展开或收起本副本的 Boss 掉落"]) end)
-        bb:SetScript("OnLeave", HideTip)
-        card.bossBtn = bb
+
+    local lvNow = (type(UnitLevel) == "function") and (UnitLevel("player") or 0) or 0
+    local capLv = 60
+    if type(GetMaxPlayerLevel) == "function" then
+        local okCap, vCap = pcall(GetMaxPlayerLevel)
+        if okCap and type(vCap) == "number" and vCap > 0 then capLv = vCap end
     end
-    if bosses then
-        card.bossBtn:ClearAllPoints()
-        card.bossBtn:SetPoint("TOP", card.icon, "BOTTOM", 0, -2)
-        if O.__bossOpen then
-            card.bossBtn.t1:SetTextColor(ACC[1], ACC[2], ACC[3])
-            card.bossBtn.t2:SetTextColor(ACC[1], ACC[2], ACC[3])
+    local cells = {}
+    cells[#cells + 1] = { L["击杀"], tostring(tonumber(s.kills) or 0) }
+    if lvNow < capLv then
+        cells[#cells + 1] = { L["经验"], "+" .. fmtNum(s.xp) }
+    end
+    cells[#cells + 1] = { L["金币"], "+" .. O.coinShort(s.money) }
+    local drec2 = (O.FindDungeon and O.FindDungeon(s.name)) or nil
+    local dropsReal = drec2 and drec2.id and ns.RealTrack and ns.RealTrack.DungeonDropsReal and ns.RealTrack.DungeonDropsReal(drec2.id)
+    if dropsReal then
+        cells[#cells + 1] = { L["雷亚尔"], tostring(tonumber(s.real) or 0) }
+    end
+    local nCell = #cells
+    local cellW = innerW / nCell
+    local boxY = capY - 18
+    local boxH = 40
+    g.boxFrame:ClearAllPoints()
+    g.boxFrame:SetPoint("TOPLEFT", card, "TOPLEFT", PADX, boxY)
+    g.boxFrame:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PADX, boxY)
+    g.boxFrame:SetHeight(boxH)
+    g.boxFrame:Show()
+    for i = 1, nCell do
+        local c = g.cells[i]
+        local x = (i - 1) * cellW
+        c.lab:ClearAllPoints()
+        c.lab:SetPoint("TOP", g.boxFrame, "TOPLEFT", x + cellW / 2, -6)
+        c.lab:SetWidth(cellW - 4)
+        c.lab:SetText(cells[i][1] or "")
+        c.lab:Show()
+        c.val:ClearAllPoints()
+        c.val:SetPoint("TOP", g.boxFrame, "TOPLEFT", x + cellW / 2, -20)
+        c.val:SetWidth(cellW - 2)
+        c.val:SetText(cells[i][2] or "")
+        c.val:Show()
+        c.sep:ClearAllPoints()
+        if i > 1 then
+            c.sep:SetPoint("TOPLEFT", g.boxFrame, "TOPLEFT", x, -6)
+            c.sep:SetSize(1, boxH - 12)
+            c.sep:Show()
         else
-            card.bossBtn.t1:SetTextColor(0.63, 0.65, 0.68)
-            card.bossBtn.t2:SetTextColor(0.63, 0.65, 0.68)
+            c.sep:Hide()
         end
-        card.bossBtn:Show()
-    else
+    end
+    for i = nCell + 1, 4 do
+        local c = g.cells[i]
+        if c then
+            c.lab:Hide()
+            c.val:Hide()
+            c.sep:Hide()
+        end
+    end
+
+    local ch = (-boxY) + boxH + 10
+
+    local bb, lb, wb
+    if bosses then
+        bb = O.EnsureBossToggle(card)
+        bb:Show()
+    elseif card.bossBtn then
         card.bossBtn:Hide()
     end
+    lb = O.EnsureLogToggle(card)
+    lb:Show()
+    wb = O.EnsureWinToggle(card)
+    wb:Show()
+
     if bosses and O.__bossOpen then
-        ch = ch + (O.PaintBossSection and O.PaintBossSection(card, bossSlug, bosses, ch) or 0)
+        ch = ch + (O.PaintBossSection(card, bossSlug, bosses, ch) or 0)
     elseif card.bossSec then
         card.bossSec:Hide()
     end
+
+    local btns = {}
+    if bb then btns[#btns + 1] = bb end
+    btns[#btns + 1] = lb
+    btns[#btns + 1] = wb
+    local nBtn = #btns
+    local gap = 6
+    local bw = (innerW - (nBtn - 1) * gap) / nBtn
+    local bh = 20
+    for i = 1, nBtn do
+        local b = btns[i]
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", card, "TOPLEFT", PADX + (i - 1) * (bw + gap), -ch)
+        b:SetSize(bw, bh)
+        if ns.WIDE_UI and ns.FitFS then ns.FitFS(b.t1, bw - 6, 8) end
+        if b == bb then
+            PaintToggle(b, O.__bossOpen and true or false)
+        elseif b == wb then
+            local on = O.__bossWinOn and true or false
+            local c = on and { 1.00, 0.78, 0.30 } or TOGGLE_DIM
+            b.t1:SetTextColor(c[1], c[2], c[3])
+        else
+            PaintToggle(b, false)
+        end
+        b:Show()
+    end
+    ch = ch + bh + 10
+
+    SetOffOverlay(card, card.icon, "instCard", nil, L["已永久关闭副本追踪卡"])
     return ch
 end
 
@@ -1400,7 +1570,7 @@ function O.RefreshInstanceCard()
     if not IT then return end
     local snap = IT.Snapshot()
     if not snap or not snap.has then return end
-    PaintInstanceCard(card, { snap = snap, canWithdraw = snap.canWithdraw })
+    O.PaintInstanceCard(card, { snap = snap, canWithdraw = snap.canWithdraw })
 end
 
 local BL_W = 280
@@ -2418,10 +2588,12 @@ function O.InstTick(_, el)
     O.__instTick = 0
     local logShown = logWin and logWin:IsShown() and true or false
     local panelShown = panel and panel:IsShown() and true or false
+    local winShown = bw and bw:IsShown() and true or false
     if logShown and O.RefreshInstLog then O.RefreshInstLog() end
+    if winShown then O.PaintBossWin() end
     if ns.InstanceTrack and ns.InstanceTrack.Ensure then ns.InstanceTrack.Ensure() end
     if not panelShown then
-        if not logShown and O.__instTickFrame then
+        if not logShown and not winShown and O.__instTickFrame then
             O.__instTickFrame:SetScript("OnUpdate", nil)
             O.__instTickArmed = false
         end
@@ -2447,6 +2619,134 @@ function O.__parkInstTick()
         O.__instTickArmed = false
         O.__instTickFrame:SetScript("OnUpdate", nil)
     end
+end
+
+local BW_PAD = 4
+
+O.SaveBossWinPos = function()
+    if not bw then return end
+    local left = bw.GetLeft and bw:GetLeft()
+    local top = bw.GetTop and bw:GetTop()
+    if left and top then Cfg().bossWinPos = { l = left, t = top } end
+end
+
+O.PaintBossWin = function()
+    local card = bw
+    if not card then return end
+    local zc = Cfg()
+    if zc.instCard == false then
+        if card:IsShown() then card:Hide() end
+        return
+    end
+    local IT = ns.InstanceTrack
+    if not IT or not IT.Snapshot then return end
+    local snap = IT.Snapshot()
+    if not snap or not snap.has then
+        if card:IsShown() then card:Hide() end
+        return
+    end
+    local h = O.PaintInstanceCard(card, { snap = snap, canWithdraw = snap.canWithdraw, win = true })
+    if h and h > 0 and math.abs((card.__winH or 0) - h) > 0.5 then
+        card.__winH = h
+        card:SetHeight(h)
+    end
+end
+
+local function BossWinBuild()
+    if bw then return bw end
+    local card = O.MakeCard(0, UIParent, ns.hui and ns.hui.layer and ns.hui.layer.L0 or nil)
+    if not card then return nil end
+    card:SetSize(PANEL_W - PAD * 2, 132)
+    card:SetFrameStrata("DIALOG")
+    card:SetClampedToScreen(true)
+    card:SetMovable(true)
+    card:RegisterForDrag("LeftButton")
+    card:SetScript("OnDragStart", card.StartMoving)
+    card:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        O.SaveBossWinPos()
+    end)
+    local close = CreateFrame("Button", nil, card)
+    close:SetSize(16, 16)
+    close:SetPoint("TOPRIGHT", card, "TOPRIGHT", -2, -2)
+    close:SetFrameLevel(card:GetFrameLevel() + 9)
+    local ct = close:CreateTexture(nil, "ARTWORK")
+    ct:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
+    ct:SetSize(14, 14)
+    ct:SetPoint("CENTER")
+    ct:SetVertexColor(GLYPH, GLYPH, GLYPH)
+    close:SetScript("OnClick", function()
+        ns.PlaySound(1)
+        O.SetBossWin(false)
+    end)
+    close:SetScript("OnEnter", function() ct:SetVertexColor(1, 1, 1) end)
+    close:SetScript("OnLeave", function() ct:SetVertexColor(GLYPH, GLYPH, GLYPH) end)
+    card.winClose = close
+    card:SetScript("OnShow", function()
+        if card.winClose then card.winClose:Show() end
+        O.__armInstTick()
+        if O.__armPopupDriver then O.__armPopupDriver() end
+        O.PaintBossWin()
+    end)
+    card:HookScript("OnHide", function()
+        local ps = panel and panel:IsShown() and true or false
+        local ls = logWin and logWin:IsShown() and true or false
+        if not ps and not ls and O.__parkInstTick then O.__parkInstTick() end
+    end)
+    card:Hide()
+    bw = card
+    return card
+end
+
+O.EnsureBossWin = function()
+    if type(cards) ~= "table" then return nil end
+    if not bw then BossWinBuild() end
+    return bw
+end
+
+O.SetBossWin = function(on)
+    on = (on ~= false)
+    local db = ns.DB and ns.DB()
+    if on and Cfg().instCard == false then on = false end
+    if on and not O.EnsureBossWin() then
+        O.__bossWinOn = false
+        return
+    end
+    if on then
+        O.__bossWinOn = true
+        if not bw.__placed then
+            bw.__placed = true
+            local wo = Cfg().bossWinPos
+            if type(wo) == "table" and wo.l and wo.t then
+                bw:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", wo.l, wo.t)
+            else
+                bw:SetPoint("CENTER", UIParent, "CENTER", 280, 0)
+            end
+        end
+        bw:Show()
+        O.PaintBossWin()
+        O.__armInstTick()
+        HideTip()
+    else
+        O.__bossWinOn = false
+        if bw then bw:Hide() end
+        HideTip()
+    end
+    if db then
+        db.ui = db.ui or {}
+        db.ui.cardWin = on and true or false
+        db.ui.bossWin = nil
+    end
+    if panel and panel:IsShown() and O.Update and current then O.Update(current) end
+end
+
+O.ToggleBossWin = function(on)
+    if on == nil then on = not (O.__bossWinOn and true or false) end
+    O.SetBossWin(on)
+end
+
+O.IsBossWinShown = function()
+    return (bw and bw:IsShown()) and true or false
 end
 
 local function MakeHead(i)
@@ -2916,7 +3216,7 @@ local function PickFood(self)
     end
 end
 
-local function FoodMenuRow(i)
+O.FoodMenuRow = function(i)
     local r = foodRows[i]
     if r then return r end
     r = CreateFrame("Button", nil, foodMenu, "BackdropTemplate")
@@ -2993,7 +3293,7 @@ function O.FoodMenu()
     local y = -26
     for i = 1, shown do
         local e = list[i]
-        local r = FoodMenuRow(i)
+        local r = O.FoodMenuRow(i)
         r.foodID, r.foodName = e.id, e.name
         r.tok = tok
         r.tex:SetTexture(e.icon)
@@ -3394,10 +3694,11 @@ local function Layout(res)
             end
         else
             ci = ci + 1
-            local card = MakeCard(ci)
+            local card = O.MakeCard(ci)
             if qCollapsed then it = O.QuestSummaryItem(it) end
             if not (it and it.instancecard) then
                 if O.__instCardFrame == card then O.__instCardFrame = nil end
+                O.HideInstanceExtras(card)
                 if card.dur then card.dur:Hide() end
                 if card.lockL then card.lockL:Hide() end
                 if card.lockR then card.lockR:Hide() end
@@ -3585,7 +3886,7 @@ local function Layout(res)
             else
                 if card.rareBtn then card.rareBtn:Hide() end
                 card.__dfPortrait = false
-                if it.instancecard then ch = PaintInstanceCard(card, it) end
+                if it.instancecard then ch = O.PaintInstanceCard(card, it) end
             end
             local cardAct = it.onCard or it.useMacro or it.useItem
             card:SetScript("OnMouseUp", nil)
@@ -3730,9 +4031,10 @@ local function Toggle()
     end
 end
 
-local pendShow = {}
+O.__pendShow = {}
 
 local function WantShow(f, want)
+    local pendShow = O.__pendShow
     if not f then return end
     if want then
         if f:IsShown() then
@@ -3870,7 +4172,7 @@ function O.Update(res)
                 if res.items[i] and res.items[i].kind == "instancecard" then table.remove(res.items, i) end
             end
             local zc = (ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()) or {}
-            if zc.instCard ~= false then
+            if zc.instCard ~= false and not (O.__bossWinOn and bw and bw:IsShown()) then
                 local snap = ns.InstanceTrack.Snapshot()
                 if snap and snap.has then
                     table.insert(res.items, 1, {
@@ -3891,8 +4193,17 @@ function O.Update(res)
             O.__bossSel = 1
         end
         local db = ns.DB and ns.DB()
-        local saved = db and db.ui and db.ui.bossOpen
-        O.__bossOpen = (saved == true)
+        local savedWin = db and db.ui and db.ui.cardWin
+        if savedWin == nil then savedWin = db and db.ui and db.ui.bossWin end
+        if savedWin ~= nil then O.__bossWinOn = (savedWin == true) end
+        if O.__bossOpen == nil then O.__bossOpen = true end
+        if O.__bossWinOn and Cfg().bossWin ~= false and Cfg().instCard ~= false and not (bw and bw:IsShown()) then
+            if InCombatLockdown() then
+                O.__pendingBossWin = true
+            else
+                O.SetBossWin(true)
+            end
+        end
     end
     current = res
     if O.SyncPing then O.SyncPing() end
@@ -4425,6 +4736,7 @@ function O.Init()
 
     OptRow(2, L["显示副本追踪卡"], "instCard", L["在地图待办里显示副本追踪卡（时长/击杀/经验/金币/进入限制）"])
     OptRow(2, L["Boss 详情"], "bossDrop", L["在副本追踪卡里显示 Boss 详情按钮与掉落"])
+    OptRow(2, L["独立窗口"], "bossWin", L["副本追踪卡下方的按钮打开独立的副本追踪窗口（内容与卡片一致）"])
     OptRow(2, L["新副本提示"], "instToast", L["进入新副本时在待办圆球上方提示，可点关闭按钮撤回本次记录"])
     local cdY = ColNext(2)
     local cdX = ColX(2)
@@ -5154,9 +5466,9 @@ function O.Init()
     panel:EnableMouse(false)
 end
 
-local swapBox = nil
 function O.SaySwap()
     if not orb then return end
+    local swapBox = O.__swapBox
     if not swapBox then
         swapBox = CreateFrame("Frame", nil, UIParent)
         swapBox:SetHeight(32)
@@ -5170,6 +5482,7 @@ function O.SaySwap()
         fs:SetText(L["换装成功"])
         swapBox.fs = fs
         swapBox:Hide()
+        O.__swapBox = swapBox
         swapBox:SetScript("OnUpdate", function(self, el)
             self.swT = (self.swT or 0) + (tonumber(el) or 0)
             if self.swT >= 1.5 then
@@ -5224,12 +5537,12 @@ function O.ShowToastMsg(text)
     if O.__armPopupDriver then O.__armPopupDriver() end
 end
 
-local newInstBox
 function O.ShowNewInstance(p)
     if not orb then return end
     local zc = (ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()) or {}
     if zc.instToast == false then return end
     if O.EnsurePopupHooks then O.EnsurePopupHooks() end
+    local newInstBox = O.__newInstBox
     if not newInstBox then
         local b = CreateFrame("Frame", "DFNewInstBox", UIParent)
         b:SetSize(PANEL_W + 60, 56)
@@ -5323,6 +5636,7 @@ function O.ShowNewInstance(p)
         end)
         b:Hide()
         newInstBox = b
+        O.__newInstBox = b
     end
     local dl = p.diffLabel or ""
     local dlTxt = ""
@@ -5332,9 +5646,9 @@ function O.ShowNewInstance(p)
     if sec ~= 15 and sec ~= 30 and sec ~= 60 then sec = 60 end
     local titleW = 58 + (newInstBox.t1:GetStringWidth() or 180) + 10
     local rowW = 58 + 76 + 16 + 62 + 6 + 46 + 10
-    local bw = math.max(titleW, rowW)
-    newInstBox:SetWidth(bw)
-    newInstBox.t1:SetWidth(bw - 58 - 10)
+    local boxW = math.max(titleW, rowW)
+    newInstBox:SetWidth(boxW)
+    newInstBox.t1:SetWidth(boxW - 58 - 10)
     if O.SetRowArt then O.SetRowArt(newInstBox.icon, p.name, p.slug) end
     if newInstBox.yes then newInstBox.yes:SetText(L["是"] .. " " .. sec .. "s") end
     if newInstBox.no then newInstBox.no:SetText(L["不是"]) end
@@ -5346,9 +5660,9 @@ function O.ShowNewInstance(p)
     if O.__armPopupDriver then O.__armPopupDriver() end
 end
 
-local realBox
 function O.SayReal(kind, bossName, qty)
     if not orb then return end
+    local realBox = O.__realBox
     local zc = (ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()) or {}
     if zc.realToast == false then
         if realBox and realBox:IsShown() then realBox:Hide() end
@@ -5423,6 +5737,7 @@ function O.SayReal(kind, bossName, qty)
         end)
         b:Hide()
         realBox = b
+        O.__realBox = b
     end
     local f = realBox
     local title, sub, r, g, bc, showBtn, fadeAt
@@ -5457,12 +5772,12 @@ function O.SayReal(kind, bossName, qty)
     f.t1:SetTextColor(r, g, bc)
     f.t1:SetWidth(400)
     local tw = f.t1:GetStringWidth() or 120
-    local bw
+    local boxW
     if showBtn then
         f.t2:Hide()
         f.closeBtn:Show()
         f.onceBtn:Show()
-        bw = math.max(58 + tw + 10, 58 + (f.closeW or 76) + 6 + 76 + 10)
+        boxW = math.max(58 + tw + 10, 58 + (f.closeW or 76) + 6 + 76 + 10)
     else
         f.t2:SetText(sub)
         f.t2:Show()
@@ -5470,12 +5785,12 @@ function O.SayReal(kind, bossName, qty)
         f.closeBtn:Hide()
         f.onceBtn:Hide()
         local sw = f.t2:GetStringWidth() or 40
-        bw = math.max(58 + tw + 10, 58 + sw + 10)
+        boxW = math.max(58 + tw + 10, 58 + sw + 10)
     end
-    if bw < 180 then bw = 180 end
-    f:SetWidth(bw)
-    f.t1:SetWidth(bw - 58 - 10)
-    f.t2:SetWidth(bw - 58 - 10)
+    if boxW < 180 then boxW = 180 end
+    f:SetWidth(boxW)
+    f.t1:SetWidth(boxW - 58 - 10)
+    f.t2:SetWidth(boxW - 58 - 10)
     f.fadeAt = fadeAt
     f.swT = 0
     f:SetAlpha(1)
@@ -5485,13 +5800,13 @@ function O.SayReal(kind, bossName, qty)
     if O.__armPopupDriver then O.__armPopupDriver() end
 end
 
-local function repositionPopups()
+O.LayoutPopups = function()
     local target = (panel and panel:IsShown()) and panel or orb
     if not target then return end
     local y = 10
     local boxes = {}
-    if newInstBox and newInstBox:IsShown() then boxes[#boxes + 1] = newInstBox end
-    if realBox and realBox:IsShown() then boxes[#boxes + 1] = realBox end
+    if O.__newInstBox and O.__newInstBox:IsShown() then boxes[#boxes + 1] = O.__newInstBox end
+    if O.__realBox and O.__realBox:IsShown() then boxes[#boxes + 1] = O.__realBox end
     if O.__toastBox and O.__toastBox:IsShown() then boxes[#boxes + 1] = O.__toastBox end
     for i = 1, #boxes do
         local b = boxes[i]
@@ -5500,12 +5815,12 @@ local function repositionPopups()
         y = y + (b:GetHeight() or 0) + 8
     end
 end
-O.LayoutPopups = repositionPopups
+
 function O.EnsurePopupHooks()
     if O.__popupHooked then return end
     if panel and panel.HookScript then
-        panel:HookScript("OnShow", repositionPopups)
-        panel:HookScript("OnHide", repositionPopups)
+        panel:HookScript("OnShow", O.LayoutPopups)
+        panel:HookScript("OnHide", O.LayoutPopups)
         panel:HookScript("OnShow", function() if bossLoot and bossLoot:IsShown() then O.PlaceBossLoot(true) end end)
         panel:HookScript("OnHide", function() if bossLoot and bossLoot:IsShown() then O.PlaceBossLoot(true) end end)
     end
@@ -5516,9 +5831,9 @@ function O.EnsurePopupHooks()
             acc = (tonumber(acc) or 0) + (tonumber(el) or 0)
             if acc >= 0.2 then
                 acc = 0
-                repositionPopups()
-                local any = (newInstBox and newInstBox:IsShown())
-                    or (realBox and realBox:IsShown())
+                O.LayoutPopups()
+                local any = (O.__newInstBox and O.__newInstBox:IsShown())
+                    or (O.__realBox and O.__realBox:IsShown())
                     or (O.__toastBox and O.__toastBox:IsShown())
                 if not any then
                     drv:SetScript("OnUpdate", nil)
@@ -5539,6 +5854,7 @@ function O.__armPopupDriver()
 end
 
 function O.RealHide()
+    local realBox = O.__realBox
     if realBox and realBox:IsShown() then realBox:Hide() end
 end
 
@@ -5600,20 +5916,23 @@ function O.SetHeader(res)
     end
 end
 
-local baseLayout = Layout
-Layout = function(res)
-    if InCombatLockdown and InCombatLockdown() then return end
-    baseLayout(res)
-    O.SetHeader(res)
+do
+    local baseLayout = Layout
+    Layout = function(res)
+        if InCombatLockdown and InCombatLockdown() then return end
+        baseLayout(res)
+        O.SetHeader(res)
+    end
 end
 
-local cbPanel = nil
 
 function O.CbTipHold()
+    local cbPanel = O.__cbPanel
     return cbPanel ~= nil and cbPanel:IsShown()
 end
 
 function O.CbPreviewToggle()
+    local cbPanel = O.__cbPanel
     if not orb then return end
     if cbPanel and cbPanel:IsShown() then
         cbPanel:Hide()
@@ -5651,6 +5970,7 @@ function O.CbPreviewToggle()
         f.body:SetJustifyH("LEFT")
         f.body:SetJustifyV("TOP")
         cbPanel = f
+        O.__cbPanel = f
     end
     if cbPanel:IsShown() then
         cbPanel:Hide()
@@ -5671,25 +5991,29 @@ function O.CbPreviewToggle()
 end
 
 local regenWatch = CreateFrame("Frame")
-regenWatch:RegisterEvent("PLAYER_REGEN_ENABLED")
-regenWatch:RegisterEvent("PLAYER_REGEN_DISABLED")
+regenWatch.RegisterEvent(regenWatch, "PLAYER_REGEN_ENABLED")
+regenWatch.RegisterEvent(regenWatch, "PLAYER_REGEN_DISABLED")
 regenWatch:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_DISABLED" then
-        if cbPanel and cbPanel:IsShown() then cbPanel:Hide() end
+        local cbp = O.__cbPanel
+        if cbp and cbp:IsShown() then cbp:Hide() end
         if FoodMenuClose then FoodMenuClose() end
         if panel and panel:IsShown() then CombatHide() end
         return
     end
     if orb and orb:GetNumPoints() == 0 then ApplyPos() end
     if orbSizeDirty then ApplyOrbSize() end
-    for f in pairs(pendShow) do
-        pendShow[f] = nil
+    for f in pairs(O.__pendShow) do
+        O.__pendShow[f] = nil
         if not f:IsShown() then f:Show() end
     end
-    if cbPanel and cbPanel:IsShown() then cbPanel:Hide() end
     if closePending then
         FlushClose()
     elseif panel and panel:IsShown() and current then
         Layout(current)
+    end
+    if O.__pendingBossWin then
+        O.__pendingBossWin = nil
+        if O.SetBossWin then O.SetBossWin(true) end
     end
 end)

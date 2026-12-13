@@ -209,6 +209,7 @@ local function project(uiMap, x, y, disp, pad)
 end
 
 local function bookGot(id)
+    if EG._auto == nil and EG.ScanAuto then pcall(EG.ScanAuto) end
     if EG.IsBookGot then return EG.IsBookGot(id) and true or false end
     return EG.IsBookFound(id) and true or false
 end
@@ -669,7 +670,12 @@ local function releaseAreas()
 end
 
 local function mapScale()
-    local sc = WorldMapFrame.ScrollContainer
+    local wmf = WorldMapFrame
+    local sc = wmf and wmf.ScrollContainer
+    if sc and sc.Child then
+        local ok, s = pcall(sc.Child.GetScale, sc.Child)
+        if ok and type(s) == "number" and s > 0 then return s end
+    end
     if sc and sc.GetCanvasScale then
         local ok, v = pcall(sc.GetCanvasScale, sc)
         if ok and type(v) == "number" and v > 0 then return v end
@@ -677,7 +683,47 @@ local function mapScale()
     return 1
 end
 
-local graveFitMap = {}
+local egScaleWatch
+local egLastScale
+local egScaleChanged = function(a, b)
+    if a == nil or b == nil then return true end
+    local d = (a > b) and (a - b) or (b - a)
+    return d > b * 0.02
+end
+local function egResize(s)
+    if not s or s <= 0 then return end
+    for i = 1, #pins do
+        local p = pins[i]
+        if p:IsShown() and p.normalizedX then
+            local cv = p:GetParent()
+            local okW, cw, chh = pcall(cv.GetSize, cv)
+            local ps = p:GetScale() or 0
+            if okW and cw and cw > 0 and chh and chh > 0 and math.abs(ps - 1 / s) > 0.0005 then
+                ps = 1 / s
+                p:SetScale(ps)
+                p:ClearAllPoints()
+                p:SetPoint("CENTER", cv, "TOPLEFT", (cw * p.normalizedX) / ps, -(chh * p.normalizedY) / ps)
+            end
+        end
+    end
+    for i = 1, #graves do
+        local p = graves[i]
+        if p:IsShown() and p.__gs then
+            local gsize = p.__gs
+            local circle = p.disc and p.disc:IsShown()
+            p:SetSize(gsize, gsize)
+            if p.tex then p.tex:SetSize(circle and gsize * 0.68 or gsize, circle and gsize * 0.68 or gsize) end
+            local ds = gsize * GRAVE_DOT
+            local di = ds * GRAVE_DOT_IN
+            if p.dot then
+                p.dot:SetSize(ds, ds)
+                p.dot:ClearAllPoints()
+                p.dot:SetPoint("CENTER", p, "TOPRIGHT", -di, -di)
+            end
+            if p.dotEdge then p.dotEdge:SetSize(ds * 1.42, ds * 1.42) end
+        end
+    end
+end
 
 local areaHosts = {}
 
@@ -703,15 +749,6 @@ local function mapStitched()
         return ok and v and true or false
     end
     return false
-end
-
-local function graveFit(disp, scale)
-    local v = graveFitMap[disp]
-    if not v or scale < v then
-        v = scale
-        graveFitMap[disp] = v
-    end
-    return v
 end
 
 local function isSubMap(disp)
@@ -747,6 +784,7 @@ local function refreshAuto()
     if not (EG and EG.ScanAuto) then return false end
     if EG._auto and EG.__scanDirty ~= true then return false end
     local ok = pcall(EG.ScanAuto)
+    if ok and EG.PersistAutoFound then pcall(EG.PersistAutoFound) end
     return ok
 end
 
@@ -1043,14 +1081,33 @@ function ns.ExploreMapRefresh()
     if not okID or not disp or not alive(disp) then return end
     local okC, canvas = pcall(WorldMapFrame.GetCanvas, WorldMapFrame)
     if not okC or not canvas then return end
+    local stale = {}
+    for _, ch in ipairs({ canvas:GetChildren() }) do
+        local r = type(ch) == "table" and rawget(ch, "rec") or nil
+        if type(r) == "table" and r[1] and bookGot(r[1]) then stale[ch] = true end
+    end
     for i = #pins, 1, -1 do
         local p = pins[i]
-        if p.rec and bookGot(p.rec[1]) then
+        if p.rec and bookGot(p.rec[1]) then stale[p] = true end
+    end
+    for i = #pins, 1, -1 do
+        local p = pins[i]
+        if stale[p] then
             p:Hide()
             p:ClearAllPoints()
+            p.rec = nil
             pins[i] = pins[#pins]
             pins[#pins] = nil
             pinPool[#pinPool + 1] = p
+        end
+    end
+    for ch in pairs(stale) do
+        if type(ch) == "table" and ch.Hide and ch ~= canvas then
+            local owned = false
+            for i = 1, #pins do if pins[i] == ch then owned = true break end end
+            if not owned and ch.GetParent and ch:GetParent() == canvas then
+                ch:Hide()
+            end
         end
     end
     local okW, w = pcall(canvas.GetWidth, canvas)
@@ -1059,7 +1116,7 @@ function ns.ExploreMapRefresh()
     h = (okH and type(h) == "number" and h > 0 and h) or 500
     local c = cfg()
     local scale = mapScale()
-    local size = (c.pinSize or 20) / scale
+    local size = (c.pinSize or 20)
 
     local pinLevel = math.max((canvas:GetFrameLevel() or 0) + 7000, artTopLevel() + 1)
     if ns.MapPinLevel then pinLevel = ns.MapPinLevel(pinLevel) end
@@ -1084,8 +1141,8 @@ function ns.ExploreMapRefresh()
                     local ui = uiMapOf(loc[1])
                     local x, y = project(ui, lx, ly, disp, subMap and 0.3 or nil)
                     if x then
-                        local ix = size / 2 / w
-                        local iy = size / 2 / h
+                        local ix = size / 2 / scale / w
+                        local iy = size / 2 / scale / h
                         local cx = math.max(ix, math.min(1 - ix, x))
                         local cy = math.max(iy, math.min(1 - iy, y))
                         local onEdge = cx ~= x or cy ~= y
@@ -1094,15 +1151,19 @@ function ns.ExploreMapRefresh()
                         p.rec, p.step = rec, RouteStepOf(rec, loc[1], loc[2], loc[3])
                         p.badge:SetText(p.step and tostring(p.step) or "")
                         p.badge:SetShown(c.showNum ~= false)
-                        p.badge:SetScale(1 / scale)
+                        p.badge:SetScale(1)
                         local ic = DG and DG.ItemIcon and DG.ItemIcon(rec[1])
                         p.tex:SetTexture(type(ic) == "string" and ic or BOOK_ICON)
                         if isUnver then
                             pcall(p.tex.SetDesaturated, p.tex, true)
                         end
                         p.tex:SetAlpha((isUnver and 0.55 or 1) * (onEdge and 0.7 or 1))
+                        p.normalizedX, p.normalizedY = x, y
+                        p.startScale, p.endScale = 1, 1
                         p:SetSize(size, size)
-                        p:SetPoint("CENTER", canvas, "TOPLEFT", x * w, -y * h)
+                        p:SetScale(1 / scale)
+                        p:ClearAllPoints()
+                        p:SetPoint("CENTER", canvas, "TOPLEFT", (x * w) / (1 / scale), -(y * h) / (1 / scale))
                         p:SetFrameLevel(pinLevel)
                         p:Show()
                         pins[#pins + 1] = p
@@ -1142,13 +1203,7 @@ function ns.ExploreMapRefresh()
     if c.showGrave == true then
         local flat = ns.GravePos[disp]
         if type(flat) == "table" then
-            local zoom = 1
-            if not mapStitched() then
-                local fit = graveFit(disp, scale)
-                zoom = scale / fit
-                if zoom > 2 then zoom = 2 end
-            end
-            local gsize = GRAVE_SIZE * zoom / scale
+            local gsize = GRAVE_SIZE
             local zone
             if C_Map and C_Map.GetMapInfo then
                 local okm, mi = pcall(C_Map.GetMapInfo, disp)
@@ -1157,9 +1212,13 @@ function ns.ExploreMapRefresh()
             for i = 1, #flat - 2, 3 do
                 local p = graveAcquire(canvas)
                 p.gzone, p.gmap = zone, disp
+                p.__gs = gsize
+                p.normalizedX, p.normalizedY = flat[i] / 100, flat[i + 1] / 100
+                p.startScale, p.endScale = 1, 1
                 local side = flat[i + 2] or 0
                 p.gside = side
                 p:SetSize(gsize, gsize)
+                p:SetScale(1 / scale)
                 local st = c.graveStyle
                 local circle = (st == "circle")
                 if circle or st == "custom" then
@@ -1180,7 +1239,8 @@ function ns.ExploreMapRefresh()
                 p.dotEdge:SetSize(ds * 1.42, ds * 1.42)
                 p.dotEdge:ClearAllPoints()
                 p.dotEdge:SetPoint("CENTER", p, "TOPRIGHT", -di, -di)
-                p:SetPoint("CENTER", canvas, "TOPLEFT", flat[i] / 100 * w, -flat[i + 1] / 100 * h)
+                p:ClearAllPoints()
+                p:SetPoint("CENTER", canvas, "TOPLEFT", (flat[i] / 100 * w) / (1 / scale), -(flat[i + 1] / 100 * h) / (1 / scale))
                 local glvl = canvas:GetFrameLevel() + 7005
                 if ns.MapPinLevel then glvl = ns.MapPinLevel(glvl) end
                 p:SetFrameLevel(glvl)
@@ -2146,6 +2206,21 @@ local function Init()
                 ns.ExploreMapRefresh()
             end)
         end
+    end
+    if not egScaleWatch and WorldMapFrame then
+        egScaleWatch = CreateFrame("Frame", nil, WorldMapFrame)
+        egScaleWatch:SetScript("OnUpdate", function()
+            local wmf = WorldMapFrame
+            if not (wmf and wmf.IsShown and wmf:IsShown()) then return end
+            local s = mapScale()
+            if #pins > 0 and egScaleChanged(s, egLastScale) then
+                egLastScale = s
+                egResize(s)
+            else
+                egLastScale = s
+            end
+        end)
+        egScaleWatch:Show()
     end
     if _G.Minimap then
         for i = 1, MINI_POOL_MAX do
