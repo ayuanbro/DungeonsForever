@@ -492,7 +492,10 @@ function LF.CopyScheme(idx)
     local store = LF.GetStore()
     local src = store[idx]
     if type(src) ~= "table" then return nil end
-    local newIdx = LF.AddScheme((src.Name or L["未命名方案"]) .. L[" - 副本"], src.Icon)
+    local srcName = src.Name
+    -- 英文客户端：预设名以中文存储，复制时落地为英文名，避免副本名显示为方块 / enUS: preset names are stored in Chinese, so store the copy under its English name
+    if type(srcName) == "string" and type(DF_Locale) == "function" and DF_Locale() == "enUS" then srcName = L[srcName] end
+    local newIdx = LF.AddScheme((srcName or L["未命名方案"]) .. L[" - 副本"], src.Icon)
     if not newIdx then return nil end
     local dst = store[newIdx]
     for _, dim in ipairs(LF.DIMENSIONS) do
