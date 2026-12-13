@@ -420,3 +420,148 @@ T.RegisterProvider({
     end,
     open = function() end,
 })
+
+local MATNAMES = {}
+local function matNameOf(iid)
+    local hit = MATNAMES[iid]
+    if hit ~= nil then return hit or nil end
+    local DB = ns.LocalQuestDB
+    if DB and type(DB.QueryItemSingle) == "function" then
+        local ok, v = pcall(DB.QueryItemSingle, iid, "name")
+        if ok and type(v) == "string" and v ~= "" then MATNAMES[iid] = v; return v end
+    end
+    if C_Item and type(C_Item.GetItemNameByID) == "function" then
+        local ok, v = pcall(C_Item.GetItemNameByID, iid)
+        if ok and type(v) == "string" and v ~= "" then MATNAMES[iid] = v; return v end
+    end
+    return nil
+end
+
+local MAT = nil
+local function matIndex()
+    if MAT then return MAT end
+    local raw = ns.QSMatRecipes
+    if type(raw) ~= "table" then return nil end
+    local ids = {}
+    for w in string.gmatch(raw.ids or "", "%S+") do ids[#ids + 1] = tonumber(w) end
+    local lines = {}
+    local blob = (raw.blob or "") .. "\n"
+    for line in string.gmatch(blob, "(.-)\n") do lines[#lines + 1] = line end
+    MAT = { ids = ids, lines = lines, names = {} }
+    return MAT
+end
+
+local SPELL_NAME = {}
+local function spellNameOf(id)
+    id = tonumber(id)
+    if not id then return nil end
+    local hit = SPELL_NAME[id]
+    if hit ~= nil then return hit or nil end
+    local n
+    if C_Spell and type(C_Spell.GetSpellName) == "function" then
+        local ok, v = pcall(C_Spell.GetSpellName, id)
+        if ok and type(v) == "string" and v ~= "" then n = v end
+    end
+    if not n and C_Spell and type(C_Spell.GetSpellInfo) == "function" then
+        local ok, v = pcall(C_Spell.GetSpellInfo, id)
+        if ok and type(v) == "table" and type(v.name) == "string" and v.name ~= "" then n = v.name end
+    end
+    if not n and type(GetSpellInfo) == "function" then
+        local ok, v = pcall(GetSpellInfo, id)
+        if ok and type(v) == "string" and v ~= "" then n = v end
+    end
+    SPELL_NAME[id] = n or false
+    return n
+end
+
+local PROF_NAME = {
+    alchemy = L["炼金术"], blacksmithing = L["锻造"], enchanting = L["附魔"],
+    engineering = L["工程学"], leatherworking = L["制皮"], tailoring = L["裁缝"],
+    cooking = L["烹饪"], ["first-aid"] = L["急救"], fishing = L["钓鱼"],
+    mining = L["采矿"], poisons = L["药膏"], comprehension = L["理解"], herbalism = L["草药学"],
+}
+
+local function profNameOf(slug)
+    return PROF_NAME[slug] or tostr(slug)
+end
+
+local function openMatRecipe(slug, matName)
+    if type(ns.OpenPage) == "function" then pcall(ns.OpenPage, "Professions") end
+    local tries = 0
+    local function tick()
+        tries = tries + 1
+        local PD = ns.ProfModule
+        if PD and type(PD.SearchRecipe) == "function" then
+            pcall(PD.SearchRecipe, slug, matName)
+            return
+        end
+        if tries < 80 and C_Timer and C_Timer.After then C_Timer.After(0.25, tick) end
+    end
+    tick()
+end
+
+T.RegisterProvider({
+    key = "matrecipe",
+    label = L["材料用途"],
+    cap = 8,
+    prio = 3,
+    target = L["材料用途"],
+    search = function(q, cap)
+        local ql = strlower(tostr(q or ""))
+        if ql == "" then return {} end
+        local idx = matIndex()
+        if not idx then return {} end
+        local out = {}
+        for i = 1, #idx.ids do
+            local iid = idx.ids[i]
+            local nm = matNameOf(iid)
+            if nm and strfind(strlower(nm), ql, 1, true) then
+                local line = idx.lines[i] or ""
+                for tok in string.gmatch(line, "([^,]+)") do
+                    local slug, spell = tok:match("^(.-):(%d+)$")
+                    if slug and spell then
+                        local sn = spellNameOf(tonumber(spell)) or (L["配方 #"] .. tostr(spell))
+                        local pn = profNameOf(slug)
+                        local matNm = nm
+                        out[#out + 1] = {
+                            id = "mat:" .. slug .. ":" .. tostr(spell),
+                            name = "[" .. matNm .. "]" .. sn,
+                            score = 110,
+                            target = pn .. "·" .. L["配方"],
+                            open = function() openMatRecipe(slug, matNm) end,
+                        }
+                        if #out >= (cap or 8) then return out end
+                    end
+                end
+            end
+        end
+        return out
+    end,
+    open = function() end,
+})
+
+
+local MAT_PRIMED = false
+local function primeMatNames()
+    if MAT_PRIMED then return end
+    MAT_PRIMED = true
+    if not (Item and type(Item.CreateFromItemID) == "function") then return end
+    local idx = matIndex()
+    if not idx then return end
+    for i = 1, #idx.ids do
+        local iid = idx.ids[i]
+        if MATNAMES[iid] == nil then
+            local ok, it = pcall(Item.CreateFromItemID, iid)
+            if ok and it then
+                pcall(it.ContinueOnItemLoad, it, function()
+                    local nm = it:GetItemName()
+                    if type(nm) == "string" and nm ~= "" then MATNAMES[iid] = nm end
+                end)
+            end
+        end
+    end
+end
+
+if C_Timer and type(C_Timer.After) == "function" then
+    C_Timer.After(2, function() pcall(primeMatNames) end)
+end

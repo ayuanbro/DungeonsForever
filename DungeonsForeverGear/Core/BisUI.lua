@@ -3188,13 +3188,20 @@ function BG.MainDisp(sp)
     return MainKey(sp)
 end
 
+BG.DUP_PAIRS = { { "finger", "finger2" }, { "trinket", "trinket2" } }
+
 function BG.FixDupTrinket(t)
     if type(t) ~= "table" then return false end
-    if t["trinket"] and t["trinket2"] and t["trinket"] == t["trinket2"] then
-        t["trinket2"] = nil
-        return true
+    local fixed = false
+    local dp = BG.DUP_PAIRS
+    for i = 1, #dp do
+        local a, b = dp[i][1], dp[i][2]
+        if t[a] and t[b] and t[a] == t[b] then
+            t[b] = nil
+            fixed = true
+        end
     end
-    return false
+    return fixed
 end
 
 function BG.FixWeaponPair(t)
@@ -3256,6 +3263,12 @@ local function CurItem(sp, slotKey)
         local o = BG.cur["trinket"]
         if not o and pl and pl.items then o = pl.items["trinket"] end
         if not o and BG.usingPlan == nil and BG.autoPlan == nil then o = RecItem(sp, "trinket") end
+        if o and o == v then return nil end
+    end
+    if v and dk == "finger2" then
+        local o = BG.cur["finger"]
+        if not o and pl and pl.items then o = pl.items["finger"] end
+        if not o and BG.usingPlan == nil and BG.autoPlan == nil then o = RecItem(sp, "finger") end
         if o and o == v then return nil end
     end
     return v
@@ -4318,6 +4331,14 @@ local function AutoWarmSlot(job)
     return n
 end
 
+function BG.DupPairBlocked(curKey, id, cur)
+    if curKey == "finger" then return id == cur["finger2"] end
+    if curKey == "finger2" then return id == cur["finger"] end
+    if curKey == "trinket" then return id == cur["trinket2"] end
+    if curKey == "trinket2" then return id == cur["trinket"] end
+    return false
+end
+
 local function AutoPick(job)
     local keys = job.keys
     while job.ki <= #keys do
@@ -4389,8 +4410,7 @@ local function AutoPick(job)
                     if UsableAt(r.id, job.cap, r.req or 0) and not job.usedQ[r.id]
                         and not ((job.dual or job.oneLock) and job.curKey == "off-hand"
                             and r.id == job.cur["main-hand"])
-                        and not ((job.curKey == "trinket" and r.id == job.cur["trinket2"])
-                            or (job.curKey == "trinket2" and r.id == job.cur["trinket"]))
+                        and not BG.DupPairBlocked(job.curKey, r.id, job.cur)
                         and StatsKnown(r.id) then
                         local sc = ItemScore(r.id, job.w, nil, job.armorRef)
                         if sc and (job.bestScore == nil or sc > job.bestScore) then
@@ -4411,18 +4431,23 @@ local function AutoBuildRows()
     if not (gc.Ensure and gc.Ensure()) then return nil end
     local out = {}
     local seen = {}
+    local slotSeen = {}
     local gm = ns.GearModule
-    for _, slots in pairs(SLOT_GEAR) do
-        for si = 1, #slots do
-            local b = gc.SlotClassItems and gc.SlotClassItems(slots[si], BG.cls)
-            if b then
-                for i = 1, #b do
-                    ns.__yslice()
-                    local r = b[i]
-                    if type(r) == "number" and gm and gm.MakeRow then r = gm.MakeRow(r) end
-                    if type(r) == "table" and type(r.id) == "number" and not seen[r.id] then
-                        seen[r.id] = true
-                        out[#out + 1] = r
+    for _, list in pairs(SLOT_GEAR) do
+        for si = 1, #list do
+            local nm = list[si]
+            if not slotSeen[nm] then
+                slotSeen[nm] = true
+                local b = gc.SlotClassItems and gc.SlotClassItems(nm, BG.cls)
+                if b then
+                    for i = 1, #b do
+                        ns.__yslice()
+                        local r = b[i]
+                        if type(r) == "number" and gm and gm.MakeRow then r = gm.MakeRow(r) end
+                        if type(r) == "table" and type(r.id) == "number" and not seen[r.id] then
+                            seen[r.id] = true
+                            out[#out + 1] = r
+                        end
                     end
                 end
             end
@@ -6869,7 +6894,13 @@ local function MakePlanRow(parent)
         end
         if self.__plan then
             BG.UsePlan(self.__plan)
-        elseif self.__guide then
+        elseif self.__auto then
+            BG.UseAutoPlan(self.__auto)
+        elseif self.__fixed then
+            BG.UsePreRaid()
+        elseif self.__manual then
+            BG.UseManualPlan()
+        elseif self.__guide and type(self.__guide.gitems) == "table" then
             if _G.DF_DEBUG_PLAN then
                 local g = self.__guide
                 local n = 0
@@ -6878,12 +6909,6 @@ local function MakePlanRow(parent)
             end
             local ok = BG.UseGuidePlan(self.__guide)
             if _G.DF_DEBUG_PLAN then print("[BIS-PLAN] UseGuidePlan ok=" .. tostring(ok)) end
-        elseif self.__fixed then
-            BG.UsePreRaid()
-        elseif self.__auto then
-            BG.UseAutoPlan(self.__auto)
-        elseif self.__manual then
-            BG.UseManualPlan()
         else
             BG.ResetToRec()
         end
@@ -9437,6 +9462,7 @@ function BG.PreRaidPlan()
     end
     if type(raw) ~= "table" then return nil end
     local items, n, slotOk = {}, 0, true
+    local secondOf = {}
     for k, v in pairs(raw) do
         ns.__yslice()
         local id = (type(v) == "table") and v[1] or v
@@ -9457,10 +9483,42 @@ function BG.PreRaidPlan()
             if type(dk) == "string" and not items[dk] then
                 items[dk] = id
                 n = n + 1
+                if dk == "finger" then secondOf.finger = id end
+                if dk == "trinket" then secondOf.trinket = id end
             end
             if k == "off" and type(dk) == "string" then
                 for _, alt in ipairs({ "off-hand", "held", "shield" }) do
                     if not items[alt] then items[alt] = id end
+                end
+            end
+        end
+    end
+    local firstRing = secondOf.finger
+    if firstRing and not items["finger2"] then
+        local rows = rk and rk.finger
+        if type(rows) == "table" then
+            for ri = 1, #rows do
+                local id = rows[ri] and rows[ri][1]
+                if type(id) == "number" and id ~= firstRing and not BG.EraBlocked(id)
+                    and not (BG.IsT05(id) and (PlayerLevel() or 60) < 60) and BG.PoolOK(id) then
+                    items["finger2"] = id
+                    n = n + 1
+                    break
+                end
+            end
+        end
+    end
+    local firstTrinket = secondOf.trinket
+    if firstTrinket and not items["trinket2"] then
+        local rows = rk and rk.trinket
+        if type(rows) == "table" then
+            for ri = 1, #rows do
+                local id = rows[ri] and rows[ri][1]
+                if type(id) == "number" and id ~= firstTrinket and not BG.EraBlocked(id)
+                    and not (BG.IsT05(id) and (PlayerLevel() or 60) < 60) and BG.PoolOK(id) then
+                    items["trinket2"] = id
+                    n = n + 1
+                    break
                 end
             end
         end

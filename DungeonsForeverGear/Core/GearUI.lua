@@ -787,12 +787,25 @@ for _, esid in pairs(T05_EXTRA) do SET_EXTRA_ONLY[esid] = true end
 local SET_TIERS = {
     { key = "t0", label = "T0", ids = { 189, 188, 186, 184, 182, 187, 181, 183, 185 } },
     { key = "t05", label = "T0.5", ids = { 511, 516, 515, 512, 514, 519, 517, 518, 513 } },
+    { key = "t3", label = "T3", ids = { 520, 523, 524, 525, 526, 527, 528, 529, 530, 533, 534, 535, 536 } },
+    { key = "pvp", label = L["PvP 套装"], ids = {
+        281, 282, 301,
+        341, 342, 343, 344, 345, 346, 347, 348,
+        361, 362, 381, 382, 383, 384, 386, 387, 388, 389, 390, 391, 392, 393, 394, 395, 396, 397, 398,
+        401, 402,
+        537, 538, 539, 540, 541, 542, 543, 544, 545, 546, 547, 548, 549, 550, 551,
+        2072, 2073, 2074, 2075, 2076, 2077, 2078, 2079, 2080, 2081, 2082, 2083, 2084, 2085, 2086,
+        2087, 2088, 2089, 2090, 2091, 2092, 2093, 2094, 2095, 2096, 2097,
+    } },
+    { key = "other", label = L["其他套装"] },
 }
 local SET_TIER_OF = {}
 local SET_TIER_KEY = {}
 for _, t in ipairs(SET_TIERS) do
     SET_TIER_KEY[t.key] = t
-    for i, sid in ipairs(t.ids) do SET_TIER_OF[sid] = { tier = t.key, ord = i } end
+    if type(t.ids) == "table" then
+        for i, sid in ipairs(t.ids) do SET_TIER_OF[sid] = { tier = t.key, ord = i } end
+    end
 end
 
 local function SetNameOf(sid, fallback)
@@ -819,13 +832,27 @@ local function SetTitleOf(set)
     return set.name or ""
 end
 
+local setIdsCache
+local function EnsureSetIds()
+    if setIdsCache then return setIdsCache end
+    local m = {}
+    if GSD and type(GSD.sets) == "table" then
+        for sid, ids in pairs(GSD.sets) do
+            if type(ids) == "table" and #ids > 0 then m[sid] = ids end
+        end
+    end
+    setIdsCache = m
+    return m
+end
+
 local autoCache
 local function AutoSetList()
     if autoCache then return autoCache end
     local out = {}
     if GSD and type(GSD.sets) == "table" then
         local totals = GSD.total
-        for sid, ids in pairs(GSD.sets) do
+        local allSets = EnsureSetIds()
+        for sid, ids in pairs(allSets) do
             if type(ids) == "table" and #ids > 0 and not SET_EXTRA_ONLY[sid] then
                 local u = 0
                 for i = 1, #ids do
@@ -839,14 +866,15 @@ local function AutoSetList()
                 for _, a in ipairs(AUTO_ARMOR) do
                     if a.u ~= 0 and a.u == u then key = a.key break end
                 end
+                local tof = SET_TIER_OF[sid]
                 local row = {
                     auto = true, sid = sid, ids = ids, armor = key, u = u,
                     n = (totals and totals[sid]) or #ids,
-                    tier = SET_TIER_OF[sid] and SET_TIER_OF[sid].tier,
-                    tord = SET_TIER_OF[sid] and SET_TIER_OF[sid].ord,
+                    tier = tof and tof.tier or "other",
+                    tord = tof and tof.ord,
                 }
                 local esid = T05_EXTRA[sid]
-                local eids = esid and GSD.sets[esid]
+                local eids = esid and allSets[esid]
                 if type(eids) == "table" and #eids > 0 then
                     row.extras = { { sid = esid, ids = eids, n = (totals and totals[esid]) or #eids } }
                 end
@@ -1214,14 +1242,8 @@ local function SetsViewEntries()
     end
     local hasRS = RS and type(RS.sets) == "table"
     if G.cat == "SETS" then
-        for _, t in ipairs(SET_TIERS) do
-            local tList = TierSets(t.key)
-            if #tList > 0 then
-                out[#out + 1] = { hdr = t.label }
-                for _, s in ipairs(tList) do emitAuto(s, false) end
-            end
-        end
-        if hasRS then
+        local function emitRaidSets()
+            if not hasRS then return end
             local batches = RS.batches
             if type(batches) ~= "table" or #batches == 0 then
                 batches = { { key = "t1", label = RS.raid or "" } }
@@ -1240,6 +1262,14 @@ local function SetsViewEntries()
                     end
                 end
             end
+        end
+        for _, t in ipairs(SET_TIERS) do
+            local tList = TierSets(t.key)
+            if #tList > 0 then
+                out[#out + 1] = { hdr = t.label }
+                for _, s in ipairs(tList) do emitAuto(s, false) end
+            end
+            if t.key == "t05" then emitRaidSets() end
         end
         for _, a in ipairs(AUTO_ARMOR) do
             local n = 0
@@ -3155,25 +3185,8 @@ local function BuildCats(parent)
         end
     end
     local setKids = {}
-    for _, t in ipairs(SET_TIERS) do
-        local tKids = {}
-        for _, s in ipairs(TierSets(t.key)) do
-            local cls = SET_TIER_CLS[s.sid]
-            local kb = Node("AUTOSET:" .. s.sid, cls and L[SET_CLS_ZH[cls]] or SetNameOf(s.sid), 2)
-            local cc = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
-            if cc and cc.r then
-                kb.f.txt:SetTextColor(cc.r, cc.g, cc.b)
-                kb.f.__clsColor = { cc.r, cc.g, cc.b }
-            end
-            tKids[#tKids + 1] = kb
-        end
-        if #tKids > 0 then
-            local tn = Node("SET:" .. t.key, t.label, 1, true, 2)
-            tn.kids = tKids
-            setKids[#setKids + 1] = tn
-        end
-    end
-    if RS and type(RS.sets) == "table" then
+    local function emitRaidSetNodes()
+        if not (RS and type(RS.sets) == "table") then return end
         local batches = RS.batches
         if type(batches) ~= "table" or #batches == 0 then
             batches = { { key = "t1", label = RS.raid or "" } }
@@ -3220,6 +3233,25 @@ local function BuildCats(parent)
                 setKids[#setKids + 1] = bn
             end
         end
+    end
+    for _, t in ipairs(SET_TIERS) do
+        local tKids = {}
+        for _, s in ipairs(TierSets(t.key)) do
+            local cls = SET_TIER_CLS[s.sid]
+            local kb = Node("AUTOSET:" .. s.sid, cls and L[SET_CLS_ZH[cls]] or SetNameOf(s.sid), 2)
+            local cc = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
+            if cc and cc.r then
+                kb.f.txt:SetTextColor(cc.r, cc.g, cc.b)
+                kb.f.__clsColor = { cc.r, cc.g, cc.b }
+            end
+            tKids[#tKids + 1] = kb
+        end
+        if #tKids > 0 then
+            local tn = Node("SET:" .. t.key, t.label, 1, true, 2)
+            tn.kids = tKids
+            setKids[#setKids + 1] = tn
+        end
+        if t.key == "t05" then emitRaidSetNodes() end
     end
     local autoList = AutoSetList()
     if #autoList > 0 then
@@ -4336,6 +4368,7 @@ function G.BuildCatalog()
     G.srcOf = srcOf
     G.catalog = nil
     autoCache = nil
+    setIdsCache = nil
     G.__building = false
     if G.built then
         G.__paintedSig = nil

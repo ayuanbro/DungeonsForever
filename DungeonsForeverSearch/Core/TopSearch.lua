@@ -298,11 +298,48 @@ function T.Search(q)
         end
     end
     res = ded
+    local qlc = string.lower(tostring(q or ""))
+    local function rankOf(e)
+        if qlc == "" then return 3 end
+        local n = string.lower(tostring(e.name or ""))
+        if e.kind == "matrecipe" then
+            if n == qlc then return 0 end
+            if string.find(n, qlc, 1, true) then return 2 end
+            return 3
+        end
+        if n == qlc then return 0 end
+        if string.sub(n, 1, #qlc) == qlc then return 1 end
+        if string.find(n, qlc, 1, true) then return 2 end
+        return 3
+    end
+    local MSET = nil
+    local function matSet()
+        if MSET then return MSET end
+        MSET = {}
+        local R = ns.QSMatRecipes
+        if type(R) == "table" then
+            for w in string.gmatch(R.ids or "", "%S+") do MSET[tonumber(w)] = true end
+        end
+        return MSET
+    end
+    local recent = T.recent
+    for i = 1, #res do
+        local e = res[i]
+        local bonus = 0
+        if e.kind == "item" and matSet()[tonumber(e.id)] then bonus = bonus + 5 end
+        if recent and recent[tostring(e.kind) .. "|" .. tostring(e.id)] then bonus = bonus + 10 end
+        if bonus > 0 then e.score = (e.score or 0) + bonus end
+        e.rank = rankOf(e)
+    end
+    local KIND_RANK = { item = 0, recipe = 0, gear = 0, bis = 0, matrecipe = 0, profession = 0, quest = 1, npc = 1, object = 1 }
     table.sort(res, function(a, b)
-        local fa, fb = (a.fallback and 1 or 0), (b.fallback and 1 or 0)
-        if fa ~= fb then return fa < fb end
+        if a.rank ~= b.rank then return a.rank < b.rank end
         if a.score ~= b.score then return a.score > b.score end
         if a.len ~= b.len then return a.len < b.len end
+        local ka, kb = KIND_RANK[a.kind] or 2, KIND_RANK[b.kind] or 2
+        if ka ~= kb then return ka < kb end
+        local fa, fb = (a.fallback and 1 or 0), (b.fallback and 1 or 0)
+        if fa ~= fb then return fa < fb end
         local pa, pb = a.prio or KIND_PRIO[a.kind] or 9, b.prio or KIND_PRIO[b.kind] or 9
         if pa ~= pb then return pa < pb end
         return tostring(a.name) < tostring(b.name)
@@ -318,6 +355,8 @@ end
 
 function T.Run(e)
     if not e then return end
+    T.recent = T.recent or {}
+    T.recent[tostring(e.kind) .. "|" .. tostring(e.id)] = (type(time) == "function") and time() or 0
     T.runText = S.edit and (S.edit:GetText() or nil) or nil
     drop:Hide()
     if type(e.open) == "function" then
