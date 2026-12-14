@@ -94,6 +94,16 @@ local ELITE_CLASS_DEFS = {
     { key = "WARLOCK", text = L["术士"], w = 76, icon = true },
     { key = "DRUID", text = L["德鲁伊"], w = 76, icon = true },
 }
+-- enUS：英文职业名比中文宽，加宽按钮、收窄间距（总宽仍在卡片内）；中文客户端不变
+PV.ELITE_CLASS_GAP = 8
+PV.ELITE_CLASS_FONT = 13
+if ns.WIDE_UI then
+    PV.ELITE_CLASS_GAP = 6
+    PV.ELITE_CLASS_FONT = 12
+    for _, _d in ipairs(ELITE_CLASS_DEFS) do
+        if _d.icon then _d.w = 82 elseif _d.key == "" then _d.w = 40 else _d.w = 60 end
+    end
+end
 function PV.MatchElite(id, key)
     local tag = SD.eliteClass and SD.eliteClass[id]
     if not key or key == "" then return true end
@@ -1475,7 +1485,7 @@ function PV.Build(page)
     PV.eliteClassBtnN = 0
     local _ex = PV.ELITE_PAD
     for _i, _def in ipairs(ELITE_CLASS_DEFS) do
-        local bt = NewButton(eliteBar2, _def.text, _def.w, 22, 13)
+        local bt = NewButton(eliteBar2, _def.text, _def.w, 22, PV.ELITE_CLASS_FONT)
         bt:SetPoint("LEFT", eliteBar2, "LEFT", _ex - PV.ELITE_PAD, 0)
         bt.__eliteKey = _def.key
         if _def.icon then
@@ -1500,7 +1510,7 @@ function PV.Build(page)
         end)
         PV.eliteClassBtns[_i] = bt
         PV.eliteClassBtnN = _i
-        _ex = _ex + _def.w + 8
+        _ex = _ex + _def.w + PV.ELITE_CLASS_GAP
     end
     local eliteScroll = CreateFrame("ScrollFrame", nil, eliteCard)
     eliteScroll:SetPoint("TOPLEFT", eliteCard, "TOPLEFT", PV.ELITE_PAD, -(PV.ELITE_PAD + PV.ELITE_TOOL_H))
