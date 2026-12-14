@@ -1,6 +1,13 @@
 local _, ns = ...
 
 ns.MapPins = {
+    ["barrow_deeps"] = {
+        entrance = { { 10.8, 19, nil, 1 }, { 21.2, 62.9, nil, 1 }, { 41.8, 95.1, nil, 1 } },
+    },
+    ["hyjal_summit"] = {
+        prev = { { 52.2, 31.6, 2, nil, nil, 1, 52.2, 30.5 } },
+        next = { { 52.2, 30.5, 1, nil, nil, 2, 52.2, 31.6 } },
+    },
     ["shapers_terrace"] = {
         entrance = { { 32.4, 65.9, nil, 1 } },
     },

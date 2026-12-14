@@ -60,6 +60,15 @@ ns.PathAnchors = {
     [3208] = { -894.59, -3773.01, 11.48 },
     [3242] = { 4393.52, -2836.35, 1108.13 },
     [3276] = { -9104.1, -4830.47, 23.19 },
+    [3] = { 16391.81, 16341.21, 69.44 },
+    [42] = { -4419.86, 199.31, 25.06 },
+    [46] = { -986.43, -547.86, -3.86 },
+    [54] = { -4203.87, 3284, -12.86 },
+    [57] = { 8701.51, 991.37, 14.21 },
+    [73] = { -6761.83, 772.03, 88.91 },
+    [87] = { 1857.56, -3658.47, 143.73 },
+    [3205] = { -4375.7, 864.778, 32.679 },
+    [3361] = { 3014.21, 134.713, 1161.36 },
   },
   fallback = { 13, 10, 11, 559, 40, 79, 19, 37, 3276, 67, 6, 3242 },
   maps = {
@@ -93,6 +102,13 @@ ns.PathAnchors = {
     [3039] = { 40, 79, 32, 55, 72, 23 },
     [3065] = { 10, 559, 18, 23, 58, 55, 19, 45, 67, 80, 6, 86 },
   },
+  zbox = {
+    [2981] = { z = 751.75, tall = 799.05 },
+    [3052] = { z = 439.35, tall = 375.65 },
+    [249]  = { z = -48.2, tall = 76.3 },
+  },
+  raidOnly = { [3] = true, [42] = true, [46] = true, [54] = true, [57] = true, [73] = true, [87] = true,
+    [3205] = true, [3361] = true },
 }
 
 local K = {
@@ -127,6 +143,9 @@ local K = {
     TRIES = 6,
     CUTS = { 300, 80, 20, 5 },
     ROUGHLY = 60, OUTSIDE = 300,
+    FLOOR_TALL = 1.5, FLOOR_OPEN = 0.5, FLOOR_NEAR = 6, FLOOR_GATE = 3, FLOOR_LEVEL = 0.05,
+    FLOOR_SURE = 10, FLOOR_KIND = 2.5, FLOOR_SIDE = 2, FLOOR_BESIDE = 30, WARM_NEAR = 2, WARM_WALK = 1.5,
+    WARM_STILL = 3,
     SEARCH_GAP = 0.5, SEARCH_GAP_MAX = 1, BUDGET = 4,
     EYE = 2,
     LINE_AGE = 30, LINE_WAY = 10, LINE_TURN = math.rad(3),
@@ -150,6 +169,7 @@ local driver = CreateFrame("Frame")
 driver:Hide()
 
 local running, runningMap = false, nil
+local runningFloor
 local measured = false
 local edge = { least = math.huge, pins = {}, count = 0, done = false }
 local screenW, screenH, halfW, halfH, markW, markH = 0, 0, 0, 0, 0, 0
@@ -162,7 +182,8 @@ local candidates, ring = {}, {}
 local ringX, ringY = 0, 0
 local samples = {}
 local use, used = {}, 0
-local prior = { x = 0, y = 0, z = 0, flat = 0, tall = 0 }
+local prior = { x = 0, y = 0, z = 0, flat = 0, tall = 0, hits = {}, sides = {} }
+local Ground = ns.Ground
 local est
 local known
 local lines = {}
@@ -185,11 +206,25 @@ local adrift = false
 local swerve = false
 local keys = { ahead = false, back = false, left = false, right = false, turnLeft = false, turnRight = false }
 local blockedUntil = 0
+local lastWorld = { x = nil, y = nil, z = nil, time = 0 }
 local saved
 local pressed
 local stats = { start = 0, readings = 0, switches = 0, refused = 0, fits = 0, rough = 0, failed = 0, searches = 0,
     found = 0, lost = 0, cost = 0, valid = 0, invalid = 0 }
 local last = { rms = nil, used = 0, kinds = { 0, 0, 0, 0 }, side = 0, sideKept = 0, assumed = false }
+
+local worldCache = CreateFrame("Frame")
+worldCache:SetScript("OnUpdate", function(self, el)
+    self.t = (self.t or 0) + el
+    if self.t < 0.5 then return end
+    self.t = 0
+    if running then return end
+    if type(IsInInstance) == "function" and IsInInstance() then return end
+    local ux, uy, uz = UnitPosition("player")
+    if type(ux) ~= "number" or type(uy) ~= "number" then return end
+    if _G.issecretvalue and (_G.issecretvalue(ux) or _G.issecretvalue(uy)) then return end
+    lastWorld.x, lastWorld.y, lastWorld.z, lastWorld.time = ux, uy, uz or 0, GetTime()
+end)
 
 local function Size(size)
     markW, markH = size, size
@@ -885,6 +920,163 @@ local function SetPrior(x, y, z, flat, tall)
     prior.x, prior.y, prior.z, prior.flat, prior.tall = x, y, z, 1 / flat, 1 / tall
 end
 
+local function PriorOpen(q)
+    local low, top = 0, 0
+    for index = 1, used do
+        local sample = use[index]
+        if sample.weight > 0 then
+            low, top = low + (sample.kind == K.LOW and 1 or 0), top + (sample.kind == K.TOP and 1 or 0)
+        end
+    end
+    local cy, sy, cp, sp = cos(q[4]), sin(q[4]), cos(q[5]), sin(q[5])
+    if top > low then
+        return cp * cy, cp * sy, -sp, true
+    end
+    return sp * cy, sp * sy, cp
+end
+
+local function PriorJudge(hit, q, n, sharper, x, y, z, dx, dy, dz, gate)
+    local try = hit.q or {}
+    hit.q = try
+    for k = 1, 8 do
+        try[k] = q[k]
+    end
+    try[1], try[2], try[3] = x + hit.t * dx, y + hit.t * dy, z + hit.t * dz
+    hit.x, hit.y, hit.z = try[1], try[2], try[3] - K.EYE
+    SetPrior(try[1], try[2], try[3], math.huge, K.FLOOR_TALL * abs(dz / hit.slope) * sqrt(sharper))
+    Fit(try, n, 4)
+    local rms = Miss()
+    hit.flat, hit.tall = Hold(try, n, sharper)
+    hit.miss, hit.close, hit.loose = math.huge, false, false
+    if rms > K.GOOD or abs(try[5]) >= K.STEEP or abs(try[1] - seeking.x) > seeking.halfX + K.OUTSIDE
+        or abs(try[2] - seeking.y) > seeking.halfY + K.OUTSIDE or abs(try[3] - seeking.z) > gate then
+        return
+    end
+    local slack = K.FLOOR_KIND * min(hit.flat, K.FLOOR_SURE)
+    if hit.flat <= K.FLOOR_SURE then
+        local kind = Ground.Kind(runningMap, try[1], try[2], try[3] - K.EYE, slack)
+        if kind ~= nil and kind ~= IsIndoors() then
+            return
+        end
+        if Ground.Named(runningMap, try[1], try[2], try[3] - K.EYE, slack, GetMinimapZoneText()) == false then
+            return
+        end
+    end
+    hit.miss = rms
+    local was = home.known
+    if was then
+        local walk = home.near + K.WARM_WALK * way
+        local off, rise = sqrt((try[1] - was.x) ^ 2 + (try[2] - was.y) ^ 2), try[3] - was.z
+        if off <= min(walk, K.FLOOR_BESIDE) + slack then
+            local level = Ground.Along(runningMap, was.x, was.y, was.z - K.EYE, hit.x, hit.y)
+            hit.close = level ~= nil and abs(level - hit.z) <= K.FLOOR_TALL
+        end
+        hit.loose = not hit.close and max(off - slack, 0) ^ 2 + rise * rise <= walk * walk
+    end
+end
+
+local function PriorBeside(count, side, q, n, sharper, dx, dy, dz, from, to, gate)
+    local hits, sides, x, y, z = prior.hits, prior.sides, q[1], q[2], q[3]
+    local flat = sqrt(dx * dx + dy * dy)
+    local wide, ax, ay = (3 * side + 4) ^ 2, 1, 0
+    if flat > 1e-3 then
+        ax, ay = dx / flat, dy / flat
+    end
+    for probe = 1, side < 2 * K.FLOOR_SIDE and 4 or 8 do
+        local away = probe > 4 and side / 2 or side
+        local px, py = x + away * ax, y + away * ay
+        for index = 1, Ground.Cross(runningMap, px, py, z - K.EYE, dx, dy, dz, from, to, sides) do
+            local hit = sides[index]
+            local sx, sy, sz = px + hit.t * dx, py + hit.t * dy, z - K.EYE + hit.t * dz
+            local same = false
+            for other = 1, count do
+                local old = hits[other]
+                if not same and (old.x - sx) ^ 2 + (old.y - sy) ^ 2 <= wide then
+                    local level = Ground.Along(runningMap, old.x, old.y, old.z, sx, sy)
+                    same = level ~= nil and abs(level - sz) <= K.FLOOR_TALL
+                end
+            end
+            if not same then
+                count = count + 1
+                hits[count], sides[index] = hit, hits[count]
+                PriorJudge(hit, q, n, sharper, px, py, z, dx, dy, dz, gate)
+            end
+        end
+        ax, ay = -ay, ax
+        if probe == 4 then
+            ax, ay = (ax - ay) * sqrt(0.5), (ax + ay) * sqrt(0.5)
+        end
+    end
+    return count
+end
+
+local function PriorTally(count)
+    local hits, least = prior.hits, math.huge
+    for index = 1, count do
+        least = min(least, hits[index].miss)
+    end
+    local most = sqrt(least * least + K.NOISE * K.NOISE)
+    local best, fair, nearest, close, loose, side = nil, 0, nil, 0, false, K.FLOOR_SIDE
+    for index = 1, count do
+        local hit = hits[index]
+        if hit.miss <= most and hit.miss < math.huge then
+            best, fair, loose, side = hit, fair + 1, loose or hit.loose, max(side, min(hit.flat, K.FLOOR_SURE))
+            if hit.close then
+                nearest, close = hit, close + 1
+            end
+        end
+    end
+    return best, fair, nearest, close, loose, side
+end
+
+local function PriorStand(q, n, sharper)
+    local dx, dy, dz = PriorOpen(q)
+    if abs(dz) < K.FLOOR_LEVEL or IsSwimming() or IsFalling() then
+        return math.huge, math.huge
+    end
+
+    local x, y, z, hits = q[1], q[2], q[3], prior.hits
+    local reach = (seeking.flat + K.OUTSIDE) / max(sqrt(dx * dx + dy * dy), 1e-3)
+    local gate = seeking.gate or seeking.tall + K.OUTSIDE
+    local from, to = (seeking.z - gate - z) / dz, (seeking.z + gate - z) / dz
+    from, to = max(min(from, to), -reach), min(max(from, to), reach)
+    local count = Ground.Cross(runningMap, x, y, z - K.EYE, dx, dy, dz, from, to, hits)
+    for index = 1, count do
+        PriorJudge(hits[index], q, n, sharper, x, y, z, dx, dy, dz, gate)
+    end
+    local best, fair, nearest, close, loose, side = PriorTally(count)
+    local was = home.known
+    local walk = was and home.near + K.WARM_WALK * way
+    if was and walk <= K.FLOOR_BESIDE then
+        local along = (was.x - x) * dx + (was.y - y) * dy + (was.z - z) * dz
+        local wide = walk + K.FLOOR_KIND * K.FLOOR_SURE
+        count = PriorBeside(count, fair > 0 and side or K.SURE, q, n, sharper, dx, dy, dz, max(from, along - wide),
+            min(to, along + wide), gate)
+        best, fair, nearest, close, loose, side = PriorTally(count)
+    end
+    local sure = K.FLOOR_SURE
+    if close == 1 and not loose then
+        best = nearest
+    else
+        sure = K.SURE
+        if fair == 1 then
+            count = PriorBeside(count, side, q, n, sharper, dx, dy, dz, max(from, best.t - K.FLOOR_BESIDE),
+                min(to, best.t + K.FLOOR_BESIDE), gate)
+            best, fair = PriorTally(count)
+        end
+        if fair ~= 1 then
+            return math.huge, math.huge
+        end
+    end
+    if best.flat > sure then
+        return math.huge, math.huge
+    end
+    for k = 1, 8 do
+        q[k] = best.q[k]
+    end
+    return best.flat, best.tall
+end
+
 local function Date(now)
     for _, sample in ipairs(samples) do
         sample.ox, sample.oy, sample.age = sample.trackX - trackX, sample.trackY - trackY, sample.time - now
@@ -1412,7 +1604,26 @@ local function Settle(q, n, now, exact)
     if not last.rms or rms < last.rms then
         last.rms, last.used, last.told, last.within, last.inside = rms, count, told, flat, inside
     end
-    if not (rms <= K.GOOD and told >= K.FIRST_TOLD * n and inside and abs(q[5]) < K.STEEP and flat <= K.SURE) then
+    local fair = rms <= K.GOOD and told >= K.FIRST_TOLD * n and inside and abs(q[5]) < K.STEEP
+    local dbg = ns.__locDbg
+    if not dbg or rms < dbg.rms then
+        ns.__locDbg = { rms = rms, told = told, inside = inside, fair = fair, flat = flat, upright = upright,
+            qx = q[1], qy = q[2], qz = q[3], sz = seeking.z, sx = seeking.x, sy = seeking.y,
+            shx = seeking.halfX, shy = seeking.halfY, st = seeking.tall, n = n, q5 = q[5],
+            sharper = sharper, stp = K.STEEP }
+    end
+    local sure = K.SURE
+    if fair and (flat > sure or upright > sure) and Ground.Has(runningMap) then
+        ns.__locFloorBranch = (ns.__locFloorBranch or 0) + 1
+        local level, tall = PriorStand(q, n, sharper)
+        if flat > sure then
+            flat, upright, sure = level, tall, K.FLOOR_SURE
+            ns.__locFloorUsed = (ns.__locFloorUsed or 0) + 1
+        elseif level < math.huge then
+            flat, upright = min(flat, level), tall
+        end
+    end
+    if not (fair and flat <= sure) then
         return false
     end
     Accept(q, n, rms, count, now, flat, upright)
@@ -1634,6 +1845,18 @@ local function Solve(now)
     stats.cost = stats.cost + (debugprofilestop() - began)
 end
 
+local function curFloorNum()
+    local M = ns.MapModule
+    local curId = M and M.curId
+    if not (curId and curId ~= "") then return nil end
+    local floor = M.CurFloorNum and M.CurFloorNum()
+    if floor then return floor end
+    local mwm = ns.MapWindowModule
+    if mwm and mwm.curLayer and M.FloorNumAt then
+        return M.FloorNumAt(curId, mwm.curLayer)
+    end
+end
+
 local function PlanBox(mapId)
     local calib = ns.MapCalib and ns.MapCalib.Get
     local aff
@@ -1642,6 +1865,12 @@ local function PlanBox(mapId)
         local curId = M and M.curId
         if curId and curId ~= "" then
             local floor = M.CurFloorNum and M.CurFloorNum()
+            if not floor then
+                local mwm = ns.MapWindowModule
+                if mwm and mwm.curLayer and M.FloorNumAt then
+                    floor = M.FloorNumAt(curId, mwm.curLayer)
+                end
+            end
             if floor then
                 aff = calib(curId, floor)
                 if not (aff and aff.a) then aff = nil end
@@ -1685,6 +1914,10 @@ local function PlanBox(mapId)
             box.halfX, box.halfY = (maxX - minX) / 2 + 50, (maxY - minY) / 2 + 50
             box.flat = sqrt(box.halfX ^ 2 + box.halfY ^ 2)
             box.z, box.tall = K.EYE, 180
+            local zb = ns.PathAnchors and ns.PathAnchors.zbox and ns.PathAnchors.zbox[mapId]
+            if zb then
+                box.z, box.tall = zb.z, zb.tall
+            end
             return box
         end
     end
@@ -1740,6 +1973,10 @@ local function BuildRing(x, y)
         ring[index] = node
     end
     ringX, ringY = x, y
+    ns.__locRing = {}
+    for index = 1, #ring do
+        ns.__locRing[index] = ring[index].id
+    end
 end
 
 local function NextPin()
@@ -2169,10 +2406,13 @@ end)
 
 local function Begin(mapId, start)
     candidates = {}
+    local raidOnly = ns.PathAnchors.raidOnly
+    local isRaid = ns.PathAnchors.zbox and ns.PathAnchors.zbox[mapId] ~= nil
     for _, node in pairs(nodes) do
         local dx = math.max(start.minX - node[1], 0, node[1] - start.maxX)
         local dy = math.max(start.minY - node[2], 0, node[2] - start.maxY)
-        if dx * dx + dy * dy >= K.KEEP_AWAY * K.KEEP_AWAY then
+        if dx * dx + dy * dy >= K.KEEP_AWAY * K.KEEP_AWAY
+            and (isRaid or not (raidOnly and raidOnly[node.id])) then
             candidates[#candidates + 1] = node
         end
     end
@@ -2232,17 +2472,35 @@ function Locator.Start(mapId)
         Locator.Stop()
     end
 
+    local floorNow = curFloorNum()
+    runningFloor = floorNow
+    if lastWorld.x and GetTime() - lastWorld.time < 240 and not (known and known.map == mapId) then
+        known = { map = mapId, x = lastWorld.x, y = lastWorld.y, z = lastWorld.z, time = lastWorld.time,
+            floor = floorNow }
+    end
     local start = PlanBox(mapId)
     if not start then
         return false
     end
-    if known and known.map == mapId then
+    local knownOk = known and known.map == mapId
+        and (known.floor == floorNow
+            or (known.x >= (start.minX or 1e18) - 400 and known.x <= (start.maxX or -1e18) + 400
+                and known.y >= (start.minY or 1e18) - 400 and known.y <= (start.maxY or -1e18) + 400))
+    if knownOk then
+        start.known, start.near = known, K.WARM_NEAR + (known.spread or 2)
+            + K.WARM_WALK * math.max(0, GetTime() - known.time)
         local reach = 40 + 12 * (GetTime() - known.time)
         if reach < start.flat then
-            start.x, start.y, start.z = known.x, known.y, known.z
+            start.x, start.y = known.x, known.y
+            local zb = ns.PathAnchors and ns.PathAnchors.zbox and ns.PathAnchors.zbox[mapId]
+            if zb then
+                start.z, start.tall = zb.z, zb.tall
+            end
             start.halfX, start.halfY, start.flat = reach, reach, reach
         end
     end
+    ns.__locStart = { x = start.x, y = start.y, z = start.z, halfX = start.halfX, halfY = start.halfY,
+        tall = start.tall, flat = start.flat, known = known and { x = known.x, y = known.y, time = known.time } or nil }
     return Begin(mapId, start)
 end
 
@@ -2253,7 +2511,7 @@ function Locator.Stop()
 
     if est and est.sure then
         known = { map = runningMap, x = est.x + pulled.x, y = est.y + pulled.y, z = est.z + pulled.z,
-            time = GetTime() }
+            time = GetTime(), spread = est.spread or 2, floor = runningFloor }
     end
     running, runningMap = false, nil
     driver:Hide()
