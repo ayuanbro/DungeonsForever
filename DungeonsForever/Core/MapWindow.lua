@@ -1261,6 +1261,14 @@ layout = function()
     end
 end
 
+local function miniFollowCap()
+    local ZM = ns.MapZoom
+    if MW.curId == "hyjal_summit" and (MW.curLayer or 1) == 3 then
+        return (ZM and ZM.min) or 1
+    end
+    return (ZM and ZM.max) or 3
+end
+
 layoutMini = function()
     if not mview then return end
     if mview.followOn == nil then
@@ -1270,8 +1278,8 @@ layoutMini = function()
             local ZM0 = ns.MapZoom
             if ZM0 then
                 mview.__preFollowK = ZM0.k or 1
-                mview.followK = ZM0.max or 3
-                ZM0.k = ZM0.max or 3
+                mview.followK = miniFollowCap()
+                ZM0.k = mview.followK
                 ZM0.x, ZM0.y = 0, 0
             end
         end
@@ -1310,7 +1318,8 @@ layoutMini = function()
     end
     mview:SetSize(w, h)
     local ZM = ns.MapZoom
-    local k2 = (mview.followOn and (mview.followK or (ZM and ZM.max) or 3)) or ((ZM and ZM.k) or 1)
+    local k2 = (mview.followOn and miniFollowCap()) or ((ZM and ZM.k) or 1)
+    if ZM and mview.followOn then ZM.k = k2 end
     local follow = mview.followOn and mview.followAimX and mview.followAimY
     local zx, zy
     if follow then
@@ -1355,7 +1364,7 @@ end
 
 local function miniFollowK(ZM, view)
     if view and view.followOn then
-        return view.followK or ((ZM and ZM.max) or 3)
+        return miniFollowCap()
     end
     return (ZM and ZM.k) or 1
 end
@@ -1839,8 +1848,8 @@ local function ensureMini()
         local ZM = ns.MapZoom
         if v.followOn and ZM then
             v.__preFollowK = ZM.k or 1
-            v.followK = ZM.max or 3
-            ZM.k = ZM.max or 3
+            v.followK = miniFollowCap()
+            ZM.k = v.followK
             local bw, bh = v.cw or MAP_W, v.ch or MAP_H
             ZM.x, ZM.y = 0, 0
             local lx, ly = ZM.Limits(bw, bh)
@@ -2227,7 +2236,7 @@ function MW.MiniAuto(id, layer)
     if ns.MapZoom then ns.MapZoom.Reset() end
     if mview and mview.followOn then
         local ZMf = ns.MapZoom
-        mview.followK = (ZMf and ZMf.max) or 3
+        mview.followK = miniFollowCap()
         if ZMf then ZMf.k = mview.followK end
         mview.__fCurX, mview.__fCurY = nil, nil
         layoutMini()
@@ -2317,6 +2326,17 @@ function MW.Sync()
     if win.titleFS then
         local d = Rl.detailOf(id)
         local txt = (d and d.name) or id
+        if txt == id then
+            local rd = ns.RaidModule and ns.RaidModule.DETAILS
+            if type(rd) == "table" then
+                for k, rec in pairs(rd) do
+                    if type(rec) == "table" and rec.id == id then
+                        txt = k
+                        break
+                    end
+                end
+            end
+        end
         win.titleFS:SetText(txt)
         if SKIN == "hui" and win.huiSet and win.huiSet.title then
             win.huiSet.title:SetWidth(math.max(40, math.floor(win.titleFS:GetStringWidth() + 10)))
@@ -2685,6 +2705,11 @@ local function __DMCoord()
             { floor = 2, minZ = 2.1 },
             { floor = 1, minZ = -1e9 },
         },
+        hyjal_summit = {
+            { floor = 3, box = { -5800, -3800, 13000, 15600 } },
+            { floor = 1, minZ = 1056 },
+            { floor = 2, minZ = -1e9 },
+        },
     }
     local DM_ZENTRANCE = {
         lower_blackrock_spire = { floor = 9 },
@@ -2854,9 +2879,30 @@ local function __DMCoord()
                     end
                     if nf == ent.floor then tf = ent.floor end
                 end
+                if not tf and type(wlist) == "table" then
+                    local nf, nd
+                    for wi = 1, #wlist do
+                        local s = wlist[wi]
+                        if type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" then
+                            local dx, dy, dz = x - s.x, y - s.y, z - s.z
+                            local dd = dx * dx + dy * dy + dz * dz
+                            if not nd or dd < nd then nd = dd; nf = s.floor end
+                        end
+                    end
+                    if nf and nd and nd <= 900 then tf = nf end
+                end
                 if not tf then
                     for i = 1, #zl do
-                        if z >= zl[i].minZ then tf = zl[i].floor; break end
+                        local e = zl[i]
+                        if e.box and x >= e.box[1] and x <= e.box[2] and y >= e.box[3] and y <= e.box[4] then
+                            tf = e.floor
+                            break
+                        end
+                    end
+                end
+                if not tf then
+                    for i = 1, #zl do
+                        if zl[i].minZ and z >= zl[i].minZ then tf = zl[i].floor; break end
                     end
                 end
             end

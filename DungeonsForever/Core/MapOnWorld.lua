@@ -3849,6 +3849,12 @@ function MP.Attach(view)
                         if ii and ii.instID == 429 then keep = true end
                     end
                 end
+                local keyF = av and av.__mpId and (tostring(av.__mpId) .. "|" .. tostring(av.__mpFloor)) or nil
+                if keep and keyF and MP.__keepFloor ~= keyF then
+                    MP.__keepFloor = keyF
+                    local DNp = ns.PathLocator
+                    if DNp and DNp.IsRunning and DNp.IsRunning() then pcall(DNp.Stop) end
+                end
                 pcall(MC.Keep, keep)
             end
             if not MP.ActiveView() and not (MC and MC.__calibOn) then
