@@ -637,7 +637,7 @@ ns.ClassCombat = {
                 note = "按重要程度排序的优先级表。雷霆一击排这么高，是因为它大幅降低敌人攻击速度：练级时覆盖更久，副本里还能救坦克。英勇打击常被滥用，尤其低等级怒气不足时——它耗怒，而且下一刀不产怒。",
                 st = {
                     { spell = "Battle Shout", note = "在战斗前保持并施放 战斗怒吼" },
-                    { spell = "鲁莽挥击", note = "施法 鲁莽挥击 在接触敌方目标前0" },
+                    { spell = "鲁莽挥击", note = "施法 鲁莽挥击" },
                     { spell = "Rend", note = "流血，目标活得久就一直挂着。" },
                     { spell = "Spearing Strike", note = "施法 穿刺打击 在 猛击 之前，如果目标是巨人或龙类，否则，可以在之后施放" },
                     { spell = "Mortal Strike", note = "施法 致死打击" },
@@ -650,7 +650,7 @@ ns.ClassCombat = {
                 },
                 aoe = {
                     { spell = "Battle Shout", note = "在战斗前保持并施放 战斗怒吼" },
-                    { spell = "鲁莽挥击", note = "施法 鲁莽挥击 在接触敌方目标前0" },
+                    { spell = "鲁莽挥击", note = "施法 鲁莽挥击" },
                     { spell = "Rend", note = "流血，目标活得久就一直挂着。" },
                     { spell = "Spearing Strike", note = "施法 穿刺打击 在 猛击 之前，如果目标是巨人或龙类，否则，可以在之后施放" },
                     { spell = "Sweeping Strikes", note = "两个敌人扎堆、并且攒了怒气时开。" },

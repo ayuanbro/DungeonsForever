@@ -157,7 +157,27 @@ local function MonthDays(m)
     return 31
 end
 
+local DmRangeCache = {}
+local DmRangeStamp = nil
+local DmRangeGen = 0
+
+local function DmRangeCacheDrop()
+    DmRangeCache = {}
+    DmRangeGen = DmRangeGen + 1
+end
+
+local function DmRangeStampOf()
+    local now = CalNow()
+    if not now then return nil end
+    return tostring(now.year) .. "-" .. tostring(now.month) .. "-" .. tostring(now.monthDay)
+end
+
 local function DmRange(m)
+    local hit = DmRangeCache[m]
+    if hit then
+        if hit.empty then return nil end
+        return hit.lo, hit.hi
+    end
     if not (C_Calendar and C_Calendar.GetNumDayEvents and C_Calendar.GetDayEvent) then return nil end
     local needle = L["暗月马戏团"]
     local lo, hi
@@ -175,7 +195,9 @@ local function DmRange(m)
             end
         end
     end
+    DmRangeCache[m] = lo and { lo = lo, hi = hi } or { empty = true }
     if lo then return lo, hi end
+    return nil
 end
 
 local function DmWhen()
@@ -1085,6 +1107,7 @@ local function Build(EG, page)
 
     local function ScanCal()
         if EG.dmCalBusy then return end
+        if EG.dmCalScannedDay == DmRangeStampOf() then return end
         local now = CalNow()
         if not now or not (C_Calendar and C_Calendar.SetAbsMonth) then return end
         if _G.CalendarFrame and _G.CalendarFrame:IsShown() then return end
@@ -1095,6 +1118,7 @@ local function Build(EG, page)
             while mo < 1 do mo = mo + 12; yr = yr - 1 end
             list[#list + 1] = { mo = mo, yr = yr }
         end
+        EG.dmCalScannedDay = DmRangeStampOf()
         EG.dmCalBusy = true
         ScanMonthAt(list, 1)
     end
@@ -1384,9 +1408,17 @@ local function Build(EG, page)
             end
             local chip
             if H and H.MakeSolidChip and H.PaintSolidChip then
-                chip = H.MakeSolidChip(b, (b:GetFrameLevel() or 0) + 2, 14)
-                chip.t:SetFont(ns.FONT, 12, "")
-                chip.t.__chipFs = 12
+                local lv = (b:GetFrameLevel() or 0) + 2
+                chip = b.__dmChips and b.__dmChips[rowAt]
+                if not chip then
+                    chip = H.MakeSolidChip(b, lv, 14)
+                    chip.t:SetFont(ns.FONT, 12, "")
+                    chip.t.__chipFs = 12
+                    if not b.__dmChips then b.__dmChips = {} end
+                    b.__dmChips[rowAt] = chip
+                end
+                chip:SetFrameLevel(lv)
+                chip:ClearAllPoints()
                 chip:SetPoint("TOPRIGHT", b, "TOPRIGHT", -PAD, y)
             end
             rowRefs[#rowRefs + 1] = { ico = ico, qty = qty, tkv = tkv, pfs = pfs, nfs = nfs, chip = chip }
@@ -1969,8 +2001,10 @@ local function Build(EG, page)
         w:SetScript("OnEvent", function()
             if EG.dmCalTimer then return end
             EG.dmCalTimer = true
+            DmRangeCacheDrop()
             C_Timer.After(1, function()
                 EG.dmCalTimer = nil
+                if EG.dmCalBusy then return end
                 if EG.dmCalScan then pcall(EG.dmCalScan) end
                 if EG.dmCalRefresh then pcall(EG.dmCalRefresh) end
             end)
@@ -1980,6 +2014,11 @@ local function Build(EG, page)
     if not EG.dmCalTicker then
         EG.dmCalTicker = C_Timer.NewTicker(60, function()
             if EG.dmCalRefresh and EG.dmFrame and EG.dmFrame:IsShown() then
+                local st = DmRangeStampOf()
+                if st ~= DmRangeStamp then
+                    DmRangeStamp = st
+                    DmRangeCacheDrop()
+                end
                 pcall(EG.dmCalRefresh)
             end
         end)
@@ -1992,6 +2031,7 @@ local function Build(EG, page)
     local profApi = GetProfAPI()
     if profApi and type(profApi.OnAuctionDataChanged) == "function" then
         profApi.OnAuctionDataChanged(function()
+            if EG.dmCalcHidden then return end
             if EG.dmScanTimer then return end
             EG.dmScanTimer = true
             C_Timer.After(0.4, function()
@@ -2005,6 +2045,7 @@ local function Build(EG, page)
 
     if profApi and type(profApi.OnPricesChanged) == "function" then
         profApi.OnPricesChanged(function()
+            if EG.dmCalcHidden then return end
             if not EG.dmPaintPrices then return end
             pcall(EG.dmPaintPrices)
             if EG.DarkmoonRecalc then pcall(EG.DarkmoonRecalc) end
@@ -2015,6 +2056,7 @@ local function Build(EG, page)
         local db = ns.ExploreDB()
         db.explore = db.explore or {}
         db.explore.dmTab = k
+        EG.dmCalcHidden = (k ~= "ticket")
         for key, p in pairs(EG.dmPanes) do p:SetShown(key == k) end
         for key, bt in pairs(EG.dmTabBtns) do SetButtonSelected(bt, key == k) end
         local pane = EG.dmPanes[k]
