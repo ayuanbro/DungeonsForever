@@ -16,7 +16,7 @@ ns.DungeonLoot = {
         { "Trash mobs", "小怪", "副本内任意敌人", "", { { 279511, nil, true },
             { 279512, nil, true },
             { 275985, nil, true },
-            { 278992, nil, true }, { 18291, nil, true }, } },
+            { 278992, nil, true }, { 18291, nil, true }, { 278991, nil, true }, { 279295, nil, true }, { 279297, nil, true }, { 279298, nil, true }, { 279300, nil, true }, { 279301, nil, true }, { 279303, nil, true }, { 279305, nil, true }, { 279307, nil, true }, { 279308, nil, true }, { 279309, nil, true }, { 279310, nil, true }, { 279311, nil, true }, { 279316, nil, true }, { 279317, nil, true }, { 279318, nil, true }, { 279319, nil, true }, { 279322, nil, true }, } },
         { "Plans", "图纸", "宝箱或物件", "", {
             { 279302, nil, true },
             { 279304, nil, true },
@@ -32,17 +32,15 @@ ns.DungeonLoot = {
         { "Gharalis the Abyssal", "深渊者加拉里斯", "", "", { { 278228, nil, true }, { 278428, nil, true }, { 278430, nil, true }, { 278431, nil, true }, { 278432, nil, true }, { 278434, nil, true }, { 278435, nil, true }, { 278436, nil, true }, { 278438, nil, true }, { 278439, nil, true }, { 278440, nil, true }, { 278442, nil, true }, { 278545, nil, true }, { 279491, nil, true }, { 280206, nil, true }, { 278504, nil, true }, { 279492, nil, true }, { 278433, nil, true }, { 278441, nil, true }, } },
         { "Kathris the Haunted", "鬼影缠身的卡斯里斯", "", "", { { 278450, nil, true }, { 278463, nil, true }, { 278474, nil, true }, { 279028, nil, true }, { 279029, nil, true }, { 279030, nil, true }, { 278229, nil, true }, { 278445, nil, true }, { 278449, nil, true }, { 278453, nil, true }, { 278505, nil, true }, } },
         { "Anara Chillwind", "阿娜拉·寒风", "", "", { { 278299, nil, true }, { 278300, nil, true }, { 278301, nil, true }, { 278302, nil, true }, { 278303, nil, true }, { 278304, nil, true }, { 278305, nil, true }, { 278306, nil, true }, { 278309, nil, true }, { 278538, nil, true }, { 278221, nil, true }, { 278307, nil, true }, { 278310, nil, true }, { 278311, nil, true }, { 278524, nil, true }, { 278500, nil, true }, { 278308, nil, true }, { 279487, nil, true }, } },
-        { "Elder Minderel", "长者敏德雷尔", "", "", { { 278313, nil, true }, { 278480, nil, true }, { 278312, nil, true }, { 278317, nil, true }, { 278318, nil, true }, { 278319, nil, true }, { 278320, nil, true }, { 278541, nil, true }, { 278542, nil, true }, { 278314, nil, true }, { 278315, nil, true }, { 278316, nil, true }, { 278222, nil, true }, { 278322, nil, true }, { 278501, nil, true }, } },
+        { "Elder Minderel", "长者敏德雷尔", "", "", { { 278313, nil, true }, { 278480, nil, true }, { 278312, nil, true }, { 278317, nil, true }, { 278318, nil, true }, { 278319, nil, true }, { 278320, nil, true }, { 278541, nil, true }, { 278542, nil, true }, { 278314, nil, true }, { 278315, nil, true }, { 278316, nil, true }, { 278222, nil, true }, { 278322, nil, true }, { 278501, nil, true }, { 278321, nil, true }, { 278323, nil, true }, { 278544, nil, true }, } },
         { "Tracker Stillwind", "追踪者静风", "", "", { { 278410, nil, true }, { 278451, nil, true }, { 279040, nil, true }, { 279041, nil, true }, { 279042, nil, true }, { 16665, nil, true }, { 278389, nil, true }, { 278412, nil, true }, { 278390, nil, true }, { 278224, nil, true }, { 278502, nil, true }, } },
-        { "Council of Thorns", "荆棘议会", "", "", { { 278269, nil, true }, { 278259, nil, true }, { 278443, nil, true }, { 278456, nil, true }, { 278455, nil, true }, { 278506, nil, true }, { 279488, nil, true }, { 279490, nil, true }, } },
-        { "Nythus the Dreambound", "缚梦者尼苏斯", "", "", { { 278394, nil, true }, { 278405, nil, true }, { 278429, nil, true }, { 278464, nil, true }, { 278473, nil, true }, { 278475, nil, true }, { 278395, nil, true }, { 278461, nil, true }, { 278474, nil, true }, } },
-        { "The Wild King", "荒野之王", "", "", { { 279024, nil, true }, { 279025, nil, true }, { 279026, nil, true }, { 278477, nil, true }, { 280213, nil, true }, { 278488, nil, true }, { 278427, nil, true }, { 278481, nil, true }, { 279482, nil, true }, { 280207, nil, true }, { 291869, nil, true }, } },
+        { "Council of Thorns", "荆棘议会", "", "", { { 278269, nil, true }, { 278259, nil, true }, { 278443, nil, true }, { 278456, nil, true }, { 278455, nil, true }, { 278506, nil, true }, { 279488, nil, true }, { 279490, nil, true }, { 278408, nil, true }, { 278409, nil, true }, { 278447, nil, true }, { 278454, nil, true }, { 278457, nil, true }, } },
+        { "Nythus the Dreambound", "缚梦者尼苏斯", "", "", { { 278394, nil, true }, { 278405, nil, true }, { 278429, nil, true }, { 278464, nil, true }, { 278473, nil, true }, { 278475, nil, true }, { 278395, nil, true }, { 278461, nil, true }, { 278474, nil, true }, { 266151, nil, true }, } },
+        { "The Wild King", "荒野之王", "", "", { { 279024, nil, true }, { 279025, nil, true }, { 279026, nil, true }, { 278477, nil, true }, { 280213, nil, true }, { 278488, nil, true }, { 278427, nil, true }, { 278481, nil, true }, { 279482, nil, true }, { 280207, nil, true }, { 291869, nil, true }, { 278487, nil, true }, } },
         { "Unattributed", "未明确归属", "两个团本共享掉落", "", {
             { 278540, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
-            { 279516, nil, true },
-        } },
+        { "Trash mobs", "小怪", "副本内任意敌人", "", { { 279516, nil, true }, { 279297, nil, true }, { 279300, nil, true }, { 279305, nil, true }, { 279306, nil, true }, { 279315, nil, true }, { 279316, nil, true }, { 279317, nil, true }, { 279318, nil, true }, { 279513, nil, true }, { 279514, nil, true }, { 279515, nil, true }, { 279517, nil, true }, { 279518, nil, true }, } },
     },
     ["onyxias_lair"] = {
         { "Onyxia", "奥妮克希亚", "63 级", "10184", { { 18423, 100, false }, { 17064, nil, false }, { 17067, nil, false }, { 17068, nil, false }, { 17075, nil, false }, { 17078, nil, false }, { 17966, nil, false }, { 18205, nil, false }, { 18813, nil, false }, { 228162, nil, false }, { 228165, nil, false }, { 228166, nil, false }, { 278548, nil, false }, { 278549, nil, false }, { 278550, nil, false }, { 278551, nil, false }, { 278552, nil, false }, { 278553, nil, false }, { 279031, nil, false }, { 279032, nil, false }, { 279033, nil, false }, { 279047, nil, false } } },

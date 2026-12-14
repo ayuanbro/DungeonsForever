@@ -2932,6 +2932,7 @@ P.tooltipQuest = function(body, w)
         H.tipToggle("quest", "来源任务", pageFrame),
         H.tipToggle("questStatus", "任务完成状态", pageFrame),
         H.tipToggle("questClassFilter", "只显示本职业可接任务", pageFrame),
+        H.tipToggle("questFactionFilter", "只显示本阵营任务", pageFrame),
         H.tipToggle("questMat", "显示材料相关任务", pageFrame),
         H.tipToggle("questPotion", "显示药水相关任务", pageFrame),
     }

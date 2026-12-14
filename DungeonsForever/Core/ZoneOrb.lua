@@ -888,10 +888,10 @@ end
 
 local function InstanceCardH()
     local add = 0
-    if O.__bossOpen and O.BossSecH then
+    if O.__bossOpen and O.BossRowsH and O.CardInnerW then
         local cid = O.CurdungeonId and O.CurdungeonId()
         local bl = cid and BossCardList and BossCardList(cid)
-        if bl then add = O.BossSecH(#bl) end
+        if bl then add = O.BossRowsH(O.CardInnerW(O.__instCardFrame), #bl) + 6 end
     end
     return INSTANCE_CARD_H + add
 end
@@ -925,16 +925,47 @@ O.BossLayout = function(n)
     return cell, cols, g, startX, (cell + g)
 end
 
+O.CardInnerW = function(card)
+    local w = nil
+    if card and card.GetWidth then
+        local ok, v = pcall(card.GetWidth, card)
+        if ok and type(v) == "number" and v > 0 then w = v end
+    end
+    if not w then w = PANEL_W - PAD * 2 end
+    return w - 20
+end
+
+O.BossColsFor = function(innerW)
+    local cols = math.max(1, math.floor((innerW + BOSS_GAP) / (BOSS_CELL + BOSS_GAP)))
+    return cols
+end
+
+local function BossSecHeadH()
+    return 16
+end
+
+local function BossSecRowsH(rows)
+    if rows < 1 then rows = 1 end
+    return BossSecHeadH() + rows * BOSS_CELL + (rows - 1) * BOSS_GAP
+end
+
+O.BossRowsH = function(innerW, n)
+    n = tonumber(n) or 1
+    if n < 1 then n = 1 end
+    local cols = O.BossColsFor(innerW or (PANEL_W - PAD * 2 - 20))
+    return BossSecRowsH(math.ceil(n / cols))
+end
+
 O.BossCols = function(n)
     local _, cols = O.BossLayout(n or 99)
     return cols
 end
 
-O.BossSecH = function(n)
-    local cell, cols, g, _, rowH = O.BossLayout(n or 1)
-    local rows = math.ceil((n or 1) / cols)
-    if rows < 1 then rows = 1 end
-    return 6 + rows * rowH + 6
+O.BossSecH = function(n, innerW)
+    n = tonumber(n) or 1
+    if n < 1 then n = 1 end
+    local cols = O.BossColsFor(innerW or (PANEL_W - PAD * 2 - 20))
+    return BossSecRowsH(math.ceil(n / cols)) + 6
 end
 
 local function BossPortraitSet(tex, disp)
@@ -984,13 +1015,13 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
     end
     local sec = card.bossSec
     local n = #bosses
-    local cell = 24
-    local gap = 6
-    local headH = 16
-    local innerW = (card:GetWidth() or 264) - 20
-    local cols = math.max(1, math.floor((innerW + gap) / (cell + gap)))
+    local cell = BOSS_CELL
+    local gap = BOSS_GAP
+    local headH = BossSecHeadH()
+    local innerW = card.__dfInnerW or O.CardInnerW(card)
+    local cols = O.BossColsFor(innerW)
     local rows = math.ceil(n / cols)
-    local h = headH + rows * cell + (rows - 1) * gap
+    local h = BossSecRowsH(rows)
     sec:ClearAllPoints()
     sec:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -topOffset)
     sec:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -topOffset)
@@ -1003,11 +1034,24 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
     end
     sec.head:ClearAllPoints()
     sec.head:SetPoint("TOPLEFT", sec, "TOPLEFT", 0, 0)
+    sec.head:SetJustifyH("LEFT")
+    sec.head:SetWordWrap(false)
     sec.head:SetText(string.format(L["Boss %d / %d 已击杀"], killed, n))
     sec.head:Show()
+    local headW = 0
+    if sec.head.GetStringWidth then
+        local okw, sw = pcall(sec.head.GetStringWidth, sec.head)
+        if okw and type(sw) == "number" and sw > 0 then headW = sw end
+    end
+    if headW <= 0 then headW = innerW * 0.55 end
+    sec.head:SetWidth(headW)
     sec.tail:ClearAllPoints()
     sec.tail:SetPoint("TOPRIGHT", sec, "TOPRIGHT", 0, 0)
-    sec.tail:SetWidth(math.floor(innerW * 0.45))
+    sec.tail:SetJustifyH("RIGHT")
+    sec.tail:SetWordWrap(false)
+    local tailW = innerW - headW - 10
+    if tailW < 0 then tailW = 0 end
+    sec.tail:SetWidth(tailW)
     sec.tail:Show()
     for i = 1, n do
         local av = sec.avs[i]
@@ -1297,9 +1341,9 @@ O.PaintInstanceCard = function(card, it)
     local s = it.snap or {}
     if not it.win then O.__instCardFrame = card end
     O.HideInstanceExtras(card)
-    local W = card:GetWidth() or 264
     local PADX = 10
-    local innerW = W - PADX * 2
+    local innerW = O.CardInnerW(card)
+    card.__dfInnerW = innerW
     local greenOn = { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
     local redOn = { 0.89, 0.33, 0.31 }
 

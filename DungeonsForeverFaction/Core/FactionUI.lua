@@ -1256,6 +1256,7 @@ end
 
 function FV:PaintQItem(cd, id)
     cd.__id = id
+    cd.__it = { id }
     local nm, ok
     if DG and DG.ItemName then nm, ok = DG.ItemName(id) end
     if ok then
@@ -2175,6 +2176,7 @@ end
 
 function FV:PaintRewardCard(f, id, fam, key)
     f.__id = id
+    f.__it = { id }
     f.__fam = fam
     f.__key = key
     local nm, ok
@@ -2242,6 +2244,7 @@ end
 
 function FV:PaintSellCard(f, id, sell, key)
     f.__id = id
+    f.__it = { id }
     f.__fam = sell
     f.__key = key
     local nm, ok

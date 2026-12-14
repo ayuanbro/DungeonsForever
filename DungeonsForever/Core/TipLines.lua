@@ -28,13 +28,14 @@ local LOGO = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForeve
 local LOGO_GAP = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DF_Blank.tga:16:16:0:0:32:32:0:32:0:32|t "
 
 local TIP_VER = 6
-local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion" }
+local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
 local TIP_DEF = {
     src = true, bis = false, bisAllClass = false, bisScore = true, wish = false,
     quest = true, ilvl = true, need = true, price = true, matPrice = true,
     prodPrice = false, prodOwnOnly = true, vendorRec = true, disenchant = false,
     questStatus = true, ahPrice = false, vendorPrice = false, ahFiltered = false, craftTier = true,
     ahQty = false, ahScanTime = false, questClassFilter = true, questMat = false, questPotion = false,
+    questFactionFilter = true,
 }
 
 local function Cfg()
@@ -69,6 +70,10 @@ local function Cfg()
         t.ahQty = false
         t.ahScanTime = false
         t.vendorPrice = false
+    end
+    if t.bisOtherVer ~= 1 then
+        t.bisOtherVer = 1
+        t.bisAllClass = false
     end
     if t.global == nil then t.global = true end
     return t
@@ -252,19 +257,103 @@ local function IsPotionItem(itemID)
     return sub == L["药水"] or sub == L["药剂"]
 end
 
+local questReqCache = {}
+local questReqN = 0
+
+local function QuestReqOf(qid, sdb)
+    local hit = questReqCache[qid]
+    if hit ~= nil then
+        if hit == false then return nil end
+        return hit
+    end
+    if not sdb or type(sdb.GetQuestReq) ~= "function" then
+        return nil
+    end
+    local ok, rec = pcall(sdb.GetQuestReq, qid)
+    if not ok or type(rec) ~= "table" then
+        questReqN = questReqN + 1
+        if questReqN > 4096 then questReqCache = {} questReqN = 1 end
+        questReqCache[qid] = false
+        return nil
+    end
+    questReqN = questReqN + 1
+    if questReqN > 4096 then questReqCache = {} questReqN = 1 end
+    questReqCache[qid] = rec
+    return rec
+end
+
 local function QuestClassAllowed(qid, sdb)
     if not sdb or type(sdb.GetQuestReq) ~= "function" then return true end
     local myMask = PlayerClassMask()
     if not myMask then return true end
-    local ok, rec = pcall(sdb.GetQuestReq, qid)
-    if not ok or type(rec) ~= "table" then return true end
+    local rec = QuestReqOf(qid, sdb)
+    if type(rec) ~= "table" then return true end
     local cm = tonumber(rec.requiredClasses) or 0
     if cm <= 0 then return true end
     if cm % (myMask * 2) >= myMask then return true end
     return false
 end
 
+local A_RACE = { 1, 4, 8, 64, 1024 }
+local H_RACE = { 2, 16, 32, 128, 256, 512 }
+local A_MARK = 4294967296
+local H_MARK = 8589934592
+
+local function PlayerFaction()
+    local f = type(UnitFactionGroup) == "function" and UnitFactionGroup("player") or nil
+    if f and not IsSecret(f) and type(f) == "string" then
+        if f:sub(1, 1) == "A" then return "A" end
+        if f:sub(1, 1) == "H" then return "H" end
+    end
+    return nil
+end
+
+local function HasAnyRaceBit(rm, bits)
+    for i = 1, #bits do
+        local b = bits[i]
+        if rm % (b * 2) >= b then return true end
+    end
+    return false
+end
+
+local function QuestFactionAllowed(qid, sdb)
+    if not sdb or type(sdb.GetQuestReq) ~= "function" then return true end
+    local mySide = PlayerFaction()
+    if not mySide then return true end
+    local rec = QuestReqOf(qid, sdb)
+    if type(rec) ~= "table" then return true end
+    local rm = tonumber(rec.requiredRaces) or 0
+    if rm <= 0 then return true end
+    local myMark, otherMark, myBits, otherBits
+    if mySide == "A" then
+        myMark, otherMark = A_MARK, H_MARK
+        myBits, otherBits = A_RACE, H_RACE
+    else
+        myMark, otherMark = H_MARK, A_MARK
+        myBits, otherBits = H_RACE, A_RACE
+    end
+    if rm % (myMark * 2) >= myMark or HasAnyRaceBit(rm, myBits) then return true end
+    if rm % (otherMark * 2) >= otherMark or HasAnyRaceBit(rm, otherBits) then return false end
+    return true
+end
+
+TL.QuestFactionAllowed = QuestFactionAllowed
+
+local questQidsCache = {}
+local questQidsN = 0
+
+local function DropQuestQidsCache()
+    questQidsCache = {}
+    questQidsN = 0
+end
+
+function TL.DropQuestQidsCache()
+    DropQuestQidsCache()
+end
+
 local function QuestQids(id)
+    local hit = questQidsCache[id]
+    if hit then return hit end
     local ids = {}
     local gq = GearSrcQ()
     if type(gq) == "table" and type(gq[id]) == "number" then
@@ -302,6 +391,17 @@ local function QuestQids(id)
         end
         ids = kept
     end
+    if Cfg().questFactionFilter then
+        local sdb3 = ns.LocalQuestDB
+        local kept = {}
+        for i = 1, #ids do
+            if QuestFactionAllowed(ids[i], sdb3) then kept[#kept + 1] = ids[i] end
+        end
+        ids = kept
+    end
+    questQidsN = questQidsN + 1
+    if questQidsN > 2048 then DropQuestQidsCache() questQidsN = 1 end
+    questQidsCache[id] = ids
     return ids
 end
 
@@ -584,6 +684,8 @@ local function BisPlanIndex()
     return idx
 end
 
+local BIS_SHOW_OTHER_MAX = 2
+
 function TL.BisHits(id)
     if type(id) ~= "number" then return nil end
     local e = BisIndex()[id]
@@ -594,25 +696,44 @@ function TL.BisHits(id)
     end
     local cfg = Cfg()
     local mySlug = KnownSlug(ClassSlug())
-    local planIdx = BisPlanIndex()
-    local out = {}
+    local showOther = cfg.bisAllClass and BIS_SHOW_OTHER_MAX > 0
+    local mine, others
     for slug, bySpec in pairs(e) do
-        if type(bySpec) == "table" and (slug ~= "__p" and slug ~= "cls") then
-            for specKey, tier in pairs(bySpec) do
-                if type(tier) == "number" then
-                    if slug == mySlug then
-                        local pl = planIdx[id .. "|" .. tostring(slug)]
-                        out[#out + 1] = { spec = specKey, tier = tier, cls = slug,
-                                          cat = pl and pl.tab or nil }
-                    elseif cfg.bisAllClass then
-                        local pl = planIdx[id .. "|" .. tostring(slug)]
-                        out[#out + 1] = { spec = specKey, tier = tier, cls = slug,
-                                          cat = pl and pl.tab or nil }
+        if type(bySpec) == "table" and slug ~= "__p" and slug ~= "cls" then
+            local bucket
+            if slug == mySlug then
+                bucket = mine
+                if not bucket then bucket = {} mine = bucket end
+            elseif showOther then
+                bucket = others
+                if not bucket then bucket = {} others = bucket end
+            end
+            if bucket then
+                for specKey, tier in pairs(bySpec) do
+                    if type(tier) == "number" then
+                        bucket[#bucket + 1] = { spec = specKey, tier = tier, cls = slug }
                     end
                 end
             end
         end
     end
+    if not mine and not others then return nil end
+    local planIdx = BisPlanIndex()
+    local out = {}
+    local function append(list, cap)
+        if not list then return end
+        local used = 0
+        for i = 1, #list do
+            if cap and used >= cap then break end
+            local h = list[i]
+            local pl = planIdx[id .. "|" .. tostring(h.cls)]
+            h.cat = pl and pl.tab or nil
+            out[#out + 1] = h
+            used = used + 1
+        end
+    end
+    append(mine, nil)
+    append(others, BIS_SHOW_OTHER_MAX)
     if #out == 0 then return nil end
     table.sort(out, function(a, b)
         if a.tier ~= b.tier then return a.tier < b.tier end
@@ -1311,7 +1432,62 @@ local function PackRows(rows, base)
     return out
 end
 
+local lineCache, lineCacheTick = {}, 0
+
+local function CfgStamp(cfg)
+    local t = {}
+    for i = 1, #TIP_KEYS do
+        local k = TIP_KEYS[i]
+        t[i] = (cfg[k] and "1" or "0")
+    end
+    t[#t + 1] = tostring(cfg.global and 1 or 0)
+    return table.concat(t)
+end
+
+local function CacheKey(id, title, opts)
+    local skipCraft = type(opts) == "table" and opts.skipCraftPrice == true
+    return id .. "\0" .. tostring(title or "") .. "\0" .. (skipCraft and "1" or "0") .. "\0" .. CfgStamp(Cfg())
+end
+
+function TL.InvalidateLines(id)
+    if id == nil then
+        lineCache = {}
+        lineCacheTick = 0
+        return
+    end
+    lineCache[id] = nil
+    for k in pairs(lineCache) do
+        if type(k) == "string" and k:sub(1, #tostring(id) + 1) == tostring(id) .. "\0" then
+            lineCache[k] = nil
+        end
+    end
+end
+
 function TL.Lines(id, link, title, opts)
+    if type(id) ~= "number" then return nil end
+    local key = CacheKey(id, title, opts)
+    local hit = lineCache[key]
+    if hit then
+        if hit.lines then
+            local cp = {}
+            for i = 1, #hit.lines do
+                local r = hit.lines[i]
+                cp[i] = { r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10] }
+            end
+            return cp, hit.scoreN
+        end
+        return nil, hit.scoreN
+    end
+    local out, scoreN = TL.LinesCompute(id, link, title, opts)
+    lineCacheTick = lineCacheTick + 1
+    if lineCacheTick > 512 then
+        lineCache, lineCacheTick = {}, 0
+    end
+    lineCache[key] = { lines = out, scoreN = scoreN or 0 }
+    return out, scoreN
+end
+
+function TL.LinesCompute(id, link, title, opts)
     if type(id) ~= "number" then return nil end
     local cfg = Cfg()
     local out

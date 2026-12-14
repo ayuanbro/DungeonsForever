@@ -9769,7 +9769,15 @@ function U:RenderDungeonQuests()
     U.dungeonQuestSum:Hide()
     if U.dungeonQDoneTg then U.dungeonQDoneTg:SetChecked(status ~= "todo") end
 
-    local groups = { { kind = 1, rows = {} }, { kind = 2, rows = {} }, { kind = 3, rows = {} }, { kind = 4, rows = {} }, { kind = 5, rows = {} } }
+    local isRaidDungeon = false
+    local RMd = ns.RaidModule
+    local dslug0 = d and (d.id or d.key or d.slug)
+    if RMd and type(RMd.DETAILS) == "table" and dslug0 then
+        for _, rd in pairs(RMd.DETAILS) do
+            if type(rd) == "table" and rd.id == dslug0 then isRaidDungeon = true break end
+        end
+    end
+    local groups = { { kind = 1, rows = {} }, { kind = 2, rows = {} }, { kind = 3, rows = {} }, { kind = 4, rows = {} }, { kind = 5, rows = {} }, { kind = 6, rows = {} } }
     for i = 1, nAll do
         local q = list[i]
         if q[2] == side or not q[2] then
@@ -9777,7 +9785,7 @@ function U:RenderDungeonQuests()
             local isItem = qn:find("^由物品", 1, true) ~= nil
                 or (qn == "" and q[8] and true or false)
             local gate = (ns.DungeonQuestGateDone and ns.DungeonQuestGateDone[q[1]]) and true or false
-            local key = DG.IsOptQuest(q[1]) and 4 or (gate and 5 or (isItem and 3 or (q[8] and 2 or 1)))
+            local key = DG.IsOptQuest(q[1]) and 4 or (gate and 5 or (isRaidDungeon and 6 or (isItem and 3 or (q[8] and 2 or 1))))
             local st = DG.QuestState(q[1])
             local hit = true
             if status == "done" then hit = (st == "done")
@@ -9790,14 +9798,14 @@ function U:RenderDungeonQuests()
     end
 
     local selOk = false
-    for gi = 1, 5 do
+    for gi = 1, 6 do
         for _, q in ipairs(groups[gi].rows) do
             if q[1] == U.dungeonQuestSel then selOk = true break end
         end
         if selOk then break end
     end
     if not selOk and not selInFull and not U.dungeonQDetExt and not U.dungeonQFlow then
-        local first = groups[1].rows[1] or groups[2].rows[1] or groups[3].rows[1] or groups[5].rows[1] or groups[4].rows[1]
+        local first = groups[6].rows[1] or groups[1].rows[1] or groups[2].rows[1] or groups[3].rows[1] or groups[5].rows[1] or groups[4].rows[1]
         U.dungeonQuestSel = first and first[1] or nil
     end
 
@@ -9890,7 +9898,7 @@ function U:RenderDungeonQuests()
         return r
     end
 
-    for gi = 1, 5 do
+    for gi = 1, 6 do
         local g = groups[gi]
         if #g.rows > 0 then
             nH = nH + 1
@@ -9900,8 +9908,8 @@ function U:RenderDungeonQuests()
                        cnt = MakeFS(child, DG.Q_FS_META, C_GREY, "RIGHT") }
                 hdr[nH] = hd
             end
-            hd.name:SetText(g.kind == 4 and L["可选任务"] or (g.kind == 2 and L["副本内接取"]
-                or (g.kind == 3 and L["拾取物品接取"] or (g.kind == 5 and L["副本门口外完成"] or L["进本前先去接"]))))
+            hd.name:SetText(g.kind == 6 and L["团本任务"] or (g.kind == 4 and L["可选任务"] or (g.kind == 2 and L["副本内接取"]
+                or (g.kind == 3 and L["拾取物品接取"] or (g.kind == 5 and L["副本门口外完成"] or L["进本前先去接"])))))
             hd.name:ClearAllPoints()
             hd.name:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_PAD + 4, y)
             hd.__vtop, hd.__vh, hd.__vgen = -y, DG.Q_HDR_H, DG.__vgen

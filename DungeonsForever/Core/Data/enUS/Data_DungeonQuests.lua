@@ -578,6 +578,15 @@ ns.DungeonQuests = {
         { 95926, "H", 55, 60, "Master Apothecary Faranell", "Undercity 48.4,68.0", nil, false, nil, {279908, 279910, 279912}, "在无色水晶附近收集一份耗尽的水晶碎片。", "无色水晶（Achromatic Crystal）就在平台深处，碎片在它附近的地面上拾取；也是《绘制前路》要标记的地点之一，顺路一起做；接取与交付均为幽暗城的大药剂师法拉尼尔（48.4,68.0）。", {{55,1}, {56,2}, {58,3}}, nil, nil, 2055, nil, { xp = 6600, rep = { { 68, 100, "Undercity" }, { 76, 50, "Orgrimmar" } } }},
         { 95790, "A", 55, 60, nil, nil, nil, true, nil, {279931, 279901}, "前往塑造者之台，收集 15 张消化了一半的日记书页。", "本内水潭边帐篷前地上的书点击即接，没有接取 NPC；日记书页由沿路的暴掠龙尸体掉落、队伍共享拾取，凑满 15 张后回铁炉堡交给索里奥斯馆长。书页是普通品质的任务物品，可叠 20 张。日记原主是探险者协会的一位冒险者，封皮边缘的咬痕说明是暴掠龙干的。", {{55,1}, {56,2}, {58,3}}, {271972}, nil, 8256, "索里奥斯馆长", { xp = 17655, rep = { { 47, 100, "Ironforge" }, { 72, 100, "Stormwind City" } } } },
     },
+    ["hyjal_summit"] = {
+        { 93314, nil, 60, 60, "Jereman", "Hyjal Summit", nil, true, nil, nil, "Speak with Jereman and learn what is wrong in Hyjal Summit.", "Wild King chain, step 1/3. Jereman stands inside Hyjal Summit near Nythus the Dreambound. Completing it leads into The Darkness Below, then The Wild King Must Die.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Jereman", { xp = 0, rep = { {1090, 200, "Guardians of Hyjal"} } } },
+        { 99600, nil, 60, 60, "Jereman", "Hyjal Summit", nil, true, {93314}, nil, "Go deeper into the dark and find the ancient force beneath Hyjal Summit.", "Wild King chain, step 2/3. Requires The Gods of the Summit (93314). Completing it leads into The Wild King Must Die.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Jereman", { xp = 0, rep = { {1090, 200, "Guardians of Hyjal"} } } },
+        { 99602, nil, 60, 60, "Jereman", "Hyjal Summit", nil, true, {99600}, nil, "Kill the Wild King.", "Wild King chain, step 3/3 (final). Chain: The Gods of the Summit (93314) -> The Darkness Below (99600) -> this quest. Jereman stands inside Hyjal Summit beside Nythus the Dreambound.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Jereman", { xp = 0, rep = { {1090, 200, "Guardians of Hyjal"} } } }
+    },
+    ["barrow_deeps"] = {
+        { 97267, nil, 60, 60, "Item start", "Barrow Deeps", "Unsullied Owl Statuette", true, nil, nil, "Bring the Unsullied Owl Statuette to someone interested.", "Drops from trash in Barrow Deeps (item 275985); the quest is accepted on pickup. It is NOT a pre-entry quest - the item drops inside. Turn in at Thera Duskwhisper in Winterspring.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Thera Duskwhisper", { xp = 0, rep = { {1091, 1500, "The Watchers"} } } },
+        { 97235, nil, 60, 60, "Nelanna Keeneye", "Winterspring", nil, false, nil, {275968, 275969, 275970, 275971}, "Collect 8 Enchanted Thorium Bars for Nelanna Keeneye in Winterspring.", "Standalone quest, not part of the Hyjal Summit / Barrow Deeps chains. Requires The Watchers - Friendly. Choose one: Initiate Signet of Ferocity / Brilliance / Resolve / Vigilance.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Nelanna Keeneye", { xp = 0, rep = { {1091, 1500, "The Watchers"} } } }
+    },
 }
 
 ns.DungeonQuestAlias = {
