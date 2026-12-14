@@ -1599,7 +1599,7 @@ function CB.PresetList(slug, key)
             for j = 1, #c.specs do
                 local sp = c.specs[j]
                 if type(sp) == "table" and sp.key == key and type(sp.presets) == "table" then
-                    return sp.presets
+                    return CB.SortedPresets(sp.presets)
                 end
             end
         end
@@ -1610,20 +1610,34 @@ end
 function CB.PresetIsRaid(preset)
     if type(preset) ~= "table" then return false end
     local tab = preset.tab or preset.label
-    return type(tab) == "string" and tab == T("团本推荐", "Raid Recommended")
+    if type(tab) ~= "string" or tab == "" then return false end
+    -- 英文标签：“Pre-Raid Recommended” 含 “Raid Recommended”，且 L["团本"] 为复数 “Raids”
+    -- English labels: "Pre-Raid Recommended" contains "Raid Recommended", and L["团本"] is the plural "Raids"
+    if ns.WIDE_UI and tab:find("Pre-Raid", 1, true) ~= nil then return false end
+    local base = T("团本推荐", "Raid Recommended")
+    if tab == base then return true end
+    local short = ns.WIDE_UI and "Raid" or T("团本", "Raid")
+    if tab == short then return true end
+    if tab:find(short .. "·", 1, true) == 1 then return true end
+    if tab:find(short .. " ", 1, true) == 1 then return true end
+    if tab:find(base, 1, true) ~= nil then return true end
+    return false
 end
 
 function CB.SortedPresets(presets)
     if type(presets) ~= "table" or #presets < 2 then return presets end
-    local raidIdx = nil
+    local raid, rest = {}, {}
     for i = 1, #presets do
-        if CB.PresetIsRaid(presets[i]) then raidIdx = i break end
+        if CB.PresetIsRaid(presets[i]) then
+            raid[#raid + 1] = presets[i]
+        else
+            rest[#rest + 1] = presets[i]
+        end
     end
-    if raidIdx == nil or raidIdx == 1 then return presets end
-    local out = { presets[raidIdx] }
-    for i = 1, #presets do
-        if i ~= raidIdx then out[#out + 1] = presets[i] end
-    end
+    if #raid == 0 then return presets end
+    local out = {}
+    for i = 1, #raid do out[#out + 1] = raid[i] end
+    for i = 1, #rest do out[#out + 1] = rest[i] end
     return out
 end
 
@@ -2172,9 +2186,53 @@ function CB.PaintSel(fr, top, presets)
     CB.selLb:Show()
     local lbW = CB.selLb.GetStringWidth and tonumber(CB.selLb:GetStringWidth()) or nil
     if not lbW or lbW <= 0 then lbW = 56 end
-    local avail = CB.LEFT_W - 10 - lbW - CB.SEL_GAP - (n - 1) * CB.SEL_GAP
-    local maxW = math.floor(avail / n)
-    if maxW < 56 then maxW = 56 end
+    local totalAvail = CB.LEFT_W - 10 - lbW - CB.SEL_GAP * n
+    if totalAvail < 40 then totalAvail = 40 end
+
+    local SEL_FS = CB.SEL_FS or 12
+    local SEL_FS_MIN = CB.SEL_FS_MIN or 10
+    local PAD = 14
+    local MIN_W = 40
+
+    local widths, fsUse = {}, SEL_FS
+    local function applyFS(bt, fs)
+        local f = bt.GetFontString and bt:GetFontString()
+        if not f then return end
+        if not bt.__fontPath then
+            local okp, path = pcall(f.GetFont, f)
+            bt.__fontPath = (okp and type(path) == "string" and path ~= "") and path or STANDARD_TEXT_FONT
+        end
+        pcall(f.SetFont, f, bt.__fontPath, fs)
+    end
+    local function measure(fs)
+        local sum = 0
+        for i = 1, n do
+            local txt = CB.PresetLabel(presets[i])
+            local w = 0
+            local bt = CB.selBtns[i]
+            if bt then
+                bt:SetWidth(CB.LEFT_W)
+                bt:SetText(txt)
+                applyFS(bt, fs)
+                local f = bt.GetFontString and bt:GetFontString()
+                if f and f.GetStringWidth then w = tonumber(f:GetStringWidth()) or 0 end
+            end
+            if w <= 0 then w = #txt * (fs * 0.9) end
+            widths[i] = w + PAD
+            sum = sum + widths[i]
+        end
+        return sum
+    end
+
+    local sumW = measure(fsUse)
+    while sumW > totalAvail and fsUse > SEL_FS_MIN do
+        fsUse = fsUse - 1
+        sumW = measure(fsUse)
+    end
+
+    local scaleW = 1
+    if sumW > totalAvail and sumW > 0 then scaleW = totalAvail / sumW end
+
     local prev = CB.selLb
     for i = 1, CB.SEL_MAX do
         local bt = CB.selBtns[i]
@@ -2182,13 +2240,10 @@ function CB.PaintSel(fr, top, presets)
             local txt = CB.PresetLabel(presets[i])
             bt:SetWidth(CB.LEFT_W)
             bt:SetText(txt)
-            local fs = bt.GetFontString and bt:GetFontString()
-            local w = nil
-            if fs and fs.GetStringWidth then w = tonumber(fs:GetStringWidth()) end
-            if not w or w <= 0 then w = #txt * 12 end
-            w = w + 20
-            if w < 56 then w = 56 end
-            if w > maxW then w = maxW end
+            applyFS(bt, fsUse)
+            local w = widths[i] or MIN_W
+            if scaleW < 1 then w = w * scaleW end
+            if w < MIN_W then w = MIN_W end
             bt:SetWidth(w)
             bt:ClearAllPoints()
             bt:SetPoint("LEFT", prev, "RIGHT", CB.SEL_GAP, 0)
@@ -2571,15 +2626,23 @@ function CB.Paint()
         end
 
         local extra = {}
+        local extraId = {}
+        local inHead = {}
+        for i = 1, #head do inHead[head[i][1]] = true end
         for pi = 1, #presets do
             local p2 = presets[pi]
             if pi ~= CB.presetIdx and type(p2) == "table" and type(p2.items) == "table" then
                 local pids = p2.items[key]
                 if type(pids) == "table" and #pids > 0 then
                     local id = pids[1]
-                    if id ~= nil and not seen[id] and CB.Resolvable(id) and CB.ClassUsable(id) then
-                        seen[id] = true
-                        local rec = mkrec(id)
+                    if id ~= nil and not extraId[id] and not inHead[id]
+                        and CB.Resolvable(id) and CB.ClassUsable(id) then
+                        extraId[id] = true
+                        local rec = nil
+                        for li = 1, #list2 do
+                            if list2[li] and list2[li][1] == id then rec = list2[li] break end
+                        end
+                        if not rec then rec = mkrec(id) end
                         rec[CB.TIER_F] = 1
                         extra[#extra + 1] = rec
                     end
@@ -2588,14 +2651,19 @@ function CB.Paint()
         end
 
         if #head > 0 or #extra > 0 then
-            local inHead = {}
-            for i = 1, #head do inHead[head[i][1]] = true end
             local merged = {}
             for i = 1, #head do merged[#merged + 1] = head[i] end
             for i = 1, #extra do merged[#merged + 1] = extra[i] end
             for i = 1, #list2 do
                 local id = list2[i] and list2[i][1]
-                if not (id and inHead[id]) then
+                local skip = false
+                if id then
+                    if inHead[id] then skip = true end
+                    for e = 1, #extra do
+                        if extra[e][1] == id then skip = true break end
+                    end
+                end
+                if not skip then
                     merged[#merged + 1] = list2[i]
                 end
             end
