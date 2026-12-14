@@ -2331,7 +2331,7 @@ function MW.Sync()
             if type(rd) == "table" then
                 for k, rec in pairs(rd) do
                     if type(rec) == "table" and rec.id == id then
-                        txt = k
+                        txt = (L and L[k]) or k
                         break
                     end
                 end

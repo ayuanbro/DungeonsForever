@@ -37,6 +37,7 @@ ns.SubzoneLayer = {
     the_deadmines = { ["地精锻造厂"] = 2, ["船桅室"] = 1, ["铁甲湾"] = 2 },
     uldaman = { ["一号挖掘场"] = 1, ["三号挖掘场"] = 1, ["二号挖掘场"] = 1, ["卡兹格罗斯的王座"] = 2, ["地图厅"] = 1, ["守护者大厅"] = 1, ["工匠大厅"] = 2, ["石窖"] = 1, ["神殿大厅"] = 1, ["艾卡默克洞穴"] = 1 },
     wailing_caverns = { ["毒牙深渊"] = 1, ["永生峭壁"] = 1, ["激流溪谷"] = 1, ["狂风裂口"] = 1, ["美梦石"] = 1 },
+    hyjal_summit = { ["缚梦者之巅"] = 3, ["沉没的石碑"] = 2, ["翡翠前厅"] = 2 },
 }
 
 -- 英文客户端 GetSubZoneText 返回英文：为中文子区域键补上英文别名（官方名称凭记忆整理，未收录的仍按其他方式判层）
@@ -157,6 +158,11 @@ local EN = {
     ["毒菇洞穴"] = "Foulspore Cavern",
     ["草藤之座"] = "Vyletongue Seat",
     ["邪恶洞穴"] = "The Wicked Grotto",
+    -- 海加尔峰（自定义团本）：英文子区域名为直译推测，未经客户端核对；不匹配时仍按坐标判层
+    -- Hyjal Summit (custom raid): plain translations, not verified against the client; on a miss the coordinate-based floor detection still applies
+    ["缚梦者之巅"] = "Dreambinder's Peak",
+    ["沉没的石碑"] = "Sunken Monolith",
+    ["翡翠前厅"] = "Emerald Antechamber",
 }
 local function alias(root)
     if type(root) ~= "table" then return end
