@@ -929,6 +929,7 @@ local function syncRoute(view, id, floor, cw, ch)
     local bw, bh = cw / k, ch / k
     local key = tostring(id) .. "|" .. tostring(floor) .. "|" .. tostring(bw) .. "|" .. tostring(bh)
         .. "|" .. tostring(M.routeOff) .. "|" .. tostring(view.__uiK)
+        .. "|" .. tostring(M.RouteStyle and M.RouteStyle() or "dots")
     local segs0 = ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
     if type(segs0) == "table" then
         local b = {}
@@ -962,77 +963,27 @@ local function syncRoute(view, id, floor, cw, ch)
     view.__routeDrawing = true
     local body = function()
         local n = 0
-        if id and floor and M.RouteOn(id) and not M.routeOff then
+        local rd = ns.RouteDraw
+        if id and floor and M.RouteOn(id) and not M.routeOff and rd and rd.Rebuild then
             local segs = ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
             if type(segs) == "table" and #segs > 0 then
-                local arr, total, dsh = {}, 0, {}
+                local hidden, arr = {}, {}
                 for si = 1, #segs do
                     if M.routeHidden[M.RouteSegKey(id, floor, si)] then
-                        arr[si] = nil
+                        hidden[si] = true
                     else
                         local src = segs[si].pts
                         local dst = {}
                         for i = 1, #src do
                             dst[i] = { (src[i][1] / 100) * bw, (src[i][2] / 100) * bh }
                         end
-                        dst = smoothPts(dst)
-                        for i = 2, #dst do
-                            total = total + math.sqrt((dst[i][1] - dst[i - 1][1]) ^ 2
-                                + (dst[i][2] - dst[i - 1][2]) ^ 2)
-                        end
-                        arr[si] = dst
-                        if segs[si].dash then dsh[si] = true end
+                        arr[si] = smoothPts(dst)
                     end
                 end
-                local step = M.ROUTE_STEP
-                local cap = MAX_ROUTE * 0.95
-                if total > 0 and total / step > cap then
-                    step = total / cap
-                end
-                local acc = 0
-                local full = false
-                local batch = 0
-                for si = 1, #segs do
-                    if full then break end
-                    local pts = arr[si]
-                    if pts then
-                        local dash = dsh[si]
-                        local period = M.ROUTE_DASH_ON + M.ROUTE_DASH_OFF
-                        local sd = 0
-                        for i = 2, #pts do
-                            if full then break end
-                            local a, b = pts[i - 1], pts[i]
-                            local dx, dy = b[1] - a[1], b[2] - a[2]
-                            local d = math.sqrt(dx * dx + dy * dy)
-                            if d > 0.01 then
-                                local k = math.max(1, math.ceil(d / step))
-                                local du = d / k
-                                for j = 1, k do
-                                    if n >= MAX_ROUTE then
-                                        full = true
-                                        break
-                                    end
-                                    local u = (j - 0.5) / k
-                                    local ds = sd + du * (j - 0.5)
-                                    if (not dash) or (ds % (M.ROUTE_DASH_ON + M.ROUTE_DASH_OFF) < M.ROUTE_DASH_ON) then
-                                        n = n + 1
-                                        local t = (total > 0) and ((acc + d * u) / total) or 0
-                                        local cr, cg, cb = M.RouteColor(t)
-                                        routeDot(view, a[1] + dx * u, a[2] + dy * u, cr, cg, cb, si)
-                                        batch = batch + 1
-                                        if canYield and batch >= 1 then
-                                            batch = 0
-                                            coroutine.yield()
-                                        end
-                                    end
-                                end
-                                sd = sd + d
-                            end
-                            acc = acc + d
-                        end
-                    end
-                end
-                hv:Build(view.route, arr, #segs)
+                local r, g, b = 1, 1, 1
+                if M.RouteColor then r, g, b = M.RouteColor(1) end
+                n = rd.Rebuild(view.route, bw, bh, segs, hidden, r, g, b, { style = M.RouteStyle and M.RouteStyle() or "dots", base = 0, yieldFn = canYield and coroutine.yield or nil })
+                if M.ResyncRouteNo and floor and M.PinsFor then hv:Build(view.route, arr, #segs) end
             end
         end
         if n == 0 then hv:HideAll() end
@@ -1317,6 +1268,7 @@ function W.ViewSig(view, id, idx, floor, cw, ch)
     p[#p + 1] = tostring(M.hideBossPins) .. tostring(M.hideQuestPins) .. tostring(M.hideNotePins)
         .. tostring(M.hideOtherPins) .. tostring(M.hideSelf)
     p[#p + 1] = tostring(M.routeOff) .. tostring(M.routeThin) .. tostring(M.routePalette)
+        .. tostring(M.RouteStyle and M.RouteStyle() or "dots")
     p[#p + 1] = tostring(M.sideTask)
     if id then p[#p + 1] = (M.HasRoute and M.HasRoute(id)) and "1" or "0" end
     if id and floor then
