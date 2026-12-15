@@ -10,6 +10,7 @@ ns.BagArrow = A
 local cache, queued = {}, {}
 local pumping = false
 local cooling = false
+local cacheGen = nil
 
 local function DB()
     local db = ns.GearDB()
@@ -36,6 +37,60 @@ function A.On()
     return DB().on ~= false
 end
 
+function A.Scope()
+    local s = DB().scope
+    if s == "all" or s == "manual" then return s end
+    return "spec"
+end
+
+local function CacheGen()
+    local BG = ns.BisModule
+    local specKey = ""
+    if BG and BG.DetectSpec then
+        local ok, s = pcall(BG.DetectSpec)
+        if ok and s ~= nil then specKey = tostring(s) end
+    end
+    local lv = 0
+    if type(UnitLevel) == "function" then
+        local ok, v = pcall(UnitLevel, "player")
+        if ok and type(v) == "number" then lv = v end
+    end
+    return table.concat({
+        A.Scope(),
+        tostring(BG and BG.cls or ""),
+        tostring(BG and BG.tspec or ""),
+        tostring(BG and BG.spec or ""),
+        tostring(BG and BG.wGen or 0),
+        specKey,
+        tostring(lv),
+        tostring(A.On()),
+    }, "|")
+end
+
+local function ResetCache()
+    cache = {}
+    queued = {}
+    cacheGen = nil
+end
+
+local function IsBagOpen()
+    local B = _G.Baganator
+    local api = type(B) == "table" and B.API or nil
+    if type(api) == "table" and type(api.GetAllFrames) == "function" then
+        local ok, frames = pcall(api.GetAllFrames)
+        if ok and type(frames) == "table" then
+            for _, f in pairs(frames) do
+                if type(f) == "table" and f.IsShown and f:IsShown() then return true end
+            end
+        end
+    end
+    for _, nm in ipairs({ "BaganatorPanel", "Baganator_BagsPanel", "ContainerFrameCombinedBags" }) do
+        local f = _G[nm]
+        if type(f) == "table" and f.IsShown and f:IsShown() then return true end
+    end
+    return false
+end
+
 local function BtnRefresh()
     local B = _G.Baganator
     if type(B) ~= "table" or type(B.API) ~= "table" then return end
@@ -46,10 +101,15 @@ local function BtnRefresh()
     pcall(fn, reason and { reason } or nil)
 end
 
+local Pump
+
 function A.Refresh()
-    cache = {}
-    queued = {}
-    BtnRefresh()
+    ResetCache()
+    local ok, open = pcall(IsBagOpen)
+    if ok and open then
+        BtnRefresh()
+        if Pump then Pump() end
+    end
 end
 
 function A.Revalidate()
@@ -58,23 +118,26 @@ function A.Revalidate()
     if C_Timer and C_Timer.After then
         C_Timer.After(0.2, function()
             cooling = false
-            A.Refresh()
+            local gen = CacheGen()
+            if gen ~= cacheGen then ResetCache(); cacheGen = gen end
+            local ok, open = pcall(IsBagOpen)
+            if ok and open then
+                BtnRefresh()
+                if Pump then Pump() end
+            end
         end)
     else
         cooling = false
-        A.Refresh()
+        local gen = CacheGen()
+        if gen ~= cacheGen then ResetCache(); cacheGen = gen end
+        local ok, open = pcall(IsBagOpen)
+        if ok and open then A.Refresh() end
     end
 end
 
 function A.SetOn(v)
     DB().on = v and true or false
     A.Refresh()
-end
-
-function A.Scope()
-    local s = DB().scope
-    if s == "all" or s == "manual" then return s end
-    return "spec"
 end
 
 function A.CycleScope()
@@ -132,7 +195,7 @@ local function Eval(link)
     return res
 end
 
-local function Pump()
+Pump = function()
     if pumping then return end
     pumping = true
     local function step()

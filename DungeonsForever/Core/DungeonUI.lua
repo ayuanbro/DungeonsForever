@@ -1139,6 +1139,11 @@ function DG.RaiseDetailChrome()
     if U.dungeonLootEquipBtn then U.dungeonLootEquipBtn:SetFrameLevel(lv) end
     for _, bt in ipairs(U.dungeonLootViewBtns or {}) do bt:SetFrameLevel(lv) end
     if U.lootFilterBar then U.lootFilterBar:SetFrameLevel(lv) end
+    if U.dungeonLootBar then
+        U.dungeonLootBar.track:SetFrameLevel(lv)
+        U.dungeonLootBar.thumb:SetFrameLevel(lv + 1)
+    end
+    if DG.SyncLootBar then DG.SyncLootBar() end
 end
 
 local function VScrollBounds(sc)
@@ -1192,6 +1197,7 @@ end
 function DG.CullLootCards()
     local sc, pool = U.dungeonDetailScroll, U.dungeonDetailPool
     if not (sc and pool and sc.IsShown and sc:IsShown()) then return end
+    DG.SyncLootBar()
     CullVItems(sc, pool.card, DG.LOOT_CARD_MIN_H)
     CullVItems(sc, pool.item, DG.LOOT_CARD_H)
     local vTop, vBot = VScrollBounds(sc)
@@ -4639,9 +4645,12 @@ function DG.EnsureDetailBuilt()
     dscroll:SetScript("OnMouseWheel", function(self, delta)
         DG.WheelScroll(self, U.dungeonDetailChild, delta)
     end)
+    dscroll:SetScript("OnVerticalScroll", function() DG.SyncLootBar() DG.CullLootCards() end)
     U.dungeonDetailScroll = dscroll
+    U.dungeonDetailBar = nil
     U.dungeonDetailChild = dchild
     U.dungeonDetailPool = { hdr = {}, item = {} }
+    DG.EnsureLootBar()
     U.dungeonDetailNote = MakeFS(dchild, 14, C_GREY, "LEFT")
     dscroll:HookScript("OnShow", function() DG.CullLootCards() end)
     U.dungeonLMask = DG.DetailTopMask(DG.SCROLL_Y)
@@ -6763,6 +6772,139 @@ function DG.NewLootSideRow(parent)
     return r
 end
 
+DG.LOOT_BAR_GAP = 4
+DG.LOOT_BAR_TRACK_W = 7
+DG.LOOT_BAR_THUMB_W = 5
+DG.LOOT_BAR_THUMB_MIN = 24
+
+function DG.EnsureLootBar()
+    if U.dungeonLootBar then return U.dungeonLootBar end
+    local detail = U.dungeonDetail
+    local sc = U.dungeonDetailScroll
+    if not (detail and sc) then return nil end
+    local hui = ns.hui
+    local track = CreateFrame("Frame", nil, detail, "BackdropTemplate")
+    if hui and hui.BuildCapsule and hui.layer then
+        hui.BuildCapsule(track, 3, hui.layer.L2)
+    else
+        track:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8x8",
+            edgeFile = "Interface\\Buttons\\WHITE8x8",
+            edgeSize = 1,
+        })
+        track:SetBackdropColor(0, 0, 0, 0.25)
+        track:SetBackdropBorderColor(1, 1, 1, 0.08)
+    end
+    track:SetWidth(DG.LOOT_BAR_TRACK_W)
+    track:SetFrameLevel((sc:GetFrameLevel() or 0) + 10)
+    track:Hide()
+    local thumb = CreateFrame("Button", nil, track)
+    thumb:SetWidth(DG.LOOT_BAR_THUMB_W)
+    thumb:EnableMouse(true)
+    local tp, tx = nil, nil
+    if hui and hui.BuildCapsule and hui.layer then
+        tp = hui.BuildCapsule(thumb, 2, hui.layer.L4)
+    else
+        tx = thumb:CreateTexture(nil, "OVERLAY")
+        tx:SetAllPoints()
+        tx:SetColorTexture(1, 1, 1, 0.30)
+    end
+    thumb:SetScript("OnEnter", function()
+        if tp and hui and hui.layer then
+            local L5 = hui.layer.L5
+            for _, t in ipairs(tp) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+        elseif tx then
+            tx:SetColorTexture(1, 1, 1, 0.45)
+        end
+    end)
+    thumb:SetScript("OnLeave", function()
+        if tp and hui and hui.layer then
+            local L4 = hui.layer.L4
+            for _, t in ipairs(tp) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+        elseif tx then
+            tx:SetColorTexture(1, 1, 1, 0.30)
+        end
+    end)
+    thumb:SetPoint("TOP", track, "TOP", 0, -1)
+    thumb:SetScript("OnMouseDown", function(self, btn)
+        if btn ~= "LeftButton" then return end
+        local cur = U.dungeonDetailScroll
+        local ch = U.dungeonDetailChild
+        if not (cur and ch) then return end
+        local scale = UIParent and UIParent:GetEffectiveScale() or 1
+        local cy0 = select(2, GetCursorPosition()) / scale
+        local sc0 = cur:GetVerticalScroll()
+        if type(sc0) ~= "number" then sc0 = 0 end
+        self:SetScript("OnUpdate", function()
+            local cy = select(2, GetCursorPosition()) / scale
+            local trackH = track:GetHeight() - 2
+            local span = trackH - thumb:GetHeight()
+            if span <= 0 then return end
+            local maxScroll = ch:GetHeight() - cur:GetHeight()
+            if maxScroll <= 0 then return end
+            cur:SetVerticalScroll(math.min(maxScroll, math.max(0, sc0 + (cy0 - cy) / span * maxScroll)))
+            DG.SyncLootBar()
+            DG.CullLootCards()
+        end)
+    end)
+    thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    thumb:Hide()
+    DG.RaiseDetailChrome()
+    U.dungeonLootBar = { track = track, thumb = thumb }
+    return U.dungeonLootBar
+end
+
+function DG.SyncLootBar()
+    local bar = U.dungeonLootBar
+    if not bar then return end
+    local track, thumb = bar.track, bar.thumb
+    local cur = U.dungeonDetailScroll
+    local ch = U.dungeonDetailChild
+    local ok = cur and ch and cur:IsShown() and (U.dungeonTab or "loot") == "loot"
+    if not ok then track:Hide() thumb:Hide() return end
+    local viewH = cur:GetHeight()
+    local contentH = ch:GetHeight()
+    if type(viewH) ~= "number" or type(contentH) ~= "number" or viewH <= 0 or contentH <= viewH + 2 then
+        track:Hide()
+        thumb:Hide()
+        return
+    end
+    local posX = -(DG.LOOT_BAR_GAP + DG.LOOT_BAR_TRACK_W - 18)
+    if (U.lootView or "card") == "card" or not (U.dungeonLootSide and U.dungeonLootSide:IsShown()) then
+        posX = posX - DG.LOOT_SIDE_W - DG.LOOT_SIDE_GAP
+    end
+    local anchor = U.dungeonDetail
+    if anchor and anchor.GetWidth then
+        local w = anchor:GetWidth()
+        if type(w) ~= "number" or w <= 0 then anchor = nil end
+    else
+        anchor = nil
+    end
+    if not anchor then
+        track:Hide()
+        thumb:Hide()
+        return
+    end
+    if posX ~= bar.__posX then
+        bar.__posX = posX
+        track:ClearAllPoints()
+        track:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", posX, -(DG.SCROLL_Y + 2))
+        track:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", posX, 2)
+    end
+    track:Show()
+    thumb:Show()
+    local vpos = cur.GetVerticalScroll and cur:GetVerticalScroll() or 0
+    if type(vpos) ~= "number" then vpos = 0 end
+    local trackH = track:GetHeight() - 2
+    local maxScroll = contentH - viewH
+    local frac = math.min(1, math.max(0, vpos / maxScroll))
+    local th = math.max(DG.LOOT_BAR_THUMB_MIN, trackH * viewH / contentH)
+    thumb:SetHeight(th)
+    thumb:ClearAllPoints()
+    thumb:SetPoint("TOP", track, "TOP", 0, -1 - frac * (trackH - th))
+end
+
 function DG.EnsureLootSide()
     if U.dungeonLootSide then return U.dungeonLootSide end
     local detail = U.dungeonDetail
@@ -6809,7 +6951,8 @@ function DG.SetLootSideActive(on)
         child:SetWidth(on and (DG.CHILD_W - DG.LOOT_SIDE_X) or DG.CHILD_W)
     end
     if sf then sf:SetShown(on and true or false) end
-    if not on and U.dungeonLootJumpHl then U.dungeonLootJumpHl:Hide() end
+    if U.dungeonLootJumpHl then U.dungeonLootJumpHl:Hide() end
+    DG.SyncLootBar()
 end
 
 function DG.PaintLootSide(sideList, selZh)
@@ -7441,6 +7584,7 @@ function U:RenderDungeonLoot()
     child:SetHeight(listH)
     U.dungeonDetailScroll:SetVerticalScroll(0)
     DG.CullLootCards()
+    DG.SyncLootBar()
 end
 
 function DG.LootCardUnits(groups, filter, fold, id, per, raidWide)
@@ -7655,6 +7799,7 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
     if U.dungeonDetailScroll then
         U.dungeonDetailScroll:SetVerticalScroll(0)
         DG.CullLootCards()
+        DG.SyncLootBar()
     end
 end
 
@@ -12135,11 +12280,735 @@ function DG.GuideBossName(dungeonID, en)
     return en
 end
 
+local RG = {}
+DG.RG = RG
+
+DG.RG_TABS = { "overview", "role", "skill", "prep", "wipe", "notice" }
+DG.RG_TAB_LABEL = {
+    overview = "概述", role = "职责", skill = "技能", prep = "备战清单", wipe = "灭团原因", notice = "须知",
+}
+DG.RG_TAB = "overview"
+DG.RG_BOSS = {}
+DG.RG_PAGE = 1
+
+local RG_BAR_H = 38
+local RG_TAB_W = 86
+local RG_TAB_H = 26
+local RG_TAB_GAP = 6
+local RG_ICON = 36
+local RG_SKILL_C1 = 176
+local RG_PADX = 26
+
+local RG_C_TXT = { 0.84, 0.86, 0.90 }
+local RG_C_DIM = { 0.55, 0.58, 0.62 }
+local RG_C_BLUE = { 0.55, 0.78, 1.00 }
+local RG_C_GREEN = { 0.56, 0.79, 0.60 }
+local RG_C_GOLD = { 0.91, 0.75, 0.36 }
+
+function RG.RoleVisual(name)
+    local s = tostring(name or "")
+    local base, suf = s:match("^(.-)·(.*)$")
+    if base then return base, suf end
+    return s, ""
+end
+
+function RG.BossName(d, b)
+    return b.zh or DG.GuideBossName(d.id, b.en)
+end
+
+function RG.RoleName(r)
+    local b, s = RG.RoleVisual(r[1])
+    if s and s ~= "" then return b .. "·" .. s end
+    return b
+end
+
+function RG.SkillSplit(sk)
+    local name = sk[1] or ""
+    local eff, ct = sk[2] or "", sk[3] or ""
+    if type(sk[3]) ~= "string" then
+        local text = sk[2] or ""
+        local i = text:find("：", 1, true)
+        if i then eff, ct = text:sub(1, i - 1), text:sub(i + 3) else eff, ct = text, "" end
+    end
+    return name, eff, ct
+end
+
+function RG.CurTab()
+    local t = DG.RG_TAB
+    if type(t) ~= "string" then t = "overview" end
+    return t
+end
+
+function RG.CurBoss(d, g)
+    local n = g and g.bosses and #g.bosses or 0
+    if n < 1 then return 0 end
+    local idx = DG.RG_BOSS[d.id]
+    if type(idx) ~= "number" or idx < 1 or idx > n then idx = 1 end
+    DG.RG_BOSS[d.id] = idx
+    return idx
+end
+
+function RG.TabCount(t, b)
+    if t == "skill" then return b.skills and #b.skills or 0 end
+    if t == "role" then return b.roles and #b.roles or 0 end
+    if t == "prep" then return b.prep and #b.prep or 0 end
+    if t == "wipe" then return b.wipe and #b.wipe or 0 end
+    return nil
+end
+
+function RG.OnTab(t)
+    DG.RG_TAB = t
+    DG.RG_PAGE = 1
+    U:RenderDungeonGuide()
+    if ns.PlaySound then ns.PlaySound(1) end
+end
+
+function RG.OnBoss(i, max)
+    local d = U.dungeonDetailCur
+    if not d then return end
+    if type(max) ~= "number" or max < 1 then max = 1 end
+    i = math.max(1, math.min(max, i))
+    DG.RG_BOSS[d.id] = i
+    DG.RG_PAGE = 1
+    U:RenderDungeonGuide()
+    if ns.PlaySound then ns.PlaySound(1) end
+end
+
+function RG.OpenBossMenu(owner, d, g)
+    local items = {}
+    for i, b in ipairs(g.bosses or {}) do
+        local idx = i
+        items[#items + 1] = {
+            text = tostring(i) .. ". " .. RG.BossName(d, b),
+            func = function() RG.OnBoss(idx, #g.bosses) end,
+        }
+    end
+    if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = owner }) end
+end
+
+function RG.SkillSpell(did, b, sk)
+    local bs = (ns.BossSkills or {})[did]
+    local rows = bs and bs[b.en]
+    local nm = sk[1]
+    if type(rows) == "table" then
+        for i = 1, #rows do
+            local r = rows[i]
+            if type(r) == "table" and r[2] == nm and type(r[3]) == "number" then
+                return r[3], (type(r[4]) == "string" and r[4] ~= "") and ("Interface\\Icons\\" .. r[4]) or nil
+            end
+        end
+    end
+    local sid = DG.GuideSkillSpellID(did, nm)
+    return sid, nil
+end
+
+function RG.MakeBar(child)
+    if RG.bar then return RG.bar end
+    local barf = CreateFrame("Frame", nil, child)
+    local bar = barf
+    bar:SetSize(DG.GUIDE_GRID_W, RG_BAR_H)
+    bar.tabs = {}
+    for i, key in ipairs(DG.RG_TABS) do
+        local bt = NewButton(bar, DG.RG_TAB_LABEL[key], RG_TAB_W, RG_TAB_H, 14)
+        bt:SetScript("OnClick", function() RG.OnTab(key) end)
+        bt.__key = key
+        bar.tabs[i] = bt
+    end
+    local prev = NewButton(bar, "‹", 26, RG_TAB_H, 14)
+    prev:SetScript("OnClick", function()
+        local d = U.dungeonDetailCur
+        local g = d and ns.DungeonGuide and ns.DungeonGuide[d.id]
+        if d and g then RG.OnBoss(RG.CurBoss(d, g) - 1, #g.bosses) end
+    end)
+    local nextb = NewButton(bar, "›", 26, RG_TAB_H, 14)
+    nextb:SetScript("OnClick", function()
+        local d = U.dungeonDetailCur
+        local g = d and ns.DungeonGuide and ns.DungeonGuide[d.id]
+        if d and g then RG.OnBoss(RG.CurBoss(d, g) + 1, #g.bosses) end
+    end)
+    local pick = NewButton(bar, "", 216, RG_TAB_H, 14)
+    do
+        local fs = pick:GetFontString()
+        if fs then fs:SetPoint("LEFT", pick, "LEFT", 10, 0); fs:SetPoint("TOP", pick, "TOP", 0, 0); fs:SetPoint("BOTTOM", pick, "BOTTOM", 0, 0); fs:SetJustifyH("LEFT") end
+    end
+    pick:SetScript("OnClick", function()
+        local d = U.dungeonDetailCur
+        local g = d and ns.DungeonGuide and ns.DungeonGuide[d.id]
+        if g then RG.OpenBossMenu(pick, d, g) end
+    end)
+    bar.prev, bar.next, bar.pick = prev, nextb, pick
+    RG.bar = bar
+    return bar
+end
+
+function RG.PaintBar(d, g, idx, b)
+    local bar = RG.MakeBar(U.dungeonGuideChild)
+    local cur = RG.CurTab()
+    local curIdx = 1
+    for k = 1, #DG.RG_TABS do if DG.RG_TABS[k] == cur then curIdx = k end end
+    local x = 0
+    for i = 1, #DG.RG_TABS do
+        local bt = bar.tabs[i]
+        local key = bt.__key
+        local cnt = RG.TabCount(key, b)
+        local label = DG.RG_TAB_LABEL[key]
+        if cnt then label = label .. "  " .. tostring(cnt) end
+        bt:SetText(label)
+        local w = math.max(RG_TAB_W, FSW(bt:GetFontString(), 0) + 26)
+        bt:SetSize(w, RG_TAB_H)
+        bt:ClearAllPoints()
+        bt:SetPoint("TOPLEFT", bar, "TOPLEFT", x, -3)
+        bt:Show()
+        x = x + w + RG_TAB_GAP
+        ns.hui.SetButtonSelected(bt, i == curIdx)
+    end
+    local total = #g.bosses
+    bar.next:ClearAllPoints()
+    bar.next:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -2, -3)
+    bar.pick:ClearAllPoints()
+    bar.pick:SetPoint("TOPRIGHT", bar.next, "TOPLEFT", -4, 0)
+    bar.prev:ClearAllPoints()
+    bar.prev:SetPoint("TOPRIGHT", bar.pick, "TOPLEFT", -4, 0)
+    bar.pick:SetText(tostring(idx) .. " / " .. tostring(total) .. "  " .. RG.BossName(d, b))
+    if not bar.pickArr then
+        bar.pickArr = bar.pick:CreateTexture(nil, "ARTWORK")
+        bar.pickArr:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\arrow.tga")
+        bar.pickArr:SetSize(10, 10)
+        bar.pickArr:SetPoint("RIGHT", bar.pick, "RIGHT", -8, 0)
+        bar.pickArr:SetRotation(math.pi)
+    end
+    bar.pickArr:Show()
+    bar.prev:SetShown(idx > 1)
+    bar.next:SetShown(idx < total)
+    bar:Show()
+    return bar
+end
+
+local function RG_FS(host, pool, n, size, color, justify)
+    local list = host[pool]
+    if type(list) ~= "table" then list = {} host[pool] = list end
+    local fs = list[n]
+    if not fs then
+        fs = MakeFS(host, size or 14, color or RG_C_TXT, justify or "LEFT")
+        fs:SetWordWrap(true)
+        list[n] = fs
+    end
+    fs:SetFont(Fnt(size or 14))
+    fs:SetTextColor(color and color[1] or 0.84, color and color[2] or 0.86, color and color[3] or 0.90)
+    fs:SetJustifyH(justify or "LEFT")
+    fs:Show()
+    return fs
+end
+
+local function RG_HideFrom(host, pool, fromN)
+    local list = host[pool]
+    if type(list) ~= "table" then return end
+    for i, fs in pairs(list) do
+        if type(i) == "number" and i > fromN and fs and fs.Hide then fs:Hide() end
+    end
+end
+
+function RG.ResetBody(body)
+    body.__rgN = 0
+    body.__rgSkillN = 0
+    body.__rgRoleN = 0
+    RG_HideFrom(body, "rgT", 0)
+    if type(body.rgIcons) == "table" then
+        for _, ic in ipairs(body.rgIcons) do ic:Hide() end
+    end
+    if type(body.rgHits) == "table" then
+        for _, h in ipairs(body.rgHits) do h:Hide() end
+    end
+end
+
+function RG.Line(body, text, color, size, x, w, gap)
+    body.__rgN = (body.__rgN or 0) + 1
+    local n = body.__rgN
+    local fs = RG_FS(body, "rgT", n, size or 14, color or RG_C_TXT, "LEFT")
+    fs:ClearAllPoints()
+    fs:SetWidth(w or (DG.GUIDE_GRID_W - RG_PADX * 2))
+    fs:SetText(text or "")
+    fs:SetPoint("TOPLEFT", body, "TOPLEFT", x or RG_PADX, -(body.__rgY or 0))
+    local h = FSH(fs, 18)
+    body.__rgY = (body.__rgY or 0) + h + (gap or 6)
+    return fs, h
+end
+
+function RG.Section(body, title, small)
+    body.__rgY = (body.__rgY or 0) + 8
+    local fs = RG_FS(body, "rgT", (body.__rgN or 0) + 1, 15, RG_C_GOLD, "LEFT")
+    body.__rgN = (body.__rgN or 0) + 1
+    fs:SetWidth(400)
+    fs:SetText("◆  " .. title)
+    fs:ClearAllPoints()
+    fs:SetPoint("TOPLEFT", body, "TOPLEFT", RG_PADX - 12, -(body.__rgY or 0))
+    body.__rgY = (body.__rgY or 0) + 28
+    if small then
+        local s = RG_FS(body, "rgT", (body.__rgN or 0) + 1, 12, RG_C_DIM, "RIGHT")
+        body.__rgN = (body.__rgN or 0) + 1
+        s:SetWidth(300)
+        s:SetText(small)
+        s:ClearAllPoints()
+        s:SetPoint("TOPRIGHT", body, "TOPLEFT", DG.GUIDE_GRID_W - RG_PADX, -(body.__rgY or 0) + 22)
+        s:SetPoint("TOPLEFT", body, "TOPLEFT", 200, -(body.__rgY or 0) + 22)
+    end
+end
+
+function RG.Para(body, text, gap)
+    return RG.Line(body, text, RG_C_TXT, 14, RG_PADX, DG.GUIDE_GRID_W - RG_PADX * 2, gap or 12)
+end
+
+function RG.SkillRow(body, d, b, sk, y, x, w)
+    local name, eff, ct = RG.SkillSplit(sk)
+    local sid, icon = RG.SkillSpell(d.id, b, sk)
+    local tex = icon or (sid and DG.GuideSpellTex(sid)) or "Interface\\Icons\\INV_Misc_QuestionMark"
+    body.__rgSkillN = (body.__rgSkillN or 0) + 1
+    local n = body.__rgSkillN
+    if type(body.rgIcons) ~= "table" then body.rgIcons = {} body.rgHits = {} body.rgNm = {} body.rgEff = {} body.rgCt = {} end
+    local ic = body.rgIcons[n]
+    if not ic then
+        ic = body:CreateTexture(nil, "ARTWORK")
+        ic:SetSize(RG_ICON, RG_ICON)
+        ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        body.rgIcons[n] = ic
+    end
+    local nm = body.rgNm[n]
+    if not nm then nm = RG_FS(body, "rgNm", n, 14, RG_C_GOLD, "LEFT") end
+    nm:SetWordWrap(false)
+    nm:SetText(name)
+    local colW = math.floor((w - RG_SKILL_C1 - 30) / 2)
+    local c2x = x + RG_SKILL_C1
+    local c3x = c2x + colW + 30
+    local ef = body.rgEff[n]
+    if not ef then ef = RG_FS(body, "rgEff", n, 13, RG_C_TXT, "LEFT") end
+    ef:SetWidth(colW)
+    ef:SetText(eff)
+    local cc = body.rgCt[n]
+    if not cc then cc = RG_FS(body, "rgCt", n, 13, RG_C_GREEN, "LEFT") end
+    cc:SetWidth(colW)
+    cc:SetText(ct)
+    local contentH = math.max(FSH(ef, 18), FSH(cc, 18), FSH(nm, 18), RG_ICON)
+    local slotH = math.max(contentH + 14, 54)
+    local off = math.floor((slotH - contentH) / 2)
+    ic:SetTexture(tex)
+    ic:ClearAllPoints()
+    ic:SetPoint("TOPLEFT", body, "TOPLEFT", x, -(y + off))
+    ic:Show()
+    nm:ClearAllPoints()
+    nm:SetPoint("TOPLEFT", body, "TOPLEFT", x + RG_ICON + 9, -(y + off + math.floor((contentH - FSH(nm, 18)) / 2)))
+    nm:Show()
+    ef:ClearAllPoints()
+    ef:SetPoint("TOPLEFT", body, "TOPLEFT", c2x, -(y + off))
+    ef:Show()
+    cc:ClearAllPoints()
+    cc:SetPoint("TOPLEFT", body, "TOPLEFT", c3x, -(y + off))
+    cc:Show()
+    local sep = body.rgSep and body.rgSep[n]
+    if not sep then
+        sep = body:CreateTexture(nil, "ARTWORK")
+        sep:SetColorTexture(0.12, 0.14, 0.18, 1)
+        if type(body.rgSep) ~= "table" then body.rgSep = {} end
+        body.rgSep[n] = sep
+    end
+    sep:ClearAllPoints()
+    sep:SetSize(w, 1)
+    sep:SetPoint("TOPLEFT", body, "TOPLEFT", x, -(y + slotH))
+    sep:Show()
+    local hit = body.rgHits[n]
+    if not hit then
+        hit = CreateFrame("Frame", nil, body)
+        hit:SetScript("OnEnter", function(self) DG.GuideSpellTip(self) end)
+        hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        body.rgHits[n] = hit
+    end
+    hit.__sid = sid
+    hit:SetFrameLevel((body:GetFrameLevel() or 0) + 5)
+    hit:SetSize(w, slotH)
+    hit:ClearAllPoints()
+    hit:SetPoint("TOPLEFT", body, "TOPLEFT", x, -y)
+    hit:EnableMouse(true)
+    hit:Show()
+    return slotH, sid
+end
+
+local function RG_Text(body, text, color, size, x, w)
+    return RG.Line(body, text, color, size or 14, x or RG_PADX, w or (DG.GUIDE_GRID_W - RG_PADX * 2), 8)
+end
+
+function RG.PaintOverview(body, d, b)
+    RG.Section(body, "打法")
+    RG.Para(body, b.overview or "", 12)
+    RG.Section(body, "按职责", "见「职责」页签")
+    local roles = b.roles or {}
+    local n = #roles
+    if n > 0 then
+        local gap = 8
+        local w = math.floor((DG.GUIDE_GRID_W - RG_PADX * 2 - gap * (n - 1)) / n)
+        local x0 = RG_PADX
+        local topY = body.__rgY or 0
+        local maxh = 0
+        for i = 1, n do
+            local r = roles[i]
+            local vx = x0 + (i - 1) * (w + gap)
+            local y = topY
+            local hd = RG_FS(body, "rgRoleHd", i, 13, RG_C_BLUE, "LEFT")
+            hd:SetWidth(w - 16)
+            hd:SetText(RG.RoleName(r))
+            hd:ClearAllPoints()
+            hd:SetPoint("TOPLEFT", body, "TOPLEFT", vx + 8, -y)
+            hd:Show()
+            y = y + FSH(hd, 18) + 4
+            for j, it in ipairs(r[2] or {}) do
+                local body2 = RG_FS(body, "rgRoleT", (i - 1) * 10 + j, 12, RG_C_TXT, "LEFT")
+                body2:SetWidth(w - 16)
+                body2:SetText("|cffd9c060" .. tostring(it[1] or "") .. "|r " .. tostring(it[2] or ""))
+                body2:ClearAllPoints()
+                body2:SetPoint("TOPLEFT", body, "TOPLEFT", vx + 8, -y)
+                body2:Show()
+                y = y + FSH(body2, 18) + 3
+            end
+            if y - topY > maxh then maxh = y - topY end
+        end
+        body.__rgY = topY + maxh + 8
+    end
+end
+
+function RG.PaintRole(body, d, b)
+    RG.Section(body, "按职责")
+    local roles = b.roles or {}
+    local n = #roles
+    if n == 0 then RG.Line(body, "暂无职责说明。", RG_C_DIM, 14); return end
+    local gap = 8
+    local w = math.floor((DG.GUIDE_GRID_W - RG_PADX * 2 - gap * (n - 1)) / n)
+    local topY = body.__rgY or 0
+    local maxh = 0
+    for i = 1, n do
+        local r = roles[i]
+        local vx = RG_PADX + (i - 1) * (w + gap)
+        local y = topY + 8
+        local hd = RG_FS(body, "rgRoleHd", i, 13, RG_C_BLUE, "LEFT")
+        hd:SetWidth(w - 16)
+        hd:SetText("|cff8dc2ff" .. RG.RoleName(r))
+        hd:ClearAllPoints()
+        hd:SetPoint("TOPLEFT", body, "TOPLEFT", vx + 8, -y)
+        hd:Show()
+        y = y + FSH(hd, 18) + 4
+        for j, it in ipairs(r[2] or {}) do
+            local kv = RG_FS(body, "rgRoleT", (i - 1) * 10 + j, 13, RG_C_TXT, "LEFT")
+            kv:SetWidth(w - 16)
+            kv:SetText("|cffe8c05c" .. tostring(it[1] or "") .. "|r " .. tostring(it[2] or ""))
+            kv:ClearAllPoints()
+            kv:SetPoint("TOPLEFT", body, "TOPLEFT", vx + 8, -y)
+            kv:Show()
+            y = y + FSH(kv, 18) + 3
+        end
+        if y - topY > maxh then maxh = y - topY end
+    end
+    body.__rgY = topY + maxh + 8
+end
+
+function RG.PaintPager(body, viewH)
+    local pg = RG.page or 1
+    local total = RG.pageCount or 1
+    local btn = RG.pagerBtn
+    if not btn then
+        btn = NewButton(body, "", 150, 24, 13)
+        btn:SetScript("OnClick", function()
+            DG.RG_PAGE = math.max(1, (DG.RG_PAGE or 1) - 1)
+            U:RenderDungeonGuide()
+            if ns.PlaySound then ns.PlaySound(1) end
+        end)
+        RG.pagerBtn = btn
+        local nx = NewButton(body, "", 150, 24, 13)
+        nx:SetScript("OnClick", function()
+            DG.RG_PAGE = (DG.RG_PAGE or 1) + 1
+            U:RenderDungeonGuide()
+            if ns.PlaySound then ns.PlaySound(1) end
+        end)
+        RG.nextBtn = nx
+    end
+    local nx = RG.nextBtn
+    if total <= 1 then
+        btn:Hide()
+        nx:Hide()
+        return
+    end
+    local py = -(body.__rgY or 0) - 6
+    if pg > 1 then
+        btn:SetText("‹ 上一页")
+        btn:ClearAllPoints()
+        btn:SetPoint("TOPRIGHT", body, "TOPRIGHT", -RG_PADX, py)
+        btn:Show()
+    else
+        btn:Hide()
+    end
+    if pg < total then
+        nx:SetText("下一页 ›")
+        nx:ClearAllPoints()
+        if pg > 1 then
+            nx:SetPoint("TOPRIGHT", btn, "TOPLEFT", -6, 0)
+        else
+            nx:SetPoint("TOPRIGHT", body, "TOPRIGHT", -RG_PADX, py)
+        end
+        nx:Show()
+    else
+        nx:Hide()
+    end
+    body.__rgY = (body.__rgY or 0) + 34
+end
+
+function RG.PaintSkill(body, d, b)
+    local skills = b.skills or {}
+    local x = RG_PADX
+    local w = DG.GUIDE_GRID_W - RG_PADX * 2
+    local y = 2
+    local c1x = x + RG_SKILL_C1
+    local colW = math.floor((w - RG_SKILL_C1 - 30) / 2)
+    local hd1 = RG_FS(body, "rgSkHd", 1, 14, RG_C_GREY, "LEFT")
+    hd1:SetText("技能"); hd1:SetWordWrap(false)
+    hd1:ClearAllPoints(); hd1:SetPoint("TOPLEFT", body, "TOPLEFT", x + 2, -y); hd1:Show()
+    local hd2 = RG_FS(body, "rgSkHd", 2, 14, RG_C_GREY, "LEFT")
+    hd2:SetText("效果"); hd2:ClearAllPoints(); hd2:SetPoint("TOPLEFT", body, "TOPLEFT", c1x, -y); hd2:Show()
+    local hd3 = RG_FS(body, "rgSkHd", 3, 14, RG_C_GREY, "LEFT")
+    hd3:SetText("应对"); hd3:ClearAllPoints(); hd3:SetPoint("TOPLEFT", body, "TOPLEFT", c1x + colW + 30, -y); hd3:Show()
+    local hdH = math.max(FSH(hd1, 18), FSH(hd2, 18), FSH(hd3, 18))
+    y = y + hdH + 2
+    local hdSep = body.rgSkSep
+    if not hdSep then
+        hdSep = body:CreateTexture(nil, "ARTWORK")
+        hdSep:SetColorTexture(0.12, 0.14, 0.18, 1)
+        body.rgSkSep = hdSep
+    end
+    hdSep:ClearAllPoints()
+    hdSep:SetSize(w, 1)
+    hdSep:SetPoint("TOPLEFT", body, "TOPLEFT", x, -y)
+    hdSep:Show()
+    y = y + 6
+    local avail = RG.avail or 400
+    local page = RG.page or 1
+
+    local probe = RG_FS(body, "rgProbe", 1, 13, RG_C_TXT, "LEFT")
+    probe:SetWidth(colW)
+    local heights = {}
+    for i, sk in ipairs(skills) do
+        local nm, eff, ct = RG.SkillSplit(sk)
+        probe:SetText(eff ~= "" and eff or (ct ~= "" and ct or " "))
+        local he = FSH(probe, 18)
+        probe:SetText(ct ~= "" and ct or (eff ~= "" and eff or " "))
+        local hc = FSH(probe, 18)
+        heights[i] = math.max(math.max(he, hc, RG_ICON) + 14, 54)
+    end
+    probe:Hide()
+
+    local pages = { {} }
+    local cy = y
+    for i = 1, #skills do
+        local hh = heights[i]
+        if #pages[#pages] > 0 and cy + hh > avail then
+            pages[#pages + 1] = {}
+            cy = y
+        end
+        pages[#pages][#pages[#pages] + 1] = i
+        cy = cy + hh
+    end
+    if #pages > 1 then
+        local limit = avail - 34
+        pages = { {} }
+        cy = y
+        for i = 1, #skills do
+            local hh = heights[i]
+            if #pages[#pages] > 0 and cy + hh > limit then
+                pages[#pages + 1] = {}
+                cy = y
+            end
+            pages[#pages][#pages[#pages] + 1] = i
+            cy = cy + hh
+        end
+    end
+    if page < 1 then page = 1 end
+    if page > #pages then page = #pages end
+    RG.pageCount = #pages
+    if page < #pages then RG.more = true end
+
+    local rowY = y
+    for _, i in ipairs(pages[page] or {}) do
+        local h = RG.SkillRow(body, d, b, skills[i], rowY, x, w)
+        rowY = rowY + h
+    end
+    body.__rgY = rowY + 4
+end
+
+function RG.PaintPrep(body, d, b)
+    RG.Section(body, "备战清单")
+    if not b.prep or #b.prep == 0 then
+        RG.Line(body, "暂无这位首领的备战清单。", RG_C_DIM, 14)
+        return
+    end
+    for i = 1, #b.prep do
+        RG.Line(body, b.prep[i], RG_C_TXT, 14, RG_PADX + 4, DG.GUIDE_GRID_W - RG_PADX * 2 - 4, 6)
+    end
+end
+
+function RG.PaintWipe(body, d, b)
+    RG.Section(body, "灭团原因")
+    if not b.wipe or #b.wipe == 0 then
+        RG.Line(body, "暂无这位首领的灭团统计。", RG_C_DIM, 14)
+        return
+    end
+    for i = 1, #b.wipe do
+        RG.Line(body, b.wipe[i], RG_C_TXT, 14, RG_PADX, DG.GUIDE_GRID_W - RG_PADX * 2, 10)
+    end
+end
+
+function RG.PaintNotice(body, d, g)
+    RG.Section(body, "这个本是什么")
+    RG.Para(body, g.tagline or "", 10)
+    RG.Section(body, "开荒前先知道", tostring(#(g.tips or {})) .. " 条")
+    local tips = g.tips or {}
+    local avail = RG.avail or 400
+    local page = RG.page or 1
+    local gap = 6
+    local bottomLimit = avail
+    local y = body.__rgY or 0
+    local probe = RG_FS(body, "rgProbe", 1, 14, RG_C_TXT, "LEFT")
+    probe:SetWidth(DG.GUIDE_GRID_W - RG_PADX * 2 - 4)
+    local heights = {}
+    for i, t in ipairs(tips) do
+        probe:SetText(t)
+        heights[i] = FSH(probe, 18) + 2
+    end
+    probe:Hide()
+    local pages = { {} }
+    local cy = y
+    for i = 1, #tips do
+        local hh = heights[i]
+        if #pages[#pages] > 0 and cy + hh > bottomLimit then
+            pages[#pages + 1] = {}
+            cy = y
+        end
+        pages[#pages][#pages[#pages] + 1] = i
+        cy = cy + hh + gap
+    end
+    if #pages > 1 then
+        bottomLimit = avail - 36
+        pages = { {} }
+        cy = y
+        for i = 1, #tips do
+            local hh = heights[i]
+            if #pages[#pages] > 0 and cy + hh > bottomLimit then
+                pages[#pages + 1] = {}
+                cy = y
+            end
+            pages[#pages][#pages[#pages] + 1] = i
+            cy = cy + hh + gap
+        end
+    end
+    if page < 1 then page = 1 end
+    if page > #pages then page = #pages end
+    RG.pageCount = #pages
+    if page < #pages then RG.more = true end
+    for _, i in ipairs(pages[page] or {}) do
+        RG.Line(body, tips[i], RG_C_TXT, 14, RG_PADX + 4, DG.GUIDE_GRID_W - RG_PADX * 2 - 4, gap)
+    end
+end
+
+function RG.Hide()
+    if RG.bar then RG.bar:Hide() end
+    if RG.body then RG.body:Hide() end
+    if RG.pagerBtn then RG.pagerBtn:Hide() end
+    if RG.nextBtn then RG.nextBtn:Hide() end
+end
+
+function RG.Render()
+    local d = U.dungeonDetailCur
+    local child = U.dungeonGuideChild
+    if not (d and child) then return end
+    local pool = U.dungeonGuidePool
+    if pool and type(pool.card) == "table" then
+        for i = 1, #pool.card do
+            if pool.card[i] then pool.card[i]:Hide() end
+        end
+    end
+    local g = (ns.DungeonGuide or {})[d.id]
+    if not g then return end
+    local idx = RG.CurBoss(d, g)
+    local b = g.bosses and g.bosses[idx]
+    if not b then return end
+
+    child:SetHeight(10)
+    local bar = RG.PaintBar(d, g, idx, b)
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -10)
+    bar:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, -10)
+
+    local body = RG.body
+    if not body then
+        body = CreateFrame("Frame", nil, child)
+        body:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(RG_BAR_H + 14))
+        body:SetSize(DG.GUIDE_GRID_W, 10)
+        RG.body = body
+    end
+    body:Show()
+    body.__rgY = 0
+    body.__rgN = 0
+    body.__rgRoleN = 0
+    body.__rgSkillN = 0
+    RG_HideFrom(body, "rgT", 0)
+    RG_HideFrom(body, "rgRoleHd", 0)
+    RG_HideFrom(body, "rgRoleT", 0)
+    RG_HideFrom(body, "rgSkHd", 0)
+    if body.rgSkSep then body.rgSkSep:Hide() end
+    if type(body.rgIcons) == "table" then for _, ic in ipairs(body.rgIcons) do ic:Hide() end end
+    if type(body.rgHits) == "table" then for _, h in ipairs(body.rgHits) do h:Hide() end end
+    if type(body.rgNm) == "table" then for _, f in ipairs(body.rgNm) do f:Hide() end end
+    if type(body.rgEff) == "table" then for _, f in ipairs(body.rgEff) do f:Hide() end end
+    if type(body.rgCt) == "table" then for _, f in ipairs(body.rgCt) do f:Hide() end end
+    if type(body.rgSep) == "table" then for _, f in pairs(body.rgSep) do f:Hide() end end
+
+    local tab = RG.CurTab()
+    local sc = child:GetParent()
+    local viewH = 476
+    if sc and sc.GetHeight then
+        local h = sc:GetHeight()
+        if type(h) == "number" and h > 80 then viewH = h end
+    end
+    RG.avail = viewH - (RG_BAR_H + 14) - 2
+    RG.pageCount = 1
+    RG.page = (type(DG.RG_PAGE) == "number") and DG.RG_PAGE or 1
+    RG.more = false
+    if tab == "overview" then RG.PaintOverview(body, d, b)
+    elseif tab == "role" then RG.PaintRole(body, d, b)
+    elseif tab == "skill" then RG.PaintSkill(body, d, b)
+    elseif tab == "prep" then RG.PaintPrep(body, d, b)
+    elseif tab == "wipe" then RG.PaintWipe(body, d, b)
+    else RG.PaintNotice(body, d, g) end
+    RG.PaintPager(body, viewH)
+
+    local totalH = (body.__rgY or 0) + 8
+    local fullH = RG_BAR_H + 14 + totalH
+    if (RG.pageCount or 1) <= 1 and fullH > viewH then fullH = viewH end
+    if fullH < viewH then fullH = viewH end
+    body:SetHeight(math.max(totalH, viewH - (RG_BAR_H + 14)))
+    child:SetHeight(fullH)
+end
+
+
 function U:RenderDungeonGuide()
     local d = U.dungeonDetailCur
     local child, pool = U.dungeonGuideChild, U.dungeonGuidePool
     if not (d and child and pool) then return end
     local g = (ns.DungeonGuide or {})[d.id]
+    if g and g.bosses then
+        local isRaid = false
+        for _i = 1, #g.bosses do
+            if g.bosses[_i] and g.bosses[_i].skills then isRaid = true break end
+        end
+        if isRaid then
+            if DG.RG and DG.RG.Render then DG.RG.Render() end
+            return
+        end
+    end
+    if DG.RG and DG.RG.Hide then DG.RG.Hide() end
     local cards = pool.card
     local nC = 0
     DG.__vgen = (DG.__vgen or 0) + 1
@@ -12796,6 +13665,39 @@ local function roleOf(boss, rname)
     return nil
 end
 
+local function rosterOf(boss)
+    local rt = boss and boss.roster
+    if type(rt) ~= "table" or #rt == 0 then return nil end
+    return rt
+end
+
+local function skillLines(boss, did)
+    local out = {}
+    if type(boss.skills) ~= "table" then return out end
+    local bs = (ns.BossSkills or {})[did]
+    local srow = bs and bs[boss.en]
+    local own = {}
+    if type(srow) == "table" then
+        for i = 1, #srow do
+            local r = srow[i]
+            if type(r) == "table" and type(r[2]) == "string" and type(r[3]) == "number" then
+                if own[r[2]] == nil then own[r[2]] = r[3] end
+            end
+        end
+    end
+    for si = 1, #boss.skills do
+        local item = boss.skills[si]
+        local nm = item[1]
+        local sid
+        local orow = srow and srow[si]
+        if orow and type(orow[3]) == "number" and orow[2] == nm then sid = orow[3] end
+        if not sid then sid = own[nm] end
+        if not sid then sid = DG.GuideSkillSpellID(did, nm) end
+        out[#out + 1] = { t = item[2], c = C_TEXT, x = 0, gap = 6, spell = sid, nm = nm }
+    end
+    return out
+end
+
 function DG.GuidePaneRows(boss, key, did)
     local rows = {}
     local function head(t) rows[#rows + 1] = { t = t, c = C_GOLD, x = 0, gap = 5 } end
@@ -12822,61 +13724,69 @@ function DG.GuidePaneRows(boss, key, did)
                 if first then kv(rn, tostring(first[2] or "")) end
             end
         end
+        if boss.wipe then body(boss.wipe, 8) end
+        if type(boss.wipePoints) == "table" then
+            head("灭团点")
+            for i = 1, #boss.wipePoints do body("· " .. tostring(boss.wipePoints[i]), 5) end
+        end
     elseif ROLE_KEY[key] then
-        local items = roleOf(boss, ROLE_KEY[key])
-        head(ROLE_KEY[key] .. " · 这场要注意什么")
+        local rname = ROLE_KEY[key]
+        local items = roleOf(boss, rname)
+        head(rname .. " · 这场要注意什么")
         if type(items) == "table" then
             for i = 1, #items do
                 local it = items[i]
                 kv(tostring(it[1] or ""), tostring(it[2] or ""))
             end
         end
-        if type(boss.skills) == "table" then
+        local rl = rosterOf(boss)
+        if rl then
+            rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 4 }
+            sub("本场分工：" .. table.concat(rl, " / "))
+        end
+        local sk = skillLines(boss, did)
+        if #sk > 0 then
             rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 6 }
             head("对应技能")
-            local bs = (ns.BossSkills or {})[did]
-            local srow = bs and bs[boss.en]
-            for si = 1, #boss.skills do
-                local sid
-                if srow and srow[si] and type(srow[si][3]) == "number" then sid = srow[si][3] end
-                if not sid then sid = DG.GuideSkillSpellID(did, boss.skills[si][1]) end
-                rows[#rows + 1] = { t = boss.skills[si][2], c = C_TEXT, x = 0, gap = 6,
-                                    spell = sid, nm = boss.skills[si][1] }
-            end
+            for i = 1, #sk do rows[#rows + 1] = sk[i] end
         end
     elseif key == "skills" then
         head("技能表 · " .. tostring(type(boss.skills) == "table" and #boss.skills or 0) .. " 个")
-        if type(boss.skills) == "table" then
-            local bs = (ns.BossSkills or {})[did]
-            local srow = bs and bs[boss.en]
-            for si = 1, #boss.skills do
-                local sid
-                if srow and srow[si] and type(srow[si][3]) == "number" then sid = srow[si][3] end
-                if not sid then sid = DG.GuideSkillSpellID(did, boss.skills[si][1]) end
-                rows[#rows + 1] = { t = boss.skills[si][2], c = C_TEXT, x = 0, gap = 8,
-                                    spell = sid, nm = boss.skills[si][1] }
-            end
-        end
+        local sk = skillLines(boss, did)
+        for i = 1, #sk do sk[i].gap = 8 rows[#rows + 1] = sk[i] end
     elseif key == "wipe" then
         head("灭团原因")
-        body("暂无实测数据：本团尚无按死亡原因分类的击杀日志统计，先按「技能表」里标出的灭团点处理。")
-        rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 6 }
-        head("已知的灭团点")
-        if type(boss.skills) == "table" then
-            for si = 1, #boss.skills do
-                body("· " .. tostring(boss.skills[si][1]) .. "：" .. tostring(boss.skills[si][2]), 5)
+        if boss.wipe then
+            body(boss.wipe, 8)
+        else
+            body("本场暂无按死亡原因分类的击杀统计，先按「技能表」里标出的灭团点处理。", 8)
+        end
+        if type(boss.wipePoints) == "table" and #boss.wipePoints > 0 then
+            rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 6 }
+            head("已知的灭团点")
+            for i = 1, #boss.wipePoints do body("· " .. tostring(boss.wipePoints[i]), 5) end
+        else
+            rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 6 }
+            head("已知的灭团点")
+            local wp = skillLines(boss, did)
+            for i = 1, #wp do
+                body("· " .. tostring(wp[i].nm) .. "：" .. tostring(wp[i].t), 5)
             end
         end
     elseif key == "prep" then
         head("备战清单")
-        body("暂无实测掉落/消耗品统计。通用准备：")
-        local base = {
-            "冰霜 / 自然抗性装备与消耗品（本团两大伤害类型）",
-            "治疗药水与法力药水各备一叠",
-            "团队减伤与免疫的轮转提前排好",
-            "开怪前把附近小怪清掉或绕开",
-        }
-        for i = 1, #base do body("· " .. base[i], 5) end
+        if type(boss.prep) == "table" and #boss.prep > 0 then
+            for i = 1, #boss.prep do body("· " .. tostring(boss.prep[i]), 5) end
+        else
+            body("通用准备：", 6)
+            local base = {
+                "冰霜 / 自然抗性装备与消耗品（本团两大伤害类型）",
+                "治疗药水与法力药水各备一叠",
+                "团队减伤与免疫的轮转提前排好",
+                "开怪前把附近小怪清掉或绕开",
+            }
+            for i = 1, #base do body("· " .. base[i], 5) end
+        end
     end
     return rows
 end
@@ -13029,6 +13939,10 @@ function U:RenderDungeonTab()
         U:RenderDungeonQuests()
     elseif isGuide then
         DG.EnsureGuideLane()
+        if U.dungeonDetail and U.dungeonDetail:IsShown() then
+            if U.dungeonListScroll then U.dungeonListScroll:Hide() end
+            if U.dungeonListCard then U.dungeonListCard:Hide() end
+        end
         U:RenderDungeonGuide()
     elseif isMap then
         DG.EnsureMapPage()
@@ -13465,6 +14379,7 @@ function U:Build()
     U.dungeonDetailPool = nil
     U.dungeonDetailNote = nil
     U.dungeonLootSide = nil
+    U.dungeonLootBar = nil
     U.dungeonLootJumpHl = nil
     U.dungeonLootAnchor = nil
     U.dungeonLootGroupBot = nil

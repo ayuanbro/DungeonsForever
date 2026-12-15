@@ -19,7 +19,7 @@ ns.DungeonLoot = {
         { "Trash mobs", "小怪", "副本內任意敵人", "", { { 279511, nil, true },
             { 279512, nil, true },
             { 275985, nil, true },
-            { 278992, nil, true }, { 18291, nil, true }, { 278991, nil, true }, { 279295, nil, true }, { 279297, nil, true }, { 279298, nil, true }, { 279300, nil, true }, { 279301, nil, true }, { 279303, nil, true }, { 279305, nil, true }, { 279307, nil, true }, { 279308, nil, true }, { 279309, nil, true }, { 279310, nil, true }, { 279311, nil, true }, { 279316, nil, true }, { 279317, nil, true }, { 279318, nil, true }, { 279319, nil, true }, { 279322, nil, true }, } },
+            { 278992, nil, true }, { 18291, nil, true }, { 278991, nil, true }, { 279295, nil, true }, { 279297, nil, true }, { 279298, nil, true }, { 279300, nil, true }, { 279301, nil, true }, { 279303, nil, true }, { 279305, nil, true }, { 279307, nil, true }, { 279308, nil, true }, { 279309, nil, true }, { 279310, nil, true }, { 279311, nil, true }, { 279316, nil, true }, { 279317, nil, true }, { 279318, nil, true }, { 279319, nil, true }, { 279322, nil, true }, { 279314, nil, true }, } },
         { "Plans", "圖紙", "寶箱或物件", "", {
             { 279302, nil, true },
             { 279304, nil, true },
@@ -37,16 +37,16 @@ ns.DungeonLoot = {
         { "Anara Chillwind", "阿娜拉·寒風", "", "", { { 278299, nil, true }, { 278300, nil, true }, { 278301, nil, true }, { 278302, nil, true }, { 278303, nil, true }, { 278304, nil, true }, { 278305, nil, true }, { 278306, nil, true }, { 278309, nil, true }, { 278538, nil, true }, { 278221, nil, true }, { 278307, nil, true }, { 278310, nil, true }, { 278311, nil, true }, { 278524, nil, true }, { 278500, nil, true }, { 278308, nil, true }, { 279487, nil, true }, } },
         { "Elder Minderel", "長者敏德雷爾", "", "", { { 278313, nil, true }, { 278480, nil, true }, { 278312, nil, true }, { 278317, nil, true }, { 278318, nil, true }, { 278319, nil, true }, { 278320, nil, true }, { 278541, nil, true }, { 278542, nil, true }, { 278314, nil, true }, { 278315, nil, true }, { 278316, nil, true }, { 278222, nil, true }, { 278322, nil, true }, { 278501, nil, true }, { 278321, nil, true }, { 278323, nil, true }, { 278544, nil, true }, } },
         { "Tracker Stillwind", "追蹤者靜風", "", "", { { 278410, nil, true }, { 278451, nil, true }, { 279040, nil, true }, { 279041, nil, true }, { 279042, nil, true }, { 16665, nil, true }, { 278389, nil, true }, { 278412, nil, true }, { 278390, nil, true }, { 278224, nil, true }, { 278502, nil, true }, } },
-        { "Council of Thorns", "荊棘議會", "", "", { { 278269, nil, true }, { 278259, nil, true }, { 278443, nil, true }, { 278456, nil, true }, { 278455, nil, true }, { 278506, nil, true }, { 279488, nil, true }, { 279490, nil, true }, { 278408, nil, true }, { 278409, nil, true }, { 278447, nil, true }, { 278454, nil, true }, { 278457, nil, true }, } },
+        { "Council of Thorns", "荊棘議會", "", "", { { 278269, nil, true }, { 278259, nil, true }, { 278443, nil, true }, { 278456, nil, true }, { 278455, nil, true }, { 278506, nil, true }, { 279488, nil, true }, { 279490, nil, true }, { 278408, nil, true }, { 278409, nil, true }, { 278447, nil, true }, { 278454, nil, true }, { 278457, nil, true }, { 278407, nil, true }, } },
         { "Nythus the Dreambound", "縛夢者尼蘇斯", "", "", { { 278394, nil, true }, { 278405, nil, true }, { 278429, nil, true }, { 278464, nil, true }, { 278473, nil, true }, { 278475, nil, true }, { 278395, nil, true }, { 278461, nil, true }, { 278474, nil, true }, { 266151, nil, true }, } },
         { "The Wild King", "荒野之王", "", "", { { 279024, nil, true }, { 279025, nil, true }, { 279026, nil, true }, { 278477, nil, true }, { 280213, nil, true }, { 278488, nil, true }, { 278427, nil, true }, { 278481, nil, true }, { 279482, nil, true }, { 280207, nil, true }, { 291869, nil, true }, { 278487, nil, true }, } },
         { "Unattributed", "未明確歸屬", "兩個團本共享掉落", "", {
             { 278540, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本內任意敵人", "", { { 279516, nil, true }, { 279297, nil, true }, { 279300, nil, true }, { 279305, nil, true }, { 279306, nil, true }, { 279315, nil, true }, { 279316, nil, true }, { 279317, nil, true }, { 279318, nil, true }, { 279513, nil, true }, { 279514, nil, true }, { 279515, nil, true }, { 279517, nil, true }, { 279518, nil, true }, } },
+        { "Trash mobs", "小怪", "副本內任意敵人", "", { { 279516, nil, true }, { 279297, nil, true }, { 279300, nil, true }, { 279305, nil, true }, { 279306, nil, true }, { 279315, nil, true }, { 279316, nil, true }, { 279317, nil, true }, { 279318, nil, true }, { 279513, nil, true }, { 279514, nil, true }, { 279515, nil, true }, { 279517, nil, true }, { 279518, nil, true }, { 279302, nil, true }, } },
     },
     ["onyxias_lair"] = {
-        { "Onyxia", "奧妮克希亞", "63 級", "10184", { { 18423, 100, false }, { 17064, nil, false }, { 17067, nil, false }, { 17068, nil, false }, { 17075, nil, false }, { 17078, nil, false }, { 17966, nil, false }, { 18205, nil, false }, { 18813, nil, false }, { 228162, nil, false }, { 228165, nil, false }, { 228166, nil, false }, { 278548, nil, false }, { 278549, nil, false }, { 278550, nil, false }, { 278551, nil, false }, { 278552, nil, false }, { 278553, nil, false }, { 279031, nil, false }, { 279032, nil, false }, { 279033, nil, false }, { 279047, nil, false } } },
+        { "Onyxia", "奧妮克希亞", "63 級", "10184", { { 18423, 100, false }, { 17064, nil, false }, { 17067, nil, false }, { 17068, nil, false }, { 17075, nil, false }, { 17078, nil, false }, { 17966, nil, false }, { 18205, nil, false }, { 18813, nil, false }, { 228162, nil, false }, { 228165, nil, false }, { 228166, nil, false }, { 278548, nil, false }, { 278549, nil, false }, { 278550, nil, false }, { 278551, nil, false }, { 278552, nil, false }, { 278553, nil, false }, { 279031, nil, false }, { 279032, nil, false }, { 279033, nil, false }, { 279047, nil, false }, { 18705, nil, true }, { 21106, nil, true }, { 21108, nil, true }, } },
     },
     ["hall_of_thanes"] = {
         { "Faldrim Anvilmar", "法德林·安威瑪爾", "", "261306", {
@@ -4776,8 +4776,7 @@ ns.DungeonLoot = {
             { 280013, nil, true },
             { 280012, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本內任意敵人", "", {
-            { 287037, nil, true },
+        { "Trash mobs", "小怪", "副本內任意敵人", "", { { 287037, nil, true },
             { 287044, nil, true },
             { 287045, nil, true },
             { 12704, nil, false },
@@ -4786,8 +4785,7 @@ ns.DungeonLoot = {
             { 16251, nil, false },
             { 22389, nil, false },
             { 250183, nil, true },
-            { 252882, nil, true },
-        } },
+            { 252882, nil, true }, { 287038, nil, true }, { 287039, nil, true }, { 287040, nil, true }, { 287041, nil, true }, { 287042, nil, true }, { 287043, nil, true }, { 287046, nil, true }, } },
         { "Plans", "圖紙", "寶箱或物件", "", {
             { 252938, nil, true },
         } },
