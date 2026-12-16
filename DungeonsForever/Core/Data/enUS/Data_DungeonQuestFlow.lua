@@ -554,7 +554,6 @@ function ns.EnsureDungeonQuestFlow()
                     { { t = "Gather all four pieces and turn in " }, { q = "Prison Break In", id = 544 }, { t = ", then open the chest on the second floor of the cabin behind the Stockade." } },
                     { { t = "The chest contains " }, { i = "Grimy Key", id = 279469 }, { t = ", but a warden guards it, so be careful." } },
                     { { t = "Return to " }, { n = "Magus Wordeen Voidglare", id = 2410 }, { t = " and accept " }, { q = "Dalaran Patrols", id = 545 }, { t = ": 6 summoners and 8 elemental slaves." } },
-                    { { t = "In Tarren Mill accept " }, { q = "Stone Tokens", id = 556 }, { t = " and " }, { q = "Bracers of Binding", id = 557 }, { t = ": Stone Tokens drop from the 10 humanoids, Bracers of Binding from the 4 elementals." } },
                     { { t = "Turn it in and accept " }, { q = "Blood in the Streets", id = 92434 }, { t = ", then follow the shore of Lordamere Lake to sneak into Dalaran." } },
                     { { t = "Run to the dungeon entrance, turn in " }, { q = "Blood in the Streets", id = 92434 }, { t = " to " }, { n = "Image of Archmage Modera", id = 269127 }, { t = ", and accept " }, { q = "Heart of Disruption", id = 96984 }, { t = " as well." } },
                     { { t = "After accepting, you automatically receive " }, { i = "Dalaran Sewer Key", id = 277507 }, { t = "." } },
