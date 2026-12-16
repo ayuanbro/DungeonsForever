@@ -2267,7 +2267,7 @@ function H.applyRouteCfg()
     M2.routeThin = (d.mapRouteThin ~= false)
     if M2.SetRouteStyle then
         local st = d.mapRouteStyle
-        if st ~= "line" and st ~= "sparkle" then st = "dots" end
+        if st ~= "dots" and st ~= "sparkle" then st = "line" end
         M2.SetRouteStyle(st)
     end
     if d.mapNoSize then ns.RouteNoSize = d.mapNoSize end
@@ -3185,8 +3185,8 @@ P.mapsDungeon = function(pf, w)
     local routeRows = {
         { kind = "select", live = "route", label = "路线配色", options = { { "rainbow", "彩虹渐变" }, { "sunset", "落日渐变" }, { "lime", "青柠渐变" }, { "nebula", "蓝紫渐变" }, { "aurora", "极光渐变" } },
           get = function() return H.dg().mapRoutePal or "sunset" end, set = function(v) H.dg().mapRoutePal = v end },
-        { kind = "select", live = "route", label = "路线样式", options = { { "line", "线条" }, { "dots", "圆点" }, { "sparkle", "闪光" } },
-          get = function() return H.dg().mapRouteStyle or "dots" end, set = function(v) H.dg().mapRouteStyle = v end },
+        { kind = "select", live = "route", label = "路线样式", options = { { "line", "线条" }, { "dots", "圆点" }, { "sparkle", "星星" } },
+          get = function() return H.dg().mapRouteStyle or "line" end, set = function(v) H.dg().mapRouteStyle = v end },
         { kind = "stepper", live = "route", label = "序号大小", min = 14, max = 34, step = 4, get = function() return H.dg().mapNoSize or 20 end, set = function(v) H.dg().mapNoSize = v end },
         { kind = "select", live = "route", label = "路线精度（性能向）", options = { { "4", "低" }, { "2", "中" }, { "1", "高" } }, get = function() local v = tonumber(H.dg().mapStep); if v ~= 4 and v ~= 2 and v ~= 1 then v = 2 end return tostring(v) end, set = function(v) H.dg().mapStep = tonumber(v) or 2 end },
     }

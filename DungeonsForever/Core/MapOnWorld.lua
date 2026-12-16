@@ -929,7 +929,8 @@ local function syncRoute(view, id, floor, cw, ch)
     local bw, bh = cw / k, ch / k
     local key = tostring(id) .. "|" .. tostring(floor) .. "|" .. tostring(bw) .. "|" .. tostring(bh)
         .. "|" .. tostring(M.routeOff) .. "|" .. tostring(view.__uiK)
-        .. "|" .. tostring(M.RouteStyle and M.RouteStyle() or "dots")
+        .. "|" .. tostring(M.RouteStyle and M.RouteStyle() or "line")
+        .. "|" .. tostring(M.routePalette or "")
     local segs0 = ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
     if type(segs0) == "table" then
         local b = {}
@@ -981,8 +982,13 @@ local function syncRoute(view, id, floor, cw, ch)
                     end
                 end
                 local r, g, b = 1, 1, 1
-                if M.RouteColor then r, g, b = M.RouteColor(1) end
-                n = rd.Rebuild(view.route, bw, bh, segs, hidden, r, g, b, { style = M.RouteStyle and M.RouteStyle() or "dots", base = 0, yieldFn = canYield and coroutine.yield or nil })
+                if M.RouteColor then r, g, b = M.RouteColor(0) end
+                n = rd.Rebuild(view.route, bw, bh, segs, hidden, r, g, b, {
+                    style = M.RouteStyle and M.RouteStyle() or "line",
+                    base = 0,
+                    colorAt = M.RouteColor,
+                    yieldFn = canYield and coroutine.yield or nil,
+                })
                 if M.ResyncRouteNo and floor and M.PinsFor then hv:Build(view.route, arr, #segs) end
             end
         end
@@ -1268,7 +1274,7 @@ function W.ViewSig(view, id, idx, floor, cw, ch)
     p[#p + 1] = tostring(M.hideBossPins) .. tostring(M.hideQuestPins) .. tostring(M.hideNotePins)
         .. tostring(M.hideOtherPins) .. tostring(M.hideSelf)
     p[#p + 1] = tostring(M.routeOff) .. tostring(M.routeThin) .. tostring(M.routePalette)
-        .. tostring(M.RouteStyle and M.RouteStyle() or "dots")
+        .. tostring(M.RouteStyle and M.RouteStyle() or "line")
     p[#p + 1] = tostring(M.sideTask)
     if id then p[#p + 1] = (M.HasRoute and M.HasRoute(id)) and "1" or "0" end
     if id and floor then
@@ -3805,7 +3811,13 @@ function MP.Attach(view)
                 if keep and keyF and MP.__keepFloor ~= keyF then
                     MP.__keepFloor = keyF
                     local DNp = ns.PathLocator
-                    if DNp and DNp.IsRunning and DNp.IsRunning() then pcall(DNp.Stop) end
+                    if DNp and DNp.IsRunning and DNp.IsRunning() then
+                        local ex, ey = DNp.Get()
+                        local ii = instanceInfo()
+                        if not (ex and ii and DNp.InBox and DNp.InBox(ii.instID, ex, ey)) then
+                            pcall(DNp.Stop)
+                        end
+                    end
                 end
                 pcall(MC.Keep, keep)
             end

@@ -5787,7 +5787,7 @@ L["已结束"] = "Finished"
 L["路线样式：%s"] = "Route style: %s"
 L["线条"] = "Line"
 L["圆点"] = "Dots"
-L["闪光"] = "Sparkles"
+L["星星"] = "Stars"
 L["启用任务图钉"] = "Enable quest pins"
 
 -- 2.2.61：专业价格卡配方难度 / profession price card recipe difficulty

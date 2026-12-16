@@ -2453,6 +2453,12 @@ function Locator.IsRunning()
     return running
 end
 
+function Locator.InBox(mapId, x, y)
+    local b = PlanBox(mapId)
+    if not b then return false end
+    return x >= b.minX and x <= b.maxX and y >= b.minY and y <= b.maxY
+end
+
 function Locator.Enabled()
     return true
 end

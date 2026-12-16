@@ -353,22 +353,24 @@ M.ROUTE_PALETTES = {
 M.routePalette = "sunset"
 local __dbDungeon = DungeonsForeverDB and DungeonsForeverDB.dungeon
 M.routeThin = not (__dbDungeon and __dbDungeon.mapRouteThin == false)
-M.routeStyle = (__dbDungeon and (__dbDungeon.mapRouteStyle == "line" or __dbDungeon.mapRouteStyle == "sparkle")) and __dbDungeon.mapRouteStyle or "dots"
+M.routeStyle = (__dbDungeon and __dbDungeon.mapRouteStyle == "dots") and "dots"
+    or (__dbDungeon and __dbDungeon.mapRouteStyle == "sparkle") and "sparkle"
+    or "line"
 M.ROUTE_STYLE_NAMES = {
     line = L["线条"],
     dots = L["圆点"],
-    sparkle = L["闪光"],
+    sparkle = L["星星"],
 }
 M.ROUTE_STYLE_ORDER = { "line", "dots", "sparkle" }
 
 function M.RouteStyle()
     local s = M.routeStyle
-    if s ~= "line" and s ~= "sparkle" then s = "dots" end
+    if s ~= "line" and s ~= "dots" and s ~= "sparkle" then s = "line" end
     return s
 end
 
 function M.SetRouteStyle(s)
-    if s ~= "line" and s ~= "sparkle" and s ~= "dots" then s = "dots" end
+    if s ~= "line" and s ~= "sparkle" and s ~= "dots" then s = "line" end
     M.routeStyle = s
     return s
 end
@@ -2945,7 +2947,7 @@ function M.SaveMapFlags()
         s.mapRouteThin = false
     end
     s.mapRoutePal = M.routePalette
-    s.mapRouteStyle = (M.RouteStyle() ~= "dots") and M.RouteStyle() or nil
+    s.mapRouteStyle = (M.RouteStyle() ~= "line") and M.RouteStyle() or nil
     s.mapRouteOff = M.routeOff or nil
     s.mapNoSize = ns.RouteNoSize
 end
@@ -2998,7 +3000,7 @@ function M.LoadMapState()
     M.hideOtherPins = s.mapOtherHidden and true or false
     M.hideSelf = s.mapSelfHidden and true or false
     M.routeThin = not (s.mapRouteThin == false)
-    M.routeStyle = (s.mapRouteStyle == "line" or s.mapRouteStyle == "sparkle") and s.mapRouteStyle or "dots"
+    M.routeStyle = (s.mapRouteStyle == "dots" or s.mapRouteStyle == "sparkle") and s.mapRouteStyle or "line"
     M.routeOff = s.mapRouteOff and true or false
     local nos = tonumber(s.mapNoSize)
     if nos and nos >= 10 and nos <= 44 then ns.RouteNoSize = nos end
@@ -3392,8 +3394,12 @@ function M.SyncRoute(id, floor, cw, ch)
             end
         end
         local cr, cg, cb = 1, 1, 1
-        if M.RouteColor then cr, cg, cb = M.RouteColor(1) end
-        n = rd.Rebuild(host, cw, ch, segs, hidden, cr, cg, cb, { style = M.RouteStyle and M.RouteStyle() or "dots", base = 0 })
+        if M.RouteColor then cr, cg, cb = M.RouteColor(0) end
+        n = rd.Rebuild(host, cw, ch, segs, hidden, cr, cg, cb, {
+            style = M.RouteStyle and M.RouteStyle() or "line",
+            base = 0,
+            colorAt = M.RouteColor,
+        })
         local guards
         local src = M.PinsFor(id, floor)
         if type(src) == "table" then

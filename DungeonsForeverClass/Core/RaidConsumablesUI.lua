@@ -1751,7 +1751,7 @@ end
 
 function R.ImportToAH()
     local d = DB()
-    local list = BuyList(d)
+    local list = PlanList(d)
     if #list == 0 then
         if ns.Print then ns.Print(L["清单为空，先勾选物品。"]) end
         return
@@ -1759,7 +1759,10 @@ function R.ImportToAH()
     local items = {}
     for _, e in ipairs(list) do
         if e.id then
-            items[#items + 1] = { name = ItemName(e.id), id = e.id, need = QtyOf(d, e) }
+            local q = QtyOf(d, e)
+            if q > 0 then
+                items[#items + 1] = { name = ItemName(e.id), id = e.id, need = q }
+            end
         end
     end
     if #items == 0 then
