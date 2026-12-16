@@ -165,7 +165,7 @@ function R.Rebuild(host, cw, ch, segs, hidden, r, g, b, opts)
         return 0
     end
     opts = opts or {}
-    local style = opts.style or "dots"
+    local style = opts.style or "line"
     if style ~= "line" and style ~= "sparkle" then style = "dots" end
     local sub = opts.base or 3
     local yieldFn = opts.yieldFn
@@ -177,11 +177,20 @@ function R.Rebuild(host, cw, ch, segs, hidden, r, g, b, opts)
     end
     r, g, b = r or 1, g or 1, b or 1
     local on, period = R.LINE_DASH_ON, R.LINE_DASH_ON + R.LINE_DASH_OFF
+    local colorAt = opts.colorAt
+    local function colAt(t)
+        if colorAt then
+            local cr, cg, cb = colorAt(t)
+            if type(cr) == "number" then return cr, cg, cb end
+        end
+        return r, g, b
+    end
 
     if style == "line" then
         local ok = canRotate(host)
         local lw, ew = R.LINE_W, R.LINE_EDGE_W
         local er, eg, eb, ea = 0.05, 0.04, 0.03, R.LINE_EDGE_A
+        local baseCum = 0
         for ri = 1, #run do
             local e = run[ri]
             local pts, cum, dash = e.pts, e.cum, e.dash
@@ -201,9 +210,11 @@ function R.Rebuild(host, cw, ch, segs, hidden, r, g, b, opts)
                                 local t0, t1 = drawn / segLen, (drawn + take) / segLen
                                 local ax, ay = a[1] + (z[1] - a[1]) * t0, a[2] + (z[2] - a[2]) * t0
                                 local bx, by = a[1] + (z[1] - a[1]) * t1, a[2] + (z[2] - a[2]) * t1
+                                local ct = total > 0 and ((baseCum + cum[i - 1] + drawn + take * 0.5) / total) or 0
+                                local cr, cg, cb = colAt(ct)
                                 if ok then
                                     bar(grab(p, host, sub), host, ax, ay, bx, by, ew, er, eg, eb, ea)
-                                    bar(grab(p, host, sub + 2), host, ax, ay, bx, by, lw, r, g, b, 1)
+                                    bar(grab(p, host, sub + 2), host, ax, ay, bx, by, lw, cr, cg, cb, 1)
                                 else
                                     local dx, dy = bx - ax, by - ay
                                     local d = sqrt(dx * dx + dy * dy)
@@ -212,7 +223,7 @@ function R.Rebuild(host, cw, ch, segs, hidden, r, g, b, opts)
                                         local u = (j - 0.5) / n
                                         local x, y = ax + dx * u, ay + dy * u
                                         disc(grab(p, host, sub), host, x, y, ew, er, eg, eb, ea)
-                                        disc(grab(p, host, sub + 2), host, x, y, lw, r, g, b, 1)
+                                        disc(grab(p, host, sub + 2), host, x, y, lw, cr, cg, cb, 1)
                                     end
                                 end
                             end
@@ -224,27 +235,34 @@ function R.Rebuild(host, cw, ch, segs, hidden, r, g, b, opts)
                             drawn = drawn + skip
                         end
                     end
-                elseif ok then
-                    bar(grab(p, host, sub), host, a[1], a[2], z[1], z[2], ew, er, eg, eb, ea)
-                    bar(grab(p, host, sub + 2), host, a[1], a[2], z[1], z[2], lw, r, g, b, 1)
                 else
-                    local dx, dy = z[1] - a[1], z[2] - a[2]
-                    local d = sqrt(dx * dx + dy * dy)
-                    local n = math.max(1, ceil(d / R.LINE_STEP))
-                    for j = 1, n do
-                        local u = (j - 0.5) / n
-                        local x, y = a[1] + dx * u, a[2] + dy * u
-                        disc(grab(p, host, sub), host, x, y, ew, er, eg, eb, ea)
-                        disc(grab(p, host, sub + 2), host, x, y, lw, r, g, b, 1)
+                    local ct = total > 0 and ((baseCum + (cum[i - 1] + cum[i]) * 0.5) / total) or 0
+                    local cr, cg, cb = colAt(ct)
+                    if ok then
+                        bar(grab(p, host, sub), host, a[1], a[2], z[1], z[2], ew, er, eg, eb, ea)
+                        bar(grab(p, host, sub + 2), host, a[1], a[2], z[1], z[2], lw, cr, cg, cb, 1)
+                    else
+                        local dx, dy = z[1] - a[1], z[2] - a[2]
+                        local d = sqrt(dx * dx + dy * dy)
+                        local n = math.max(1, ceil(d / R.LINE_STEP))
+                        for j = 1, n do
+                            local u = (j - 0.5) / n
+                            local x, y = a[1] + dx * u, a[2] + dy * u
+                            disc(grab(p, host, sub), host, x, y, ew, er, eg, eb, ea)
+                            disc(grab(p, host, sub + 2), host, x, y, lw, cr, cg, cb, 1)
+                        end
                     end
                 end
                 if doYield and (i % 8 == 0) then yieldFn() end
             end
             local a, z = pts[1], pts[#pts]
+            local ca, cg2, cb2 = colAt(total > 0 and (baseCum / total) or 0)
+            local cz, cg3, cb3 = colAt(total > 0 and ((baseCum + e.len) / total) or 0)
             disc(grab(p, host, sub), host, a[1], a[2], ew, er, eg, eb, ea)
-            disc(grab(p, host, sub + 2), host, a[1], a[2], lw, r, g, b, 1)
+            disc(grab(p, host, sub + 2), host, a[1], a[2], lw, ca, cg2, cb2, 1)
             disc(grab(p, host, sub), host, z[1], z[2], ew, er, eg, eb, ea)
-            disc(grab(p, host, sub + 2), host, z[1], z[2], lw, r, g, b, 1)
+            disc(grab(p, host, sub + 2), host, z[1], z[2], lw, cz, cg3, cb3, 1)
+            baseCum = baseCum + e.len
             if doYield then yieldFn() end
         end
         hideRest(p)
@@ -258,6 +276,7 @@ function R.Rebuild(host, cw, ch, segs, hidden, r, g, b, opts)
         if sp < R.SPARK_MIN_STEP then sp = R.SPARK_MIN_STEP end
         local size, halo = R.SPARK_SIZE, R.SPARK_SIZE * R.SPARK_HALO
         local fadeLen = sp * R.SPARK_FADE
+        local baseCum = 0
         for ri = 1, #run do
             local e = run[ri]
             local count = floor(e.len / sp)
@@ -266,9 +285,9 @@ function R.Rebuild(host, cw, ch, segs, hidden, r, g, b, opts)
                 if along <= e.len then
                     local x, y = locate(e, along)
                     local fade = 1
-                    local startGap = e.cum[1] + along
+                    local startGap = baseCum + e.cum[1] + along
                     if startGap < fadeLen then fade = startGap / fadeLen end
-                    local tail = total - (e.cum[1] + along)
+                    local tail = total - (baseCum + e.cum[1] + along)
                     if tail < fadeLen then
                         local f2 = tail / fadeLen
                         if f2 < fade then fade = f2 end
@@ -278,12 +297,14 @@ function R.Rebuild(host, cw, ch, segs, hidden, r, g, b, opts)
                         local hv = sin(k * 0.37) * 0.5 + 0.5
                         local tw = 1 - R.SPARK_TWINKLE_K * (0.5 + 0.5 * sin(k * 0.81 + hv * 6.283))
                         local s = size * (0.58 + 0.42 * hv) * (0.78 + 0.22 * tw)
-                        tex(grab(p, host, sub), host, x, y, halo, r, g, b, 0.26 * fade, R.TEX_GLOW)
-                        tex(grab(p, host, sub + 2), host, x, y, s, r, g, b, fade * tw, R.TEX_SPARK)
+                        local cr, cg, cb = colAt(total > 0 and ((baseCum + e.cum[1] + along) / total) or 0)
+                        tex(grab(p, host, sub), host, x, y, halo, cr, cg, cb, 0.26 * fade, R.TEX_GLOW)
+                        tex(grab(p, host, sub + 2), host, x, y, s, cr, cg, cb, fade * tw, R.TEX_SPARK)
                     end
                 end
                 if doYield and (j % 8 == 0) then yieldFn() end
             end
+            baseCum = baseCum + e.len
             if doYield then yieldFn() end
         end
         hideRest(p)
@@ -303,8 +324,9 @@ function R.Rebuild(host, cw, ch, segs, hidden, r, g, b, opts)
             local along = (j + 0.5) * dstep
             if along <= e.len and ((not e.dash) or ((acc + along) % period < on)) then
                 local x, y = locate(e, along)
+                local cr, cg, cb = colAt(total > 0 and ((acc + along) / total) or 0)
                 disc(grab(p, host, sub), host, x, y, edge, er, eg, eb, ea)
-                disc(grab(p, host, sub + 2), host, x, y, size, r, g, b, 1)
+                disc(grab(p, host, sub + 2), host, x, y, size, cr, cg, cb, 1)
             end
             if doYield and (j % 16 == 0) then yieldFn() end
         end

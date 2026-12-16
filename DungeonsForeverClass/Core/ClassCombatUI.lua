@@ -900,6 +900,32 @@ CB.SRC_CAT = {
     ["Tribute"] = "b", ["稀有"] = "b",
 }
 
+local TokenOutIdx = nil
+local function TokenDropOf(n)
+    local idx = TokenOutIdx
+    if idx == nil then
+        idx = {}
+        TokenOutIdx = idx
+        local toks = ns.LootToken and ns.LootToken.tokens
+        if type(toks) == "table" then
+            for tid, outs in pairs(toks) do
+                if type(tid) == "number" and type(outs) == "table" then
+                    for i = 1, #outs do
+                        local oid = tonumber(outs[i])
+                        if oid and not idx[oid] then idx[oid] = tid end
+                    end
+                end
+            end
+        end
+    end
+    local tid = idx[n]
+    if not tid then return nil end
+    local A = ns.T1Access
+    local rec = type(A) == "table" and type(A.tokens) == "table" and A.tokens[tid] or nil
+    if type(rec) ~= "table" or type(rec.drop) ~= "string" or rec.drop == "" then return nil end
+    return tid, rec
+end
+
 function CB.GearSrcRaw(id)
     local n = tonumber(id)
     if not n then return nil end
@@ -938,6 +964,24 @@ function CB.GearSrcRaw(id)
             end
             return T("首领掉落", "首领掉落") .. "|" .. iname
         end
+    end
+    local tid, trec = TokenDropOf(n)
+    if tid then
+        local zoneName = ""
+        local dz = trec.dropZone
+        if type(dz) == "string" and dz ~= "" then
+            local rd = ns.RaidModule and ns.RaidModule.DETAILS
+            if type(rd) == "table" then
+                for cn, r in pairs(rd) do
+                    if type(cn) == "string" and type(r) == "table" and r.id == dz then zoneName = cn break end
+                end
+            end
+        end
+        local lc = (type(DF_Locale) == "function") and DF_Locale() or "zhCN"
+        local boss = trec.drop
+        local sep = (lc == "enUS") and " · " or "·"
+        if zoneName ~= "" then return T("首领掉落", "首领掉落") .. "|" .. zoneName .. sep .. boss end
+        return T("首领掉落", "首领掉落") .. "|" .. boss
     end
     return nil
 end
@@ -1057,11 +1101,11 @@ local function QColor(q)
 end
 
 local SRC_TXT = {
-    b = T("地下城", "地下城"), q = T("任务", "任务"), c = T("专业", "专业"),
+    b = T("五人本", "五人本"), q = T("任务", "任务"), c = T("专业", "专业"),
     v = T("商人", "商人"), w = T("世界", "世界"), r = T("稀有", "稀有"),
 }
 local SRC_CHIP = {
-    b = T("地下城", "地下城"), q = T("任务", "任务"), c = T("专业", "专业"),
+    b = T("五人本", "五人本"), q = T("任务", "任务"), c = T("专业", "专业"),
     v = T("商人", "商人"), w = T("世界", "世界"), r = T("稀有", "稀有"),
 }
 local SRC_INK = {
@@ -1070,9 +1114,57 @@ local SRC_INK = {
 }
 local SRC_INK_N = CB.QCOL[0]
 
-local function PaintSrcTag(bt, k)
-    local txt = SRC_TXT[k] or T("未知", "未知")
-    local ink = SRC_INK[k] or SRC_INK_N
+local RaidPlaceCache = nil
+local function RaidPlaceSet()
+    if RaidPlaceCache ~= nil then return RaidPlaceCache end
+    local t = {}
+    RaidPlaceCache = t
+    local function add(s)
+        if type(s) == "string" and s ~= "" then t[s] = true end
+    end
+    local rd = ns.RaidModule and ns.RaidModule.DETAILS
+    if type(rd) == "table" then
+        for cn, rec in pairs(rd) do
+            add(cn)
+            if type(rec) == "table" then add(rec.nameEn) end
+        end
+    end
+    local dd = ns.DungeonData and ns.DungeonData.dungeons
+    if type(dd) == "table" then
+        for i = 1, #dd do
+            local d = dd[i]
+            if type(d) == "table" and type(d.name) == "string" and d.name ~= "" then
+                if d.name:find("巢穴", 1, true) or d.name:find("海加尔", 1, true) or d.name:find("深穴", 1, true) then
+                    add(d.name)
+                    add(d.nameEn)
+                end
+            end
+        end
+    end
+    return t
+end
+
+local function IsRaidPlace(place)
+    if type(place) ~= "string" or place == "" then return false end
+    local t = RaidPlaceSet()
+    if t[place] then return true end
+    local core = place:match("^(.-)[·（(]")
+    if core and core ~= "" and t[core] then return true end
+    for nm in pairs(t) do
+        if #place > #nm and place:find(nm, 1, true) then return true end
+    end
+    return false
+end
+
+local function TagOf(k, place)
+    if k == "b" and IsRaidPlace(place) then return "r" end
+    return k
+end
+
+local function PaintSrcTag(bt, k, place)
+    local kk = TagOf(k, place)
+    local txt = (kk == "r" and T("团本", "团本")) or SRC_TXT[k] or T("未知", "未知")
+    local ink = (kk == "r" and CB.TAG_INK.b) or SRC_INK[k] or SRC_INK_N
     local hui = ns.hui
     if bt.tag and hui and hui.PaintSolidChip then
         hui.PaintSolidChip(bt.tag, txt, ink, nil, 12)
@@ -2780,7 +2872,7 @@ function CB.Paint()
             end
             if srcW < 60 then srcW = 60 end
             bt.src:SetWidth(srcW)
-            PaintSrcTag(bt, it[2])
+            PaintSrcTag(bt, it[2], it[3])
             bt:ClearAllPoints()
             bt:SetSize(listW, rowH)
             bt:SetPoint("TOPLEFT", CB.optChild, "TOPLEFT", 0, -y)
@@ -3028,11 +3120,18 @@ function CB.SrcLine(it)
     return tostring(CB.KIND[k] or CB.KIND.n or "")
 end
 
-function CB.PaintTag(k)
-    local txt = SRC_CHIP[k] or CB.KIND[k] or CB.KIND.n
+function CB.PaintTag(k, place)
+    local kk = TagOf(k, place)
+    local txt
+    if kk == "r" then
+        txt = T("团本", "团本")
+    else
+        txt = SRC_CHIP[k] or CB.KIND[k] or CB.KIND.n
+    end
+    local ink = (kk == "r" and CB.TAG_INK.b) or CB.TAG_INK[k] or CB.TAG_INK_N
     local hui = ns.hui
     if CB.boxChip and hui and hui.PaintSolidChip then
-        hui.PaintSolidChip(CB.boxChip, txt, CB.TAG_INK[k] or CB.TAG_INK_N)
+        hui.PaintSolidChip(CB.boxChip, txt, ink)
         CB.boxChip:ClearAllPoints()
         CB.boxChip:SetPoint("LEFT", CB.boxTitle, "RIGHT", CB.TAG_GAP, hui.ChipDY(14))
         CB.boxChip:Show()
@@ -3103,7 +3202,7 @@ function CB.PaintSrc(it, zh)
     end
     local k = it[2]
     local q = it[7]
-    CB.PaintTag(k)
+    CB.PaintTag(k, it[3])
     CB.boxTitle:SetText(" ")
     CB.boxMeta:SetText("")
     CB.boxMeta:Hide()
@@ -3454,7 +3553,7 @@ RT.SLOT_ORDER = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands",
 RT.SRC_COLS = {
     { key = "q", label = T("任务", "任务") },
     { key = "c", label = T("专业制作", "专业制作") },
-    { key = "b", label = T("五人副本", "五人副本") },
+    { key = "b", label = T("副本", "副本") },
     { key = "v", label = T("声望·商人", "声望·商人") },
     { key = "w", label = T("稀有·世界", "稀有·世界"), wide = true },
 }
@@ -3672,7 +3771,7 @@ function CB.RouteColItems(list, col)
             if col.wide then
                 hit = (k == "w" or k == "r" or k == "n")
             else
-                hit = (k == col.key)
+                hit = (k == col.key) or (col.key == "b" and k == "r")
             end
             if hit then out[#out + 1] = list[i] end
         end
