@@ -14776,6 +14776,28 @@ function PD.RecipeFavBucket()
     local prof = ProfDB()
     if type(prof) ~= "table" then return nil end
     if type(prof.recipeFav) ~= "table" then prof.recipeFav = {} end
+    local root = nil
+    local dbMod = getDBMod()
+    if type(dbMod) == "table" and type(dbMod.Get) ~= "function" and type(dbMod) == "table" and getmetatable(dbMod) and type(getmetatable(dbMod).__call) == "function" then
+        local ok, r = pcall(getmetatable(dbMod).__call, dbMod)
+        if ok and type(r) == "table" then root = r end
+    end
+    if type(root) ~= "table" then root = _G.DungeonsForeverProfDB end
+    if type(root) == "table" and root.prof == prof then
+        local stray = root.recipeFav
+        if type(stray) == "table" and stray ~= prof.recipeFav then
+            for slug, src in pairs(stray) do
+                if type(slug) == "string" and slug ~= "" and type(src) == "table" then
+                    local dst = prof.recipeFav[slug]
+                    if type(dst) ~= "table" then dst = {}; prof.recipeFav[slug] = dst end
+                    for k, v in pairs(src) do
+                        if v and dst[k] == nil then dst[k] = v end
+                    end
+                end
+            end
+            root.recipeFav = nil
+        end
+    end
     local slug = PD.cur
     if type(slug) ~= "string" or slug == "" or slug == "__index" then return nil end
     local bucket = prof.recipeFav[slug]
@@ -14789,6 +14811,7 @@ function PD.FavKeyOfSpec(spec)
     if type(id) ~= "number" or id <= 0 then
         id = spec.it and spec.it[1]
     end
+    if type(id) == "number" and id > 0 and spec.spell ~= nil then return "s" .. tostring(spec.spell) end
     if type(id) == "number" and id > 0 then return "i" .. id end
     if type(spec.spell) == "number" and spec.spell > 0 then return "s" .. spec.spell end
     if spec.entryKey ~= nil and spec.entryKey ~= "" then return "e" .. tostring(spec.entryKey) end

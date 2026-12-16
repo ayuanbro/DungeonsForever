@@ -223,6 +223,29 @@ local function initFresh(tbl)
     return tbl
 end
 
+local function repairStrayRecipeFav(db, prof)
+    local stray = db.recipeFav
+    if type(stray) ~= "table" then return end
+    local target = prof.recipeFav
+    if type(target) ~= "table" then
+        target = {}
+        prof.recipeFav = target
+    end
+    for slug, src in pairs(stray) do
+        if type(slug) == "string" and slug ~= "" and type(src) == "table" then
+            local dst = target[slug]
+            if type(dst) ~= "table" then
+                dst = {}
+                target[slug] = dst
+            end
+            for k, v in pairs(src) do
+                if v and dst[k] == nil then dst[k] = v end
+            end
+        end
+    end
+    db.recipeFav = nil
+end
+
 local function ensureSchema(db)
     if type(db) ~= "table" or db.schemaVersion ~= DB.SCHEMA_VERSION then
         db = initFresh(db)
@@ -230,6 +253,7 @@ local function ensureSchema(db)
     end
     local prof = ensureTable(db, "prof")
     seedProfDefaults(prof)
+    repairStrayRecipeFav(db, prof)
     ensureTable(db, "chars")
     ensureTable(db, "client")
     ensureTable(db, "cdWatch")
