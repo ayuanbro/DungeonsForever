@@ -981,6 +981,10 @@ function CB.GearSrcRaw(id)
             end
         end
         local lc = (type(DF_Locale) == "function") and DF_Locale() or "zhCN"
+        if lc == "enUS" and zoneName ~= "" then
+            local zr = ns.RaidModule.DETAILS[zoneName]
+            if type(zr) == "table" and type(zr.nameEn) == "string" and zr.nameEn ~= "" then zoneName = zr.nameEn end
+        end
         local boss = trec.drop
         local sep = (lc == "enUS") and " · " or "·"
         if zoneName ~= "" then return T("首领掉落", "首领掉落") .. "|" .. zoneName .. sep .. boss end
