@@ -1483,25 +1483,15 @@ end
 
 function TL.Lines(id, link, title, opts)
     if type(id) ~= "number" then return nil end
-    local key = CacheKey(id, title, opts)
-    local hit = lineCache[key]
-    if hit then
-        if hit.lines then
-            local cp = {}
-            for i = 1, #hit.lines do
-                local r = hit.lines[i]
-                cp[i] = { r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10] }
-            end
-            return cp, hit.scoreN
-        end
-        return nil, hit.scoreN
-    end
     local out, scoreN = TL.LinesCompute(id, link, title, opts)
-    lineCacheTick = lineCacheTick + 1
-    if lineCacheTick > 512 then
-        lineCache, lineCacheTick = {}, 0
+    if type(out) == "table" then
+        local cp = {}
+        for i = 1, #out do
+            local r = out[i]
+            cp[i] = { r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10] }
+        end
+        out = cp
     end
-    lineCache[key] = { lines = out, scoreN = scoreN or 0 }
     return out, scoreN
 end
 
@@ -1949,6 +1939,16 @@ svbFrame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 svbFrame:SetScript("OnEvent", function()
     svbHit = {}
     svbN = 0
+    augStamp = {}
+    lineCache = {}
+    lineCacheTick = 0
+    local tt = _G.GameTooltip
+    if tt and tt.ClearLines then
+        local haveO = type(tt.GetOwner) == "function"
+        local okO, owner = true, nil
+        if haveO then okO, owner = pcall(tt.GetOwner, tt) end
+        if not haveO or not okO or owner ~= nil then pcall(tt.ClearLines, tt) end
+    end
 end)
 
 local function SvbVersion(BG)

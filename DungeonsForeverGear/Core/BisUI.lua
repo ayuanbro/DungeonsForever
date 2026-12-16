@@ -9125,6 +9125,10 @@ local function InvIdOf(name)
         local ok3, l = pcall(fn, "player", idx)
         if ok3 and type(l) == "string" and l ~= "" then link = l end
     end
+    if type(link) == "string" then
+        local lid = tonumber(link:match("item:(%d+)"))
+        if lid and lid > 0 then return lid, link end
+    end
     if ok2 and type(eid) == "number" and eid > 0 then return eid, link end
     return nil, link
 end
@@ -9263,6 +9267,9 @@ function BG.ScoreVsBisAll(id, link)
         local eid, el = InvIdOf(INV_SLOT_NAME[slot])
         bases[1] = baseId
         blinks[1] = (eid == baseId) and el or nil
+    end
+    for i = 1, #bases do
+        if bases[i] == id then return nil end
     end
     if #bases == 0 then return nil end
     local st
