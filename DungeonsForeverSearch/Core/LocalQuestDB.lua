@@ -70,7 +70,6 @@ local function loadShard(field, si)
     if c ~= nil then return c or nil end
     local v = ns.__SearchStore and ns.__SearchStore("X-DFS-SD-" .. field .. "-" .. si) or nil
     if type(v) ~= "table" then
-        SHARD_CACHE[key] = false
         return nil
     end
     local cnt = 0
@@ -185,16 +184,18 @@ local function namePageCount(field)    local c = NAME_PAGES[field]
     local man = nameManifest()
     local e = man and man[field]
     c = (type(e) == "table" and e.pages) or 0
-    NAME_PAGES[field] = c
+    if c > 0 then NAME_PAGES[field] = c end
     return c
 end
 
 local function pageBounds(field, pi)
     local b = NAME_BOUNDS[field .. "#" .. pi]
-    if b then return b[1], b[2] end
+    if b then
+        if b[1] == -1 then return nil end
+        return b[1], b[2]
+    end
     local page = ns.__SearchStore and ns.__SearchStore("X-DFS-N-" .. field .. "-" .. pi) or nil
     if type(page) ~= "table" then
-        NAME_BOUNDS[field .. "#" .. pi] = { -1, -1 }
         return nil
     end
     local first, last
@@ -215,22 +216,62 @@ local function scanNamePages(field, query, limit, onHit)
     local np = namePageCount(field)
     if np < 1 or query == "" then return 0 end
     local found = 0
+    local q = string.lower(query)
     for pi = 0, np - 1 do
         local page = ns.__SearchStore and ns.__SearchStore("X-DFS-N-" .. field .. "-" .. pi) or nil
         if type(page) == "table" then
             local ids = page.ids or ""
             local blob = page.blob or ""
             local blen = #blob
-            local pos = 1
-            for tok in ids:gmatch("%d+") do
-                local nl = blob:find("\n", pos, true)
-                local en = nl and (nl - 1) or blen
-                local nm = blob:sub(pos, en)
-                pos = nl and (nl + 1) or (blen + 1)
-                if nm ~= "" and string.find(string.lower(nm), query, 1, true) then
-                    found = found + 1
-                    onHit(tonumber(tok), nm)
-                    if found >= limit then return found end
+            if blen > 0 then
+                local blobLower = page.__lower
+                if not blobLower then
+                    blobLower = string.lower(blob)
+                    page.__lower = blobLower
+                end
+                local hitAt = string.find(blobLower, q, 1, true)
+                if hitAt then
+                    local lineStart = {}
+                    local lineEnd = {}
+                    local idList = {}
+                    local pos = 1
+                    local lineNo = 0
+                    for tok in ids:gmatch("%d+") do
+                        lineNo = lineNo + 1
+                        idList[lineNo] = tonumber(tok)
+                        local nl = blob:find("\n", pos, true)
+                        lineEnd[lineNo] = (nl and (nl - 1) or blen)
+                        lineStart[lineNo] = pos
+                        pos = nl and (nl + 1) or (blen + 1)
+                    end
+                    local lo, hi = 1, lineNo
+                    while hitAt do
+                        local hitIdx
+                        while lo <= hi do
+                            local mid = math.floor((lo + hi) / 2)
+                            if lineEnd[mid] < hitAt then
+                                lo = mid + 1
+                            elseif lineStart[mid] > hitAt then
+                                hi = mid - 1
+                            else
+                                hitIdx = mid
+                                break
+                            end
+                        end
+                        local idx = hitIdx
+                        if idx then
+                            local nm = blob:sub(lineStart[idx], lineEnd[idx])
+                            if nm ~= "" then
+                                found = found + 1
+                                onHit(idList[idx], nm)
+                                if found >= limit then return found end
+                            end
+                            hitAt = string.find(blobLower, q, (lineEnd[idx] + 2), true)
+                        else
+                            hitAt = string.find(blobLower, q, (hitAt + 1), true)
+                        end
+                        lo, hi = 1, lineNo
+                    end
                 end
             end
         end
@@ -510,11 +551,11 @@ local REQUPDATE
 
 local function loadReqData()
     if QREQ_READY then return end
-    QREQ_READY = true
     local T2 = ns.__SearchStoreText
     if not T2 then return end
     local raw = T2("X-DFS-QREQ")
     if type(raw) ~= "string" then return end
+    QREQ_READY = true
     local t = {}
     for line in raw:gmatch("[^\n]+") do
         local qid, rest = line:match("^(%d+)|(.*)$")
@@ -651,14 +692,60 @@ REQUPDATE = function()
     if ITEMQ_RESET then ITEMQ_RESET() end
 end
 
+local IDX_QUEUE = nil
+local IDX_PENDING = false
+
+local function idxStep()
+    if IDX_READY then IDX_PENDING = false return end
+    local q = IDX_QUEUE
+    if not q then IDX_PENDING = false return end
+    local t0 = debugprofilestop and debugprofilestop() or 0
+    while #q > 0 do
+        local item = table.remove(q, 1)
+        local key, slot = item[1], item[2]
+        if not slot then
+            local v = loadIdx(key)
+            if key == "X-DFS-NPCSTART" then NPC_S = v
+            elseif key == "X-DFS-NPCEND" then NPC_E = v
+            elseif key == "X-DFS-OBJSTART" then OBJ_S = v
+            elseif key == "X-DFS-OBJEND" then OBJ_E = v
+            elseif key == "X-DFS-ITEMSTART" then ITEM_S = v end
+        end
+        if debugprofilestop and (debugprofilestop() - t0) >= 1.5 then break end
+    end
+    if #q > 0 then
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0, idxStep)
+        else
+            idxStep()
+        end
+        return
+    end
+    IDX_READY = (NPC_S ~= nil and NPC_E ~= nil and OBJ_S ~= nil and OBJ_E ~= nil and ITEM_S ~= nil)
+    IDX_PENDING = false
+    if IDX_READY and ns.__SearchRequery then pcall(ns.__SearchRequery) end
+end
+
 local function loadIdxAll()
     if IDX_READY then return end
-    IDX_READY = true
-    NPC_S = loadIdx("X-DFS-NPCSTART")
-    NPC_E = loadIdx("X-DFS-NPCEND")
-    OBJ_S = loadIdx("X-DFS-OBJSTART")
-    OBJ_E = loadIdx("X-DFS-OBJEND")
-    ITEM_S = loadIdx("X-DFS-ITEMSTART")
+    if not IDX_QUEUE then
+        local q = {}
+        local function add(key, val)
+            if val == nil then q[#q + 1] = { key } end
+        end
+        add("X-DFS-NPCSTART", NPC_S)
+        add("X-DFS-NPCEND", NPC_E)
+        add("X-DFS-OBJSTART", OBJ_S)
+        add("X-DFS-OBJEND", OBJ_E)
+        add("X-DFS-ITEMSTART", ITEM_S)
+        IDX_QUEUE = q
+        IDX_PENDING = true
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0, idxStep)
+        else
+            idxStep()
+        end
+    end
 end
 
 function S.GetNpcQuestStarts(npcId)
@@ -689,28 +776,68 @@ end
 local ITEMQ
 local ITEMQ_READY = false
 
+local ITEMQ_POS = nil
+local ITEMQ_RAW = nil
+local ITEMQ_T = nil
+local ITEMQ_PARSING = false
+
+local function itemQStep()
+    if ITEMQ_READY then ITEMQ_PARSING = false return end
+    local raw = ITEMQ_RAW
+    if type(raw) ~= "string" then ITEMQ_PARSING = false return end
+    local t = ITEMQ_T
+    local pos = ITEMQ_POS or 1
+    local n = #raw
+    local t0 = debugprofilestop and debugprofilestop() or 0
+    while pos <= n do
+        local e = string.find(raw, "\n", pos, true)
+        if not e then e = n + 1 end
+        local line = string.sub(raw, pos, e - 1)
+        pos = e + 1
+        if line ~= "" then
+            local iid, rest = line:match("^(%d+)|(.*)$")
+            if iid then
+                local out = {}
+                for seg in rest:gmatch("[^;]+") do
+                    local qid, kinds = seg:match("^(%d+):(%a*)$")
+                    if qid then
+                        out[#out + 1] = { id = tonumber(qid), kinds = kinds or "" }
+                    end
+                end
+                if #out > 0 then t[tonumber(iid)] = out end
+            end
+        end
+        if debugprofilestop and (debugprofilestop() - t0) >= 1.2 then
+            ITEMQ_POS = pos
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0, itemQStep)
+            else
+                itemQStep()
+            end
+            return
+        end
+    end
+    ITEMQ = t
+    ITEMQ_READY = true
+    ITEMQ_POS = nil
+    ITEMQ_RAW = nil
+    ITEMQ_T = nil
+    ITEMQ_PARSING = false
+    if ns.__SearchRequery then pcall(ns.__SearchRequery) end
+end
+
 local function loadItemQ()
     if ITEMQ_READY then return end
-    ITEMQ_READY = true
+    if ITEMQ_PARSING then return end
     local T2 = ns.__SearchStoreText
     if not T2 then return end
     local raw = T2("X-DFS-ITEMQ")
     if type(raw) ~= "string" then return end
-    local t = {}
-    for line in raw:gmatch("[^\n]+") do
-        local iid, rest = line:match("^(%d+)|(.*)$")
-        if iid then
-            local out = {}
-            for seg in rest:gmatch("[^;]+") do
-                local qid, kinds = seg:match("^(%d+):(%a*)$")
-                if qid then
-                    out[#out + 1] = { id = tonumber(qid), kinds = kinds or "" }
-                end
-            end
-            if #out > 0 then t[tonumber(iid)] = out end
-        end
-    end
-    ITEMQ = t
+    ITEMQ_RAW = raw
+    ITEMQ_T = {}
+    ITEMQ_POS = 1
+    ITEMQ_PARSING = true
+    itemQStep()
 end
 
 function S.GetItemQuests(itemId)
@@ -895,6 +1022,15 @@ function S.ScanKind(kind, query, limit)
             if #out >= limit then break end
         end
     end
+end
+
+
+function S.OnDataDecoded()
+    if QREQ_READY then
+        QREQ = nil
+        QREQ_READY = false
+    end
+    if ITEMQ_RESET then ITEMQ_RESET() end
 end
 
 return S

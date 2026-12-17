@@ -2734,6 +2734,14 @@ function EM.EnsureZoneCard(i)
 end
 
 function EM.PaintZoneCard(c, zid, mapID, art, list, rec)
+    local __pk = tostring(zid) .. "|" .. tostring(mapID) .. "|" .. tostring(#list)
+    for k = 1, #list do __pk = __pk .. "|" .. tostring(list[k].x) .. "," .. tostring(list[k].y) end
+    if c.__pk == __pk and c.__painted then
+        c:Show()
+        return true
+    end
+    c.__pk = __pk
+    c.__painted = true
     local texs, lw, lh, tw, th = art[1], art[2], art[3], art[4], art[5]
     local aw = DETAIL_W - 2 * PAD
     local iw = aw - 2 * MAP_EMBED_PAD
@@ -2853,7 +2861,15 @@ function EM.PaintZoneMaps(rec, pts)
     end
 
     local function ZoneArt(mapID)
-        if not (mapID and C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayers) then return nil end
+        if not mapID then return nil end
+        local cache = EM.__zoneArt
+        if not cache then cache = {}; EM.__zoneArt = cache end
+        local hit = cache[mapID]
+        if hit ~= nil then
+            if hit == false then return nil end
+            return hit[1], hit[2], hit[3], hit[4], hit[5]
+        end
+        if not (C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayers) then return nil end
         local layer, texs
         local ok, l = pcall(C_Map.GetMapArtLayers, mapID)
         if ok and type(l) == "table" and type(l[1]) == "table" then layer = l[1] end
@@ -2863,7 +2879,11 @@ function EM.PaintZoneMaps(rec, pts)
         local lh = layer and tonumber(layer.layerHeight) or 0
         local tw = layer and tonumber(layer.tileWidth) or 256
         local th = layer and tonumber(layer.tileHeight) or 256
-        if not (texs and #texs > 0 and lw > 0 and lh > 0 and tw > 0 and th > 0) then return nil end
+        if not (texs and #texs > 0 and lw > 0 and lh > 0 and tw > 0 and th > 0) then
+            cache[mapID] = false
+            return nil
+        end
+        cache[mapID] = { texs, lw, lh, tw, th }
         return texs, lw, lh, tw, th
     end
 
@@ -2950,7 +2970,9 @@ local function EnsureNpcModelCard()
     local child = DET.child
     if not child then return nil end
     local c = DET.modelCard
-    if c and c:GetParent() == child then return c end
+    if c and c:GetParent() == child then
+        return c
+    end
     c = CreateFrame("Frame", nil, child, "BackdropTemplate")
     c:SetSize(MODEL_W, MODEL_H)
     c:SetPoint("TOPRIGHT", child, "TOPRIGHT", MODEL_R, MODEL_TOP)
@@ -3361,6 +3383,7 @@ local function PlaceInfoText(id, kind)
     return table.concat(parts, " · ")
 end
 
+local PaintPlaceDetailStep
 local function PaintPlaceDetail(rec)
     local id, kind = rec.id, rec.kind
     local pts = SpawnsOf(id, kind)
@@ -3382,7 +3405,15 @@ local function PaintPlaceDetail(rec)
     end
     LayoutChips()
 
-    PaintNpcModel(id, kind)
+    local __pmGen = (DET.__pmGen or 0) + 1
+    DET.__pmGen = __pmGen
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, function()
+            if DET.__pmGen == __pmGen then pcall(PaintNpcModel, id, kind) end
+        end)
+    else
+        pcall(PaintNpcModel, id, kind)
+    end
 
     Begin()
 
@@ -3395,16 +3426,45 @@ local function PaintPlaceDetail(rec)
     else
         Head(L["刷新位置"])
     end
-    for i = 1, math.min(#pts, 10) do
-        local p = pts[i]
+    DET.__ppGen = (DET.__ppGen or 0) + 1
+    DET.__pp = { gen = DET.__ppGen, rec = rec, id = id, kind = kind, pts = pts, boss = boss, i = 0, stage = 0 }
+    PaintPlaceDetailStep()
+end
+
+function PaintPlaceDetailStep()
+    local st = DET.__pp
+    if not st then return end
+    if st.gen ~= DET.__ppGen then DET.__pp = nil return end
+    local rec, id, kind, pts, boss = st.rec, st.id, st.kind, st.pts, st.boss
+    local __t0 = debugprofilestop and debugprofilestop() or 0
+    local function __yield()
+        if debugprofilestop and (debugprofilestop() - __t0) >= 1.2 then
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0, PaintPlaceDetailStep)
+            else
+                PaintPlaceDetailStep()
+            end
+            return true
+        end
+        return false
+    end
+    if st.stage == 0 then
+        local maxI = math.min(#pts, 10)
+        while st.i < maxI do
+            st.i = st.i + 1
+            local p = pts[st.i]
         Line({
             id = id, kind = kind, ink = C_MAIN,
             text = ZoneName(p.zone) or L["未知区域"],
             sub = string.format("%.1f, %.1f", p.x, p.y),
             zone = p.zone, x = p.x, y = p.y, map = true,
         })
+            if __yield() then return end
+        end
+        st.i = 0
+        st.stage = 1
     end
-
+    if st.stage == 1 then
     if boss and boss.dungeonId then
         local plans = EM.EmbedPlans({ { id = boss.dungeonId, en = boss.nameEn } })
         if not plans then
@@ -3421,22 +3481,36 @@ local function PaintPlaceDetail(rec)
         end
     end
 
+        st.stage = 2
+    end
+    if st.stage == 2 then
     if not boss then
         EM.PaintZoneMaps(rec, pts)
     end
 
-    local starts = QuestIdList(id, kind, "questStarts")
-    local ends = QuestIdList(id, kind, "questEnds")
-    if #starts > 0 then
-        Head(L["起始的任务"] .. string.format(L[" · %d 个"], #starts))
-        for i = 1, math.min(#starts, 8) do QuestLinkLine(starts[i], 0) end
+        st.stage = 3
     end
-    if #ends > 0 then
-        Head(L["可交付的任务"] .. string.format(L[" · %d 个"], #ends))
-        for i = 1, math.min(#ends, 8) do QuestLinkLine(ends[i], 0) end
+    if st.stage == 3 then
+        local starts = QuestIdList(id, kind, "questStarts")
+        local ends = QuestIdList(id, kind, "questEnds")
+        if #starts > 0 then
+            Head(L["开始的任务"] .. string.format(L[" · %d 个"], #starts))
+            for i = 1, math.min(#starts, 8) do
+                QuestLinkLine(starts[i], 0)
+                if __yield() then return end
+            end
+        end
+        if #ends > 0 then
+            Head(L["可交付的任务"] .. string.format(L[" · %d 个"], #ends))
+            for i = 1, math.min(#ends, 8) do
+                QuestLinkLine(ends[i], 0)
+                if __yield() then return end
+            end
+        end
+        st.stage = 4
     end
-
     End()
+    DET.__pp = nil
 end
 
 local ICON_SZ = 34
@@ -3888,7 +3962,13 @@ function QS.GoTo(id, kind, fromItem)
     QS.fromItem = tonumber(fromItem) or nil
     if ns.PlaySound then pcall(ns.PlaySound, 1) end
     QS.PaintList()
-    QS.PaintDetail()
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, function()
+            if QS.page then pcall(QS.PaintDetail) end
+        end)
+    else
+        QS.PaintDetail()
+    end
 end
 
 function QS.ScrollToRow(id, kind)
@@ -3941,10 +4021,24 @@ function QS.OpenAt(id, kind, text)
     local ok = pcall(QS.Apply)
     if not ok then return end
     QS.kind = kind
-    if QS.tab then QS.tab.paint(kind) end
-    QS.PaintList()
-    QS.GoTo(id, kind)
-    QS.ScrollToRow(id, kind)
+    local function finish()
+        if not QS.page then return end
+        if QS.tab then QS.tab.paint(kind) end
+        QS.PaintList()
+        QS.ScrollToRow(id, kind)
+        if C_Timer and type(C_Timer.After) == "function" then
+            C_Timer.After(0, function()
+                if QS.page then pcall(QS.GoTo, id, kind) end
+            end)
+        else
+            pcall(QS.GoTo, id, kind)
+        end
+    end
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, finish)
+    else
+        finish()
+    end
 end
 
 local function BuildDetailCard(page)
@@ -4092,6 +4186,7 @@ end
 
 function QS.PaintList()
     if not QS.listCard then return end
+    local __pl0 = debugprofilestop and debugprofilestop() or 0
     local kind = QS.kind or "quest"
     local total = COUNT[kind] or 0
     local text = QS.text or ""
@@ -4136,6 +4231,12 @@ function QS.PaintList()
         r:SetPoint("TOPLEFT", QS.listChild, "TOPLEFT", 0, -((i - 1) * (ROW_H + ROW_GAP)))
         RowPaint(r, rec, QS.sel and QS.sel.id == rec.id and QS.sel.kind == rec.kind)
         r:Show()
+        if debugprofilestop and (debugprofilestop() - __pl0) >= 1.5 and i < shown then
+            C_Timer.After(0, function()
+                if QS.page then pcall(QS.PaintList) end
+            end)
+            return
+        end
     end
     HiddenFrom(ROWS, shown + 1)
     QS.listChild:SetHeight(math.max(1, shown * (ROW_H + ROW_GAP) - ROW_GAP))

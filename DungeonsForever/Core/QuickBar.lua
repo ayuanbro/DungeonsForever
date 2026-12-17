@@ -514,7 +514,13 @@ function QB:Render()
     local hereSlug = (DGd and DGd.HereSlug) and DGd.HereSlug() or nil
 
     local y, nRow, nGrp = -2, 0, 0
+    local __t0 = debugprofilestop and debugprofilestop() or 0
+    local __abort = false
     for _, sp in ipairs(specs) do
+        if debugprofilestop and (debugprofilestop() - __t0) >= 2.0 then
+            __abort = true
+            break
+        end
         if sp.grp then
             nGrp = nGrp + 1
             local fs = self.grpPool[nGrp]
@@ -565,6 +571,15 @@ function QB:Render()
             r:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, y)
             r:Show()
             y = y - self.ROW_H - self.GAP
+        end
+    end
+    if __abort then
+        if debugprofilestop and (debugprofilestop() - __t0) >= 2.0 then
+            local QBself = self
+            C_Timer.After(0, function()
+                if QBself.built then QBself:Render() end
+            end)
+            return
         end
     end
     for i = nRow + 1, #self.pool do self.pool[i]:Hide() end

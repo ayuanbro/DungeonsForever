@@ -47,6 +47,8 @@ local lastFood, lastRested = false, false
 local openedAt = 0
 local hideToken = 0
 local closePending = false
+local instThrottleNext = 0
+local INST_THROTTLE = 1.0
 local lastN = -1
 local pulseFrame, pulseT = nil, 0
 local orbSizeDirty = false
@@ -1517,6 +1519,7 @@ O.PaintInstanceCard = function(card, it)
         cells[#cells + 1] = { L["雷亚尔"], tostring(tonumber(s.real) or 0) }
     end
     local nCell = #cells
+    card.__nCell = nCell
     local cellW = innerW / nCell
     local boxY = capY - 18
     local boxH = 40
@@ -1608,12 +1611,95 @@ end
 
 function O.RefreshInstanceCard()
     local card = O.__instCardFrame
-    if not card or not card.IsShown or not card:IsShown() then return end
     local IT = ns.InstanceTrack
-    if not IT then return end
-    local snap = IT.Snapshot()
-    if not snap or not snap.has then return end
-    O.PaintInstanceCard(card, { snap = snap, canWithdraw = snap.canWithdraw })
+    if not IT then return false end
+    if card and card.IsShown and card:IsShown() then
+        local snap = IT.Snapshot()
+        if not snap or not snap.has then return false end
+        if current and type(current.items) == "table" then
+            for i = 1, #current.items do
+                local it = current.items[i]
+                if it and it.kind == "instancecard" and it.snap then
+                    it.snap = snap
+                    it.canWithdraw = snap.canWithdraw
+                end
+            end
+        end
+        if O.PaintDynamicCard(card, snap) == false then
+            if current then O.Update(current) elseif O.Refresh then O.Refresh() end
+            return true
+        end
+        return true
+    end
+    if bw and bw:IsShown() then
+        local snap = IT.Snapshot()
+        if snap and snap.has then O.PaintDynamicCard(bw, snap) end
+        return true
+    end
+    return false
+end
+
+function O.PaintDynamicCard(card, snap)
+    if not (card and snap and card.s2) then return end
+    local g = card.s2
+    local secs = tonumber(snap.seconds) or 0
+    local timeTxt = string.format("%d:%02d", math.floor(secs / 60), secs % 60)
+    if g.sub then
+        g.sub:SetText((snap.active and L["进行中"] or L["已结束"]) .. " · " .. L["已用"] .. " " .. timeTxt)
+    end
+    if g.capR then
+        if snap.canEnter then
+            g.capR:SetText(L["现在可进"])
+            g.capR:SetTextColor(0x46 / 255, 0xbf / 255, 0x72 / 255)
+        else
+            local na = tonumber(snap.nextAvail) or 0
+            local cd
+            if na >= 60 then
+                cd = tostring(math.ceil(na / 60)) .. L["分后可进"]
+            else
+                cd = tostring(na) .. L["秒后可进"]
+            end
+            g.capR:SetText(cd)
+            g.capR:SetTextColor(0.89, 0.33, 0.31)
+        end
+    end
+    local hc = tonumber(snap.hourCount) or 0
+    local hl = tonumber(snap.hourLimit) or 1
+    if hl < 1 then hl = 1 end
+    local full = hc >= hl
+    local frac = hc / hl
+    if frac > 1 then frac = 1 end
+    local innerW = card.__dfInnerW or O.CardInnerW(card)
+    if g.bar then
+        g.bar:SetWidth(math.max(0.01, innerW * frac))
+        if full then
+            g.bar:SetColorTexture(0.89, 0.33, 0.31, 1)
+        else
+            g.bar:SetColorTexture(0x46 / 255, 0xbf / 255, 0x72 / 255, 1)
+        end
+    end
+    if g.capL then g.capL:SetText(string.format(L["本小时 %d / %d 次"], hc, hl)) end
+    if g.cells then
+        local lvNow = (type(UnitLevel) == "function") and (UnitLevel("player") or 0) or 0
+        local capLv = 60
+        if type(GetMaxPlayerLevel) == "function" then
+            local okCap, vCap = pcall(GetMaxPlayerLevel)
+            if okCap and type(vCap) == "number" and vCap > 0 then capLv = vCap end
+        end
+        local cells = { tostring(tonumber(snap.kills) or 0) }
+        if lvNow < capLv then cells[#cells + 1] = "+" .. fmtNum(snap.xp) end
+        cells[#cells + 1] = "+" .. O.coinShort(snap.money)
+        local drec2 = (O.FindDungeon and O.FindDungeon(snap.name)) or nil
+        if drec2 and drec2.id and ns.RealTrack and ns.RealTrack.DungeonDropsReal and ns.RealTrack.DungeonDropsReal(drec2.id) then
+            cells[#cells + 1] = tostring(tonumber(snap.real) or 0)
+        end
+        if card.__nCell ~= #cells then return false end
+        for i = 1, #cells do
+            local c = g.cells[i]
+            if c and c.val then c.val:SetText(cells[i]) end
+        end
+    end
+    return true
 end
 
 local BL_W = 280
@@ -2624,43 +2710,65 @@ function O.OpenInstanceLog()
     logWin:Show()
 end
 
-function O.InstTick(_, el)
-    O.__instTick = (O.__instTick or 0) + (tonumber(el) or 0)
-    if O.__instTick < 1 then return end
-    O.__instTick = 0
-    local logShown = logWin and logWin:IsShown() and true or false
-    local panelShown = panel and panel:IsShown() and true or false
-    local winShown = bw and bw:IsShown() and true or false
-    if logShown and O.RefreshInstLog then O.RefreshInstLog() end
-    if winShown then O.PaintBossWin() end
-    if ns.InstanceTrack and ns.InstanceTrack.Ensure then ns.InstanceTrack.Ensure() end
-    if not panelShown then
-        if not logShown and not winShown and O.__instTickFrame then
-            O.__instTickFrame:SetScript("OnUpdate", nil)
-            O.__instTickArmed = false
-        end
+local function NowT()
+    local t = (GetTime and GetTime()) or 0
+    return tonumber(t) or 0
+end
+
+local function InstShown()
+    local p, w, l = panel, bw, logWin
+    return (p ~= nil and p:IsShown() and true or false) or (w ~= nil and w:IsShown() and true or false) or (l ~= nil and l:IsShown() and true or false)
+end
+
+function O.InstTick()
+    local nowT = NowT()
+    if nowT < instThrottleNext then return end
+    instThrottleNext = nowT + INST_THROTTLE
+    if not InstShown() then
+        O.__parkInstTick()
         return
     end
-    if InCombat() then
-        if O.RefreshInstanceCard then O.RefreshInstanceCard() end
-    elseif current then
-        O.Update(current)
+    local logShown = logWin ~= nil and logWin:IsShown() and true or false
+    local winShown = bw ~= nil and bw:IsShown() and true or false
+    local panelShown = panel ~= nil and panel:IsShown() and true or false
+    if ns.InstanceTrack and ns.InstanceTrack.Ensure then ns.InstanceTrack.Ensure() end
+    if logShown and O.RefreshInstLog then O.RefreshInstLog() end
+    if winShown then O.PaintBossWin() end
+    if panelShown then
+        if O.RefreshInstanceCard and O.RefreshInstanceCard() then
+        elseif current then
+            O.Update(current)
+        elseif O.Refresh then
+            O.Refresh()
+        end
     end
 end
 
 function O.__armInstTick()
-    if O.__instTickFrame and not O.__instTickArmed then
-        O.__instTick = 0
+    if not O.__instTickFrame then return end
+    if not O.__instTickArmed then
         O.__instTickArmed = true
-        O.__instTickFrame:SetScript("OnUpdate", O.InstTick)
+        instThrottleNext = 0
     end
+    O.__instTickFrame:SetScript("OnUpdate", O.InstTick)
 end
 
 function O.__parkInstTick()
-    if O.__instTickFrame and O.__instTickArmed then
-        O.__instTickArmed = false
-        O.__instTickFrame:SetScript("OnUpdate", nil)
+    O.__instTickArmed = false
+    if O.__instTickFrame then O.__instTickFrame:SetScript("OnUpdate", nil) end
+end
+
+function O.InstThrottleBump()
+    instThrottleNext = 0
+    if O.__instTickFrame and not O.__instTickArmed then
+        O.__armInstTick()
+    elseif O.__instTickArmed then
+        O.__armInstTick()
     end
+end
+
+function O.__instParkIfIdle()
+    if not InstShown() and O.__parkInstTick then O.__parkInstTick() end
 end
 
 local BW_PAD = 4
@@ -2731,8 +2839,8 @@ local function BossWinBuild()
         O.PaintBossWin()
     end)
     card:HookScript("OnHide", function()
-        local ps = panel and panel:IsShown() and true or false
-        local ls = logWin and logWin:IsShown() and true or false
+        local ps = panel ~= nil and panel:IsShown() and true or false
+        local ls = logWin ~= nil and logWin:IsShown() and true or false
         if not ps and not ls and O.__parkInstTick then O.__parkInstTick() end
     end)
     card:Hide()
@@ -3597,8 +3705,8 @@ local function Layout(res)
                     r.icon:SetTexture(s.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
                 end
                 r.icon:SetSize(iconSz, iconSz)
-                local groupKey = (it.kind == "talent" and "talent") or (it.kind == "spell" and "spell") or nil
-                local offKey = groupKey or (s.ikind == "talent" and "talent") or (s.ikind == "spell" and "spell") or nil
+                local groupKey = (it.kind == "talent" and "talent") or (it.kind == "spell" and "spell") or (it.kind == "weapon" and "weapon") or nil
+                local offKey = groupKey or (s.ikind == "talent" and "talent") or (s.ikind == "spell" and "spell") or (s.ikind == "weapon" and "weapon") or nil
                 SetOffOverlay(r, r.icon, offKey, nil, L["已永久关闭该提醒"])
                 local actID = s.foodID or s.useItem
                 local actMacro = (not actID) and s.useMacro or nil
@@ -4030,6 +4138,7 @@ local function Open(keep)
     if not panel or panel:IsShown() then return end
     if InCombat() then return end
     if opts then opts:Hide() end
+    if O.RefreshInstanceCard then O.RefreshInstanceCard() end
     do
         local MWm = ns.MapWindowModule
         if MWm and MWm.MinioCardWanted and MWm.MinioCardWanted() then O.Refresh() end
@@ -4048,6 +4157,7 @@ local function Open(keep)
     openedAt = (GetTime and GetTime()) or 0
     StartTween(0.18, apply)
     StartHideTimer(keep)
+    if O.InstThrottleBump then O.InstThrottleBump() end
 end
 
 local function CbTipBody()
@@ -4298,7 +4408,7 @@ function O.Update(res)
         end
     end
     lastFood, lastRested = sawFood, sawRested
-    if panel and panel:IsShown() then Layout(res) end
+    if panel ~= nil and panel:IsShown() then Layout(res) end
 end
 
 function O.Reveal(res, reason)
@@ -4764,6 +4874,7 @@ function O.Init()
     OptRow(1, L["旗帜提醒"], "banner", L["进入血色修道院副本后，有未拾取的血色旗帜时提示"])
     ColHead(1, L["职业"])
     OptRow(1, L["技能提醒"], "spell", L["主城有训练师且技能可学时提示"])
+    OptRow(1, L["武器技能提醒"], "weapon", L["本城有武器训练师且还有武器技能可学时提示"])
     OptRow(1, L["天赋提醒"], "talent", L["有未分配的天赋点时提示，点击可直接打开天赋界面"])
     ColHead(1, L["专业"])
     OptRow(1, L["冷却可做提醒"], "profcd", L["本账号任意角色的冷却配方可再做时，在待办里提示"])
@@ -5492,15 +5603,13 @@ function O.Init()
         if panel and panel.HookScript then
             panel:HookScript("OnShow", function() if O.__armInstTick then O.__armInstTick() end end)
             panel:HookScript("OnHide", function()
-                local ls = logWin and logWin:IsShown() and true or false
-                if not ls and O.__parkInstTick then O.__parkInstTick() end
+                if O.__instParkIfIdle then O.__instParkIfIdle() end
             end)
         end
         if logWin and logWin.HookScript then
             logWin:HookScript("OnShow", function() if O.__armInstTick then O.__armInstTick() end end)
             logWin:HookScript("OnHide", function()
-                local ps = panel and panel:IsShown() and true or false
-                if not ps and O.__parkInstTick then O.__parkInstTick() end
+                if O.__instParkIfIdle then O.__instParkIfIdle() end
             end)
         end
     end

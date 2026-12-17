@@ -1018,8 +1018,25 @@ function RU.OpenDetail(name)
     local rec = RU.DungeonRec(name)
     local MJ = ns.DungeonUI
     if not (rec and MJ and MJ.SwitchSub and MJ.ShowDungeonDetail) then return end
+    if MJ.curSub == "Dungeons" and MJ.dungeonDetailCur and MJ.dungeonDetailCur.id == rec.id
+        and (MJ.dungeonTab or "loot") == "loot" and (MJ.lootView or "list") == "list"
+        and MJ.dungeonDetail and MJ.dungeonDetail:IsShown() then
+        if MJ.SetSubCapsule then MJ:SetSubCapsule("Raids") end
+        if ns.PlaySound then ns.PlaySound(1) end
+        return
+    end
     MJ:SwitchSub("Dungeons")
-    if MJ.SetDungeonTab then MJ:SetDungeonTab("loot") end
+    MJ.lootView = "list"
+    MJ.dungeonTab = "loot"
+    MJ.dungeonQDetKey = nil
+    MJ.dungeonQListKey = nil
+    if type(DungeonsForeverDB) == "table" then
+        local db = DungeonsForeverDB.dungeon
+        if type(db) == "table" then
+            db.lootView = "list"
+            db.dungeonTab = "loot"
+        end
+    end
     MJ:SetDungeonView("list")
     MJ:ShowDungeonDetail(rec)
     if MJ.SetSubCapsule then MJ:SetSubCapsule("Raids") end
@@ -1052,7 +1069,7 @@ function RU.Render()
 end
 
 function RU.Build(page)
-    if RU.built then return end
+    if RU.built or RU.__bld then return end
     RU.page = page
     RU.tiers = { BuildTiers() }
     RU.cards, RU.wallLabels, RU.groups, RU.cullables = {}, {}, {}, {}
@@ -1112,58 +1129,108 @@ function RU.Build(page)
             RU.wallLabels[i] = MakeFS(child, 14, C_GREY, "RIGHT")
         end
     end
-    for _ = 1, #RU.DATA.raids do
+
+    RU.__bld = { child = child, layer = layer }
+    RU.BuildNext()
+end
+
+function RU.BuildNext()
+    local st = RU.__bld
+    if not st then return end
+    local child = st.child
+    local t0 = debugprofilestop and debugprofilestop() or 0
+    local cap = 1.0
+    local more = false
+    if not st.cards then
+        st.cards = 0
+    end
+    while st.cards < #RU.DATA.raids do
+        st.cards = st.cards + 1
         RU.cards[#RU.cards + 1] = RU.NewCard(child)
-    end
-
-    local y = RU.GRID_PAD
-    local groups = {
-        { list = RU.tiers[1],
-          title = L["首批开启"], note = RU.FirstOpenText() .. " · " .. L["同日开启"],
-          edge = C_GOLD, ea = 0.70 },
-        { list = RU.tiers[2],
-          title = L["后续预告"], note = L["官方只给了窗口，名称与地点均未公布"],
-          edge = { 0.60, 0.63, 0.68 }, ea = 0.30 },
-    }
-    local ci = 0
-    for gi, g in ipairs(groups) do
-        local lb = RU.wallLabels[(gi - 1) * 2 + 1]
-        local nt = RU.wallLabels[(gi - 1) * 2 + 2]
-        lb:SetPoint("TOPLEFT", child, "TOPLEFT", RU.GRID_X, -y)
-        nt:SetPoint("TOPRIGHT", child, "TOPRIGHT", -RU.GRID_X, -y)
-        CullAdd(lb, y, y + RU.LS_LABEL_H)
-        CullAdd(nt, y, y + RU.LS_LABEL_H)
-        y = y + RU.LS_LABEL_H
-        local pos = RU.LayoutCards(g.list, RU.LS_COL_W, RU.LS_COL_H, y)
-        for i, rec in ipairs(g.list) do
-            ci = ci + 1
-            local c = RU.cards[ci]
-            c:SetSize(RU.LS_COL_W, RU.LS_COL_H)
-            c:SetPoint("TOPLEFT", child, "TOPLEFT", pos[i].x, pos[i].y)
-            CullAdd(c, -pos[i].y, -pos[i].y + RU.LS_COL_H, c)
+        if (debugprofilestop and debugprofilestop() or 0) - t0 >= cap then
+            more = true
+            break
         end
-        g.pos = pos
-        y = pos.bottom + RU.LS_LABEL_H
-        RU.groups[gi] = g
     end
-
-    local rulesTop = y + 4
-    local ruleRule = child:CreateTexture(nil, "ARTWORK")
-    if layer and layer.DIV then
-        ruleRule:SetColorTexture(layer.DIV[1], layer.DIV[2], layer.DIV[3], 1)
-    else
-        ruleRule:SetColorTexture(1, 1, 1, 0.10)
+    if more then
+        if Host.DG and Host.DG.PushStep then
+            Host.DG.PushStep(RU.BuildNext)
+            Host.DG.RunSteps()
+        else
+            RU.BuildNext()
+        end
+        return
     end
-    ruleRule:SetPoint("TOPLEFT", child, "TOPLEFT", RU.GRID_X, -rulesTop)
-    ruleRule:SetSize(RU.W - 2 * RU.GRID_PAD, 1)
-    CullAdd(ruleRule, rulesTop, rulesTop + 1)
-    local rtitle = MakeFS(child, 16, C_WHITE, "LEFT")
-    rtitle:SetPoint("TOPLEFT", child, "TOPLEFT", RU.GRID_X, -(rulesTop + 14))
-    rtitle:SetText(L["团本规则"])
-    CullAdd(rtitle, rulesTop + 14, rulesTop + 34)
+    if not st.groupsDone then
+        local y = RU.GRID_PAD
+        local groups = {
+            { list = RU.tiers[1],
+              title = L["首批开放"], note = RU.FirstOpenText() .. " · " .. L["同日开启"],
+              edge = C_GOLD, ea = 0.70 },
+            { list = RU.tiers[2],
+              title = L["后续预告"], note = L["官方只给了窗口，名称与地点均未公布"],
+              edge = { 0.60, 0.63, 0.68 }, ea = 0.30 },
+        }
+        local ci = 0
+        for gi, g in ipairs(groups) do
+            local lb = RU.wallLabels[(gi - 1) * 2 + 1]
+            local nt = RU.wallLabels[(gi - 1) * 2 + 2]
+            lb:SetPoint("TOPLEFT", child, "TOPLEFT", RU.GRID_X, -y)
+            nt:SetPoint("TOPRIGHT", child, "TOPRIGHT", -RU.GRID_X, -y)
+            CullAdd(lb, y, y + RU.LS_LABEL_H)
+            CullAdd(nt, y, y + RU.LS_LABEL_H)
+            y = y + RU.LS_LABEL_H
+            local pos = RU.LayoutCards(g.list, RU.LS_COL_W, RU.LS_COL_H, y)
+            for i, rec in ipairs(g.list) do
+                ci = ci + 1
+                local c = RU.cards[ci]
+                c:SetSize(RU.LS_COL_W, RU.LS_COL_H)
+                c:SetPoint("TOPLEFT", child, "TOPLEFT", pos[i].x, pos[i].y)
+                CullAdd(c, -pos[i].y, -pos[i].y + RU.LS_COL_H, c)
+            end
+            g.pos = pos
+            y = pos.bottom + RU.LS_LABEL_H
+            RU.groups[gi] = g
+        end
+        st.y = y
+        st.groupsDone = true
+        if (debugprofilestop and debugprofilestop() or 0) - t0 >= cap then
+            if Host.DG and Host.DG.PushStep then
+                Host.DG.PushStep(RU.BuildNext)
+                Host.DG.RunSteps()
+            else
+                RU.BuildNext()
+            end
+            return
+        end
+    end
+    if not st.rulesDone then
+        local y = st.y
+        local rulesTop = y + 4
+        local ruleRule = child:CreateTexture(nil, "ARTWORK")
+        local layer = st.layer
+        if layer and layer.DIV then
+            ruleRule:SetColorTexture(layer.DIV[1], layer.DIV[2], layer.DIV[3], 1)
+        else
+            ruleRule:SetColorTexture(1, 1, 1, 0.10)
+        end
+        ruleRule:SetPoint("TOPLEFT", child, "TOPLEFT", RU.GRID_X, -rulesTop)
+        ruleRule:SetSize(RU.W - 2 * RU.GRID_PAD, 1)
+        CullAdd(ruleRule, rulesTop, rulesTop + 1)
+        local rtitle = MakeFS(child, 16, C_WHITE, "LEFT")
+        rtitle:SetPoint("TOPLEFT", child, "TOPLEFT", RU.GRID_X, -(rulesTop + 14))
+        rtitle:SetText(L["团本规则"])
+        CullAdd(rtitle, rulesTop + 14, rulesTop + 34)
+        st.rulesTop = rulesTop
+        st.rtitle = rtitle
+        st.rulesIdx = 1
+        st.rulesDone = true
+    end
     local ruleRowH, ruleCol2, ruleDescX = 26, 478, 96
-    local gdkpDesc
-    for i, rule in ipairs(RU.DATA.rules) do
+    while st.rulesIdx <= #RU.DATA.rules do
+        local i = st.rulesIdx
+        local rule = RU.DATA.rules[i]
+        local rulesTop = st.rulesTop
         local rx = RU.GRID_X + ((i - 1) % 2) * ruleCol2
         local ry = rulesTop + 32 + floor((i - 1) / 2) * ruleRowH
         local rn = MakeFS(child, 14, C_TEXT, "LEFT")
@@ -1174,15 +1241,27 @@ function RU.Build(page)
         rd:SetText(L[rule[2]])
         CullAdd(rn, ry, ry + ruleRowH)
         CullAdd(rd, ry, ry + ruleRowH)
-        if rule[1] == "禁止 GDKP" then gdkpDesc = rd end
+        if rule[1] == "禁止 GDKP" then st.gdkpDesc = rd end
+        st.rulesIdx = i + 1
+        if (debugprofilestop and debugprofilestop() or 0) - t0 >= cap then
+            if Host.DG and Host.DG.PushStep then
+                Host.DG.PushStep(RU.BuildNext)
+                Host.DG.RunSteps()
+            else
+                RU.BuildNext()
+            end
+            return
+        end
     end
-    if gdkpDesc then
+    if st.gdkpDesc and not st.cnNoteDone then
+        local gdkpDesc = st.gdkpDesc
         RU.cnNote = MakeFS(child, 14, C_GREY, "LEFT")
         RU.cnNote:SetPoint("LEFT", gdkpDesc, "RIGHT", 14, 0)
         RU.cnNote:SetText(L["国服待确定"])
+        st.cnNoteDone = true
     end
-    child:SetHeight(rulesTop + 32 + floor((#RU.DATA.rules + 1) / 2) * ruleRowH + 16)
-
+    child:SetHeight(st.rulesTop + 32 + floor((#RU.DATA.rules + 1) / 2) * ruleRowH + 16)
+    RU.__bld = nil
     RU.built = true
     RU.Render()
 end

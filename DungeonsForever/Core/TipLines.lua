@@ -684,7 +684,7 @@ local function BisPlanIndex()
     return idx
 end
 
-local BIS_SHOW_OTHER_MAX = 2
+local BIS_SHOW_OTHER_MAX = 999
 
 function TL.BisHits(id)
     if type(id) ~= "number" then return nil end
@@ -786,7 +786,7 @@ local function TierText(tier, planTab)
     if tier < 1 then tier = 1 elseif tier > #BIS_TIER_ZH then tier = #BIS_TIER_ZH end
     local name = planTab
     if type(name) ~= "string" or name == "" then
-        name = L["团本前推荐"]
+        name = L["团本推荐"]
     end
     return BIS_TIER_HEX[tier] .. format(L["%s-%s"], name, BIS_TIER_ZH[tier]) .. "|r"
 end
@@ -1494,6 +1494,14 @@ function TL.LinesCompute(id, link, title, opts)
     end
     if cfg.src then
         local e = BuildSrc()[id]
+        local pvp = ns.PvPModule and type(ns.PvPModule.SourceOf) == "function" and ns.PvPModule.SourceOf(id) or nil
+        if type(pvp) == "table" and #pvp > 0 then
+            if not e then e = {} end
+            local list = {}
+            for i = 1, #pvp do list[#list + 1] = pvp[i] end
+            if type(e) == "table" then for i = 1, #e do list[#list + 1] = e[i] end end
+            e = list
+        end
         if e then
             for i, s in ipairs(e) do
                 add(s[1] .. " · " .. s[2], C_SRC, i > 1)
@@ -2016,6 +2024,7 @@ function TL.SampleItem()
         if cfg.quest and QuestHit(id) then sc = sc + 2 end
         if cfg.src then
             if srcIdx[id] then sc = sc + 1 end
+            if ns.PvPModule and type(ns.PvPModule.SourceOf) == "function" and ns.PvPModule.SourceOf(id) then sc = sc + 1 end
         end
         if cfg.price and api and ((api.CrateOf and api.CrateOf(id)) or (api.WritOf and api.WritOf(id))) then
             sc = sc + 1

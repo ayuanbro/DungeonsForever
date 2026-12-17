@@ -342,38 +342,47 @@ BG.SPEC_WT = {
     mage = {
         arcane = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.5, MANA_REGENERATION = 0.75,
             HIT_RATING = 0.7, CRIT_RATING = 0.34, HASTE_RATING = 0.47,
-            ARCANE_DAMAGE_DONE = 0.95, FIRE_DAMAGE_DONE = 0.1, FROST_DAMAGE_DONE = 0.1 },
+            ARCANE_DAMAGE_DONE = 0.95, FIRE_DAMAGE_DONE = 0.1, FROST_DAMAGE_DONE = 0.1,
+            ARCANE_SPELL_POWER = 0.95, FIRE_SPELL_POWER = 0.1, FROST_SPELL_POWER = 0.1 },
         fire = { role = "spell", INTELLECT = 0.45, SPIRIT = 0.5, MANA_REGENERATION = 0.75,
             HIT_RATING = 0.74, CRIT_RATING = 0.51, HASTE_RATING = 0.66,
-            FIRE_DAMAGE_DONE = 0.95, ARCANE_DAMAGE_DONE = 0.17, FROST_DAMAGE_DONE = 0.32 },
+            FIRE_DAMAGE_DONE = 0.95, ARCANE_DAMAGE_DONE = 0.17, FROST_DAMAGE_DONE = 0.32,
+            FIRE_SPELL_POWER = 0.95, ARCANE_SPELL_POWER = 0.17, FROST_SPELL_POWER = 0.32 },
         frost = { role = "spell", INTELLECT = 0.45, SPIRIT = 0.5, MANA_REGENERATION = 0.75,
             HIT_RATING = 0.98, CRIT_RATING = 0.4, HASTE_RATING = 0.51,
-            FROST_DAMAGE_DONE = 0.95, ARCANE_DAMAGE_DONE = 0.13, FIRE_DAMAGE_DONE = 0.05 },
+            FROST_DAMAGE_DONE = 0.95, ARCANE_DAMAGE_DONE = 0.13, FIRE_DAMAGE_DONE = 0.05,
+            FROST_SPELL_POWER = 0.95, ARCANE_SPELL_POWER = 0.13, FIRE_SPELL_POWER = 0.05 },
     },
     warlock = {
         affli = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.4, MANA_REGENERATION = 1,
             HIT_RATING = 0.64, CRIT_RATING = 0.4, HASTE_RATING = 0.64,
-            FIRE_DAMAGE_DONE = 0.35, SHADOW_DAMAGE_DONE = 0.91 },
+            FIRE_DAMAGE_DONE = 0.35, SHADOW_DAMAGE_DONE = 0.91,
+            FIRE_SPELL_POWER = 0.35, SHADOW_SPELL_POWER = 0.91 },
         demo = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.4, MANA_REGENERATION = 1,
             HIT_RATING = 0.64, CRIT_RATING = 0.4, HASTE_RATING = 0.56,
-            FIRE_DAMAGE_DONE = 0.8, SHADOW_DAMAGE_DONE = 0.8 },
+            FIRE_DAMAGE_DONE = 0.8, SHADOW_DAMAGE_DONE = 0.8,
+            FIRE_SPELL_POWER = 0.8, SHADOW_SPELL_POWER = 0.8 },
         destro = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.4, MANA_REGENERATION = 1,
             HIT_RATING = 0.64, CRIT_RATING = 0.51, HASTE_RATING = 0.72,
-            FIRE_DAMAGE_DONE = 0.6, SHADOW_DAMAGE_DONE = 0.8 },
+            FIRE_DAMAGE_DONE = 0.6, SHADOW_DAMAGE_DONE = 0.8,
+            FIRE_SPELL_POWER = 0.6, SHADOW_SPELL_POWER = 0.8 },
     },
     priest = {
         shadow = { role = "spell", INTELLECT = 0.5, SPIRIT = 0.7, MANA_REGENERATION = 1.5,
-            HIT_RATING = 0.72, CRIT_RATING = 0.43, HASTE_RATING = 0.52, SHADOW_DAMAGE_DONE = 1 },
+            HIT_RATING = 0.72, CRIT_RATING = 0.43, HASTE_RATING = 0.52, SHADOW_DAMAGE_DONE = 1,
+            SHADOW_SPELL_POWER = 1 },
     },
     druid = {
         balance = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.7, MANA_REGENERATION = 1,
             HIT_RATING = 0.97, CRIT_RATING = 0.51, HASTE_RATING = 0.64,
-            ARCANE_DAMAGE_DONE = 0.64, NATURE_DAMAGE_DONE = 0.43 },
+            ARCANE_DAMAGE_DONE = 0.64, NATURE_DAMAGE_DONE = 0.43,
+            ARCANE_SPELL_POWER = 0.64, NATURE_SPELL_POWER = 0.43 },
     },
     shaman = {
         ele = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.8, MANA_REGENERATION = 1.3,
             HIT_RATING = 0.56, CRIT_RATING = 0.51, HASTE_RATING = 0.56,
-            NATURE_DAMAGE_DONE = 1, FIRE_DAMAGE_DONE = 0, FROST_DAMAGE_DONE = 0 },
+            NATURE_DAMAGE_DONE = 1, FIRE_DAMAGE_DONE = 0, FROST_DAMAGE_DONE = 0,
+            NATURE_SPELL_POWER = 1, FIRE_SPELL_POWER = 0, FROST_SPELL_POWER = 0 },
     },
     hunter = {
         bm = { role = "phys", ATTACK_POWER = 0.43, RANGED_ATTACK_POWER = 0.43 },
@@ -409,6 +418,8 @@ local function SpecWeights(cls, specId, roleOverride)
         SPELL_DAMAGE_DONE = 0, SPELL_HEALING_DONE = 0,
         ARCANE_DAMAGE_DONE = 0, FIRE_DAMAGE_DONE = 0, FROST_DAMAGE_DONE = 0,
         NATURE_DAMAGE_DONE = 0, SHADOW_DAMAGE_DONE = 0, HOLY_DAMAGE_DONE = 0,
+        ARCANE_SPELL_POWER = 0, FIRE_SPELL_POWER = 0, FROST_SPELL_POWER = 0,
+        NATURE_SPELL_POWER = 0, SHADOW_SPELL_POWER = 0, HOLY_SPELL_POWER = 0,
         ARCANE_RESISTANCE = 0, FIRE_RESISTANCE = 0, FROST_RESISTANCE = 0,
         NATURE_RESISTANCE = 0, SHADOW_RESISTANCE = 0,
     }
@@ -563,6 +574,11 @@ local function SpecWeights(cls, specId, roleOverride)
         w.FROST_DAMAGE_DONE = 0.6
         w.NATURE_DAMAGE_DONE = 0.6
         w.SHADOW_DAMAGE_DONE = 0.8
+        w.ARCANE_SPELL_POWER = 0.6
+        w.FIRE_SPELL_POWER = 0.6
+        w.FROST_SPELL_POWER = 0.6
+        w.NATURE_SPELL_POWER = 0.6
+        w.SHADOW_SPELL_POWER = 0.8
         w.HEALTH_REGEN = 0.03
     end
     if specId == "pvp" then
@@ -653,16 +669,27 @@ local function SpecWeights(cls, specId, roleOverride)
         w.FROST_DAMAGE_DONE = 0
         w.NATURE_DAMAGE_DONE = 0
         w.SHADOW_DAMAGE_DONE = 0
+        w.ARCANE_SPELL_POWER = 0
+        w.FIRE_SPELL_POWER = 0
+        w.FROST_SPELL_POWER = 0
+        w.NATURE_SPELL_POWER = 0
+        w.SHADOW_SPELL_POWER = 0
     end
     local okSchool = BG.SCHOOL_OK[cls]
     for _, sk in ipairs(BG.SCHOOL_KEYS) do
-        if not (okSchool and okSchool[sk]) then w[sk .. "_DAMAGE_DONE"] = 0 end
+        if not (okSchool and okSchool[sk]) then
+            w[sk .. "_DAMAGE_DONE"] = 0
+            w[sk .. "_SPELL_POWER"] = 0
+        end
     end
     local skey = BG.wRole or BG.tspec
     local spw = skey and BG.SPEC_WT and BG.SPEC_WT[cls] or nil
     spw = spw and spw[skey]
     if spw and spw.role == role then
         for k, v in pairs(spw) do if k ~= "role" then w[k] = v end end
+    end
+    if role ~= "spell" and role ~= "phys" then
+        for _, sk in ipairs(BG.SCHOOL_KEYS) do w[sk .. "_SPELL_POWER"] = 0 end
     end
     if role ~= "heal" then
         if (w.MANA_REGENERATION or 0) > 0.05 then w.MANA_REGENERATION = 0.05 end
@@ -734,6 +761,9 @@ local W_KEYS = {
     { "ARCANE_DAMAGE_DONE", L["奥术伤害"] }, { "FIRE_DAMAGE_DONE", L["火焰伤害"] },
     { "FROST_DAMAGE_DONE", L["冰霜伤害"] }, { "NATURE_DAMAGE_DONE", L["自然伤害"] },
     { "SHADOW_DAMAGE_DONE", L["暗影伤害"] }, { "HOLY_DAMAGE_DONE", L["神圣伤害"] },
+    { "ARCANE_SPELL_POWER", L["奥术法术强度"] }, { "FIRE_SPELL_POWER", L["火焰法术强度"] },
+    { "FROST_SPELL_POWER", L["冰霜法术强度"] }, { "NATURE_SPELL_POWER", L["自然法术强度"] },
+    { "SHADOW_SPELL_POWER", L["暗影法术强度"] }, { "HOLY_SPELL_POWER", L["神圣法术强度"] },
     { "ARCANE_RESISTANCE", L["奥术抗性"] }, { "FIRE_RESISTANCE", L["火焰抗性"] },
     { "FROST_RESISTANCE", L["冰霜抗性"] }, { "NATURE_RESISTANCE", L["自然抗性"] },
     { "SHADOW_RESISTANCE", L["暗影抗性"] },
@@ -906,7 +936,17 @@ function BG.RawStats(st)
     if type(av) == "number" and av > 0 then out.ARMOR = av end
     for sk, sv in pairs(st) do
         local b = StatBucket(sk)
-        if b and type(sv) == "number" then out[b] = sv end
+        if b then
+            if b == "SPELL_DAMAGE" then
+                if type(sv) == "number" then out.SPELL_DAMAGE_DONE = (out.SPELL_DAMAGE_DONE or 0) + sv end
+            else
+                if type(sv) ~= "number" then
+                    local okn, nv = pcall(tonumber, sv)
+                    if okn then sv = nv end
+                end
+                if type(sv) == "number" then out[b] = sv end
+            end
+        end
         if type(sv) == "number" and sv > 0 then
             if sk == "RESISTANCE2_NAME" then out.FIRE_RESISTANCE = sv
             elseif sk == "RESISTANCE3_NAME" then out.NATURE_RESISTANCE = sv
@@ -9231,7 +9271,11 @@ function BG.ScoreVsBisAll(id, link)
         local skip = twoHand and sr.role == "tank" and BG.cls ~= "druid"
         if not skip then
             local sid = (sr.role == "tank") and "tank" or "pve"
+            local pw = sr.key and BG.SPEC_WT and BG.SPEC_WT[BG.cls] and BG.SPEC_WT[BG.cls][sr.key]
             local w = SpecWeights(BG.cls, sid, sr.role)
+            if pw and pw.role == sr.role then
+                for k, v in pairs(pw) do if k ~= "role" then w[k] = v end end
+            end
             if sch and type(sch.w) == "table" then for k, v in pairs(sch.w) do w[k] = v end end
             local my = BG.ScoreOfStats(st, id, w, armorRef)
             if type(my) == "number" and my > 0 then
