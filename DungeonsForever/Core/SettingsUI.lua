@@ -822,18 +822,45 @@ end
 
 function H.buildIndex()
     if H.indexReady then return end
-    H.indexReady = true
+    if H.indexBuilding then return end
+    H.indexBuilding = true
     H.indexing = true
-    local sandbox = CreateFrame("Frame", nil, win)
-    sandbox:Hide()
+    local sandbox = H.__indexSandbox
+    if not sandbox then
+        sandbox = CreateFrame("Frame", nil, win)
+        sandbox:Hide()
+        H.__indexSandbox = sandbox
+    end
+    local tasks = {}
     for _, p in ipairs(pages) do
         for ti = 1, #p.tabs do
-            pcall(captureTab, p, ti, sandbox, SCROLL_W)
+            tasks[#tasks + 1] = { p, ti }
         end
     end
-    H.indexing = nil
-    H.__indexSandbox = sandbox
-    sandbox:Hide()
+    local pos = 0
+    local n = #tasks
+    local function step()
+        local t0 = debugprofilestop and debugprofilestop() or 0
+        while pos < n do
+            if debugprofilestop and (debugprofilestop() - t0) > 2 then break end
+            pos = pos + 1
+            local tk = tasks[pos]
+            pcall(captureTab, tk[1], tk[2], sandbox, SCROLL_W)
+        end
+        if pos < n then
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0, step)
+            else
+                step()
+            end
+        else
+            H.indexing = nil
+            H.indexBuilding = nil
+            H.indexReady = true
+            if ns and type(ns.__settingsIndexDone) == "function" then pcall(ns.__settingsIndexDone) end
+        end
+    end
+    step()
 end
 
 function H.dropShown()
@@ -3284,7 +3311,7 @@ P.reminders2 = function(pf, w)
             set = function(v) H.zone()[k] = v; H.zRefresh() end }
     end
     y = H.section(pf, y, w, { title = "探索", rows = { zt("book", "书籍提醒"), zt("turnin", "书籍上交提醒"), zt("bag", "睡袋提醒"), zt("torch", "火炬提醒"), zt("banner", "旗帜提醒") } })
-    y = H.section(pf, y, w, { title = "职业 / 专业", rows = { zt("spell", "技能提醒"), zt("talent", "天赋提醒"), zt("profcd", "冷却可做提醒") } })
+    y = H.section(pf, y, w, { title = "职业 / 专业", rows = { zt("spell", "技能提醒"), zt("weapon", "武器技能提醒"), zt("talent", "天赋提醒"), zt("profcd", "冷却可做提醒") } })
     y = H.section(pf, y, w, { title = "副本", rows = {
         zt("keyitem", "必备物品提醒"), zt("mapCard", "副本地图快捷入口"), zt("instCard", "显示副本追踪卡"),
         zt("instToast", "新副本提示"), zt("realToast", "雷亚尔拾取提示"),
@@ -3529,6 +3556,7 @@ H.REM = {
     },
     job = {
         { key = "spell", label = "技能提醒", desc = "主城有训练师且技能可学时提示", short = "技", color = { 0.55, 0.72, 0.95 } },
+        { key = "weapon", label = "武器技能提醒", desc = "本城有武器训练师且还有武器技能可学时提示", short = "武", color = { 0.60, 0.80, 0.50 } },
         { key = "talent", label = "天赋提醒", desc = "有未分配的天赋点时提示", short = "天", color = { 0.70, 0.60, 0.95 } },
         { key = "profcd", label = "冷却可做提醒", desc = "任意角色冷却配方可再做时在待办提示", short = "冷", color = { 0.85, 0.70, 0.40 }, item = 12360 },
     },
@@ -4895,6 +4923,14 @@ end
 function SW.SearchSettings(q)
     H.buildIndex()
     return H.search(q or "")
+end
+
+function SW.PrewarmIndex()
+    H.buildIndex()
+end
+
+function SW.IsIndexReady()
+    return H.indexReady == true
 end
 
 function SW.JumpSetting(rec)

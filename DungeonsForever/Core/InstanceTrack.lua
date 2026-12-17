@@ -164,7 +164,7 @@ end
 
 local function finalize(s)
     local c = s.cur
-    if type(c) ~= "table" then return end
+    if type(c) ~= "table" then return nil end
     local t = now()
     local secs = t - (tonumber(c.enteredAt) or t)
     if secs < 0 then secs = 0 end
@@ -179,7 +179,7 @@ local function finalize(s)
     local xp = tonumber(c.xp) or 0
     if secs <= EMPTY_SEC and kills == 0 and xp == 0 and money <= 0 and (tonumber(real) or 0) <= 0 then
         s.cur = nil
-        return
+        return nil
     end
     s.last = {
         name = c.name,
@@ -207,6 +207,7 @@ local function finalize(s)
         real = s.last.real,
         bossKills = s.last.bossKills,
         bossTotal = s.last.bossTotal,
+        enteredAt = s.last.enteredAt,
         endedAt = s.last.endedAt,
     })
     local cap = 100
@@ -214,7 +215,27 @@ local function finalize(s)
     if zc and tonumber(zc.instLogCap) then cap = tonumber(zc.instLogCap) end
     if cap < 10 then cap = 10 end
     while #s.log > cap do table.remove(s.log) end
+    local prev = {
+        name = c.name,
+        slug = c.slug,
+        diffID = c.diffID,
+        diffLabel = c.diffLabel,
+        itype = c.itype,
+        enteredAt = c.enteredAt,
+        baseLevel = c.baseLevel,
+        baseMoney = c.baseMoney,
+        baseReal = c.baseReal,
+        lastXP = c.lastXP,
+        kills = tonumber(c.kills) or 0,
+        pkills = tonumber(c.pkills) or 0,
+        xp = xp,
+        bossKills = tonumber(c.bossKills) or 0,
+        bossTotal = tonumber(c.bossTotal) or 0,
+        sig = c.sig,
+        endedAt = t,
+    }
     s.cur = nil
+    return prev
 end
 
 local function sanitize(s)
@@ -270,10 +291,12 @@ local function startRun(name, diffID, itype)
             prevc.diffLabel = diffLabel(diffID)
             prevc.itype = itype
             prevc.sig = name .. "#" .. tostring(diffID)
+            s.__prevFinal = nil
             return prevc, false
         end
     end
-    if type(prevc) == "table" then finalize(s) end
+    local prev = nil
+    if type(prevc) == "table" then prev = finalize(s) end
     local lvl = (type(UnitLevel) == "function") and (UnitLevel("player") or 0) or 0
     local xp = (type(UnitXP) == "function") and (UnitXP("player") or 0) or 0
     local money = (type(GetMoney) == "function") and (GetMoney() or 0) or 0
@@ -297,7 +320,8 @@ local function startRun(name, diffID, itype)
     }
     s.enter[#s.enter + 1] = { t = t, name = name, diffLabel = diffLabel(diffID) }
     prune(s)
-    return s.cur, true
+    s.__prevFinal = prev
+    return s.cur, true, prev
 end
 
 local function lockInfo(s, t, limit, firstFree)
@@ -333,8 +357,9 @@ local function lockInfo(s, t, limit, firstFree)
     return { count = cnt, nextAvail = nextAvail, day24 = count24, freeUsed = (freeT ~= nil) }
 end
 
-local function notifyNew(s)
+local function notifyNew(s, prev)
     if type(s.cur) ~= "table" then return end
+    if type(s.pending) == "table" and s.pending.sig == s.cur.sig and s.pending.at == s.cur.enteredAt then return end
     local t = now()
     local hourIndex = 0
     for i = 1, #(s.enter or {}) do
@@ -345,8 +370,9 @@ local function notifyNew(s)
         slug = s.cur.slug,
         diffLabel = s.cur.diffLabel,
         hourIndex = hourIndex,
-        at = t,
+        at = s.cur.enteredAt or t,
         sig = s.cur.sig,
+        prev = prev or s.__prevFinal or nil,
     }
     M.pending = s.pending
     if type(M.OnNew) == "function" then
@@ -371,8 +397,8 @@ local function detect()
     if type(s.cur) == "table" and s.cur.sig == sig and (now() - (tonumber(s.cur.enteredAt) or 0) < 21600) then
         return
     end
-    local _, fresh = startRun(name, diffID, itype)
-    if fresh then notifyNew(s) end
+    local _, fresh, prev = startRun(name, diffID, itype)
+    if fresh then notifyNew(s, prev) end
 end
 
 function M.Ensure()
@@ -383,10 +409,11 @@ function M.Ensure()
     local sig = name .. "#" .. tostring(diffID)
     if type(s.cur) == "table" and s.cur.sig == sig and (now() - (tonumber(s.cur.enteredAt) or 0) < 21600) then return end
     local n = #(s.enter or {})
-    startRun(name, diffID, "party")
+    local _, fresh, prev = startRun(name, diffID, "party")
     while #(s.enter or {}) > n do table.remove(s.enter) end
     s.pending = nil
     M.pending = nil
+    if fresh then notifyNew(s, prev) end
 end
 
 local function onXP()
@@ -528,6 +555,8 @@ function M.Withdraw()
     if not s then return end
     local p = s.pending
     local n = #(s.enter or {})
+    local prev = (type(p) == "table") and p.prev or nil
+    local curSig = (type(s.cur) == "table") and s.cur.sig or nil
     if type(p) == "table" and type(s.cur) == "table" and s.cur.sig == p.sig then
         if n > 0 and ((not p.at) or eTime(s.enter[n]) == p.at) then
             table.remove(s.enter, n)
@@ -537,6 +566,59 @@ function M.Withdraw()
         if n > 0 then table.remove(s.enter, n) end
         s.cur = nil
     end
+    if type(prev) ~= "table" and type(s.log) == "table" and #s.log > 0 then
+        local e = s.log[1]
+        local name = instInfo()
+        if type(e) == "table" and type(e.name) == "string" and e.enteredAt ~= nil and name == e.name then
+            prev = e
+        end
+    end
+    if type(prev) == "table" and type(prev.name) == "string" then
+        local hit = nil
+        if type(s.log) == "table" then
+            for i = #s.log, 1, -1 do
+                local e = s.log[i]
+                if type(e) == "table" and e.enteredAt ~= nil and e.enteredAt == prev.enteredAt and e.name == prev.name then
+                    hit = i
+                    break
+                end
+            end
+            if not hit and prev.endedAt ~= nil then
+                for i = #s.log, 1, -1 do
+                    local e = s.log[i]
+                    if type(e) == "table" and e.name == prev.name and e.endedAt == prev.endedAt then
+                        hit = i
+                        break
+                    end
+                end
+            end
+            if hit then table.remove(s.log, hit) end
+        end
+        local name, diffID = instInfo()
+        local sig = prev.sig or (name and (name .. "#" .. tostring(diffID)) or nil)
+        local lvl = (type(UnitLevel) == "function") and (UnitLevel("player") or 0) or 0
+        local xp = (type(UnitXP) == "function") and (UnitXP("player") or 0) or 0
+        local money = (type(GetMoney) == "function") and (GetMoney() or 0) or 0
+        s.cur = {
+            name = prev.name,
+            slug = prev.slug,
+            diffID = prev.diffID or (diffID or 0),
+            diffLabel = prev.diffLabel,
+            itype = prev.itype,
+            enteredAt = prev.enteredAt,
+            baseLevel = prev.baseLevel or lvl,
+            baseMoney = prev.baseMoney or money,
+            baseReal = prev.baseReal or (realQty() or 0),
+            lastXP = prev.lastXP or xp,
+            kills = prev.kills or 0,
+            pkills = prev.pkills or 0,
+            xp = prev.xp or 0,
+            bossKills = prev.bossKills or 0,
+            bossTotal = prev.bossTotal or 0,
+            sig = sig,
+        }
+    end
+    s.__prevFinal = nil
     s.pending = nil
     M.pending = nil
 end

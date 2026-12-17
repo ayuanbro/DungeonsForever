@@ -14,32 +14,169 @@ local function decode(p)
     return ids, names
 end
 
+local buildJobs = {}
+local buildScheduled = false
+
+local function nowMs()
+    return debugprofilestop and debugprofilestop() or 0
+end
+
+local function pumpBuilds()
+    if buildScheduled then return end
+    buildScheduled = true
+    local function run()
+        buildScheduled = false
+        local t0 = nowMs()
+        local cap = 1.0
+        while #buildJobs > 0 do
+            local job = buildJobs[1]
+            local done = job.step(nowMs() + cap)
+            if not done then
+                buildScheduled = true
+                if C_Timer and C_Timer.After then C_Timer.After(0, run) end
+                return
+            end
+            table.remove(buildJobs, 1)
+            if job.onDone then pcall(job.onDone, job.closure) end
+            if nowMs() - t0 >= cap then break end
+        end
+        if #buildJobs > 0 then
+            buildScheduled = true
+            if C_Timer and C_Timer.After then C_Timer.After(0, run) end
+        end
+    end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, run)
+    else
+        run()
+    end
+end
+
+local searchClosure
+
+local function buildSearchChunked(p, capDef, onDone)
+    if type(p) ~= "table" then return false end
+    local ids, names = {}, {}
+    local idsStr = p.ids or ""
+    local blobSrc = p.blob or ""
+    local blob = blobSrc .. "\n"
+    local iPos, bPos = 1, 1
+    local starts, ends = {}, {}
+    local blobLower
+    local nNames = 0
+    local sPos, sIdx = 1, 1
+    local phase = 1
+    local job = { onDone = onDone }
+    job.step = function(deadline)
+        if phase == 1 then
+            while true do
+                local s1, e1 = string.find(idsStr, "%S+", iPos)
+                if not s1 then phase = 2 break end
+                ids[#ids + 1] = string.sub(idsStr, s1, e1)
+                iPos = e1 + 1
+                if nowMs() >= deadline then return false end
+            end
+        end
+        if phase == 2 then
+            while true do
+                local nl = string.find(blob, "\n", bPos, true)
+                if not nl then
+                    names[#names + 1] = string.sub(blob, bPos)
+                    phase = 3
+                    break
+                end
+                names[#names + 1] = string.sub(blob, bPos, nl - 1)
+                bPos = nl + 1
+                if nowMs() >= deadline then return false end
+            end
+        end
+        if phase == 3 then
+            local n = #names
+            while sIdx <= n do
+                local nm = names[sIdx]
+                local L = #nm
+                starts[sIdx] = sPos
+                ends[sIdx] = sPos + L - 1
+                sPos = sPos + L + 1
+                sIdx = sIdx + 1
+                if nowMs() >= deadline then return false end
+            end
+            nNames = n
+            phase = 4
+        end
+        if phase == 4 then
+            blobLower = string.lower(blobSrc)
+            phase = 5
+        end
+        job.closure = searchClosure(ids, names, starts, ends, nNames, blobLower, capDef)
+        return true
+    end
+    buildJobs[#buildJobs + 1] = job
+    pumpBuilds()
+    return true
+end
+
+searchClosure = function(ids, names, starts, ends, nNames, blobLower, capDef)
+    return function(q, cap)
+    cap = cap or capDef or 8
+    local ql = string.lower(tostring(q or ""))
+    local out = {}
+    if ql == "" then return out end
+    local hitAt = string.find(blobLower, ql, 1, true)
+    local lo, hi = 1, nNames
+    while hitAt do
+        local hitIdx
+        while lo <= hi do
+            local mid = math.floor((lo + hi) / 2)
+            if ends[mid] < hitAt then
+                lo = mid + 1
+            elseif starts[mid] > hitAt then
+                hi = mid - 1
+            else
+                hitIdx = mid
+                break
+            end
+        end
+        local idx = hitIdx
+        if idx then
+            local nm = names[idx]
+            if nm and nm ~= "" then
+                local pos = hitAt - starts[idx] + 1
+                local sc
+                if pos == 1 then
+                    if #nm == #ql then sc = 96 else sc = 86 end
+                else
+                    sc = 58
+                end
+                out[#out + 1] = { id = ids[idx], name = nm, score = sc }
+                if #out >= cap then return out end
+            end
+            hitAt = string.find(blobLower, ql, (ends[idx] + 2), true)
+            lo, hi = 1, nNames
+        else
+            hitAt = string.find(blobLower, ql, (hitAt + 1), true)
+        end
+    end
+    return out
+end
+end
+
 local function makeSearch(p, capDef)
     local ids, names = decode(p)
     if not ids then return nil end
-    return function(q, cap)
-        cap = cap or capDef or 8
-        local ql = string.lower(tostring(q or ""))
-        local out = {}
-        if ql == "" then return out end
-        for i = 1, #ids do
-            local nm = names[i]
-            if nm and nm ~= "" then
-                local pos = string.find(string.lower(nm), ql, 1, true)
-                if pos then
-                    local sc
-                    if pos == 1 then
-                        if string.lower(nm) == ql then sc = 96 else sc = 86 end
-                    else
-                        sc = 58
-                    end
-                    out[#out + 1] = { id = ids[i], name = nm, score = sc }
-                    if #out >= cap then break end
-                end
-            end
+    local blob = (p.blob or "")
+    local blobLower = string.lower(blob)
+    local starts, ends = {}, {}
+    do
+        local pos = 1
+        for i = 1, #names do
+            local L = #names[i]
+            starts[i] = pos
+            ends[i] = pos + L - 1
+            pos = pos + L + 1
         end
-        return out
     end
+    return searchClosure(ids, names, starts, ends, #names, blobLower, capDef)
 end
 
 local function openGear(e)
@@ -155,12 +292,22 @@ local OPENS = {
 for _, src in ipairs(P) do
     local sKey, sCap = src.key, src.cap
     local built
+    local building = false
     local function slowSearch(q, cap)
         if not built then
-            local sec = S[sKey]
-            built = makeSearch(sec, sCap) or false
+            if not building then
+                building = true
+                local sec = S[sKey]
+                local ok = pcall(buildSearchChunked, sec, sCap, function(closure)
+                    built = closure or false
+                    if ns.__SearchRequery then pcall(ns.__SearchRequery) end
+                end)
+                if not ok then
+                    built = makeSearch(sec, sCap) or false
+                end
+            end
+            return {}
         end
-        if not built then return {} end
         return built(q, cap)
     end
     T.RegisterProvider({
@@ -174,6 +321,14 @@ for _, src in ipairs(P) do
     })
 end
 
+if type(ns.__settingsIndexDone) ~= "function" then
+    ns.__settingsIndexDone = function()
+        if ns.__SearchRequery then pcall(ns.__SearchRequery) end
+    end
+end
+
+
+
 T.RegisterProvider({
     key = "settings",
     label = L["设置"],
@@ -183,6 +338,9 @@ T.RegisterProvider({
     search = function(q, cap)
         local SW = ns.SettingsWindow
         if not (SW and type(SW.SearchSettings) == "function") then return {} end
+        if type(SW.IsIndexReady) == "function" and not SW.IsIndexReady() then
+            return {}
+        end
         local ok, matches = pcall(SW.SearchSettings, q)
         if not ok or type(matches) ~= "table" then return {} end
         local out = {}

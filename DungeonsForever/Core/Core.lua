@@ -1358,7 +1358,7 @@ do
         end
         local urgent = #qUrg > 0
         if not urgent and inCombat() then return end
-        local budget = urgent and 4 or 4
+        local budget = urgent and 1.5 or 1.5
         local t0 = debugprofilestop()
         local dUrg, dNorm = {}, {}
         pump(qUrg, t0, budget, dUrg)
@@ -1607,13 +1607,28 @@ local gateBoot, gateFrame = {}, CreateFrame("Frame")
 local function drainGateBoot()
     local list = gateBoot
     gateBoot = {}
-    for i = 1, #list do
-        local m = list[i]
-        if ns.ModuleWant(m) and not ns.AddonLoaded(m.addon) then
-            loadModuleAddon(m)
+    local i = 0
+    local function step()
+        local t0 = debugprofilestop and debugprofilestop() or 0
+        while i < #list do
+            i = i + 1
+            local m = list[i]
+            if ns.ModuleWant(m) and not ns.AddonLoaded(m.addon) then
+                loadModuleAddon(m)
+            end
+            if debugprofilestop and (debugprofilestop() - t0) >= 2 then break end
         end
+        if i < #list then
+            if type(C_Timer) == "table" and C_Timer.After then
+                C_Timer.After(0, step)
+            else
+                step()
+            end
+            return
+        end
+        if type(ns.RefreshTabEntry) == "function" then pcall(ns.RefreshTabEntry) end
     end
-    if type(ns.RefreshTabEntry) == "function" then pcall(ns.RefreshTabEntry) end
+    step()
 end
 gateFrame:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()

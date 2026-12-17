@@ -262,7 +262,12 @@ end
 
 local function openBossSkill(slug, enBoss, zhBoss)
     local raidName = raidNameOf(slug)
-    if raidName then
+    local __MU = ns.ProfHost and ns.ProfHost.U
+    local __same = __MU and __MU.curSub == "Dungeons" and __MU.dungeonDetailCur
+        and __MU.dungeonDetailCur.id == slug and __MU.dungeonDetail and __MU.dungeonDetail:IsShown()
+    if __same then
+        if __MU.SetSubCapsule then pcall(__MU.SetSubCapsule, __MU, "Raids") end
+    elseif raidName then
         local U = ns.ProfHost and ns.ProfHost.U
         if U and type(U.SwitchSub) == "function" then pcall(U.SwitchSub, U, "Raids") end
         local RU = ns.RaidModule
@@ -422,6 +427,7 @@ T.RegisterProvider({
 })
 
 local MATNAMES = {}
+local MAT_NAMES_WARM = false
 local function matNameOf(iid)
     local hit = MATNAMES[iid]
     if hit ~= nil then return hit or nil end
@@ -511,6 +517,37 @@ T.RegisterProvider({
         if ql == "" then return {} end
         local idx = matIndex()
         if not idx then return {} end
+        if MAT_NAMES_WARM ~= "done" then
+            if not MAT_NAMES_WARM then
+                MAT_NAMES_WARM = "warming"
+                local n = #idx.ids
+                local pos = 0
+                local step = 32
+                local function chunk()
+                    local stop = math.min(pos + step, n)
+                    local t0 = debugprofilestop and debugprofilestop() or 0
+                    while pos < stop do
+                        if debugprofilestop and (debugprofilestop() - t0) > 1.5 then break end
+                        pos = pos + 1
+                        matNameOf(idx.ids[pos])
+                    end
+                    if pos < n then
+                        if C_Timer and type(C_Timer.After) == "function" then
+                            C_Timer.After(0, chunk)
+                        end
+                    else
+                        MAT_NAMES_WARM = "done"
+                        if ns.__SearchRequery then pcall(ns.__SearchRequery) end
+                    end
+                end
+                if C_Timer and type(C_Timer.After) == "function" then
+                    C_Timer.After(0, chunk)
+                else
+                    chunk()
+                end
+            end
+            return {}
+        end
         local out = {}
         for i = 1, #idx.ids do
             local iid = idx.ids[i]
@@ -542,15 +579,10 @@ T.RegisterProvider({
 
 
 local MAT_PRIMED = false
-local function primeMatNames()
-    if MAT_PRIMED then return end
-    MAT_PRIMED = true
-    if not (Item and type(Item.CreateFromItemID) == "function") then return end
-    local idx = matIndex()
-    if not idx then return end
-    for i = 1, #idx.ids do
+local function primeMatStep(idx, from, to)
+    for i = from, to do
         local iid = idx.ids[i]
-        if MATNAMES[iid] == nil then
+        if iid and MATNAMES[iid] == nil then
             local ok, it = pcall(Item.CreateFromItemID, iid)
             if ok and it then
                 pcall(it.ContinueOnItemLoad, it, function()
@@ -562,6 +594,528 @@ local function primeMatNames()
     end
 end
 
+local function primeMatNames()
+    if MAT_PRIMED then return end
+    MAT_PRIMED = true
+    if not (Item and type(Item.CreateFromItemID) == "function") then return end
+    local idx = matIndex()
+    if not idx then return end
+    local n = #idx.ids
+    local step = 64
+    local pos = 0
+    local function chunk()
+        if pos >= n then return end
+        local nxt = math.min(pos + step, n)
+        primeMatStep(idx, pos + 1, nxt)
+        pos = nxt
+        if pos < n and C_Timer and type(C_Timer.After) == "function" then
+            C_Timer.After(0, chunk)
+        end
+    end
+    chunk()
+end
+
 if C_Timer and type(C_Timer.After) == "function" then
     C_Timer.After(2, function() pcall(primeMatNames) end)
 end
+
+local NL_ALIAS = {
+    ["深穴"] = "barrow_deeps",
+    ["海加尔"] = "hyjal_summit",
+    ["海山"] = "hyjal_summit",
+    ["奥妮"] = "onyxias_lair",
+    ["奥妮克希亚"] = "onyxias_lair",
+    ["黑上"] = "upper_blackrock_spire",
+    ["黑下"] = "lower_blackrock_spire",
+    ["黑石上层"] = "upper_blackrock_spire",
+    ["黑石下层"] = "lower_blackrock_spire",
+    ["黑石深渊"] = "blackrock_depths",
+    ["stsm"] = "stratholme_main",
+    ["斯坦索姆"] = "stratholme_main",
+    ["通灵"] = "scholomance",
+    ["通灵学院"] = "scholomance",
+    ["死矿"] = "the_deadmines",
+    ["死亡矿井"] = "the_deadmines",
+    ["监狱"] = "the_stockade",
+    ["哀嚎"] = "wailing_caverns",
+    ["诺莫瑞根"] = "gnomeregan",
+    ["诺莫"] = "gnomeregan",
+    ["玛拉顿"] = "maraudon",
+    ["祖尔法拉克"] = "zul_farrak",
+    ["祖尔"] = "zul_farrak",
+    ["奥达曼"] = "uldaman",
+    ["厄运东"] = "dire_maul_east",
+    ["厄运西"] = "dire_maul_west",
+    ["厄运北"] = "dire_maul_north",
+    ["神庙"] = "sunken_temple",
+    ["沉没神庙"] = "sunken_temple",
+    ["沉没的神庙"] = "sunken_temple",
+    ["黑暗深渊"] = "blackfathom_deeps",
+    ["影牙"] = "shadowfang_keep",
+    ["影牙城堡"] = "shadowfang_keep",
+    ["怒焰"] = "ragefire_chasm",
+    ["剃刀高地"] = "razorfen_downs",
+    ["剃刀沼泽"] = "razorfen_kraul",
+    ["血色"] = "sm_cathedral",
+    ["血修"] = "sm_cathedral",
+    ["领主大厅"] = "hall_of_thanes",
+    ["克罗多克"] = "kroldok_stronghold",
+    ["挖掘场"] = "excavation_wetlands",
+    ["达拉然"] = "city_of_dalaran",
+}
+
+local NL_ORDINAL = {
+    ["老一"] = 1, ["老二"] = 2, ["老三"] = 3, ["老四"] = 4, ["老五"] = 5,
+    ["老六"] = 6, ["老七"] = 7, ["老八"] = 8, ["老九"] = 9, ["老十"] = 10,
+    ["老大"] = 1,
+    ["一王"] = 1, ["二王"] = 2, ["三王"] = 3, ["四王"] = 4, ["五王"] = 5,
+    ["第一个"] = 1, ["第二个"] = 2, ["第三个"] = 3, ["第四个"] = 4, ["第五个"] = 5,
+    ["第一只"] = 1, ["第二只"] = 2, ["第三只"] = 3,
+    ["尾王"] = -1, ["最终boss"] = -1, ["最后boss"] = -1, ["最后一个"] = -1,
+}
+
+local NL_ACTION = {
+    { key = "skills", words = { "技能", "机制", "怎么打", "打法", "技能表" }, label = L["技能表"] },
+    { key = "guide", words = { "攻略", "总览", "怎么过", "流程" }, label = L["攻略"] },
+    { key = "quest", words = { "任务", "任务链" }, label = L["任务"] },
+    { key = "map", words = { "地图", "路线", "怎么去", "位置" }, label = L["地图"] },
+    { key = "loot", words = { "掉落", "掉什么", "出什么", "掉", "装备" }, label = L["掉落"] },
+}
+
+local NL_NAMES = nil
+local function nlNameIndex()
+    if NL_NAMES then return NL_NAMES end
+    local idx = {}
+    local dgs = ns.DungeonData and ns.DungeonData.dungeons
+    if type(dgs) == "table" then
+        for i = 1, #dgs do
+            local d = dgs[i]
+            if type(d) == "table" and type(d.id) == "string" and type(d.name) == "string" then
+                idx[d.name] = d.id
+            end
+        end
+    end
+    local RU = ns.RaidModule
+    if RU and type(RU.DETAILS) == "table" then
+        for name, d in pairs(RU.DETAILS) do
+            if type(d) == "table" and type(d.id) == "string" then idx[name] = d.id end
+        end
+    end
+    NL_NAMES = idx
+    return idx
+end
+
+local function nlDungeonName(slug)
+    local RU = ns.RaidModule
+    if RU and type(RU.DETAILS) == "table" then
+        for name, d in pairs(RU.DETAILS) do
+            if type(d) == "table" and d.id == slug then return name end
+        end
+    end
+    local dgs = ns.DungeonData and ns.DungeonData.dungeons
+    if type(dgs) == "table" then
+        for i = 1, #dgs do
+            local d = dgs[i]
+            if type(d) == "table" and d.id == slug then return d.name end
+        end
+    end
+    return slug
+end
+
+local function nlBossList(slug)
+    local list = ns.DungeonLoot and ns.DungeonLoot[slug]
+    if type(list) ~= "table" then return nil end
+    return list
+end
+
+local NL_LASTBOSS = {
+    hyjal_summit = L["荒野之王"],
+}
+
+local function nlBossNames(slug)
+    local out = {}
+    local g = ns.DungeonGuide and ns.DungeonGuide[slug]
+    if g and type(g.bosses) == "table" then
+        for i = 1, #g.bosses do
+            local b = g.bosses[i]
+            if type(b) == "table" then
+                local zh = b.name or b.zh
+                if type(zh) == "string" and zh ~= "" then
+                    out[#out + 1] = { idx = i, zh = zh, en = b.en }
+                end
+            end
+        end
+        if #out > 0 then return out end
+    end
+    local list = nlBossList(slug)
+    if not list then return nil end
+    out = {}
+    for i = 1, #list do
+        local row = list[i]
+        if type(row) == "table" and type(row[2]) == "string" and row[2] ~= "" then
+            local zh = row[2]
+            if zh ~= L["未明确归属"] and zh ~= L["小怪"] then
+                out[#out + 1] = { idx = i, zh = zh, en = row[1] }
+            end
+        end
+    end
+    if #out == 0 then return nil end
+    return out
+end
+
+local function nlResolve(q)
+    local ql = strlower(q)
+    local slug, hitLen
+    for name, id in pairs(nlNameIndex()) do
+        if strfind(ql, strlower(name), 1, true) then
+            if not hitLen or #name > hitLen then slug = id; hitLen = #name end
+        end
+    end
+    for name, id in pairs(NL_ALIAS) do
+        if strfind(ql, strlower(name), 1, true) then
+            if not hitLen or #name > hitLen then slug = id; hitLen = #name end
+        end
+    end
+    if not slug then return nil end
+
+    local action, actionLabel
+    for i = 1, #NL_ACTION do
+        local a = NL_ACTION[i]
+        for j = 1, #a.words do
+            if strfind(ql, strlower(a.words[j]), 1, true) then
+                action, actionLabel = a.key, a.label
+                break
+            end
+        end
+        if action then break end
+    end
+    if not action then action, actionLabel = "loot", L["掉落"] end
+
+    local bossIdx, bossZh, bossHit
+    local ordKey, ordVal, ordLen
+    for k, v in pairs(NL_ORDINAL) do
+        local pos = strfind(ql, strlower(k), 1, true)
+        if pos and (not ordLen or #k > ordLen) then ordKey, ordVal, ordLen = k, v, #k end
+    end
+    local names = nlBossNames(slug)
+    if names then
+        for i = 1, #names do
+            local n = names[i]
+            if (type(n.zh) == "string" and strfind(ql, strlower(n.zh), 1, true))
+                or (type(n.en) == "string" and n.en ~= "" and strfind(ql, strlower(n.en), 1, true)) then
+                bossIdx, bossZh, bossHit = n.idx, n.zh, true
+                break
+            end
+        end
+        if not bossHit and ordVal then
+            if ordVal < 0 then
+                local lastName = NL_LASTBOSS[slug]
+                if lastName then
+                    for i = 1, #names do
+                        if names[i].zh == lastName then bossIdx = i break end
+                    end
+                end
+                if not bossIdx then bossIdx = #names end
+            elseif ordVal <= #names then
+                bossIdx = ordVal
+            end
+            if bossIdx and names[bossIdx] then bossZh = names[bossIdx].zh end
+        end
+    end
+
+    return slug, bossIdx, bossZh, action, actionLabel, ordKey
+end
+
+local function nlOpen(slug, bossIdx, bossZh, action)
+    local raidName = raidNameOf(slug)
+    local __MU = ns.ProfHost and ns.ProfHost.U
+    local __same = __MU and __MU.curSub == "Dungeons" and __MU.dungeonDetailCur
+        and __MU.dungeonDetailCur.id == slug and __MU.dungeonDetail and __MU.dungeonDetail:IsShown()
+    if __same then
+        if __MU.SetSubCapsule then pcall(__MU.SetSubCapsule, __MU, "Raids") end
+    elseif raidName then
+        local U = ns.ProfHost and ns.ProfHost.U
+        if U and type(U.SwitchSub) == "function" then pcall(U.SwitchSub, U, "Raids") end
+        local RU = ns.RaidModule
+        if RU and type(RU.OpenDetail) == "function" then pcall(RU.OpenDetail, raidName) end
+    elseif type(ns.ShowDungeonDetail) == "function" then
+        pcall(ns.ShowDungeonDetail, slug)
+    end
+    local tries = 0
+    local function tick()
+        tries = tries + 1
+        local U = ns.ProfHost and ns.ProfHost.U
+        local d = U and U.dungeonDetailCur
+        if not (d and d.id == slug and type(U.SetDungeonTab) == "function") then
+            if tries < 60 and C_Timer and C_Timer.After then C_Timer.After(0.25, tick) end
+            return
+        end
+        local tab = "loot"
+        if action == "skills" or action == "guide" then tab = "guide"
+        elseif action == "quest" then tab = "quest"
+        elseif action == "map" then tab = "map"
+        end
+        if U.dungeonTab ~= tab then pcall(U.SetDungeonTab, U, tab) end
+        local DG = ns.ProfHost and ns.ProfHost.DG
+        if action == "skills" and DG then
+            DG.__navKey = "skills"
+            if bossIdx then
+                if type(DG.__bossPick) ~= "table" then DG.__bossPick = {} end
+                DG.__bossPick[slug] = bossIdx
+            end
+            if type(U.RenderDungeonGuide) == "function" then pcall(U.RenderDungeonGuide, U) end
+        elseif action == "guide" and DG then
+            DG.__navKey = "overview"
+            if bossIdx then
+                if type(DG.__bossPick) ~= "table" then DG.__bossPick = {} end
+                DG.__bossPick[slug] = bossIdx
+            end
+            if type(U.RenderDungeonGuide) == "function" then pcall(U.RenderDungeonGuide, U) end
+        elseif action == "loot" and bossZh and type(U.SetLootBoss) == "function" then
+            local n = 0
+            local function apply()
+                n = n + 1
+                pcall(U.SetLootBoss, U, bossZh, true)
+                if n < 6 and C_Timer and C_Timer.After then C_Timer.After(0.25, apply) end
+            end
+            apply()
+        end
+    end
+    tick()
+end
+
+
+local NL_STRIP = { "在哪里", "在哪儿", "在哪", "哪里掉", "哪掉", "哪里出", "掉落", "掉什么", "出处", "来源", "怎么获得", "怎么得", "获取", "掉" }
+
+local function nlHasLootWord(text)
+    local t = strlower(tostr(text or ""))
+    for i = 1, #NL_STRIP do
+        if strfind(t, NL_STRIP[i], 1, true) then return true end
+    end
+    return false
+end
+
+local function nlCleanQuery(text)
+    local t = strlower(tostr(text or ""))
+    for i = 1, #NL_STRIP do
+        t = string.gsub(t, NL_STRIP[i], "")
+    end
+    t = string.gsub(t, "%s+", "")
+    return t
+end
+
+local NL_LOOT = nil
+local NL_LOOT_STATE = nil
+local NL_NAME_MAP = nil
+
+local NL_MAP_STATE = nil
+local nlLootNext
+
+local function nlNameMapNext()
+    local st = NL_MAP_STATE
+    if not st or st.done then return end
+    local t0 = debugprofilestop and debugprofilestop() or 0
+    local budget = 1.5
+    while st.pi < st.np and (debugprofilestop and (debugprofilestop() - t0) < budget or not debugprofilestop) do
+        local pi = st.pi
+        st.pi = pi + 1
+        local page = ns.__SearchStore("X-DFS-N-itemName-" .. pi)
+        if type(page) == "table" then
+            local ids = page.ids or ""
+            local blob = page.blob or ""
+            local blen = #blob
+            local pos = 1
+            for tok in ids:gmatch("%d+") do
+                local nl = blob:find("\n", pos, true)
+                local en = nl and (nl - 1) or blen
+                local nm = blob:sub(pos, en)
+                pos = nl and (nl + 1) or (blen + 1)
+                if nm ~= "" then st.map[tonumber(tok)] = nm end
+            end
+        end
+    end
+    if st.pi < st.np then
+        if C_Timer and type(C_Timer.After) == "function" then
+            C_Timer.After(0, nlNameMapNext)
+        end
+        return
+    end
+    st.done = true
+    NL_NAME_MAP = st.map
+    if NL_LOOT_STATE and not NL_LOOT_STATE.done then
+        nlLootNext()
+    end
+end
+
+local function nlNameMapStart()
+    if NL_NAME_MAP then return NL_NAME_MAP end
+    if NL_MAP_STATE then return nil end
+    local map = {}
+    local man = ns.__SearchStore and ns.__SearchStore("X-DFS-NM") or nil
+    local e = type(man) == "table" and man.itemName or nil
+    local np = (type(e) == "table" and e.pages) or 0
+    NL_MAP_STATE = { map = map, pi = 0, np = np, done = false }
+    if np < 1 then
+        NL_MAP_STATE.done = true
+        NL_NAME_MAP = map
+        return map
+    end
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, nlNameMapNext)
+    else
+        nlNameMapNext()
+    end
+    return nil
+end
+
+nlLootNext = function()
+    local st = NL_LOOT_STATE
+    if not st or st.done then return end
+    local DB = ns.LocalQuestDB
+    local t0 = debugprofilestop and debugprofilestop() or 0
+    local budget = 1
+    local map = NL_NAME_MAP
+    while st.pos <= st.total and (debugprofilestop and (debugprofilestop() - t0) < budget or not debugprofilestop) do
+        local e = st.items[st.pos]
+        st.pos = st.pos + 1
+        local iid = e.iid
+        local nm = map and map[iid] or nil
+        if not nm then
+            if DB and type(DB.QueryItemSingle) == "function" then
+                local ok, v = pcall(DB.QueryItemSingle, iid, "name")
+                if ok and type(v) == "string" and v ~= "" then nm = v end
+            end
+            if not nm and C_Item and type(C_Item.GetItemNameByID) == "function" then
+                local ok, v = pcall(C_Item.GetItemNameByID, iid)
+                if ok and type(v) == "string" and v ~= "" then nm = v end
+            end
+        end
+        if nm then
+            st.out[#st.out + 1] = { iid = iid, name = nm, slug = e.slug, dn = e.dn, boss = e.boss }
+        end
+    end
+    if st.pos > st.total then
+        st.done = true
+        NL_LOOT = st.out
+        if ns.__SearchRequery then pcall(ns.__SearchRequery) end
+        return
+    end
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, nlLootNext)
+    end
+end
+
+local nlLootPending = false
+local function nlLootBuild()
+    if NL_LOOT_STATE or NL_LOOT then return end
+    local items = {}
+    for slug, list in pairs(ns.DungeonLoot or {}) do
+        if type(list) == "table" then
+            local dn = nlDungeonName(slug)
+            for bi = 1, #list do
+                local row = list[bi]
+                if type(row) == "table" and type(row[2]) == "string" and type(row[5]) == "table" then
+                    for ii = 1, #row[5] do
+                        local it = row[5][ii]
+                        local iid = type(it) == "table" and tonumber(it[1]) or tonumber(it)
+                        if iid then
+                            items[#items + 1] = { iid = iid, slug = slug, dn = dn, boss = row[2] }
+                        end
+                    end
+                end
+            end
+        end
+    end
+    NL_LOOT_STATE = { items = items, pos = 1, total = #items, out = {}, done = false }
+    if NL_NAME_MAP then
+        nlLootNext()
+    else
+        nlNameMapStart()
+    end
+end
+
+local function nlLootIndex()
+    if NL_LOOT then return NL_LOOT end
+    if not NL_LOOT_STATE then
+        if not nlLootPending then
+            nlLootPending = true
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0, nlLootBuild)
+            else
+                nlLootBuild()
+            end
+        end
+        return NL_LOOT_STATE and NL_LOOT_STATE.out or {}
+    end
+    return NL_LOOT_STATE.out
+end
+
+local function nlItemLoot(text, cap)
+    local clean = nlCleanQuery(text)
+    if clean == "" or string.find(clean, "^%d+$") then return nil end
+    local idx = nlLootIndex()
+    local hits = {}
+    for i = 1, #idx do
+        local e = idx[i]
+        if strfind(strlower(e.name), clean, 1, true) then hits[#hits + 1] = e end
+    end
+    if #hits == 0 then return nil end
+    table.sort(hits, function(a, b)
+        if #a.name ~= #b.name then return #a.name < #b.name end
+        return a.name < b.name
+    end)
+    local out = {}
+    local seen = {}
+    for i = 1, #hits do
+        local e = hits[i]
+        local k = tostr(e.slug) .. "|" .. tostr(e.boss)
+        if not seen[k] then
+            seen[k] = true
+            local kindWord = raidNameOf(e.slug) and L["团本"] or L["副本"]
+            out[#out + 1] = {
+                id = "nli:" .. tostr(e.iid) .. ":" .. tostr(e.slug) .. ":" .. tostr(e.boss),
+                name = e.name .. " · " .. e.dn .. " " .. e.boss,
+                score = 128,
+                target = kindWord .. "·" .. L["掉落"],
+                open = function() nlOpen(e.slug, nil, e.boss, "loot") end,
+            }
+            if #out >= (cap or 3) then break end
+        end
+    end
+    return out
+end
+
+T.RegisterProvider({
+    key = "nl",
+    label = L["直达"],
+    cap = 4,
+    prio = 0,
+    target = L["直达"],
+    search = function(q, cap)
+        local text = tostr(q or "")
+        if text == "" then return {} end
+        local slug, bossIdx, bossZh, action, actionLabel = nlResolve(text)
+        if not slug then
+            if nlHasLootWord(text) then
+                local items = nlItemLoot(text, cap)
+                if items then return items end
+            end
+            return {}
+        end
+        local dn = nlDungeonName(slug)
+        local kindWord = raidNameOf(slug) and L["团本"] or L["副本"]
+        local nm = dn
+        if bossZh then nm = dn .. " · " .. bossZh end
+        local target = kindWord .. "·" .. tostr(actionLabel)
+        local e = {
+            id = "nl:" .. tostr(slug) .. ":" .. tostr(bossIdx or 0) .. ":" .. tostr(action),
+            name = nm,
+            score = 130,
+            target = target,
+            open = function() nlOpen(slug, bossIdx, bossZh, action) end,
+        }
+        return { e }
+    end,
+    open = function() end,
+})
+

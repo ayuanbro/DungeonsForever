@@ -5818,3 +5818,9 @@ L["通用准备："] = "General preparation:"
 L["本场暂无按死亡原因分类的击杀统计，先按「技能表」里标出的灭团点处理。"] = "No kill statistics by cause of death for this fight yet; for now, go by the wipe points marked in the ability list."
 L["路线样式"] = "Route style"
 L["总开关：关闭后，副本地图与大地图上的任务图钉一律不再显示（下面的细节设置保留，重新打开即恢复）"] = "Master switch: when off, quest pins are hidden on both dungeon maps and the world map (the detailed settings below are kept and come back when you turn it on again)"
+
+-- 2.2.69：武器技能提醒（上游）/ weapon skill reminders (upstream)
+L["武器技能提醒"] = "Weapon skill reminders"
+L["本城有武器训练师且还有武器技能可学时提示"] = "Shows when this city has a weapon master and you can still train weapon skills"
+L["训练 · 武器技能"] = "Training · Weapon skills"
+L["%d 个武器技能可学"] = "%d weapon skills available"
