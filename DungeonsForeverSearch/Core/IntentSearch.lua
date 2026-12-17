@@ -754,7 +754,7 @@ local function nlBossNames(slug)
         local row = list[i]
         if type(row) == "table" and type(row[2]) == "string" and row[2] ~= "" then
             local zh = row[2]
-            if zh ~= L["未明确归属"] and zh ~= L["小怪"] then
+            if zh ~= L["未明确归属"] and zh ~= L["小怪"] and row[1] ~= "Trash mobs" then
                 out[#out + 1] = { idx = i, zh = zh, en = row[1] }
             end
         end
