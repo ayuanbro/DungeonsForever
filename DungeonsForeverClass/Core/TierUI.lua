@@ -3683,6 +3683,9 @@ ns.ClassLegendary = {
         },
     },
 }
+-- 英文客户端：换回 Data/enUS/Data_ClassLegendary.lua 提供的英文数据（中文客户端下 ClassLegendaryEN 为 nil，行为不变）
+-- English client: switch back to the English data from Data/enUS/Data_ClassLegendary.lua (ClassLegendaryEN is nil on Chinese clients, so nothing changes there)
+if type(ns.ClassLegendaryEN) == "table" then ns.ClassLegendary = ns.ClassLegendaryEN end
 end
 do
 (function()
@@ -4187,7 +4190,7 @@ local function Build()
                     if d[4] and d[4] ~= "" then
                         GameTooltip:AddLine(d[4], 0.85, 0.85, 0.85, true)
                     end
-                    GameTooltip:AddLine("技能 #" .. tostring(d[1]), 0.55, 0.55, 0.55)
+                    GameTooltip:AddLine(L["技能 #"] .. tostring(d[1]), 0.55, 0.55, 0.55)
                     GameTooltip:Show()
                 end
             end)
@@ -4523,8 +4526,8 @@ local function PaintRight(p)
             for k = 1, #(st.rows or {}) do
                 local rv = st.rows[k]
                 local lab = rv[1] or ""
-                if lab == "起始" then fromRow = rv
-                elseif lab == "结束" then toRow = rv
+                if lab == "起始" or lab == "Start" then fromRow = rv
+                elseif lab == "结束" or lab == "End" then toRow = rv
                 else rest[#rest + 1] = rv end
             end
             local function paintFromTo(fs, rv)
@@ -4683,7 +4686,7 @@ local function PaintRight(p)
                     end
                     return l
                 end
-                local titles = { "我的技能", "阿克蒙德的技能" }
+                local titles = { L["我的技能"], L["阿克蒙德的技能"] }
                 local maxRows = 0
                 for col = 1, 2 do
                     local h = f.sk.hdr[col]
@@ -4722,7 +4725,7 @@ local function PaintRight(p)
                                         if skd2[4] and skd2[4] ~= "" then
                                             GameTooltip:AddLine(skd2[4], 0.85, 0.85, 0.85, true)
                                         end
-                                        GameTooltip:AddLine("技能 #" .. tostring(skd2[1]), 0.55, 0.55, 0.55)
+                                        GameTooltip:AddLine(L["技能 #"] .. tostring(skd2[1]), 0.55, 0.55, 0.55)
                                         GameTooltip:Show()
                                     end
                                 end)
@@ -4853,7 +4856,7 @@ local function PaintRight(p)
             if type(cd.quest) == "table" and #cd.quest > 0 then
                 c.qlab:ClearAllPoints()
                 c.qlab:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
-                c.qlab:SetText("任务物品")
+                c.qlab:SetText(L["任务物品"])
                 c.qlab:Show()
                 my = my + 20
                 for j = 1, #cd.quest do

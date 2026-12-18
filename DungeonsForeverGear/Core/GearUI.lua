@@ -308,12 +308,11 @@ ns.GearModule = G
 local ROW_FIELDS = { id = 1, name = 2, pack = 3, icon = 4 }
 -- 非中文客户端：物品名按 ID 取客户端本地化名称（官方英文名），取不到再用数据里的名字。
 -- Non-Chinese clients: use the client's localized item name by ID, falling back to the data name.
-local ITEM_NAME_LOCAL = (function()
-    local lc = (type(DF_Locale) == "function" and DF_Locale()) or (GetLocale and GetLocale()) or "zhCN"
-    return lc ~= "zhCN" and lc ~= "zhTW"
-end)()
+-- 本文件主块已接近 Lua 的 200 个局部变量上限：英文辅助函数挂在 ns / G 上，不新增文件级 local。
+-- This chunk is near Lua's 200-local limit: English helpers hang off ns / G instead of file-level locals.
+do
 local itemNameCache = {}
-local function LocalItemName(id)
+function ns.LocalItemName(id)
     local hit = itemNameCache[id]
     if hit then return hit end
     local nm
@@ -330,7 +329,7 @@ local function LocalItemName(id)
         return nm
     end
 end
-ns.LocalItemName = LocalItemName
+end
 local ROW_MT = {
     __index = function(t, k)
         if k == 2 then
@@ -585,12 +584,13 @@ end
 -- 英文数据的来源前缀是英文（Vendor、Quest: …、Tailoring (300) 等）：统一换成中文前缀，沿用下面按中文判断的逻辑
 -- English gear data uses English source prefixes (Vendor, Quest: ..., Tailoring (300), ...): map them to the Chinese
 -- prefixes the logic below matches on
+do
 local KIND_EN = {
     ["Vendor"] = "商人", ["Quest reward"] = "任务奖励", ["World drop"] = "世界掉落", ["Boss drop"] = "首领掉落",
     ["Any enemy"] = "任何敌人", ["Mob drop"] = "怪物掉落", ["Rare spawn"] = "稀有掉落", ["Rare drop"] = "稀有掉落",
     ["Trash drop"] = "小怪掉落", ["Trash"] = "小怪", ["Several bosses"] = "多个首领", ["Object"] = "物件", ["Crafted"] = "专业制作",
 }
-local function NormKind(kind)
+function G.NormKind(kind)
     if type(kind) ~= "string" then return kind end
     local z = KIND_EN[kind]
     if z then return z end
@@ -599,6 +599,7 @@ local function NormKind(kind)
     if n then return "制作（" .. n .. "）" end
     return kind
 end
+end
 
 local function SrcKindOf(id)
     local src = GD_SRC and GD_SRC[id]
@@ -606,7 +607,7 @@ local function SrcKindOf(id)
     if type(src) == "string" and src ~= "" then
         kind, place = src:match("^(.-)|(.*)$")
         if not kind then kind = src end
-        kind = NormKind(kind)
+        kind = G.NormKind(kind)
         if place == "Crafted" then place = "专业制作" end
     end
     if kind then
@@ -712,7 +713,7 @@ local function WishBucketOf(id, e)
     local kind, place
     local src = GD_SRC and GD_SRC[id]
     if type(src) == "string" then kind, place = src:match("^(.-)|(.*)$") end
-    kind = NormKind(kind)
+    kind = G.NormKind(kind)
     if place == "Crafted" then place = "专业制作" end
     if WISH_WORLD_KINDS[kind] then
         return "world", L["开放世界"], 200001

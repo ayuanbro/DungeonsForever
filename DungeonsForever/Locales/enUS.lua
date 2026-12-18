@@ -5843,3 +5843,7 @@ L["开始的任务"] = "Starts these quests"
 L["橙装"] = "Legendary"
 L["已确认"] = "Confirmed"
 L["数据挖掘"] = "Datamined"
+-- 2.2.70：橙装页 / legendary page
+L["技能 #"] = "Ability #"
+L["我的技能"] = "My abilities"
+L["阿克蒙德的技能"] = "Archimonde's abilities"
