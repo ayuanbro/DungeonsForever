@@ -38,8 +38,9 @@ TT.NAV_PREP_Y  = TT.NAV_TOP + 54
 TT.NAV_LOOK_Y  = TT.NAV_TOP + 82
 TT.NAV_ENCHANT_Y = TT.NAV_TOP + 110
 TT.NAV_RAIDCONS_Y = TT.NAV_TOP + 138
-TT.NAV_GROUP_Y = TT.NAV_TOP + 168
-TT.NAV_FIRST_Y = TT.NAV_TOP + 194
+TT.NAV_LEG_Y = TT.NAV_TOP + 170
+TT.NAV_GROUP_Y = TT.NAV_TOP + 200
+TT.NAV_FIRST_Y = TT.NAV_TOP + 226
 TT.NAV_HEAD_FS = 16
 TT.TAB_FS = 14
 TT.CLASS_ICON_DIR = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\CLASS\\"
@@ -143,7 +144,7 @@ local function DB()
         ns.ClassDB().tier = s
     end
     if not s.tab then s.tab = T.pages[1].key end
-    if s.nav ~= "spec" and s.nav ~= "prep" and s.nav ~= "look" and s.nav ~= "enchant" and s.nav ~= "raidcons" then s.nav = "rank" end
+    if s.nav ~= "spec" and s.nav ~= "prep" and s.nav ~= "look" and s.nav ~= "enchant" and s.nav ~= "raidcons" and s.nav ~= "legendary" then s.nav = "rank" end
     if s.mode == "route" then s.mode = "bis" end
     if s.mode ~= "rotation" and s.mode ~= "macro" and s.mode ~= "talents" and s.mode ~= "cq" and s.mode ~= "bis" then s.mode = "text" end
     return s
@@ -532,6 +533,35 @@ local function BuildNav(page)
         ns.PlaySound(1)
     end)
     TT.navRaidConsBtn = rb
+
+    local gb = NewButton(page, L["橙装"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
+    gb:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD, -TT.NAV_LEG_Y)
+    SetButtonSelected(gb, false, "tab")
+    gb.__name = L["橙装"]
+    local gfs = gb:GetFontString()
+    gfs:ClearAllPoints()
+    gfs:SetPoint("LEFT", gb, "LEFT", 5 + TT.NAV_ICON + 5, 0)
+    gfs:SetJustifyH("LEFT")
+    local gtile, gicon = MakeIconTile(gb, TT.NAV_ICON)
+    gtile:SetPoint("LEFT", gb, "LEFT", 5, 0)
+    SetIcon(gicon, "Interface\\Icons\\INV_Misc_DarkPortal2")
+    gb.__tile = gtile
+    gb.__icon = gicon
+    gb:SetScript("OnClick", function()
+        local db = DB()
+        if db then db.nav = "legendary" end
+        TT.RequestRender()
+        if db and db.nav == "legendary" and TT.built and ns.LegendaryUI and type(ns.LegendaryUI.Render) == "function" then
+            local ok = pcall(ns.LegendaryUI.Render)
+            if ok then
+                if TT.PaintNav then TT.PaintNav() end
+                if ns.PlaySound then ns.PlaySound(1) end
+                return
+            end
+        end
+        ns.PlaySound(1)
+    end)
+    TT.navLegBtn = gb
 
     G = EnsureCG()
     if not G then return end
@@ -2684,6 +2714,7 @@ RenderSpec = function()
     TT.__renderGen = (TT.__renderGen or 0) + 1
     local cls, spec, data = TT.PaintHeader()
     if ns.TalentTabUI then ns.TalentTabUI.Hide() end
+    if ns.LegendaryUI and ns.LegendaryUI.Hide then ns.LegendaryUI.Hide() end
     if TT.specEmpty then TT.specEmpty:Hide() end
     if not data then return end
     local db = DB()
@@ -3023,13 +3054,15 @@ function TT.PaintNav()
     local enchantMode = (db.nav == "enchant")
     local raidconsMode = (db.nav == "raidcons")
     local lookMode = (db.nav == "look")
+    local legMode = (db.nav == "legendary") and ns.LegendaryUI ~= nil
     local specMode = (db.nav == "spec") and (EnsureCG() ~= nil) or false
-    local rankSel = not specMode and not prepMode and not enchantMode and not raidconsMode and not lookMode
+    local rankSel = not specMode and not prepMode and not enchantMode and not raidconsMode and not lookMode and not legMode
     SetButtonSelected(TT.navBtn, rankSel, "tab")
     if TT.navLookBtn then SetButtonSelected(TT.navLookBtn, lookMode, "tab") end
     if TT.navPrepBtn then SetButtonSelected(TT.navPrepBtn, prepMode, "tab") end
     if TT.navEnchantBtn then SetButtonSelected(TT.navEnchantBtn, enchantMode, "tab") end
     if TT.navRaidConsBtn then SetButtonSelected(TT.navRaidConsBtn, raidconsMode, "tab") end
+    if TT.navLegBtn then SetButtonSelected(TT.navLegBtn, legMode, "tab") end
     if TT.classBtns then
         for cls, cb in pairs(TT.classBtns) do
             local sel = specMode and (cls == db.cls)
@@ -3169,6 +3202,7 @@ function TT.HideSpec()
     if ns.ClassCombatUI then ns.ClassCombatUI.HideRows() end
     if ns.ClassQuestUI then ns.ClassQuestUI.Hide() end
     if ns.TalentTabUI then ns.TalentTabUI.Hide() end
+    if ns.LegendaryUI and ns.LegendaryUI.Hide then ns.LegendaryUI.Hide() end
     if TT.sbarTrack then TT.sbarTrack:Hide() end
     if TT.sbarThumb then TT.sbarThumb:Hide() end
 end
@@ -3225,6 +3259,21 @@ function TT.Render()
         return
     end
     if ns.SetLookUI then ns.SetLookUI.Hide() end
+    if db0.nav == "legendary" and ns.LegendaryUI and type(ns.LegendaryUI.Render) == "function" then
+        TT.PaintNav()
+        TT.HideRank()
+        TT.HideSpec()
+        if TT.HidePrep then TT.HidePrep() end
+        TT.__mode = "legendary"
+        if ns.SetLookUI then ns.SetLookUI.Hide() end
+        if TT.scroll then TT.scroll:Hide() end
+        if TT.sbarTrack then TT.sbarTrack:Hide() end
+        if TT.sbarThumb then TT.sbarThumb:Hide() end
+        if ns.RaidConsumablesUI then ns.RaidConsumablesUI.Hide() end
+        if ns.EnchantUI then ns.EnchantUI.Hide() end
+        ns.LegendaryUI.Render()
+        return
+    end
     if db0.nav == "prep" then
         TT.PaintNav()
         TT.HideRank()
@@ -3243,6 +3292,7 @@ function TT.Render()
     PY()
     if specMode then
         TT.HideRank()
+        if ns.LegendaryUI and ns.LegendaryUI.Hide then ns.LegendaryUI.Hide() end
         local CU = ns.ClassCombatUI
         local mode = DB().mode
         local CQUI = ns.ClassQuestUI
@@ -3474,4 +3524,1549 @@ end
 function TT.OnThemeChange()
     if not TT.built then return end
     TT.RequestRender()
+end
+
+do
+local ns = _G.DF_NS or ns
+ns.ClassLegendary = {
+    meta = { author = "Serenal", source = "wowhead", updated = "2026-12-18" },
+
+    qual = {
+        [266151] = 5,
+        [266152] = 5,
+        [266153] = 5,
+    },
+
+    names = {
+        [266132] = "祝福的月亮井水配方",
+        [266133] = "黑铁火盆配方",
+        [266134] = "鬼火灯笼配方",
+        [266135] = "逐月者之镜配方",
+        [266136] = "荣耀之鼓配方",
+        [266137] = "星辰之幕配方",
+        [266138] = "奇异的真菌",
+        [266139] = "焚化者的怒火",
+        [266140] = "通灵学院仪式蜡烛",
+        [266141] = "光辉能量水晶",
+        [266142] = "野兽的闷燃之皮",
+        [266143] = "妖术之布",
+        [266144] = "祝福的月亮井水",
+        [266145] = "黑铁火盆",
+        [266146] = "鬼火灯笼",
+        [266147] = "逐月者之镜",
+        [266149] = "荣耀之鼓",
+        [266150] = "星辰之幕",
+        [266151] = "泰达希尔，低语的森林",
+        [266152] = "泰达希尔，低语的森林",
+        [266153] = "泰达希尔，低语的森林",
+        [266217] = "世界之树的种子",
+        [267246] = "仪式之瓶",
+        [267247] = "火焰之心",
+        [267360] = "纯净的月井水",
+        [268189] = "月光井之水",
+        [268269] = "黑铁锭样本",
+        [268299] = "锻炉之火",
+        [268313] = "焚化者的余烬",
+        [268515] = "鬼火之烛",
+        [268517] = "幽魂之尘",
+        [268525] = "逐月者镜片",
+        [268538] = "月能核心",
+        [268546] = "月之水晶",
+        [268605] = "炼金推荐信",
+        [268606] = "锻造推荐信",
+        [268607] = "附魔推荐信",
+        [268608] = "工程推荐信",
+        [268609] = "制皮推荐信",
+        [268610] = "裁缝推荐信",
+        [268828] = "战鼓骨架",
+        [268870] = "兽筋绳",
+        [268872] = "鼓钉",
+        [268874] = "荣耀之鼓皮",
+        [268927] = "星尘",
+        [268928] = "星之碎片",
+        [268980] = "星辰纺线",
+        [268984] = "星辰之幕布",
+        [268985] = "月蛛丝",
+        [268986] = "星纱",
+        [268987] = "月布线",
+        [268988] = "星之绣线",
+        [268989] = "星尘纺",
+        [271789] = "诺达希尔的希望",
+    },
+    pages = {
+        {
+            key = "overview", title = "泰达希尔，低语的森林", badge = "mined", sub = "传说 · 治疗 · 法杖",
+            kvs = { {"物品", "泰达希尔，低语的森林", "266153 · 传说品质"}, {"类型", "法杖（双手）", "牧师 / 萨满 / 德鲁伊"}, {"等级", "需要等级 60 · 物品等级 65", "团本：海加尔峰"} },
+            note = "《魔兽世界：无限》第一把传说级武器，面向治疗职业。整条任务线既有单人大战，也有全团合作。",
+            steps = {
+            { title = "三阶成长", state = "mined", rows = { {"起始", "第一阶段", "首领 250078 掉落"}, {"结束", "第三阶段", "任务待定"}, {"第一阶段", "法杖·一阶 [266151]", "首领 250078 掉落"}, {"第二阶段", "法杖·二阶 [266152]", "阶段待定"}, {"第三阶段", "法杖·三阶 [266153]", "任务待定"} }, go = "目前只有法杖这一种形态，圣骑士无法装备；只有牧师 / 萨满 / 德鲁伊可以获取。" },
+            { title = "流程 8 步", state = "todo", rows = { {"起始", "海加尔峰", "第一步"}, {"结束", "海加尔峰", "最终步"}, {"1-2", "一阶法杖 → 海加尔峰旅店 诺鲁 → 永恒之井取种子", "Part 1"}, {"3", "怒风兽穴：交流 / 偷书 / 仪式笔记", "Part 2"}, {"4", "单人大战 阿克蒙德之陨", "Part 3"} }, go = "5 · 六专业 300 做六件容器（Part 4）→ 6 · 兽穴仪式（Part 5）→ 7 · 海加尔峰 20 人击败荒野之王（Part 6）。" },
+            },
+        },
+        {
+            key = "p1", title = "世界之树的种子", badge = "ok", sub = "海加尔峰 · 永恒之井",
+            kvs = { {"起始", "诺鲁", "海加尔峰旅店外", 258908}, {"结束", "诺鲁", "海加尔峰旅店外", 258908}, {"等级", "60 级起", "主线第 1 段"} },
+            note = "要开始任务线，必须先拾取并装备一阶法杖，掉落自首领 250078。",
+            steps = {
+            { title = "饱和的能量", qid = 94859, lvl = 60, state = "glow", rows = { {"起始", "诺鲁", "海加尔峰旅店外", 258908}, {"结束", "诺鲁", "海加尔峰旅店外", 258908} }, go = "装备好新法杖，前往海加尔峰的旅店；诺鲁在旅店外等着你。种子在永恒之井的湖底，即海加尔峰诺达希尔下方的湖里。", note = "物品：世界之树的种子 · /way #2482 74.4, 36.4 · 提示：带上水下呼吸手段。" },
+            },
+        },
+        {
+            key = "p2", title = "怒风兽穴", badge = "ok", sub = "月光林地 · 怒风兽穴",
+            kvs = { {"起始", "埃拉伦·星林", "怒风兽穴 · 月光林地", 258912}, {"结束", "扎维拉克", "兽穴南侧", 259021}, {"等级", "60 级起", "3 步 · 主线第 2 段"} },
+            note = "这里的部分步骤可能顺序有误或缺少信息；顺序可能调整。",
+            steps = {
+            { title = "与梦境交流", qid = 94874, lvl = 60, state = "glow", rows = { {"起始", "埃拉伦·星林", "怒风兽穴", 258912}, {"结束", "埃拉伦·星林", "怒风兽穴", 258912} }, go = "任务从埃拉伦·星林开始；法杖自带「与沉睡的德鲁伊交流」使用效果，目标：沉睡的德鲁伊，地点 /way 66.8 59.6。" },
+            { title = "窃书贼", qid = 95013, lvl = 60, state = "todo", rows = { {"起始", "埃拉伦·星林", "怒风兽穴", 258912}, {"结束", "埃拉伦·星林", "怒风兽穴", 258912} }, go = "从孢子间乱跑的恶魔身上拾取：恶魔在驱散部分孢子前无法点击——绿色驱毒、橙色驱疾病、紫色驱诅咒。不必驱散全部孢子，它被晕住后即可拾取。" },
+            { title = "仪式笔记", qid = 95249, lvl = 60, state = "todo", rows = { {"起始", "埃拉伦·星林", "怒风兽穴", 258912}, {"结束", "埃拉伦·星林", "怒风兽穴", 258912} }, go = "一份极详细的「购物清单」。完成后可前往 Part 5；另外会卡在任务「不朽之叶」94915：从海加尔峰收集 25 片不朽之叶交给扎维拉克。" },
+            },
+        },
+        {
+            key = "p3", title = "阿克蒙德之陨", badge = "unk", sub = "海加尔山之战 · 单人",
+            kvs = { {"起始", "阿克蒙德之陨", "海加尔山之战（1 人副本）"}, {"结束", "阿克蒙德", "击败即传送下一阶段", 259590}, {"等级", "60 级起", "单人大战 · 主线第 3 段"} },
+            note = "这一阶段迎战阿克蒙德，据信需要鬼火与生命之树的协助。",
+            steps = {
+            { title = "进入阿克蒙德之陨", state = "glow", rows = { {"起始", "阿克蒙德之陨", "海加尔山之战（1 人副本）"}, {"结束", "阿克蒙德之陨", "海加尔山之战（1 人副本）"} }, go = "入口法术 1282595；地点：海加尔山之战（1 人副本）；完成：任务待定。" },
+            { title = "击败阿克蒙德", state = "todo", rows = { {"起始", "阿克蒙德", "海加尔山之战（1 人副本）", 259590}, {"结束", "阿克蒙德", "击败即传送下一阶段", 259590}, {"首领", "阿克蒙德", "259590"}, {"盟友", "生命之树 259614 / 鬼火 259593", ""} }, go = "生命之树开场处于瘫痪，需要把它治疗起来才能参战，治得越多越强。目前只知道技能，尚无打法。", skills = { mine = { {1283387, "召唤小精灵", 1100178, "召唤小精灵协助你。生命值每高于一定比例，便额外召唤一只小精灵，最多召唤数只。"}, {1283418, "法力灌注的小精灵", 132849, "为小精灵灌注过剩的法力，使英雄在接触时可一次性恢复最大法力值。"}, {1280359, "精灵轻翔", 135864, "接触小精灵即可获得赐福，移动速度提高，并免疫坠落伤害。"}, {1280290, "引爆", 136115, "牺牲自己，对阿克蒙德造成等同于你当前生命值的伤害。"} }, tree = { {1280442, "生命之树", 136243, ""}, {1280443, "焦枯树皮", 5351060, "生命值降至一定比例时将恢复活力，并开始召唤小精灵。生命值越高，每次施法召唤的数量就越多。"} }, boss = { {1280555, "末日之手", 136151, "对所有敌人造成火焰伤害，并使其受到此效果的伤害提高。永久持续。"}, {1283582, "末日之火", 135822, "向海加尔山投掷烈焰陨石，令目标区域永久陷入火海。"}, {1280639, "军团之握", 0, "以军团之拳死死攥住敌人，持续造成暗影伤害。"}, {1280601, "空气爆裂", 136116, "造成自然伤害，并将敌人高高击飞。"}, {1283557, "碾压践踏", 1508512, "碾碎可悲的凡人，将其瞬间击杀。"}, {1283567, "死亡之指", 136157, "以死亡之指痛击敌方小精灵，将其无情抹杀。"} } } },
+            },
+        },
+        {
+            key = "p4", title = "埃拉伦的六件容器", badge = "ok", sub = "各专业地点 · 六专业",
+            kvs = { {"起始", "阵营营地", "艾泽拉斯商业管理局 / 杜隆塔尔补给与后勤"}, {"结束", "六件容器", "六专业 300 制作"}, {"等级", "60 级起", "主线第 4 段"} },
+            note = "从这里开始变贵：每件容器 = 专业 300 + 专属地点 + 任务/谜题 + 副本里的稀有材料。",
+            steps = {
+            { title = "推荐信", state = "glow", rows = { {"起始", "阵营营地", "艾泽拉斯商业管理局 / 杜隆塔尔补给与后勤"}, {"结束", "六专业商人", "推荐信"}, {"联盟", "赤脊山 · 艾泽拉斯商业管理局", ""}, {"部落", "十字路口外 · 杜隆塔尔补给与后勤", ""}, {"推荐信", "炼金 [268605]", ""}, {"推荐信", "锻造 [268606]", ""}, {"推荐信", "附魔 [268607]", ""}, {"推荐信", "工程 [268608]", ""}, {"推荐信", "制皮 [268609]", ""}, {"推荐信", "裁缝 [268610]", ""} }, go = "领到六封推荐信（炼金 / 锻造 / 附魔 / 工程 / 制皮 / 裁缝）。自己有对应专业可做两件，否则需要技能 300 的工匠。" },
+            { title = "六件容器", state = "todo", rows = { {"起始", "六专业 300", "专属制作地"}, {"结束", "六件容器", "埃拉伦·星林"}, {"炼金", "祝福的月亮井水", "奇异的真菌 · 加德纳尔腐蚀的月亮井 · 黑喉要塞"}, {"锻造", "黑铁火盆", "焚化者的怒火 · 铁砧 · 黑石深渊"}, {"附魔", "鬼火灯笼", "通灵学院仪式蜡烛 · 神圣的月石 · 通灵学院"}, {"工程", "逐月者之镜", "光辉能量水晶 · 任意 · 塑造者平台"}, {"制皮", "荣耀之鼓", "野兽的闷燃之皮 · 任意 · 黑石塔上层"}, {"裁缝", "星辰之幕", "妖术之布 · 任意 · 阿塔哈卡神庙"} }, go = "专业各自的任务/谜题拿稀有材料（见「容器材料」页）：炼金 奇异的真菌 · 锻造 焚化者的怒火 · 附魔 通灵学院仪式蜡烛 · 工程 光辉能量水晶 · 制皮 野兽的闷燃之皮 · 裁缝 妖术之布。" },
+            },
+        },
+        {
+            key = "vessels", title = "六件仪式容器", badge = "ok", sub = "六专业 300 · 稀有材料",
+            kvs = { {"范围", "6 专业 · 技能 300", "Part 4"}, {"产出", "六件容器", "各 1 件"}, {"等级", "60 级起", ""} },
+            note = "六件容器各自由一个专业制作：先在专属地点完成任务/谜题拿稀有材料，再在指定地点制作。",
+            cards = {
+                { title = "炼金 · 祝福的月亮井水", prof = "炼金", mats = { {13468, 12}, {13463, 32} }, rare = "稀有：奇异的真菌", place = "加德纳尔腐蚀的月亮井 · 黑喉要塞", rid = 266138, cin = 266144 , rareid = 266138, npc = { "菌类学大师舒罗姆", 259585, "费伍德 · 加德纳尔" }, quest = { {268189, 0}, {267360, 0}, {267246, 0} }, extra = { "谜题：按特定顺序点亮蘑菇可获得奇异的真菌。" } },
+                { title = "锻造 · 黑铁火盆", prof = "锻造", mats = { {12360, 12}, {11371, 8} }, rare = "稀有：焚化者的怒火", place = "铁砧 · 黑石深渊", rid = 266139, cin = 266145 , rareid = 266139, npc = { "伊格萨尔·铸怒", 259901, "黑石山 · 灼热峡谷 · 燃烧平原" }, quest = { {268269, 0}, {11371, 20}, {268313, 0}, {268299, 0}, {267247, 0} } },
+                { title = "附魔 · 鬼火灯笼", prof = "附魔", mats = { {20725, 12}, {16203, 8} }, rare = "稀有：通灵学院仪式蜡烛", place = "神圣的月石 · 通灵学院", rid = 266140, cin = 266146 , rareid = 266140, npc = { "奈娅·月歌", 259908, "冬泉谷 · 隐秘之林" }, quest = { {268515, 0}, {268517, 4}, {16204, 4} } },
+                { title = "工程 · 逐月者之镜", prof = "工程", mats = { {16006, 12}, {16000, 4}, {7191, 5} }, rare = "稀有：光辉能量水晶", place = "任意 · 塑造者平台", rid = 266141, cin = 266147 , rareid = 266141, npc = { "凯莱娜·春语", 249235, "海加尔峰 · 安格洛环形山" }, quest = { {268525, 0}, {268546, 0}, {268927, 0}, {268928, 0}, {268538, 0} }, extra = { "炸弹材料：3 保险丝、1 瑟银管、6 致密炸药粉。", "塔谜题：蓝色能量水晶、绿宝石、红宝石、黄水晶。" } },
+                { title = "制皮 · 荣耀之鼓", prof = "制皮", mats = { {15407, 12}, {8170, 48} }, rare = "稀有：野兽的闷燃之皮", place = "任意 · 黑石塔上层", rid = 266142, cin = 266149 , rareid = 266142, npc = { "奥尔库格", 259909, "奥格瑞玛 · 黑石塔上层" }, quest = { {268874, 0}, {268828, 0}, {268872, 5}, {268870, 0} } },
+                { title = "裁缝 · 星辰之幕", prof = "裁缝", mats = { {14342, 12}, {14048, 32} }, rare = "稀有：妖术之布", place = "任意 · 阿塔哈卡神庙", rid = 266143, cin = 266150 , rareid = 266143, npc = { "", 0, "任意月光井" }, quest = { {268980, 0}, {268985, 5}, {268986, 5}, {268987, 5}, {268988, 5}, {268989, 5} }, extra = { "产出：星辰之幕布（268984）。" } },
+            },
+            foot = "配方：件 266144/266132 · 266145/266133 · 266146/266134 · 266147/266135 · 266149/266136 · 266150/266137。材料数量可能不是最终数值。",
+        },
+        {
+            key = "p5", title = "兽穴中的仪式", badge = "unk", sub = "月光林地 · 怒风兽穴",
+            kvs = { {"起始", "埃拉伦·星林", "怒风兽穴 · 月光林地", 258912}, {"结束", "诺达希尔的希望", "271789"}, {"等级", "60 级起", "3 步 · 主线第 5 段"} },
+            note = "拿到六件容器后，完成仪式与传奇的最后阶段。",
+            steps = {
+            { title = "放置六件容器", state = "glow", rows = { {"起始", "埃拉伦·星林", "怒风兽穴 · 月光林地", 258912}, {"结束", "埃拉伦·星林", "怒风兽穴 · 月光林地", 258912}, {"NPC", "埃拉伦·星林", "怒风兽穴 · 月光林地"} }, go = "任务待定。拿到容器后，回到怒风兽穴完成仪式。" },
+            { title = "唤醒鬼火", state = "todo", rows = { {"起始", "怒风兽穴", "月光林地"}, {"结束", "怒风兽穴", "月光林地"} }, go = "步骤法术 1296149；所需物品：世界之树的树枝。" },
+            { title = "诺达希尔的希望", state = "todo", rows = { {"起始", "埃拉伦·星林", "怒风兽穴", 258912}, {"结束", "埃拉伦·星林", "诺达希尔的希望", 258912}, {"奖励", "诺达希尔的希望", "271789"} }, go = "技能 1296356；奖励物品 诺达希尔的希望。" },
+            },
+        },
+        {
+            key = "p6", title = "荒野之王", badge = "unk", sub = "海加尔峰 · 20 人团本",
+            kvs = { {"起始", "荒野之王", "海加尔峰 · 20 人团本", 256409}, {"结束", "泰达希尔，低语的森林", "传说法杖 266153"}, {"等级", "60 级起", "主线第 6 段"} },
+            note = "海加尔峰 20 人团本，击败最终首领取回传说武器。",
+            steps = {
+            { title = "击败荒野之王", state = "glow", rows = { {"起始", "荒野之王", "海加尔峰 · 20 人团本", 256409}, {"结束", "荒野之王", "海加尔峰", 256409}, {"首领", "荒野之王", "256409"}, {"团本", "海加尔峰（最终首领）", "20 人"} }, go = "所需物品：诺达希尔的希望。" },
+            { title = "唤醒泰达希尔", state = "todo", rows = { {"起始", "荒野之王", "海加尔峰", 256409}, {"结束", "泰达希尔，低语的森林", "奖励"}, {"奖励", "泰达希尔，低语的森林", "266153"} }, go = "任务待定。恭喜拿到传说武器！" },
+            },
+        },
+        {
+            key = "effect", title = "装备效果", badge = "mined", sub = "关联法术 · 物品",
+            kvs = { {"物品", "泰达希尔，低语的森林", "266153 · 传说品质"}, {"类型", "法杖（双手）", "牧师 / 萨满 / 德鲁伊"}, {"等级", "需要等级 60 · 物品等级 65", ""} },
+            note = "目前还没有人实际使用过这把传说武器，以下为关联法术。",
+            steps = {
+            { title = "装备效果", state = "glow", rows = { {"起始", "泰达希尔，低语的森林", "物品等级 65"}, {"结束", "泰达希尔，低语的森林", "传说品质"}, {"装备", "1277872", "低语森林"}, {"持续治疗", "1278877", ""}, {"紧急治疗", "1278906", "生命值低于 20%"} }, go = "内置冷却 10 秒。+38 智力 · +15 精神 · +10 耐力；使所有法术和魔法效果造成的治疗效果提高最多 176 点，伤害提高最多 58 点。" },
+            },
+        },
+    },
+}
+end
+do
+(function()
+local ns = _G.DF_NS or {}
+
+local Host = ns.ProfHost
+if type(Host) ~= "table" then return end
+local TT = ns.TierModule
+if type(TT) ~= "table" then return end
+local G = ns.ClassLegendary
+if type(G) ~= "table" or type(G.pages) ~= "table" then return end
+local hui = ns.hui
+
+local DG = Host.DG
+local MakeFS = Host.MakeFS
+local NewButton = Host.NewButton
+local C_GOLD, C_GREY, C_DIM, C_WHITE, C_TEXT = Host.C_GOLD, Host.C_GREY, Host.C_DIM, Host.C_WHITE, Host.C_TEXT
+local FALLBACK = Host.FALLBACK_ICON
+local L = ns.L
+local format = string.format
+
+local LG = {}
+ns.LegendaryUI = LG
+
+local HDR_Y = 16
+local BODY = 48
+local LEFT_W = 244
+local GAP = 8
+local PAD = 12
+local CARD_H = 57.3333
+local CARD_GAP = 8
+local STEP_W = 454
+local STEP_H = 88
+local STEP_INSET = 9
+local STEP_GAP = 8
+
+local LG_STATE_FILL = {
+    done = { 0.250, 0.850, 0.350 },
+    ready = { 0.150, 0.820, 0.780 },
+    active = { 1.000, 0.820, 0.000 },
+    todo = { 0.550, 0.550, 0.550 },
+    rep = { 0.620, 0.500, 0.860 },
+}
+local LG_STATE_MARK_INK = {
+    done = { 0.043, 0.239, 0.102 },
+    ready = { 0.020, 0.180, 0.172 },
+    active = { 0.227, 0.165, 0 },
+    todo = { 0.102, 0.102, 0.102 },
+    rep = { 0.180, 0.140, 0.260 },
+}
+local LG_STATE_MARK = {
+    done = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark",
+    ready = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkTurnIn",
+    active = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk",
+    todo = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkExcl",
+    rep = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk",
+}
+local LG_STATE_DISC = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc"
+
+local INK_OK = { 0.498, 0.690, 0.412 }
+local INK_UNK = { 0.906, 0.808, 0.561 }
+local INK_MINE = { 0.620, 0.620, 0.680 }
+local FILL_DONE = { 0.250, 0.850, 0.350 }
+local FILL_TODO = { 0.550, 0.550, 0.550 }
+
+local function safeCall(fn, ...)
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, ...)
+    if ok then return v end
+    return nil
+end
+
+local function GetInfo(id)
+    if not id then return nil end
+    if C_Item and type(C_Item.GetItemInfo) == "function" then
+        local a, b, c, d, e, f, gg, h, i, j = C_Item.GetItemInfo(id)
+        return a, b, c, d, e, f, gg, h, i, j
+    end
+    if type(GetItemInfo) == "function" then return GetItemInfo(id) end
+    return nil
+end
+
+local function ItemName(id)
+    if not id then return "?" end
+    local n = GetInfo(id)
+    if type(n) == "string" and n ~= "" then return n end
+    local d = safeCall(DG.ItemName, id)
+    if type(d) == "string" and d ~= "" and d ~= tostring(id) and d ~= L["暂时没有客户端数据"] then return d end
+    if type(G.names) == "table" then
+        local fn = G.names[id]
+        if type(fn) == "string" and fn ~= "" then return fn end
+    end
+    if C_Item and C_Item.RequestLoadItemDataByID then safeCall(C_Item.RequestLoadItemDataByID, id) end
+    return format(L["物品 #%d"], id)
+end
+
+local function ItemColor(id)
+    if type(id) ~= "number" then return 1, 1, 1 end
+    local q = safeCall(DG.QualOf, id)
+    if type(q) ~= "number" and type(G.qual) == "table" then
+        local qq = G.qual[id]
+        if type(qq) == "number" then q = qq end
+    end
+    if type(DG.QColor) == "function" then
+        local ok, r, gg, b = pcall(DG.QColor, type(q) == "number" and q or 1)
+        if ok and type(r) == "number" then return r, gg or 1, b or 1 end
+    end
+    return 1, 1, 1
+end
+
+local function SpellName(id)
+    if not id then return nil end
+    if type(DG.SpellLabel) == "function" then
+        local ok, v = pcall(DG.SpellLabel, id)
+        if ok and type(v) == "string" and v ~= "" then return v end
+    end
+    if C_Spell and C_Spell.GetSpellName then
+        local ok, v = pcall(C_Spell.GetSpellName, id)
+        if ok and type(v) == "string" and v ~= "" then return v end
+    end
+    if type(GetSpellInfo) == "function" then
+        local ok, v = pcall(GetSpellInfo, id)
+        if ok and type(v) == "string" and v ~= "" then return v end
+    end
+    return nil
+end
+
+local function IdKind(id)
+    if type(id) ~= "number" then return nil end
+    local n = GetInfo(id)
+    if type(n) == "string" and n ~= "" then return "item" end
+    local q = safeCall(DG.QualOf, id)
+    if type(q) == "number" then return "item" end
+    if type(G.names) == "table" and type(G.names[id]) == "string" and G.names[id] ~= "" then return "item" end
+    if SpellName(id) then return "spell" end
+    return nil
+end
+
+local function ItemIcon(id)
+    if not id then return FALLBACK end
+    local ic = safeCall(C_Item and C_Item.GetItemIconByID, id)
+    if ic then return ic end
+    local _, _, _, _, _, _, _, _, _, icon = GetInfo(id)
+    return icon or FALLBACK
+end
+
+local function LGItemToken(s)
+    if type(s) ~= "string" then return nil end
+    local id = s:match("%[(%d+)%]")
+    if id then return tonumber(id), s:gsub("%[%d+%]", "") end
+    return nil
+end
+
+
+
+local function ItemTip(btn, id)
+    if not (btn and id) then return end
+    btn:EnableMouse(true)
+    btn:SetScript("OnEnter", function(self)
+        if DG.ShowItemTip then DG.ShowItemTip(self, { id }) end
+    end)
+    btn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    btn:SetScript("OnClick", function(self, button)
+        if DG.ItemShiftClick then
+            self.__it = { id }
+            DG.ItemShiftClick(self, button)
+        end
+    end)
+end
+
+local function DB()
+    local db = ns.ClassDB and ns.ClassDB()
+    return db and db.tier or nil
+end
+
+local function Pages()
+    return G.pages or {}
+end
+
+local function CurPage()
+    local db = DB()
+    local idx = tonumber(db and db.legPage) or 1
+    local list = Pages()
+    if idx < 1 or idx > #list then idx = 1 end
+    return idx, list[idx]
+end
+
+local function RoundBG(f, lv)
+    if hui and hui.HuiCardFX then
+        if hui.HuiCardFX(f, 6, lv or 2) then return end
+    end
+    if hui and hui.SkinPopup then
+        if hui.SkinPopup(f, 6, nil, hui.layer["L" .. tostring(lv or 2)]) then return end
+    end
+    if f.SetBackdrop then
+        f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+        f:SetBackdropColor(0.086, 0.102, 0.133, 1)
+        f:SetBackdropBorderColor(1, 1, 1, 0.10)
+    end
+end
+
+local function CardState(c, on)
+    if hui and hui.HuiCardState then
+        hui.HuiCardState(c, on and "hover" or "norm")
+    end
+end
+
+local function SetChip(chip, text, ink)
+    if not chip then return end
+    if hui and hui.PaintSolidChip then
+        hui.PaintSolidChip(chip, text, ink, nil, 14)
+    elseif chip.t then
+        chip.t:SetText(text or "")
+    end
+end
+
+local function HoverBox(parent)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetHeight(16)
+    b:Hide()
+    return b
+end
+
+local function PlaceHover(b, fs, id)
+    if not (b and fs) then return end
+    local w = fs.GetStringWidth and (fs:GetStringWidth() or 0) or 0
+    if type(w) ~= "number" or w < 8 then w = 8 end
+    b:ClearAllPoints()
+    b:SetPoint("LEFT", fs, "LEFT", 0, 0)
+    b:SetSize(w, 16)
+    b.__id = id
+    b:SetScript("OnEnter", function(self)
+        if DG.ShowItemTip then DG.ShowItemTip(self, { self.__id }) end
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    b:SetScript("OnClick", function(self, button)
+        if DG.ItemShiftClick then
+            self.__it = { self.__id }
+            DG.ItemShiftClick(self, button)
+        end
+    end)
+    b:Show()
+end
+
+local function LGMapBtn(parent)
+    local b = NewButton(parent, "", 24, 24, 14)
+    if b.SetPushedTextOffset then b:SetPushedTextOffset(0, 0) end
+    local fs = b.GetFontString and b:GetFontString()
+    if fs then
+        fs:SetText("")
+        fs:Hide()
+    end
+    local t = b:CreateTexture(nil, "OVERLAY")
+    t:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Pins\\EntryPin")
+    t:SetSize(14, 14)
+    t:SetPoint("CENTER", b, "CENTER", 0, 0)
+    b.__pin = t
+    b:SetScript("OnClick", function(self)
+        if self.__npc or self.__loc then
+            if DG.MarkNPC then DG.MarkNPC(self.__npc, self.__loc) end
+        elseif UIErrorsFrame and UIErrorsFrame.AddMessage then
+            pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, L["该任务没有可标记的位置"], 1, 0.7, 0.3)
+        end
+    end)
+    b:SetScript("OnEnter", function(self)
+        if self.__npc or self.__loc then
+            if DG.ShowNpcTip then DG.ShowNpcTip(self, self.__npc, self.__loc) end
+        end
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    b:Hide()
+    return b
+end
+
+local function Build()
+    if LG.built then return end
+    local page = TT.page
+    if not page then return end
+    local host = CreateFrame("Frame", nil, page)
+    host:SetPoint("TOPLEFT", page, "TOPLEFT", TT.RIGHT_X, -HDR_Y)
+    host:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -(TT.EDGE + TT.INSET), TT.EDGE + TT.INSET)
+    host:SetFrameLevel((TT.contentCard and TT.contentCard:GetFrameLevel() or 1) + 6)
+    host:Hide()
+    LG.host = host
+
+    local title = MakeFS(host, 16, C_WHITE, "LEFT")
+    title:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    title:SetText(L["橙装"])
+    title:SetWordWrap(false)
+    LG.title = title
+
+    local card = CreateFrame("Frame", nil, page, "BackdropTemplate")
+    card:SetPoint("TOPLEFT", page, "TOPLEFT", TT.RIGHT_X + LEFT_W + GAP, -BODY)
+    card:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -(TT.EDGE + TT.INSET), TT.EDGE + TT.INSET)
+    RoundBG(card, 1)
+    LG.card = card
+
+    local innerW = (Host.CONTENT_W or 960) - TT.RIGHT_X - (TT.EDGE + TT.INSET) - LEFT_W - GAP - PAD * 2
+    local innerX = LEFT_W + GAP + PAD
+    local innerY = (BODY - HDR_Y) + PAD
+    local contentH = (Host.CONTENT_H or 648) - BODY - (TT.EDGE + TT.INSET) - PAD * 2
+    local contentW = (Host.CONTENT_W or 960) - TT.RIGHT_X - (TT.EDGE + TT.INSET) - LEFT_W - GAP - PAD * 2
+    LG.innerW, LG.innerH = contentW, contentH
+    LG.innerX, LG.innerY = innerX, innerY
+
+    local sc = CreateFrame("ScrollFrame", nil, card)
+    sc:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -PAD)
+    sc:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -PAD, PAD)
+    sc:EnableMouseWheel(true)
+    local ch = CreateFrame("Frame", nil, sc)
+    ch:SetSize(contentW, 10)
+    if sc.SetScrollChild then sc:SetScrollChild(ch) end
+    LG.sc, LG.ch = sc, ch
+
+    local track = CreateFrame("Frame", nil, card)
+    if hui and hui.BuildCapsule then hui.BuildCapsule(track, 3, hui.layer.L2) end
+    track:SetWidth(7)
+    track:SetPoint("TOPRIGHT", card, "TOPRIGHT", -1, -PAD)
+    track:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -1, PAD)
+    local thumb = CreateFrame("Button", nil, track)
+    thumb:SetWidth(5)
+    thumb:EnableMouse(true)
+    if hui and hui.BuildCapsule then
+        hui.BuildCapsule(thumb, 2, hui.layer.L4)
+        thumb.__hov = hui.BuildCapsule(thumb, 2, hui.layer.L5)
+        for _, t in ipairs(thumb.__hov) do t:Hide() end
+        thumb:SetScript("OnEnter", function(self) for _, t in ipairs(self.__hov) do t:Show() end end)
+        thumb:SetScript("OnLeave", function(self) for _, t in ipairs(self.__hov) do t:Hide() end end)
+    end
+    thumb:SetPoint("TOP", track, "TOP", 0, -1)
+    thumb:Hide()
+    track:Hide()
+    LG.track, LG.thumb = track, thumb
+
+    LG.lv = 0
+    local function maxScroll()
+        local mh = (ch.GetHeight and ch:GetHeight()) or 0
+        local vh = (sc.GetHeight and sc:GetHeight()) or 0
+        return math.max(0, mh - vh)
+    end
+    local function setV(v)
+        if v < 0 then v = 0 end
+        local ms = maxScroll()
+        if v > ms then v = ms end
+        sc:SetVerticalScroll(v)
+        LG.lv = v
+        LG.UpdateBar()
+    end
+    LG.SetV = setV
+    LG.ScrollWheel = function(delta) setV((LG.lv or 0) - delta * 48) end
+    sc:SetScript("OnMouseWheel", function(_, delta) LG.ScrollWheel(delta) end)
+    ch:EnableMouseWheel(true)
+    ch:SetScript("OnMouseWheel", function(_, delta) LG.ScrollWheel(delta) end)
+    thumb:SetScript("OnMouseDown", function(self, btn)
+        if btn ~= "LeftButton" then return end
+        local scale = UIParent and UIParent:GetEffectiveScale() or 1
+        local cy0 = select(2, GetCursorPosition()) / scale
+        local v0 = LG.lv or 0
+        self:SetScript("OnUpdate", function()
+            local cy = select(2, GetCursorPosition()) / scale
+            local th = self:GetHeight()
+            local span = (track:GetHeight() or 0) - th
+            if span <= 0 then return end
+            setV(v0 + (cy0 - cy) / span * maxScroll())
+        end)
+    end)
+    thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+
+    local ttl = MakeFS(ch, 18, C_WHITE, "LEFT")
+    ttl:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, -4)
+    ttl:SetWidth(contentW - 120)
+    ttl:SetWordWrap(false)
+    LG.rTitle = ttl
+
+    local sub = MakeFS(ch, 14, C_GREY, "LEFT")
+    sub:SetPoint("LEFT", ttl, "RIGHT", 10, 0)
+    sub:SetWordWrap(false)
+    LG.rSub = sub
+
+    LG.rows = {}
+    for i = 1, 4 do
+        local r = {}
+        r.lab = MakeFS(ch, 14, C_GREY, "LEFT")
+        r.lab:SetWidth(64)
+        r.val = MakeFS(ch, 14, C_WHITE, "LEFT")
+        r.val:SetWordWrap(false)
+        r.dot = MakeFS(ch, 14, C_DIM, "LEFT")
+        r.dot:SetWordWrap(false)
+        r.itBtn = CreateFrame("Button", nil, ch)
+        r.itBtn:SetSize(16, 16)
+        r.itBtn:Hide()
+        r.itIc = r.itBtn:CreateTexture(nil, "ARTWORK")
+        r.itIc:SetAllPoints()
+        if hui and hui.RoundIcon then hui.RoundIcon(r.itIc) end
+        r.itName = MakeFS(ch, 14, C_WHITE, "LEFT")
+        r.itName:SetWordWrap(false)
+        r.itName:Hide()
+        r.nhb = HoverBox(ch)
+        LG.rows[i] = r
+    end
+
+    local note = MakeFS(ch, 14, C_DIM, "LEFT")
+    note:SetWidth(contentW)
+    note:SetWordWrap(true)
+    note:SetJustifyH("LEFT")
+    LG.note = note
+
+    LG.steps = {}
+    for i = 1, 12 do
+        local f = CreateFrame("Frame", nil, ch, "BackdropTemplate")
+        RoundBG(f, 2)
+        local disc = f:CreateTexture(nil, "ARTWORK")
+        disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
+        disc:SetSize(14, 14)
+        disc:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -11)
+        local mark = f:CreateTexture(nil, "OVERLAY")
+        mark:SetAllPoints(disc)
+        local stTitle = MakeFS(f, 14, C_WHITE, "LEFT")
+        stTitle:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -9)
+        stTitle:SetWordWrap(false)
+        local qid = MakeFS(f, 14, C_DIM, "LEFT")
+        qid:SetWordWrap(false)
+        local lvl = MakeFS(f, 14, C_DIM, "LEFT")
+        lvl:SetWordWrap(false)
+        local fromFS = MakeFS(f, 14, C_TEXT, "LEFT")
+        fromFS:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -36)
+        fromFS:SetWidth(STEP_W - 78)
+        fromFS:SetWordWrap(false)
+        local toFS = MakeFS(f, 14, C_TEXT, "LEFT")
+        toFS:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -62)
+        toFS:SetWidth(STEP_W - 78)
+        toFS:SetWordWrap(false)
+        local mapS = LGMapBtn(f)
+        mapS:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -31)
+        local mapE = LGMapBtn(f)
+        mapE:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -57)
+        f.fromFS, f.toFS = fromFS, toFS
+        f.mapS, f.mapE = mapS, mapE
+        local rows = {}
+        for k = 1, 12 do
+            local rr = {}
+            rr.frame = CreateFrame("Frame", nil, f)
+            rr.frame:SetHeight(18)
+            rr.lab = MakeFS(rr.frame, 14, C_GREY, "LEFT")
+            rr.val = MakeFS(rr.frame, 14, C_WHITE, "LEFT")
+            rr.val:SetWordWrap(false)
+            rr.dot = MakeFS(rr.frame, 14, C_DIM, "LEFT")
+            rr.dot:SetWordWrap(false)
+            rr.itBtn = CreateFrame("Button", nil, rr.frame)
+            rr.itBtn:SetSize(16, 16)
+            rr.itBtn:Hide()
+            rr.itIc = rr.itBtn:CreateTexture(nil, "ARTWORK")
+            rr.itIc:SetAllPoints()
+            if hui and hui.RoundIcon then hui.RoundIcon(rr.itIc) end
+            rr.itName = MakeFS(rr.frame, 14, C_WHITE, "LEFT")
+            rr.itName:SetWordWrap(false)
+            rr.itName:Hide()
+            rr.nhb = HoverBox(rr.frame)
+            rows[k] = rr
+        end
+        local go = MakeFS(f, 14, C_DIM, "LEFT")
+        go:SetWordWrap(true)
+        go:SetJustifyH("LEFT")
+        local fn = MakeFS(f, 14, C_DIM, "LEFT")
+        fn:SetWordWrap(true)
+        fn:SetJustifyH("LEFT")
+        f.disc, f.mark = disc, mark
+        local sk = { hdr = {}, rows = {} }
+        for col = 1, 2 do
+            local h = MakeFS(f, 14, C_GOLD, "LEFT")
+            h:SetWordWrap(false)
+            h:Hide()
+            sk.hdr[col] = h
+        end
+        for col = 1, 2 do
+            sk.rows[col] = {}
+            for k = 1, 8 do
+                local r = {}
+                r.btn = CreateFrame("Button", nil, f)
+                r.btn:SetSize(16, 16)
+                r.btn:Hide()
+                r.ic = r.btn:CreateTexture(nil, "ARTWORK")
+                r.ic:SetAllPoints()
+                if hui and hui.RoundIcon then hui.RoundIcon(r.ic) end
+                r.nm = MakeFS(f, 14, C_WHITE, "LEFT")
+                r.nm:SetWordWrap(false)
+                r.nm:Hide()
+                r.hb = HoverBox(f)
+                sk.rows[col][k] = r
+            end
+        end
+        local function skillTip(btn, skd)
+            btn.__sk = skd
+            btn:SetScript("OnEnter", function(self)
+                local d = self.__sk
+                if not d then return end
+                if GameTooltip then
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:ClearLines()
+                    GameTooltip:AddLine(d[2] or "", 1, 1, 1)
+                    if d[4] and d[4] ~= "" then
+                        GameTooltip:AddLine(d[4], 0.85, 0.85, 0.85, true)
+                    end
+                    GameTooltip:AddLine("技能 #" .. tostring(d[1]), 0.55, 0.55, 0.55)
+                    GameTooltip:Show()
+                end
+            end)
+            btn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        end
+        for col = 1, 2 do
+            for k = 1, 8 do
+                local r = sk.rows[col][k]
+                skillTip(r.btn, nil)
+            end
+        end
+        f.sk = sk
+        f.stTitle, f.qid, f.lvl = stTitle, qid, lvl
+        f.rows = rows
+        f.go, f.fn = go, fn
+        f:Hide()
+        LG.steps[i] = f
+    end
+
+    LG.vcards = {}
+    for i = 1, 8 do
+        local c = CreateFrame("Frame", nil, ch, "BackdropTemplate")
+        RoundBG(c, 2)
+        local vt = MakeFS(c, 14, C_WHITE, "LEFT")
+        vt:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -7)
+        vt:SetWordWrap(false)
+        local cbtn = CreateFrame("Button", nil, c, "BackdropTemplate")
+        cbtn:SetSize(16, 16)
+        cbtn:Hide()
+        local cic = cbtn:CreateTexture(nil, "ARTWORK")
+        cic:SetAllPoints()
+        if hui and hui.RoundIcon then hui.RoundIcon(cic) end
+        local chip = nil
+        if hui and hui.MakeSolidChip then
+            chip = hui.MakeSolidChip(c, nil, hui.ChipH(14))
+            chip:SetPoint("TOPRIGHT", c, "TOPRIGHT", -10, -8)
+        end
+        local mats = {}
+        for k = 1, 6 do
+            local m = {}
+            m.btn = CreateFrame("Button", nil, c, "BackdropTemplate")
+            m.btn:SetSize(16, 16)
+            m.btn:Hide()
+            m.ic = m.btn:CreateTexture(nil, "ARTWORK")
+            m.ic:SetAllPoints()
+            if hui and hui.RoundIcon then hui.RoundIcon(m.ic) end
+            m.nm = MakeFS(c, 14, C_WHITE, "LEFT")
+            m.nm:SetWordWrap(false)
+            m.nm:Hide()
+            m.cnt = MakeFS(c, 14, C_GOLD, "LEFT")
+            m.cnt:SetWordWrap(false)
+            m.cnt:Hide()
+            m.hb = HoverBox(c)
+            mats[k] = m
+        end
+        local vr = MakeFS(c, 14, C_GREY, "LEFT")
+        vr:SetWordWrap(true)
+        local vs = MakeFS(c, 14, C_GREY, "LEFT")
+        vs:SetWordWrap(true)
+        local npcFS = MakeFS(c, 14, C_DIM, "LEFT")
+        npcFS:SetWordWrap(true)
+        local xPool = {}
+        for k = 1, 4 do
+            local xf = MakeFS(c, 14, C_GREY, "LEFT")
+            xf:SetWordWrap(true)
+            xf:SetJustifyH("LEFT")
+            xf:Hide()
+            xPool[k] = xf
+        end
+        local qPool = {}
+        for k = 1, 6 do
+            local q = {}
+            q.btn = CreateFrame("Button", nil, c)
+            q.btn:SetSize(16, 16)
+            q.btn:Hide()
+            q.ic = q.btn:CreateTexture(nil, "ARTWORK")
+            q.ic:SetAllPoints()
+            if hui and hui.RoundIcon then hui.RoundIcon(q.ic) end
+            q.nm = MakeFS(c, 14, C_WHITE, "LEFT")
+            q.nm:SetWordWrap(false)
+            q.nm:Hide()
+            q.cnt = MakeFS(c, 14, C_GOLD, "LEFT")
+            q.cnt:SetWordWrap(false)
+            q.cnt:Hide()
+            q.hb = HoverBox(c)
+            qPool[k] = q
+        end
+        local qlab = MakeFS(c, 14, C_DIM, "LEFT")
+        qlab:SetWordWrap(false)
+        qlab:Hide()
+        c.qlab = qlab
+        c.qPool = qPool
+        c.npcFS = npcFS
+        c.xPool = xPool
+        local rbtn = CreateFrame("Button", nil, c)
+        rbtn:SetSize(16, 16)
+        rbtn:Hide()
+        local ric = rbtn:CreateTexture(nil, "ARTWORK")
+        ric:SetAllPoints()
+        if hui and hui.RoundIcon then hui.RoundIcon(ric) end
+        local rnm = MakeFS(c, 14, C_WHITE, "LEFT")
+        rnm:SetWordWrap(false)
+        rnm:Hide()
+        c.rhb = HoverBox(c)
+        c.rbtn, c.ric, c.rnm = rbtn, ric, rnm
+        c.vt, c.vchip, c.vr, c.vs = vt, chip, vr, vs
+        c.cbtn, c.cic = cbtn, cic
+        c.thb = HoverBox(c)
+        c.mats = mats
+        c:Hide()
+        LG.vcards[i] = c
+    end
+
+    local foot = MakeFS(ch, 14, C_DIM, "LEFT")
+    foot:SetWordWrap(true)
+    foot:SetJustifyH("LEFT")
+    foot:Hide()
+    LG.foot = foot
+
+    LG.lcards = {}
+    for i = 1, #Pages() do
+        local c = CreateFrame("Button", nil, host, "BackdropTemplate")
+        c:SetSize(LEFT_W, CARD_H)
+        c:EnableMouse(true)
+        c:RegisterForClicks("LeftButtonUp")
+        RoundBG(c, 2)
+        local no = MakeFS(c, 14, C_GOLD, "LEFT")
+        no:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -10)
+        local nm = MakeFS(c, 14, C_WHITE, "LEFT")
+        nm:SetPoint("LEFT", no, "RIGHT", 6, 0)
+        nm:SetWidth(LEFT_W - 46)
+        nm:SetWordWrap(false)
+        local zn = MakeFS(c, 14, C_DIM, "LEFT")
+        zn:SetPoint("TOPLEFT", c, "TOPLEFT", 32, -33)
+        zn:SetWidth(160)
+        zn:SetWordWrap(false)
+        c.no, c.nm, c.zn = no, nm, zn
+        c.__idx = i
+        c:SetScript("OnClick", function(self)
+            local db = DB()
+            if not db then return end
+            db.legPage = self.__idx
+            LG.Render()
+            if ns.PlaySound then pcall(ns.PlaySound, 1) end
+        end)
+        c:SetScript("OnEnter", function(self)
+            if not self.__on then CardState(self, true) end
+        end)
+        c:SetScript("OnLeave", function(self)
+            CardState(self, self.__on)
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+        c:Hide()
+        LG.lcards[i] = c
+    end
+
+    function LG.UpdateBar()
+        local vh = (sc.GetHeight and sc:GetHeight()) or 0
+        local mh = (ch.GetHeight and ch:GetHeight()) or 0
+        if mh <= vh + 2 then
+            track:Hide()
+            thumb:Hide()
+            return
+        end
+        track:Show()
+        track:SetFrameLevel((card:GetFrameLevel() or 0) + 10)
+        local th2 = (track:GetHeight() or 0) - 2
+        local maxS = mh - vh
+        local frac = math.min(1, math.max(0, (LG.lv or 0) / maxS))
+        local th = math.max(24, th2 * vh / mh)
+        thumb:SetHeight(th)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOP", track, "TOP", 0, -1 - frac * (th2 - th))
+        thumb:Show()
+    end
+
+    LG.built = true
+end
+
+local function PaintLeft(idx)
+    local list = Pages()
+    local baseY = 64 - 16
+    for i = 1, #list do
+        local c = LG.lcards[i]
+        if c then
+            local p = list[i]
+            c.__idx = i
+            c.__on = (i == idx)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", LG.host, "TOPLEFT", 0, -(BODY - HDR_Y) - (i - 1) * (CARD_H + CARD_GAP))
+            c.no:SetText(format("%02d", i))
+            c.nm:SetText("《" .. (p.title or "") .. "》")
+            c.zn:SetText(p.sub or "")
+            c:Show()
+            CardState(c, i == idx)
+        end
+    end
+    for i = #list + 1, #LG.lcards do LG.lcards[i]:Hide() end
+end
+
+local function PaintRight(p)
+    if not p then return end
+    LG.__glowDone = nil
+    local w = LG.innerW or 472
+    LG.rTitle:SetText("《" .. (p.title or "") .. "》")
+    LG.rSub:SetText(p.sub or "")
+    local y = 4 + 4 + 24 + 6
+    local kvs = p.kvs or {}
+    for i = 1, #LG.rows do
+        local r = LG.rows[i]
+        local kv = kvs[i]
+        if kv then
+            r.lab:ClearAllPoints()
+            r.lab:SetPoint("TOPLEFT", LG.ch, "TOPLEFT", 0, -y)
+            r.val:ClearAllPoints()
+            r.val:SetPoint("LEFT", r.lab, "RIGHT", 8, 0)
+            r.dot:ClearAllPoints()
+            r.dot:SetPoint("LEFT", r.val, "RIGHT", 8, 0)
+            r.lab:SetText(kv[1] or "")
+            local kdot = kv[3] or ""
+            local kid = tonumber(kdot:match("^(%d+)%s*$")) or tonumber(kdot:match("^(%d+)%s*·"))
+            local kvd = kv[2] or ""
+            local kvpure = tonumber(kvd:match("^%s*(%d+)%s*$"))
+            local kUse = nil
+            if kid and IdKind(kid) == "item" then kUse = kid end
+            if not kUse and kvpure and IdKind(kvpure) == "item" then kUse = kvpure end
+            if kUse then
+                r.val:SetText("")
+                r.itBtn:ClearAllPoints()
+                r.itBtn:SetPoint("LEFT", r.lab, "RIGHT", 8, 0)
+                r.itBtn:SetSize(16, 16)
+                r.itIc:SetTexture(ItemIcon(kUse))
+                ItemTip(r.itBtn, kUse)
+                local ir, ig, ib = ItemColor(kUse)
+                r.itName:ClearAllPoints()
+                r.itName:SetPoint("LEFT", r.itBtn, "RIGHT", 4, 0)
+                r.itName:SetText(ItemName(kUse))
+                r.itName:SetTextColor(ir, ig, ib)
+                r.itBtn:Show()
+                r.itName:Show()
+                PlaceHover(r.nhb, r.itName, kUse)
+                r.dot:ClearAllPoints()
+                r.dot:SetPoint("LEFT", r.itName, "RIGHT", 8, 0)
+                local rest = nil
+                if kdot ~= "" then rest = kdot:gsub("^" .. tostring(kUse) .. "%s*", "") end
+                if rest then rest = rest:gsub("^%s*·%s*", "") end
+                if rest and rest ~= "" then
+                    r.dot:SetText("· " .. rest)
+                else
+                    r.dot:SetText("")
+                end
+            else
+                r.itBtn:Hide()
+                r.itName:Hide()
+                if r.nhb then r.nhb:Hide() end
+                r.val:ClearAllPoints()
+                r.val:SetPoint("LEFT", r.lab, "RIGHT", 8, 0)
+                r.val:SetText(kvd)
+                r.val:Show()
+                r.dot:ClearAllPoints()
+                r.dot:SetPoint("LEFT", r.val, "RIGHT", 8, 0)
+                r.dot:SetText(kdot ~= "" and ("· " .. kdot) or "")
+            end
+            r.lab:Show()
+            r.dot:Show()
+            y = y + 20
+        else
+            r.lab:Hide()
+            r.val:Hide()
+            r.dot:Hide()
+            if r.itBtn then r.itBtn:Hide() end
+            if r.itName then r.itName:Hide() end
+        end
+    end
+    if p.note and p.note ~= "" then
+        LG.note:ClearAllPoints()
+        LG.note:SetPoint("TOPLEFT", LG.ch, "TOPLEFT", 0, -y)
+        LG.note:SetWidth(w)
+        LG.note:SetText(p.note)
+        LG.note:Show()
+        local nh = LG.note.GetStringHeight and LG.note:GetStringHeight() or 18
+        y = y + math.max(18, nh) + 6
+    else
+        LG.note:Hide()
+    end
+
+    local steps = p.steps or {}
+    local cards = p.cards or {}
+    local i
+    for i = 1, #LG.steps do
+        local f = LG.steps[i]
+        local st = steps[i]
+        if st then
+            f:SetSize(STEP_W, STEP_H)
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", LG.ch, "TOPLEFT", STEP_INSET, -y)
+            f.stTitle:SetText("《" .. (st.title or "") .. "》")
+            local titleW = f.stTitle.GetStringWidth and (f.stTitle:GetStringWidth() or 0) or 0
+            if type(titleW) ~= "number" or titleW < 10 then titleW = #(st.title or "") * 14 end
+            local x = 34 + titleW + 8
+            if st.qid then
+                f.qid:SetText("#" .. tostring(st.qid))
+                f.qid:ClearAllPoints()
+                f.qid:SetPoint("TOPLEFT", f, "TOPLEFT", x, -10)
+                f.qid:Show()
+                local qw = f.qid:GetStringWidth() or (#tostring(st.qid) * 8 + 8)
+                x = x + qw + 10
+            else
+                f.qid:Hide()
+            end
+            if st.lvl then
+                f.lvl:SetText(format(L["%d 级可接"], st.lvl))
+                f.lvl:ClearAllPoints()
+                f.lvl:SetPoint("TOPLEFT", f, "TOPLEFT", x, -10)
+                f.lvl:Show()
+            else
+                f.lvl:Hide()
+            end
+                        local qst = "todo"
+            if st.qid and type(DG.QuestState) == "function" then
+                local okq, vq = pcall(DG.QuestState, st.qid)
+                if okq and type(vq) == "string" and LG_STATE_MARK[vq] then qst = vq end
+            end
+            local mk = qst
+            local fill = LG_STATE_FILL[mk] or LG_STATE_FILL.todo
+            local ink = LG_STATE_MARK_INK[mk] or LG_STATE_MARK_INK.todo
+            f.disc:SetTexture(LG_STATE_DISC)
+            if f.disc.SetVertexColor then f.disc:SetVertexColor(fill[1], fill[2], fill[3], 1) end
+            f.mark:SetTexture(LG_STATE_MARK[mk] or LG_STATE_MARK.todo)
+            if f.mark.SetVertexColor then f.mark:SetVertexColor(ink[1], ink[2], ink[3], 1) end
+            local fromRow, toRow = nil, nil
+            local rest = {}
+            for k = 1, #(st.rows or {}) do
+                local rv = st.rows[k]
+                local lab = rv[1] or ""
+                if lab == "起始" then fromRow = rv
+                elseif lab == "结束" then toRow = rv
+                else rest[#rest + 1] = rv end
+            end
+            local function paintFromTo(fs, rv)
+                if not rv then fs:Hide() return end
+                local nm, loc = rv[2] or "", rv[3] or ""
+                local lab = rv[1] or ""
+                fs:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", lab, nm, loc))
+                fs:Show()
+            end
+            paintFromTo(f.fromFS, fromRow)
+            paintFromTo(f.toFS, toRow)
+            f.mapS.__npc, f.mapS.__loc = tonumber(fromRow and fromRow[4] or nil), nil
+            f.mapE.__npc, f.mapE.__loc = tonumber(toRow and toRow[4] or nil), nil
+            f.mapS:SetShown(fromRow ~= nil)
+            f.mapE:SetShown(toRow ~= nil)
+            local ry = (fromRow or toRow) and 86 or 34
+            for k = 1, #rest do
+                local rv = rest[k]
+                local rf = f.rows[k]
+                if rf and rv then
+                    rf.frame:ClearAllPoints()
+                    rf.frame:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -ry)
+                    rf.frame:SetSize(STEP_W - 34 - 12, 18)
+                    rf.lab:ClearAllPoints()
+                    rf.lab:SetPoint("LEFT", rf.frame, "LEFT", 0, 0)
+                    rf.lab:SetText(rv[1] or "")
+                    rf.lab:Show()
+                    local vtxt = rv[2] or ""
+                    local vid, vpre = LGItemToken(vtxt)
+                    local vpure = nil
+                    if not vid then vpure = tonumber(tostring(vtxt):match("^%s*(%d+)%s*$")) end
+                    local showItem, prefix = nil, nil
+                    if vid then showItem, prefix = vid, vpre or ""
+                    elseif vpure then
+                        local k = IdKind(vpure)
+                        if k == "item" then showItem, prefix = vpure, ""
+                        elseif k == "spell" then
+                            local sp = SpellName(vpure)
+                            if sp then vtxt = sp; vpure = nil end
+                        end
+                    end
+                    if showItem then
+                        rf.val:ClearAllPoints()
+                        rf.val:SetPoint("LEFT", rf.lab, "RIGHT", 8, 0)
+                        rf.val:SetText(prefix)
+                        rf.val:Show()
+                        rf.itBtn:ClearAllPoints()
+                        if prefix ~= "" then
+                            rf.itBtn:SetPoint("LEFT", rf.val, "RIGHT", 8, 0)
+                        else
+                            rf.itBtn:SetPoint("LEFT", rf.lab, "RIGHT", 8, 0)
+                        end
+                        rf.itBtn:SetSize(16, 16)
+                        rf.itIc:SetTexture(ItemIcon(showItem))
+                        ItemTip(rf.itBtn, showItem)
+                        local ir, ig, ib = ItemColor(showItem)
+                        rf.itName:ClearAllPoints()
+                        rf.itName:SetPoint("LEFT", rf.itBtn, "RIGHT", 4, 0)
+                        rf.itName:SetText(ItemName(showItem))
+                        rf.itName:SetTextColor(ir, ig, ib)
+                        rf.itBtn:Show()
+                        rf.itName:Show()
+                        PlaceHover(rf.nhb, rf.itName, showItem)
+                        rf.dot:ClearAllPoints()
+                        rf.dot:SetPoint("LEFT", rf.itName, "RIGHT", 8, 0)
+                    else
+                        rf.itBtn:Hide()
+                        rf.itName:Hide()
+                        if rf.nhb then rf.nhb:Hide() end
+                        rf.val:ClearAllPoints()
+                        rf.val:SetPoint("LEFT", rf.lab, "RIGHT", 8, 0)
+                        rf.val:SetText(vtxt)
+                        rf.val:Show()
+                        rf.dot:ClearAllPoints()
+                        rf.dot:SetPoint("LEFT", rf.val, "RIGHT", 8, 0)
+                    end
+                    local dotTxt = ""
+                    if rv[3] and rv[3] ~= "" then
+                        local dnum = tonumber(tostring(rv[3]):match("^%s*(%d+)%s*$"))
+                        if dnum and not showItem and IdKind(dnum) == "item" then
+                            rf.val:SetText("")
+                            rf.itBtn:ClearAllPoints()
+                            rf.itBtn:SetPoint("LEFT", rf.lab, "RIGHT", 8, 0)
+                            rf.itBtn:SetSize(16, 16)
+                            rf.itIc:SetTexture(ItemIcon(dnum))
+                            ItemTip(rf.itBtn, dnum)
+                            local dr, dg, db = ItemColor(dnum)
+                            rf.itName:ClearAllPoints()
+                            rf.itName:SetPoint("LEFT", rf.itBtn, "RIGHT", 4, 0)
+                            rf.itName:SetText(ItemName(dnum))
+                            rf.itName:SetTextColor(dr, dg, db)
+                            rf.itBtn:Show()
+                            rf.itName:Show()
+                            PlaceHover(rf.nhb, rf.itName, dnum)
+                            rf.dot:ClearAllPoints()
+                            rf.dot:SetPoint("LEFT", rf.itName, "RIGHT", 8, 0)
+                            dotTxt = ""
+                        else
+                            dotTxt = "· " .. tostring(rv[3])
+                        end
+                    end
+                    if not rf.itName:IsShown() then
+                        if rf.nhb then rf.nhb:Hide() end
+                    end
+                    rf.dot:SetText(dotTxt)
+                    if dotTxt ~= "" then rf.dot:Show() else rf.dot:Hide() end
+                    rf.frame:Show()
+                    ry = ry + 20
+                end
+            end
+            for k = #rest + 1, 12 do
+                local rf = f.rows[k]
+                if rf then
+                    rf.frame:Hide()
+                    if rf.itBtn then rf.itBtn:Hide() end
+                    if rf.itName then rf.itName:Hide() end
+                end
+            end
+            local gy = ry
+            local goH = 0
+            if st.go and st.go ~= "" then
+                f.go:ClearAllPoints()
+                f.go:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -gy)
+                f.go:SetWidth(STEP_W - 34 - 12)
+                f.go:SetText(st.go)
+                f.go:Show()
+                goH = f.go.GetStringHeight and (f.go:GetStringHeight() or 18) or 18
+                if type(goH) ~= "number" or goH < 14 then goH = 18 end
+                gy = gy + goH + 4
+            else
+                f.go:Hide()
+            end
+            if st.note and st.note ~= "" then
+                f.fn:ClearAllPoints()
+                f.fn:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -gy)
+                f.fn:SetWidth(STEP_W - 34 - 12)
+                f.fn:SetText(st.note)
+                f.fn:Show()
+                local nh = f.fn.GetStringHeight and (f.fn:GetStringHeight() or 18) or 18
+                if type(nh) ~= "number" or nh < 14 then nh = 18 end
+                gy = gy + nh + 2
+            else
+                f.fn:Hide()
+            end
+            local skd = st.skills
+            if skd and f.sk then
+                local colW = math.floor((STEP_W - 34 - 12 - 8) / 2)
+                local colX = { 34, 34 + colW + 8 }
+                local function listOf(col)
+                    local l = {}
+                    if col == 1 then
+                        for i = 1, #(skd.mine or {}) do l[#l + 1] = skd.mine[i] end
+                        for i = 1, #(skd.tree or {}) do l[#l + 1] = skd.tree[i] end
+                    else
+                        for i = 1, #(skd.boss or {}) do l[#l + 1] = skd.boss[i] end
+                    end
+                    return l
+                end
+                local titles = { "我的技能", "阿克蒙德的技能" }
+                local maxRows = 0
+                for col = 1, 2 do
+                    local h = f.sk.hdr[col]
+                    h:ClearAllPoints()
+                    h:SetPoint("TOPLEFT", f, "TOPLEFT", colX[col], -gy)
+                    h:SetText(titles[col])
+                    h:Show()
+                    local l = listOf(col)
+                    if #l > maxRows then maxRows = #l end
+                    for k = 1, 8 do
+                        local r = f.sk.rows[col][k]
+                        local skd2 = l[k]
+                        if skd2 then
+                            r.btn:ClearAllPoints()
+                            r.btn:SetPoint("TOPLEFT", f, "TOPLEFT", colX[col], -(gy + 20 + (k - 1) * 20))
+                            r.ic:SetTexture(skd2[3] and skd2[3] > 0 and skd2[3] or FALLBACK)
+                            r.btn.__sk = skd2
+                            r.btn:Show()
+                            r.nm:ClearAllPoints()
+                            r.nm:SetPoint("LEFT", r.btn, "RIGHT", 5, 0)
+                            r.nm:SetWidth(colW - 21)
+                            r.nm:SetText(skd2[2] or "")
+                            r.nm:SetTextColor(1, 0.82, 0)
+                            r.nm:Show()
+                            if r.hb then
+                                local hw = r.nm.GetStringWidth and (r.nm:GetStringWidth() or 0) or 0
+                                if type(hw) ~= "number" or hw < 8 then hw = 8 end
+                                r.hb:ClearAllPoints()
+                                r.hb:SetPoint("LEFT", r.nm, "LEFT", 0, 0)
+                                r.hb:SetSize(hw, 16)
+                                r.hb:SetScript("OnEnter", function(bb)
+                                    if GameTooltip then
+                                        GameTooltip:SetOwner(bb, "ANCHOR_RIGHT")
+                                        GameTooltip:ClearLines()
+                                        GameTooltip:AddLine(skd2[2] or "", 1, 1, 1)
+                                        if skd2[4] and skd2[4] ~= "" then
+                                            GameTooltip:AddLine(skd2[4], 0.85, 0.85, 0.85, true)
+                                        end
+                                        GameTooltip:AddLine("技能 #" .. tostring(skd2[1]), 0.55, 0.55, 0.55)
+                                        GameTooltip:Show()
+                                    end
+                                end)
+                                r.hb:Show()
+                            end
+                        else
+                            r.btn:Hide()
+                            r.nm:Hide()
+                            if r.hb then r.hb:Hide() end
+                        end
+                    end
+                end
+                gy = gy + 20 + maxRows * 20 + 4
+            elseif f.sk then
+                for col = 1, 2 do
+                    f.sk.hdr[col]:Hide()
+                    for k = 1, 8 do
+                        local r = f.sk.rows[col][k]
+                        r.btn:Hide()
+                        r.nm:Hide()
+                        if r.hb then r.hb:Hide() end
+                    end
+                end
+            end
+            f:SetHeight(math.max(STEP_H, gy + 6))
+            f:Show()
+            if SetStepGlow then SetStepGlow(f, (qst ~= "done") and not LG.__glowDone) end
+            if (qst ~= "done") and not LG.__glowDone then LG.__glowDone = true end
+            y = y + f:GetHeight() + STEP_GAP
+        else
+            f:Hide()
+        end
+    end
+    for i = #steps + 1, #LG.steps do LG.steps[i]:Hide() end
+
+    local vi = 0
+    local maxCards = #cards
+    local cardW = math.floor((w - GAP) / 2)
+    local cardX = { 0, cardW + GAP }
+    local rowY = y
+    local rowH = 0
+    for i = 1, maxCards do
+        local c = LG.vcards[i]
+        local cd = cards[i]
+        if c and cd then
+            local col = (i - 1) % 2
+            if col == 0 then rowY = y; rowH = 0 end
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", LG.ch, "TOPLEFT", cardX[col + 1], -rowY)
+            local cin = cd.cin or cd.rid
+            if cin then
+                c.cbtn:ClearAllPoints()
+                c.cbtn:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -6)
+                c.cbtn:SetSize(16, 16)
+                c.cic:SetTexture(ItemIcon(cin))
+                ItemTip(c.cbtn, cin)
+                c.cbtn:Show()
+                c.vt:SetPoint("LEFT", c.cbtn, "RIGHT", 5, 0)
+            else
+                c.cbtn:Hide()
+                c.vt:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -7)
+            end
+            c.vt:SetText(cd.title or "")
+            if cin then
+                PlaceHover(c.thb, c.vt, cin)
+            else
+                if c.thb then c.thb:Hide() end
+            end
+            if c.vchip then
+                c.vchip:ClearAllPoints()
+                c.vchip:SetPoint("TOPRIGHT", c, "TOPRIGHT", -10, -8)
+                SetChip(c.vchip, cd.prof or "", hui and hui.ChipColors and hui.ChipColors.info or INK_MINE)
+            end
+            local my = 8 + 18 + 4
+            local k = 1
+            local ms = cd.mats
+            if type(ms) == "table" then
+                for j = 1, #ms do
+                    local m = c.mats[k]
+                    if m then
+                        local pair = ms[j]
+                        local mid, cnt = pair[1], pair[2]
+                        if mid then
+                            local mr, mg, mb = ItemColor(mid)
+                            m.btn:ClearAllPoints()
+                            m.btn:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
+                            m.btn:SetSize(16, 16)
+                            m.ic:SetTexture(ItemIcon(mid))
+                            ItemTip(m.btn, mid)
+                            m.btn:Show()
+                            m.nm:ClearAllPoints()
+                            m.nm:SetPoint("LEFT", m.btn, "RIGHT", 4, 0)
+                            m.nm:SetText(ItemName(mid))
+                            m.nm:SetTextColor(mr, mg, mb)
+                            m.nm:Show()
+                            PlaceHover(m.hb, m.nm, mid)
+                            m.cnt:ClearAllPoints()
+                            m.cnt:SetPoint("RIGHT", c, "RIGHT", -10, 0)
+                            m.cnt:SetPoint("LEFT", m.nm, "RIGHT", 4, 0)
+                            m.cnt:SetText("×" .. tostring(cnt or 1))
+                            m.cnt:Show()
+                        end
+                        k = k + 1
+                        my = my + 20
+                    end
+                end
+            end
+            for j = k, #c.mats do
+                local m = c.mats[j]
+                m.btn:Hide()
+                m.nm:Hide()
+                m.cnt:Hide()
+                if m.hb then m.hb:Hide() end
+            end
+            if cd.npc and cd.npc[1] and cd.npc[1] ~= "" then
+                c.npcFS:ClearAllPoints()
+                c.npcFS:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
+                c.npcFS:SetWidth(cardW - 20)
+                c.npcFS:SetText("NPC " .. cd.npc[1] .. (cd.npc[3] and (" · " .. cd.npc[3]) or ""))
+                c.npcFS:Show()
+                local nh = c.npcFS.GetStringHeight and (c.npcFS:GetStringHeight() or 18) or 18
+                if type(nh) ~= "number" or nh < 14 then nh = 18 end
+                my = my + nh + 2
+            else
+                c.npcFS:Hide()
+            end
+            local qn = 0
+            if type(cd.quest) == "table" and #cd.quest > 0 then
+                c.qlab:ClearAllPoints()
+                c.qlab:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
+                c.qlab:SetText("任务物品")
+                c.qlab:Show()
+                my = my + 20
+                for j = 1, #cd.quest do
+                    local q = c.qPool[qn + 1]
+                    local qd = cd.quest[j]
+                    if q and qd then
+                        local qid, qcnt = qd[1], qd[2]
+                        if qid then
+                            q.btn:ClearAllPoints()
+                            q.btn:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
+                            q.btn:SetSize(16, 16)
+                            q.ic:SetTexture(ItemIcon(qid))
+                            ItemTip(q.btn, qid)
+                            q.btn:Show()
+                            local qr, qg, qb = ItemColor(qid)
+                            q.nm:ClearAllPoints()
+                            q.nm:SetPoint("LEFT", q.btn, "RIGHT", 4, 0)
+                            q.nm:SetText(ItemName(qid))
+                            q.nm:SetTextColor(qr, qg, qb)
+                            q.nm:Show()
+                            PlaceHover(q.hb, q.nm, qid)
+                            if qcnt and qcnt > 0 then
+                                q.cnt:ClearAllPoints()
+                                q.cnt:SetPoint("LEFT", q.nm, "RIGHT", 4, 0)
+                                q.cnt:SetText("×" .. tostring(qcnt))
+                                q.cnt:Show()
+                            else
+                                q.cnt:Hide()
+                            end
+                            qn = qn + 1
+                            my = my + 20
+                        end
+                    end
+                end
+            else
+                c.qlab:Hide()
+            end
+            for j = qn + 1, #c.qPool do
+                local q = c.qPool[j]
+                q.btn:Hide()
+                q.nm:Hide()
+                q.cnt:Hide()
+                if q.hb then q.hb:Hide() end
+            end
+            local xn = 0
+            if type(cd.extra) == "table" then
+                for j = 1, #cd.extra do
+                    local xf = c.xPool[xn + 1]
+                    if xf then
+                        xf:ClearAllPoints()
+                        xf:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
+                        xf:SetWidth(cardW - 20)
+                        xf:SetText(cd.extra[j] or "")
+                        xf:Show()
+                        local xh = xf.GetStringHeight and (xf:GetStringHeight() or 18) or 18
+                        if type(xh) ~= "number" or xh < 14 then xh = 18 end
+                        my = my + xh + 4
+                        xn = xn + 1
+                    end
+                end
+            end
+            for j = xn + 1, #c.xPool do c.xPool[j]:Hide() end
+            c.vr:ClearAllPoints()
+            c.vr:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
+            c.vr:SetWidth(cardW - 20)
+            c.vr:SetText(cd.rare or "")
+            if cd.rareid then
+                c.vr:Hide()
+                c.rbtn:ClearAllPoints()
+                c.rbtn:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
+                c.rbtn:SetSize(16, 16)
+                c.ric:SetTexture(ItemIcon(cd.rareid))
+                ItemTip(c.rbtn, cd.rareid)
+                local rr2, rg2, rb2 = ItemColor(cd.rareid)
+                c.rnm:ClearAllPoints()
+                c.rnm:SetPoint("LEFT", c.rbtn, "RIGHT", 4, 0)
+                c.rnm:SetText(ItemName(cd.rareid))
+                c.rnm:SetTextColor(rr2, rg2, rb2)
+                c.rbtn:Show()
+                c.rnm:Show()
+                PlaceHover(c.rhb, c.rnm, cd.rareid)
+                my = my + 20
+            else
+                c.rbtn:Hide()
+                c.rnm:Hide()
+                if c.rhb then c.rhb:Hide() end
+                local rh = c.vr.GetStringHeight and (c.vr:GetStringHeight() or 18) or 18
+                if type(rh) ~= "number" or rh < 14 then rh = 18 end
+                my = my + rh + 4
+            end
+            c.vs:ClearAllPoints()
+            c.vs:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
+            c.vs:SetWidth(cardW - 20)
+            c.vs:SetText(cd.place or "")
+            local sh = c.vs.GetStringHeight and (c.vs:GetStringHeight() or 18) or 18
+            if type(sh) ~= "number" or sh < 14 then sh = 18 end
+            my = my + sh + 8
+            local h1 = math.max(92, my)
+            c:SetSize(cardW, h1)
+            c:Show()
+            if h1 > rowH then rowH = h1 end
+            if col == 1 then y = rowY + rowH + GAP end
+            vi = i
+        else
+            if c then c:Hide() end
+        end
+    end
+    if vi % 2 == 1 then y = rowY + rowH + GAP end
+    for i = maxCards + 1, #LG.vcards do LG.vcards[i]:Hide() end
+
+    if p.foot and p.foot ~= "" then
+        LG.foot:ClearAllPoints()
+        LG.foot:SetPoint("TOPLEFT", LG.ch, "TOPLEFT", 0, -y)
+        LG.foot:SetWidth(w)
+        LG.foot:SetText(p.foot)
+        LG.foot:Show()
+        local fh = LG.foot.GetStringHeight and (LG.foot:GetStringHeight() or 18) or 18
+        if type(fh) ~= "number" or fh < 14 then fh = 18 end
+        y = y + fh
+    else
+        LG.foot:Hide()
+    end
+
+    LG.ch:SetHeight(math.max(10, y + 10))
+    LG.lv = 0
+    LG.SetV(0)
+end
+
+function LG.Hide()
+    if LG.host then LG.host:Hide() end
+    for i = 1, #(LG.lcards or {}) do LG.lcards[i]:Hide() end
+    for i = 1, #(LG.steps or {}) do
+        local f = LG.steps[i]
+        f:Hide()
+        for k = 1, 12 do
+            local rf = f.rows and f.rows[k]
+            if rf then
+                if rf.itBtn then rf.itBtn:Hide() end
+                if rf.itName then rf.itName:Hide() end
+            end
+        end
+        if f.sk then
+            for col = 1, 2 do
+                if f.sk.hdr[col] then f.sk.hdr[col]:Hide() end
+                for k = 1, 8 do
+                    local r = f.sk.rows[col][k]
+                    if r then
+                        r.btn:Hide()
+                        r.nm:Hide()
+                        if r.hb then r.hb:Hide() end
+                    end
+                end
+            end
+        end
+    end
+    for i = 1, #(LG.vcards or {}) do
+        local c = LG.vcards[i]
+        c:Hide()
+        for j = 1, #(c.mats or {}) do
+            local m = c.mats[j]
+            m.btn:Hide()
+            m.nm:Hide()
+            m.cnt:Hide()
+        end
+        if c.rbtn then c.rbtn:Hide() end
+        if c.rnm then c.rnm:Hide() end
+        if c.npcFS then c.npcFS:Hide() end
+        if c.qlab then c.qlab:Hide() end
+        for j = 1, #(c.qPool or {}) do
+            local q = c.qPool[j]
+            q.btn:Hide()
+            q.nm:Hide()
+            q.cnt:Hide()
+            if q.hb then q.hb:Hide() end
+        end
+        for j = 1, #(c.xPool or {}) do c.xPool[j]:Hide() end
+    end
+    if LG.card then LG.card:Hide() end
+    if LG.title then LG.title:Hide() end
+    if LG.rTitle then LG.rTitle:Hide() end
+    if LG.rSub then LG.rSub:Hide() end
+    if LG.foot then LG.foot:Hide() end
+    if LG.note then LG.note:Hide() end
+    for i = 1, #(LG.rows or {}) do
+        local r = LG.rows[i]
+        if r.lab then r.lab:Hide() end
+        if r.val then r.val:Hide() end
+        if r.dot then r.dot:Hide() end
+        if r.itBtn then r.itBtn:Hide() end
+        if r.itName then r.itName:Hide() end
+        if r.nhb then r.nhb:Hide() end
+    end
+    if LG.track then LG.track:Hide() end
+    if LG.thumb then LG.thumb:Hide() end
+    LG.shown = false
+end
+
+function LG.Render()
+    if not TT.built then return end
+    Build()
+    if not LG.built then return end
+    LG.host:Show()
+    LG.card:Show()
+    LG.title:Show()
+    LG.rTitle:Show()
+    LG.rSub:Show()
+    LG.shown = true
+    local idx, p = CurPage()
+    PaintLeft(idx)
+    PaintRight(p)
+end
+
+LG.Has = function()
+    return type(G) == "table" and type(G.pages) == "table" and #G.pages > 0
+end
+end)()
 end

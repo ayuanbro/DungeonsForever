@@ -24,6 +24,8 @@ local PAD = 14
 local GAP = 26
 local SCROLL_W = WIN_W - LEFT_W - 30
 local PAGE_H = WIN_H - 96 - FOOT_H - 8
+local SIDE_GAP = 16
+local TIP_PREVIEW_H = WIN_H - 96 - 4 - FOOT_H - SIDE_GAP
 
 local win, sidebar, contentScroll, contentChild, titleFS, subFS, tabBar, searchBox, searchHolder
 local pages = {}
@@ -1665,7 +1667,7 @@ function H.previewArea(body, x, y, w, ids, pageFrame, cardH)
     lab:SetWidth(w - 28)
     lab:SetJustifyH("LEFT")
     lab:SetText("以上为客户端原生提示框；开启右侧对应开关后，会在真实物品提示里追加相应行。")
-    return y - cardH - 14
+    return y - cardH
 end
 
 function H.tipSampleId(kind)
@@ -2073,8 +2075,8 @@ function H.resetTab(pageKey, ti)
     elseif pageKey == "tooltip" then
         local c = H.tip()
         local keys
-        if ti == 1 then keys = { "matPrice", "prodPrice", "prodOwnOnly" }
-        elseif ti == 2 then keys = { "ilvl", "bis", "bisScore", "wish", "src", "disenchant", "vendorRec", "quest" }
+        if ti == 1 then keys = { "matPrice", "prodPrice", "prodOwnOnly", "disenchant", "disenchantEnchOnly" }
+        elseif ti == 2 then keys = { "ilvl", "bis", "bisScore", "wish", "src", "vendorRec", "quest" }
         elseif ti == 3 then keys = { "price" }
         elseif ti == 4 then keys = { "need" } end
         if keys then
@@ -2888,7 +2890,7 @@ P.tooltipProf = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 12360, 14526 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 12360, 14526 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
@@ -2896,9 +2898,11 @@ P.tooltipProf = function(body, w)
         H.tipToggle("matPrice", "配方·材料 价格", pageFrame),
         H.tipToggle("prodPrice", "产物·材料 价格", pageFrame),
         H.tipToggle("prodOwnOnly", "只显示已学专业", pageFrame),
+        H.tipToggle("disenchant", "分解预测", pageFrame),
+        H.tipToggle("disenchantEnchOnly", "仅学会附魔专业时显示", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "专业", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipGear = function(body, w)
@@ -2906,14 +2910,13 @@ P.tooltipGear = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 276072 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 276072 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("ilvl", "物品等级", pageFrame),
         H.tipToggle("wish", "心愿标记", pageFrame),
         H.tipToggle("src", "掉落来源", pageFrame),
-        H.tipToggle("disenchant", "分解预测", pageFrame),
         H.tipToggle("vendorRec", "推荐直接卖商人", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "装备", rows = rows, single = true }, xr)
@@ -2923,7 +2926,7 @@ P.tooltipGear = function(body, w)
         H.tipToggle("bisScore", "装备评分", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "BIS 推荐", rows = bisRows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipCrate = function(body, w)
@@ -2931,14 +2934,14 @@ P.tooltipCrate = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 248683, 264038 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 248683, 264038 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("price", "板条箱·工匠文书 价格", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "板条箱 · 工匠文书", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipOther = function(body, w)
@@ -2946,14 +2949,14 @@ P.tooltipOther = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 9240, 17191 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 9240, 17191 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("need", "材料用处", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "其他", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipQuest = function(body, w)
@@ -2961,7 +2964,7 @@ P.tooltipQuest = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 6181, 12219 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 6181, 12219 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
@@ -2973,7 +2976,7 @@ P.tooltipQuest = function(body, w)
         H.tipToggle("questPotion", "显示药水相关任务", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "任务", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipAH = function(body, w)
@@ -2981,7 +2984,7 @@ P.tooltipAH = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 7078, 12359 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 7078, 12359 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
@@ -2992,7 +2995,7 @@ P.tooltipAH = function(body, w)
         H.tipToggle("vendorPrice", "商人卖价", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "拍卖行", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.modules = function(pf, w)
@@ -4757,8 +4760,8 @@ local function buildWindow()
     sidebar:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 0, FOOT_H)
 
     contentScroll = CreateFrame("ScrollFrame", nil, win)
-    contentScroll:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + 16, -96)
-    contentScroll:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -14, FOOT_H + 8)
+    contentScroll:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + SIDE_GAP, -96)
+    contentScroll:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -14, FOOT_H + SIDE_GAP)
     contentScroll:EnableMouseWheel(true)
     contentScroll:SetScript("OnMouseWheel", function(self, delta)
         local maxr = self:GetVerticalScrollRange() or 0

@@ -892,6 +892,10 @@ local function routeDot(view, x, y, cr, cg, cb, si)
 end
 
 local function paintSegWorld(view, si, on)
+    if ns.RouteDraw and ns.RouteDraw.SetHover then
+        ns.RouteDraw.SetHover(view.route, si, on)
+        return
+    end
     local used = view.routeUsed or 0
     for i = 1, used do
         local e = view.routePool[i]
@@ -951,6 +955,7 @@ local function syncRoute(view, id, floor, cw, ch)
     view.__routeDone = nil
     local hv = M.NewSegHover(view.route, function(si, on) paintSegWorld(view, si, on) end)
     if hv.seg then hv:Set(nil) end
+    if ns.RouteDraw and ns.RouteDraw.ClearHover then ns.RouteDraw.ClearHover(view.route) end
     view.routeUsed = 0
     for i = 1, #view.routePool do
         local e = view.routePool[i]
@@ -989,9 +994,10 @@ local function syncRoute(view, id, floor, cw, ch)
                     colorAt = M.RouteColor,
                     yieldFn = canYield and coroutine.yield or nil,
                 })
-                if M.ResyncRouteNo and floor and M.PinsFor then hv:Build(view.route, arr, #segs) end
+                if floor and M.PinsFor then hv:Build(view.route, arr, #segs) end
             end
         end
+        view.routeUsed = n
         if n == 0 then hv:HideAll() end
         for i = n + 1, #view.routePool do
             local e = view.routePool[i]
@@ -1079,7 +1085,7 @@ local function syncPins(view, id, floor, cw, ch)
             local p = list[i]
             local bt = view.pinBtns[i]
             local kind = p.kind or "boss"
-            local ps = M.PinScale() * (view.__uiK or 1)
+            local ps = (view.__mini and 1 or M.PinScale()) * (view.__uiK or 1)
             local dim = (kind == "boss") and M.RareBoss(id, p.en) or false
             local killed = (kind == "boss") and M.BossKilled and M.BossKilled(id, p.en) or false
             local pa = dim and 0.5 or 1

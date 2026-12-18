@@ -28,11 +28,12 @@ local LOGO = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForeve
 local LOGO_GAP = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DF_Blank.tga:16:16:0:0:32:32:0:32:0:32|t "
 
 local TIP_VER = 6
-local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
+local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "disenchantEnchOnly", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
 local TIP_DEF = {
     src = true, bis = false, bisAllClass = false, bisScore = true, wish = false,
     quest = true, ilvl = true, need = true, price = true, matPrice = true,
     prodPrice = false, prodOwnOnly = true, vendorRec = true, disenchant = false,
+    disenchantEnchOnly = false,
     questStatus = true, ahPrice = false, vendorPrice = false, ahFiltered = false, craftTier = true,
     ahQty = false, ahScanTime = false, questClassFilter = true, questMat = false, questPotion = false,
     questFactionFilter = true,
@@ -1413,10 +1414,19 @@ local function ExtraRows(id, title, opts)
         end
     end
     if cfg.disenchant then
-        local drows = DisenchantRows(id)
-        if drows then
-            out = out or {}
-            for i = 1, #drows do out[#out + 1] = drows[i] end
+        local enchOk = true
+        if cfg.disenchantEnchOnly then
+            if type(ns.HasProf) == "function" then
+                local ok, v = pcall(ns.HasProf, "enchanting")
+                enchOk = (not ok) or (v and true or false)
+            end
+        end
+        if enchOk then
+            local drows = DisenchantRows(id)
+            if drows then
+                out = out or {}
+                for i = 1, #drows do out[#out + 1] = drows[i] end
+            end
         end
     end
     return out

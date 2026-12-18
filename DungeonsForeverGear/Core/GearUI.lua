@@ -18,7 +18,12 @@ local FALLBACK_ICON = Host.FALLBACK_ICON
 local CONTENT_W = Host.CONTENT_W
 local PAGE_INSET = Host.PAGE_INSET
 
-local ROW_H = 38
+local ROW_H = 42
+local CARD_DIV_PAD = 10
+local DIV_GAP = 6
+local ROW_TOP_PAD = 2
+local LINE2_H = 12
+
 local PAGE_TOP, PAGE_BOTTOM = 8, PAGE_INSET
 local CARD_GAP = 8
 local CARD_PAD = 10
@@ -1402,6 +1407,12 @@ local function CardState(f, st)
     end
 end
 
+local function RowDivState(r)
+    if not r.cardDiv then return end
+    local e = r.entry
+    r.cardDiv:SetShown(e ~= nil and not e.hdr and e.kind ~= "bonus" and not r.__hover)
+end
+
 local function SrcLines(e)
     local boss = e.boss or ""
     local inst = e.instName or ""
@@ -1587,12 +1598,15 @@ local function PaintRow(r)
     r:Show()
     r.__hover = r:IsMouseOver()
     if r.__huiCard or r.__plainCard then
-        CardState(r, r.__hover and "hover" or "norm")
+        CardState(r, r.__hover and "hover" or "flat")
     end
+    RowDivState(r)
     r.name:ClearAllPoints()
-    r.name:SetPoint("TOPLEFT", r, "TOPLEFT", CARD_PAD + 40, -3)
+    r.name:SetPoint("TOPLEFT", r, "TOPLEFT", CARD_PAD + 40, -ROW_TOP_PAD)
+    r.sub:ClearAllPoints()
+    r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -DIV_GAP)
     r.src:ClearAllPoints()
-    r.src:SetPoint("TOPLEFT", CARD_PAD + 470, -3)
+    r.src:SetPoint("TOPLEFT", CARD_PAD + 470, -ROW_TOP_PAD)
     r.src:SetPoint("RIGHT", r, "RIGHT", -(CARD_PAD + 34), 0)
     SetTextC(r.src2, "")
     if e.hdr then
@@ -1616,6 +1630,7 @@ local function PaintRow(r)
         if r.facIcon then r.facIcon:Hide() end
         if r.srcQ then r.srcQ:SetText("") r.srcQ:Hide() end
         r.__h = 26
+        RowDivState(r)
         return
     end
     if e.kind == "bonus" then
@@ -1639,11 +1654,12 @@ local function PaintRow(r)
         r.__h = h + 14
         if r.facIcon then r.facIcon:Hide() end
         if r.srcQ then r.srcQ:SetText("") r.srcQ:Hide() end
+        RowDivState(r)
         return
     end
     r.icon:SetShown(true)
     r.src:ClearAllPoints()
-    r.src:SetPoint("TOPLEFT", CARD_PAD + 470, -3)
+    r.src:SetPoint("TOPLEFT", CARD_PAD + 470, -ROW_TOP_PAD)
     r.src:SetPoint("RIGHT", r, "RIGHT", -(CARD_PAD + 34), 0)
     r.src:SetWordWrap(false)
     if e.kind == "set" then
@@ -1715,6 +1731,7 @@ local function PaintRow(r)
         SetTextC(r.src, srcTxt)
         r.src:SetTextColor(Unpack(C_GREY))
         r.__h = ROW_H
+        RowDivState(r)
         return
     end
     local rec = FillRec(e.id)
@@ -1887,6 +1904,7 @@ local function PaintRow(r)
         r.star:SetAlpha(1)
     end
     r.__h = ROW_H
+    RowDivState(r)
 end
 
 local function StarClick(r)
@@ -2646,12 +2664,14 @@ local function BuildRow(parent)
     r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.icon) end
     r.name = MakeFS(r, 14, C_TEXT, "LEFT")
-    r.name:SetPoint("TOPLEFT", CARD_PAD + 40, -3)
+    r.name:SetPoint("TOPLEFT", CARD_PAD + 40, -ROW_TOP_PAD)
     r.name:SetWidth(180)
+    r.name:SetHeight(14)
     r.name:SetWordWrap(false)
     r.sub = MakeFS(r, 12, C_DIM, "LEFT")
-    r.sub:SetPoint("TOPLEFT", CARD_PAD + 40, -23)
+    r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -DIV_GAP)
     r.sub:SetWidth(180)
+    r.sub:SetHeight(LINE2_H)
     r.sub:SetWordWrap(false)
     r.ilvl = MakeFS(r, 14, C_GREY, "CENTER")
     r.ilvl:SetPoint("LEFT", CARD_PAD + 214, 0)
@@ -2664,8 +2684,9 @@ local function BuildRow(parent)
     r.meta:SetWidth(96)
     r.meta:SetWordWrap(false)
     r.src = MakeFS(r, 12, C_TEXT, "LEFT")
-    r.src:SetPoint("TOPLEFT", CARD_PAD + 470, -3)
+    r.src:SetPoint("TOPLEFT", CARD_PAD + 470, -ROW_TOP_PAD)
     r.src:SetPoint("RIGHT", r, "RIGHT", -(CARD_PAD + 34), 0)
+    r.src:SetHeight(LINE2_H)
     r.src:SetWordWrap(false)
     r.facIcon = r:CreateTexture(nil, "ARTWORK")
     r.facIcon:SetSize(16, 16)
@@ -2675,8 +2696,9 @@ local function BuildRow(parent)
     r.srcQ:SetWordWrap(false)
     r.srcQ:Hide()
     r.src2 = MakeFS(r, 12, C_DIM, "LEFT")
-    r.src2:SetPoint("TOPLEFT", CARD_PAD + 470, -23)
+    r.src2:SetPoint("TOPLEFT", r.src, "BOTTOMLEFT", 0, -DIV_GAP)
     r.src2:SetPoint("RIGHT", r, "RIGHT", -(CARD_PAD + 34), 0)
+    r.src2:SetHeight(LINE2_H)
     r.src2:SetWordWrap(false)
     r.star = CreateFrame("Button", nil, r)
     r.star:SetSize(24, 24)
@@ -2700,13 +2722,27 @@ local function BuildRow(parent)
         r.star:SetAlpha(1)
         TipOff()
     end)
+    r.cardDiv = r:CreateTexture(nil, "BACKGROUND", nil, 2)
+    r.cardDiv:SetColorTexture(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1)
+    r.cardDiv:SetHeight(1)
+    r.cardDiv:SetPoint("LEFT", r, "LEFT", CARD_DIV_PAD, 0)
+    r.cardDiv:SetPoint("RIGHT", r, "RIGHT", -CARD_DIV_PAD, 0)
+    r.cardDiv:SetPoint("TOP", r.src2, "BOTTOM", 0, -DIV_GAP)
+    r.cardDiv:Hide()
+    if ns.hui and ns.hui.AddRepaint then
+        ns.hui.AddRepaint(r, function()
+            r.cardDiv:SetColorTexture(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1)
+        end)
+    end
     r:SetScript("OnEnter", function()
         r.__hover = true
         if r.__huiCard or r.__plainCard then CardState(r, "hover") end
+        RowDivState(r)
     end)
     r:SetScript("OnLeave", function()
         r.__hover = false
-        if r.__huiCard or r.__plainCard then CardState(r, "norm") end
+        if r.__huiCard or r.__plainCard then CardState(r, "flat") end
+        RowDivState(r)
     end)
     local function RowClick(_, btn)
         local e = r.entry
@@ -4595,6 +4631,16 @@ function G.Build(page)
     headWish:SetPoint("RIGHT", headRow, "RIGHT", -(CARD_PAD + 4), 0)
     headWish:SetText(L["心愿"])
     G.headRow = headRow
+    G.headDiv = headRow:CreateTexture(nil, "BACKGROUND", nil, 2)
+    G.headDiv:SetColorTexture(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1)
+    G.headDiv:SetHeight(1)
+    G.headDiv:SetPoint("BOTTOMLEFT", G.listHost, "TOPLEFT", CARD_DIV_PAD, -(DIV_GAP + ROW_TOP_PAD))
+    G.headDiv:SetPoint("BOTTOMRIGHT", G.listHost, "TOPRIGHT", -CARD_DIV_PAD, -(DIV_GAP + ROW_TOP_PAD))
+    if ns.hui and ns.hui.AddRepaint then
+        ns.hui.AddRepaint(headRow, function()
+            G.headDiv:SetColorTexture(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1)
+        end)
+    end
     coroutine.yield()
 
     G.emptyFs = MakeFS(G.listHost, 14, C_GREY, "CENTER")
