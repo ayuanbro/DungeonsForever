@@ -4314,7 +4314,7 @@ function PD.PaintRows(rows)
         PD.placeTrainerBoard(h1)
         h1 = h1 + (PD.trainerBoardH or 0) + 2 * PD.SEC_PAD + 8
     elseif PD.trainerBoard then
-        PD.trainerCard:Hide()
+        PD.trainerBoard:Hide()
     end
     if PD.wantMoonBoard and PD.moonBoard then
         PD.placeMoonBoard(h1)
@@ -5887,10 +5887,7 @@ PD.TR_CARD_H = 38
 PD.TR_CARD_GAP = 4
 
 function PD.BuildTrainerBoard(parent)
-    local card = CreateFrame("Frame", nil, parent)
-    PD.trainerCard = card
-    card:Hide()
-    local root = CreateFrame("Frame", nil, card)
+    local root = CreateFrame("Frame", nil, parent)
     PD.trainerBoard = root
     root:SetSize(PD.GRID_W, 10)
     root.__chips = {}
@@ -6059,6 +6056,31 @@ function PD.FillTrainerBoard()
     end)
     local hui = getHui() or {}
     local RAmod = getRA()
+    local function ChipFX(f)
+        if hui.HuiCardFX then hui.HuiCardFX(f, 6, 2) end
+        if hui.layer and hui.BuildCapsule and not f.__hov then
+            local hp = hui.BuildCapsule(f, 6, hui.layer.L3, 1, 2)
+            if hp then
+                for _, t in ipairs(hp) do t:Hide() end
+                f.__hov = hp
+            end
+        end
+        if f.__hov then
+            for _, t in ipairs(f.__hov) do
+                t:SetVertexColor(hui.layer.L3[1], hui.layer.L3[2], hui.layer.L3[3])
+            end
+        end
+        f.__chipHov = true
+    end
+    local function ChipHover(f, on)
+        if not (f and f.__hov) then return end
+        for _, t in ipairs(f.__hov) do t:SetShown(on and true or false) end
+    end
+    local function ChipNorm(f)
+        if not f then return end
+        if f.__huiCard and hui.HuiCardState then hui.HuiCardState(f, "norm") end
+        ChipHover(f, false)
+    end
     local function InsertLink(id)
         local EX = getEX()
         if EX then
@@ -6081,7 +6103,7 @@ function PD.FillTrainerBoard()
     if bookID and not root.__bookChip then
         local bc = CreateFrame("Button", nil, root)
         bc:EnableMouse(true)
-        if hui.HuiCardFX then hui.HuiCardFX(bc, 6, 3) end
+        if hui.HuiCardFX then ChipFX(bc) end
         bc.n = MakeFS(bc, 14, C_GOLD, "LEFT")
         bc.l = MakeFS(bc, 12, C_WHITE, "LEFT")
         bc:SetScript("OnClick", function(self)
@@ -6089,6 +6111,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnEnter", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+            ChipHover(self, true)
             local lines = { { self.__bookName, 1, 0.82, 0 },
                 { L["拍卖行出售的教材与商人出售的完全相同，阅读后上限同样提升。"], 0.7, 0.7, 0.7 } }
             if RAmod and RAmod.AHPriceOf then
@@ -6102,6 +6125,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+            ChipHover(self, false)
             if GameTooltip then GameTooltip:Hide() end
         end)
         root.__bookChip = bc
@@ -6151,7 +6175,7 @@ function PD.FillTrainerBoard()
             c = CreateFrame("Button", nil, root)
             c:EnableMouse(true)
             root.__chips[chipN] = c
-            if hui.HuiCardFX then hui.HuiCardFX(c, 6, 3) end
+            if hui.HuiCardFX then ChipFX(c) end
             c.n = MakeFS(c, 14, { 1, 1, 1 }, "LEFT")
             c.l = MakeFS(c, 12, C_GREY, "LEFT")
             c.xy = MakeFS(c, 12, { 0.71, 0.83, 0.96 }, "RIGHT")
@@ -6176,7 +6200,7 @@ function PD.FillTrainerBoard()
             c.cond:SetText("")
             c.cond:Hide()
         end
-        if c.__huiCard and hui.HuiCardState then hui.HuiCardState(c, "norm") end
+        ChipNorm(c)
         c:SetSize(chipW, cardH)
         c:ClearAllPoints()
         c:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
@@ -6210,6 +6234,7 @@ function PD.FillTrainerBoard()
         end)
         c:SetScript("OnEnter", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+            ChipHover(self, true)
             local lines = { { npcName, 1, 0.82, 0 } }
             if locTxt and locTxt ~= "" then lines[#lines + 1] = { locTxt } end
             for _, et in ipairs(evTexts) do
@@ -6229,6 +6254,7 @@ function PD.FillTrainerBoard()
         end)
         c:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+            ChipHover(self, false)
             if GameTooltip then GameTooltip:Hide() end
         end)
         c:Show()
@@ -6270,7 +6296,7 @@ function PD.FillTrainerBoard()
         local yCur = -46
         if bookID and rk.method == "book" and rk.bookItemID == bookID and root.__bookChip then
             local bc = root.__bookChip
-            if bc.__huiCard and hui.HuiCardState then hui.HuiCardState(bc, "norm") end
+            ChipNorm(bc)
             bc:ClearAllPoints()
             bc:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
             bc:SetSize(COL_W, PD.TR_CARD_H)
@@ -6362,16 +6388,12 @@ end
 function PD.placeTrainerBoard(y)
     local h = PD.FillTrainerBoard()
     if h <= 0 then
-        if PD.trainerCard then PD.trainerCard:Hide() end
+        if PD.trainerBoard then PD.trainerBoard:Hide() end
         PD.trainerBoardH = 0
         return
     end
-    PD.trainerCard:ClearAllPoints()
-    PD.trainerCard:SetPoint("TOPLEFT", PD.child, "TOPLEFT", PD.GRID_X, -y)
-    PD.trainerCard:SetSize(PD.GRID_W, h)
-    PD.trainerCard:Show()
     PD.trainerBoard:ClearAllPoints()
-    PD.trainerBoard:SetPoint("TOPLEFT", PD.trainerCard, "TOPLEFT", 0, 0)
+    PD.trainerBoard:SetPoint("TOPLEFT", PD.child, "TOPLEFT", PD.GRID_X, -y)
     PD.trainerBoard:SetSize(PD.GRID_W, h)
     PD.trainerBoard:Show()
 end

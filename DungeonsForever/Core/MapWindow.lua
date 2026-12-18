@@ -2041,6 +2041,20 @@ function MW.EndRenderFull()
     if MW.__fv and MW.__fv.frame then MW.__fv.frame:Hide() end
 end
 
+function MW.MiniPinsSync()
+    local id = MW.curId
+    if not (mini and mview and mini:IsShown() and id) then return end
+    local Rl = R or (ns.MapWorldModule and ns.MapWorldModule.Render)
+    if not (Rl and Rl.syncPins) then return end
+    if not Rl.hasArt(id) then return end
+    local idx = MW.curLayer or 1
+    local cw, ch = mview.zw or mview.cw or 0, mview.zh or mview.ch or 0
+    if cw <= 0 or ch <= 0 then return end
+    local floor = Rl.floorNumAt(id, idx)
+    Rl.syncPins(mview, id, floor, cw, ch)
+    if ns.MapPlayer and ns.MapPlayer.Set then ns.MapPlayer.Set(mview, id, floor) end
+end
+
 function MW.MiniSync(force)
     local id = MW.curId
     if not (mini and mview and mini:IsShown() and id) then

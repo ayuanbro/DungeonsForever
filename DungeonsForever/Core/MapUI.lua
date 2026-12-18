@@ -233,7 +233,7 @@ M.FLOOR_INSET = 6
 M.PIN_BTN_W, M.PIN_BTN_MIN, M.PIN_BTN_GAP = 72, 64, 8
 
 M.BOSS_MODEL_W = 260
-M.BOSS_MODEL_UP = 66
+M.BOSS_MODEL_H = DG.HERO_H - 8
 
 M.MAX_PINS = 48
 M.LOGO_TEX = "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp"
@@ -305,7 +305,7 @@ M.ROUTE_FINE_DOT, M.ROUTE_FINE_EDGE = 1.8, 3.6
 M.ROUTE_DASH_ON, M.ROUTE_DASH_OFF = 13, 9
 M.ROUTE_DOT_TEX = "Interface\\AddOns\\DungeonsForever\\Media\\textures\\route_dot"
 M.MAX_ROUTE_DOTS = 2400
-M.HIT_STEP, M.HIT_SIZE = 16, 18
+M.HIT_STEP, M.HIT_SIZE = 16, 24
 M.HOVER_GUARD = 26
 M.HOVER_PIN_R = 56
 M.ROUTE_PALETTES = {
@@ -2449,9 +2449,8 @@ function M.Build(detail, hero)
 
     if hero then
         local bossModel = CreateFrame("PlayerModel", nil, hero)
-        bossModel:SetWidth(M.BOSS_MODEL_W)
-        bossModel:SetPoint("TOPRIGHT", hero, "TOPRIGHT", -6, M.BOSS_MODEL_UP)
-        bossModel:SetPoint("BOTTOMRIGHT", hero, "BOTTOMRIGHT", -6, 6)
+        bossModel:SetSize(M.BOSS_MODEL_W, M.BOSS_MODEL_H)
+        bossModel:SetPoint("TOP", hero, "TOP", 0, -4)
         bossModel:EnableMouse(false)
         bossModel:EnableMouseWheel(false)
         if bossModel.SetKeepModelOnHide then bossModel:SetKeepModelOnHide(true) end
@@ -3133,7 +3132,14 @@ end
 local hovers = setmetatable({}, { __mode = "k" })
 
 local function paintSeg(si, on)
-    local used = M.frame and M.frame.routeUsed or 0
+    local frame = M.frame
+    local host = frame and frame.route
+    if not host then return end
+    if ns.RouteDraw and ns.RouteDraw.SetHover then
+        ns.RouteDraw.SetHover(host, si, on)
+        return
+    end
+    local used = frame.routeUsed or 0
     for i = 1, used do
         local e = routePool[i]
         if e and e.si == si and e.bedge then
@@ -3152,13 +3158,19 @@ local function paintSeg(si, on)
     end
 end
 
+function M.HitSizeFor(host)
+    local ui = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+    local he = (host and host.GetEffectiveScale and host:GetEffectiveScale()) or ui
+    if not (type(ui) == "number" and ui > 0) then ui = 1 end
+    if not (type(he) == "number" and he > 0) then he = ui end
+    return M.HIT_SIZE * ui / he
+end
+
 function M.SyncHoverHitScale(host)
     local st = host and hovers[host]
     if not st then return end
     local shown = st.hi or 0
-    local zk = (ns.MapZoom and ns.MapZoom.k) or 1
-    if zk <= 0 then zk = 1 end
-    local hs = M.HIT_SIZE / zk
+    local hs = M.HitSizeFor(host)
     for i = 1, shown do
         local b = st.pool[i]
         if b then b:SetSize(hs, hs) end
@@ -3235,7 +3247,7 @@ function M.NewSegHover(parent, paintFn)
                                 local btn = self.pool[shown]
                                 if not btn then
                                     btn = CreateFrame("Button", nil, host)
-                                    btn:SetSize(M.HIT_SIZE, M.HIT_SIZE)
+                                    btn:SetSize(M.HitSizeFor(host), M.HitSizeFor(host))
                                     btn:EnableMouse(true)
                                     btn:SetScript("OnEnter", function(bb)
                                         st.leaveAt = nil
@@ -3263,11 +3275,8 @@ function M.NewSegHover(parent, paintFn)
         for i = shown + 1, #self.pool do self.pool[i]:Hide() end
         self.hi = hi
         self.parent = host
-        local zk = (ns.MapZoom and ns.MapZoom.k) or 1
-        if zk > 0 and math.abs(zk - 1) > 0.001 then
-            local hs = M.HIT_SIZE / zk
-            for i = 1, shown do self.pool[i]:SetSize(hs, hs) end
-        end
+        local hs = M.HitSizeFor(host)
+        for i = 1, shown do self.pool[i]:SetSize(hs, hs) end
         return shown
     end
     local tick = CreateFrame("Button", nil, parent)
@@ -3375,6 +3384,7 @@ function M.SyncRoute(id, floor, cw, ch)
     local n = 0
     local hv = M.NewSegHover(host, paintSeg)
     if hv.seg then hv:Set(nil) end
+    if ns.RouteDraw and ns.RouteDraw.ClearHover then ns.RouteDraw.ClearHover(host) end
     local built = 0
     local cwOk = type(cw) == "number" and cw > 0 and type(ch) == "number" and ch > 0
     local rd = ns.RouteDraw
@@ -4490,6 +4500,8 @@ end
 
 function M.BossModelPose(m)
     m:SetRotation(math.rad(-15))
+    if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0.52) end
+    if m.SetFacing then pcall(m.SetFacing, m, 0) end
 end
 
 local function ApplyModel(m, npc, disp)
@@ -4550,12 +4562,20 @@ function M.SyncBossModel()
         return
     end
     m:Show()
+    M.SyncBossModelSize(m)
+    M.BossModelPose(m)
     if m.__npc ~= npc or m.__disp ~= disp then
         m.__npc, m.__disp = npc, disp
         ApplyModel(m, npc, disp)
-        M.BossModelPose(m)
         M.BossModelLateCheck(m, npc, disp)
     end
+end
+
+function M.SyncBossModelSize(m)
+    if not m then return end
+    m:SetSize(M.BOSS_MODEL_W, M.BOSS_MODEL_H)
+    m:ClearAllPoints()
+    m:SetPoint("TOP", U.dungeonDetailHero, "TOP", 0, -4)
 end
 
 local function SideCtx(frame)

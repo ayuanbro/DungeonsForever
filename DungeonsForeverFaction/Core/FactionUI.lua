@@ -788,17 +788,11 @@ local function MakeRow(parent)
     r.badge:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -11)
     r:EnableMouse(true)
     r:SetScript("OnEnter", function(self)
-        if self.__huiCard and ns.hui.HuiCardState and not self.__selActive then
-            ns.hui.HuiCardState(self, "hover")
-            self.__hst = "hover"
-        end
+        FV:CardHover(self, true)
         if self.__tip and SetTip then SetTip(self, self.__tip) end
     end)
     r:SetScript("OnLeave", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "norm")
-            self.__hst = "norm"
-        end
+        FV:CardHover(self, false)
         GameTooltip:Hide()
     end)
     r:SetScript("OnClick", function(self)
@@ -1102,17 +1096,11 @@ local function MakeQRow(parent)
     r.sub:SetWordWrap(false)
     r:EnableMouse(true)
     r:SetScript("OnEnter", function(self)
-        if self.__huiCard and ns.hui.HuiCardState and not self.__selActive then
-            ns.hui.HuiCardState(self, "hover")
-            self.__hst = "hover"
-        end
+        FV:CardHover(self, true)
         if self.__tip and SetTip then SetTip(self, self.__tip) end
     end)
     r:SetScript("OnLeave", function(self)
-        if self.__huiCard and ns.hui.HuiCardState and not self.__selActive then
-            ns.hui.HuiCardState(self, "norm")
-            self.__hst = "norm"
-        end
+        FV:CardHover(self, false)
         GameTooltip:Hide()
     end)
     r:SetScript("OnClick", function(self)
@@ -1173,16 +1161,10 @@ local function MakeQPre(parent)
     f.txt:SetPoint("LEFT", f, "LEFT", 10, 0)
     f.txt:SetWordWrap(false)
     f:SetScript("OnEnter", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "hover")
-            self.__hst = "hover"
-        end
+        FV:CardHover(self, true)
     end)
     f:SetScript("OnLeave", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "norm")
-            self.__hst = "norm"
-        end
+        FV:CardHover(self, false)
     end)
     f:SetScript("OnClick", function(self)
         if not self.__qid then return end
@@ -1233,17 +1215,11 @@ local function MakeQItem(parent)
         FV:CullQuestDetail()
     end)
     cd:SetScript("OnEnter", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "hover")
-            self.__hst = "hover"
-        end
+        FV:CardHover(self, true)
         if self.__id and DG and DG.ShowItemTip then DG.ShowItemTip(self, { self.__id }) end
     end)
     cd:SetScript("OnLeave", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "norm")
-            self.__hst = "norm"
-        end
+        FV:CardHover(self, false)
         GameTooltip:Hide()
     end)
     cd:SetScript("OnClick", function(self, button)
@@ -1827,25 +1803,25 @@ local function MouseOverSafe(f)
     return cx >= l and cx <= l + w and cy >= b and cy <= b + h
 end
 
+function FV:CardHover(f, on)
+    if not (f and f.__huiCard and ns.hui and ns.hui.HuiCardState) then return end
+    local st = (on and not f.__selActive) and "hover" or "norm"
+    if f.__hst == st then return end
+    ns.hui.HuiCardState(f, st)
+    f.__hst = st
+end
+
 function FV:SyncHover()
     if not (FV.lScroll and FV.lScroll.IsShown and FV.lScroll:IsShown()) then return end
     if not FV.dCull then return end
     for _, f in ipairs(FV.lCull) do
         if f.__active and f.__huiCard and f.__fid and f.IsShown and f:IsShown() then
-            local st = (MouseOverSafe(f) and not f.__selActive) and "hover" or "norm"
-            if f.__hst ~= st and ns.hui and ns.hui.HuiCardState then
-                ns.hui.HuiCardState(f, st)
-                f.__hst = st
-            end
+            FV:CardHover(f, MouseOverSafe(f))
         end
     end
     for _, f in ipairs(FV.dCull) do
         if f.__active and f.__huiCard and f.IsShown and f:IsShown() then
-            local st = MouseOverSafe(f) and "hover" or "norm"
-            if f.__hst ~= st and ns.hui and ns.hui.HuiCardState then
-                ns.hui.HuiCardState(f, st)
-                f.__hst = st
-            end
+            FV:CardHover(f, MouseOverSafe(f))
         end
     end
 end
@@ -2383,10 +2359,7 @@ function FV.FlushRepaint()
                 else
                     FV:PaintRewardCard(f, f.__id, f.__fam, f.__key)
                 end
-                if f.__huiCard and ns.hui.HuiCardState then
-                    ns.hui.HuiCardState(f, "norm")
-                    f.__hst = "norm"
-                end
+                FV:CardHover(f, MouseOverSafe(f))
             end
         end
     end
@@ -2394,10 +2367,7 @@ function FV.FlushRepaint()
         for _, f in ipairs(FV.qdItem or {}) do
             if f.__active and f:IsShown() and f.__id and q and q[f.__id] then
                 FV:PaintQItem(f, f.__id)
-                if f.__huiCard and ns.hui.HuiCardState then
-                    ns.hui.HuiCardState(f, "norm")
-                    f.__hst = "norm"
-                end
+                FV:CardHover(f, MouseOverSafe(f))
             end
         end
     end
@@ -2444,17 +2414,11 @@ function FV:MakeRewardCard(cardW)
     cd.__nameW = cardW - 53
     cd:EnableMouse(true)
     cd:SetScript("OnEnter", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "hover")
-            self.__hst = "hover"
-        end
+        FV:CardHover(self, true)
         if self.__id and DG and DG.ShowItemTip then DG.ShowItemTip(self, { self.__id }) end
     end)
     cd:SetScript("OnLeave", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "norm")
-            self.__hst = "norm"
-        end
+        FV:CardHover(self, false)
         GameTooltip:Hide()
     end)
     cd:SetScript("OnClick", function(self, button)
@@ -2624,14 +2588,11 @@ function FV:PaintDetail()
                 cd:SetPoint("TOPLEFT", FV.dChild, "TOPLEFT", 14 + col * (cardW + GUTTER), -rowTop)
                 cd.__sell = nil
                 FV:PaintRewardCard(cd, id, x, key)
-                if cd.__huiCard and ns.hui.HuiCardState then
-                    ns.hui.HuiCardState(cd, "norm")
-                    cd.__hst = "norm"
-                end
                 cd.__active = true
                 cd.__vtop = rowTop
                 cd.__vh = 44
                 cd:Show()
+                FV:CardHover(cd, MouseOverSafe(cd))
                 FV.dCull[#FV.dCull + 1] = cd
                 col = col + 1
                 if nCard % 4 == 0 then PY() end
@@ -2680,14 +2641,11 @@ function FV:PaintDetail()
                     cd:SetPoint("TOPLEFT", FV.dChild, "TOPLEFT", 14 + col * (cardW + GUTTER), -rowTop)
                     cd.__sell = sell
                     FV:PaintSellCard(cd, id, sell, key)
-                    if cd.__huiCard and ns.hui.HuiCardState then
-                        ns.hui.HuiCardState(cd, "norm")
-                        cd.__hst = "norm"
-                    end
                     cd.__active = true
                     cd.__vtop = rowTop
                     cd.__vh = 44
                     cd:Show()
+                    FV:CardHover(cd, MouseOverSafe(cd))
                     FV.dCull[#FV.dCull + 1] = cd
                     col = col + 1
                     if col >= FV.COLS then
@@ -3074,11 +3032,8 @@ function FV:PaintQuestDetail()
                 nItem = nItem + 1
                 local c = FV.qdItem[nItem]
                 FV:PaintQItem(c, id)
-                if c.__huiCard and ns.hui.HuiCardState then
-                    ns.hui.HuiCardState(c, "norm")
-                    c.__hst = "norm"
-                end
                 put(c, 44)
+                FV:CardHover(c, MouseOverSafe(c))
                 gap(6)
             end
         end

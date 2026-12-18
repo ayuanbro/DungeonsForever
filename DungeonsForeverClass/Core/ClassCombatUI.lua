@@ -16,6 +16,7 @@ local MakeFS, NewButton = Host.MakeFS, Host.NewButton
 local SetButtonSelected = Host.SetButtonSelected
 local C_GREY, C_DIM, C_TEXT = Host.C_GREY, Host.C_DIM, Host.C_TEXT
 local FALLBACK_ICON = Host.FALLBACK_ICON
+local ENCH_ICON = "Interface\\Icons\\INV_Enchant_Disenchant"
 
 local CU = ns.ClassCombatUI or {}
 ns.ClassCombatUI = CU
@@ -1236,10 +1237,46 @@ local function Ensure()
         bt.ic:SetTexture(FALLBACK_ICON)
         bt.nm = MakeFS2(bt, 14, TXT, "LEFT")
         bt.nm:SetWordWrap(false)
-        bt.sub = MakeFS2(bt, 12, GREY, "LEFT")
-        bt.sub:SetWordWrap(false)
+        bt.ench = MakeFS2(bt, 12, DIM, "LEFT")
+        bt.ench:SetWordWrap(false)
+        bt.ench:SetWidth(120)
+        bt.ench:Hide()
+        bt.enchIc = bt:CreateTexture(nil, "ARTWORK")
+        bt.enchIc:SetSize(14, 14)
+        bt.enchIc:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        bt.enchIc:Hide()
+        bt.enchBtn = CreateFrame("Frame", nil, bt)
+        bt.enchBtn:EnableMouse(true)
+        bt.enchBtn:SetScript("OnEnter", function(self)
+            local e = self.__e
+            if not e then return end
+            local GT = GameTooltip
+            if not GT then return end
+            GT:SetOwner(self, "ANCHOR_RIGHT")
+            local shown = false
+            if e.spell and type(GT.SetSpellByID) == "function" then
+                local ok = pcall(GT.SetSpellByID, GT, e.spell)
+                shown = ok
+            end
+            if not shown and e.item and type(GT.SetItemByID) == "function" then
+                local ok = pcall(GT.SetItemByID, GT, e.item)
+                shown = ok
+            end
+            if shown then
+                if e.effect and type(GT.AddLine) == "function" then
+                    pcall(GT.AddLine, GT, "", 0.6, 0.75, 1)
+                    pcall(GT.AddLine, GT, tostring(e.effect), 1, 1, 1)
+                end
+                GT:Show()
+            end
+        end)
+        bt.enchBtn:SetScript("OnLeave", function()
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+        bt.enchBtn:SetScript("OnMouseDown", function() end)
+        bt.enchBtn:Hide()
         if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH then
-            bt.ownChip = ns.hui.MakeSolidChip(bt, (bt:GetFrameLevel() or 1) + 2, ns.hui.ChipH(11))
+            bt.ownChip = ns.hui.MakeSolidChip(bt, (bt:GetFrameLevel() or 1) + 2, ns.hui.ChipH(11) + 4)
             bt.ownChip:Hide()
         else
             bt.ownTxt = MakeFS2(bt, 11, GREY, "RIGHT")
@@ -1271,7 +1308,7 @@ local function Ensure()
     y()
 
     CB.selRow = CreateFrame("Frame", nil, fr)
-    CB.selRow:SetSize(CB.LEFT_W, CB.SEL_H)
+    CB.selRow:SetSize(TT.RIGHT_W, CB.SEL_H)
     CB.selRow:Hide()
     CB.selLb = MakeFS2(CB.selRow, 14, GREY, "LEFT")
     CB.selLb:SetPoint("LEFT", CB.selRow, "LEFT", 10, 0)
@@ -1397,7 +1434,7 @@ local function Ensure()
         bt.tagTxt:SetWordWrap(false)
         bt.tagTxt:SetPoint("TOPRIGHT", bt, "TOPRIGHT", -10, -8)
         if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH and ns.hui.PaintSolidChip then
-            bt.tag = ns.hui.MakeSolidChip(bt, (bt:GetFrameLevel() or 1) + 2, ns.hui.ChipH(12))
+            bt.tag = ns.hui.MakeSolidChip(bt, (bt:GetFrameLevel() or 1) + 2, ns.hui.ChipH(12) + 4)
         end
         bt:EnableMouseWheel(true)
         bt:SetScript("OnMouseWheel", function(_, delta)
@@ -1448,7 +1485,7 @@ local function Ensure()
     CB.boxChip = nil
     if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH then
         CB.boxTag:Hide()
-        CB.boxChip = ns.hui.MakeSolidChip(box, box:GetFrameLevel() + 2, ns.hui.ChipH(14))
+        CB.boxChip = ns.hui.MakeSolidChip(box, box:GetFrameLevel() + 2, ns.hui.ChipH(14) + 4)
     end
     CB.boxMeta = MakeFS2(box, 12, GREY, "LEFT")
     CB.boxMeta:SetWordWrap(false)
@@ -2102,7 +2139,7 @@ function CB.PaintOwnChip(bt, slot, curId)
     if bt.ownChip and ns.hui and ns.hui.PaintSolidChip then
         ns.hui.PaintSolidChip(bt.ownChip, label, ink, nil, 11)
         bt.ownChip:ClearAllPoints()
-        bt.ownChip:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -6, 6)
+        bt.ownChip:SetPoint("TOPRIGHT", bt, "TOPRIGHT", -6, (bt.__enchY or 0) + 6)
         bt.ownChip:Show()
     elseif bt.ownTxt then
         bt.ownTxt:SetText(label)
@@ -2277,17 +2314,17 @@ function CB.PaintSel(fr, top, presets)
     CB.selOn = true
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", fr, "TOPLEFT", 0, -top)
-    row:SetSize(CB.LEFT_W, CB.SEL_H)
+    row:SetSize(TT.RIGHT_W, CB.SEL_H)
     row:Show()
     CB.selLb:Show()
     local lbW = CB.selLb.GetStringWidth and tonumber(CB.selLb:GetStringWidth()) or nil
     if not lbW or lbW <= 0 then lbW = 56 end
-    local totalAvail = CB.LEFT_W - 10 - lbW - CB.SEL_GAP * n
+    local totalAvail = TT.RIGHT_W - 10 - lbW - CB.SEL_GAP * n
     if totalAvail < 40 then totalAvail = 40 end
 
     local SEL_FS = CB.SEL_FS or 12
     local SEL_FS_MIN = CB.SEL_FS_MIN or 10
-    local PAD = 14
+    local PAD = 8
     local MIN_W = 40
 
     local widths, fsUse = {}, SEL_FS
@@ -2307,7 +2344,7 @@ function CB.PaintSel(fr, top, presets)
             local w = 0
             local bt = CB.selBtns[i]
             if bt then
-                bt:SetWidth(CB.LEFT_W)
+                bt:SetWidth(TT.RIGHT_W)
                 bt:SetText(txt)
                 applyFS(bt, fs)
                 local f = bt.GetFontString and bt:GetFontString()
@@ -2334,11 +2371,13 @@ function CB.PaintSel(fr, top, presets)
         local bt = CB.selBtns[i]
         if i <= n then
             local txt = CB.PresetLabel(presets[i])
-            bt:SetWidth(CB.LEFT_W)
+            bt:SetWidth(TT.RIGHT_W)
             bt:SetText(txt)
             applyFS(bt, fsUse)
             local w = widths[i] or MIN_W
             if scaleW < 1 then w = w * scaleW end
+            local txtW = widths[i] and (widths[i] - PAD) or 0
+            if txtW > 0 and w < txtW + 2 then w = txtW + 2 end
             if w < MIN_W then w = MIN_W end
             bt:SetWidth(w)
             bt:ClearAllPoints()
@@ -2531,10 +2570,20 @@ function CB.Paint()
             bt:SetSize(cellW, cellH)
             bt:SetPoint("TOPLEFT", fr, "TOPLEFT",
                         c.col * (cellW + CB.GAP), -gridTop - (c.row - 1) * (cellH + CB.GAP))
-            local zh = CB.SLOT_ZH[key] or key
-            bt.sub:ClearAllPoints()
-            bt.sub:SetPoint("TOPLEFT", bt, "TOPLEFT", txtX, -(iconTop + 20))
-            bt.sub:SetWidth(txtW)
+            if bt.enchIc then
+                bt.enchIc:ClearAllPoints()
+                bt.enchIc:SetPoint("TOPLEFT", bt, "TOPLEFT", txtX, -(iconTop + 20))
+                bt.__enchY = -(iconTop + 20)
+            end
+            if bt.ench then
+                bt.ench:ClearAllPoints()
+                bt.ench:SetPoint("LEFT", bt.enchIc, "RIGHT", 3, 0)
+            end
+            if bt.enchBtn then
+                bt.enchBtn:ClearAllPoints()
+                bt.enchBtn:SetPoint("TOPLEFT", bt.enchIc, "TOPLEFT", -2, 2)
+                bt.enchBtn:SetPoint("BOTTOMRIGHT", bt.ench, "BOTTOMRIGHT", 2, -2)
+            end
             if it then
                 local nm = NameOf(it[1])
                 local cr, cg, cb = QColor(it[6])
@@ -2543,7 +2592,6 @@ function CB.Paint()
                 bt.nm:SetWidth(txtW)
                 bt.nm:SetText(nm)
                 bt.nm:SetTextColor(cr, cg, cb)
-                bt.sub:SetText(zh)
                 bt.ic:SetTexture(ItemIcon(it[1]))
                 bt.ic:SetAlpha(1)
                 bt.__idx = i
@@ -2556,7 +2604,6 @@ function CB.Paint()
                 bt.nm:SetWidth(txtW)
                 bt.nm:SetText(T("未收录", "未收录"))
                 bt.nm:SetTextColor(GREY[1], GREY[2], GREY[3])
-                bt.sub:SetText(zh)
                 bt.ic:SetTexture(FALLBACK_ICON)
                 bt.ic:SetAlpha(0.25)
                 bt.__idx = nil
@@ -2572,6 +2619,60 @@ function CB.Paint()
             bt.__sel = false
             CB.HideOwnChip(bt)
             bt:Hide()
+        end
+    end
+
+    local enchList = ns.ClassEnchantSlot and ns.ClassEnchantSlot[tostring(CB.slug or "") .. "." .. tostring(CB.skey or "")]
+    for i = 1, CB.MAX_SLOT do
+        local bt = CB.slots[i]
+        if bt and bt.ench then
+            local c = byIdx[i]
+            local key = c and c.k
+            local e = (key and enchList) and enchList[key] or nil
+            if e then
+                local ename = ""
+                if e.spell and C_Spell and C_Spell.GetSpellInfo then
+                    local ok, info = pcall(C_Spell.GetSpellInfo, e.spell)
+                    if ok and type(info) == "table" then ename = tostring(info.name or "") end
+                end
+                if ename == "" and e.item and C_Item and C_Item.GetItemInfo then
+                    local ok, nm = pcall(C_Item.GetItemInfo, e.item)
+                    if ok and type(nm) == "string" then ename = nm end
+                end
+                local dash = ename:find(" - ", 1, true)
+                if dash then ename = ename:sub(dash + 3) end
+                if ename == "" then ename = tostring(e.spell or e.item or "") end
+                bt.ench:SetText(ename)
+                bt.ench:Show()
+                local tex = nil
+                if e.item then
+                    local itx = ItemIcon(e.item)
+                    if type(itx) == "string" or (type(itx) == "number" and itx > 0) then tex = itx end
+                end
+                if not tex and e.spell then
+                    if C_Spell and C_Spell.GetSpellInfo then
+                        local ok, info = pcall(C_Spell.GetSpellInfo, e.spell)
+                        if ok and type(info) == "table" and info.iconID then tex = info.iconID end
+                    end
+                    if not tex and type(GetSpellInfo) == "function" then
+                        local pok, pn, pr, pic = pcall(GetSpellInfo, e.spell)
+                        if pok and pic then tex = pic end
+                    end
+                end
+                if bt.enchIc then
+                    bt.enchIc:SetTexture(tex or ENCH_ICON)
+                    bt.enchIc:SetAlpha(1)
+                    bt.enchIc:Show()
+                end
+                if bt.enchBtn then
+                    bt.enchBtn.__e = e
+                    bt.enchBtn:Show()
+                end
+            else
+                bt.ench:Hide()
+                if bt.enchIc then bt.enchIc:Hide() end
+                if bt.enchBtn then bt.enchBtn.__e = nil; bt.enchBtn:Hide() end
+            end
         end
     end
 
