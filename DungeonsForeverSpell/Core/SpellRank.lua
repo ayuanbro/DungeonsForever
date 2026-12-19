@@ -461,33 +461,33 @@ function SR.Diagnose()
     return { rows = rows, spells = spells }
 end
 
-local STATE_TAG = { old = "过期", top = "已最高", bookless = "书里无同名", noname = "取不到名字" }
+local STATE_TAG = { old = L["过期"], top = L["已最高"], bookless = L["书里无同名"], noname = L["取不到名字"] }
 
 function SR.ReportDiagnose()
     local d = SR.Diagnose()
     local c = { old = 0, top = 0, bookless = 0, noname = 0 }
     for _, r in ipairs(d.rows) do c[r.state] = (c[r.state] or 0) + 1 end
-    Say(string.format("动作条检查：%d 个法术槽位 · %d 个法术", d.spells, #d.rows))
-    Say(string.format("  过期 %d · 已最高 %d · 书里无同名 %d · 取不到名字 %d",
+    Say(string.format(L["动作条检查：%d 个法术槽位 · %d 个法术"], d.spells, #d.rows))
+    Say(string.format(L["  过期 %d · 已最高 %d · 书里无同名 %d · 取不到名字 %d"],
         c.old, c.top, c.bookless, c.noname))
     local n = 0
     for _, r in ipairs(d.rows) do
         if r.state ~= "top" then
             n = n + 1
             if n <= 12 then
-                local slotText = table.concat(r.slots, "、")
+                local slotText = table.concat(r.slots, L["、"])
                 local from = r.cur or "-"
                 local to = r.best or "-"
                 if r.state == "old" then
-                    Say(string.format("  [过期] %s · 槽位 %s · %s → %s", r.name, slotText, from, to))
+                    Say(string.format(L["  [过期] %s · 槽位 %s · %s → %s"], r.name, slotText, from, to))
                 else
-                    Say(string.format("  [%s] %s · 槽位 %s · 当前 %s",
+                    Say(string.format(L["  [%s] %s · 槽位 %s · 当前 %s"],
                         STATE_TAG[r.state] or r.state, r.name or "?", slotText, from))
                 end
             end
         end
     end
-    if n > 12 then Say(string.format("  …另有 %d 个", n - 12)) end
+    if n > 12 then Say(string.format(L["  …另有 %d 个"], n - 12)) end
 end
 
 function SR.Pending()
@@ -587,7 +587,7 @@ local function Run(rows, onDone)
             if i <= 5 then names[#names + 1] = row.name or "?" end
         end
         local tail = ""
-        if #names > 0 then tail = "：" .. table.concat(names, "、") end
+        if #names > 0 then tail = L["："] .. table.concat(names, L["、"]) end
         Say(string.format(L["%d 项未能升级，请手动拖动"], #bad) .. tail)
     end
     if onDone then onDone(done, bad) end

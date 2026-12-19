@@ -800,7 +800,7 @@ local function PagerSync()
     ovlPaging = true
     if pg.SetMaxPages then pcall(pg.SetMaxPages, pg, total) end
     if pg.SetCurrentPage then pcall(pg.SetCurrentPage, pg, pageNo or 1) end
-    if pg.PageText then pcall(pg.PageText.SetText, pg.PageText, string.format("%d/%d%s", pageNo or 1, total, "页")) end
+    if pg.PageText then pcall(pg.PageText.SetText, pg.PageText, string.format("%d/%d%s", pageNo or 1, total, ns.L["页"])) end
     ovlPaging = false
 end
 

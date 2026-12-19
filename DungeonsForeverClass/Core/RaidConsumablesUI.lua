@@ -18,6 +18,18 @@ local format = string.format
 local R = {}
 ns.RaidConsumablesUI = R
 
+-- 英文客户端：显示文案取自 Data/enUS/Data_RaidConsumables.lua；中文客户端 EN 为 nil，一切照旧
+-- English client: display text comes from Data/enUS/Data_RaidConsumables.lua; on Chinese clients EN is nil and nothing changes
+local EN = ns.RaidConsEN
+local WIDE = (EN and ns.WIDE_UI) and true or false
+local function TX(kind, s)
+    local t = EN and EN[kind]
+    local v = t and s and t[s]
+    if v ~= nil then return v end
+    return s
+end
+local function Sym(s) return (WIDE and ns.Sym) and ns.Sym(s) or s end
+
 local HDR_Y = 16
 local BODY = 48
 local GAP = 8
@@ -117,6 +129,18 @@ local function Money(c)
     return format("|cffeda55f%dc|r", cc)
 end
 
+local function DispName(e)
+    if not EN then return e.name end
+    local n = EN.name[e.name]
+    if n then return n end
+    -- 无限服自定义物品：优先用客户端自己的物品名 / Forever-only items: prefer the client's own item name
+    if e.id and e.id >= 240000 then
+        local cn = GetInfo(e.id)
+        if type(cn) == "string" and cn ~= "" then return cn end
+    end
+    return EN.plain[e.name] or e.name
+end
+
 local DB, QtyOf
 local function ShowItemTip(owner, e)
     if not owner or not e then return end
@@ -125,11 +149,11 @@ local function ShowItemTip(owner, e)
         GameTooltip:SetItemByID(e.id)
         if e.sub then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(e.sub, 0.7, 1, 0.7, true)
+            GameTooltip:AddLine(TX("sub", e.sub), 0.7, 1, 0.7, true)
         end
     else
-        GameTooltip:SetText(e.name or "?", 1, 1, 1)
-        if e.sub then GameTooltip:AddLine(e.sub, 0.7, 1, 0.7, true) end
+        GameTooltip:SetText(DispName(e) or "?", 1, 1, 1)
+        if e.sub then GameTooltip:AddLine(TX("sub", e.sub), 0.7, 1, 0.7, true) end
     end
     local d = DB()
     local q = QtyOf(d, e)
@@ -170,7 +194,7 @@ end
 
 local STAT_NAME = {
     str = L["力量"], agi = L["敏捷"], crit = L["暴击"], ap = L["攻强"],
-    int = L["智力"], sp = L["法术伤害"], sta = L["耐力"], mp5 = L["法力回复"],
+    int = L["智力"], sp = TX("label", L["法术伤害"]), sta = L["耐力"], mp5 = L["法力回复"],
     heal = L["治疗强度"], spirit = L["精神"], armor = L["护甲"],
 }
 local STAT_LIST = { "str", "agi", "crit", "ap", "sta", "armor", "int", "sp", "heal", "mp5", "spirit" }
@@ -197,11 +221,11 @@ local ABBR_OVERRIDE = {
 }
 local STAT_ORDER_ABBR = { "str", "agi", "ap", "crit", "sp", "heal", "mp5", "int", "spirit", "sta", "armor" }
 local function ItemAbbr(e)
-    if e.abbr then return e.abbr end
-    if ABBR_OVERRIDE[e.name] then return ABBR_OVERRIDE[e.name] end
+    if e.abbr then return TX("abbr", e.abbr) end
+    if ABBR_OVERRIDE[e.name] then return TX("abbr", ABBR_OVERRIDE[e.name]) end
     if e.gives then
         for _, k in ipairs(STAT_ORDER_ABBR) do
-            if (e.gives[k] or 0) > 0 then return ABBR[k] or "?" end
+            if (e.gives[k] or 0) > 0 then return TX("abbr", ABBR[k] or "?") end
         end
     end
     return "—"
@@ -283,6 +307,7 @@ local CLASS_ICON_TOKEN = {
 local CLASS_ICON_DIR = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\CLASS\\ClassIcon_"
 local CLASS_SHORT = { [L["萨满祭司"]] = L["萨满"] }
 local function ClassDisplay(cls) return CLASS_SHORT[cls] or cls end
+local function SpecDisplay(spec) return TX("spec", spec) end
 local SPEC_SPELL = {
     [L["武器"]] = 12294, [L["狂暴"]] = 23881, [L["防护"]] = 2565,
     [L["神圣"]] = 20473, [L["戒律"]] = 17, [L["惩戒"]] = 20165,
@@ -986,7 +1011,7 @@ local function Build()
         r.icon = r:CreateTexture(nil, "ARTWORK")
         r.icon:SetSize(20, 20)
         r.icon:SetPoint("LEFT", r.abBg, "RIGHT", 6, 0)
-        r.nm = MakeFS(r, 14, C_WHITE, "LEFT")
+        r.nm = MakeFS(r, WIDE and 12 or 14, C_WHITE, "LEFT")
         r.nm:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
         r.nm:SetWidth(122)
         r.nm:SetWordWrap(false)
@@ -1039,7 +1064,7 @@ local function Build()
 
     R.total = MakeFS(leftCard, 14, C_GOLD, "LEFT")
     R.total:SetPoint("BOTTOMLEFT", leftCard, "BOTTOMLEFT", PAD, 12)
-    R.importBtn = NewButton(leftCard, L["一键导入拍卖行"], 140, 24, 14)
+    R.importBtn = NewButton(leftCard, L["一键导入拍卖行"], WIDE and 168 or 140, 24, 14)
     R.importBtn:SetPoint("BOTTOMRIGHT", leftCard, "BOTTOMRIGHT", -PAD, 10)
     R.importBtn:SetScript("OnClick", function() R.ImportToAH() end)
 
@@ -1078,17 +1103,17 @@ local PAGE_ORDER = {
     { "int", L["智力药剂"] },
     { "spirit", L["精神药剂"] },
     { "mp5", L["法力回复"] },
-    { "heal", L["治疗"] },
-    { "sp", L["法术伤害"] },
+    { "heal", TX("label", L["治疗"]) },
+    { "sp", TX("label", L["法术伤害"]) },
     { "ap", L["攻击强度"] },
     { "sta", L["生命"] },
     { "armor", L["护甲"] },
-    { "scroll", L["卷轴"] },
+    { "scroll", TX("label", L["卷轴"]) },
     { "special", L["特殊"] },
     { "festival", L["节日"] },
     { "food", L["食物"] },
     { "weapon", L["武器"] },
-    { "potion", L["药水"] },
+    { "potion", TX("label", L["药水"]) },
     { "rune", L["符文"] },
     { "protect", L["防护工具"] },
     { "bomb", L["炸弹"] },
@@ -1111,7 +1136,7 @@ end
 
 local function RenderList()
     local d = DB()
-    if R.listSub then R.listSub:SetText((d.cls or "") .. "·" .. (d.spec or "")) end
+    if R.listSub then R.listSub:SetText((d.cls or "") .. "·" .. (SpecDisplay(d.spec) or "")) end
     local list = PlanList(d)
     local y, i = 0, 0
     local function clearRow(r)
@@ -1133,7 +1158,8 @@ local function RenderList()
             i = i + 1
             local r = R.getRow(i)
             clearRow(r)
-            r.nm:SetText("|cffffd700● " .. g[2] .. "|r")
+            r.nm:SetText("|cffffd700" .. Sym("● ") .. g[2] .. "|r")
+            if WIDE then r.nm:SetWidth(122) end
             r.nm:SetPoint("LEFT", r, "LEFT", 0, 0)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, -y)
@@ -1148,11 +1174,13 @@ local function RenderList()
                     r2.item = e
                     r2.icon:SetShown(true)
                     r2.icon:SetTexture(ItemIcon(e.id))
-                    r2.nm:SetText(e.name)
+                    r2.nm:SetText(DispName(e))
+                    if WIDE then r2.nm:SetWidth(122) end
                     r2.nm:SetPoint("LEFT", r2.icon, "RIGHT", 6, 0)
                     local abTxt = ItemAbbr(e)
                     r2.ab:SetText(abTxt)
                     local abw = (#tostring(abTxt) >= 2) and 21 or 13
+                    if WIDE and #tostring(abTxt) >= 3 then abw = 24 end
                     r2.abBg:SetWidth(abw)
                     r2.abBg:Show(); r2.ab:Show()
                     local q = QtyOf(d, e)
@@ -1180,6 +1208,7 @@ local function RenderList()
         local r = R.getRow(1)
         clearRow(r)
         r.nm:SetText(L["还没有可在当前属性下选的物品，去右侧页签勾选吧"])
+        if WIDE then r.nm:SetWidth(R.child:GetWidth()) end
         r.nm:SetPoint("LEFT", r, "LEFT", 0, 0)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, 0)
@@ -1347,7 +1376,7 @@ local function RenderItemList(kind, filter)
             end
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", cc, "TOPLEFT", 2, -y)
-            fs:SetText("|cffffd700● " .. e.grp .. "|r")
+            fs:SetText("|cffffd700" .. Sym("● ") .. TX("grp", e.grp) .. "|r")
             fs:Show()
             y = y + 22
         end
@@ -1357,7 +1386,7 @@ local function RenderItemList(kind, filter)
         r:SetPoint("TOPLEFT", cc, "TOPLEFT", 0, -y)
         r:SetWidth(cc:GetWidth() or 300)
         r.icon:SetTexture(ItemIcon(e.id))
-        r.nm:SetText(e.name)
+        r.nm:SetText(DispName(e))
         if e.ref then
             SetCheck(r, false)
             if r.ckbtn then r.ckbtn:Disable(); r.ckbtn:SetAlpha(0.35) end
@@ -1432,7 +1461,7 @@ local function RenderSettings()
     end
     line(L["① 职业与专精"], C_GREEN, 14)
     local C = CLASSES[d.cls] or CLASSES[CLASS_ORDER[1]]
-    local cur = NewButton(cc, ClassDisplay(d.cls) or "?", 72, 24, 14)
+    local cur = NewButton(cc, ClassDisplay(d.cls) or "?", WIDE and 96 or 72, 24, 14)
     cur:SetPoint("TOPLEFT", cc, "TOPLEFT", 2, -y)
     do
         local tok = CLASS_ICON_TOKEN[d.cls]
@@ -1462,8 +1491,14 @@ local function RenderSettings()
     end)
     do
         local sx = 82
+        -- 英文专精名较长：专精按钮另起一行并加宽 / English spec names run long: specs get their own, wider row
+        local sw = 62
+        if WIDE then
+            sx = 2; y = y + 30
+            sw = (#C.order >= 4) and 96 or 128
+        end
         for _, spec in ipairs(C.order) do
-            local b = NewButton(cc, spec, 62, 24, 14)
+            local b = NewButton(cc, SpecDisplay(spec), sw, 24, WIDE and 12 or 14)
             b:SetPoint("TOPLEFT", cc, "TOPLEFT", sx, -y)
             local tex = SpellTex(SPEC_SPELL[spec])
             if tex then
@@ -1479,7 +1514,7 @@ local function RenderSettings()
                 R.Render()
             end)
             W[#W + 1] = b
-            sx = sx + 66
+            sx = sx + sw + 4
         end
     end
     y = y + 34
@@ -1532,7 +1567,7 @@ local function RenderSettings()
     end)
     W[#W + 1] = e2
     local u2 = MakeFS(cc, 12, C_GREY, "LEFT")
-    u2:SetPoint("LEFT", e2, "RIGHT", 4, 0); u2:SetText(L["次"])
+    u2:SetPoint("LEFT", e2, "RIGHT", 4, 0); u2:SetText(TX("label", L["次"]))
     W[#W + 1] = u2
     y = y + 34
     line(L["④ 团队已有增益（相同属性药剂会被去掉）"], C_GREEN, 14)
@@ -1541,39 +1576,42 @@ local function RenderSettings()
         local BUFFS = { { "ai", L["奥术智慧"] }, { "fort", L["真言术·韧"] }, { "spirit", L["精神祷言"] } }
         for _, b in ipairs(BUFFS) do
             local on = d.buffs[b[1]] and true or false
-            local btn = NewButton(cc, b[2], 100, 24, 14)
+            local btn = NewButton(cc, b[2], WIDE and 124 or 100, 24, 14)
             btn:SetPoint("TOPLEFT", cc, "TOPLEFT", bx, -y)
             if hui and hui.SetButtonSelected then hui.SetButtonSelected(btn, on, "main") end
             btn:SetScript("OnClick", function()
                 local dd = DB(); dd.buffs[b[1]] = not dd.buffs[b[1]]; R.Render()
             end)
             W[#W + 1] = btn
-            bx = bx + 108
+            bx = bx + (WIDE and 128 or 108)
         end
     end
     y = y + 34
     line(L["⑤ 是否使用特殊增益"], C_GREEN, 14)
     do
         local sx2, sl = 2, 3
+        local perRow, spw = 3, 128
+        if WIDE then perRow, spw = 2, 190 end
+        sl = perRow
         local SPECIALS = { { "huneng", L["魂能"] }, { "zanza", L["赞扎和诅咒之地"] }, { "rum", L["朗姆酒"] }, { "festival", L["节日"] }, { "chili", L["龙息红椒"] } }
         for _, s in ipairs(SPECIALS) do
             local on = d.special[s[1]] ~= false
-            local btn = NewButton(cc, s[2], 128, 24, 14)
+            local btn = NewButton(cc, s[2], spw, 24, 14)
             btn:SetPoint("TOPLEFT", cc, "TOPLEFT", sx2, -y)
             if hui and hui.SetButtonSelected then hui.SetButtonSelected(btn, on, "main") end
             btn:SetScript("OnClick", function()
                 local dd = DB(); dd.special[s[1]] = (dd.special[s[1]] == false) and true or false; R.Render()
             end)
             W[#W + 1] = btn
-            sx2 = sx2 + 134
+            sx2 = sx2 + spw + 6
             sl = sl - 1
-            if sl == 0 then sl = 3; sx2 = 2; y = y + 30 end
+            if sl == 0 then sl = perRow; sx2 = 2; y = y + 30 end
         end
-        if sl ~= 3 then y = y + 30 end
+        if sl ~= perRow then y = y + 30 end
     end
     y = y + 6
     do
-        local btn = NewButton(cc, L["还原当前专精默认"], 150, 24, 14)
+        local btn = NewButton(cc, L["还原当前专精默认"], WIDE and 200 or 150, 24, 14)
         btn:SetPoint("TOPLEFT", cc, "TOPLEFT", 2, -y)
         btn:SetScript("OnClick", function() R.ResetSpec() end)
         W[#W + 1] = btn
@@ -1582,11 +1620,13 @@ local function RenderSettings()
     cc:SetHeight(math.max(y, 1))
 end
 
-local CLASS_TOKEN = { WARRIOR = "战士", ROGUE = "潜行者", MAGE = "法师" }
+-- CLASSES 以本地化后的名字为键，这里也要走 L（中文客户端 L[k] 即 k）
+-- CLASSES is keyed by localized names, so these go through L too (on Chinese clients L[k] is k)
+local CLASS_TOKEN = { WARRIOR = L["战士"], ROGUE = L["潜行者"], MAGE = L["法师"] }
 local SPEC_BY_ID = {
-    [71] = "武器", [72] = "狂暴", [73] = "防护",
-    [259] = "刺杀", [260] = "战斗", [261] = "敏锐",
-    [62] = "奥术", [63] = "火焰", [64] = "冰霜",
+    [71] = L["武器"], [72] = L["狂暴"], [73] = L["防护"],
+    [259] = L["刺杀"], [260] = L["战斗"], [261] = L["敏锐"],
+    [62] = L["奥术"], [63] = L["火焰"], [64] = L["冰霜"],
 }
 local function DetectPlayerSpec()
     local cls

@@ -105,7 +105,7 @@ function ns.TalentBuildStore()
         end
         ts.v = STORE_VER
         if dropped > 0 and ns.L then
-            print('|cff46bf72[职业]|r ' .. string.format(ns.L['已清理 %d 条重复的天赋方案'], dropped))
+            print('|cff46bf72[' .. ns.L['职业'] .. ']|r ' .. string.format(ns.L['已清理 %d 条重复的天赋方案'], dropped))
         end
     end
     local stale

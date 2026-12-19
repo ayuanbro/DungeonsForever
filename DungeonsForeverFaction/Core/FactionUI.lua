@@ -314,10 +314,10 @@ local function SideAllowed(x, pside, c)
 end
 
 local FACTION_ALIAS = {
-    [890] = { "战歌峡谷", "银翼哨兵" },
-    [889] = { "战歌峡谷" },
-    [730] = { "奥特兰克", "奥特兰克山谷" },
-    [729] = { "奥特兰克", "奥特兰克山谷" },
+    [890] = { "战歌峡谷", "银翼哨兵", "Warsong Gulch", "Silverwing" },
+    [889] = { "战歌峡谷", "Warsong Gulch" },
+    [730] = { "奥特兰克", "奥特兰克山谷", "Alterac Valley" },
+    [729] = { "奥特兰克", "奥特兰克山谷", "Alterac Valley" },
 }
 
 local function SearchHit(x, needle)
@@ -486,6 +486,17 @@ local function ClassTokenOf(name)
         t = TOK[name]
         if t then return t end
     end
+    -- 非中文客户端：鼠标提示里的职业名是本地化文本 / non-Chinese clients: tooltip class names are localized
+    for _, map in ipairs({ _G.LOCALIZED_CLASS_NAMES_MALE, _G.LOCALIZED_CLASS_NAMES_FEMALE }) do
+        if type(map) == "table" then
+            for tok, loc in pairs(map) do
+                if loc == name then
+                    CLASS_ALIAS[name] = tok
+                    return tok
+                end
+            end
+        end
+    end
     return nil
 end
 
@@ -520,7 +531,8 @@ local function TipReady(tt)
         local fs = _G[tt:GetName() .. "TextLeft" .. i]
         local txt = fs and fs:GetText()
         if type(txt) == "string" and (txt:find("正在获取物品信息", 1, true)
-            or txt:find("retrieving item information", 1, true)) then
+            or txt:find("retrieving item information", 1, true)
+            or (type(_G.RETRIEVING_ITEM_INFO) == "string" and txt == _G.RETRIEVING_ITEM_INFO)) then
             return false
         end
     end
@@ -540,6 +552,11 @@ local function TipClassScan(id, tt)
         local txt = fs and fs:GetText()
         if type(txt) == "string" then
             local name = txt:match("^职业：%s*(.+)$") or txt:match("^职业:%s*(.+)$")
+            if not name and type(_G.ITEM_CLASSES_ALLOWED) == "string" then
+                -- 客户端本地化的「职业：%s」行 / the client's localized "Classes: %s" line
+                local pat = "^" .. _G.ITEM_CLASSES_ALLOWED:gsub("[%^%$%(%)%.%[%]%*%+%-%?]", "%%%0"):gsub("%%s", "%%s*(.+)") .. "$"
+                name = txt:match(pat)
+            end
             if name then found = name break end
         end
     end
@@ -1297,7 +1314,7 @@ FV.Build = function(page)
     FV.searchPH:SetText(L["搜索阵营…"])
     coroutine.yield()
 
-    local fb = NewButton(leftCard, "▽ " .. L["筛选"], 88, 24, 14)
+    local fb = NewButton(leftCard, (ns.SYM.tri .. " ") .. L["筛选"], 88, 24, 14)
     fb:SetPoint("TOPRIGHT", leftCard, "TOPRIGHT", -FV.PAD, -10)
     SetButtonSelected(fb, false)
     fb:SetScript("OnClick", function()
@@ -1837,9 +1854,9 @@ function FV:SyncPopup()
         if on then n = n + 1 end
     end
     if n >= #OPTS then
-        FV.filterBtn:SetText("▽ " .. L["筛选"])
+        FV.filterBtn:SetText((ns.SYM.tri .. " ") .. L["筛选"])
     else
-        FV.filterBtn:SetText("▽ " .. L["筛选"] .. " " .. n)
+        FV.filterBtn:SetText((ns.SYM.tri .. " ") .. L["筛选"] .. " " .. n)
     end
 end
 
@@ -2031,7 +2048,8 @@ function FV:PaintList()
             local __sc = STANDINGS[__ti].color
             r.name:SetTextColor(__sc[1], __sc[2], __sc[3])
             local __side = SIDE_INFO[x.side] or SIDE_INFO.neutral
-            r.sub:SetText(__side.text .. L["阵营"])
+            -- 英文端在阵营名与“阵营”之间加空格 / non-Chinese UI: put a space between the side name and "Faction"
+            r.sub:SetText(__side.text .. (ns.WIDE_UI and " " or "") .. L["阵营"])
             r.sub:SetTextColor(__side.color[1], __side.color[2], __side.color[3])
             r.badge:SetText(STANDINGS[__ti].label .. " " .. NumStr(__lv - STANDINGS[__ti].bottom)
                 .. "/" .. NumStr(STANDINGS[__ti].span))
@@ -2306,7 +2324,7 @@ end
 function FV:PaintSellLab(f, grp)
     local nS = 0
     for _, ids in ipairs(grp.slots or {}) do nS = nS + #ids end
-    f:SetText(format(L["%s · %d 个部位 %d 张"], grp.title, #(grp.slots or {}), nS))
+    f:SetText(format(L["%s · %d 个部位 %d 张"], L[grp.title], #(grp.slots or {}), nS))
     f:SetTextColor(Unpack(C_GREY))
 end
 
@@ -2965,7 +2983,7 @@ function FV:PaintQuestDetail()
                 nPre = nPre + 1
                 local f = FV.qdPre[nPre]
                 f.__qid = pid
-                f.txt:SetText(format("《%s》", QNameByID(pid)))
+                f.txt:SetText(format(L["《%s》"], QNameByID(pid)))
                 f.txt:SetWidth(W - 20)
                 put(f, 30)
                 gap(6)
