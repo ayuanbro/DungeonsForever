@@ -117,7 +117,7 @@ local function Money(c)
     return format("|cffeda55f%dc|r", cc)
 end
 
-local DB, QtyOf
+local DB, QtyOf, SyncSpec
 local function ShowItemTip(owner, e)
     if not owner or not e then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
@@ -154,6 +154,7 @@ function DB()
     d.buffs = d.buffs or { ai = false, fort = false, spirit = false }
     d.special = d.special or { huneng = true, zanza = true, rum = false, festival = false, chili = true }
     d.specState = d.specState or {}
+    if SyncSpec then SyncSpec(d) end
     return d
 end
 
@@ -727,7 +728,55 @@ local function PlanList(d)
 end
 R.PlanList = PlanList
 
-local function SpecKey(cls, spec) return tostring(cls) .. "|" .. tostring(spec) end
+-- Class and spec are saved by ID (class token, and the spec's spell in SPEC_SPELL): the names change with
+-- the game's language.
+local function ClassID(cls)
+    local tok = CLASS_ICON_TOKEN[cls]
+    return tok and string.upper(tok)
+end
+local function SpecKey(cls, spec) return tostring(ClassID(cls)) .. "|" .. tostring(SPEC_SPELL[spec]) end
+
+-- Versions before this saved the displayed name: in this language, in Chinese, or in English
+local function ClassFromText(s)
+    if type(s) ~= "string" then return nil end
+    if ClassID(s) then return s end
+    if ClassID(L[s]) then return L[s] end
+    for cls, tok in pairs(CLASS_ICON_TOKEN) do if tok == s then return cls end end
+end
+local function SpecFromText(s)
+    if type(s) ~= "string" then return nil end
+    return SPEC_SPELL[s] and s or SPEC_SPELL[L[s]] and L[s] or nil
+end
+
+local synced
+function SyncSpec(d)
+    if synced == d then return end
+    synced = d
+    local moved = {}
+    for key, st in pairs(d.specState) do
+        local c, s = string.match(tostring(key), "^(.-)|(.+)$")
+        c, s = ClassFromText(c), SpecFromText(s)
+        if c and s then moved[key] = { SpecKey(c, s), st } end
+    end
+    for key, e in pairs(moved) do
+        d.specState[key] = nil
+        d.specState[e[1]] = d.specState[e[1]] or e[2]
+    end
+    local cls
+    if d.clsID then
+        for c in pairs(CLASS_ICON_TOKEN) do if ClassID(c) == d.clsID then cls = c end end
+    else
+        cls = ClassFromText(d.cls)
+    end
+    local C = cls and CLASSES[cls]
+    if not C then
+        d.cls, d.spec, d.clsID, d.specID = nil, nil, nil, nil
+        return
+    end
+    local id, spec = d.specID or SPEC_SPELL[SpecFromText(d.spec) or ""], C.order[1]
+    for _, s in ipairs(C.order) do if SPEC_SPELL[s] == id then spec = s end end
+    d.cls, d.spec, d.clsID, d.specID = cls, spec, ClassID(cls), SPEC_SPELL[spec]
+end
 local ApplySpec
 
 local function DefaultSpecConfig(sp)
@@ -783,7 +832,7 @@ function ApplySpec(d, cls, spec)
     if not C then return end
     local sp = C.specs[spec]
     if not sp then return end
-    d.cls, d.spec = cls, spec
+    d.cls, d.spec, d.clsID, d.specID = cls, spec, ClassID(cls), SPEC_SPELL[spec]
     local key = SpecKey(cls, spec)
     local st = d.specState and d.specState[key]
     if st then
@@ -1582,11 +1631,11 @@ local function RenderSettings()
     cc:SetHeight(math.max(y, 1))
 end
 
-local CLASS_TOKEN = { WARRIOR = "战士", ROGUE = "潜行者", MAGE = "法师" }
+local CLASS_TOKEN = { WARRIOR = L["战士"], ROGUE = L["潜行者"], MAGE = L["法师"] }
 local SPEC_BY_ID = {
-    [71] = "武器", [72] = "狂暴", [73] = "防护",
-    [259] = "刺杀", [260] = "战斗", [261] = "敏锐",
-    [62] = "奥术", [63] = "火焰", [64] = "冰霜",
+    [71] = L["武器"], [72] = L["狂暴"], [73] = L["防护"],
+    [259] = L["刺杀"], [260] = L["战斗"], [261] = L["敏锐"],
+    [62] = L["奥术"], [63] = L["火焰"], [64] = L["冰霜"],
 }
 local function DetectPlayerSpec()
     local cls
