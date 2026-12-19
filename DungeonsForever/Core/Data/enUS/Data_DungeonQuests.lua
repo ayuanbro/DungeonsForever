@@ -783,6 +783,7 @@ ns.DungeonQuestPreExtra = {
     [6584] = { 6570, npc = "Emberstrife", npcid = 10321, lv = 55 },
     [6585] = { 6582, 6583, 6584, npc = "Emberstrife", npcid = 10321, lv = 55 },
     [6601] = { 6585, npc = "Emberstrife", npcid = 10321, lv = 55 },
+    [6602] = { pre = { 6601 }, rew = { 16309 }, gains = { xp = 26616 } },
     [6627] = { 1154, npc = "Braug Dimspirit", npcid = 4489, lv = 25 },
     [7492] = { npc = "Harbinger Balthazad", npcid = 10879, lv = 54 },
     [7494] = { npc = "Crier Goodman", npcid = 2198, lv = 54 },
