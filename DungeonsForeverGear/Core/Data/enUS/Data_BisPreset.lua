@@ -49,4 +49,173 @@ do
     end
 end
 
+-- 团本前 BIS 方案的来源文字（副本/首领/任务/NPC/地区，定义在 Data_BIS.lua）
+-- pre-raid BIS source text (dungeon / boss / quest / NPC / zone names, defined in Data_BIS.lua).
+-- Boss names follow Data_DungeonLoot.lua so the boss jump keeps working on English clients.
+do
+    local EN = {
+        ["2个区域"] = "2 zones",
+        ["PvP 军需官"] = "PvP quartermaster",
+        ["七贤之箱"] = "Chest of The Seven",
+        ["不可宽恕者"] = "The Unforgiven",
+        ["东瘟疫之地"] = "Eastern Plaguelands",
+        ["为部落而战！"] = "For The Horde!",
+        ["乌洛克"] = "Urok Doomhowl",
+        ["伊兰尼库斯的阴影"] = "Shade of Eranikus",
+        ["伊琳娜·暗木"] = "Illyanna Ravenoak",
+        ["伊莫塔尔"] = "Immol'thar",
+        ["传令官基尔图诺斯"] = "Kirtonos the Herald",
+        ["傀儡统帅阿格曼奇"] = "Golem Lord Argelmach",
+        ["克罗卡斯"] = "Captain Kromcrush",
+        ["军官高图斯"] = "Warlord Goretooth",
+        ["北方的死木熊怪"] = "Deadwood of the North",
+        ["博学者麦库斯"] = "Lorekeeper Mykos",
+        ["卡雷迪斯镇长"] = "Magister Kalendris",
+        ["厄运之槌"] = "Dire Maul",
+        ["厄运之槌 - 东"] = "Dire Maul East",
+        ["厄运之槌 - 北"] = "Dire Maul North",
+        ["厄运之槌 - 西"] = "Dire Maul West",
+        ["古拉鲁克"] = "Goraluk Anvilcrack",
+        ["吞咽者拉姆斯登"] = "Ramstein the Gorger",
+        ["哈雷肯"] = "Halycon",
+        ["国王麦格尼·铜须"] = "King Magni Bronzebeard",
+        ["圣光之力"] = "The Light and How to Swing It",
+        ["在梦中"] = "In Dreams",
+        ["地下城"] = "Dungeon",
+        ["塔纳利斯"] = "Tanaris",
+        ["塞勒斯·萨雷芬图斯"] = "Cyrus Therepentous",
+        ["多个首领"] = "Multiple bosses",
+        ["多彩巨龙胸甲"] = "Breastplate of the Chromatic Flight",
+        ["多彩挑战者腿甲"] = "Legplates of the Chromatic Defier",
+        ["大酋长雷德·黑手"] = "Warchief Rend Blackhand",
+        ["大领主泰兰·弗丁"] = "Highlord Taelan Fordring",
+        ["奈鲁布恩坎"] = "Nerub'enkan",
+        ["奥兹恩"] = "Alzzin the Wildshaper",
+        ["奥格瑞玛"] = "Orgrimmar",
+        ["奴役者基兹鲁尔"] = "Gizrul the Slavener",
+        ["娜玛拉小姐"] = "Mistress Nagmara",
+        ["安娜丝塔丽男爵夫人"] = "Baroness Anastari",
+        ["安格弗将军"] = "General Angerforge",
+        ["小个子约翰·米斯瑞尔"] = "Short John Mithril",
+        ["小小的补偿"] = "Just Compensation",
+        ["尖石首席法师"] = "Spirestone Lord Magus",
+        ["巴瑟拉斯镇长"] = "Magistrate Barthilas",
+        ["巴纳扎尔"] = "Balnazzar",
+        ["库尔莫克"] = "Kormok",
+        ["弗莱拉斯大使"] = "Ambassador Flamelash",
+        ["弗雷斯特恩"] = "Hearthsinger Forresten",
+        ["德莉亚娜"] = "Deliana",
+        ["戈多克大王"] = "King Gordok",
+        ["戈多克食人魔的事务"] = "Unfinished Gordok Business",
+        ["托塞德林王子"] = "Prince Tortheldrin",
+        ["指挥官沃恩"] = "War Master Voone",
+        ["斯坦索姆"] = "Stratholme",
+        ["斯坦索姆（主门）"] = "Stratholme Main Gate",
+        ["斯坦索姆（后门）"] = "Stratholme Service Gate",
+        ["无敌的潘佐尔"] = "Panzor the Invincible",
+        ["暗影猎手沃什加斯"] = "Shadow Hunter Vosh'gajin",
+        ["暴风城"] = "Stormwind",
+        ["木喉要塞"] = "Timbermaw Hold",
+        ["机器的崛起"] = "The Rise of the Machines",
+        ["杰德"] = "Jed Runewatcher",
+        ["档案管理员加尔福特"] = "Archivist Galford",
+        ["欧莫克大王"] = "Highlord Omokk",
+        ["残忍的提米"] = "Timmy the Cruel",
+        ["比斯巨兽"] = "The Beast",
+        ["沉没的神庙"] = "Sunken Temple",
+        ["法尔林·树影"] = "Falrin Treeshaper",
+        ["法尔林的复仇"] = "Falrin's Vendetta",
+        ["洛考尔"] = "Lord Roccor",
+        ["活跃的探子"] = "The Active Agent",
+        ["海多斯博恩"] = "Hydrospawn",
+        ["灼热峡谷"] = "Searing Gorge",
+        ["炮手威利"] = "Cannon Master Willey",
+        ["烈焰卫士艾博希尔"] = "Pyroguard Emberseer",
+        ["烈焰精华"] = "A Taste of Flame",
+        ["烟网蛛后"] = "Mother Smolderweb",
+        ["热心的建议"] = "An Earnest Proposition",
+        ["燃烧平原"] = "Burning Steppes",
+        ["爱情药水"] = "The Love Potion",
+        ["特迪斯·扭木"] = "Tendris Warpwood",
+        ["玛亚拉·布莱特文"] = "Mayara Brightwing",
+        ["玛格姆斯"] = "Magmus",
+        ["瑞文戴尔男爵"] = "Baron Rivendare",
+        ["瑞治维尔的箱子"] = "Delivery to Ridgewell",
+        ["瑟雷姆·刺蹄"] = "Zevrim Thornhoof",
+        ["瓦塔拉克公爵"] = "Lord Valthalak",
+        ["石脊"] = "Stonespine",
+        ["秩序竞技场: Gorosh the Dervish"] = "Ring of Law: Gorosh the Dervish",
+        ["秩序竞技场: Grizzle"] = "Ring of Law: Grizzle",
+        ["竞技场大师"] = "Arena Grandmaster",
+        ["精英"] = "Elite",
+        ["纳菲恩"] = "Nafien",
+        ["维克图斯"] = "Vectus",
+        ["维姆萨拉克"] = "Overlord Wyrmthalak",
+        ["维雷克"] = "Verek",
+        ["艾瓦·萨克霍夫"] = "Eva Sarkhoff",
+        ["苍白的玛勒基"] = "Maleki the Pallid",
+        ["苏斯"] = "Tsu'zee",
+        ["荆棘谷"] = "Stranglethorn Vale",
+        ["荆棘谷·[Pix Xizzix]"] = "Stranglethorn Vale · [Pix Xizzix]",
+        ["荒芜之地"] = "Badlands",
+        ["莫克瓦尔"] = "Mokvar",
+        ["莱斯·霜语"] = "Ras Frostwhisper",
+        ["菲拉斯"] = "Feralas",
+        ["萨尔"] = "Thrall",
+        ["萨格尼"] = "Sagorne Creststrider",
+        ["落锤镇·卢瑟弗·图恩"] = "Hammerfall · Rutherford Twing",
+        ["血骨傀儡"] = "Rattlegore",
+        ["西瘟疫之地"] = "Western Plaguelands",
+        ["观察者克鲁什"] = "Cho'Rush the Observer",
+        ["詹迪斯·巴罗夫"] = "Jandice Barov",
+        ["语出惊人的公主"] = "The Princess's Surprise",
+        ["贝蒂娜·比格辛克"] = "Betina Bigglezink",
+        ["贡品"] = "Tribute",
+        ["赫尔努拉斯"] = "Lord Hel'nurath",
+        ["辛德拉古灵"] = "Shen'dralar Ancient",
+        ["辛德拉的宝藏"] = "The Treasure of the Shen'dralar",
+        ["达克雷尔的威胁"] = "The Darkreaver Menace",
+        ["达基萨斯将军"] = "General Drakkisath",
+        ["达格兰·索瑞森大帝"] = "Emperor Dagran Thaurissan",
+        ["迦罗娜：潜行与诡计研究"] = "Garona: A Study on Stealth and Treachery",
+        ["通灵学院"] = "Scholomance",
+        ["铁炉堡"] = "Ironforge",
+        ["铁炉堡公主茉艾拉·铜须"] = "Princess Moira Bronzebeard",
+        ["阿拉希高地"] = "Arathi Highlands",
+        ["雷明顿·瑞治维尔伯爵"] = "Count Remington Ridgewell",
+        ["首领掉落"] = "Boss drop",
+        ["马杜克·布莱克波尔"] = "Marduk Blackpool",
+        ["高图斯的命令"] = "Warlord's Command",
+        ["鲁特维尔·沃拉图斯"] = "Lotwil Veriatus",
+        ["黑暗院长加丁"] = "Darkmaster Gandling",
+        ["黑石塔"] = "Blackrock Spire",
+        ["黑石塔上层"] = "Upper Blackrock Spire",
+        ["黑石塔下层"] = "Lower Blackrock Spire",
+        ["黑石深渊"] = "Blackrock Depths",
+        ["黑铁酒吧"] = "Grim Guzzler",
+    }
+    local function tr(v)
+        if type(v) == "string" then return EN[v] or v end
+        return v
+    end
+    local d = ns.BisPre
+    for _, c in ipairs((type(d) == "table" and d.classes) or {}) do
+        for _, sp in ipairs(c.specs or {}) do
+            for _, list in pairs((type(sp) == "table" and type(sp.slots) == "table" and sp.slots) or {}) do
+                if type(list) == "table" then
+                    for _, it in ipairs(list) do
+                        if type(it) == "table" then
+                            it[3] = tr(it[3])
+                            it[4] = tr(it[4])
+                            if type(it[7]) == "table" then
+                                for i = 1, #it[7] do it[7][i] = tr(it[7][i]) end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
 return nil
