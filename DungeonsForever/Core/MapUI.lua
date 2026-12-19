@@ -1151,14 +1151,9 @@ function M.BossesFor(id)
         if type(s) == "table"
            and ((s[4] and s[4] ~= "") or M.PosFor(id, s[1]) or M.GuideFor(id, s[1])) then
             out = out or {}
-            local meta = s[3]
-            local lv
-            if type(meta) == "string" then
-                local n = tonumber(meta:match("%s*(%d+)%s*级"))
-                if n then lv = n end
-            end
-            out[#out + 1] = { en = s[1], zh = s[2] or s[1], npc = s[4] or "", items = s[5] or {}, lv = lv,
-                rare = type(meta) == "string" and (meta:find(IN_ZH_RARE, 1, true) ~= nil or meta:find("Rare", 1, true) ~= nil) or false }
+            local info = ns.LootInfo(s)
+            out[#out + 1] = { en = s[1], zh = s[2] or s[1], npc = s[4] or "", items = s[5] or {}, lv = info.lv,
+                rare = info.rare == true }
         end
     end
     return out

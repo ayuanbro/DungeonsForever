@@ -2094,6 +2094,13 @@ end
 local function CatKind(id)
     if BG.LootPlace(id) then return "boss" end
     if BG.EnsurePvpIds()[id] then return "pvp" end
+    local cat = ns.Src and ns.Src.Category(id, BG.__instDefs ~= nil)
+    if cat then
+        -- same check as CatSrcOf, without loading the item's source text
+        local known = ns.GearModule and ns.GearModule.srcOf and ns.GearModule.srcOf[id]
+        if known and known.inst and not BG.LootPlace(id) then return "boss" end
+        return cat
+    end
     local _, so = CatSrcOf(id)
     if so then return "boss" end
     local src = CatSrcOf(id)
@@ -2524,15 +2531,27 @@ function BG.InstBuild()
     local gs = ns.EnsureGearSrc and ns.EnsureGearSrc()
     if type(gs) == "table" then
         local ikey = {}
-        for id, src in pairs(gs) do
+        -- ns.GearSrc is filled on demand in zhCN and has fewer items in enUS / zhTW
+        local all = gs
+        if ns.SrcOf then
+            all = {}
+            for id, src in pairs(gs) do all[id] = src end
+            for id in pairs(ns.SrcOf) do all[id] = "|" end
+        end
+        for id, src in pairs(all) do
             if type(src) == "string" and src ~= "" then
                 local ck = CatKind(id)
                 if ck == "boss" or ck == "quest" then
                     local kind, place = string.match(src, "^(.-)|(.*)$")
                     if not kind then kind, place = src, "" end
                     local ck2 = kind .. "\1" .. place
-                    local k = ikey[ck2]
-                    if k == nil then k = BG.InstKeysOf(place, kind, def) or false; ikey[ck2] = k end
+                    local k
+                    if ns.Src and ns.Src.Rec(id) then
+                        k = ns.Src.Inst(id)
+                    else
+                        k = ikey[ck2]
+                        if k == nil then k = BG.InstKeysOf(place, kind, def) or false; ikey[ck2] = k end
+                    end
                     if k == false then k = nil end
                     if k then
                         if type(k) == "table" then
@@ -2738,6 +2757,15 @@ local function CatSrcText(id)
         local nm = so.inst and so.inst.name or ""
         if so.boss and so.boss ~= "" then return nm .. " · " .. so.boss end
         return nm
+    end
+    local rec = ns.Src and not BG.LootPlace(id) and ns.Src.Rec(id)
+    if rec then
+        local k, p = ns.Src.Text(id)
+        if not p then return k end
+        if rec.k ~= "boss" and rec.k ~= "dungeon" and CatKind(id) == "boss" then
+            return p .. " · " .. k
+        end
+        return k .. " · " .. p
     end
     local kind, place = string.match(src, "^(.-)|(.*)$")
     if kind and place and place ~= "" and kind ~= "首领掉落" and kind ~= "副本掉落"
@@ -3059,7 +3087,8 @@ function BG.IsT05(id)
                         local kind = type(src) == "table" and src[rid] or nil
                         kind = type(kind) == "string" and (kind:match("^(.-)|") or kind) or ""
                         if (r.q or 0) >= 3 and (r.ilvl or 0) >= 55
-                            and (kind == "任务奖励" or kind == "任務獎勵" or kind == "Quest reward") then
+                            and (kind == "任务奖励" or kind == "任務獎勵" or kind == "Quest reward"
+                                or (ns.Src and ns.Src.Category(rid) == "quest")) then
                             t[rid] = true
                         end
                     end

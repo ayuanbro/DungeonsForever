@@ -607,7 +607,8 @@ function FV:PaintClassTag(f, id)
     local name = ClassOfItem(id)
     local token = name and ClassTokenOf(name) or nil
     local path = ClassIconPath(token)
-    f.__cls = path and name or nil
+    local names = DF_Locale() ~= "zhCN" and _G.LOCALIZED_CLASS_NAMES_MALE or nil
+    f.__cls = path and (names and names[token] or name) or nil
     if not path then
         t:Hide()
         if type(id) == "number" and not ClassSettled(id) then

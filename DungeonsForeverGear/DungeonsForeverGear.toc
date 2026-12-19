@@ -24990,6 +24990,10 @@ Core\ModuleInit.lua
 Core\GearStore.lua
 Core\GearCatalog.lua
 Core\Data\Data_Gear.lua
+Core\Data\SourceDefs.lua
+Core\Data\SourceNames.lua
+Core\Data\SourceDetail_enUS.lua [AllowLoadTextLocale enUS]
+Core\Source.lua
 Core\Data\Data_GearSets.lua
 Core\Data\Data_GearCls.lua
 Core\Data\Data_GearQuestChain.lua

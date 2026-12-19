@@ -6170,17 +6170,15 @@ end
 function DG.IsTrashSrc(s)
     if type(s) ~= "table" then return false end
     if s[1] == "Trash mobs" then return true end
-    local note = s[3]
-    if type(note) ~= "string" then return false end
-    return note:find("敌人", 1, true) ~= nil or note:find("敵人", 1, true) ~= nil
+    return ns.LootInfo(s).k == "trash"
 end
 
 function DG.LootBossNames(loot)
     local seen, out = {}, {}
     for _, s in ipairs(loot or {}) do
         local nm = s[2]
-        local note = s[3] or ""
-        local special = DG.IsTrashSrc(s) or note:find("物件", 1, true)
+        local kind = ns.LootInfo(s).k
+        local special = kind == "trash" or kind == "object" or kind == "recipes"
         if not special and type(nm) == "string" and nm ~= "" and not seen[nm] then
             seen[nm] = true
             out[#out + 1] = nm
@@ -8874,7 +8872,7 @@ function DG.ShowQuestTip(owner, q)
     if not q[16] then
         local slrT = ns.DungeonQuestStartLoc and ns.DungeonQuestStartLoc[q[1]]
         if not (slrT and tonumber(slrT[1])) then
-            local inm = DG.TriggerItemName(where) or DG.TriggerItemName(slrT and slrT[2])
+            local inm = DG.TriggerItemName(where, q[1]) or DG.TriggerItemName(slrT and slrT[2], q[1])
             if inm then where = DG.TriggerItemTag(inm) end
         end
     end
@@ -9182,8 +9180,8 @@ function DG.ItemTriggerStart(qid, npcID)
     local sl = ns.DungeonQuestStartLoc and ns.DungeonQuestStartLoc[qid]
     if not sl then return false end
     if tonumber(sl[1]) then return false end
-    if sl[2] == "物品触发" then return true end
-    return DG.TriggerItemName(sl[2]) ~= nil
+    if DG.ITEM_TAG_SKIP[qid] then return DG.ITEM_TAG_SKIP[qid] == "item" end
+    return DG.TriggerItemName(sl[2], qid) ~= nil
 end
 
 function DG.NodeLoc(qid, npcID, fb)
@@ -9966,8 +9964,7 @@ function U:RenderDungeonQuests()
         local q = list[i]
         if q[2] == side or not q[2] then
             local qn = q[5] or ""
-            local isItem = qn:find("^由物品", 1, true) ~= nil
-                or (qn == "" and q[8] and true or false)
+            local isItem = (q[8] and (qn == "" or qn:find("%[.-%]") ~= nil)) and true or false
             local gate = (ns.DungeonQuestGateDone and ns.DungeonQuestGateDone[q[1]]) and true or false
             local key = DG.IsOptQuest(q[1]) and 4 or (gate and 5 or (isRaidDungeon and 6 or (isItem and 3 or (q[8] and 2 or 1))))
             local st = DG.QuestState(q[1])
@@ -10343,11 +10340,27 @@ end
 DG.ENTRY_NEAR = 7
 DG.MARK_WORLD_ONLY = { [3216] = true }
 
+-- quests whose starter text is not an item name, by quest ID:
+-- "item" = started by an unnamed item, "npc" = the text is an NPC, "none" = not recorded
 DG.ITEM_TAG_SKIP = {
-    ["守护者奇尔加"] = true,
-    ["博学者诺克"] = true,
-    ["梅森·康纳利"] = true,
-    ["雷克西·铜钳"] = true,
+    [1318] = "none",
+    [3373] = "item",
+    [5089] = "item",
+    [6981] = "item",
+    [9240] = "npc",
+    [79987] = "none",
+    [82062] = "item",
+    [92066] = "npc",
+    [95664] = "item",
+    [95790] = "item",
+    [95795] = "item",
+    [95809] = "none",
+    [95810] = "item",
+    [96335] = "item",
+    [96337] = "npc",
+    [96369] = "item",
+    [96987] = "npc",
+    [98423] = "item",
 }
 
 DG.Q_END_OBJ = {
@@ -10366,12 +10379,11 @@ DG.Q_END_INSTANCE = {
     [8945] = true,
 }
 
-function DG.TriggerItemName(s)
+function DG.TriggerItemName(s, qid)
     if type(s) ~= "string" or s == "" then return nil end
-    local inner = s:match("由物品%[(.-)%]")
+    if qid and DG.ITEM_TAG_SKIP[qid] then return nil end
+    local inner = s:match("%[(.-)%]")
     if inner and inner ~= "" then return inner end
-    if s == "物品触发" or s == "未收录" then return nil end
-    if DG.ITEM_TAG_SKIP[s] then return nil end
     return s
 end
 
@@ -11693,11 +11705,11 @@ function U:RenderQuestDetail()
     if not q[16] then
         local slrI = ns.DungeonQuestStartLoc and ns.DungeonQuestStartLoc[q[1]]
         if not (slrI and tonumber(slrI[1])) then
-            startItem = DG.TriggerItemName(where)
+            startItem = DG.TriggerItemName(where, q[1])
             if startItem then
                 itemStart = true
                 where = DG.TriggerItemTag(startItem)
-            elseif where == "物品触发" or q[8] == true then
+            elseif DG.ITEM_TAG_SKIP[q[1]] == "item" or q[8] == true then
                 itemStart = true
                 where = L["物品触发"]
             end

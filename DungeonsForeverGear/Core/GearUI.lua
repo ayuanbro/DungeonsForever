@@ -180,6 +180,16 @@ local function EnsureGDCache()
     GD_CHAIN = type(ns.GearQuestChain) == "table" and ns.GearQuestChain or nil
     GD_SRC_RACE = type(ns.GearQuestRace) == "table" and ns.GearQuestRace or nil
     GD_SLOTS = type(ns.GearSlots) == "table" and ns.GearSlots or nil
+    if GD and DF_Locale() ~= "zhCN" and DF_Locale() == GetLocale() and C_Item then
+        for _, pair in ipairs(GD.cls or {}) do
+            local nm = C_Item.GetItemClassInfo and C_Item.GetItemClassInfo(pair[1])
+            if type(nm) == "string" and nm ~= "" then pair[2] = nm end
+            for _, sp in ipairs(GD.sub and GD.sub[pair[1]] or {}) do
+                nm = C_Item.GetItemSubClassInfo and C_Item.GetItemSubClassInfo(pair[1], sp[1])
+                if type(nm) == "string" and nm ~= "" then sp[2] = nm end
+            end
+        end
+    end
     for _, pair in ipairs(GD and GD.cls or {}) do
         CLS_LABEL[pair[1]] = pair[2]
         local arr
@@ -558,6 +568,17 @@ local function UsetypePass(r)
 end
 
 local function SrcKindOf(id)
+    local f, sure
+    if ns.Src then f, sure = ns.Src.Filter(id) end
+    if f then
+        if sure then return f end
+        local so = G.srcOf and G.srcOf[id]
+        if so and so.inst then
+            if so.inst.raid or RAID_INST_IDS[so.inst.id] then return "raid" end
+            return "dungeon"
+        end
+        return f
+    end
     local src = GD_SRC and GD_SRC[id]
     local kind, place
     if type(src) == "string" and src ~= "" then
@@ -664,6 +685,14 @@ local function WishBucketOf(id, e)
         local idx = G.instOrder and G.instOrder[e.inst.id] or 9999
         return "d:" .. tostring(e.inst.id or e.instName), e.instName, 100000 + idx
     end
+    local bucket, ref, label
+    if ns.Src then bucket, ref, label = ns.Src.WishBucket(id) end
+    if bucket == "world" then return "world", L["开放世界"], 200001 end
+    if bucket == "vendor" then return "vendor", L["商人"], 200002 end
+    if bucket == "craft" then return "craft", L["专业制作"], 200003 end
+    if bucket == "quest" then return "quest", L["任务奖励"], 200004 end
+    if bucket == "place" then return "p:" .. ref, label, 300000 end
+    if bucket then return "misc", L["其他来源"], 400000 end
     local kind, place
     local src = GD_SRC and GD_SRC[id]
     if type(src) == "string" then kind, place = src:match("^(.-)|(.*)$") end
@@ -2511,7 +2540,8 @@ local function GearVendorEnts(id)
                     loc = { nil, sp[1][1], sp[1][3], sp[1][4] }
                 end
             end
-            out[#out + 1] = { name = r[5] or name, zone = zone, loc = loc }
+            if DF_Locale() ~= "enUS" then name = r[5] or name end
+            out[#out + 1] = { name = name or ("NPC #" .. tostring(nid)), zone = zone, loc = loc }
         end
     end
     return out
