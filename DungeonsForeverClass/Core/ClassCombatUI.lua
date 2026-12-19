@@ -988,6 +988,11 @@ function CB.GearSrcRaw(id)
 end
 
 function CB.GearSrc(id)
+    local fixed = ns.BisSrcFix and ns.BisSrcFix[tonumber(id)]
+    if ns.Src and not fixed then
+        local gk, gp, gb = ns.Src.Guide(tonumber(id))
+        if gk then return gk, gp, gb end
+    end
     local raw = CB.GearSrcRaw(id)
     if type(raw) ~= "string" then return nil end
     local segs = {}
@@ -1027,8 +1032,27 @@ function CB.GearSrc(id)
     return "n", segs[1], ""
 end
 
+-- quest rows carry Chinese names: look them up by quest ID for other languages
+function CB.FixQuest(q)
+    if type(q) ~= "table" or DF_Locale() == "zhCN" then return q end
+    local qid = tonumber(q[1])
+    if not qid then return q end
+    local t = {}
+    for i = 1, 10 do t[i] = q[i] end
+    t[2] = DG.QuestName(qid)
+    if type(q[4]) == "string" and q[4] ~= "" then t[4] = L[q[4]] end
+    -- { npcID, name, ... } in the player's language
+    local from = ns.DungeonQuestStartLoc and ns.DungeonQuestStartLoc[qid]
+    if not (from and from[2]) then from = DG.QuestStartNpc(qid) end
+    local to = DG.QuestEndNpc(qid)
+    t[5] = type(from) == "table" and from[2] or nil
+    t[8] = type(to) == "table" and to[2] or nil
+    return t
+end
+
 function CB.FixRec(rec)
     if type(rec) ~= "table" then return rec end
+    rec[7] = CB.FixQuest(rec[7])
     local id = rec[1]
     if type(id) ~= "number" then return rec end
     local gk, gp, gb = CB.GearSrc(id)
@@ -1036,6 +1060,9 @@ function CB.FixRec(rec)
         rec[2] = gk
         rec[3] = gp or ""
         rec[4] = gb or ""
+    elseif ns.Src then
+        rec[3] = ns.Src.Localize(rec[3])
+        rec[4] = ns.Src.Localize(rec[4])
     end
     local q, lv = CB.ItemMeta(id)
     if type(q) == "number" and q > 0 then rec[6] = q end
@@ -1058,7 +1085,7 @@ local function FacIdByName(place)
 end
 
 function CB.VendMark(id, place)
-    local fid = FacIdByName(place)
+    local fid = ns.Src and ns.Src.Faction(id) or FacIdByName(place)
     if fid then
         local q = ns.FactionQM and ns.FactionQM[fid]
         if type(q) == "table" and type(q[1]) == "number" and type(q[2]) == "number"
@@ -1157,13 +1184,14 @@ local function IsRaidPlace(place)
     return false
 end
 
-local function TagOf(k, place)
+local function TagOf(k, place, id)
+    if k == "b" and ns.Src and ns.Src.Rec(id) then return ns.Src.IsRaid(id) and "r" or k end
     if k == "b" and IsRaidPlace(place) then return "r" end
     return k
 end
 
-local function PaintSrcTag(bt, k, place)
-    local kk = TagOf(k, place)
+local function PaintSrcTag(bt, k, place, id)
+    local kk = TagOf(k, place, id)
     local txt = (kk == "r" and T("团本", "团本")) or SRC_TXT[k] or T("未知", "未知")
     local ink = (kk == "r" and CB.TAG_INK.b) or SRC_INK[k] or SRC_INK_N
     local hui = ns.hui
@@ -1510,7 +1538,7 @@ local function Ensure()
     bob:EnableMouse(true)
     bob:Hide()
     bob:SetScript("OnClick", function(self)
-        if self.__dz then CB.JumpBoss(self.__dz, self.__boss) end
+        if self.__dz then CB.JumpBoss(self.__dz, self.__boss, self.__item) end
     end)
     bob:SetScript("OnEnter", function(self)
         if self.__txt then self.__txt:SetTextColor(1.00, 0.72, 0.24) end
@@ -2034,7 +2062,43 @@ end
 
 CB.BOSS_MAP = {}
 
-function CB.BossMapOf(dz, name)
+-- dungeon and loot row an item drops from: by NPC ID, else the row that lists the item
+function CB.BossRowOf(id)
+    local db = ns.DungeonLoot
+    if not (ns.Src and ns.Src.Rec(id)) or type(db) ~= "table" then return nil end
+    local npc = ns.Src.Npc(id)
+    local function find(slug, test)
+        for _, row in ipairs(type(db[slug]) == "table" and db[slug] or {}) do
+            if type(row) == "table" and type(row[1]) == "string" and test(row) then return slug, row[1] end
+        end
+    end
+    local function byNpc(row) return npc and tonumber(row[4]) == npc end
+    local function byItem(row)
+        for _, it in ipairs(type(row[5]) == "table" and row[5] or {}) do
+            if (type(it) == "table" and it[1] or it) == id then return true end
+        end
+    end
+    local keys = ns.Src.Inst(id)
+    if type(keys) ~= "table" then keys = { keys } end
+    if not CB.LOOT_KEYS then
+        CB.LOOT_KEYS = {}
+        for key in pairs(db) do CB.LOOT_KEYS[#CB.LOOT_KEYS + 1] = key end
+        table.sort(CB.LOOT_KEYS)
+    end
+    for _, test in ipairs({ byNpc, byItem }) do
+        for _, list in ipairs({ keys, CB.LOOT_KEYS }) do
+            for _, key in ipairs(list) do
+                local slug, en = find(key, test)
+                if slug then return slug, en end
+            end
+        end
+    end
+    return nil
+end
+
+function CB.BossMapOf(dz, name, id)
+    local s0, e0 = CB.BossRowOf(id)
+    if s0 then return s0, e0 end
     if type(name) ~= "string" or name == "" then return nil end
     local key = tostring(dz or "") .. "\1" .. name
     local hit = CB.BOSS_MAP[key]
@@ -2071,8 +2135,8 @@ function CB.BossMapOf(dz, name)
     return nil
 end
 
-function CB.JumpBoss(dz, name)
-    local slug, en = CB.BossMapOf(dz, name)
+function CB.JumpBoss(dz, name, id)
+    local slug, en = CB.BossMapOf(dz, name, id)
     if not (slug and en) then return false end
     local U = ns.DungeonUI
     if U and U.SwitchSub then pcall(U.SwitchSub, U, "Dungeons") end
@@ -2868,7 +2932,7 @@ function CB.Paint()
             end
             if srcW < 60 then srcW = 60 end
             bt.src:SetWidth(srcW)
-            PaintSrcTag(bt, it[2], it[3])
+            PaintSrcTag(bt, it[2], it[3], it[1])
             bt:ClearAllPoints()
             bt:SetSize(listW, rowH)
             bt:SetPoint("TOPLEFT", CB.optChild, "TOPLEFT", 0, -y)
@@ -3116,8 +3180,8 @@ function CB.SrcLine(it)
     return tostring(CB.KIND[k] or CB.KIND.n or "")
 end
 
-function CB.PaintTag(k, place)
-    local kk = TagOf(k, place)
+function CB.PaintTag(k, place, id)
+    local kk = TagOf(k, place, id)
     local txt
     if kk == "r" then
         txt = T("团本", "团本")
@@ -3198,7 +3262,7 @@ function CB.PaintSrc(it, zh)
     end
     local k = it[2]
     local q = it[7]
-    CB.PaintTag(k, it[3])
+    CB.PaintTag(k, it[3], it[1])
     CB.boxTitle:SetText(" ")
     CB.boxMeta:SetText("")
     CB.boxMeta:Hide()
@@ -3356,7 +3420,7 @@ function CB.PaintSrc(it, zh)
                         end
                     else
                         local en = ns.DungeonQuestEndNpc and ns.DungeonQuestEndNpc[qid]
-                        if en then DG.MarkNPC(en) return end
+                        if en and tonumber(en[1]) then DG.MarkNPC(tonumber(en[1]), en[3] and { en[3], en[4], en[5] } or nil) return end
                     end
                     if UIErrorsFrame and UIErrorsFrame.AddMessage then
                         pcall(UIErrorsFrame.AddMessage, UIErrorsFrame,
@@ -3466,12 +3530,13 @@ function CB.PaintSrc(it, zh)
                     kv.v:SetWidth(CB.VAL_W)
                     kv.v:Show()
                     if r.boss then
-                        local slug, en = CB.BossMapOf(place, r.boss)
+                        local slug, en = CB.BossMapOf(place, r.boss, it[1])
                         if slug and en then
                             kv.v:SetTextColor(1.00, 0.86, 0.40)
                             local bob = CB.bossHit
                             bob.__dz = place
                             bob.__boss = r.boss
+                            bob.__item = it[1]
                             bob.__txt = kv.v
                             bob:ClearAllPoints()
                             bob:SetPoint("TOPLEFT", kv.v, "TOPLEFT", -2, 3)
@@ -3489,7 +3554,7 @@ function CB.PaintSrc(it, zh)
         contentBottom = y
         local boss = nil
         if k == "b" and type(it[4]) == "string" and it[4] ~= "" then
-            boss = BossNpcOf(it[4])
+            boss = ns.Src and ns.Src.Npc(it[1]) or BossNpcOf(it[4])
         end
         if boss then
             CB.jump:SetText(T("在搜索中查看该首领", "在搜索中查看该首领"))

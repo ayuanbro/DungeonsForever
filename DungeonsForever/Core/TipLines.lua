@@ -246,12 +246,23 @@ local function ItemKindOf(itemID)
     return cls, sub
 end
 
+-- item class and subclass IDs: the same in every language
+local function ItemClassIDs(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemInfoInstant) then return nil end
+    local ok, _, _, _, _, _, cls, sub = pcall(C_Item.GetItemInfoInstant, itemID)
+    if ok and type(cls) == "number" then return cls, sub end
+end
+
 local function IsMaterialItem(itemID)
+    local cid = ItemClassIDs(itemID)
+    if cid then return cid == 7 end
     local cls = ItemKindOf(itemID)
     return type(cls) == "string" and cls == L["商品"]
 end
 
 local function IsPotionItem(itemID)
+    local cid, sid = ItemClassIDs(itemID)
+    if cid then return cid == 0 and (sid == 1 or sid == 2) end
     local cls, sub = ItemKindOf(itemID)
     if type(cls) ~= "string" or cls ~= L["消耗品"] then return false end
     if type(sub) ~= "string" then return false end

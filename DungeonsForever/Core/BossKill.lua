@@ -76,10 +76,7 @@ local index
 local function rowOK(s)
     if type(s[1]) ~= "string" or s[1] == "" then return false end
     if s[1] == "Trash mobs" or s[1] == "Plans" then return false end
-    local meta = type(s[3]) == "string" and s[3] or ""
-    if meta:find("宝箱", 1, true) or meta:find("图纸", 1, true) then return false end
-    if meta:find("任意敌人", 1, true) then return false end
-    return true
+    return ns.LootInfo(s).k == nil
 end
 
 local function build()
@@ -104,8 +101,7 @@ local function build()
                         end
                         if not seen[s[1]] then
                             seen[s[1]] = true
-                            local meta = type(s[3]) == "string" and s[3] or ""
-                            bosses[#bosses + 1] = { en = s[1], rare = (meta:find("稀有", 1, true) or meta:find("Rare", 1, true)) ~= nil }
+                            bosses[#bosses + 1] = { en = s[1], rare = ns.LootInfo(s).rare == true }
                         end
                     end
                 end

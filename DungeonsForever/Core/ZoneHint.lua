@@ -12,6 +12,14 @@ local CITIES = {
     ["Orgrimmar"] = true, ["Thunder Bluff"] = true, ["Undercity"] = true,
     ["Silvermoon"] = true, ["Shattrath"] = true, ["Dalaran"] = true,
 }
+-- the names this client uses, by area ID: Stormwind, Ironforge, Darnassus, Orgrimmar, Thunder Bluff,
+-- Undercity, Silvermoon, Exodar, Shattrath, Dalaran
+if C_Map and C_Map.GetAreaInfo then
+    for _, area in ipairs({ 1519, 1537, 1657, 1637, 1638, 1497, 3487, 3557, 3703, 4395 }) do
+        local ok, nm = pcall(C_Map.GetAreaInfo, area)
+        if ok and type(nm) == "string" and nm ~= "" then CITIES[nm] = true end
+    end
+end
 
 local DELAYS = { 0.5, 1.5, 3, 6 }
 
