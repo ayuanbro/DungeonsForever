@@ -10,7 +10,6 @@ end
 
 local format = string.format
 
--- 文案走主插件的 L[]（中文端原样返回）/ strings go through the core L[] table (unchanged on Chinese clients)
 function TP.Tr(s)
     local l = (type(gns) == "table" and gns.L) or ns.L
     if type(l) == "table" then return l[s] end
