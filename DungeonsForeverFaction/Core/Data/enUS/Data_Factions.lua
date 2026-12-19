@@ -51,7 +51,7 @@ ns.FactionsData = {
   { id=2779, name="高阶会", side="alliance", group="other", desc="高阶会成员皆为天裔，血脉源自埃雷萨拉斯的上层精灵魔导师。他们在天空之墙度过了一万年，如今正致力于寻回先辈遗留的古老奥术知识。", start=3100, races={ { "Horde", -42000 }, { "人类、矮人、暗夜精灵、侏儒", 0 } } },
   { id=2782, name="博尔德罗克氏族", side="horde", group="other", desc="这些人因背叛虚假的“先知”而被暮光之锤流放，如今正试图走出一条属于自己的道路。", start=1, races={ { "Alliance", -42000 } } },
   { id=2787, name="大地之环", side="horde", group="other", desc="大地之环由部落一方的萨满祭司与德鲁伊自发结成，在艾泽拉斯各地维系并滋养自然界的平衡。", start=0, races={ { "Alliance", -42000 }, { "塑风者天裔", 500 } }, rewards={ friendly={ 276982, 276983, 276978, 276979, 276980, 276981, 276976, 276977 } } },
-  { id=2819, name="守望者", side="neutral", group="other", desc="暗夜精灵社会中最强大的狱卒与执法者。他们日夜把守庞大的地下监牢网，不让任何威胁逃脱。", start=0, rewards={ friendly={ 275968, 275971, 275969, 275970 }, honored={ 275972, 275975, 275973, 275974, 277519, 277153 }, revered={ 275976, 275980, 275977, 275979 }, exalted={ 275981, 275984, 275982, 275983 } } },
+  { id=2819, name="守望者", side="neutral", group="other", desc="暗夜精灵社会中最强大的狱卒与执法者。他们日夜把守庞大的地下监牢网，不让任何威胁逃脱。", start=0, rewards={ friendly={ 275968, 275971, 275969, 275970 }, honored={ 275972, 275975, 275973, 275974, 277519, 277153 }, revered={ 275976, 275980, 275977, 275979 }, exalted={ 275981, 275984, 275982, 275983, 280579 } } },
   { id=2826, name="铁马兄弟会", side="alliance", group="other", desc="他们本是暴风城骑兵中的弃儿，却在东部海岸的未开之地另起炉灶，重建家园，结下新的盟约，也开辟了新的商路。", start=1, races={ { "Horde", -42000 } } },
   { id=46, name="锻造 - 护甲锻造专精", side="neutral", group="prof", desc="", start=0 },
   { id=83, name="制皮 - 元素制皮专精", side="neutral", group="prof", desc="", start=2999 },

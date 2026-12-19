@@ -8,6 +8,24 @@ ns.SpellTraining = ST
 local knowCache = {}
 local cacheDirty = true
 local questIndex
+local rowsCache
+local rowsCacheGen = 0
+
+local RANK_REQ = {
+    [25782] = { 19838 },
+    [25894] = { 19854 },
+    [25916] = { 25291, 25782 },
+    [25918] = { 25290, 25894 },
+}
+
+local function MeetsRankReq(id)
+    local req = RANK_REQ[id]
+    if not req then return true end
+    for i = 1, #req do
+        if not ST.Knows(req[i]) then return false end
+    end
+    return true
+end
 
 local function SpellName(id)
     if C_Spell and C_Spell.GetSpellName then
@@ -98,6 +116,10 @@ end
 function ST.Invalidate()
     cacheDirty = true
     questIndex = nil
+    rowsCache = nil
+    rowsCacheGen = rowsCacheGen + 1
+    local zh = rawget(_G, "DF_NS") and rawget(_G, "DF_NS").ZoneHint
+    if zh and zh.ClearKind then pcall(zh.ClearKind, "spell") end
 end
 
 local function ChainKeyFor(cls, qid)
@@ -220,14 +242,34 @@ local function CutRanks(sp, cut)
     return out
 end
 
+local function rowsState()
+    local lv = (UnitLevel and UnitLevel("player")) or 60
+    if lv < 1 or lv > 60 then lv = 60 end
+    local raceId = 0
+    if UnitRace then
+        local _, _, r = UnitRace("player")
+        raceId = r or 0
+    end
+    local side = MySide() or ""
+    return lv, raceId, side
+end
+
+local function rowsKey(clsKey, lv, raceId, side)
+    return (clsKey or "") .. "|" .. tostring(lv) .. "|" .. tostring(raceId) .. "|" .. tostring(side)
+        .. "|" .. tostring(rowsCacheGen) .. "|" .. (questIndex and "1" or "0")
+end
+
 function ST.Rows()
     local data = ns.SpellBookData
     if not (data and data.classes) or not UnitClass then return nil end
     local clsKey = select(2, UnitClass("player"))
     local cls = data.classes[clsKey]
     if not cls then return nil end
-    local lv = (UnitLevel and UnitLevel("player")) or 60
-    if lv < 1 or lv > 60 then lv = 60 end
+    local lv, raceId, side = rowsState()
+    local key = rowsKey(clsKey, lv, raceId, side)
+    if rowsCache and rowsCache.key == key then
+        return rowsCache.groups, rowsCache.lv
+    end
     local extra = ns.SpellExtra
     local fix = extra and extra.fix and extra.fix[clsKey]
     local hide = extra and extra.hide and extra.hide[clsKey]
@@ -255,9 +297,27 @@ function ST.Rows()
                 else
                     knownAny = ST.Knows(sp.id)
                 end
-                if sp.isTalent and not knownAny then
-                    row.id = (nr > 0 and ranks[1].id) or sp.id
-                    groups.talent[#groups.talent + 1] = row
+                if sp.isTalent then
+                    if knownAny then
+                        local cur = nil
+                        if nr > 0 then
+                            for i = nr, 1, -1 do
+                                if ST.Knows(ranks[i].id) then
+                                    cur = i
+                                    break
+                                end
+                            end
+                            row.id = ranks[cur or nr].id
+                        else
+                            row.id = sp.id
+                        end
+                        row.rank = nil
+                        row.learn = nil
+                        groups.known[#groups.known + 1] = row
+                    else
+                        row.id = (nr > 0 and ranks[1].id) or sp.id
+                        groups.talent[#groups.talent + 1] = row
+                    end
                 else
                     local curRank = nil
                     if nr > 0 then
@@ -292,9 +352,9 @@ function ST.Rows()
                             row.src = sr[1]
                             row.book = sr[2]
                             groups.learn[#groups.learn + 1] = row
-                        elseif l <= lv then
+                        elseif l <= lv and MeetsRankReq(row.id) then
                             groups.available[#groups.available + 1] = row
-                        elseif l <= lv + 2 then
+                        elseif l <= lv + 2 and MeetsRankReq(row.id) then
                             groups.next[#groups.next + 1] = row
                         else
                             groups.notlevel[#groups.notlevel + 1] = row
@@ -333,6 +393,7 @@ function ST.Rows()
             return (a.name or "") < (b.name or "")
         end)
     end
+    rowsCache = { key = key, groups = groups, lv = lv }
     return groups, lv
 end
 

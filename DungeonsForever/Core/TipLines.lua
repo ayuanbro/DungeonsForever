@@ -13,20 +13,30 @@ end
 
 local C_SRC = { 1, 0.82, 0 }
 local C_WISH = { 1, 0.82, 0.4 }
-local C_BIS = { 0.47, 0.75, 0.45 }
 local C_QUEST = { 0.75, 0.78, 0.82 }
+local C_QDONE = { 0.47, 0.85, 0.45 }
+local C_QPEND = { 1, 0.82, 0.4 }
+local C_QNONE = { 0.62, 0.64, 0.70 }
+local C_QACT = { 0.36, 0.62, 0.92 }
+local C_AH = { 0.95, 0.78, 0.35 }
+local C_VENDOR = { 0.60, 0.82, 0.60 }
+local C_WHITE = { 1, 1, 1 }
 local C_SC_UP = { 0.47, 0.85, 0.45 }
 local C_SC_DOWN = { 0.92, 0.42, 0.38 }
 
 local LOGO = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp:16:16:0:0:128:128:0:128:0:128|t "
 local LOGO_GAP = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DF_Blank.tga:16:16:0:0:32:32:0:32:0:32|t "
 
-local TIP_VER = 1
-local TIP_KEYS = { "src", "bis", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant" }
+local TIP_VER = 6
+local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "disenchantEnchOnly", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
 local TIP_DEF = {
-    src = true, bis = false, bisScore = true, wish = false,
-    quest = false, ilvl = true, need = true, price = true, matPrice = true,
+    src = true, bis = false, bisAllClass = false, bisScore = true, wish = false,
+    quest = true, ilvl = true, need = true, price = true, matPrice = true,
     prodPrice = false, prodOwnOnly = true, vendorRec = true, disenchant = false,
+    disenchantEnchOnly = false,
+    questStatus = true, ahPrice = false, vendorPrice = false, ahFiltered = false, craftTier = true,
+    ahQty = false, ahScanTime = false, questClassFilter = true, questMat = false, questPotion = false,
+    questFactionFilter = true,
 }
 
 local function Cfg()
@@ -53,6 +63,18 @@ local function Cfg()
     if t.prodPriceDefault ~= 2 then
         t.prodPriceDefault = 2
         t.prodPrice = false
+    end
+    if t.priceOffVer ~= 1 then
+        t.priceOffVer = 1
+        t.ahPrice = false
+        t.ahFiltered = false
+        t.ahQty = false
+        t.ahScanTime = false
+        t.vendorPrice = false
+    end
+    if t.bisOtherVer ~= 1 then
+        t.bisOtherVer = 1
+        t.bisAllClass = false
     end
     if t.global == nil then t.global = true end
     return t
@@ -167,7 +189,172 @@ local function QRewIdx()
     return qrewIdx
 end
 
+local CLASS_TOKEN = {
+    WARRIOR = "WARRIOR", PALADIN = "PALADIN", HUNTER = "HUNTER", ROGUE = "ROGUE",
+    PRIEST = "PRIEST", DEATHKNIGHT = "DEATHKNIGHT", SHAMAN = "SHAMAN", MAGE = "MAGE",
+    WARLOCK = "WARLOCK", MONK = "MONK", DRUID = "DRUID", DEMONHUNTER = "DEMONHUNTER",
+    EVOKER = "EVOKER",
+}
+
+local CLASS_BITS = { 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096 }
+
+local CLASS_ORDER = {
+    "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST",
+    "SHAMAN", "MAGE", "WARLOCK", "DRUID", "DEATHKNIGHT",
+    "MONK", "DEMONHUNTER", "EVOKER",
+}
+
+local playerClassMask
+local function PlayerClassMask()
+    if playerClassMask ~= nil then return playerClassMask or nil end
+    local _, token = UnitClass("player")
+    if type(token) ~= "string" then return nil end
+    for i = 1, #CLASS_ORDER do
+        if CLASS_ORDER[i] == token then
+            playerClassMask = CLASS_BITS[i]
+            return playerClassMask
+        end
+    end
+    playerClassMask = false
+    return nil
+end
+
+local itemKindCache
+
+local function ItemKindOf(itemID)
+    if type(itemID) ~= "number" then return nil, nil end
+    if not itemKindCache then itemKindCache = {} end
+    local hit = itemKindCache[itemID]
+    if hit ~= nil then return hit[1], hit[2] end
+    local cls, sub
+    if C_Item and type(C_Item.GetItemInfoInstant) == "function" then
+        local ok, _, className, subName = pcall(C_Item.GetItemInfoInstant, itemID)
+        if ok then
+            if type(className) == "string" then cls = className end
+            if type(subName) == "string" then sub = subName end
+        end
+    end
+    if not cls then
+        local gi = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+        if type(gi) == "function" then
+            local p = { pcall(gi, itemID) }
+            if type(p[7]) == "string" then cls = p[7] end
+            if type(p[8]) == "string" then sub = p[8] end
+        end
+    end
+    itemKindCache[itemID] = { cls, sub }
+    return cls, sub
+end
+
+local function IsMaterialItem(itemID)
+    local cls = ItemKindOf(itemID)
+    return type(cls) == "string" and cls == L["商品"]
+end
+
+local function IsPotionItem(itemID)
+    local cls, sub = ItemKindOf(itemID)
+    if type(cls) ~= "string" or cls ~= L["消耗品"] then return false end
+    if type(sub) ~= "string" then return false end
+    return sub == L["药水"] or sub == L["药剂"]
+end
+
+local questReqCache = {}
+local questReqN = 0
+
+local function QuestReqOf(qid, sdb)
+    local hit = questReqCache[qid]
+    if hit ~= nil then
+        if hit == false then return nil end
+        return hit
+    end
+    if not sdb or type(sdb.GetQuestReq) ~= "function" then
+        return nil
+    end
+    local ok, rec = pcall(sdb.GetQuestReq, qid)
+    if not ok or type(rec) ~= "table" then
+        questReqN = questReqN + 1
+        if questReqN > 4096 then questReqCache = {} questReqN = 1 end
+        questReqCache[qid] = false
+        return nil
+    end
+    questReqN = questReqN + 1
+    if questReqN > 4096 then questReqCache = {} questReqN = 1 end
+    questReqCache[qid] = rec
+    return rec
+end
+
+local function QuestClassAllowed(qid, sdb)
+    if not sdb or type(sdb.GetQuestReq) ~= "function" then return true end
+    local myMask = PlayerClassMask()
+    if not myMask then return true end
+    local rec = QuestReqOf(qid, sdb)
+    if type(rec) ~= "table" then return true end
+    local cm = tonumber(rec.requiredClasses) or 0
+    if cm <= 0 then return true end
+    if cm % (myMask * 2) >= myMask then return true end
+    return false
+end
+
+local A_RACE = { 1, 4, 8, 64, 1024 }
+local H_RACE = { 2, 16, 32, 128, 256, 512 }
+local A_MARK = 4294967296
+local H_MARK = 8589934592
+
+local function PlayerFaction()
+    local f = type(UnitFactionGroup) == "function" and UnitFactionGroup("player") or nil
+    if f and not IsSecret(f) and type(f) == "string" then
+        if f:sub(1, 1) == "A" then return "A" end
+        if f:sub(1, 1) == "H" then return "H" end
+    end
+    return nil
+end
+
+local function HasAnyRaceBit(rm, bits)
+    for i = 1, #bits do
+        local b = bits[i]
+        if rm % (b * 2) >= b then return true end
+    end
+    return false
+end
+
+local function QuestFactionAllowed(qid, sdb)
+    if not sdb or type(sdb.GetQuestReq) ~= "function" then return true end
+    local mySide = PlayerFaction()
+    if not mySide then return true end
+    local rec = QuestReqOf(qid, sdb)
+    if type(rec) ~= "table" then return true end
+    local rm = tonumber(rec.requiredRaces) or 0
+    if rm <= 0 then return true end
+    local myMark, otherMark, myBits, otherBits
+    if mySide == "A" then
+        myMark, otherMark = A_MARK, H_MARK
+        myBits, otherBits = A_RACE, H_RACE
+    else
+        myMark, otherMark = H_MARK, A_MARK
+        myBits, otherBits = H_RACE, A_RACE
+    end
+    if rm % (myMark * 2) >= myMark or HasAnyRaceBit(rm, myBits) then return true end
+    if rm % (otherMark * 2) >= otherMark or HasAnyRaceBit(rm, otherBits) then return false end
+    return true
+end
+
+TL.QuestFactionAllowed = QuestFactionAllowed
+
+local questQidsCache = {}
+local questQidsN = 0
+
+local function DropQuestQidsCache()
+    questQidsCache = {}
+    questQidsN = 0
+end
+
+function TL.DropQuestQidsCache()
+    DropQuestQidsCache()
+end
+
 local function QuestQids(id)
+    local hit = questQidsCache[id]
+    if hit then return hit end
     local ids = {}
     local gq = GearSrcQ()
     if type(gq) == "table" and type(gq[id]) == "number" then
@@ -185,7 +372,144 @@ local function QuestQids(id)
     if type(r) == "table" then
         for _, qid in ipairs(r) do ids[#ids + 1] = qid end
     end
+    local sdb = ns.LocalQuestDB
+    if sdb and type(sdb.GetItemQuests) == "function" then
+        local ok, list = pcall(sdb.GetItemQuests, id)
+        if ok and type(list) == "table" then
+            for i = 1, #list do
+                local q = list[i]
+                if type(q) == "table" and type(q.id) == "number" then
+                    ids[#ids + 1] = q.id
+                end
+            end
+        end
+    end
+    if Cfg().questClassFilter then
+        local sdb2 = ns.LocalQuestDB
+        local kept = {}
+        for i = 1, #ids do
+            if QuestClassAllowed(ids[i], sdb2) then kept[#kept + 1] = ids[i] end
+        end
+        ids = kept
+    end
+    if Cfg().questFactionFilter then
+        local sdb3 = ns.LocalQuestDB
+        local kept = {}
+        for i = 1, #ids do
+            if QuestFactionAllowed(ids[i], sdb3) then kept[#kept + 1] = ids[i] end
+        end
+        ids = kept
+    end
+    questQidsN = questQidsN + 1
+    if questQidsN > 2048 then DropQuestQidsCache() questQidsN = 1 end
+    questQidsCache[id] = ids
     return ids
+end
+
+
+local QDONE_CACHE = {}
+local QACT_CACHE = {}
+
+local function QuestActive(qid)
+    local hit = QACT_CACHE[qid]
+    if hit ~= nil then return hit end
+    local on = false
+    local api = _G.C_QuestLog
+    if type(api) == "table" and type(api.IsOnQuest) == "function" then
+        local ok, r = pcall(api.IsOnQuest, qid)
+        if ok and r then on = true end
+    end
+    if not on then
+        local q = _G.Questie
+        local c = q and q.db and q.db.char and q.db.char.active
+        if type(c) == "table" and c[qid] then on = true end
+    end
+    QACT_CACHE[qid] = on
+    return on
+end
+
+local function QuestDone(qid)
+    local hit = QDONE_CACHE[qid]
+    if hit ~= nil then return hit end
+    local done = false
+    local api = _G.C_QuestLog
+    if type(api) == "table" and type(api.IsQuestFlaggedCompleted) == "function" then
+        local ok, r = pcall(api.IsQuestFlaggedCompleted, qid)
+        if ok and r then done = true end
+    end
+    if not done then
+        local q = _G.Questie
+        local c = q and q.db and q.db.char and q.db.char.complete
+        if type(c) == "table" and c[qid] then done = true end
+    end
+    QDONE_CACHE[qid] = done
+    return done
+end
+
+local function QuestStatusOf(id)
+    local ids = QuestQids(id)
+    if #ids == 0 then return nil end
+    local seen = {}
+    local list = {}
+    for _, qid in ipairs(ids) do
+        if type(qid) == "number" and not seen[qid] then
+            seen[qid] = true
+            list[#list + 1] = qid
+        end
+    end
+    if #list == 0 then return nil end
+    local done, total, active = 0, #list, 0
+    for i = 1, total do
+        if QuestDone(list[i]) then
+            done = done + 1
+        elseif QuestActive(list[i]) then
+            active = active + 1
+        end
+    end
+    if done == total then return "all", done, total, active end
+    if done > 0 then return "part", done, total, active end
+    if active > 0 then return "active", done, total, active end
+    return "none", done, total, active
+end
+
+local QUEST_ST_INK = {
+    done = { 0.47, 0.85, 0.45 },
+    act = { 0.36, 0.62, 0.92 },
+    todo = { 0.62, 0.64, 0.70 },
+}
+
+local function QuestStatusText(id)
+    local ids = QuestQids(id)
+    if type(ids) ~= "table" or #ids == 0 then return nil end
+    local seen, list = {}, {}
+    for _, qid in ipairs(ids) do
+        if type(qid) == "number" and not seen[qid] then
+            seen[qid] = true
+            list[#list + 1] = qid
+        end
+    end
+    if #list == 0 then return nil end
+    local done, active = 0, 0
+    for i = 1, #list do
+        if QuestDone(list[i]) then
+            done = done + 1
+        elseif QuestActive(list[i]) then
+            active = active + 1
+        end
+    end
+    local total = #list
+    local label, key
+    if done == total then
+        label, key = L["已完成"], "done"
+    elseif done > 0 then
+        label, key = format(L["部分完成 %d/%d"], done, total), "act"
+    elseif active > 0 then
+        label, key = L["已接取"], "act"
+    else
+        label, key = L["未完成"], "todo"
+    end
+    local ink = QUEST_ST_INK[key]
+    return { label, ink[1], ink[2], ink[3] }
 end
 
 local function QuestOf(id)
@@ -247,29 +571,66 @@ local function ClassSlug()
     return nil
 end
 
-local bisIdx, bisIdxVol, bisIdxWant
-local function BisIndex(vol, wantId, wantT)
-    local want = tostring(wantId) .. "/" .. tostring(wantT)
-    if bisIdx and bisIdxVol == vol and bisIdxWant == want then return bisIdx end
-    local slug = ClassSlug()
+local function KnownSlug(s)
+    if type(s) ~= "string" or s == "" then return nil end
+    for _, v in pairs(CLASS_FILE) do
+        if v == s then return v end
+    end
+    return nil
+end
+
+local SPEC_ALIAS = { druid = { feral = "cat" } }
+
+local BIS_TIER_ZH = { L["最佳"], L["优异"], L["良好"], L["备选"], L["其他"] }
+local BIS_TIER_HEX = { "|cfff2c72b", "|cffb87aff", "|cff59adff", "|cff73d98c", "|cff9e9ea6" }
+local bisIdx, bisIdxVer
+
+local function BisIndex()
+    local BG = ns.BisModule
+    local wantSpec = BG and BG.skey or nil
+    local wantId = BG and BG.spec or nil
+    local wantT = BG and BG.tspec or nil
+    local ver = tostring(ns.BisRank and "1" or "0") .. "|" .. tostring(wantSpec) .. "|" .. tostring(wantId) .. "|" .. tostring(wantT)
+    if bisIdx and bisIdxVer == ver then return bisIdx end
     local idx = {}
-    if slug then
-        for _, c in ipairs(vol.classes) do
-            if c.slug == slug then
-                for _, sp in ipairs(c.specs or {}) do
-                    local main = (wantId and sp.id == wantId) or (wantT and sp.tspec == wantT)
-                    local seen = {}
-                    for _, list in pairs(sp.slots or {}) do
-                        if type(list) == "table" then
-                            for _, row in ipairs(list) do
-                                local id = type(row) == "table" and row[1] or nil
-                                if type(id) == "number" and not seen[id] then
-                                    seen[id] = true
-                                    local e = idx[id]
-                                    if not e then e = {} idx[id] = e end
-                                    e.n = (e.n or 0) + 1
-                                    if not e.label then e.label = sp.label end
-                                    if main then e.main = sp.label end
+    local rank = ns.BisRank
+    if type(rank) == "table" then
+        for slug, cls in pairs(rank) do
+            if type(cls) == "table" then
+                local alias = SPEC_ALIAS[slug]
+                for specKey, slots in pairs(cls) do
+                    if type(specKey) == "string" and type(slots) == "table" then
+                        local primary = false
+                        if slug == KnownSlug(ClassSlug()) then
+                            if wantSpec ~= nil then
+                                primary = (specKey == wantSpec) or (alias and alias[wantSpec] == specKey)
+                            else
+                                primary = (wantId ~= nil and wantId == specKey) or (wantT ~= nil and wantT == specKey)
+                            end
+                        end
+                        local seen = {}
+                        for _, rows in pairs(slots) do
+                            if type(rows) == "table" then
+                                for i = 1, #rows do
+                                    local row = rows[i]
+                                    local iid = type(row) == "table" and tonumber(row[1]) or nil
+                                    local tier = type(row) == "table" and tonumber(row[2]) or nil
+                                    if iid and tier and not seen[iid] then
+                                        seen[iid] = true
+                                        local e = idx[iid]
+                                        if not e then
+                                            e = { cls = slug }
+                                            idx[iid] = e
+                                        end
+                                        local bySpec = e[slug]
+                                        if not bySpec then bySpec = {} e[slug] = bySpec end
+                                        local cur = bySpec[specKey]
+                                        if cur == nil or tier < cur then bySpec[specKey] = tier end
+                                        if primary then
+                                            local p = e.__p
+                                            if p == nil or tier < p then e.__p = tier end
+                                        end
+                                    end
                                 end
                             end
                         end
@@ -278,38 +639,157 @@ local function BisIndex(vol, wantId, wantT)
             end
         end
     end
-    bisIdx, bisIdxVol, bisIdxWant = idx, vol, want
+    bisIdx, bisIdxVer = idx, ver
     return idx
 end
 
-local function BisHit(id)
-    local BG = ns.BisModule
-    if BG and type(BG.cur) == "table" then
-        for _, v in pairs(BG.cur) do
-            if v == id then return nil, true end
+local bisPlanIdx, bisPlanVer
+
+local function BisPlanIndex()
+    local BP = ns.BisPreset
+    local ver = tostring(BP and "1" or "0")
+    if bisPlanIdx and bisPlanVer == ver then return bisPlanIdx end
+    local idx = {}
+    if type(BP) == "table" then
+        for _, cls in ipairs(BP) do
+            local slug = type(cls) == "table" and cls.slug or nil
+            local specs = type(cls) == "table" and cls.specs or nil
+            if slug and type(specs) == "table" then
+                for _, sp in ipairs(specs) do
+                    local key = type(sp) == "table" and sp.key or nil
+                    local presets = type(sp) == "table" and sp.presets or nil
+                    if key and type(presets) == "table" then
+                        for pi = 1, #presets do
+                            local pr = presets[pi]
+                            local tab = type(pr) == "table" and (pr.tab or pr.label) or nil
+                            local items = type(pr) == "table" and pr.items or nil
+                            if type(items) == "table" and type(tab) == "string" and tab ~= "" then
+                                for _, v in pairs(items) do
+                                    local iid = type(v) == "table" and tonumber(v[1]) or nil
+                                    if iid then
+                                        local k = iid .. "|" .. slug
+                                        local cur = idx[k]
+                                        if cur == nil or pi < cur.pi then
+                                            idx[k] = { pi = pi, tab = tab, spec = key }
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
         end
     end
-    local vols = Vols()
-    if #vols == 0 then return nil end
-    local slug = ClassSlug()
-    if not slug then return nil end
-    local lv = 0
-    if type(UnitLevel) == "function" then
-        local ok, v = pcall(UnitLevel, "player")
-        if ok and type(v) == "number" then lv = v end
+    bisPlanIdx, bisPlanVer = idx, ver
+    return idx
+end
+
+local BIS_SHOW_OTHER_MAX = 999
+
+function TL.BisHits(id)
+    if type(id) ~= "number" then return nil end
+    local e = BisIndex()[id]
+    if type(e) ~= "table" then return nil end
+    local p = e.__p
+    if p ~= nil then
+        return { { spec = nil, tier = p, inst = true } }
     end
-    local vol
-    for _, v in ipairs(vols) do
-        if v.lv <= lv then vol = v end
+    local cfg = Cfg()
+    local mySlug = KnownSlug(ClassSlug())
+    local showOther = cfg.bisAllClass and BIS_SHOW_OTHER_MAX > 0
+    local mine, others
+    for slug, bySpec in pairs(e) do
+        if type(bySpec) == "table" and slug ~= "__p" and slug ~= "cls" then
+            local bucket
+            if slug == mySlug then
+                bucket = mine
+                if not bucket then bucket = {} mine = bucket end
+            elseif showOther then
+                bucket = others
+                if not bucket then bucket = {} others = bucket end
+            end
+            if bucket then
+                for specKey, tier in pairs(bySpec) do
+                    if type(tier) == "number" then
+                        bucket[#bucket + 1] = { spec = specKey, tier = tier, cls = slug }
+                    end
+                end
+            end
+        end
     end
-    vol = vol or vols[1]
-    local wantId = BG and BG.spec or nil
-    local wantT = BG and BG.tspec or nil
-    local e = BisIndex(vol, wantId, wantT)[id]
-    if not e then return nil end
-    if e.main then return e.main, true end
-    if e.n == 1 then return e.label, true end
-    return nil, true
+    if not mine and not others then return nil end
+    local planIdx = BisPlanIndex()
+    local out = {}
+    local function append(list, cap)
+        if not list then return end
+        local used = 0
+        for i = 1, #list do
+            if cap and used >= cap then break end
+            local h = list[i]
+            local pl = planIdx[id .. "|" .. tostring(h.cls)]
+            h.cat = pl and pl.tab or nil
+            out[#out + 1] = h
+            used = used + 1
+        end
+    end
+    append(mine, nil)
+    append(others, BIS_SHOW_OTHER_MAX)
+    if #out == 0 then return nil end
+    table.sort(out, function(a, b)
+        if a.tier ~= b.tier then return a.tier < b.tier end
+        local ac, bc = tostring(a.cls or ""), tostring(b.cls or "")
+        if ac ~= bc then return ac < bc end
+        return tostring(a.spec) < tostring(b.spec)
+    end)
+    return out
+end
+
+local SPEC_ZH_FALLBACK = {
+    warrior = { arms = "武器", fury = "狂暴", prot = "防护" },
+    paladin = { holy = "神圣", prot = "防护", ret = "惩戒" },
+    hunter = { bm = "兽王", mm = "射击", surv = "生存" },
+    rogue = { assa = "奇袭", combat = "战斗", sub = "敏锐" },
+    priest = { disc = "戒律", holy = "神圣", shadow = "暗影" },
+    shaman = { ele = "元素", enh = "增强", resto = "恢复" },
+    mage = { arcane = "奥术", fire = "火焰", frost = "冰霜" },
+    warlock = { affli = "痛苦", demo = "恶魔", destro = "毁灭" },
+    druid = { balance = "平衡", cat = "野性", bear = "守护", resto = "恢复" },
+}
+
+local function SpecZh(specKey, slug)
+    if type(specKey) ~= "string" or specKey == "" then return nil end
+    if not KnownSlug(slug) then slug = KnownSlug(ClassSlug()) end
+    local L0 = (ns.BisPre and ns.BisPre.classes) or nil
+    if type(L0) == "table" then
+        for _, c in ipairs(L0) do
+            if type(c) == "table" and c.slug == slug and type(c.specs) == "table" then
+                for _, sp in ipairs(c.specs) do
+                    if type(sp) == "table" and sp.key == specKey then
+                        if type(sp.label) == "string" and sp.label ~= "" then return sp.label end
+                        break
+                    end
+                end
+            end
+        end
+    end
+    local fb = slug and SPEC_ZH_FALLBACK[slug] or nil
+    return fb and fb[specKey] or nil
+end
+
+local CLASS_HEX = {
+    warrior = "|cffc79c6e", paladin = "|cfff58cba", hunter = "|cffabd473", rogue = "|cfffff569",
+    priest = "|cffffffff", mage = "|cff69ccf0", warlock = "|cff9482c9", druid = "|cffff7d0a",
+    shaman = "|cff0070de",
+}
+
+local function TierText(tier, planTab)
+    if tier < 1 then tier = 1 elseif tier > #BIS_TIER_ZH then tier = #BIS_TIER_ZH end
+    local name = planTab
+    if type(name) ~= "string" or name == "" then
+        name = L["团本推荐"]
+    end
+    return BIS_TIER_HEX[tier] .. format(L["%s-%s"], name, BIS_TIER_ZH[tier]) .. "|r"
 end
 
 local C_SC_HEAD = { 0.66, 0.68, 0.74 }
@@ -322,6 +802,51 @@ local function PctSeg(nm, p)
     local txt = format("%s%+d%%|r", p > 0 and SC_UP or SC_DN, p)
     if type(nm) == "string" and nm ~= "" then return SC_TAG .. nm .. "|r " .. txt end
     return txt
+end
+
+function TL.TokenHits(id)
+    if type(id) ~= "number" then return nil end
+    local LT = ns.LootToken
+    local toks = type(LT) == "table" and LT.tokens or nil
+    if type(toks) ~= "table" then return nil end
+    local outs = toks[id]
+    if type(outs) ~= "table" or #outs == 0 then return nil end
+    local planIdx = BisPlanIndex()
+    local out, seen = {}, {}
+    for i = 1, #outs do
+        local oid = tonumber(outs[i])
+        if oid then
+            local hits = TL.BisHits(oid)
+            if type(hits) == "table" then
+                for j = 1, #hits do
+                    local h = hits[j]
+                    local slug = tostring(h.cls or "")
+                    local k = slug .. "." .. tostring(h.spec)
+                    local cur = seen[k]
+                    if cur == nil or (h.tier or 99) < cur.tier then
+                        local pl = planIdx[oid .. "|" .. slug]
+                        seen[k] = { tier = h.tier or 5, item = oid,
+                                    cat = h.cat or (pl and pl.tab or nil) }
+                    end
+                end
+            end
+        end
+    end
+    for k, v in pairs(seen) do
+        local dot = k:find("%.")
+        local slug = dot and k:sub(1, dot - 1) or k
+        local specKey = dot and k:sub(dot + 1) or ""
+        out[#out + 1] = { spec = specKey, tier = v.tier, cls = slug,
+                          cat = v.cat, item = v.item }
+    end
+    if #out == 0 then return nil end
+    table.sort(out, function(a, b)
+        if a.tier ~= b.tier then return a.tier < b.tier end
+        local ac, bc = tostring(a.cls or ""), tostring(b.cls or "")
+        if ac ~= bc then return ac < bc end
+        return tostring(a.spec) < tostring(b.spec)
+    end)
+    return out
 end
 
 local function ScoreRows(id, link)
@@ -342,12 +867,12 @@ local function ScoreRows(id, link)
         local one = rows[1]
         if one.p == 0 then return nil end
         if type(one.r.p2) == "number" then
-            return { { format("%s  %s · %s", L["BIS 评分"], PctSeg(one.r.b1, one.r.p1), PctSeg(one.r.b2, one.r.p2)),
+            return { { format("%s · %s", PctSeg(one.r.b1, one.r.p1), PctSeg(one.r.b2, one.r.p2)),
                       C_SC_HEAD, true } }
         end
-        return { { format(L["BIS 评分 %+d%%"], one.p), one.p > 0 and C_SC_UP or C_SC_DOWN, true } }
+        return { { format("%+d%%", one.p), one.p > 0 and C_SC_UP or C_SC_DOWN, true } }
     end
-    local out = { { L["BIS 评分"], C_SC_HEAD, true } }
+    local out = {}
     for _, e in ipairs(rows) do
         local txt
         if type(e.r.p2) == "number" then
@@ -365,6 +890,97 @@ local function IlvlOf(id)
     if type(gi) ~= "function" or type(id) ~= "number" then return nil end
     local ok, _, _, _, il = pcall(gi, id)
     if ok and type(il) == "number" and il > 0 then return il end
+    return nil
+end
+
+local AHBRIDGE_KEYS = { "AuctionBridge", "ProfAuctionScanner", "ProfAuction" }
+
+local TIER_HEX = { "|cffff8040", "|cffffd100", "|cff40bf40", "|cff8c94a3" }
+
+local function CraftTiers(id)
+    local ex = ns.ProfMainExports
+    if type(ex) ~= "table" or type(ex.LookupCraftedItem) ~= "function" then return nil end
+    local ok, e = pcall(ex.LookupCraftedItem, id)
+    if not ok or type(e) ~= "table" then return nil end
+    local r = e.r
+    if type(r) ~= "table" then return nil end
+    local api = getProfAPI()
+    local pobj = api and type(api.ProfessionInfo) == "function" and api.ProfessionInfo(e.slug) or nil
+    local nm = tostring((pobj and pobj.name) or e.slug or "?")
+    local learned = tonumber(r[7]) or 0
+    local orange = tonumber(e.rec and e.rec.orange) or tonumber(r.orange) or 0
+    if orange <= 0 then orange = learned end
+    local yellow = tonumber(r[8]) or 0
+    local green = tonumber(r[9]) or 0
+    local grey = tonumber(r[10]) or 0
+    local parts = { nm }
+    if orange > 0 then parts[#parts + 1] = TIER_HEX[1] .. tostring(orange) .. "|r" end
+    if yellow > 0 then parts[#parts + 1] = TIER_HEX[2] .. tostring(yellow) .. "|r" end
+    if green > 0 then parts[#parts + 1] = TIER_HEX[3] .. tostring(green) .. "|r" end
+    if grey > 0 then parts[#parts + 1] = TIER_HEX[4] .. tostring(grey) .. "|r" end
+    if #parts <= 1 then return nil end
+    return L["[专业]"] .. table.concat(parts, " ")
+end
+
+local function getAuctionBridge2()
+    for i = 1, #AHBRIDGE_KEYS do
+        local t = ns[AHBRIDGE_KEYS[i]]
+        if type(t) == "table" then return t end
+    end
+    return nil
+end
+
+local function AHSupply(id)
+    local bridge = getAuctionBridge2()
+    if type(bridge) == "table" and type(bridge.GetAuctionSupply) == "function" then
+        local ok, sup = pcall(bridge.GetAuctionSupply, id)
+        if ok and type(sup) == "table" then return sup end
+    end
+    return nil
+end
+
+local function AHQtyText(id)
+    local sup = AHSupply(id)
+    if not sup then return nil end
+    local q = tonumber(sup.quantity)
+    if not q or q <= 0 then return nil end
+    return tostring(math.floor(q))
+end
+
+local function AHScanText(id)
+    local sup = AHSupply(id)
+    if not sup then return nil end
+    local t = tonumber(sup.observedAt)
+    if not t or t <= 0 then return nil end
+    local age = time() - t
+    if age < 0 then age = 0 end
+    if age < 60 then return format(L["%d 秒前"], math.floor(age)) end
+    if age < 3600 then return format(L["%d 分钟前"], math.floor(age / 60)) end
+    if age < 86400 then return format(L["%d 小时前"], math.floor(age / 3600)) end
+    return format(L["%d 天前"], math.floor(age / 86400))
+end
+
+local function AHMarketPrice(id, filtered)
+    if type(id) ~= "number" then return nil end
+    local bridge = getAuctionBridge2()
+    if type(bridge) == "table" then
+        if filtered and type(bridge.GetReferencePrice) == "function" then
+            local ok, v = pcall(bridge.GetReferencePrice, id)
+            if ok and type(v) == "number" and v > 0 then return v end
+        end
+        if not filtered and type(bridge.GetAuctionSupply) == "function" then
+            local ok, sup = pcall(bridge.GetAuctionSupply, id)
+            if ok and type(sup) == "table" then
+                local low = tonumber(sup.lowest)
+                if low and low > 0 then return low end
+            end
+        end
+    end
+    local api = getProfAPI()
+    if api and type(api.AHPriceOf) == "function" then
+        local ok, v = pcall(api.AHPriceOf, id)
+        if ok and type(v) == "number" and v > 0 then return v end
+    end
     return nil
 end
 
@@ -798,10 +1414,19 @@ local function ExtraRows(id, title, opts)
         end
     end
     if cfg.disenchant then
-        local drows = DisenchantRows(id)
-        if drows then
-            out = out or {}
-            for i = 1, #drows do out[#out + 1] = drows[i] end
+        local enchOk = true
+        if cfg.disenchantEnchOnly then
+            if type(ns.HasProf) == "function" then
+                local ok, v = pcall(ns.HasProf, "enchanting")
+                enchOk = (not ok) or (v and true or false)
+            end
+        end
+        if enchOk then
+            local drows = DisenchantRows(id)
+            if drows then
+                out = out or {}
+                for i = 1, #drows do out[#out + 1] = drows[i] end
+            end
         end
     end
     return out
@@ -817,10 +1442,56 @@ local function PackRows(rows, base)
     return out
 end
 
+local lineCache, lineCacheTick = {}, 0
+
+local function CfgStamp(cfg)
+    local t = {}
+    for i = 1, #TIP_KEYS do
+        local k = TIP_KEYS[i]
+        t[i] = (cfg[k] and "1" or "0")
+    end
+    t[#t + 1] = tostring(cfg.global and 1 or 0)
+    return table.concat(t)
+end
+
+local function CacheKey(id, title, opts)
+    local skipCraft = type(opts) == "table" and opts.skipCraftPrice == true
+    return id .. "\0" .. tostring(title or "") .. "\0" .. (skipCraft and "1" or "0") .. "\0" .. CfgStamp(Cfg())
+end
+
+function TL.InvalidateLines(id)
+    if id == nil then
+        lineCache = {}
+        lineCacheTick = 0
+        return
+    end
+    lineCache[id] = nil
+    for k in pairs(lineCache) do
+        if type(k) == "string" and k:sub(1, #tostring(id) + 1) == tostring(id) .. "\0" then
+            lineCache[k] = nil
+        end
+    end
+end
+
 function TL.Lines(id, link, title, opts)
+    if type(id) ~= "number" then return nil end
+    local out, scoreN = TL.LinesCompute(id, link, title, opts)
+    if type(out) == "table" then
+        local cp = {}
+        for i = 1, #out do
+            local r = out[i]
+            cp[i] = { r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10] }
+        end
+        out = cp
+    end
+    return out, scoreN
+end
+
+function TL.LinesCompute(id, link, title, opts)
     if type(id) ~= "number" then return nil end
     local cfg = Cfg()
     local out
+    local scoreN = 0
     local function add(text, col, cont, mark)
         if not out then out = {} end
         out[#out + 1] = { text, col[1], col[2], col[3], cont, mark }
@@ -833,6 +1504,14 @@ function TL.Lines(id, link, title, opts)
     end
     if cfg.src then
         local e = BuildSrc()[id]
+        local pvp = ns.PvPModule and type(ns.PvPModule.SourceOf) == "function" and ns.PvPModule.SourceOf(id) or nil
+        if type(pvp) == "table" and #pvp > 0 then
+            if not e then e = {} end
+            local list = {}
+            for i = 1, #pvp do list[#list + 1] = pvp[i] end
+            if type(e) == "table" then for i = 1, #e do list[#list + 1] = e[i] end end
+            e = list
+        end
         if e then
             for i, s in ipairs(e) do
                 add(s[1] .. " · " .. s[2], C_SRC, i > 1)
@@ -841,11 +1520,16 @@ function TL.Lines(id, link, title, opts)
             local cn = BuildCraft()
             local nm = cn and cn[id]
             local api = getProfAPI()
-            local ttl = api and api.ProductCraftTitle and api.ProductCraftTitle(id) or nil
-            if ttl then
-                add(ttl, C_SRC)
-            elseif nm then
-                add(format(L["专业制造（%s）"], nm), C_SRC)
+            if nm then
+                local tiers = CraftTiers(id)
+                if tiers then
+                    add(tiers, C_SRC)
+                else
+                    add(L["专业制造"] .. "（" .. tostring(nm) .. "）", C_SRC)
+                end
+            else
+                local ttl = api and api.ProductCraftTitle and api.ProductCraftTitle(id) or nil
+                if ttl then add(ttl, C_SRC) end
             end
         end
     end
@@ -856,31 +1540,44 @@ function TL.Lines(id, link, title, opts)
         end
     end
     if cfg.bis then
-        local label, has = BisHit(id)
-        if has then
-            if type(label) == "string" and label ~= "" then
-                add(format(L["BIS 推荐（%s）"], label), C_BIS)
-            else
-                add(L["BIS 推荐"], C_BIS)
+        local tokHits = TL.TokenHits(id)
+        if tokHits then
+            for i = 1, #tokHits do
+                local h = tokHits[i]
+                local txt = TierText(h.tier, h.cat)
+                if type(h.spec) == "string" and h.spec ~= "" then
+                    local ink = CLASS_HEX[h.cls] or ""
+                    local zh = SpecZh(h.spec, h.cls) or h.spec
+                    local specTxt = ink ~= "" and (ink .. zh .. "|r") or zh
+                    txt = format("%s · %s", specTxt, txt)
+                end
+                add(txt, C_WHITE, i > 1)
+            end
+        end
+        local hits = TL.BisHits(id)
+        if hits then
+            for i = 1, #hits do
+                local h = hits[i]
+                local txt = TierText(h.tier, h.cat)
+                if h.inst then
+                    txt = format(L["本专精 · %s"], txt)
+                elseif type(h.spec) == "string" and h.spec ~= "" then
+                    local ink = CLASS_HEX[h.cls] or ""
+                    local zh = SpecZh(h.spec, h.cls) or h.spec
+                    local specTxt = ink ~= "" and (ink .. zh .. "|r") or zh
+                    txt = format("%s · %s", specTxt, txt)
+                end
+                add(txt, C_WHITE, i > 1)
             end
         end
     end
     if cfg.bisScore then
         local rows = ScoreRows(id, link)
         if rows then
+            scoreN = #rows
             for i = 1, #rows do
                 local r = rows[i]
-                add(r[1], r[2], i > 1, r[3])
-            end
-        end
-    end
-    if cfg.quest then
-        local nm, n = QuestOf(id)
-        if nm then
-            if n > 1 then
-                add(format(L["任务：%s 等 %d 个"], nm, n), C_QUEST)
-            else
-                add(format(L["任务：%s"], nm), C_QUEST)
+                add(r[1], r[2], i > 1, true)
             end
         end
     end
@@ -893,16 +1590,111 @@ function TL.Lines(id, link, title, opts)
             out[#out + 1] = { r[1], r[2], r[3], r[4], base + i > 1, r[6], r[7], r[8], r[9], r[10] }
         end
     end
-    return out
+
+    local matHidden = false
+    if not cfg.questMat and IsMaterialItem(id) then matHidden = true end
+    if not cfg.questPotion and IsPotionItem(id) then matHidden = true end
+    if cfg.quest and not matHidden then
+        local nm = QuestOf(id)
+        if nm then
+            local status = QuestStatusText(id)
+            if status then
+                if not out then out = {} end
+                out[#out + 1] = { format(L["来源任务：%s"], nm), C_WHITE[1], C_WHITE[2], C_WHITE[3],
+                                  false, nil, status[1], status[2], status[3], status[4] }
+            else
+                add(format(L["来源任务：%s"], nm), C_WHITE)
+            end
+        end
+    end
+    if cfg.questStatus and not matHidden then
+        local st, done, total = QuestStatusOf(id)
+        local multi = (tonumber(total) or 0) > 1
+        if st == "all" then
+            if multi then
+                add(format(L["相关任务均已完成（%d/%d）"], done, total), C_QDONE)
+            else
+                add(L["相关任务已完成"], C_QDONE)
+            end
+        elseif st == "part" then
+            add(format(L["部分相关任务未完成（%d/%d）"], done, total), C_QPEND)
+        elseif st == "active" then
+            if multi then
+                add(format(L["相关任务进行中（%d/%d）"], done, total), C_QACT)
+            else
+                add(L["相关任务进行中"], C_QACT)
+            end
+        elseif st == "none" then
+            if multi then
+                add(format(L["相关任务均未完成（0/%d）"], total), C_QNONE)
+            else
+                add(L["相关任务未完成"], C_QNONE)
+            end
+        end
+    end
+    local dupPrice = false
+    if type(out) == "table" then
+        for i = 1, #out do
+            local t = out[i][1]
+            if type(t) == "string" and (t == L["拍卖行价格"] or t == L["卖商人价格"] or t == L["制造总成本"]) then
+                dupPrice = true
+                break
+            end
+        end
+    end
+    if cfg.vendorPrice and not dupPrice then
+        local sell
+        local gi = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+        if type(gi) == "function" then
+            local pv = { pcall(gi, id) }
+            local sv = pv[12]
+            if type(sv) == "number" and sv > 0 then sell = sv end
+        end
+        if type(sell) ~= "number" or sell <= 0 then
+            local api = getProfAPI()
+            if api and type(api.NPCSellPriceOf) == "function" then
+                local ok, v = pcall(api.NPCSellPriceOf, id)
+                if ok and type(v) == "number" then sell = v end
+            end
+        end
+        if type(sell) == "number" and sell > 0 then
+            if not out then out = {} end
+            out[#out + 1] = { L["卖商人价格"], C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, DisenMoney(sell), C_WHITE[1], C_WHITE[2], C_WHITE[3] }
+        end
+    end
+    if cfg.ahPrice and not dupPrice then
+        local v = AHMarketPrice(id, cfg.ahFiltered ~= false)
+        if v then
+            local label = (cfg.ahFiltered ~= false) and L["拍卖行价格（滤）"] or L["拍卖行价格"]
+            if not out then out = {} end
+            out[#out + 1] = { label, C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, DisenMoney(v), C_WHITE[1], C_WHITE[2], C_WHITE[3] }
+        end
+    end
+    if cfg.ahQty and not dupPrice then
+        local q = AHQtyText(id)
+        if q then
+            if not out then out = {} end
+            out[#out + 1] = { L["挂单数量"], C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, q, C_WHITE[1], C_WHITE[2], C_WHITE[3] }
+        end
+    end
+    if cfg.ahScanTime then
+        local st = (cfg.ahPrice and AHMarketPrice(id, cfg.ahFiltered ~= false)) and AHScanText(id) or nil
+        if st then
+            if not out then out = {} end
+            out[#out + 1] = { L["扫描时间"], C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, st, C_WHITE[1], C_WHITE[2], C_WHITE[3] }
+        end
+    end
+    return out, scoreN
 end
 
-local function Append(tip, lines, skipN)
-    if type(lines) ~= "table" then return end
+local function Append(tip, lines, skipN, scoreN)
+    if type(lines) ~= "table" then return 0, 0 end
     local total = #lines
     local from = skipN or 0
-    if from >= total then return end
+    if from >= total then return 0, 0 end
     if from == 0 then tip:AddLine(" ") end
     local first = from == 0
+    local written = 0
     for i = from + 1, total do
         local ln = lines[i]
         if type(ln) == "table" and type(ln[1]) == "string" then
@@ -915,9 +1707,13 @@ local function Append(tip, lines, skipN)
             else
                 tip:AddLine(pre .. ln[1], ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
             end
+            written = written + 1
             first = false
         end
     end
+    local sn = tonumber(scoreN) or 0
+    if sn > written then sn = written end
+    return written, sn
 end
 TL.Append = Append
 
@@ -985,18 +1781,13 @@ local function Augment(tt, data)
     end
     augStamp[tt] = id
     tt.__dfAugId = id
-    local lines = TL.TipLines(id, link, TipTitle(tt))
-    Append(tt, lines, 0)
+    local lines, scoreN = TL.TipLines(id, link, TipTitle(tt))
+    local written, appended = Append(tt, lines, 0, scoreN)
     if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
     local n = type(lines) == "table" and #lines or 0
     tt.__dfAugN = n
-    for i = 1, n do
-        local ln = lines[i]
-        if type(ln) == "table" and ln[6] then
-            tt.__dfScoreShown = true
-            break
-        end
-    end
+    tt.__dfScoreN = tonumber(appended) or 0
+    tt.__dfScoreShown = tt.__dfScoreN > 0
     if cfg.global and cfg.bisScore and C_Timer and C_Timer.After and not tt.__dfScoreShown then
         tt.__dfAugTries = 3
         local function Retry()
@@ -1004,20 +1795,26 @@ local function Augment(tt, data)
             if tt.__dfOwn or augStamp[tt] ~= id then return end
             if DG2 and DG2.__tipBusy then return end
             if tt.__dfAugId ~= id then return end
+            if tt.__dfScoreShown then return end
             local rows = ScoreRows(id, link)
             if rows then
                 if (tt.__dfAugN or 0) == 0 then
-                    local ls = TL.TipLines(id, link, TipTitle(tt))
-                    Append(tt, ls, 0)
+                    local ls, sN = TL.TipLines(id, link, TipTitle(tt))
+                    local _, got = Append(tt, ls, 0, sN)
                     tt.__dfAugN = type(ls) == "table" and #ls or 0
+                    tt.__dfScoreN = (tt.__dfScoreN or 0) + (tonumber(got) or 0)
                 else
+                    local addedN = 0
                     for i = 1, #rows do
                         local r = rows[i]
                         tt:AddLine(LOGO_GAP .. r[1], r[2][1], r[2][2], r[2][3], true)
                         tt.__dfAugN = (tt.__dfAugN or 0) + 1
+                        addedN = addedN + 1
                     end
+                    tt.__dfScoreN = (tt.__dfScoreN or 0) + addedN
                 end
-                tt.__dfScoreShown = true
+                tt.__dfScoreShown = (tt.__dfScoreN or 0) > 0
+                if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
             elseif tt.__dfAugTries > 0 then
                 tt.__dfAugTries = tt.__dfAugTries - 1
                 C_Timer.After(0.6, Retry)
@@ -1035,6 +1832,7 @@ local function HookTip(tt, withSetItem)
         augStamp[self] = nil
         self.__dfAugId = nil
         self.__dfAugN = nil
+        self.__dfScoreN = nil
         self.__dfAugTries = nil
         self.__dfScoreShown = nil
     end)
@@ -1141,6 +1939,16 @@ svbFrame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 svbFrame:SetScript("OnEvent", function()
     svbHit = {}
     svbN = 0
+    augStamp = {}
+    lineCache = {}
+    lineCacheTick = 0
+    local tt = _G.GameTooltip
+    if tt and tt.ClearLines then
+        local haveO = type(tt.GetOwner) == "function"
+        local okO, owner = true, nil
+        if haveO then okO, owner = pcall(tt.GetOwner, tt) end
+        if not haveO or not okO or owner ~= nil then pcall(tt.ClearLines, tt) end
+    end
 end)
 
 local function SvbVersion(BG)
@@ -1171,19 +1979,8 @@ function TL.SampleItem()
     end
     local bisIdxHit
     if cfg.bis then
-        local vols = Vols()
-        if #vols > 0 and ClassSlug() then
-            local lv = 0
-            if type(UnitLevel) == "function" then
-                local ok, v = pcall(UnitLevel, "player")
-                if ok and type(v) == "number" then lv = v end
-            end
-            local vol
-            for _, v in ipairs(vols) do
-                if v.lv <= lv then vol = v end
-            end
-            vol = vol or vols[1]
-            bisIdxHit = BisIndex(vol, BG and BG.spec or nil, BG and BG.tspec or nil)
+        if ClassSlug() then
+            bisIdxHit = BisIndex()
         end
     end
     local doSvb = cfg.bisScore and BG and BG.ScoreVsBis and true or false
@@ -1237,6 +2034,7 @@ function TL.SampleItem()
         if cfg.quest and QuestHit(id) then sc = sc + 2 end
         if cfg.src then
             if srcIdx[id] then sc = sc + 1 end
+            if ns.PvPModule and type(ns.PvPModule.SourceOf) == "function" and ns.PvPModule.SourceOf(id) then sc = sc + 1 end
         end
         if cfg.price and api and ((api.CrateOf and api.CrateOf(id)) or (api.WritOf and api.WritOf(id))) then
             sc = sc + 1
@@ -1284,6 +2082,23 @@ function TL.SampleItem()
     return bestId
 end
 
+local midDrop
+local function EnsureMidDrop()
+    if midDrop then return midDrop end
+    local f = CreateFrame("Frame")
+    f:Hide()
+    local fs = f:CreateFontString(nil, "ARTWORK")
+    if GameFontNormalSmall and fs.SetFontObject then
+        pcall(fs.SetFontObject, fs, GameFontNormalSmall)
+    elseif GameFontNormal and fs.SetFontObject then
+        pcall(fs.SetFontObject, fs, GameFontNormal)
+    end
+    TL.__tierFs = fs
+    midDrop = fs
+    return fs
+end
+TL.EnsureTierFs = EnsureMidDrop
+
 local PREVIEW_W = 340
 local previewTip
 local previewCard
@@ -1322,7 +2137,8 @@ function TL.EnsurePreview(card)
         end
         if not id then return end
         augStamp[self] = id
-        Append(self, TL.TipLines(id, link))
+        local ls, sN = TL.TipLines(id, link)
+        Append(self, ls, 0, sN)
     end)
     tip:Hide()
     return tip
@@ -1378,7 +2194,8 @@ function TL.RefreshPreview()
     end
     if augStamp[tip] ~= id then
         augStamp[tip] = id
-        Append(tip, TL.TipLines(id))
+        local ls, sN = TL.TipLines(id)
+        Append(tip, ls, 0, sN)
     end
     tip:Show()
     local w = PlainWidth(tip) or 0
@@ -1406,4 +2223,5 @@ do
             pcall(TooltipDataProcessor.AddTooltipPostCall, td.Item, function(tt, data) Augment(tt, data) end)
         end
     end
+    pcall(EnsureMidDrop)
 end

@@ -233,7 +233,7 @@ M.FLOOR_INSET = 6
 M.PIN_BTN_W, M.PIN_BTN_MIN, M.PIN_BTN_GAP = 72, 64, 8
 
 M.BOSS_MODEL_W = 260
-M.BOSS_MODEL_UP = 66
+M.BOSS_MODEL_H = DG.HERO_H - 8
 
 M.MAX_PINS = 48
 M.LOGO_TEX = "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp"
@@ -305,7 +305,7 @@ M.ROUTE_FINE_DOT, M.ROUTE_FINE_EDGE = 1.8, 3.6
 M.ROUTE_DASH_ON, M.ROUTE_DASH_OFF = 13, 9
 M.ROUTE_DOT_TEX = "Interface\\AddOns\\DungeonsForever\\Media\\textures\\route_dot"
 M.MAX_ROUTE_DOTS = 2400
-M.HIT_STEP, M.HIT_SIZE = 16, 18
+M.HIT_STEP, M.HIT_SIZE = 16, 24
 M.HOVER_GUARD = 26
 M.HOVER_PIN_R = 56
 M.ROUTE_PALETTES = {
@@ -353,6 +353,27 @@ M.ROUTE_PALETTES = {
 M.routePalette = "sunset"
 local __dbDungeon = DungeonsForeverDB and DungeonsForeverDB.dungeon
 M.routeThin = not (__dbDungeon and __dbDungeon.mapRouteThin == false)
+M.routeStyle = (__dbDungeon and __dbDungeon.mapRouteStyle == "dots") and "dots"
+    or (__dbDungeon and __dbDungeon.mapRouteStyle == "sparkle") and "sparkle"
+    or "line"
+M.ROUTE_STYLE_NAMES = {
+    line = L["线条"],
+    dots = L["圆点"],
+    sparkle = L["星星"],
+}
+M.ROUTE_STYLE_ORDER = { "line", "dots", "sparkle" }
+
+function M.RouteStyle()
+    local s = M.routeStyle
+    if s ~= "line" and s ~= "dots" and s ~= "sparkle" then s = "line" end
+    return s
+end
+
+function M.SetRouteStyle(s)
+    if s ~= "line" and s ~= "sparkle" and s ~= "dots" then s = "line" end
+    M.routeStyle = s
+    return s
+end
 M.ROUTE_PAL_NAMES = {
     rainbow = L["彩虹渐变"],
     sunset = L["落日渐变"],
@@ -1342,7 +1363,7 @@ function M.ExtraPinsFor(id, floor)
     local qp = M.QuestPinsOn()
     local out
     for _, kind in ipairs({ "entrance", "prev", "next", "quest", "object", "rare", "icon", "dungeon" }) do
-        if kind == "quest" and not qp then
+        if not qp and (kind == "quest" or kind == "icon" or kind == "prev" or kind == "next") then
         else
             local arr = row[kind]
             if type(arr) == "table" then
@@ -1520,6 +1541,30 @@ function M.SkillsFor(id, en)
     local sk = row and en and row[en]
     if type(sk) ~= "table" or #sk == 0 then return nil end
     return sk
+end
+
+M.SKILL_NAME_TO_ID = {
+    ["火息术"] = 18435, ["龙翼攻击"] = 18500, ["龙尾扫击"] = 15847, ["顺劈斩"] = 19983,
+    ["击退"] = 19633, ["火球术"] = 18392, ["吐息"] = 17086, ["低沉咆哮"] = 22686,
+}
+
+function M.GuideSkills(id, en)
+    local g = (ns.DungeonGuide or {})[id]
+    local bs = g and g.bosses
+    if type(bs) ~= "table" then return nil end
+    local TOID = M.SKILL_NAME_TO_ID
+    for i = 1, #bs do
+        local b = bs[i]
+        if b and b.en == en and type(b.skills) == "table" then
+            local out = {}
+            for k = 1, #b.skills do
+                local row = b.skills[k]
+                out[k] = { name = row[1], text = row[2], id = TOID[row[1]] }
+            end
+            return out
+        end
+    end
+    return nil
 end
 
 local SKILL_TIP_META = {
@@ -2401,9 +2446,8 @@ function M.Build(detail, hero)
 
     if hero then
         local bossModel = CreateFrame("PlayerModel", nil, hero)
-        bossModel:SetWidth(M.BOSS_MODEL_W)
-        bossModel:SetPoint("TOPRIGHT", hero, "TOPRIGHT", -6, M.BOSS_MODEL_UP)
-        bossModel:SetPoint("BOTTOMRIGHT", hero, "BOTTOMRIGHT", -6, 6)
+        bossModel:SetSize(M.BOSS_MODEL_W, M.BOSS_MODEL_H)
+        bossModel:SetPoint("TOP", hero, "TOP", 0, -4)
         bossModel:EnableMouse(false)
         bossModel:EnableMouseWheel(false)
         if bossModel.SetKeepModelOnHide then bossModel:SetKeepModelOnHide(true) end
@@ -2857,6 +2901,18 @@ function M.RouteSegKey(id, floor, idx)
     return tostring(id) .. ":" .. tostring(floor) .. ":" .. tostring(idx)
 end
 
+function M.SetRouteOff(v)
+    M.routeOff = v and true or false
+    M.SaveMapFlags()
+    local MW = ns.MapWindowModule
+    if MW then
+        if MW.Sync then pcall(MW.Sync) end
+        if MW.MiniSync then pcall(MW.MiniSync, true) end
+    end
+    local W = ns.MapWorldModule
+    if W and W.Sync then pcall(W.Sync) end
+end
+
 function M.MapStore()
     local db = DungeonsForeverDB
     if type(db) ~= "table" then return nil end
@@ -2887,6 +2943,7 @@ function M.SaveMapFlags()
         s.mapRouteThin = false
     end
     s.mapRoutePal = M.routePalette
+    s.mapRouteStyle = (M.RouteStyle() ~= "line") and M.RouteStyle() or nil
     s.mapRouteOff = M.routeOff or nil
     s.mapNoSize = ns.RouteNoSize
 end
@@ -2939,6 +2996,7 @@ function M.LoadMapState()
     M.hideOtherPins = s.mapOtherHidden and true or false
     M.hideSelf = s.mapSelfHidden and true or false
     M.routeThin = not (s.mapRouteThin == false)
+    M.routeStyle = (s.mapRouteStyle == "dots" or s.mapRouteStyle == "sparkle") and s.mapRouteStyle or "line"
     M.routeOff = s.mapRouteOff and true or false
     local nos = tonumber(s.mapNoSize)
     if nos and nos >= 10 and nos <= 44 then ns.RouteNoSize = nos end
@@ -3071,7 +3129,14 @@ end
 local hovers = setmetatable({}, { __mode = "k" })
 
 local function paintSeg(si, on)
-    local used = M.frame and M.frame.routeUsed or 0
+    local frame = M.frame
+    local host = frame and frame.route
+    if not host then return end
+    if ns.RouteDraw and ns.RouteDraw.SetHover then
+        ns.RouteDraw.SetHover(host, si, on)
+        return
+    end
+    local used = frame.routeUsed or 0
     for i = 1, used do
         local e = routePool[i]
         if e and e.si == si and e.bedge then
@@ -3087,6 +3152,25 @@ local function paintSeg(si, on)
                 e.c:SetVertexColor(e.br, e.bg, e.bb)
             end
         end
+    end
+end
+
+function M.HitSizeFor(host)
+    local ui = (UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+    local he = (host and host.GetEffectiveScale and host:GetEffectiveScale()) or ui
+    if not (type(ui) == "number" and ui > 0) then ui = 1 end
+    if not (type(he) == "number" and he > 0) then he = ui end
+    return M.HIT_SIZE * ui / he
+end
+
+function M.SyncHoverHitScale(host)
+    local st = host and hovers[host]
+    if not st then return end
+    local shown = st.hi or 0
+    local hs = M.HitSizeFor(host)
+    for i = 1, shown do
+        local b = st.pool[i]
+        if b then b:SetSize(hs, hs) end
     end
 end
 
@@ -3160,7 +3244,7 @@ function M.NewSegHover(parent, paintFn)
                                 local btn = self.pool[shown]
                                 if not btn then
                                     btn = CreateFrame("Button", nil, host)
-                                    btn:SetSize(M.HIT_SIZE, M.HIT_SIZE)
+                                    btn:SetSize(M.HitSizeFor(host), M.HitSizeFor(host))
                                     btn:EnableMouse(true)
                                     btn:SetScript("OnEnter", function(bb)
                                         st.leaveAt = nil
@@ -3188,6 +3272,8 @@ function M.NewSegHover(parent, paintFn)
         for i = shown + 1, #self.pool do self.pool[i]:Hide() end
         self.hi = hi
         self.parent = host
+        local hs = M.HitSizeFor(host)
+        for i = 1, shown do self.pool[i]:SetSize(hs, hs) end
         return shown
     end
     local tick = CreateFrame("Button", nil, parent)
@@ -3295,94 +3381,46 @@ function M.SyncRoute(id, floor, cw, ch)
     local n = 0
     local hv = M.NewSegHover(host, paintSeg)
     if hv.seg then hv:Set(nil) end
+    if ns.RouteDraw and ns.RouteDraw.ClearHover then ns.RouteDraw.ClearHover(host) end
     local built = 0
     local cwOk = type(cw) == "number" and cw > 0 and type(ch) == "number" and ch > 0
-    if type(cw) == "number" and cw > 0 and type(ch) == "number" and ch > 0
-            and M.RouteOn(id) and not M.routeOff then
-        local segs = floor and ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
-        if type(segs) == "table" and #segs > 0 then
-            local arr, total, dsh = {}, 0, {}
-            for si = 1, #segs do
-                if M.routeHidden[M.RouteSegKey(id, floor, si)] then
-                    arr[si] = nil
-                else
-                    local src = segs[si].pts
-                    local dst = {}
-                    for i = 1, #src do
-                        dst[i] = { (src[i][1] / 100) * cw, (src[i][2] / 100) * ch }
-                    end
-                    dst = smoothPts(dst)
-                    for i = 2, #dst do
-                        total = total + math.sqrt((dst[i][1] - dst[i - 1][1]) ^ 2
-                                                + (dst[i][2] - dst[i - 1][2]) ^ 2)
-                    end
-                    arr[si] = dst
-                    if segs[si].dash then dsh[si] = true end
-                end
-            end
-            local step = M.ROUTE_STEP
-            local cap = M.MAX_ROUTE_DOTS * 0.95
-            if total > 0 and total / step > cap then
-                step = total / cap
-            end
-            local acc = 0
-            local full = false
-            for si = 1, #segs do
-                if full then break end
-                local pts = arr[si]
-                if pts then
-                    local dash = dsh[si]
-                    local period = M.ROUTE_DASH_ON + M.ROUTE_DASH_OFF
-                    local sd = 0
-                    for i = 2, #pts do
-                        if full then break end
-                        local a, b = pts[i - 1], pts[i]
-                        local dx, dy = b[1] - a[1], b[2] - a[2]
-                        local d = math.sqrt(dx * dx + dy * dy)
-                        if d > 0.01 then
-                            local k = math.max(1, math.ceil(d / step))
-                            local du = d / k
-                            for j = 1, k do
-                                if n >= M.MAX_ROUTE_DOTS then
-                                    full = true
-                                    break
-                                end
-                                local u = (j - 0.5) / k
-                                local ds = sd + du * (j - 0.5)
-                                if (not dash) or (ds % period < M.ROUTE_DASH_ON) then
-                                    n = n + 1
-                                    local t = (total > 0) and ((acc + d * u) / total) or 0
-                                    local cr, cg, cb = M.RouteColor(t)
-                                    routeDot(routeTex(host, n), host,
-                                             a[1] + dx * u, a[2] + dy * u, cr, cg, cb, si)
-                                end
-                            end
-                            sd = sd + d
-                        end
-                        acc = acc + d
-                    end
-                end
-            end
-            local guards
-            local src = M.PinsFor(id, floor)
-            if type(src) == "table" then
-                guards = {}
+    local rd = ns.RouteDraw
+    local segs = floor and ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
+    if cwOk and M.RouteOn(id) and not M.routeOff and type(segs) == "table" and #segs > 0 and rd and rd.Rebuild then
+        local hidden, arr = {}, {}
+        for si = 1, #segs do
+            if M.routeHidden[M.RouteSegKey(id, floor, si)] then
+                hidden[si] = true
+            else
+                local src = segs[si].pts
+                local dst = {}
                 for i = 1, #src do
-                    local p = src[i]
-                    if p and p.left and p.top then
-                        guards[#guards + 1] = { (p.left / 100) * cw, (p.top / 100) * ch }
-                    end
+                    dst[i] = { (src[i][1] / 100) * cw, (src[i][2] / 100) * ch }
+                end
+                arr[si] = smoothPts(dst)
+            end
+        end
+        local cr, cg, cb = 1, 1, 1
+        if M.RouteColor then cr, cg, cb = M.RouteColor(0) end
+        n = rd.Rebuild(host, cw, ch, segs, hidden, cr, cg, cb, {
+            style = M.RouteStyle and M.RouteStyle() or "line",
+            base = 0,
+            colorAt = M.RouteColor,
+        })
+        local guards
+        local src = M.PinsFor(id, floor)
+        if type(src) == "table" then
+            guards = {}
+            for i = 1, #src do
+                local p = src[i]
+                if p and p.left and p.top then
+                    guards[#guards + 1] = { (p.left / 100) * cw, (p.top / 100) * ch }
                 end
             end
-            built = hv:Build(host, arr, #segs, guards)
         end
-    end
-    for i = n + 1, used do
-        local e = routePool[i]
-        if e then
-            e.o:Hide()
-            e.c:Hide()
-        end
+        built = hv:Build(host, arr, #segs, guards)
+    elseif rd and rd.Clear then
+        rd.Clear(host)
     end
     if cwOk and built == 0 then hv:HideAll() end
     frame.routeUsed = n
@@ -3441,7 +3479,9 @@ function M.SyncNoBadges(host, tag, cw, ch, items, uk)
     local p = noPoolFor(host, tag)
     local used = p.n
     p.n = 0
-    local d = noD() * M.PinScale() * (uk or 1)
+    local hostScale = (host.GetScale and host:GetScale()) or 1
+    if hostScale <= 0 then hostScale = 1 end
+    local d = noD() * M.PinScale() * (uk or 1) / hostScale
     local di = d * 0.7
     local dy = 0
     if items and cw and ch and cw > 0 and ch > 0 then
@@ -3457,6 +3497,7 @@ function M.SyncNoBadges(host, tag, cw, ch, items, uk)
             e.inner:SetPoint("CENTER", host, "TOPLEFT", x, y)
             e.inner:SetSize(di, di)
             e.txt:SetFont("Fonts\\ARHei.ttf", math.floor(d * (it[7] and 0.44 or 0.58)), "OUTLINE")
+            e.__big = it[7] and true or false
             e.txt:SetText(it[4])
             e.txt:ClearAllPoints()
             e.txt:SetPoint("CENTER", host, "TOPLEFT", x, y)
@@ -3476,6 +3517,28 @@ function M.SyncNoBadges(host, tag, cw, ch, items, uk)
         end
     end
     return p.n
+end
+
+function M.RefreshNoBadgeScale(host, uk)
+    if not host then return end
+    local hostScale = (host.GetScale and host:GetScale()) or 1
+    if hostScale <= 0 then hostScale = 1 end
+    local d = noD() * M.PinScale() * (uk or 1) / hostScale
+    local di = d * 0.7
+    local fBig = math.floor(d * 0.44)
+    local fSmall = math.floor(d * 0.58)
+    for _, p in pairs(noPools) do
+        if p.host == host then
+            for i = 1, p.n do
+                local e = p.list[i]
+                if e and e.rim and e.rim.IsShown and e.rim:IsShown() then
+                    e.rim:SetSize(d, d)
+                    e.inner:SetSize(di, di)
+                    e.txt:SetFont("Fonts\\ARHei.ttf", (e.__big and fBig or fSmall), "OUTLINE")
+                end
+            end
+        end
+    end
 end
 
 function M.SegNoItems(id, floor, segs, cw, ch, hidden)
@@ -3535,8 +3598,7 @@ function M.ShowRouteMenu(owner)
         checked = not M.routeOff,
         color = M.routeOff and "|cff7a6a52" or nil,
         func = function()
-            if M.routeOff then M.routeOff = nil else M.routeOff = true end
-            M.SaveMapFlags()
+            M.SetRouteOff(not M.routeOff)
             M.SyncRoute(id, floor, M.frame and M.frame.pinW, M.frame and M.frame.pinH)
             M.SyncPinBtns()
             M.ShowRouteMenu(owner)
@@ -3545,12 +3607,16 @@ function M.ShowRouteMenu(owner)
     items[#items + 1] = {
         text = L["全部显示"],
         func = function()
-            M.routeOff = nil
-            M.SaveMapFlags()
+            local wasOff = M.routeOff
             for i = 1, #segs do
                 M.routeHidden[M.RouteSegKey(id, floor, i)] = nil
             end
             M.SaveSegHidden(id, floor)
+            if wasOff then
+                M.SetRouteOff(false)
+            else
+                M.SaveMapFlags()
+            end
             M.SyncRoute(id, floor, M.frame and M.frame.pinW, M.frame and M.frame.pinH)
             M.SyncPinBtns()
             M.ShowRouteMenu(owner)
@@ -3576,9 +3642,8 @@ function M.ShowRouteMenu(owner)
             color = hid and "|cff7a6a52" or nil,
             func = function()
                 if M.routeOff then
-                    M.routeOff = nil
                     M.routeHidden[k] = nil
-                    M.SaveMapFlags()
+                    M.SetRouteOff(false)
                 elseif hid then
                     M.routeHidden[k] = nil
                 else
@@ -3598,6 +3663,22 @@ function M.ShowRouteMenu(owner)
             M.CycleRoutePalette()
             M.SaveMapFlags()
             M.SyncRoute(id, floor, M.frame and M.frame.pinW, M.frame and M.frame.pinH)
+            M.ShowRouteMenu(owner)
+        end,
+    }
+    items[#items + 1] = {
+        text = format(L["路线样式：%s"], M.ROUTE_STYLE_NAMES[M.RouteStyle()] or M.RouteStyle()),
+        color = "|cffe0c060",
+        func = function()
+            local order = M.ROUTE_STYLE_ORDER
+            local cur = M.RouteStyle()
+            local nxt = "dots"
+            for i = 1, #order do
+                if order[i] == cur then nxt = order[i % #order + 1] break end
+            end
+            M.SetRouteStyle(nxt)
+            M.SaveMapFlags()
+            resyncRouteAll()
             M.ShowRouteMenu(owner)
         end,
     }
@@ -3623,7 +3704,11 @@ local function resyncRouteAll()
     end
     local MWm = ns.MapWindowModule
     if MWm and MWm.Sync then pcall(MWm.Sync) end
+    if MWm and MWm.MiniSync then pcall(MWm.MiniSync, true) end
+    local W = ns.MapWorldModule
+    if W and W.Sync then pcall(W.Sync) end
 end
+M.ResyncRouteAll = resyncRouteAll
 
 function M.RouteSetItems(rebuild)
     rebuild = rebuild or function() end
@@ -4305,6 +4390,14 @@ function M.ToggleSelf()
     if MP and MP.views then
         for v in pairs(MP.views) do pcall(MP.Sync, v) end
     end
+    local MC = ns.MapCalib
+    if MC and MC.Keep then
+        if M.hideSelf then
+            pcall(MC.Keep, false)
+        elseif MP and MP.armDriver then
+            pcall(MP.armDriver)
+        end
+    end
 end
 
 function M.ShowPinMenu(owner)
@@ -4412,6 +4505,8 @@ end
 
 function M.BossModelPose(m)
     m:SetRotation(math.rad(-15))
+    if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0.52) end
+    if m.SetFacing then pcall(m.SetFacing, m, 0) end
 end
 
 local function ApplyModel(m, npc, disp)
@@ -4472,12 +4567,20 @@ function M.SyncBossModel()
         return
     end
     m:Show()
+    M.SyncBossModelSize(m)
+    M.BossModelPose(m)
     if m.__npc ~= npc or m.__disp ~= disp then
         m.__npc, m.__disp = npc, disp
         ApplyModel(m, npc, disp)
-        M.BossModelPose(m)
         M.BossModelLateCheck(m, npc, disp)
     end
+end
+
+function M.SyncBossModelSize(m)
+    if not m then return end
+    m:SetSize(M.BOSS_MODEL_W, M.BOSS_MODEL_H)
+    m:ClearAllPoints()
+    m:SetPoint("TOP", U.dungeonDetailHero, "TOP", 0, -4)
 end
 
 local function SideCtx(frame)
@@ -4696,6 +4799,22 @@ function M.SyncSide(forceFrame)
                 local fbIcon = (type(slug) == "string" and slug ~= "")
                     and ("Interface\\Icons\\" .. slug) or nil
                 local cn, ic, cd = M.SpellRowFor(sidN, nm, ds ~= "" and ds or nil, fbIcon)
+                if sidN and ((cn == nil or cn == "") or (cd == nil or cd == "")) then
+                    local gsk = M.GuideSkills(id, detailEn)
+                    local hit
+                    for gi = 1, #(gsk or {}) do
+                        if gsk[gi].id == sidN then hit = gsk[gi] break end
+                    end
+                    if not hit and sk[i][4] and sk[i][4] ~= "" then
+                        for gi = 1, #(gsk or {}) do
+                            if gsk[gi].name == sk[i][4] then hit = gsk[gi] break end
+                        end
+                    end
+                    if hit then
+                        if cn == nil or cn == "" then cn = hit.name end
+                        if cd == nil or cd == "" then cd = hit.text end
+                    end
+                end
                 if sidN and (cn == nil or cn == "") then cn = "法术 #" .. sidN end
                 r.__sid = sidN
                 r.fs:SetText(cn or "")
@@ -5212,6 +5331,66 @@ end
 
 local wpins, wpinPool = {}, {}
 local wpStaticRows
+local wpCanvasScale
+local wpScaleWatch
+
+local function wpScaleOf()
+    local wmf = WorldMapFrame
+    local sc = wmf and wmf.ScrollContainer
+    if sc and sc.Child then
+        local ok, s = pcall(sc.Child.GetScale, sc.Child)
+        if ok and type(s) == "number" and s > 0 then return s end
+    end
+    if sc and sc.GetCanvasScale then
+        local ok, v = pcall(sc.GetCanvasScale, sc)
+        if ok and type(v) == "number" and v > 0 then return v end
+    end
+    return 1
+end
+
+local function wpScaleChanged(a, b)
+    if a == nil or b == nil then return true end
+    local d = (a > b) and (a - b) or (b - a)
+    return d > b * 0.02
+end
+
+local function wpResize(s)
+    if not s or s <= 0 then return end
+    local ps = 1 / s
+    for i = 1, #wpins do
+        local p = wpins[i]
+        if p:IsShown() and p.normalizedX then
+            local cv = p:GetParent()
+            local okW, cw, chh = pcall(cv.GetSize, cv)
+            if okW and cw and cw > 0 and chh and chh > 0 and math.abs((p:GetScale() or 0) - ps) > 0.0005 then
+                p:SetScale(ps)
+                p:ClearAllPoints()
+                p:SetPoint("CENTER", cv, "TOPLEFT", (cw * p.normalizedX) / ps, -(chh * p.normalizedY) / ps)
+            end
+        end
+    end
+end
+
+local function wpScaleWatchTick()
+    local wmf = WorldMapFrame
+    if not (wmf and wmf.IsShown and wmf:IsShown()) then return end
+    local s = wpScaleOf()
+    if #wpins > 0 and wpScaleChanged(s, wpCanvasScale) then
+        wpCanvasScale = s
+        wpResize(s)
+    else
+        wpCanvasScale = s
+    end
+end
+
+local function wpScaleWatchOn()
+    if not WorldMapFrame then return end
+    if not wpScaleWatch then
+        wpScaleWatch = CreateFrame("Frame", nil, WorldMapFrame)
+        wpScaleWatch:SetScript("OnUpdate", wpScaleWatchTick)
+    end
+    wpScaleWatch:Show()
+end
 
 local function wpRelease()
     for i = #wpins, 1, -1 do
@@ -5471,13 +5650,10 @@ function M.SyncWorldQuestPins()
     local okH, h = pcall(canvas.GetHeight, canvas)
     w = (okW and type(w) == "number" and w > 0 and w) or 700
     h = (okH and type(h) == "number" and h > 0 and h) or 500
-    local scale = 1
-    local sc = WorldMapFrame.ScrollContainer
-    if sc and sc.GetCanvasScale then
-        local okS, v = pcall(sc.GetCanvasScale, sc)
-        if okS and type(v) == "number" and v > 0 then scale = v end
-    end
+    local scale = wpScaleOf()
+    wpCanvasScale = scale
     if scale < 0.4 then
+        wpScaleWatchOn()
         if C_Timer and C_Timer.After then
             C_Timer.After(0.15, function()
                 if WorldMapFrame and WorldMapFrame:IsShown() then M.SyncWorldQuestPins() end
@@ -5485,6 +5661,7 @@ function M.SyncWorldQuestPins()
         end
         return
     end
+    wpScaleWatchOn()
     local size = wpCfg().size or WP_DEF.size
     local base
     if WorldMapFrame.GetPinFrameLevelsManager then
@@ -5715,9 +5892,12 @@ function M.SyncWorldQuestPins()
             p.__zone = e.loc[4]
             local key = hasReady and "avail" or (hasLocked and "locked" or "pre")
             M.PaintQuestPin(p, key, 1, "world")
-            p:SetSize(size / scale, size / scale)
+            p.normalizedX, p.normalizedY = x, y
+            p.startScale, p.endScale = 1, 1
+            p:SetSize(size, size)
+            p:SetScale(1 / scale)
             p:ClearAllPoints()
-            p:SetPoint("CENTER", canvas, "TOPLEFT", w * x, -h * y)
+            p:SetPoint("CENTER", canvas, "TOPLEFT", (w * x) / (1 / scale), -(h * y) / (1 / scale))
             if lvl then
                 p:SetFrameStrata(canvas:GetFrameStrata())
                 p:SetFrameLevel(lvl)
@@ -5763,6 +5943,7 @@ local function wpInit()
             wpRedrawSoon()
         end)
     end
+    wpScaleWatchOn()
 end
 
 local wpBoot = CreateFrame("Frame")

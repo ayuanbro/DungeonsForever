@@ -59,6 +59,7 @@ local strlower, strfind, strsub, tostr = string.lower, string.find, string.sub, 
 local QS = {}
 ns.QuestSearchModule = QS
 QS.__cli = {}
+QS.__cliItem = {}
 QS.__try = {}
 
 function QS.ExtraName(id)
@@ -80,9 +81,16 @@ function QS.ExtraZone(id)
 end
 
 function QS.ClientQuestName(id)
-    if not (DG and type(DG.QuestName) == "function") then return nil end
-    local ok, n = pcall(DG.QuestName, id)
-    if ok and type(n) == "string" and n ~= "" then return n end
+    id = tonumber(id)
+    if not id then return nil end
+    if DG and type(DG.QuestName) == "function" then
+        local ok, n = pcall(DG.QuestName, id)
+        if ok and type(n) == "string" and n ~= "" then return n end
+    end
+    if C_QuestLog and type(C_QuestLog.GetTitleForQuestID) == "function" then
+        local ok2, n2 = pcall(C_QuestLog.GetTitleForQuestID, id)
+        if ok2 and type(n2) == "string" and n2 ~= "" then return n2 end
+    end
     return nil
 end
 
@@ -158,7 +166,25 @@ local function NameOf(id, kind)
         local ok, v = pcall(fn, id, "name")
         if ok and type(v) == "string" and v ~= "" then name = v end
     end
-    if not name and kind == "quest" then name = QS.ExtraName(id) end
+    if not name and kind == "quest" then
+        name = QS.ExtraName(id)
+        if not name then
+            local cq = QS.ClientQuestName(id)
+            if cq then
+                QS.__cli[id] = cq
+                name = cq
+            end
+        end
+    end
+    if not name and kind == "item" then
+        local ci = QS.__cliItem[id]
+        if type(ci) == "string" and ci ~= "" then
+            name = ci
+        elseif C_Item and type(C_Item.GetItemNameByID) == "function" then
+            local oki, ni = pcall(C_Item.GetItemNameByID, id)
+            if oki and type(ni) == "string" and ni ~= "" then name = ni; QS.__cliItem[id] = ni end
+        end
+    end
     if not name and kind == "npc" then
         local b = BossNpcTable()[id]
         if b then name = b.name or b.nameEn end
@@ -354,6 +380,21 @@ function QS.ClientName(id)
     return nm
 end
 
+function QS.ClientItemName(id)
+    if type(id) ~= "number" then return nil end
+    local cached = QS.__cliItem[id]
+    if type(cached) == "string" and cached ~= "" then return cached end
+    if C_Item and type(C_Item.GetItemNameByID) == "function" then
+        local ok, n = pcall(C_Item.GetItemNameByID, id)
+        if ok and type(n) == "string" and n ~= "" then
+            QS.__cliItem[id] = n
+            NCACHE["item:" .. id] = n
+            return n
+        end
+    end
+    return nil
+end
+
 function QS.ClientPush(id)
     for i = 1, #RES.quest do
         if RES.quest[i] == id then return true end
@@ -410,7 +451,30 @@ function QS.DoSearch(text)
         local fn = QueryFn(kind)
         local ptr = DB[PTR_KEY[kind]]
         local ids = {}
-        if type(fn) == "function" and type(ptr) == "table" then
+        local paged = (type(DB.ScanKind) == "function")
+        if paged then
+            local okS, hits = pcall(DB.ScanKind, kind, q, 4000)
+            if okS and type(hits) == "table" then
+                local seenP = {}
+                for i = 1, #hits do
+                    local h = hits[i]
+                    if type(h) == "table" and type(h.id) == "number" then
+                        local nm = h.name
+                        local keep = true
+                        if strict and type(nm) == "string" then
+                            keep = (strlower(nm) == q)
+                        end
+                        if keep and not seenP[h.id] then
+                            seenP[h.id] = true
+                            ids[#ids + 1] = h.id
+                            if type(nm) == "string" and nm ~= "" then
+                                NCACHE[kind .. ":" .. h.id] = nm
+                            end
+                        end
+                    end
+                end
+            end
+        elseif type(fn) == "function" and type(ptr) == "table" then
             local function Check(id)
                 local hit = false
                 if byId then
@@ -507,6 +571,16 @@ function QS.DoSearch(text)
         RES[kind] = ids
         COUNT[kind] = #ids
     end
+    if byId and exactId and exactId > 0 and #RES.item == 0 then
+        local inm = QS.ClientItemName(exactId)
+        if inm then
+            RES.item[#RES.item + 1] = exactId
+            COUNT.item = #RES.item
+            QS.__cliItem[exactId] = inm
+            NCACHE["item:" .. exactId] = inm
+        end
+    end
+
     local bt = BossNpcTable()
     if next(bt) ~= nil then
         local seen = {}
@@ -799,6 +873,14 @@ local function ItemSourceText(id)
     return SRC_TEXT[s], SRC_INK[s]
 end
 
+local function DBItemQuests(itemId)
+    local DB = QDB()
+    if not DB or type(DB.GetItemQuests) ~= "function" then return nil end
+    local ok, v = pcall(DB.GetItemQuests, itemId)
+    if ok and type(v) == "table" and #v > 0 then return v end
+    return nil
+end
+
 local function RowSub(rec)
     if rec.kind == "quest" then
         local lv = QuestLevelOf(rec.id)
@@ -814,6 +896,18 @@ local function RowSub(rec)
         local kt = ItemKindText(rec.id)
         local s = kt or L["物品"]
         if il > 0 then s = s .. " · " .. string.format(L["物品等级 %d"], il) end
+        local qs = DBItemQuests(rec.id)
+        if qs and #qs > 0 then
+            local sts = {}
+            for i = 1, #qs do
+                local st = StatusOf(qs[i].id)
+                if st == "done" then sts[#sts + 1] = L["已完成"]
+                elseif st == "act" then sts[#sts + 1] = L["进行中"] end
+            end
+            local body = string.format(L["任务 %d 个"], #qs)
+            if #sts > 0 then body = body .. " · " .. table.concat(sts, "/") end
+            s = s .. " · " .. body
+        end
         return s
     end
     if rec.kind == "npc" then
@@ -831,6 +925,14 @@ end
 
 local function RowChip(rec)
     if rec.kind == "item" then
+        local qs = DBItemQuests(rec.id)
+        if qs and #qs > 0 then
+            local st = StatusOf(qs[1].id)
+            local nm = NameOf(qs[1].id, "quest") or string.format(L["任务 #%d"], qs[1].id)
+            if st == "done" then return L["已完成"], INK_DONE end
+            if st == "act" then return L["进行中"], INK_ACT end
+            return nm, INK_NEUTRAL
+        end
         local text, ink = ItemKindText(rec.id)
         if text then return text, ink or INK_KIND end
         return KindText(rec.kind), INK_KIND
@@ -1260,6 +1362,11 @@ end
 local function RaceStr(mask)
     local n = tonumber(mask) or 0
     if n == 0 then return nil end
+    local DBr = QDB()
+    if DBr and type(DBr.RacesOf) == "function" then
+        local okr, vr = pcall(DBr.RacesOf, n)
+        if okr and type(vr) == "string" and vr ~= "" then return vr end
+    end
     local lib = QLIB()
     if lib and type(lib.GetRaceString) == "function" then
         local ok, v = pcall(lib.GetRaceString, lib, n)
@@ -1271,6 +1378,11 @@ end
 local function ClassStr(mask)
     local n = tonumber(mask) or 0
     if n == 0 then return nil end
+    local DBc = QDB()
+    if DBc and type(DBc.ClassesOf) == "function" then
+        local okc, vc = pcall(DBc.ClassesOf, n)
+        if okc and type(vc) == "string" and vc ~= "" then return vc end
+    end
     local lib = QLIB()
     if lib and type(lib.GetClassString) == "function" then
         local ok, v = pcall(lib.GetClassString, lib, n)
@@ -1332,6 +1444,8 @@ end
 
 local ItemTip
 
+local TB = { FS = 13, ROW_H = 22, COL = 10, HDR_H = 18, BTN_W = 56, BTN_GAP = 8, ID_W = 44 }
+
 local function NpcRow(i)
     local r = DET.npcRows[i]
     if r then return r end
@@ -1353,6 +1467,12 @@ local function NpcRow(i)
     r.price = MakeFS(r, 12, C_MAIN, "RIGHT")
     r.price:SetWordWrap(false)
     r.price:Hide()
+    r.c3 = MakeFS(r, TB.FS, C_SUB, "LEFT")
+    r.c3:SetWordWrap(false)
+    r.c3:Hide()
+    r.c4 = MakeFS(r, TB.FS, C_SUB, "LEFT")
+    r.c4:SetWordWrap(false)
+    r.c4:Hide()
     r.btn = NewButton(r, L["地图"], 56, 24, 14)
     r.btn:SetPoint("RIGHT", r, "RIGHT", 0, 0)
     if r.btn.SetPushedTextOffset then r.btn:SetPushedTextOffset(0, 0) end
@@ -1374,6 +1494,11 @@ local function NpcRow(i)
     r:SetScript("OnEnter", function(self)
         if (r.linkId or r.onClick) and r.ink and r.hoverOK ~= false then r.name:SetTextColor(1, 1, 1) end
         if r.tipItem and ItemTip then ItemTip(self, r.tipItem) end
+        if r.tipTxt then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(r.tipTxt, 0.9, 0.9, 0.9, true)
+            GameTooltip:Show()
+        end
     end)
     r:SetScript("OnLeave", function()
         if r.ink then r.name:SetTextColor(Unpack(r.ink)) end
@@ -1455,7 +1580,7 @@ local function QuestCardRow(qid, ind, facPre)
     r.qid = qid
     r.__fromItem = nil
     local st = StatusOf(qid)
-    local tag, ink = "", C_MAIN
+    local tag, ink = L["未完成"], C_SUB
     if st == "done" then
         tag, ink = L["已完成"], INK_DONE
     elseif st == "act" then
@@ -1743,22 +1868,32 @@ end
 
 local function CollectNext(qid)
     local out, seen = {}, { [qid] = true }
-    local function push(id)
-        out[#out + 1] = id
-        seen[id] = true
-        local qr = QuestRecM(id)
-        local nq = qr and tonumber(qr.nextQuestInChain) or 0
-        if nq > 0 and not seen[nq] then push(nq) end
-    end
     local qr = QuestRecM(qid)
-    local heads = {}
-    local nq = qr and tonumber(qr.nextQuestInChain) or 0
-    if nq > 0 then heads[#heads + 1] = nq end
-    local kids = qr and IdList(qr.childQuests) or {}
-    for i = 1, #kids do heads[#heads + 1] = kids[i] end
-    for i = 1, #heads do
-        if #out >= CHAIN_CAP then break end
-        if not seen[heads[i]] then push(heads[i]) end
+    if not qr then return out end
+    local queue = {}
+    local function enq(id)
+        id = tonumber(id)
+        if id and id > 0 and not seen[id] and #out < CHAIN_CAP then
+            seen[id] = true
+            queue[#queue + 1] = id
+        end
+    end
+    local n0 = tonumber(qr.nextQuestInChain)
+    if n0 and n0 > 0 then enq(n0) end
+    local k0 = IdList(qr.childQuests)
+    for i = 1, #k0 do enq(k0[i]) end
+    local idx = 1
+    while idx <= #queue and #out < CHAIN_CAP do
+        local id = queue[idx]
+        idx = idx + 1
+        out[#out + 1] = id
+        local r = QuestRecM(id)
+        if r then
+            local n = tonumber(r.nextQuestInChain)
+            if n and n > 0 then enq(n) end
+            local ks = IdList(r.childQuests)
+            for i = 1, #ks do enq(ks[i]) end
+        end
     end
     return out
 end
@@ -1874,6 +2009,9 @@ local function Line(o)
     r.zoneId, r.x, r.y = o.zone, o.x, o.y
     local rw = DetW()
     r:SetSize(rw, 26)
+    r.c3:Hide()
+    r.c4:Hide()
+    r.tipTxt = nil
     local left = ind
     if o.icon then
         r.icon:SetTexture(o.icon)
@@ -1909,7 +2047,7 @@ local function Line(o)
     r.ink = o.ink or C_MAIN
     r.name:SetTextColor(Unpack(r.ink))
     r.pos:ClearAllPoints()
-    r.pos:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
+    r.pos:SetPoint("LEFT", r, "LEFT", left + math.floor(nw) + 8, 0)
     r.pos:SetText(o.sub or "")
     r.pos:SetTextColor(Unpack(o.subInk or C_SUB))
     r.pos:SetWidth(math.max(10, avail - nw - 8))
@@ -1918,6 +2056,145 @@ local function Line(o)
     r:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD, R.y)
     r:Show()
     R.y = R.y - 26
+end
+
+
+function TB.Layout(spec, rowW, hasBtn)
+    local reserve = 0
+    if hasBtn then reserve = TB.BTN_W + TB.BTN_GAP end
+    local fixed = 0
+    for i = 2, #spec do
+        fixed = fixed + (tonumber(spec[i].w) or 0)
+    end
+    local usable = rowW - reserve - 4 - fixed - TB.COL * (#spec - 1)
+    local firstW = usable
+    local minFirst = tonumber(spec[1].w) or 60
+    if firstW < minFirst then firstW = minFirst end
+    local out, x = {}, 0
+    out[1] = { t = spec[1].t or "", c = spec[1].c, x = 0, w = firstW }
+    x = firstW + TB.COL
+    for i = 2, #spec do
+        local w = tonumber(spec[i].w) or 0
+        out[i] = { t = spec[i].t or "", c = spec[i].c, x = x, w = w }
+        x = x + w + TB.COL
+    end
+    return out
+end
+
+function TB.Head(cells, hasBtn)
+    local right = 0
+    if hasBtn then right = TB.BTN_W + TB.BTN_GAP end
+    for i = 1, #cells do
+        R.hi = R.hi + 1
+        local h = DET.heads[R.hi]
+        if not h then
+            h = MakeFS(DET.child, 12, C_SUB, "LEFT")
+            h:SetWordWrap(false)
+            DET.heads[R.hi] = h
+        end
+        h:ClearAllPoints()
+        if i == #cells and right > 0 then
+            h:SetPoint("TOPRIGHT", DET.child, "TOPLEFT", PAD + DetW() - right - 4, R.y - 3)
+            h:SetJustifyH("RIGHT")
+        else
+            h:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD + cells[i].x, R.y - 3)
+            h:SetJustifyH("LEFT")
+        end
+        h:SetWidth(math.max(12, cells[i].w - 6))
+        h:SetText(cells[i].t or "")
+        h:SetTextColor(Unpack(C_SUB))
+        h:EnableMouse(false)
+        h:SetScript("OnMouseUp", nil)
+        h:Show()
+    end
+    R.y = R.y - TB.HDR_H
+end
+
+function TB.Row(cells, o)
+    o = o or {}
+    R.ri = R.ri + 1
+    local r = NpcRow(R.ri)
+    r:SetSize(DetW(), TB.ROW_H)
+    r.icon:Hide()
+    r.price:Hide()
+    r.linkId, r.linkKind = o.id, o.kind
+    r.onClick = o.onClick
+    r.tipItem = nil
+    r.tipTxt = o.tip
+    r.hoverOK = o.plain ~= false
+    r.zoneId, r.x, r.y = o.zone, o.x, o.y
+    local fs = { r.name, r.pos, r.c3, r.c4 }
+    for i = 1, 4 do
+        local f = fs[i]
+        local c = cells[i]
+        f:ClearAllPoints()
+        f:SetJustifyH("LEFT")
+        if c then
+            f:SetPoint("LEFT", r, "LEFT", c.x, 0)
+            f:SetWidth(math.max(12, c.w - 6))
+            f:SetText(c.t or "")
+            f:SetTextColor(Unpack(c.c or C_MAIN))
+            f:Show()
+        else
+            f:SetText("")
+            f:Hide()
+        end
+    end
+    r.ink = (cells[1] and cells[1].c) or C_MAIN
+    if o.map then r.btn:Show() else r.btn:Hide() end
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD, R.y)
+    r:Show()
+    R.y = R.y - TB.ROW_H
+end
+
+function TB.Vendor(rows)
+    local hasBtn = false
+    for i = 1, #rows do
+        if rows[i].zone then hasBtn = true break end
+    end
+    local nameW, zoneW = 0, 0
+    R.ri = R.ri + 1
+    local probe = NpcRow(R.ri)
+    R.ri = R.ri - 1
+    probe.name:SetText(L["名称"])
+    local hw = probe.name:GetStringWidth()
+    if type(hw) == "number" and hw > nameW then nameW = hw end
+    probe.name:SetText(L["区域"])
+    hw = probe.name:GetStringWidth()
+    if type(hw) == "number" and hw > zoneW then zoneW = hw end
+    for i = 1, #rows do
+        local v = rows[i]
+        probe.name:SetText(v.name or "")
+        probe.pos:SetText(ZoneName(v.zone) or "")
+        local a, b = probe.name:GetStringWidth(), probe.pos:GetStringWidth()
+        if type(a) ~= "number" or a <= 0 then a = 72 end
+        if type(b) ~= "number" or b <= 0 then b = 36 end
+        if a > nameW then nameW = a end
+        if b > zoneW then zoneW = b end
+    end
+    local zoneCell = math.ceil(zoneW) + 14
+    local maxZone = math.floor((DetW() - 120) * 0.40)
+    if zoneCell > maxZone then zoneCell = maxZone end
+    local head = TB.Layout({
+        { t = L["名称"], w = math.ceil(nameW) + 4 },
+        { t = L["区域"], w = zoneCell },
+        { t = L["编号"], w = TB.ID_W },
+    }, DetW(), hasBtn)
+    TB.Head(head, hasBtn)
+    for i = 1, #rows do
+        local v = rows[i]
+        local zn = ZoneName(v.zone) or ""
+        TB.Row({
+            { t = v.name or "", c = C_MAIN, x = head[1].x, w = head[1].w },
+            { t = zn, c = C_SUB, x = head[2].x, w = head[2].w },
+            { t = tostring(v.id or ""), c = C_SUB, x = head[3].x, w = head[3].w },
+        }, {
+            id = v.id, kind = v.kind, zone = v.zone, x = v.x, y = v.y, map = v.zone ~= nil,
+            tip = string.format("%s\n%s %.1f, %.1f\n%s %d", v.name or "",
+                zn, v.x or 0, v.y or 0, L["编号"], v.id or 0),
+        })
+    end
 end
 
 local function QuestLinkLine(qid, indent)
@@ -2457,6 +2734,14 @@ function EM.EnsureZoneCard(i)
 end
 
 function EM.PaintZoneCard(c, zid, mapID, art, list, rec)
+    local __pk = tostring(zid) .. "|" .. tostring(mapID) .. "|" .. tostring(#list)
+    for k = 1, #list do __pk = __pk .. "|" .. tostring(list[k].x) .. "," .. tostring(list[k].y) end
+    if c.__pk == __pk and c.__painted then
+        c:Show()
+        return true
+    end
+    c.__pk = __pk
+    c.__painted = true
     local texs, lw, lh, tw, th = art[1], art[2], art[3], art[4], art[5]
     local aw = DETAIL_W - 2 * PAD
     local iw = aw - 2 * MAP_EMBED_PAD
@@ -2576,7 +2861,15 @@ function EM.PaintZoneMaps(rec, pts)
     end
 
     local function ZoneArt(mapID)
-        if not (mapID and C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayers) then return nil end
+        if not mapID then return nil end
+        local cache = EM.__zoneArt
+        if not cache then cache = {}; EM.__zoneArt = cache end
+        local hit = cache[mapID]
+        if hit ~= nil then
+            if hit == false then return nil end
+            return hit[1], hit[2], hit[3], hit[4], hit[5]
+        end
+        if not (C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayers) then return nil end
         local layer, texs
         local ok, l = pcall(C_Map.GetMapArtLayers, mapID)
         if ok and type(l) == "table" and type(l[1]) == "table" then layer = l[1] end
@@ -2586,7 +2879,11 @@ function EM.PaintZoneMaps(rec, pts)
         local lh = layer and tonumber(layer.layerHeight) or 0
         local tw = layer and tonumber(layer.tileWidth) or 256
         local th = layer and tonumber(layer.tileHeight) or 256
-        if not (texs and #texs > 0 and lw > 0 and lh > 0 and tw > 0 and th > 0) then return nil end
+        if not (texs and #texs > 0 and lw > 0 and lh > 0 and tw > 0 and th > 0) then
+            cache[mapID] = false
+            return nil
+        end
+        cache[mapID] = { texs, lw, lh, tw, th }
         return texs, lw, lh, tw, th
     end
 
@@ -2673,7 +2970,9 @@ local function EnsureNpcModelCard()
     local child = DET.child
     if not child then return nil end
     local c = DET.modelCard
-    if c and c:GetParent() == child then return c end
+    if c and c:GetParent() == child then
+        return c
+    end
     c = CreateFrame("Frame", nil, child, "BackdropTemplate")
     c:SetSize(MODEL_W, MODEL_H)
     c:SetPoint("TOPRIGHT", child, "TOPRIGHT", MODEL_R, MODEL_TOP)
@@ -2913,8 +3212,40 @@ local function PaintQuestDetail(rec)
     if cls then
         Body(HEX_GREY .. L["职业"] .. "：|r" .. cls, C_MAIN, 4)
     end
+    local function FactionLabel(fid)
+        local fidn = tonumber(fid)
+        if not fidn then return nil end
+        if type(C_Reputation) == "table" and type(C_Reputation.GetFactionDataByID) == "function" then
+            local okf, d = pcall(C_Reputation.GetFactionDataByID, fidn)
+            if okf and type(d) == "table" and type(d.name) == "string" and d.name ~= "" then return d.name end
+        end
+        return nil
+    end
+
+    local repTxt
     if qrec.IsRepeatable then
-        Body(HEX_GREY .. L["可重复"] .. "|r", C_MAIN, 4)
+        repTxt = L["可重复"]
+    else
+        local DBY = QDB()
+        if DBY and type(DBY.RepeatableOf) == "function" then
+            local okr, rv = pcall(DBY.RepeatableOf, qrec.questFlags, qrec.specialFlags)
+            if okr and type(rv) == "string" then repTxt = rv end
+        end
+    end
+    if repTxt then
+        Body(HEX_GREY .. L["重复"] .. "：|r" .. repTxt, C_MAIN, 4)
+    end
+
+    if type(qrec.requiredSkill) == "table" and #qrec.requiredSkill >= 2 then
+        Body(HEX_GREY .. L["需要专业"] .. "：|r" .. string.format("%s %d", tostring(qrec.requiredSkill[1]), tonumber(qrec.requiredSkill[2]) or 0), C_MAIN, 4)
+    end
+    if type(qrec.requiredMinRep) == "table" and #qrec.requiredMinRep >= 2 then
+        local fn = FactionLabel(qrec.requiredMinRep[1]) or tostring(qrec.requiredMinRep[1])
+        Body(HEX_GREY .. L["需要声望"] .. "：|r" .. string.format("%s %d", fn, tonumber(qrec.requiredMinRep[2]) or 0), C_MAIN, 4)
+    end
+    if type(qrec.requiredMaxRep) == "table" and #qrec.requiredMaxRep >= 2 then
+        local fx = FactionLabel(qrec.requiredMaxRep[1]) or tostring(qrec.requiredMaxRep[1])
+        Body(HEX_GREY .. L["声望上限"] .. "：|r" .. string.format("%s %d", fx, tonumber(qrec.requiredMaxRep[2]) or 0), C_MAIN, 4)
     end
 
     local stRec = qrec.Starts
@@ -3052,6 +3383,7 @@ local function PlaceInfoText(id, kind)
     return table.concat(parts, " · ")
 end
 
+local PaintPlaceDetailStep
 local function PaintPlaceDetail(rec)
     local id, kind = rec.id, rec.kind
     local pts = SpawnsOf(id, kind)
@@ -3073,7 +3405,15 @@ local function PaintPlaceDetail(rec)
     end
     LayoutChips()
 
-    PaintNpcModel(id, kind)
+    local __pmGen = (DET.__pmGen or 0) + 1
+    DET.__pmGen = __pmGen
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, function()
+            if DET.__pmGen == __pmGen then pcall(PaintNpcModel, id, kind) end
+        end)
+    else
+        pcall(PaintNpcModel, id, kind)
+    end
 
     Begin()
 
@@ -3086,16 +3426,45 @@ local function PaintPlaceDetail(rec)
     else
         Head(L["刷新位置"])
     end
-    for i = 1, math.min(#pts, 10) do
-        local p = pts[i]
+    DET.__ppGen = (DET.__ppGen or 0) + 1
+    DET.__pp = { gen = DET.__ppGen, rec = rec, id = id, kind = kind, pts = pts, boss = boss, i = 0, stage = 0 }
+    PaintPlaceDetailStep()
+end
+
+function PaintPlaceDetailStep()
+    local st = DET.__pp
+    if not st then return end
+    if st.gen ~= DET.__ppGen then DET.__pp = nil return end
+    local rec, id, kind, pts, boss = st.rec, st.id, st.kind, st.pts, st.boss
+    local __t0 = debugprofilestop and debugprofilestop() or 0
+    local function __yield()
+        if debugprofilestop and (debugprofilestop() - __t0) >= 1.2 then
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0, PaintPlaceDetailStep)
+            else
+                PaintPlaceDetailStep()
+            end
+            return true
+        end
+        return false
+    end
+    if st.stage == 0 then
+        local maxI = math.min(#pts, 10)
+        while st.i < maxI do
+            st.i = st.i + 1
+            local p = pts[st.i]
         Line({
             id = id, kind = kind, ink = C_MAIN,
             text = ZoneName(p.zone) or L["未知区域"],
             sub = string.format("%.1f, %.1f", p.x, p.y),
             zone = p.zone, x = p.x, y = p.y, map = true,
         })
+            if __yield() then return end
+        end
+        st.i = 0
+        st.stage = 1
     end
-
+    if st.stage == 1 then
     if boss and boss.dungeonId then
         local plans = EM.EmbedPlans({ { id = boss.dungeonId, en = boss.nameEn } })
         if not plans then
@@ -3112,22 +3481,36 @@ local function PaintPlaceDetail(rec)
         end
     end
 
+        st.stage = 2
+    end
+    if st.stage == 2 then
     if not boss then
         EM.PaintZoneMaps(rec, pts)
     end
 
-    local starts = QuestIdList(id, kind, "questStarts")
-    local ends = QuestIdList(id, kind, "questEnds")
-    if #starts > 0 then
-        Head(L["起始的任务"] .. string.format(L[" · %d 个"], #starts))
-        for i = 1, math.min(#starts, 8) do QuestLinkLine(starts[i], 0) end
+        st.stage = 3
     end
-    if #ends > 0 then
-        Head(L["可交付的任务"] .. string.format(L[" · %d 个"], #ends))
-        for i = 1, math.min(#ends, 8) do QuestLinkLine(ends[i], 0) end
+    if st.stage == 3 then
+        local starts = QuestIdList(id, kind, "questStarts")
+        local ends = QuestIdList(id, kind, "questEnds")
+        if #starts > 0 then
+            Head(L["开始的任务"] .. string.format(L[" · %d 个"], #starts))
+            for i = 1, math.min(#starts, 8) do
+                QuestLinkLine(starts[i], 0)
+                if __yield() then return end
+            end
+        end
+        if #ends > 0 then
+            Head(L["可交付的任务"] .. string.format(L[" · %d 个"], #ends))
+            for i = 1, math.min(#ends, 8) do
+                QuestLinkLine(ends[i], 0)
+                if __yield() then return end
+            end
+        end
+        st.stage = 4
     end
-
     End()
+    DET.__pp = nil
 end
 
 local ICON_SZ = 34
@@ -3413,7 +3796,13 @@ local function PaintItemDetail(rec)
                 else
                     Head(g.title .. string.format(L[" · %d 个"], #g.rows))
                 end
-                for j = 1, shown do
+                local tabled = (DetW() - 2 * PAD) >= 300
+                if tabled then
+                    local trows = {}
+                    for j = 1, shown do trows[j] = g.rows[j] end
+                    TB.Vendor(trows)
+                end
+                for j = 1, (tabled and 0 or shown) do
                     local src = g.rows[j]
                     local sub
                     if src.inst then
@@ -3447,6 +3836,25 @@ local function PaintItemDetail(rec)
             end
         end
     end
+    local relQs = DBItemQuests(id)
+    if relQs and #relQs > 0 then
+        Head(L["相关任务"] .. string.format(L[" · %d 个"], #relQs))
+        for i2 = 1, math.min(#relQs, 20) do
+            local q = relQs[i2]
+            local pre = ""
+            local ks = q.kinds or ""
+            if ks:find("o", 1, true) then pre = L["需要收集"] .. " · "
+            elseif ks:find("d", 1, true) then pre = L["任务道具"] .. " · "
+            elseif ks:find("r", 1, true) then pre = L["任务所需"] .. " · "
+            elseif ks:find("w", 1, true) then pre = L["任务奖励"] .. " · "
+            end
+            QuestCardRow(q.id, 0, pre)
+        end
+        if #relQs > 20 then
+            Line({ text = string.format(L["另有 %d 个任务"], #relQs - 20), ink = C_SUB, indent = 16 })
+        end
+    end
+
     End()
 end
 
@@ -3554,7 +3962,13 @@ function QS.GoTo(id, kind, fromItem)
     QS.fromItem = tonumber(fromItem) or nil
     if ns.PlaySound then pcall(ns.PlaySound, 1) end
     QS.PaintList()
-    QS.PaintDetail()
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, function()
+            if QS.page then pcall(QS.PaintDetail) end
+        end)
+    else
+        QS.PaintDetail()
+    end
 end
 
 function QS.ScrollToRow(id, kind)
@@ -3607,10 +4021,24 @@ function QS.OpenAt(id, kind, text)
     local ok = pcall(QS.Apply)
     if not ok then return end
     QS.kind = kind
-    if QS.tab then QS.tab.paint(kind) end
-    QS.PaintList()
-    QS.GoTo(id, kind)
-    QS.ScrollToRow(id, kind)
+    local function finish()
+        if not QS.page then return end
+        if QS.tab then QS.tab.paint(kind) end
+        QS.PaintList()
+        QS.ScrollToRow(id, kind)
+        if C_Timer and type(C_Timer.After) == "function" then
+            C_Timer.After(0, function()
+                if QS.page then pcall(QS.GoTo, id, kind) end
+            end)
+        else
+            pcall(QS.GoTo, id, kind)
+        end
+    end
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, finish)
+    else
+        finish()
+    end
 end
 
 local function BuildDetailCard(page)
@@ -3692,6 +4120,20 @@ local function BuildDetailCard(page)
     DET.note:SetText(L["左侧输入关键词，点任意一条结果查看详情与位置"])
 end
 
+function QS.ReleaseAll()
+    pcall(ns.__SearchReleaseData)
+    local visible = QS.page and QS.page:IsShown()
+    if not visible then
+        for k in pairs(RES) do RES[k] = {} end
+        for k in pairs(NCACHE) do NCACHE[k] = nil end
+        for k in pairs(TAG_CACHE) do TAG_CACHE[k] = nil end
+        for k in pairs(ALSO_OPEN) do ALSO_OPEN[k] = nil end
+        for k in pairs(QS.__cli) do QS.__cli[k] = nil end
+        for k in pairs(QS.__cliItem) do QS.__cliItem[k] = nil end
+    end
+    collectgarbage("collect")
+end
+
 function QS.Commit(text)
     QS.text = text or ""
     QS.lastQuery = nil
@@ -3702,6 +4144,7 @@ function QS.Commit(text)
         QS.listScroll:SetVerticalScroll(0)
         QS.SyncScrollBar()
     end
+    if ns.__SearchScheduleRelease then pcall(ns.__SearchScheduleRelease, 45) end
 end
 
 function QS.Apply()
@@ -3743,6 +4186,7 @@ end
 
 function QS.PaintList()
     if not QS.listCard then return end
+    local __pl0 = debugprofilestop and debugprofilestop() or 0
     local kind = QS.kind or "quest"
     local total = COUNT[kind] or 0
     local text = QS.text or ""
@@ -3787,6 +4231,12 @@ function QS.PaintList()
         r:SetPoint("TOPLEFT", QS.listChild, "TOPLEFT", 0, -((i - 1) * (ROW_H + ROW_GAP)))
         RowPaint(r, rec, QS.sel and QS.sel.id == rec.id and QS.sel.kind == rec.kind)
         r:Show()
+        if debugprofilestop and (debugprofilestop() - __pl0) >= 1.5 and i < shown then
+            C_Timer.After(0, function()
+                if QS.page then pcall(QS.PaintList) end
+            end)
+            return
+        end
     end
     HiddenFrom(ROWS, shown + 1)
     QS.listChild:SetHeight(math.max(1, shown * (ROW_H + ROW_GAP) - ROW_GAP))

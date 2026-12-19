@@ -15,7 +15,7 @@ end
 local MAX = 10
 local ROW_H = 26
 local TYPE_X = 6
-local TYPE_W = 44
+local TYPE_W = 76
 local ICON_X = TYPE_X + TYPE_W + 4
 local NAME_X = ICON_X + 16 + 6
 local PAD = 6
@@ -81,6 +81,8 @@ for i = 1, MAX do
     r.type:SetPoint("LEFT", r, "LEFT", TYPE_X, 0)
     r.type:SetWidth(TYPE_W)
     r.type:SetJustifyH("LEFT")
+    if r.type.SetWordWrap then r.type:SetWordWrap(false) end
+    if r.type.SetMaxLines then r.type:SetMaxLines(1) end
     r.type:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(16, 16)
@@ -100,6 +102,8 @@ for i = 1, MAX do
     r.target:SetPoint("RIGHT", r, "RIGHT", -6, 0)
     r.target:SetWidth(TARGET_W)
     r.target:SetJustifyH("RIGHT")
+    if r.target.SetWordWrap then r.target:SetWordWrap(false) end
+    if r.target.SetMaxLines then r.target:SetMaxLines(1) end
     r.target:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
     r:SetScript("OnEnter", function()
         T.sel = i
@@ -219,76 +223,166 @@ function T.Search(q)
     local ql = string.lower(q)
     local res = {}
     local LDB = ns.LocalQuestDB
+    local token = (T.__searchToken or 0) + 1
+    T.__searchToken = token
+    local jobs = {}
     if LDB and type(LDB.ScanKind) == "function" then
-        for _, k in ipairs(KINDS) do
+        for _, k in ipairs(KINDS) do jobs[#jobs + 1] = k end
+    end
+    local ji = 0
+    local function finish()
+        local DD = ns.DungeonData
+        if type(DD) == "table" and type(DD.dungeons) == "table" then
+            for _, d in ipairs(DD.dungeons) do
+                local nm = d.name or d.nameEn
+                if type(nm) == "string" and nm ~= "" then
+                    local pos = string.find(string.lower(nm), ql, 1, true)
+                    if pos then
+                        local sc
+                        if pos == 1 then
+                            if string.lower(nm) == ql then sc = 100 else sc = 88 end
+                        else
+                            sc = 58
+                        end
+                        res[#res + 1] = { kind = "dungeon", id = d.id, name = nm, score = sc, len = #nm, sub = L["副本"], target = TARGET_DUNGEON }
+                    end
+                end
+            end
+        end
+        for _, p in ipairs(T.providers) do
+            local ok, arr = pcall(p.search, q, p.cap or 12)
+            if ok and type(arr) == "table" then
+                for j = 1, #arr do
+                    local e = arr[j]
+                    if type(e) == "table" and e.name ~= nil then
+                        res[#res + 1] = { kind = p.key, id = e.id, name = e.name, score = e.score or 60, len = #tostring(e.name), sub = p.label, prio = p.prio or 8, open = e.open or p.open, target = e.target or p.target }
+                    end
+                end
+            end
+        end
+        local numeric = tonumber(q)
+        if numeric and numeric > 0 then
+            local has = false
+            for i = 1, #res do
+                if res[i].id == numeric and (res[i].kind == "item" or res[i].kind == "quest") then has = true break end
+            end
+            if not has then
+                local inm
+                if C_Item and type(C_Item.GetItemNameByID) == "function" then
+                    local okn, vn = pcall(C_Item.GetItemNameByID, numeric)
+                    if okn and type(vn) == "string" and vn ~= "" then inm = vn end
+                end
+                if inm then
+                    res[#res + 1] = { kind = "item", id = numeric, name = inm, score = 95, len = #inm, sub = L["物品"], target = TARGET_SEARCH, fallback = true }
+                end
+                local qnm
+                if C_QuestLog and type(C_QuestLog.GetTitleForQuestID) == "function" then
+                    local okq, vq = pcall(C_QuestLog.GetTitleForQuestID, numeric)
+                    if okq and type(vq) == "string" and vq ~= "" then qnm = vq end
+                end
+                if qnm then
+                    res[#res + 1] = { kind = "quest", id = numeric, name = qnm, score = 94, len = #qnm, sub = L["任务"], target = TARGET_SEARCH, fallback = true }
+                end
+            end
+        end
+        local seen = {}
+        local ded = {}
+        for i = 1, #res do
+            local e = res[i]
+            local cls = (e.kind == "gear" or e.kind == "bis") and "item" or e.kind
+            local key = cls .. "|" .. tostring(e.id)
+            if not seen[key] then
+                seen[key] = true
+                ded[#ded + 1] = e
+            end
+        end
+        res = ded
+        local qlc = string.lower(tostring(q or ""))
+        local function rankOf(e)
+            if qlc == "" then return 3 end
+            if e.kind == "nl" then return 0 end
+            local n = string.lower(tostring(e.name or ""))
+            if e.kind == "matrecipe" then
+                if n == qlc then return 0 end
+                if string.find(n, qlc, 1, true) then return 2 end
+                return 3
+            end
+            if n == qlc then return 0 end
+            if string.sub(n, 1, #qlc) == qlc then return 1 end
+            if string.find(n, qlc, 1, true) then return 2 end
+            return 3
+        end
+        local MSET = nil
+        local function matSet()
+            if MSET then return MSET end
+            MSET = {}
+            local R = ns.QSMatRecipes
+            if type(R) == "table" then
+                for w in string.gmatch(R.ids or "", "%S+") do MSET[tonumber(w)] = true end
+            end
+            return MSET
+        end
+        local recent = T.recent
+        for i = 1, #res do
+            local e = res[i]
+            local bonus = 0
+            if e.kind == "item" and matSet()[tonumber(e.id)] then bonus = bonus + 5 end
+            if recent and recent[tostring(e.kind) .. "|" .. tostring(e.id)] then bonus = bonus + 10 end
+            if bonus > 0 then e.score = (e.score or 0) + bonus end
+            e.rank = rankOf(e)
+        end
+        local KIND_RANK = { item = 0, recipe = 0, gear = 0, bis = 0, matrecipe = 0, profession = 0, quest = 1, npc = 1, object = 1 }
+        table.sort(res, function(a, b)
+            if a.rank ~= b.rank then return a.rank < b.rank end
+            if a.score ~= b.score then return a.score > b.score end
+            if a.len ~= b.len then return a.len < b.len end
+            local ka, kb = KIND_RANK[a.kind] or 2, KIND_RANK[b.kind] or 2
+            if ka ~= kb then return ka < kb end
+            local fa, fb = (a.fallback and 1 or 0), (b.fallback and 1 or 0)
+            if fa ~= fb then return fa < fb end
+            local pa, pb = a.prio or KIND_PRIO[a.kind] or 9, b.prio or KIND_PRIO[b.kind] or 9
+            if pa ~= pb then return pa < pb end
+            return tostring(a.name) < tostring(b.name)
+        end)
+        local out = {}
+        for i = 1, #res do
+            if i > MAX then break end
+            out[i] = res[i]
+        end
+        T.results = out
+        T.sel = (#out > 0) and 1 or nil
+        if T.Render then pcall(T.Render) end
+    end
+    local function step()
+        if T.__searchToken ~= token then return end
+        local t0 = debugprofilestop and debugprofilestop() or 0
+        while ji < #jobs do
+            ji = ji + 1
+            local k = jobs[ji]
             local arr = LDB.ScanKind(k.key, q, k.cap)
             for j = 1, #arr do
                 local e = arr[j]
                 res[#res + 1] = { kind = k.key, id = e.id, name = e.name, score = e.score, len = e.len, sub = k.sub, target = TARGET_SEARCH, fallback = true }
             end
+            if debugprofilestop and (debugprofilestop() - t0) >= 1.2 then break end
         end
-    end
-    local DD = ns.DungeonData
-    if type(DD) == "table" and type(DD.dungeons) == "table" then
-        for _, d in ipairs(DD.dungeons) do
-            local nm = d.name or d.nameEn
-            if type(nm) == "string" and nm ~= "" then
-                local pos = string.find(string.lower(nm), ql, 1, true)
-                if pos then
-                    local sc
-                    if pos == 1 then
-                        if string.lower(nm) == ql then sc = 100 else sc = 88 end
-                    else
-                        sc = 58
-                    end
-                    res[#res + 1] = { kind = "dungeon", id = d.id, name = nm, score = sc, len = #nm, sub = L["副本"], target = TARGET_DUNGEON }
-                end
+        if ji < #jobs then
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0, step)
+            else
+                step()
             end
+            return
         end
+        finish()
     end
-    for _, p in ipairs(T.providers) do
-        local ok, arr = pcall(p.search, q, p.cap or 12)
-        if ok and type(arr) == "table" then
-            for j = 1, #arr do
-                local e = arr[j]
-                if type(e) == "table" and e.name ~= nil then
-                    res[#res + 1] = { kind = p.key, id = e.id, name = e.name, score = e.score or 60, len = #tostring(e.name), sub = p.label, prio = p.prio or 8, open = e.open or p.open, target = e.target or p.target }
-                end
-            end
-        end
-    end
-    local seen = {}
-    local ded = {}
-    for i = 1, #res do
-        local e = res[i]
-        local cls = (e.kind == "gear" or e.kind == "bis") and "item" or e.kind
-        local key = cls .. "|" .. tostring(e.id)
-        if not seen[key] then
-            seen[key] = true
-            ded[#ded + 1] = e
-        end
-    end
-    res = ded
-    table.sort(res, function(a, b)
-        local fa, fb = (a.fallback and 1 or 0), (b.fallback and 1 or 0)
-        if fa ~= fb then return fa < fb end
-        if a.score ~= b.score then return a.score > b.score end
-        if a.len ~= b.len then return a.len < b.len end
-        local pa, pb = a.prio or KIND_PRIO[a.kind] or 9, b.prio or KIND_PRIO[b.kind] or 9
-        if pa ~= pb then return pa < pb end
-        return tostring(a.name) < tostring(b.name)
-    end)
-    local out = {}
-    for i = 1, #res do
-        if i > MAX then break end
-        out[i] = res[i]
-    end
-    T.results = out
-    T.sel = (#out > 0) and 1 or nil
+    step()
 end
 
 function T.Run(e)
     if not e then return end
+    T.recent = T.recent or {}
+    T.recent[tostring(e.kind) .. "|" .. tostring(e.id)] = (type(time) == "function") and time() or 0
     T.runText = S.edit and (S.edit:GetText() or nil) or nil
     drop:Hide()
     if type(e.open) == "function" then
@@ -301,7 +395,17 @@ function T.Run(e)
     else
         if type(ns.OpenPage) == "function" then pcall(ns.OpenPage, "QuestSearch") end
         local QS = ns.QuestSearchModule
-        if QS and type(QS.OpenAt) == "function" then pcall(QS.OpenAt, e.id, e.kind, e.name) end
+        if QS and type(QS.OpenAt) == "function" then
+            local __id, __kind, __name = e.id, e.kind, e.name
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0, function()
+                    local Q2 = ns.QuestSearchModule
+                    if Q2 and type(Q2.OpenAt) == "function" then pcall(Q2.OpenAt, __id, __kind, __name) end
+                end)
+            else
+                pcall(QS.OpenAt, e.id, e.kind, e.name)
+            end
+        end
     end
     if S.edit then S.edit:ClearFocus() end
 end
@@ -312,22 +416,82 @@ function T.Close()
 end
 
 local token = 0
+local debTimer = nil
+local function isImeComposing()
+    local eb = S.edit
+    if eb and eb.IsInIMECompositionMode then
+        local ok, v = pcall(eb.IsInIMECompositionMode, eb)
+        if ok then return v == true end
+    end
+    return T._imeComposing == true
+end
+
+local function cancelDebounce()
+    if debTimer and debTimer.Cancel then
+        pcall(debTimer.Cancel, debTimer)
+    end
+    debTimer = nil
+end
+
 local function schedule()
+    cancelDebounce()
     token = token + 1
     local my = token
-    C_Timer.After(0.12, function()
-        if my ~= token then return end
-        if T.runText ~= nil and (S.edit:GetText() or "") == T.runText then return end
-        T.Search(S.edit:GetText() or "")
-        T.Render()
-    end)
+    if C_Timer and type(C_Timer.NewTimer) == "function" then
+        local fired = false
+        local t = C_Timer.NewTimer(0.14, function()
+            fired = true
+            debTimer = nil
+            if my ~= token then return end
+            if isImeComposing() then return end
+            if T.runText ~= nil and (S.edit:GetText() or "") == T.runText then return end
+            T.Search(S.edit:GetText() or "")
+            T.Render()
+        end)
+        if not fired then debTimer = t end
+    else
+        C_Timer.After(0.14, function()
+            if my ~= token then return end
+            if isImeComposing() then return end
+            if T.runText ~= nil and (S.edit:GetText() or "") == T.runText then return end
+            T.Search(S.edit:GetText() or "")
+            T.Render()
+        end)
+    end
 end
+
+local function isImeMode()
+    local eb = S.edit
+    if eb and eb.IsInIMECompositionMode then
+        local ok, v = pcall(eb.IsInIMECompositionMode, eb)
+        if ok then return v == true end
+    end
+    return nil
+end
+
+S.edit:HookScript("OnCharComposition", function(eb, compText)
+    local comp = (compText ~= nil and compText ~= "")
+    T._imeComposing = comp
+    if comp then
+        cancelDebounce()
+    elseif isImeMode() == true then
+        T._imeComposing = true
+    else
+        T._imeComposing = false
+    end
+    if T._imeComposing then cancelDebounce() end
+end)
 
 S.edit:HookScript("OnTextChanged", function()
     local txt = S.edit:GetText() or ""
     if T.runText ~= nil and txt == T.runText then return end
     T.runText = nil
+    if isImeComposing() then
+        cancelDebounce()
+        return
+    end
     if txt == "" then
+        cancelDebounce()
         T.results = {}
         T.Render()
         return
@@ -337,7 +501,7 @@ end)
 S.edit:HookScript("OnEditFocusGained", function()
     T.runText = nil
     local txt = S.edit:GetText() or ""
-    if txt ~= "" then
+    if txt ~= "" and not isImeComposing() then
         T.Search(txt)
         T.Render()
     end
@@ -367,6 +531,8 @@ S.edit:SetScript("OnArrowPressed", function(self, key)
     return true
 end)
 S.OnSubmit = function(text)
+    cancelDebounce()
+    token = token + 1
     local q = tostring(text or (S.edit and S.edit:GetText()) or "")
     T.Search(q)
     local e = T.results and T.results[T.sel or 1]

@@ -24,6 +24,8 @@ local PAD = 14
 local GAP = 26
 local SCROLL_W = WIN_W - LEFT_W - 30
 local PAGE_H = WIN_H - 96 - FOOT_H - 8
+local SIDE_GAP = 16
+local TIP_PREVIEW_H = WIN_H - 96 - 4 - FOOT_H - SIDE_GAP
 
 local win, sidebar, contentScroll, contentChild, titleFS, subFS, tabBar, searchBox, searchHolder
 local pages = {}
@@ -410,6 +412,10 @@ function H.row(card, spec, w)
     elseif kind == "button" then rf = H.button(card, spec, w)
     elseif kind == "swatch" then rf = H.swatch(card, spec, w)
     else rf = H.note(card, spec, w) end
+    if rf and spec.dim then
+        rf:SetAlpha(0.40)
+        rf.__dim = true
+    end
     if rf and H.building and H.indexing and kind ~= "note" then H.recordIndex(rf, spec) end
     return rf
 end
@@ -761,18 +767,45 @@ end
 
 function H.buildIndex()
     if H.indexReady then return end
-    H.indexReady = true
+    if H.indexBuilding then return end
+    H.indexBuilding = true
     H.indexing = true
-    local sandbox = CreateFrame("Frame", nil, win)
-    sandbox:Hide()
+    local sandbox = H.__indexSandbox
+    if not sandbox then
+        sandbox = CreateFrame("Frame", nil, win)
+        sandbox:Hide()
+        H.__indexSandbox = sandbox
+    end
+    local tasks = {}
     for _, p in ipairs(pages) do
         for ti = 1, #p.tabs do
-            pcall(captureTab, p, ti, sandbox, SCROLL_W)
+            tasks[#tasks + 1] = { p, ti }
         end
     end
-    H.indexing = nil
-    H.__indexSandbox = sandbox
-    sandbox:Hide()
+    local pos = 0
+    local n = #tasks
+    local function step()
+        local t0 = debugprofilestop and debugprofilestop() or 0
+        while pos < n do
+            if debugprofilestop and (debugprofilestop() - t0) > 2 then break end
+            pos = pos + 1
+            local tk = tasks[pos]
+            pcall(captureTab, tk[1], tk[2], sandbox, SCROLL_W)
+        end
+        if pos < n then
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0, step)
+            else
+                step()
+            end
+        else
+            H.indexing = nil
+            H.indexBuilding = nil
+            H.indexReady = true
+            if ns and type(ns.__settingsIndexDone) == "function" then pcall(ns.__settingsIndexDone) end
+        end
+    end
+    step()
 end
 
 function H.dropShown()
@@ -1634,7 +1667,7 @@ function H.previewArea(body, x, y, w, ids, pageFrame, cardH)
     lab:SetWidth(w - 28)
     lab:SetJustifyH("LEFT")
     lab:SetText("以上为客户端原生提示框；开启右侧对应开关后，会在真实物品提示里追加相应行。")
-    return y - cardH - 14
+    return y - cardH
 end
 
 function H.tipSampleId(kind)
@@ -2027,7 +2060,7 @@ function H.resetTab(pageKey, ti)
         local d = H.dg()
         if ti == 1 then
             d.mapBossHidden = nil; d.mapQuestHidden = nil; d.mapNoteHidden = nil; d.mapOtherHidden = nil
-            d.mapSelfHidden = nil; d.mapRoutePal = nil; d.mapRouteThin = nil; d.mapNoSize = nil; d.mapStep = nil
+            d.mapSelfHidden = nil; d.mapRoutePal = nil; d.mapRouteThin = nil; d.mapNoSize = nil; d.mapStep = nil; d.mapRouteStyle = nil
             d.mapSkin = nil; d.mapWinScale = nil; d.miniAlpha = nil; d.autoMini = nil; d.mKeyOpen = nil; d.closeToMini = nil
             if H.db() then H.db().mapLocSize = nil end
             if H.applyMapFlags then pcall(H.applyMapFlags) end
@@ -2042,8 +2075,8 @@ function H.resetTab(pageKey, ti)
     elseif pageKey == "tooltip" then
         local c = H.tip()
         local keys
-        if ti == 1 then keys = { "matPrice", "prodPrice", "prodOwnOnly" }
-        elseif ti == 2 then keys = { "ilvl", "bis", "bisScore", "wish", "src", "disenchant", "vendorRec", "quest" }
+        if ti == 1 then keys = { "matPrice", "prodPrice", "prodOwnOnly", "disenchant", "disenchantEnchOnly" }
+        elseif ti == 2 then keys = { "ilvl", "bis", "bisScore", "wish", "src", "vendorRec", "quest" }
         elseif ti == 3 then keys = { "price" }
         elseif ti == 4 then keys = { "need" } end
         if keys then
@@ -2073,6 +2106,12 @@ function H.resetTab(pageKey, ti)
         if ti == 7 then
             local b = ns.BagCleanup and ns.BagCleanup.DB and ns.BagCleanup.DB()
             if b then b.on = nil; b.hideEmpty = nil; b.dblDestroy = nil; b.minValue = nil; b.minFree = nil end
+            return true
+        end
+        if ti == 8 then
+            local cfg = H.zone()
+            cfg.onlyTodo = nil; cfg.noZonePopup = nil; cfg.noAutoPopup = nil; cfg.icon = nil
+            if H.zRefresh then pcall(H.zRefresh) end
             return true
         end
     elseif pageKey == "enhance" then
@@ -2150,6 +2189,15 @@ function H.applyMapFlags()
     M2.hideQuestPins = d.mapQuestHidden and true or false
     M2.hideNotePins = d.mapNoteHidden and true or false
     M2.hideOtherPins = d.mapOtherHidden and true or false
+    M2.hideSelf = d.mapSelfHidden and true or false
+    local MC = ns.MapCalib
+    if MC and MC.Keep then
+        if M2.hideSelf then
+            pcall(MC.Keep, false)
+        elseif ns.MapPlayer and ns.MapPlayer.armDriver then
+            pcall(ns.MapPlayer.armDriver)
+        end
+    end
 end
 
 function H.drawSelf(inner, w, h)
@@ -2195,6 +2243,11 @@ function H.applyRouteCfg()
     local d = H.dg()
     if d.mapRoutePal then M2.routePalette = d.mapRoutePal end
     M2.routeThin = (d.mapRouteThin ~= false)
+    if M2.SetRouteStyle then
+        local st = d.mapRouteStyle
+        if st ~= "dots" and st ~= "sparkle" then st = "line" end
+        M2.SetRouteStyle(st)
+    end
     if d.mapNoSize then ns.RouteNoSize = d.mapNoSize end
     do
         local base = M2.__stepBase or M2.ROUTE_STEP
@@ -2203,6 +2256,16 @@ function H.applyRouteCfg()
         if st ~= 4 and st ~= 2 and st ~= 1 then st = 2 end
         M2.ROUTE_STEP = base * st
     end
+end
+
+function H.resyncMaps()
+    local M2 = ns.MapModule
+    if M2 and M2.ResyncRouteAll then pcall(M2.ResyncRouteAll) end
+    local MWm = ns.MapWindowModule
+    if MWm and MWm.Sync then pcall(MWm.Sync) end
+    if MWm and MWm.MiniSync then pcall(MWm.MiniSync, true) end
+    local W = ns.MapWorldModule
+    if W and W.Sync then pcall(W.Sync) end
 end
 
 function H.onChange()
@@ -2217,9 +2280,10 @@ function H.onChange()
         if live == "self" then
             if H.drawSelf then H.drawSelf(ih, ih:GetWidth() or 700, ih:GetHeight() or 328) end
         elseif live == "route" or live == "pins" then
+            if H.applyMapFlags then H.applyMapFlags() end
+            if H.applyRouteCfg then H.applyRouteCfg() end
+            if H.resyncMaps then H.resyncMaps() end
             if ns.MapWindowModule and ns.MapWindowModule.RenderPreview then
-                if H.applyMapFlags then H.applyMapFlags() end
-                if H.applyRouteCfg then H.applyRouteCfg() end
                 local w, h = ih:GetWidth() or 700, ih:GetHeight() or 328
                 pcall(ns.MapWindowModule.EndRenderPreview)
                 pcall(ns.MapWindowModule.RenderPreview, ih, "shapers_terrace", w, h)
@@ -2825,6 +2889,7 @@ P.enhance = function(pf, w)
           text = function() local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "cur"; if s == "all" then return "任一专精" elseif s == "manual" then return "跟随选择" end return "当前天赋" end,
           onClick = function() if ns.BagArrow and ns.BagArrow.CycleScope then ns.BagArrow.CycleScope() end end, repaint = true },
         { kind = "toggle", label = "拍卖行扫描", get = function() return ns.AHScanOn and ns.AHScanOn() end, set = function(v) if ns.SetAHScan then ns.SetAHScan(v) end end },
+        { kind = "toggle", label = "专业页·价格卡", help = "专业窗口左下角显示拍卖行价/成本/收益", inlineHelp = true, get = function() return ns.TradePriceOn and ns.TradePriceOn() end, set = function(v) if ns.SetTradePrice then ns.SetTradePrice(v) end end },
     } })
     return -y + 6
 end
@@ -2834,16 +2899,19 @@ P.tooltipProf = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 12360, 14526 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 12360, 14526 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
+        H.tipToggle("src", "专业来源", pageFrame),
         H.tipToggle("matPrice", "配方·材料 价格", pageFrame),
         H.tipToggle("prodPrice", "产物·材料 价格", pageFrame),
         H.tipToggle("prodOwnOnly", "只显示已学专业", pageFrame),
+        H.tipToggle("disenchant", "分解预测", pageFrame),
+        H.tipToggle("disenchantEnchOnly", "仅学会附魔专业时显示", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "专业", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipGear = function(body, w)
@@ -2851,21 +2919,23 @@ P.tooltipGear = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 276072 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 276072 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("ilvl", "物品等级", pageFrame),
-        H.tipToggle("bis", "BIS 推荐", pageFrame),
-        H.tipToggle("bisScore", "BIS 评分", pageFrame),
         H.tipToggle("wish", "心愿标记", pageFrame),
         H.tipToggle("src", "掉落来源", pageFrame),
-        H.tipToggle("disenchant", "分解预测", pageFrame),
         H.tipToggle("vendorRec", "推荐直接卖商人", pageFrame),
-        H.tipToggle("quest", "任务来源", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "装备", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    local bisRows = {
+        H.tipToggle("bis", "BIS 推荐", pageFrame),
+        H.tipToggle("bisAllClass", "显示全职业", pageFrame),
+        H.tipToggle("bisScore", "装备评分", pageFrame),
+    }
+    y = H.section(body, y, rightW, { title = "BIS 推荐", rows = bisRows, single = true }, xr)
+    return -math.min(yL, y)
 end
 
 P.tooltipCrate = function(body, w)
@@ -2873,14 +2943,14 @@ P.tooltipCrate = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 248683, 264038 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 248683, 264038 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("price", "板条箱·工匠文书 价格", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "板条箱 · 工匠文书", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipOther = function(body, w)
@@ -2888,14 +2958,53 @@ P.tooltipOther = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 9240, 17191 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 9240, 17191 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("need", "材料用处", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "其他", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
+end
+
+P.tooltipQuest = function(body, w)
+    local pageFrame = body.__page or body
+    local leftW = math.floor(w * 0.56)
+    local rightW = w - leftW - 8
+    local xr = leftW + 8
+    local yL = H.previewArea(body, 0, -2, leftW, { 6181, 12219 }, pageFrame, TIP_PREVIEW_H)
+    local y = -2
+    y = H.tipShared(body, pageFrame, y, rightW, xr)
+    local rows = {
+        H.tipToggle("quest", "来源任务", pageFrame),
+        H.tipToggle("questStatus", "任务完成状态", pageFrame),
+        H.tipToggle("questClassFilter", "只显示本职业可接任务", pageFrame),
+        H.tipToggle("questFactionFilter", "只显示本阵营任务", pageFrame),
+        H.tipToggle("questMat", "显示材料相关任务", pageFrame),
+        H.tipToggle("questPotion", "显示药水相关任务", pageFrame),
+    }
+    y = H.section(body, y, rightW, { title = "任务", rows = rows, single = true }, xr)
+    return -math.min(yL, y)
+end
+
+P.tooltipAH = function(body, w)
+    local pageFrame = body.__page or body
+    local leftW = math.floor(w * 0.56)
+    local rightW = w - leftW - 8
+    local xr = leftW + 8
+    local yL = H.previewArea(body, 0, -2, leftW, { 7078, 12359 }, pageFrame, TIP_PREVIEW_H)
+    local y = -2
+    y = H.tipShared(body, pageFrame, y, rightW, xr)
+    local rows = {
+        H.tipToggle("ahPrice", "拍卖行价格行", pageFrame),
+        H.tipToggle("ahFiltered", "使用过滤后的价格", pageFrame),
+        H.tipToggle("ahQty", "挂单数量", pageFrame),
+        H.tipToggle("ahScanTime", "上次扫描时间", pageFrame),
+        H.tipToggle("vendorPrice", "商人卖价", pageFrame),
+    }
+    y = H.section(body, y, rightW, { title = "拍卖行", rows = rows, single = true }, xr)
+    return -math.min(yL, y)
 end
 
 P.modules = function(pf, w)
@@ -3055,8 +3164,9 @@ P.mapsDungeon = function(pf, w)
     local routeRows = {
         { kind = "select", live = "route", label = "路线配色", options = { { "rainbow", "彩虹渐变" }, { "sunset", "落日渐变" }, { "lime", "青柠渐变" }, { "nebula", "蓝紫渐变" }, { "aurora", "极光渐变" } },
           get = function() return H.dg().mapRoutePal or "sunset" end, set = function(v) H.dg().mapRoutePal = v end },
-        { kind = "toggle", live = "route", label = "路线细线", get = function() return H.dg().mapRouteThin ~= false end, set = function(v) H.dg().mapRouteThin = v end },
-        { kind = "stepper", label = "序号大小", min = 14, max = 34, step = 4, get = function() return H.dg().mapNoSize or 20 end, set = function(v) H.dg().mapNoSize = v end },
+        { kind = "select", live = "route", label = "路线样式", options = { { "line", "线条" }, { "dots", "圆点" }, { "sparkle", "星星" } },
+          get = function() return H.dg().mapRouteStyle or "line" end, set = function(v) H.dg().mapRouteStyle = v end },
+        { kind = "stepper", live = "route", label = "序号大小", min = 14, max = 34, step = 4, get = function() return H.dg().mapNoSize or 20 end, set = function(v) H.dg().mapNoSize = v end },
         { kind = "select", live = "route", label = "路线精度（性能向）", options = { { "4", "低" }, { "2", "中" }, { "1", "高" } }, get = function() local v = tonumber(H.dg().mapStep); if v ~= 4 and v ~= 2 and v ~= 1 then v = 2 end return tostring(v) end, set = function(v) H.dg().mapStep = tonumber(v) or 2 end },
     }
     local yPin = H.section(pf, y, rightW, { title = "图钉显示", single = true, rows = pinRows }, mapW + GAP)
@@ -3108,18 +3218,41 @@ end
 P.mapsPins = function(pf, w)
     local y = -2
     local function qc() local c = H.dg().mapQuestPinsCfg; if type(c) ~= "table" then c = {}; H.dg().mapQuestPinsCfg = c end; if type(c.scope) ~= "table" then c.scope = {} end; return c end
+    local function questOn() return H.dg().mapQuestPins ~= false end
+    local function setQuestOn(v)
+        H.dg().mapQuestPins = v and true or false
+        local M2 = ns.MapModule
+        if M2 then
+            if M2.SyncPins then pcall(M2.SyncPins) end
+            if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+        end
+        if ns.MapWorldModule and ns.MapWorldModule.RefreshPins then pcall(ns.MapWorldModule.RefreshPins) end
+        if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+        if ns.SyncQuestPinIcon then pcall(ns.SyncQuestPinIcon) end
+        if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
+    end
+    local function dsub(rows)
+        local on = questOn()
+        for _, r in ipairs(rows) do r.dim = not on end
+        return rows
+    end
     y = H.section(pf, y, w, { title = "任务图钉", cols = 3, rows = {
+        { kind = "toggle", full = true, label = "启用任务图钉", help = "总开关：关闭后，副本地图与大地图上的任务图钉一律不再显示（下面的细节设置保留，重新打开即恢复）", get = questOn, set = setQuestOn },
+    } })
+    y = H.section(pf, y, w, { title = "显示", cols = 3, rows = dsub({
         { kind = "stepper", label = "图钉大小", min = 12, max = 48, step = 2, get = function() return qc().size or 18 end, set = function(v) qc().size = v end },
+        { kind = "toggle", label = "世界地图显示", get = function() return qc().world == true end, set = function(v) qc().world = v end },
+        { kind = "select", label = "地图图钉层级", options = { { "above", "Questie 之上" }, { "below", "Questie 之下" } }, get = function() return qc().layer or "above" end, set = function(v) qc().layer = v end },
+    }) })
+    y = H.section(pf, y, w, { title = "显示范围", cols = 3, rows = dsub({
         { kind = "toggle", label = "不显示无法接取的任务", get = function() return qc().scope.take == true end, set = function(v) qc().scope.take = v end },
         { kind = "toggle", label = "按等级能接的", get = function() return qc().scope.lv ~= false end, set = function(v) qc().scope.lv = v end },
         { kind = "toggle", label = "当前推荐副本", get = function() return qc().scope.reco ~= false end, set = function(v) qc().scope.reco = v end },
         { kind = "toggle", label = "可进入的副本", get = function() return qc().scope.enter ~= false end, set = function(v) qc().scope.enter = v end },
         { kind = "toggle", label = "全部任务", get = function() return qc().scope.all == true end, set = function(v) qc().scope.all = v end },
         { kind = "toggle", label = "任务难度灰色不显示", get = function() return qc().scope.grey ~= false end, set = function(v) qc().scope.grey = v end },
-        { kind = "toggle", label = "世界地图显示", get = function() return qc().world == true end, set = function(v) qc().world = v end },
-        { kind = "select", label = "地图图钉层级", options = { { "above", "Questie 之上" }, { "below", "Questie 之下" } }, get = function() return qc().layer or "above" end, set = function(v) qc().layer = v end },
-    } })
-    return -y + 6
+    }) })
+    return -y
 end
 
 P.reminders2 = function(pf, w)
@@ -3130,7 +3263,7 @@ P.reminders2 = function(pf, w)
             set = function(v) H.zone()[k] = v; H.zRefresh() end }
     end
     y = H.section(pf, y, w, { title = "探索", rows = { zt("book", "书籍提醒"), zt("turnin", "书籍上交提醒"), zt("bag", "睡袋提醒"), zt("torch", "火炬提醒"), zt("banner", "旗帜提醒") } })
-    y = H.section(pf, y, w, { title = "职业 / 专业", rows = { zt("spell", "技能提醒"), zt("talent", "天赋提醒"), zt("profcd", "冷却可做提醒") } })
+    y = H.section(pf, y, w, { title = "职业 / 专业", rows = { zt("spell", "技能提醒"), zt("weapon", "武器技能提醒"), zt("talent", "天赋提醒"), zt("profcd", "冷却可做提醒") } })
     y = H.section(pf, y, w, { title = "副本", rows = {
         zt("keyitem", "必备物品提醒"), zt("mapCard", "副本地图快捷入口"), zt("instCard", "显示副本追踪卡"),
         zt("instToast", "新副本提示"), zt("realToast", "雷亚尔拾取提示"),
@@ -3375,6 +3508,7 @@ H.REM = {
     },
     job = {
         { key = "spell", label = "技能提醒", desc = "主城有训练师且技能可学时提示", short = "技", color = { 0.55, 0.72, 0.95 } },
+        { key = "weapon", label = "武器技能提醒", desc = "本城有武器训练师且还有武器技能可学时提示", short = "武", color = { 0.60, 0.80, 0.50 } },
         { key = "talent", label = "天赋提醒", desc = "有未分配的天赋点时提示", short = "天", color = { 0.70, 0.60, 0.95 } },
         { key = "profcd", label = "冷却可做提醒", desc = "任意角色冷却配方可再做时在待办提示", short = "冷", color = { 0.85, 0.70, 0.40 }, item = 12360 },
     },
@@ -3404,8 +3538,6 @@ H.REM = {
         { key = "rareTarget", label = "副本稀有目标", desc = "进入副本自动把目标填成本副本稀有怪", short = "稀", color = { 0.70, 0.60, 0.95 } },
         { key = "carrot", label = "胡萝卜提醒", desc = "显示胡萝卜状态卡并上马自动换装", short = "萝", color = { 0.85, 0.70, 0.40 }, toast = true },
         { key = "argent", label = "银色黎明徽章提醒", desc = "在斯坦索姆、通灵学院、东西瘟疫之地提醒穿戴，离开时自动换回原饰品", short = "黎", color = { 0.85, 0.55, 0.30 }, toast = true },
-        { key = "onlyTodo", label = "仅有待办时显示", desc = "没有待办时隐藏圆形按钮", short = "隐", color = { 0.60, 0.60, 0.60 }, dflt = false, noPreview = true },
-        { key = "noZonePopup", label = "进新场景不弹窗", desc = "进入新场景不自动弹出待办窗口", short = "窗", color = { 0.60, 0.80, 0.50 }, noPreview = true },
     },
 }
 
@@ -4251,7 +4383,7 @@ H.addPage("常规", "appearance", "外观", "主界面共用的主题色与图�
     { name = "卡片对齐", build = P.appearanceCalib },
 })
 H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "增强", build = P.enhance } })
-H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther } })
+H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther }, { name = "任务", build = P.tooltipQuest }, { name = "拍卖行", build = P.tooltipAH } })
 H.addPage("功能", "modules", "模块加载", "各子模块（子插件）的加载开关，需重载界面生效。", { { name = "模块", build = P.modules } })
 H.addPage("功能", "globalsearch", "全局搜索", "顶部常驻全局搜索条与搜索入口的开关。", { { name = "全局搜索", build = P.globalsearch } })
 H.addPage("地图", "maps", "地图与标记", "副本地图与图钉，分开设置。", {
@@ -4288,12 +4420,26 @@ H.addPage("地图", "reminders", "地图待办提醒", "左侧为待办窗口的
                 if H.zRefresh then pcall(H.zRefresh) end
                 if C_Timer and C_Timer.After and H.rebuildCurrentTab then C_Timer.After(0, function() pcall(H.rebuildCurrentTab) end) end
             end }
-        return H.reminderTab(pf, w, H.REM.dungeon, "待办 · 副本", { stepRow })
+        local toastRow = { kind = "select", label = "弹窗倒计时", help = "新副本提示在圆球上方停留多久（15 / 30 / 60 秒）", options = { { "15", "15 秒" }, { "30", "30 秒" }, { "60", "60 秒" } },
+            get = function() local v = tonumber(H.zone().instToastSec) or 60; if v ~= 15 and v ~= 30 and v ~= 60 then v = 60 end; return tostring(v) end,
+            set = function(v) H.zone().instToastSec = tonumber(v) or 60; H.zRefresh() end }
+        return H.reminderTab(pf, w, H.REM.dungeon, "待办 · 副本", { stepRow, toastRow })
     end },
     { name = "副本任务", build = function(pf, w) return H.reminderTab(pf, w, H.REM.quest, "待办 · 副本任务") end },
-    { name = "增益", build = function(pf, w) return H.reminderTab(pf, w, H.REM.gain, "待办 · 增益", { { kind = "button", label = "蹭帐篷密语", repaint = true, text = function() return string.format("第 %d 句", tonumber(H.zone().tentText) or 1) end, onClick = function(self) local CW = ns.CampWatch; local texts = {}; if CW and CW.Texts then local ok, v = pcall(CW.Texts); if ok and type(v) == "table" then texts = v end end; if #texts == 0 then return end; local cur = tonumber(H.zone().tentText) or 1; local items = {}; for i = 1, #texts do items[i] = { text = texts[i], checked = (i == cur), func = function() local c = H.zone(); c.tentText = i; local fs = self.GetFontString and self:GetFontString(); if fs then fs:SetText(string.format("第 %d 句", i)) end; if H.zRefresh then pcall(H.zRefresh) end end } end; if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = self, anchor = self, up = true }) end end } }) end },
-    { name = "其它", build = function(pf, w) return H.reminderTab(pf, w, H.REM.other, "待办 · 其它", { { kind = "stepper", label = "待办图标大小", min = 24, max = 40, step = 4, get = function() return H.zone().icon or 32 end, set = function(v) H.zone().icon = v; if H.zRefresh then pcall(H.zRefresh) end end } }) end },
+    { name = "增益", build = function(pf, w) return H.reminderTab(pf, w, H.REM.gain, "待办 · 增益", { { kind = "button", label = "蹭帐篷密语", repaint = true, text = function() return string.format("第 %d 句", tonumber(H.zone().tentText) or 1) end, onClick = function(self) local CW = ns.CampWatch; local texts = {}; if CW and CW.Texts then local ok, v = pcall(CW.Texts); if ok and type(v) == "table" then texts = v end end; if #texts == 0 then return end; local cur = tonumber(H.zone().tentText) or 1; local items = {}; for i = 1, #texts do items[i] = { text = texts[i], checked = (i == cur), func = function() local c = H.zone(); c.tentText = i; local fs = self.GetFontString and self:GetFontString(); if fs then fs:SetText(string.format("第 %d 句", i)) end; if H.zRefresh then pcall(H.zRefresh) end end } end; if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = self, anchor = self, up = true }) end end }, { kind = "toggle", label = "食物语音", help = "开启后触发食物提醒时会语音播报一句", get = function() local v = H.zone().foodVoice; if v == nil then return true end; return v end, set = function(v) H.zone().foodVoice = v; if H.zRefresh then pcall(H.zRefresh) end end }, { kind = "toggle", label = "睡袋语音", help = "开启后触发睡袋提醒时会语音播报一句", get = function() local v = H.zone().restedVoice; if v == nil then return true end; return v end, set = function(v) H.zone().restedVoice = v; if H.zRefresh then pcall(H.zRefresh) end end } }) end },
+    { name = "其它", build = function(pf, w) return H.reminderTab(pf, w, H.REM.other, "待办 · 其它") end },
     { name = "背包清理", build = P.bagCleanup },
+    { name = "外观和提醒", build = function(pf, w)
+        return H.reminderTab(pf, w, {
+            { key = "onlyTodo", label = "仅有待办时显示", desc = "没有待办时隐藏圆形按钮", short = "隐", color = { 0.60, 0.60, 0.60 }, dflt = false, noPreview = true },
+            { key = "noZonePopup", label = "进新场景不弹窗", desc = "进入新场景时不自动弹出待办窗口", short = "场", color = { 0.60, 0.80, 0.50 }, noPreview = true },
+            { key = "noAutoPopup", label = "永久不弹窗", desc = "任何情况下都不自动弹出待办窗口（含新副本提示、蹭帐篷卡片、掉落提醒），只手动点圆球查看", short = "永", color = { 0.85, 0.45, 0.40 }, noPreview = true },
+        }, "待办 · 外观和提醒", {
+            { kind = "stepper", label = "待办图标大小", min = 24, max = 40, step = 4,
+              get = function() return H.zone().icon or 32 end,
+              set = function(v) H.zone().icon = v; if H.zRefresh then pcall(H.zRefresh) end end },
+        })
+    end },
 })
 H.addPage("系统", "keybinds", "快捷键", "打开 / 关闭主界面的按键绑定。", { { name = "快捷键", build = P.keybinds } })
 H.addPage("系统", "misc", "其它", "音效、小地图与杂项。", { { name = "其它", build = P.misc2 } })
@@ -4623,8 +4769,8 @@ local function buildWindow()
     sidebar:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 0, FOOT_H)
 
     contentScroll = CreateFrame("ScrollFrame", nil, win)
-    contentScroll:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + 16, -96)
-    contentScroll:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -14, FOOT_H + 8)
+    contentScroll:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + SIDE_GAP, -96)
+    contentScroll:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -14, FOOT_H + SIDE_GAP)
     contentScroll:EnableMouseWheel(true)
     contentScroll:SetScript("OnMouseWheel", function(self, delta)
         local maxr = self:GetVerticalScrollRange() or 0
@@ -4702,6 +4848,27 @@ function SW.SetSearch(q)
     if not searchBox then return end
     searchBox:SetText(q or "")
     H.globalSearch(q or "")
+end
+
+function SW.SearchSettings(q)
+    H.buildIndex()
+    return H.search(q or "")
+end
+
+function SW.PrewarmIndex()
+    H.buildIndex()
+end
+
+function SW.IsIndexReady()
+    return H.indexReady == true
+end
+
+function SW.JumpSetting(rec)
+    H.jump(rec)
+end
+
+function SW.SettingValue(rec)
+    return H.valueText(rec)
 end
 
 if SlashCmdList and type(SlashCmdList) == "table" then

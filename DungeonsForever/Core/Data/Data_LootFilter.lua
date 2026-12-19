@@ -500,6 +500,18 @@ do
     end
 end
 
+D.PresetNameSet = {}
+for _, list in pairs(D.Presets) do
+    for i = 1, #list do
+        local nm = list[i].name
+        if type(nm) == "string" and nm ~= "" then D.PresetNameSet[nm] = true end
+    end
+end
+
+function D.IsPresetName(name)
+    return type(name) == "string" and D.PresetNameSet[name] == true
+end
+
 function D.KeyList(dim)
     local out = {}
     if dim == "Weapon" then

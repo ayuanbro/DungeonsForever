@@ -892,6 +892,10 @@ local function routeDot(view, x, y, cr, cg, cb, si)
 end
 
 local function paintSegWorld(view, si, on)
+    if ns.RouteDraw and ns.RouteDraw.SetHover then
+        ns.RouteDraw.SetHover(view.route, si, on)
+        return
+    end
     local used = view.routeUsed or 0
     for i = 1, used do
         local e = view.routePool[i]
@@ -920,8 +924,17 @@ local function cancelRouteJob(view)
 end
 
 local function syncRoute(view, id, floor, cw, ch)
-    local key = tostring(id) .. "|" .. tostring(floor) .. "|" .. tostring(cw) .. "|" .. tostring(ch)
+    local ZMk = ns.MapZoom
+    local k = (ZMk and ZMk.k) or 1
+    if view and view.followOn then
+        k = view.followK or ((ZMk and ZMk.max) or 3)
+    end
+    if k <= 0 then k = 1 end
+    local bw, bh = cw / k, ch / k
+    local key = tostring(id) .. "|" .. tostring(floor) .. "|" .. tostring(bw) .. "|" .. tostring(bh)
         .. "|" .. tostring(M.routeOff) .. "|" .. tostring(view.__uiK)
+        .. "|" .. tostring(M.RouteStyle and M.RouteStyle() or "line")
+        .. "|" .. tostring(M.routePalette or "")
     local segs0 = ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
     if type(segs0) == "table" then
         local b = {}
@@ -930,13 +943,19 @@ local function syncRoute(view, id, floor, cw, ch)
         end
         key = key .. "|" .. table.concat(b)
     end
-    if view.__routeDone == key then return end
+    if view.__routeDone == key then
+        if view.route and view.routeUsed and view.routeUsed > 0 and not view.route:IsShown() then
+            view.route:Show()
+        end
+        return
+    end
     if view.__routeDrawing and view.__routeKey == key then return end
     if ns.PaintJob then ns.PaintJob.Cancel(routeJobKey(view)) end
     view.__routeKey = key
     view.__routeDone = nil
     local hv = M.NewSegHover(view.route, function(si, on) paintSegWorld(view, si, on) end)
     if hv.seg then hv:Set(nil) end
+    if ns.RouteDraw and ns.RouteDraw.ClearHover then ns.RouteDraw.ClearHover(view.route) end
     view.routeUsed = 0
     for i = 1, #view.routePool do
         local e = view.routePool[i]
@@ -950,79 +969,35 @@ local function syncRoute(view, id, floor, cw, ch)
     view.__routeDrawing = true
     local body = function()
         local n = 0
-        if id and floor and M.RouteOn(id) and not M.routeOff then
+        local rd = ns.RouteDraw
+        if id and floor and M.RouteOn(id) and not M.routeOff and rd and rd.Rebuild then
             local segs = ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
             if type(segs) == "table" and #segs > 0 then
-                local arr, total, dsh = {}, 0, {}
+                local hidden, arr = {}, {}
                 for si = 1, #segs do
                     if M.routeHidden[M.RouteSegKey(id, floor, si)] then
-                        arr[si] = nil
+                        hidden[si] = true
                     else
                         local src = segs[si].pts
                         local dst = {}
                         for i = 1, #src do
-                            dst[i] = { (src[i][1] / 100) * cw, (src[i][2] / 100) * ch }
+                            dst[i] = { (src[i][1] / 100) * bw, (src[i][2] / 100) * bh }
                         end
-                        dst = smoothPts(dst)
-                        for i = 2, #dst do
-                            total = total + math.sqrt((dst[i][1] - dst[i - 1][1]) ^ 2
-                                + (dst[i][2] - dst[i - 1][2]) ^ 2)
-                        end
-                        arr[si] = dst
-                        if segs[si].dash then dsh[si] = true end
+                        arr[si] = smoothPts(dst)
                     end
                 end
-                local step = M.ROUTE_STEP
-                local cap = MAX_ROUTE * 0.95
-                if total > 0 and total / step > cap then
-                    step = total / cap
-                end
-                local acc = 0
-                local full = false
-                local batch = 0
-                for si = 1, #segs do
-                    if full then break end
-                    local pts = arr[si]
-                    if pts then
-                        local dash = dsh[si]
-                        local period = M.ROUTE_DASH_ON + M.ROUTE_DASH_OFF
-                        local sd = 0
-                        for i = 2, #pts do
-                            if full then break end
-                            local a, b = pts[i - 1], pts[i]
-                            local dx, dy = b[1] - a[1], b[2] - a[2]
-                            local d = math.sqrt(dx * dx + dy * dy)
-                            if d > 0.01 then
-                                local k = math.max(1, math.ceil(d / step))
-                                local du = d / k
-                                for j = 1, k do
-                                    if n >= MAX_ROUTE then
-                                        full = true
-                                        break
-                                    end
-                                    local u = (j - 0.5) / k
-                                    local ds = sd + du * (j - 0.5)
-                                    if (not dash) or (ds % (M.ROUTE_DASH_ON + M.ROUTE_DASH_OFF) < M.ROUTE_DASH_ON) then
-                                        n = n + 1
-                                        local t = (total > 0) and ((acc + d * u) / total) or 0
-                                        local cr, cg, cb = M.RouteColor(t)
-                                        routeDot(view, a[1] + dx * u, a[2] + dy * u, cr, cg, cb, si)
-                                        batch = batch + 1
-                                        if canYield and batch >= 1 then
-                                            batch = 0
-                                            coroutine.yield()
-                                        end
-                                    end
-                                end
-                                sd = sd + d
-                            end
-                            acc = acc + d
-                        end
-                    end
-                end
-                hv:Build(view.route, arr, #segs)
+                local r, g, b = 1, 1, 1
+                if M.RouteColor then r, g, b = M.RouteColor(0) end
+                n = rd.Rebuild(view.route, bw, bh, segs, hidden, r, g, b, {
+                    style = M.RouteStyle and M.RouteStyle() or "line",
+                    base = 0,
+                    colorAt = M.RouteColor,
+                    yieldFn = canYield and coroutine.yield or nil,
+                })
+                if floor and M.PinsFor then hv:Build(view.route, arr, #segs) end
             end
         end
+        view.routeUsed = n
         if n == 0 then hv:HideAll() end
         for i = n + 1, #view.routePool do
             local e = view.routePool[i]
@@ -1032,7 +1007,7 @@ local function syncRoute(view, id, floor, cw, ch)
             end
         end
         local rsegs = id and floor and ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
-        local nb = M.SyncNoBadges(view.route, "world", cw, ch, M.SegNoItems(id, floor, rsegs, cw, ch, function(i)
+        local nb = M.SyncNoBadges(view.route, "world", bw, bh, M.SegNoItems(id, floor, rsegs, bw, bh, function(i)
             return M.routeOff or M.routeHidden[M.RouteSegKey(id, floor, i)]
         end), view.__uiK)
         view.route:SetShown(n > 0 or (nb or 0) > 0)
@@ -1110,7 +1085,7 @@ local function syncPins(view, id, floor, cw, ch)
             local p = list[i]
             local bt = view.pinBtns[i]
             local kind = p.kind or "boss"
-            local ps = M.PinScale() * (view.__uiK or 1)
+            local ps = (view.__mini and 1 or M.PinScale()) * (view.__uiK or 1)
             local dim = (kind == "boss") and M.RareBoss(id, p.en) or false
             local killed = (kind == "boss") and M.BossKilled and M.BossKilled(id, p.en) or false
             local pa = dim and 0.5 or 1
@@ -1305,6 +1280,7 @@ function W.ViewSig(view, id, idx, floor, cw, ch)
     p[#p + 1] = tostring(M.hideBossPins) .. tostring(M.hideQuestPins) .. tostring(M.hideNotePins)
         .. tostring(M.hideOtherPins) .. tostring(M.hideSelf)
     p[#p + 1] = tostring(M.routeOff) .. tostring(M.routeThin) .. tostring(M.routePalette)
+        .. tostring(M.RouteStyle and M.RouteStyle() or "line")
     p[#p + 1] = tostring(M.sideTask)
     if id then p[#p + 1] = (M.HasRoute and M.HasRoute(id)) and "1" or "0" end
     if id and floor then
@@ -1381,7 +1357,7 @@ local function syncButtons(view, id)
     local vis, tot = 0, 0
     if id and floor then vis, tot = M.RouteVisibleCount(id, floor) end
     rb:SetText(L["路线显示"])
-    setPicked(rb, (tot > 0) and (vis < tot))
+    setPicked(rb, (tot > 0) and (vis < tot) or M.routeOff)
     rb:SetShown(M.HasRoute(id) and true or false)
     local any = M.HasKindPins(id, "boss") or M.HasKindPins(id, "quest")
         or M.HasKindPins(id, "note") or M.HasKindPins(id, "stairs")
@@ -1780,7 +1756,10 @@ local function layout(view)
     if view.route then
         view.route:ClearAllPoints()
         view.route:SetPoint("TOPLEFT", view.canvas, "TOPLEFT", 0, 0)
-        view.route:SetSize(zw, zh)
+        view.route:SetSize(cw, ch)
+        view.route:SetScale(k)
+        if M.SyncHoverHitScale then M.SyncHoverHitScale(view.route) end
+        if M.RefreshNoBadgeScale then pcall(M.RefreshNoBadgeScale, view.route, view.__uiK) end
     end
     if view.pins then
         view.pins:ClearAllPoints()
@@ -2369,7 +2348,6 @@ local function routeToggle(self, button)
     local vis, tot = 0, 0
     if floor then vis, tot = M.RouteVisibleCount(id, floor) end
     if M.routeOff or (tot > 0 and vis < tot) then
-        M.routeOff = nil
         local segs = floor and ns.DungeonRoute and ns.DungeonRoute[id] and ns.DungeonRoute[id][floor]
         if type(segs) == "table" and #segs > 0 then
             for i = 1, #segs do
@@ -2377,10 +2355,10 @@ local function routeToggle(self, button)
             end
             M.SaveSegHidden(id, floor)
         end
+        M.SetRouteOff(false)
     else
-        M.routeOff = true
+        M.SetRouteOff(true)
     end
-    M.SaveMapFlags()
     W.Sync()
 end
 
@@ -3826,13 +3804,26 @@ function MP.Attach(view)
                 if MC.__calibOn then
                     keep = true
                 elseif av and (not MC.InInstance or MC.InInstance())
-                    and (not MC.LocationEnabled or MC.LocationEnabled()) then
+                    and (not MC.LocationEnabled or MC.LocationEnabled())
+                    and not (ns.MapModule and ns.MapModule.hideSelf) then
                     local cal = MC.Get(av.__mpId, av.__mpFloor)
                     if cal then
                         keep = true
                     else
                         local ii = instanceInfo()
                         if ii and ii.instID == 429 then keep = true end
+                    end
+                end
+                local keyF = av and av.__mpId and (tostring(av.__mpId) .. "|" .. tostring(av.__mpFloor)) or nil
+                if keep and keyF and MP.__keepFloor ~= keyF then
+                    MP.__keepFloor = keyF
+                    local DNp = ns.PathLocator
+                    if DNp and DNp.IsRunning and DNp.IsRunning() then
+                        local ex, ey = DNp.Get()
+                        local ii = instanceInfo()
+                        if not (ex and ii and DNp.InBox and DNp.InBox(ii.instID, ex, ey)) then
+                            pcall(DNp.Stop)
+                        end
                     end
                 end
                 pcall(MC.Keep, keep)
@@ -3911,6 +3902,7 @@ function MP.Sync(view)
         return
     end
     local px, py
+    view.__mpPx, view.__mpPy = nil, nil
     local MC = ns.MapCalib
     if MC then
         local aff = MC.Get(id, view.__mpFloor)
@@ -3945,9 +3937,11 @@ function MP.Sync(view)
         px, py = view.__mpHoldX, view.__mpHoldY
     end
     if not px or px < -0.02 or px > 1.02 or py < -0.02 or py > 1.02 then
+        view.__mpPx, view.__mpPy = nil, nil
         f:Hide()
         return
     end
+    view.__mpPx, view.__mpPy = px, py
     f:ClearAllPoints()
     f:SetPoint("CENTER", base, "CENTER", (px - 0.5) * cw, -(py - 0.5) * ch)
     f:Show()

@@ -47,7 +47,7 @@ do
 end
 local VIS_TOTAL = VIS_CUM[#STANDINGS] + STANDINGS[#STANDINGS].vis
 
-local REWARD_TIERS = { "friendly", "honored", "revered", "exalted", "neutral" }
+local REWARD_TIERS = { "exalted", "revered", "honored", "friendly", "neutral" }
 local TIER_OF_KEY = { friendly = 5, honored = 6, revered = 7, exalted = 8, neutral = 4 }
 
 local SIDE_INFO = {
@@ -431,6 +431,263 @@ local function Cull(scroll, items)
     end
 end
 
+local NAME_FS_MAX = 14
+local NAME_FS_MIN = 9
+local NAME_FS_FLAGS = ""
+
+local function ApplyFont(f, fs)
+    if f.__nameFS == fs then return end
+    f.__nameFS = fs
+    if not ns.FONT then return end
+    if not pcall(f.SetFont, f, ns.FONT, fs, NAME_FS_FLAGS) then
+        pcall(f.SetFont, f, ns.FONT, fs)
+    end
+end
+
+local function FitNameFS(f, nm, budget)
+    if type(nm) ~= "string" or nm == "" then return NAME_FS_MAX end
+    if type(budget) ~= "number" or budget <= 0 then budget = 131 end
+    local fs = NAME_FS_MAX
+    ApplyFont(f, fs)
+    f:SetText(nm)
+    local w = f.GetStringWidth and f:GetStringWidth() or 0
+    if type(w) ~= "number" then w = 0 end
+    while w > budget and fs > NAME_FS_MIN do
+        fs = fs - 1
+        ApplyFont(f, fs)
+        f:SetText(nm)
+        w = f.GetStringWidth and f:GetStringWidth() or 0
+        if type(w) ~= "number" then w = 0 end
+    end
+    if w > budget and fs <= NAME_FS_MIN and f.GetUnboundedStringWidth then
+        local uw = f:GetUnboundedStringWidth()
+        if type(uw) == "number" and uw > 0 then w = uw end
+    end
+    return fs
+end
+
+local CLASS_IEX = {}
+local CLASS_ALIAS = {
+    ["战士"] = "WARRIOR", ["圣骑士"] = "PALADIN", ["猎人"] = "HUNTER",
+    ["盗贼"] = "ROGUE", ["潜行者"] = "ROGUE",
+    ["牧师"] = "PRIEST",
+    ["萨满"] = "SHAMAN", ["萨满祭司"] = "SHAMAN",
+    ["法师"] = "MAGE", ["术士"] = "WARLOCK", ["德鲁伊"] = "DRUID",
+    ["死亡骑士"] = "DEATHKNIGHT", ["武僧"] = "MONK",
+    ["恶魔猎手"] = "DEMONHUNTER", ["唤魔师"] = "EVOKER",
+}
+
+local function ClassTokenOf(name)
+    if type(name) ~= "string" or name == "" then return nil end
+    local t = CLASS_ALIAS[name]
+    if t then return t end
+    local TOK = DG and DG.QCLASS_TOKEN
+    if type(TOK) == "table" then
+        t = TOK[name]
+        if t then return t end
+    end
+    return nil
+end
+
+local function ClassIconPath(token)
+    local p = CLASS_IEX[token]
+    if p then return p end
+    if type(token) ~= "string" or token == "" then return nil end
+    local low = token:sub(1, 1) .. token:sub(2):lower()
+    p = "Interface\\Icons\\ClassIcon_" .. low
+    CLASS_IEX[token] = p
+    return p
+end
+
+local function NameWaitAdd(id)
+    if type(id) ~= "number" then return end
+    local f = FV.nameCand
+    if type(f) ~= "table" then f = {} FV.nameCand = f end
+    f[id] = true
+end
+
+local function NameWaitDrop(id)
+    local f = FV.nameCand
+    if type(f) ~= "table" then return end
+    f[id] = nil
+end
+
+local CLS_CACHE = {}
+local clsScan
+
+local function TipReady(tt)
+    for i = 1, (tt:NumLines() or 0) do
+        local fs = _G[tt:GetName() .. "TextLeft" .. i]
+        local txt = fs and fs:GetText()
+        if type(txt) == "string" and (txt:find("正在获取物品信息", 1, true)
+            or txt:find("retrieving item information", 1, true)) then
+            return false
+        end
+    end
+    return true
+end
+
+local function TipClassScan(id, tt)
+    if type(id) ~= "number" then return nil end
+    local hit = CLS_CACHE[id]
+    if hit ~= nil then return hit or nil end
+    if not (tt and tt.NumLines) then return nil end
+    if not TipReady(tt) then return nil end
+    if DG and DG.ItemCached and not DG.ItemCached(id) then return nil end
+    local found
+    for i = 1, (tt:NumLines() or 0) do
+        local fs = _G[tt:GetName() .. "TextLeft" .. i]
+        local txt = fs and fs:GetText()
+        if type(txt) == "string" then
+            local name = txt:match("^职业：%s*(.+)$") or txt:match("^职业:%s*(.+)$")
+            if name then found = name break end
+        end
+    end
+    CLS_CACHE[id] = found or false
+    return found
+end
+
+local RC = ns.FactionRecipeClass
+
+local function ClassSettled(id)
+    if type(id) ~= "number" then return false end
+    if type(RC) == "table" and RC[id] then return true end
+    return CLS_CACHE[id] ~= nil
+end
+
+local function ClassOfItem(id)
+    if type(id) ~= "number" then return nil end
+    if type(RC) == "table" then
+        local row = RC[id]
+        if row then return row[2], row[1] end
+    end
+    local hit = CLS_CACHE[id]
+    if hit ~= nil then return hit or nil end
+    if not clsScan then
+        local ok, f = pcall(CreateFrame, "GameTooltip", "DFFactionClassTip", UIParent, "GameTooltipTemplate")
+        if ok then clsScan = f end
+    end
+    if not clsScan then return nil end
+    clsScan:SetOwner(UIParent, "ANCHOR_NONE")
+    local ok2 = pcall(clsScan.SetItemByID, clsScan, id)
+    if not ok2 then
+        local link = DG and DG.ItemLink and DG.ItemLink(id)
+        if link then pcall(clsScan.SetHyperlink, clsScan, link) end
+    end
+    local name = TipClassScan(id, clsScan)
+    clsScan:Hide()
+    return name
+end
+
+local CLASS_ORDER = {
+    WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5,
+    SHAMAN = 6, MAGE = 7, WARLOCK = 8, DRUID = 9,
+    DEATHKNIGHT = 10, MONK = 11, DEMONHUNTER = 12, EVOKER = 13,
+}
+
+local function ClassSortKey(id)
+    local name = ClassOfItem(id)
+    local token = name and ClassTokenOf(name) or nil
+    if not token then return 99, "" end
+    return CLASS_ORDER[token] or 98, token
+end
+
+local function EnsureClassIcon(f)
+    if f.clsTex then return f.clsTex end    local t = f:CreateTexture(nil, "ARTWORK")
+    t:SetSize(16, 16)
+    t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(t) end
+    t:Hide()
+    f.clsTex = t
+    return t
+end
+
+function FV:PaintClassTag(f, id)
+    local t = EnsureClassIcon(f)
+    local name = ClassOfItem(id)
+    local token = name and ClassTokenOf(name) or nil
+    local path = ClassIconPath(token)
+    f.__cls = path and name or nil
+    if not path then
+        t:Hide()
+        if type(id) == "number" and not ClassSettled(id) then
+            NameWaitAdd(id)
+            if DG and DG.RequestItem then DG.RequestItem(id) end
+        end
+        return
+    end
+    t:ClearAllPoints()
+    t:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -24)
+    t:SetTexture(path)
+    t:Show()
+end
+
+local NAMEWAIT_RETRY = { 0.3, 1, 2.5 }
+
+local function NameWaitReset()
+    FV.nameCand = nil
+    FV.nameWaitT = nil
+    FV.nameWaitN = 0
+end
+
+local function NamePending(id)
+    if DG and DG.ItemCached and not DG.ItemCached(id) then return true end
+    if not ClassSettled(id) then return true end
+    return false
+end
+local function NameWaitSync()
+    local f = FV.nameCand
+    local any, all = false, true
+    if type(f) == "table" then
+        for id in pairs(f) do
+            any = true
+            if NamePending(id) then all = false end
+        end
+    end
+    if not any then
+        NameWaitReset()
+        return
+    end
+    FV.nameWaitMiss = not all and true or nil
+end
+
+local function NameWaitFlush()
+    FV.nameWaitT = nil
+    local miss = FV.nameWaitMiss
+    FV.nameWaitMiss = nil
+    if not miss then return end
+    if not (FV.built and FV.page and FV.page.IsShown and FV.page:IsShown()) then
+        NameWaitReset()
+        return
+    end
+    local k = (tonumber(FV.nameWaitN) or 0) + 1
+    if k > #NAMEWAIT_RETRY then return end
+    FV.nameWaitN = k
+    if not (type(C_Timer) == "table" and type(C_Timer.After) == "function") then return end
+    FV.nameWaitT = true
+    C_Timer.After(NAMEWAIT_RETRY[k], function()
+        FV.nameWaitT = nil
+        if FV.built and FV.page and FV.page.IsShown and FV.page:IsShown() then
+            FV.RequestRender()
+        end
+    end)
+end
+
+local function NameWaitArm()
+    if not FV.nameWaitMiss then return end
+    if FV.nameWaitT then return end
+    local done = tonumber(FV.nameWaitN) or 0
+    if done >= #NAMEWAIT_RETRY then return end
+    FV.nameWaitN = done
+    FV.nameWaitT = "pending"
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0, NameWaitFlush)
+    else
+        FV.nameWaitT = nil
+        NameWaitFlush()
+    end
+end
+
 local function RoundBG(f, r, color)
     if HUI then
         local fill, border = ns.hui.BuildRoundedBG(f, r, color or ns.hui.layer.L1, "both", true, 1)
@@ -444,13 +701,6 @@ local function RoundBG(f, r, color)
     f.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
     f.bg:SetColorTexture(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
     return nil, nil
-end
-
-local function SideText(side)
-    local info = SIDE_INFO[side]
-    if not info then return "" end
-    local c = info.color
-    return format("|cff%02x%02x%02x%s|r", floor(c[1] * 255), floor(c[2] * 255), floor(c[3] * 255), info.text)
 end
 
 local function MakeChip(parent)
@@ -515,22 +765,17 @@ local function MakeRow(parent)
     r.name:SetWordWrap(false)
     r.sub = MakeFS(r, 12, C_GREY, "LEFT")
     r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -22)
+    r.sub:SetWidth(FV.LROW_W - 16 - 96)
     r.sub:SetWordWrap(false)
     r.badge = MakeFS(r, 14, C_TEXT, "RIGHT")
     r.badge:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -11)
     r:EnableMouse(true)
     r:SetScript("OnEnter", function(self)
-        if self.__huiCard and ns.hui.HuiCardState and not self.__selActive then
-            ns.hui.HuiCardState(self, "hover")
-            self.__hst = "hover"
-        end
+        FV:CardHover(self, true)
         if self.__tip and SetTip then SetTip(self, self.__tip) end
     end)
     r:SetScript("OnLeave", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "norm")
-            self.__hst = "norm"
-        end
+        FV:CardHover(self, false)
         GameTooltip:Hide()
     end)
     r:SetScript("OnClick", function(self)
@@ -834,17 +1079,11 @@ local function MakeQRow(parent)
     r.sub:SetWordWrap(false)
     r:EnableMouse(true)
     r:SetScript("OnEnter", function(self)
-        if self.__huiCard and ns.hui.HuiCardState and not self.__selActive then
-            ns.hui.HuiCardState(self, "hover")
-            self.__hst = "hover"
-        end
+        FV:CardHover(self, true)
         if self.__tip and SetTip then SetTip(self, self.__tip) end
     end)
     r:SetScript("OnLeave", function(self)
-        if self.__huiCard and ns.hui.HuiCardState and not self.__selActive then
-            ns.hui.HuiCardState(self, "norm")
-            self.__hst = "norm"
-        end
+        FV:CardHover(self, false)
         GameTooltip:Hide()
     end)
     r:SetScript("OnClick", function(self)
@@ -905,16 +1144,10 @@ local function MakeQPre(parent)
     f.txt:SetPoint("LEFT", f, "LEFT", 10, 0)
     f.txt:SetWordWrap(false)
     f:SetScript("OnEnter", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "hover")
-            self.__hst = "hover"
-        end
+        FV:CardHover(self, true)
     end)
     f:SetScript("OnLeave", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "norm")
-            self.__hst = "norm"
-        end
+        FV:CardHover(self, false)
     end)
     f:SetScript("OnClick", function(self)
         if not self.__qid then return end
@@ -965,17 +1198,11 @@ local function MakeQItem(parent)
         FV:CullQuestDetail()
     end)
     cd:SetScript("OnEnter", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "hover")
-            self.__hst = "hover"
-        end
+        FV:CardHover(self, true)
         if self.__id and DG and DG.ShowItemTip then DG.ShowItemTip(self, { self.__id }) end
     end)
     cd:SetScript("OnLeave", function(self)
-        if self.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(self, "norm")
-            self.__hst = "norm"
-        end
+        FV:CardHover(self, false)
         GameTooltip:Hide()
     end)
     cd:SetScript("OnClick", function(self, button)
@@ -1005,6 +1232,7 @@ end
 
 function FV:PaintQItem(cd, id)
     cd.__id = id
+    cd.__it = { id }
     local nm, ok
     if DG and DG.ItemName then nm, ok = DG.ItemName(id) end
     if ok then
@@ -1015,8 +1243,7 @@ function FV:PaintQItem(cd, id)
             if qr then cd.name:SetTextColor(qr, qg, qb) end
         end
     else
-        cd.name:SetText(format(L["物品 #%d"], id or 0))
-        cd.name:SetTextColor(Unpack(C_GREY))
+        NameWaitAdd(id)
         if DG and DG.RequestItem then DG.RequestItem(id) end
     end
     cd.meta:SetText((DG and DG.ItemMeta and DG.ItemMeta(id)) or "")
@@ -1335,6 +1562,7 @@ FV.Build = function(page)
     coroutine.yield()
 
     FV.rCards = {}
+    FV.sellLabs = {}
 
     local qPage = CreateFrame("Frame", nil, rightCard)
     qPage:SetPoint("TOPLEFT", rightCard, "TOPLEFT", 14, -FV.QTOP)
@@ -1506,6 +1734,7 @@ FV.Build = function(page)
 
     FV.built = true
     FV.building = false
+    FV:PrewarmItems()
     FV:SyncTabShown()
     FV:PaintTab()
     FV:SyncFav()
@@ -1557,25 +1786,25 @@ local function MouseOverSafe(f)
     return cx >= l and cx <= l + w and cy >= b and cy <= b + h
 end
 
+function FV:CardHover(f, on)
+    if not (f and f.__huiCard and ns.hui and ns.hui.HuiCardState) then return end
+    local st = (on and not f.__selActive) and "hover" or "norm"
+    if f.__hst == st then return end
+    ns.hui.HuiCardState(f, st)
+    f.__hst = st
+end
+
 function FV:SyncHover()
     if not (FV.lScroll and FV.lScroll.IsShown and FV.lScroll:IsShown()) then return end
     if not FV.dCull then return end
     for _, f in ipairs(FV.lCull) do
         if f.__active and f.__huiCard and f.__fid and f.IsShown and f:IsShown() then
-            local st = (MouseOverSafe(f) and not f.__selActive) and "hover" or "norm"
-            if f.__hst ~= st and ns.hui and ns.hui.HuiCardState then
-                ns.hui.HuiCardState(f, st)
-                f.__hst = st
-            end
+            FV:CardHover(f, MouseOverSafe(f))
         end
     end
     for _, f in ipairs(FV.dCull) do
         if f.__active and f.__huiCard and f.IsShown and f:IsShown() then
-            local st = MouseOverSafe(f) and "hover" or "norm"
-            if f.__hst ~= st and ns.hui and ns.hui.HuiCardState then
-                ns.hui.HuiCardState(f, st)
-                f.__hst = st
-            end
+            FV:CardHover(f, MouseOverSafe(f))
         end
     end
 end
@@ -1617,6 +1846,10 @@ end
 function FV:Tab()
     local d = ns.FactionDB()
     return (d.ftab == "quest") and "quest" or "reward"
+end
+
+function FV:BuiltTab()
+    return FV.paintTab or "reward"
 end
 
 function FV:SyncTabShown()
@@ -1716,6 +1949,15 @@ local function PY()
     if coroutine.running and coroutine.running() then coroutine.yield() end
 end
 
+local PIN_ORDER = { 2819, 2765 }
+
+local function PinRank(fid)
+    for i, v in ipairs(PIN_ORDER) do
+        if v == fid then return i end
+    end
+    return nil
+end
+
 function FV:PaintList()
     if not FV.rows then return end
     local c = Cfg()
@@ -1723,11 +1965,21 @@ function FV:PaintList()
     FV.lCull = {}
     local list = {}
     local rest = {}
+    local pinned = {}
     for _, x in ipairs(FD) do
         if PassFilter(x, pside, c) then
-            if c.fav[x.id] then list[#list + 1] = x else rest[#rest + 1] = x end
+            local pr = PinRank(x.id)
+            if c.fav[x.id] then
+                list[#list + 1] = x
+            elseif pr then
+                pinned[#pinned + 1] = { x = x, rank = pr }
+            else
+                rest[#rest + 1] = x
+            end
         end
     end
+    table.sort(pinned, function(a, b) return a.rank < b.rank end)
+    for i = 1, #pinned do list[#list + 1] = pinned[i].x end
     for i = 1, #rest do list[#list + 1] = rest[i] end
     local pitch = FV.ROW_PITCH
     local n = #list
@@ -1778,9 +2030,12 @@ function FV:PaintList()
             local __ti = StandingIdx(__lv)
             local __sc = STANDINGS[__ti].color
             r.name:SetTextColor(__sc[1], __sc[2], __sc[3])
-            r.sub:SetText(STANDINGS[__ti].label .. " " .. NumStr(__lv - STANDINGS[__ti].bottom)
+            local __side = SIDE_INFO[x.side] or SIDE_INFO.neutral
+            r.sub:SetText(__side.text .. L["阵营"])
+            r.sub:SetTextColor(__side.color[1], __side.color[2], __side.color[3])
+            r.badge:SetText(STANDINGS[__ti].label .. " " .. NumStr(__lv - STANDINGS[__ti].bottom)
                 .. "/" .. NumStr(STANDINGS[__ti].span))
-            r.badge:SetText(SideText(x.side))
+            r.badge:SetTextColor(__sc[1], __sc[2], __sc[3])
             local sel = (c.sel == x.id)
             r.__selActive = sel and true or nil
             if HUI and r.__huiCard and ns.hui.HuiCardState then
@@ -1822,43 +2077,137 @@ local function CostOf(x, key, id)
     return nil
 end
 
+local SELL_PROF = {
+    leatherworking = { "制皮", 1 },
+    tailoring = { "裁缝", 2 },
+    blacksmithing = { "锻造", 3 },
+}
+local SELL_PROF_ORDER = { "leatherworking", "tailoring", "blacksmithing" }
+
+local function SellOf(fid)
+    local s = type(ns.FactionSells) == "table" and ns.FactionSells[fid] or nil
+    local e = type(s) == "table" and s.entries or nil
+    if type(e) ~= "table" or #e == 0 then return nil end
+    return s
+end
+
+local function SellEntry(s, id)
+    if type(s) ~= "table" then return nil end
+    for _, e in ipairs(s.entries or {}) do
+        if e[1] == id then return e end
+    end
+    return nil
+end
+
+local function SellCosts(s, id)
+    local e = SellEntry(s, id)
+    local c = e and e[5]
+    if type(c) ~= "table" or #c < 2 then return nil end
+    return c
+end
+
+local function SellFirstPaid(s)
+    if type(s) ~= "table" then return nil end
+    for _, e in ipairs(s.entries or {}) do
+        local c = type(e[5]) == "table" and e[5][1]
+        if c then return c end
+    end
+    return nil
+end
+
+local function SellGroups(s, tier)
+    local cols, bySlot, loose = {}, {}, {}
+    for _, e in ipairs(s.entries) do
+        if e[2] == tier then
+            local prof = e[3]
+            local p = SELL_PROF[prof]
+            local slot = e[4]
+            if type(slot) == "string" and slot ~= "" then
+                bySlot[prof] = bySlot[prof] or {}
+                bySlot[prof][slot] = bySlot[prof][slot] or {}
+                local g = bySlot[prof][slot]
+                g[#g + 1] = e[1]
+                if not cols[prof] then
+                    cols[prof] = { prof = prof, title = p and p[1] or prof, rank = p and p[2] or 99 }
+                end
+            else
+                loose[#loose + 1] = e[1]
+            end
+        end
+    end
+    local out = { loose = #loose > 0 and loose or nil, cols = {} }
+    for _, prof in ipairs(SELL_PROF_ORDER) do
+        local c = cols[prof]
+        if c then
+            local slots = {}
+            for _, slot in ipairs({ "legs", "hands", "shoulders", "feet" }) do
+                if bySlot[prof][slot] then slots[#slots + 1] = bySlot[prof][slot] end
+            end
+            c.slots = slots
+            out.cols[#out.cols + 1] = c
+        end
+    end
+    return out
+end
+
 function FV:PaintRewardCard(f, id, fam, key)
     f.__id = id
+    f.__it = { id }
     f.__fam = fam
     f.__key = key
     local nm, ok
     if DG and DG.ItemName then nm, ok = DG.ItemName(id) end
     if ok then
         local budget = f.__nameW or 200
-        f.name:SetText(DG.FitText and DG.FitText(nm, 14, budget) or nm)
+        FitNameFS(f.name, nm, budget)
         if DG.QColor and DG.QualOf then
             local qr, qg, qb = DG.QColor(DG.QualOf(id))
             if qr then f.name:SetTextColor(qr, qg, qb) end
         end
     else
-        f.name:SetText(format(L["物品 #%d"], id or 0))
-        f.name:SetTextColor(Unpack(C_GREY))
+        NameWaitAdd(id)
         if DG and DG.RequestItem then DG.RequestItem(id) end
     end
-    local cItem, cNum = CostOf(fam, key, id)
-    if cItem then
+    FV:PaintClassTag(f, id)
+    local cItem, cNum = CostOf(fam, key, id)    if cItem then
         if DG and DG.RequestItem then DG.RequestItem(cItem) end
-        f.priceTex:ClearAllPoints()
-        f.priceTex:SetPoint("TOPLEFT", f, "TOPLEFT", 46, -24)
-        f.priceTex:SetTexture((DG and DG.ItemIcon and DG.ItemIcon(cItem)) or nil)
-        f.priceTex:Show()
-        f.meta:ClearAllPoints()
-        f.meta:SetPoint("TOPLEFT", f.priceTex, "TOPRIGHT", 3, 0)
-        f.meta:SetText(format("%d", cNum))
-        f.meta:SetTextColor(Unpack(GOLD))
+        local tex = f.priceTex[1]
+        local fs = f.priceNum[1]
+        if not tex then
+            tex = f:CreateTexture(nil, "ARTWORK")
+            tex:SetSize(13, 13)
+            f.priceTex[1] = tex
+            fs = MakeFS(f, 12, C_GREY, "LEFT")
+            fs:SetWordWrap(false)
+            f.priceNum[1] = fs
+        end
+        tex:ClearAllPoints()
+        tex:SetPoint("TOPLEFT", f, "TOPLEFT", 46, -24)
+        tex:SetTexture((DG and DG.ItemIcon and DG.ItemIcon(cItem)) or nil)
+        tex:Show()
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", tex, "TOPRIGHT", 3, 0)
+        fs:SetText(format("%d", cNum))
+        fs:SetTextColor(Unpack(GOLD))
+        fs:Show()
+        for i = 2, #f.priceTex do
+            f.priceTex[i]:Hide()
+            f.priceNum[i]:Hide()
+        end
+        f.meta:SetText("")
+        f.meta:Hide()
     else
-        f.priceTex:Hide()
+        for i = 1, #f.priceTex do
+            f.priceTex[i]:Hide()
+            f.priceNum[i]:Hide()
+        end
         f.meta:ClearAllPoints()
         f.meta:SetPoint("TOPLEFT", f, "TOPLEFT", 46, -26)
         local meta = ""
         if DG and DG.ItemMeta then meta = DG.ItemMeta(id) or "" end
         f.meta:SetText(type(meta) == "string" and meta or "")
         f.meta:SetTextColor(Unpack(C_GREY))
+        f.meta:Show()
     end
     if DG and DG.ItemIcon then
         f.iconTex:SetTexture(DG.ItemIcon(id))
@@ -1869,22 +2218,199 @@ function FV:PaintRewardCard(f, id, fam, key)
     end
 end
 
-function FV.OnItemData(itemID)
+function FV:PaintSellCard(f, id, sell, key)
+    f.__id = id
+    f.__it = { id }
+    f.__fam = sell
+    f.__key = key
+    local nm, ok
+    if DG and DG.ItemName then nm, ok = DG.ItemName(id) end
+    if ok then
+        local budget = f.__nameW or 200
+        FitNameFS(f.name, nm, budget)
+        if DG.QColor and DG.QualOf then
+            local qr, qg, qb = DG.QColor(DG.QualOf(id))
+            if qr then f.name:SetTextColor(qr, qg, qb) end
+        end
+    else
+        NameWaitAdd(id)
+        if DG and DG.RequestItem then DG.RequestItem(id) end
+    end
+    FV:PaintClassTag(f, id)
+    local costs = SellCosts(sell, id)
+    if costs then
+        local nCost = floor(#costs / 2)
+        if nCost > 2 then nCost = 2 end
+        local cardW = f:GetWidth() or f.__nameW + 53
+        local limitX = (f.clsTex and f.clsTex:IsShown()) and (cardW - 8 - 16 - 6) or (cardW - 6)
+        local x = 46
+        for i = 1, nCost do
+            local cItem = costs[(i - 1) * 2 + 1]
+            local cNum = costs[(i - 1) * 2 + 2]
+            local tex = f.priceTex[i]
+            local fs = f.priceNum[i]
+            if not tex then
+                tex = f:CreateTexture(nil, "ARTWORK")
+                tex:SetSize(13, 13)
+                tex:Hide()
+                f.priceTex[i] = tex
+                fs = MakeFS(f, 12, C_GREY, "LEFT")
+                fs:SetWordWrap(false)
+                f.priceNum[i] = fs
+            end
+            if DG and DG.RequestItem then DG.RequestItem(cItem) end
+            local costW = 13 + 3 + (fs:GetStringWidth() or 20) + 8
+            if x + costW > limitX then
+                nCost = i - 1
+                break
+            end
+            tex:ClearAllPoints()
+            tex:SetPoint("TOPLEFT", f, "TOPLEFT", x, -24)
+            tex:SetTexture((DG and DG.ItemIcon and DG.ItemIcon(cItem)) or nil)
+            tex:Show()
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", tex, "TOPRIGHT", 3, 0)
+            fs:SetText(format("×%d", cNum))
+            fs:SetTextColor(Unpack(GOLD))
+            fs:Show()
+            x = x + costW
+        end
+        for i = nCost + 1, #f.priceTex do
+            f.priceTex[i]:Hide()
+            f.priceNum[i]:Hide()
+        end
+        f.meta:SetText("")
+        f.meta:Hide()
+    else
+        for i = 1, #f.priceTex do
+            f.priceTex[i]:Hide()
+            f.priceNum[i]:Hide()
+        end
+        f.meta:ClearAllPoints()
+        f.meta:SetPoint("TOPLEFT", f, "TOPLEFT", 46, -26)
+        local meta = ""
+        if DG and DG.ItemMeta then meta = DG.ItemMeta(id) or "" end
+        f.meta:SetText(type(meta) == "string" and meta or "")
+        f.meta:SetTextColor(Unpack(C_GREY))
+        f.meta:Show()
+    end
+    if DG and DG.ItemIcon then
+        f.iconTex:SetTexture(DG.ItemIcon(id))
+    end
+    if ns.hui and ns.hui.SetIconRing then
+        local qq = (DG and DG.QualOf) and DG.QualOf(id) or nil
+        ns.hui.SetIconRing(f.iconTex, qq and { ns.hui.QColor(qq) } or nil)
+    end
+end
+
+function FV:PaintSellLab(f, grp)
+    local nS = 0
+    for _, ids in ipairs(grp.slots or {}) do nS = nS + #ids end
+    f:SetText(format(L["%s · %d 个部位 %d 张"], grp.title, #(grp.slots or {}), nS))
+    f:SetTextColor(Unpack(C_GREY))
+end
+
+function FV:NudgeItem(itemID)
     if not FV.built then return end
-    for _, f in ipairs(FV.rCards or {}) do
-        if f:IsShown() then
-            if f.__id == itemID then
-                FV:PaintRewardCard(f, itemID, f.__fam, f.__key)
-            elseif CostOf(f.__fam, f.__key, f.__id) == itemID then
-                FV:PaintRewardCard(f, f.__id, f.__fam, f.__key)
+    local r = FV.rRepaint
+    local q = FV.qRepaint
+    if type(r) ~= "table" then r = {} FV.rRepaint = r end
+    if type(q) ~= "table" then q = {} FV.qRepaint = q end
+    r[itemID] = true
+    q[itemID] = true
+    if FV.repaintT then return end
+    FV.repaintT = true
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.1, FV.FlushRepaint)
+    else
+        FV.FlushRepaint()
+    end
+end
+
+function FV.FlushRepaint()
+    FV.repaintT = nil
+    local r, q = FV.rRepaint, FV.qRepaint
+    FV.rRepaint, FV.qRepaint = nil, nil
+    if not FV.built then return end
+    local shown = FV.page and FV.page.IsShown and FV.page:IsShown()
+    if shown and FV:BuiltTab() == "reward" then
+        for _, f in ipairs(FV.rCards or {}) do
+            if f.__active and f:IsShown() and f.__id and r and r[f.__id] then
+                if f.__sell then
+                    FV:PaintSellCard(f, f.__id, f.__sell, f.__key)
+                else
+                    FV:PaintRewardCard(f, f.__id, f.__fam, f.__key)
+                end
+                FV:CardHover(f, MouseOverSafe(f))
             end
         end
     end
-    for _, f in ipairs(FV.qdItem or {}) do
-        if f:IsShown() and f.__id == itemID then
-            FV:PaintQItem(f, itemID)
+    if shown and FV:BuiltTab() == "quest" then
+        for _, f in ipairs(FV.qdItem or {}) do
+            if f.__active and f:IsShown() and f.__id and q and q[f.__id] then
+                FV:PaintQItem(f, f.__id)
+                FV:CardHover(f, MouseOverSafe(f))
+            end
         end
     end
+    if FV.nameCand then
+        NameWaitSync()
+        NameWaitArm()
+    end
+end
+
+function FV.OnItemData(itemID)
+    if type(itemID) ~= "number" then return end
+    if not FV.built then return end
+    if not ClassSettled(itemID) then
+        CLS_CACHE[itemID] = nil
+    end
+    local cand = FV.nameCand
+    if cand and cand[itemID] and not NamePending(itemID) then
+        NameWaitDrop(itemID)
+        NameWaitSync()
+    end
+    FV:NudgeItem(itemID)
+end
+
+function FV:MakeRewardCard(cardW)
+    local cd = CreateFrame("Button", nil, FV.dChild)
+    cd:SetSize(cardW, 44)
+    if HUI and ns.hui.HuiCardFX then
+        ns.hui.HuiCardFX(cd, 12, 2)
+    end
+    cd.iconTex = cd:CreateTexture(nil, "ARTWORK")
+    cd.iconTex:SetSize(32, 32)
+    cd.iconTex:SetPoint("LEFT", cd, "LEFT", 6, 0)
+    cd.iconTex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    if HUI and ns.hui.RoundIcon then ns.hui.RoundIcon(cd.iconTex) end
+    cd.name = MakeFS(cd, 14, C_TEXT, "LEFT")
+    cd.name:SetPoint("TOPLEFT", cd, "TOPLEFT", 46, -6)
+    cd.name:SetWidth(cardW - 53)
+    cd.name:SetWordWrap(false)
+    cd.meta = MakeFS(cd, 12, C_GREY, "LEFT")
+    cd.meta:SetPoint("TOPLEFT", cd, "TOPLEFT", 46, -26)
+    cd.meta:SetWordWrap(false)
+    cd.priceTex = {}
+    cd.priceNum = {}
+    cd.__nameW = cardW - 53
+    cd:EnableMouse(true)
+    cd:SetScript("OnEnter", function(self)
+        FV:CardHover(self, true)
+        if self.__id and DG and DG.ShowItemTip then DG.ShowItemTip(self, { self.__id }) end
+    end)
+    cd:SetScript("OnLeave", function(self)
+        FV:CardHover(self, false)
+        GameTooltip:Hide()
+    end)
+    cd:SetScript("OnClick", function(self, button)
+        if DG and DG.ItemShiftClick then DG.ItemShiftClick(self, button) end
+    end)
+    cd:SetScript("OnMouseWheel", function(_, delta)
+        WheelTo(FV.dScroll, FV.dChild, delta)
+        FV:CullRight()
+    end)
+    return cd
 end
 
 function FV:PaintDetail()
@@ -1899,6 +2425,8 @@ function FV:PaintDetail()
     local innerW = FV.RW - 28
     local cardW = floor((innerW - (FV.COLS - 1) * GUTTER) / FV.COLS)
     local nCard = 0
+    local nLab = 0
+    for _, lb in ipairs(FV.sellLabs or {}) do lb.__active = false; lb:Hide() end
     local y = 0
 
     if not x then
@@ -2034,63 +2562,19 @@ function FV:PaintDetail()
                 nCard = nCard + 1
                 local cd = FV.rCards[nCard]
                 if not cd then
-                    cd = CreateFrame("Button", nil, FV.dChild)
-                    cd:SetSize(cardW, 44)
-                    if HUI and ns.hui.HuiCardFX then
-                        ns.hui.HuiCardFX(cd, 12, 2)
-                    end
-                    cd.iconTex = cd:CreateTexture(nil, "ARTWORK")
-                    cd.iconTex:SetSize(32, 32)
-                    cd.iconTex:SetPoint("LEFT", cd, "LEFT", 6, 0)
-                    cd.iconTex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-                    if HUI and ns.hui.RoundIcon then ns.hui.RoundIcon(cd.iconTex) end
-                    cd.name = MakeFS(cd, 14, C_TEXT, "LEFT")
-                    cd.name:SetPoint("TOPLEFT", cd, "TOPLEFT", 46, -6)
-                    cd.name:SetWidth(cardW - 53)
-                    cd.name:SetWordWrap(false)
-                    cd.meta = MakeFS(cd, 12, C_GREY, "LEFT")
-                    cd.meta:SetPoint("TOPLEFT", cd, "TOPLEFT", 46, -26)
-                    cd.meta:SetWordWrap(false)
-                    cd.priceTex = cd:CreateTexture(nil, "ARTWORK")
-                    cd.priceTex:SetSize(13, 13)
-                    cd.priceTex:Hide()
-                    cd.__nameW = cardW - 53
-                    cd:EnableMouse(true)
-                    cd:SetScript("OnEnter", function(self)
-                        if self.__huiCard and ns.hui.HuiCardState then
-                            ns.hui.HuiCardState(self, "hover")
-                            self.__hst = "hover"
-                        end
-                        if self.__id and DG and DG.ShowItemTip then DG.ShowItemTip(self, { self.__id }) end
-                    end)
-                    cd:SetScript("OnLeave", function(self)
-                        if self.__huiCard and ns.hui.HuiCardState then
-                            ns.hui.HuiCardState(self, "norm")
-                            self.__hst = "norm"
-                        end
-                        GameTooltip:Hide()
-                    end)
-                    cd:SetScript("OnClick", function(self, button)
-                        if DG and DG.ItemShiftClick then DG.ItemShiftClick(self, button) end
-                    end)
-                    cd:SetScript("OnMouseWheel", function(_, delta)
-                        WheelTo(FV.dScroll, FV.dChild, delta)
-                        FV:CullRight()
-                    end)
+                    cd = FV:MakeRewardCard(cardW)
                     FV.rCards[nCard] = cd
                 end
                 if col == 0 then rowTop = y end
                 cd:ClearAllPoints()
                 cd:SetPoint("TOPLEFT", FV.dChild, "TOPLEFT", 14 + col * (cardW + GUTTER), -rowTop)
+                cd.__sell = nil
                 FV:PaintRewardCard(cd, id, x, key)
-                if cd.__huiCard and ns.hui.HuiCardState then
-                    ns.hui.HuiCardState(cd, "norm")
-                    cd.__hst = "norm"
-                end
                 cd.__active = true
                 cd.__vtop = rowTop
                 cd.__vh = 44
                 cd:Show()
+                FV:CardHover(cd, MouseOverSafe(cd))
                 FV.dCull[#FV.dCull + 1] = cd
                 col = col + 1
                 if nCard % 4 == 0 then PY() end
@@ -2105,6 +2589,76 @@ function FV:PaintDetail()
             y = y + 4
         end
     end
+
+    local sell = SellOf(x.id)
+    if sell then
+        for _, key in ipairs(REWARD_TIERS) do
+            local g = (key == "friendly" or key == "honored") and SellGroups(sell, key) or nil
+            if g and (g.loose or #g.cols > 0) then
+                nSep = nSep + 1
+                local s = FV.rSeps[nSep]
+                local ti = TIER_OF_KEY[key]
+                s.__active = true
+                s.__vtop = y
+                s.__vh = 20
+                s:ClearAllPoints()
+                s:SetPoint("TOPLEFT", FV.dChild, "TOPLEFT", 14, -y)
+                s.line:SetColorTexture(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3], 0.55)
+                s.label:SetText(STANDINGS[ti].label .. L[" · 军需官出售"])
+                s.label:SetTextColor(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3])
+                s:Show()
+                FV.dCull[#FV.dCull + 1] = s
+                y = y + 24
+                local col = 0
+                local rowTop = y
+                local function card(id)
+                    nCard = nCard + 1
+                    local cd = FV.rCards[nCard]
+                    if not cd then
+                        cd = FV:MakeRewardCard(cardW)
+                        FV.rCards[nCard] = cd
+                    end
+                    if col == 0 then rowTop = y end
+                    cd:ClearAllPoints()
+                    cd:SetPoint("TOPLEFT", FV.dChild, "TOPLEFT", 14 + col * (cardW + GUTTER), -rowTop)
+                    cd.__sell = sell
+                    FV:PaintSellCard(cd, id, sell, key)
+                    cd.__active = true
+                    cd.__vtop = rowTop
+                    cd.__vh = 44
+                    cd:Show()
+                    FV:CardHover(cd, MouseOverSafe(cd))
+                    FV.dCull[#FV.dCull + 1] = cd
+                    col = col + 1
+                    if col >= FV.COLS then
+                        col = 0
+                        y = y + 44 + GUTTER
+                    end
+                end
+                local function byClass(a, b)
+                    local ra, ta = ClassSortKey(a)
+                    local rb, tb = ClassSortKey(b)
+                    if ra ~= rb then return ra < rb end
+                    if ta ~= tb then return ta < tb end
+                    return (a or 0) < (b or 0)
+                end
+                local all = {}
+                for _, id in ipairs(g.loose or {}) do all[#all + 1] = id end
+                for _, grp in ipairs(g.cols) do
+                    for _, ids in ipairs(grp.slots) do
+                        for _, id in ipairs(ids) do all[#all + 1] = id end
+                    end
+                end
+                if #all > 1 then table.sort(all, byClass) end
+                for _, id in ipairs(all) do card(id) end
+                if col > 0 then
+                    col = 0
+                    y = y + 44 + GUTTER
+                end
+                y = y + 4
+            end
+        end
+    end
     for i = nSep + 1, #FV.rSeps do
         FV.rSeps[i].__active = false
         FV.rSeps[i]:Hide()
@@ -2113,6 +2667,10 @@ function FV:PaintDetail()
         FV.rCards[i].__active = false
         FV.rCards[i]:Hide()
     end
+    for i = nLab + 1, #FV.sellLabs do
+        FV.sellLabs[i].__active = false
+        FV.sellLabs[i]:Hide()
+    end
 
     FV.dChild:SetHeight(max(10, y + 12))
     if FV.__lastSel ~= x.id then
@@ -2120,6 +2678,9 @@ function FV:PaintDetail()
         if FV.dScroll.SetVerticalScroll then FV.dScroll:SetVerticalScroll(0) end
     end
     FV:CullRight()
+    FV.paintTab = "reward"
+    NameWaitSync()
+    NameWaitArm()
 end
 
 function FV:PaintQuestList()
@@ -2453,11 +3014,8 @@ function FV:PaintQuestDetail()
                 nItem = nItem + 1
                 local c = FV.qdItem[nItem]
                 FV:PaintQItem(c, id)
-                if c.__huiCard and ns.hui.HuiCardState then
-                    ns.hui.HuiCardState(c, "norm")
-                    c.__hst = "norm"
-                end
                 put(c, 44)
+                FV:CardHover(c, MouseOverSafe(c))
                 gap(6)
             end
         end
@@ -2510,11 +3068,15 @@ function FV:PaintQuestDetail()
         if FV.qdScroll and FV.qdScroll.SetVerticalScroll then FV.qdScroll:SetVerticalScroll(0) end
     end
     FV:CullQuestDetail()
+    FV.paintTab = "quest"
+    NameWaitSync()
+    NameWaitArm()
 end
 
 function FV.RequestRender()
     if not FV.built then return end
     local function paint()
+        NameWaitReset()
         FV:PaintTab()
         FV:PaintList()
         if FV:Tab() == "quest" then
@@ -2554,10 +3116,83 @@ function FV.Open()
     end
     FV:SyncTabShown()
     if FV:Tab() == "quest" then FV:WarmQuests(c.sel) end
+    FV:PrewarmItems()
     FV.RequestRender()
 end
 
 function FV.Refresh()
     if not FV.built then return end
     FV.RequestRender()
+end
+
+function FV:PrewarmItems()
+    if type(DG) ~= "table" or type(DG.RequestItem) ~= "function" then return end
+    if FV.__warmF then return end
+    FV.__warmF = true
+    local ids = {}
+    for _, x in ipairs(FD) do
+        local rw = RewardsOf(x)
+        if type(rw) == "table" then
+            for _, key in ipairs(REWARD_TIERS) do
+                local list = rw[key]
+                if type(list) == "table" then
+                    for _, id in ipairs(list) do
+                        if type(id) == "number" then ids[id] = true end
+                    end
+                end
+            end
+        end
+        local c1 = type(x.cost) == "table" and x.cost or nil
+        if c1 then
+            if type(c1.item) == "number" then ids[c1.item] = true end
+            for id in pairs(c1.prices or {}) do
+                if type(id) == "number" then ids[id] = true end
+            end
+        end
+        local s = SellOf(x.id)
+        if s then
+            for _, e in ipairs(s.entries) do
+                if type(e[1]) == "number" then ids[e[1]] = true end
+                local cc = type(e[5]) == "table" and e[5] or nil
+                if cc then
+                    for i = 1, #cc, 2 do
+                        if type(cc[i]) == "number" then ids[cc[i]] = true end
+                    end
+                end
+            end
+        end
+        local list = type(ns.FactionQuests) == "table" and ns.FactionQuests[x.id] or nil
+        if type(list) == "table" then
+            for _, q in ipairs(list) do
+                local rwq = type(q.reward) == "table" and q.reward or nil
+                for _, id in ipairs(rwq or {}) do
+                    if type(id) == "number" then ids[id] = true end
+                end
+            end
+        end
+    end
+    local all = {}
+    for id in pairs(ids) do all[#all + 1] = id end
+    table.sort(all)
+    local n = #all
+    if n == 0 then return end
+    local i = 0
+    local function chunk()
+        local stop = i + 3
+        if stop > n then stop = n end
+        for k = i + 1, stop do
+            local id = all[k]
+            local _, named = DG.ItemName(id)
+            if not named then DG.RequestItem(id) end
+        end
+        i = stop
+        if i < n and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            C_Timer.After(0.1, chunk)
+        end
+    end
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.1, chunk)
+    else
+        chunk()
+    end
 end

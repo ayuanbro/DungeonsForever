@@ -323,6 +323,8 @@ ns.NPCLoc = {
     [2278] = { 1424, 62.6, 20.6, "Hillsbrad Foothills" },
     [11044] = { 1458, 46.6, 74.4, "Undercity" },
     [252085] = { 1416, 14.2, 60.0, "Alterac Mountains" },
+    [268606] = { 1452, 52.8, 40.4, "Winterspring" },
+    [266861] = { 1452, 52.8, 40.4, "Winterspring" },
 }
 
 ns.QuestPreNpcID = {

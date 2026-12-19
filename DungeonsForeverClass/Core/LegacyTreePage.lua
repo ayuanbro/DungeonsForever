@@ -1364,10 +1364,6 @@ local function TryAttach()
     if ns.LegacyEnhOn and not ns.LegacyEnhOn() then return false end
     if type(Traits) ~= 'table' then return false end
     local f = _G.LegacySystemFrame
-    if not f and C_AddOns and C_AddOns.LoadAddOn then
-        pcall(C_AddOns.LoadAddOn, 'Blizzard_LegacySystem')
-        f = _G.LegacySystemFrame
-    end
     if not f then return false end
     return LP.Attach(f)
 end

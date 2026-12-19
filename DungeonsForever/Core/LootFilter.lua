@@ -266,6 +266,30 @@ function LF.RebuildForClass(classFile)
     LF.ApplyAll()
 end
 
+function LF.FillMissingPresets(c, classFile)
+    if not c or not classFile then return 0 end
+    local list = LF.LoadPresets(classFile)
+    if #list == 0 then return 0 end
+    local have = {}
+    for i = 1, #c do
+        local s = c[i]
+        if type(s) == "table" and type(s.Name) == "string" then have[s.Name] = true end
+    end
+    local added = 0
+    for i = 1, #list do
+        local p = list[i]
+        local idx = #c + 1
+        if idx > LF.MAX_SCHEMES then break end
+        if not have[p.Name] then
+            c[idx] = p
+            have[p.Name] = true
+            added = added + 1
+        end
+    end
+    if added > 0 then LF.ClearResults() end
+    return added
+end
+
 local function presetNameSet(classFile)
     local set = {}
     for _, p in ipairs(LF.LoadPresets(classFile)) do set[p.Name] = true end
@@ -390,7 +414,7 @@ function LF.GetStore()
         lf.ver = LF.VER
     end
 
-    local realm = (type(GetRealmName) == "function" and GetRealmName()) or nil
+    local realm = (type(_G.GetRealmName) == "function" and _G.GetRealmName()) or nil
     if type(realm) ~= "string" or realm == "" then realm = "未知服务器" end
     local char = (type(UnitName) == "function" and UnitName("player")) or nil
     if type(char) ~= "string" or char == "" then char = "未知角色" end
@@ -416,8 +440,11 @@ function LF.GetStore()
         c.__iconRev = LF.ICON_REV
     end
     local pc = LF.PlayerClass()
-    if pc and not (type(lf) == "table" and lf.viewClass) then
-        LF.NormalizeSchemes(c, pc)
+    if pc then
+        if not (type(lf) == "table" and lf.viewClass) then
+            LF.NormalizeSchemes(c, pc)
+        end
+        LF.FillMissingPresets(c, LF.ViewClass() or pc)
     end
     c.__lastClass = pc
     LF.__store = c
@@ -446,6 +473,7 @@ function LF.AddScheme(name, icon)
         Name = (type(name) == "string" and name ~= "") and name or L["未命名方案"],
         Icon = (type(icon) == "string" and icon ~= "") and icon or D.DEFAULT_ICON,
         PresetIdx = 0,
+        Custom = true,
         Weapon = {}, Armor = {}, ShuXing = {},
         Class = { [D.FLAG_CLASS] = 1 }, BnetAccount = { [D.FLAG_BNET] = 1 }, Tank = {},
     }
@@ -453,9 +481,34 @@ function LF.AddScheme(name, icon)
     return #store
 end
 
+function LF.IsPreset(scheme)
+    if type(scheme) ~= "table" then return false end
+    if scheme.Custom then return false end
+    if type(scheme.PresetIdx) == "number" and scheme.PresetIdx >= 1 then return true end
+    return D.IsPresetName and D.IsPresetName(scheme.Name) or false
+end
+
+function LF.CopyScheme(idx)
+    local store = LF.GetStore()
+    local src = store[idx]
+    if type(src) ~= "table" then return nil end
+    local newIdx = LF.AddScheme((src.Name or L["未命名方案"]) .. L[" - 副本"], src.Icon)
+    if not newIdx then return nil end
+    local dst = store[newIdx]
+    for _, dim in ipairs(LF.DIMENSIONS) do
+        dst[dim] = {}
+        for k, v in pairs(type(src[dim]) == "table" and src[dim] or {}) do dst[dim][k] = v end
+    end
+    dst.Custom = true
+    dst.PresetIdx = 0
+    LF.SetActiveScheme(newIdx)
+    return newIdx
+end
+
 function LF.DeleteScheme(idx)
     local store = LF.GetStore()
     if store[idx] == nil then return end
+    if LF.IsPreset(store[idx]) then return end
     table.remove(store, idx)
     local ch = store.chooseID
     if ch == idx then store.chooseID = nil
@@ -466,11 +519,13 @@ end
 
 function LF.RenameScheme(idx, name)
     local store = LF.GetStore()
+    if LF.IsPreset(store[idx]) then return end
     if store[idx] and type(name) == "string" and name ~= "" then store[idx].Name = name end
 end
 
 function LF.SetSchemeIcon(idx, icon)
     local store = LF.GetStore()
+    if LF.IsPreset(store[idx]) then return end
     if store[idx] and type(icon) == "string" and icon ~= "" then store[idx].Icon = icon end
 end
 
@@ -485,6 +540,7 @@ end
 
 function LF.SetOption(scheme, dim, key, checked)
     if not scheme or type(dim) ~= "string" or key == nil then return end
+    if LF.IsPreset(scheme) then return end
     if type(scheme[dim]) ~= "table" then scheme[dim] = {} end
     if checked then scheme[dim][key] = 1 else scheme[dim][key] = nil end
     LF.ClearResults()
@@ -492,6 +548,7 @@ end
 
 function LF.ToggleBulk(scheme, mode)
     if not scheme then return end
+    if LF.IsPreset(scheme) then return end
     local all = (mode == "all")
     for _, dim in ipairs(LF.DIMENSIONS) do
         if type(scheme[dim]) ~= "table" then scheme[dim] = {} end
@@ -528,6 +585,8 @@ end
 function LF.Evaluate(scheme, typeID, equipLoc, subID, tip)
     if type(tip) ~= "string" then tip = "" end
     local skey = (subID ~= nil) and tostring(subID) or nil
+    local equippable = (typeID == D.CLASS_WEAPON or typeID == D.CLASS_ARMOR)
+        and equipLoc ~= nil and equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE"
 
     if typeID == D.CLASS_QUEST or typeID == D.CLASS_QUEST_ALT then return false end
 
@@ -550,7 +609,7 @@ function LF.Evaluate(scheme, typeID, equipLoc, subID, tip)
         return true
     end
 
-    if tip ~= "" and scheme.ShuXing and next(scheme.ShuXing) ~= nil then
+    if equippable and tip ~= "" and scheme.ShuXing and next(scheme.ShuXing) ~= nil then
         local hit = false
         for name in pairs(scheme.ShuXing) do
             local pat = D.ShuXing[name]
@@ -567,7 +626,7 @@ function LF.Evaluate(scheme, typeID, equipLoc, subID, tip)
         end
     end
 
-    if tip ~= "" and scheme.Tank and scheme.Tank[D.FLAG_TANK]
+    if equippable and tip ~= "" and scheme.Tank and scheme.Tank[D.FLAG_TANK]
        and typeID == D.CLASS_ARMOR
        and equipLoc ~= "INVTYPE_TRINKET" and equipLoc ~= "INVTYPE_RELIC" then
         local kws = D.TankKeywords
@@ -583,31 +642,57 @@ function LF.Evaluate(scheme, typeID, equipLoc, subID, tip)
     return false
 end
 
+function LF.DimFor(id)
+    if id == nil then return nil end
+    local DG = ns.DungeonModule
+    if not DG then return nil end
+
+    local _, _, _, equipLoc, _, classID, subID = DG.ItemInfoInstant(id)
+    if classID == nil then
+        DG.RequestItem(id)
+        return nil
+    end
+
+    local tip = LF.ScanTip(id)
+    return LF.ShouldGrey(id, classID, equipLoc, subID, tip)
+end
+
+function LF.ApplyTokenIcons(card)
+    local icons = card and card.tokIcons
+    if type(icons) ~= "table" then return end
+    for i = 1, #icons do
+        local b = icons[i]
+        local iid = b and b.__iid
+        if b and iid and b.SetAlpha then
+            local dim = LF.DimFor(iid)
+            b:SetAlpha(dim and LF.ALPHA_DIM or LF.ALPHA_FULL)
+        end
+    end
+end
+
 function LF.Apply(card)
     if not card or not card.SetAlpha then return end
 
     local store = LF.GetStore()
     local ch = store.chooseID
     local scheme = ch and store[ch]
-    if not scheme then card:SetAlpha(LF.ALPHA_FULL); return end
-
-    local it = card.__it
-    local id = it and it[1]
-    if not id then card:SetAlpha(LF.ALPHA_FULL); return end
-
-    local DG = ns.DungeonModule
-    if not DG then card:SetAlpha(LF.ALPHA_FULL); return end
-
-    local _, _, _, equipLoc, _, classID, subID = DG.ItemInfoInstant(id)
-    if classID == nil then
-        DG.RequestItem(id)
+    if not scheme then
         card:SetAlpha(LF.ALPHA_FULL)
+        LF.ApplyTokenIcons(card)
         return
     end
 
-    local tip = LF.ScanTip(id)
-    local dim = LF.ShouldGrey(id, classID, equipLoc, subID, tip)
+    local it = card.__it
+    local id = it and it[1]
+    if not id then
+        card:SetAlpha(LF.ALPHA_FULL)
+        LF.ApplyTokenIcons(card)
+        return
+    end
+
+    local dim = LF.DimFor(id)
     card:SetAlpha(dim and LF.ALPHA_DIM or LF.ALPHA_FULL)
+    LF.ApplyTokenIcons(card)
 end
 
 function LF.ApplyAll()

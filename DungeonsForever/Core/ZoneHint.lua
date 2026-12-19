@@ -52,6 +52,7 @@ local function CFG()
     if c.questTaken == nil then c.questTaken = true end
     if c.questGrey == nil then c.questGrey = true end
     if c.spell == nil then c.spell = true end
+    if c.weapon == nil then c.weapon = true end
     if c.talent == nil then c.talent = true end
     if c.food == nil then c.food = true end
     if tonumber(c.preferFood) == nil then c.preferFood = 0 end
@@ -85,10 +86,12 @@ local function CFG()
     if c.profcd == nil then c.profcd = true end
     if c.onlyTodo == nil then c.onlyTodo = false end
     if c.noZonePopup == nil then c.noZonePopup = true end
+    if c.noAutoPopup == nil then c.noAutoPopup = true end
     if c.instCard == nil then c.instCard = true end
     if c.bossCard == nil then c.bossCard = true end
     if c.bossToast == nil then c.bossToast = true end
     if c.bossDrop == nil then c.bossDrop = true end
+    if c.bossWin == nil then c.bossWin = true end
     local _bc = tonumber(c.bossCols)
     if _bc == nil or _bc < 6 or _bc > 10 then c.bossCols = 8 end
     if c.mapCard == nil then c.mapCard = true end
@@ -270,6 +273,14 @@ end
 local softRes = { key = nil, t = 0 }
 local SOFT_MIN = 1.0
 local kindCache = {}
+
+function Z.ClearKind(kind)
+    if kind then
+        kindCache[kind] = nil
+    else
+        for k in pairs(kindCache) do kindCache[k] = nil end
+    end
+end
 
 function Z.RefreshSoft(force, dirty)
     local ctx = Z.Context()
@@ -493,6 +504,8 @@ end
 local function BookRows(ctx)
     local EG = ns.ExploreModule
     if not (EG and EG.IsBookFound) then return nil end
+    if EG.ScanAuto then pcall(EG.ScanAuto) end
+    local Got = EG.IsBookGot or EG.IsBookFound
     local books = ns.ExploreBooks
     if type(books) ~= "table" then return nil end
     local keys, locs = {}, {}
@@ -501,10 +514,10 @@ local function BookRows(ctx)
         if loc then
             local iid = (rec and rec[1]) or bk
             local found = false
-            local ok, v = pcall(EG.IsBookFound, bk)
+            local ok, v = pcall(Got, bk)
             if ok and v then found = true end
-            if not found then
-                local ok2, v2 = pcall(EG.IsBookFound, iid)
+            if not found and iid ~= bk then
+                local ok2, v2 = pcall(Got, iid)
                 if ok2 and v2 then found = true end
             end
             if not found and not Z.IsIgnored(ItemKey("book", iid)) then
@@ -1205,15 +1218,15 @@ local function PQuest(ctx)
     return nil
 end
 
-local function ZoneHasClassTrainer(ctx)
+local function CurrentTrainerZone(ctx)
     local data = ns.ClassTrainerData
-    if not (data and data.zones and data.classes) then return false end
-    if not UnitClass then return false end
+    if not (data and data.zones and data.classes) then return nil end
+    if not UnitClass then return nil end
     local cls = select(2, UnitClass("player"))
     local fac = UnitFactionGroup and select(1, UnitFactionGroup("player")) or nil
-    if not (cls and fac) then return false end
+    if not (cls and fac) then return nil end
     local rows = data.classes[cls]
-    if not rows then return false end
+    if not rows then return nil end
     local zid = nil
     for z, ui in pairs(data.zones) do
         if ui == ctx.mapID then zid = z break end
@@ -1226,12 +1239,36 @@ local function ZoneHasClassTrainer(ctx)
             end
         end
     end
-    if not zid then return false end
+    if not zid then return nil end
     for i = 1, #rows do
         local r = rows[i]
-        if r.zoneId == zid and (r.faction == fac or r.faction == "Both") then return true end
+        if r.zoneId == zid and (r.faction == fac or r.faction == "Both") then
+            return r, zid, data
+        end
     end
-    return false
+    return nil, zid, data
+end
+
+local function ZoneHasClassTrainer(ctx)
+    return CurrentTrainerZone(ctx) ~= nil
+end
+
+local function MarkTrainerMap(uiMapId, x, y)
+    if not (uiMapId and x and y) then return false end
+    if C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D
+        and (not C_Map.CanSetUserWaypointOnMap or pcall(C_Map.CanSetUserWaypointOnMap, uiMapId)) then
+        local pt = { uiMapID = uiMapId, position = _G.CreateVector2D(x / 100, y / 100) }
+        pcall(C_Map.SetUserWaypoint, pt)
+        if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+            pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
+        end
+    end
+    if C_Map and C_Map.OpenWorldMap then
+        pcall(C_Map.OpenWorldMap, uiMapId)
+    elseif OpenWorldMap then
+        pcall(OpenWorldMap, uiMapId)
+    end
+    return true
 end
 
 local function PSpell(ctx)
@@ -1242,8 +1279,14 @@ local function PSpell(ctx)
     local ok, g, lv = pcall(ST.Rows)
     if not ok or type(g) ~= "table" or type(g.available) ~= "table" then return nil end
     local inCity = (CITIES[ctx.zone] or CITIES[ctx.sub]) and true or false
-    local inTrainerZone = ZoneHasClassTrainer(ctx)
+    local trainerRow, trainerZid, trainerData = CurrentTrainerZone(ctx)
+    local inTrainerZone = trainerRow ~= nil
     local avail = (inCity and inTrainerZone) and g.available or {}
+    local tUi, tx, ty
+    if trainerRow and trainerData and trainerZid then
+        tUi = trainerData.zones[trainerZid]
+        tx, ty = trainerRow.x, trainerRow.y
+    end
     local disc, discTip
     if ns.TrainerDiscount and ns.TrainerDiscount.Hint then
         local ok, r, t = pcall(ns.TrainerDiscount.Hint)
@@ -1261,7 +1304,11 @@ local function PSpell(ctx)
                     id = row.id, base = base, ikey = key,
                     name = row.name or "", icon = row.icon,
                     learn = row.learn, rank = row.rank, tab = row.tab,
-                    disc = disc, discTip = discTip,
+                    disc = disc, discTip = discTip or (tUi and L["点击：在地图上标记该训练师"] or nil),
+                    jumpTip = tUi and L["点击：在地图上标记该训练师"] or nil,
+                    jump = (tUi and tx and ty) and function()
+                        return MarkTrainerMap(tUi, tx, ty)
+                    end or nil,
                 }
             end
         end
@@ -1377,6 +1424,126 @@ local function PLearn(ctx)
     return {
         kind = "learn", n = n, keys = {}, list = list,
         title = title,
+        text = text,
+    }
+end
+
+local function ZoneHasWeaponTrainer(ctx, data)
+    if not (data and data.skills and data.zones) then return false, nil end
+    local cls = UnitClass and select(2, UnitClass("player")) or nil
+    local fac = UnitFactionGroup and select(1, UnitFactionGroup("player")) or nil
+    if not (cls and fac) then return false, nil end
+    local wm = ns.WeaponMasters
+    local availIds = nil
+    if wm and wm.Rows then
+        local okR, groups = pcall(wm.Rows)
+        if okR and type(groups) == "table" then
+            availIds = {}
+            local av = groups.available or {}
+            for i = 1, #av do
+                local row = av[i]
+                if type(row) == "table" and row.id then availIds[row.id] = true end
+            end
+        end
+    end
+    local zid = nil
+    for z, ui in pairs(data.zones) do
+        if ui == ctx.mapID then zid = z break end
+    end
+    if not zid and ctx.mapID and C_Map and C_Map.GetMapInfo then
+        local ok, mi = pcall(C_Map.GetMapInfo, ctx.mapID)
+        if ok and mi and mi.parentMapID then
+            for z, ui in pairs(data.zones) do
+                if ui == mi.parentMapID then zid = z break end
+            end
+        end
+    end
+    if not zid then return false, nil end
+    local order = data.order or {}
+    for i = 1, #order do
+        local id = order[i]
+        local sk = data.skills[id]
+        if sk and sk.classes and sk.classes[cls] and (availIds == nil or availIds[id]) then
+            local trs = sk.trainers or {}
+            for j = 1, #trs do
+                local tr = trs[j]
+                if tr.zoneId == zid and tr.faction == fac then return true, zid end
+            end
+        end
+    end
+    return false, zid
+end
+
+local function PWeapon(ctx)
+    local c = CFG()
+    if not c.weapon then return nil end
+    local wm = ns.WeaponMasters
+    if not (wm and wm.Rows) then return nil end
+    local okR, groups = pcall(wm.Rows)
+    if not okR or type(groups) ~= "table" then return nil end
+    local avail = groups.available
+    if type(avail) ~= "table" or #avail == 0 then return nil end
+    local data = ns.WeaponTraining
+    local here, zid = ZoneHasWeaponTrainer(ctx, data)
+    if not here then return nil end
+    local fac = UnitFactionGroup and UnitFactionGroup("player") or nil
+    local list, n = {}, 0
+    for i = 1, #avail do
+        local row = avail[i]
+        if type(row) == "table" and row.id then
+            local key = ItemKey("weapon", row.id)
+            if not Z.IsIgnored(key) then
+                local loc
+                if fac then
+                    local sk = data and data.skills and data.skills[row.id] or nil
+                    local trs = sk and sk.trainers or {}
+                    for j = 1, #trs do
+                        local tr = trs[j]
+                        if tr.zoneId == zid and tr.faction == fac and tr.npc and tr.x and tr.y then
+                            local ui = data.zones and data.zones[tr.zoneId]
+                            if ui and (ui == ctx.mapID or ui == (data.zones and data.zones[zid])) then
+                                loc = { name = tr.name, x = tr.x, y = tr.y, uiMapId = ui }
+                                break
+                            end
+                        end
+                    end
+                end
+                if loc then
+                local sub = (loc and loc.name) and string.format(L["训练师：%s"], loc.name) or ""
+                n = n + 1
+                list[n] = {
+                    id = row.id, base = row.id, ikey = key, ikind = "weapon",
+                    name = row.name or "", icon = row.icon,
+                    sub = sub,
+                    discTip = L["点击：在地图上标记该训练师"],
+                    trainX = loc and loc.x or nil,
+                    trainY = loc and loc.y or nil,
+                    trainUi = loc and loc.uiMapId or nil,
+                    jumpTip = L["点击：在地图上标记该训练师"],
+                    jump = function()
+                        return MarkTrainerMap(loc and loc.uiMapId, loc and loc.x, loc and loc.y)
+                    end,
+                }
+                end
+            end
+        end
+    end
+    if n == 0 then return nil end
+    local names, limit = {}, (n > 3 and 3 or n)
+    for i = 1, limit do
+        local nm = list[i].name
+        if nm and nm ~= "" then names[#names + 1] = nm end
+    end
+    local text
+    if #names > 0 then
+        text = table.concat(names, " · ")
+        if n > limit then text = text .. string.format(L[" 等 %d 个"], n) end
+    else
+        text = string.format(L["%d 个武器技能可学"], n)
+    end
+    return {
+        kind = "weapon", n = n, keys = {}, list = list,
+        title = L["训练 · 武器技能"],
         text = text,
     }
 end
@@ -1514,6 +1681,7 @@ Z.Register("quest", PQuest)
 Z.Register("keyitem", PKeyItem)
 Z.Register("spell", PSpell)
 Z.Register("learn", PLearn)
+Z.Register("weapon", PWeapon)
 
 local function CDClassHex(cls)
     local c = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
@@ -2816,11 +2984,12 @@ function Z.Collect(ctx, dirty)
     local out = { ctx = ctx, items = {}, total = 0 }
     local c = CFG()
     local full = (dirty == nil)
-    local order = { "collect", "turnin", "quest", "keyitem", "spell", "learn", "profcd", "talent", "buff", "mount", "argent", "tent" }
+    local order = { "collect", "turnin", "quest", "keyitem", "spell", "learn", "weapon", "profcd", "talent", "buff", "mount", "argent", "tent" }
     for i = 1, #order do
         local kind = order[i]
         local on = c[kind]
         if kind == "learn" then on = c.spell end
+        if kind == "weapon" then on = c.weapon end
         if kind == "collect" then on = (c.book or c.bag or c.torch or c.banner) end
         if kind == "buff" then on = (c.food or c.rested or c.camp or c.renew) end
         if kind == "mount" then on = true end
@@ -2959,7 +3128,7 @@ function Z.Check(reason, attempt)
 
     if res.total == 0 then return false end
 
-    if reason == "zone" and c.noZonePopup ~= false then return false end
+    if c.noZonePopup ~= false and (reason == "zone" or reason == "login") then return false end
 
     if type(InCombatLockdown) == "function" and InCombatLockdown() then
         pending = key
@@ -2982,7 +3151,7 @@ function Z.CheckNow(reason)
     return Z.Check(reason or "manual", 0)
 end
 
-local KIND_NAME = { collect = L["收集"], book = L["书籍"], turnin = L["书籍上交"], quest = L["任务"], keyitem = L["必备物品"], equip = L["饰品"], argent = L["银色黎明"], spell = L["技能"], learn = L["学习"], talent = L["天赋"], buff = L["增益"], camp = L["露营"], campren = L["到期"], tent = L["蹭帐篷"], food = L["食物"], profcd = L["冷却"], rested = L["睡袋"], bag = L["睡袋"], torch = L["火炬"], banner = L["旗帜"], mount = L["坐骑"], map = L["整张地图"] }
+local KIND_NAME = { collect = L["收集"], book = L["书籍"], turnin = L["书籍上交"], quest = L["任务"], keyitem = L["必备物品"], equip = L["饰品"], argent = L["银色黎明"], spell = L["技能"], learn = L["学习"], weapon = L["武器技能"], talent = L["天赋"], buff = L["增益"], camp = L["露营"], campren = L["到期"], tent = L["蹭帐篷"], food = L["食物"], profcd = L["冷却"], rested = L["睡袋"], bag = L["睡袋"], torch = L["火炬"], banner = L["旗帜"], mount = L["坐骑"], map = L["整张地图"] }
 function Z.KindName(kind)
     return KIND_NAME[kind] or L["条目"]
 end
@@ -3009,7 +3178,7 @@ function Z.IconFor(kind, id)
         end
         return "Interface\\Icons\\INV_Misc_QuestionMark"
     end
-    if kind == "spell" or kind == "learn" or kind == "food" or kind == "camp" or kind == "campren" then
+    if kind == "spell" or kind == "learn" or kind == "weapon" or kind == "food" or kind == "camp" or kind == "campren" then
         local f = C_Spell and C_Spell.GetSpellInfo
         if f then
             local ok, si = pcall(f, id)
@@ -3082,6 +3251,8 @@ ns.Init(function()
     pcall(frame.RegisterEvent, frame, "SPELL_UPDATE_COOLDOWN")
     pcall(frame.RegisterEvent, frame, "CHARACTER_POINTS_CHANGED")
     pcall(frame.RegisterEvent, frame, "PLAYER_LEVEL_UP")
+    pcall(frame.RegisterEvent, frame, "SKILL_LINES_CHANGED")
+    pcall(frame.RegisterEvent, frame, "LEARNED_SPELL_IN_SKILL_LINE")
     pcall(frame.RegisterEvent, frame, "PLAYER_SPECIALIZATION_CHANGED")
     pcall(frame.RegisterEvent, frame, "TRAIT_CONFIG_UPDATED")
     pcall(frame.RegisterEvent, frame, "ACTIVE_TALENT_GROUP_CHANGED")
@@ -3121,7 +3292,11 @@ ns.Init(function()
             end
         elseif event == "BAG_UPDATE_DELAYED" or event == "QUEST_LOG_UPDATE" then
             local EG = ns.ExploreModule
-            if EG then EG._auto = nil end
+            if EG then
+                if EG.ScanAuto then pcall(EG.ScanAuto, true) end
+                if EG.PersistAutoFound then pcall(EG.PersistAutoFound) end
+            end
+            if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
             questCache.t = -1e9
             qscan = nil
             Z.ScheduleSoft(0.6, true)
@@ -3154,7 +3329,8 @@ ns.Init(function()
             AT.Sync()
         elseif event == "CHARACTER_POINTS_CHANGED" or event == "PLAYER_LEVEL_UP"
             or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "TRAIT_CONFIG_UPDATED"
-            or event == "ACTIVE_TALENT_GROUP_CHANGED" then
+            or event == "ACTIVE_TALENT_GROUP_CHANGED"
+            or event == "SKILL_LINES_CHANGED" or event == "LEARNED_SPELL_IN_SKILL_LINE" then
             Z.ScheduleSoft(0.4, true)
         else
             Z.OnZoneChanged()

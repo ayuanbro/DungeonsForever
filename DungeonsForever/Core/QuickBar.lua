@@ -195,14 +195,59 @@ local function DungeonRow(d)
     }
 end
 
+local function BossCountText(rec)
+    if not (rec and rec.bosses and #rec.bosses > 0) then return L["首领数量未知"] end
+    return format(L["%d 个首领"], #rec.bosses)
+end
+
+local function RaidRow(name, rec)
+    return {
+        text = name,
+        tip = name .. "  " .. (rec.nameEn or "") .. "\n"
+            .. (rec.zone and rec.zone ~= "" and (rec.zone .. " · ") or "")
+            .. L["团本"] .. " · " .. format(L["等级 %d-%d"], rec.levelMin or 0, rec.levelMax or 0)
+            .. "\n" .. BossCountText(rec),
+        act = "raid",
+        key = name,
+    }
+end
+
+function QB:RaidRows(rows)
+    local RU = ns.RaidModule
+    local picked, custom = {}, {}
+    for _, name in ipairs(ns.QUICK_RAID or {}) do
+        local rec = RU and RU.DETAILS and RU.DETAILS[name]
+        if rec and rec.id and RU and RU.RaidRowOk and RU.RaidRowOk(name) then picked[#picked + 1] = name end
+    end
+    if ns.QuickCfg().raidCustom and type(ns.RaidCustom) == "function" then
+        for _, name in ipairs(ns.RaidCustom() or {}) do
+            local rec = RU and RU.DETAILS and RU.DETAILS[name]
+            if rec and rec.id and RU and RU.RaidRowOk and RU.RaidRowOk(name) then custom[#custom + 1] = name end
+        end
+    end
+    if #picked == 0 and #custom == 0 then
+        rows[#rows + 1] = { text = L["暂无推荐团本"], dead = true }
+        return
+    end
+    if #picked > 0 then
+        rows[#rows + 1] = { grp = L["推荐团本"] }
+        for _, name in ipairs(picked) do rows[#rows + 1] = RaidRow(name, RU.DETAILS[name]) end
+    end
+    if #custom > 0 then
+        rows[#rows + 1] = { grp = L["自定义团本"] }
+        for _, name in ipairs(custom) do rows[#rows + 1] = RaidRow(name, RU.DETAILS[name]) end
+    end
+end
+
 function QB:Collect()
     local cfg = ns.QuickCfg()
     local DG = ns.ProfHost and ns.ProfHost.DG
     local out = {}
-    local n = { dungeon = 0, prof = 0, explore = 0, tier = 0 }
+    local n = { raid = 0, dungeon = 0, prof = 0, explore = 0, tier = 0 }
+
+    if cfg.groups.raid then self:RaidRows(out) end
 
     if cfg.groups.dungeon then
-        out[#out + 1] = { text = L["全部副本"], act = "page", key = "Dungeons", gold = true }
         local lv = PlayerLevel()
         if cfg.dungeonCustom then
             out[#out + 1] = { grp = L["自定义五人本"] }
@@ -214,7 +259,7 @@ function QB:Collect()
             end
             if cnt == 0 then out[#out + 1] = { text = L["未选择自定义副本"], dead = true } end
         else
-            out[#out + 1] = { grp = L["推荐五人本"] }
+            out[#out + 1] = { grp = L["副本"] }
             for _, d in ipairs((ns.DungeonData and ns.DungeonData.dungeons) or {}) do
                 if DG and d.levelMin and DG.GroupOf(d, lv) == "rec" then out[#out + 1] = DungeonRow(d); n.dungeon = n.dungeon + 1 end
             end
@@ -290,13 +335,18 @@ function QB:Collect()
             picked[#picked + 1] = { text = L["团本前装备推荐"], key = "bis" }
         end
         if cfg.tier.prep then picked[#picked + 1] = { text = L["团本前推荐任务"], key = "prep" } end
-        picked[#picked + 1] = { text = L["团本物资"], key = "raidcons", new = true }
+        if cfg.tier.look then picked[#picked + 1] = { text = L["T1 套装"], key = "look" } end
+        if cfg.tier.raidcons then
+            picked[#picked + 1] = { text = L["团本物资"], key = "raidcons", new = true }
+        end
         if #picked > 0 then
             out[#out + 1] = { grp = L["职业指南"] }
             for _, e in ipairs(picked) do
                 local tip
                 if e.key == "prep" then
                     tip = L["团本前推荐任务"]
+                elseif e.key == "look" then
+                    tip = L["T1 套装"]
                 elseif e.key == "raidcons" then
                     tip = L["团本物资"]
                 elseif e.key == "bis" then
@@ -464,7 +514,13 @@ function QB:Render()
     local hereSlug = (DGd and DGd.HereSlug) and DGd.HereSlug() or nil
 
     local y, nRow, nGrp = -2, 0, 0
+    local __t0 = debugprofilestop and debugprofilestop() or 0
+    local __abort = false
     for _, sp in ipairs(specs) do
+        if debugprofilestop and (debugprofilestop() - __t0) >= 2.0 then
+            __abort = true
+            break
+        end
         if sp.grp then
             nGrp = nGrp + 1
             local fs = self.grpPool[nGrp]
@@ -517,6 +573,15 @@ function QB:Render()
             y = y - self.ROW_H - self.GAP
         end
     end
+    if __abort then
+        if debugprofilestop and (debugprofilestop() - __t0) >= 2.0 then
+            local QBself = self
+            C_Timer.After(0, function()
+                if QBself.built then QBself:Render() end
+            end)
+            return
+        end
+    end
     for i = nRow + 1, #self.pool do self.pool[i]:Hide() end
     for i = nGrp + 1, #self.grpPool do self.grpPool[i]:Hide() end
     self.content:SetHeight(math.max(10, -y + 6))
@@ -528,6 +593,8 @@ function QB:Click(spec)
     ns.PlaySound(1)
     if spec.act == "dungeon" then
         if ns.ShowDungeonDetail then ns.ShowDungeonDetail(spec.id) end
+    elseif spec.act == "raid" then
+        if ns.RaidModule and ns.RaidModule.OpenDetail then ns.RaidModule.OpenDetail(spec.key) end
     elseif spec.act == "prof" then
         ns.OpenPage("Professions")
         local api = getProfAPI()
@@ -548,6 +615,10 @@ function QB:Click(spec)
         end
         if spec.key == "raidcons" then
             if tierDB then tierDB.nav = "raidcons" end
+            ns.OpenPage("Tier")
+            if ns.TierModule.RequestRender then ns.TierModule.RequestRender() end
+        elseif spec.key == "look" then
+            if tierDB then tierDB.nav = "look" end
             ns.OpenPage("Tier")
             if ns.TierModule.RequestRender then ns.TierModule.RequestRender() end
         elseif spec.key == "prep" then
@@ -900,7 +971,8 @@ function QB:EnsureSettings()
 
     do
         local groups = {}
-        groups[#groups + 1] = { key = "dungeon", label = L["推荐五人本"] }
+        groups[#groups + 1] = { key = "raid", label = L["团本"] }
+        groups[#groups + 1] = { key = "dungeon", label = L["副本"] }
         if ns.LoadForeverPages then
             local function ProfMode()
                 local m = ns.QuickCfg().profMode
@@ -942,6 +1014,8 @@ function QB:EnsureSettings()
                     { key = "class", label = L["本职业"] },
                     { key = "bis", label = L["团本前装备推荐"] },
                     { key = "prep", label = L["团本前推荐任务"] },
+                    { key = "look", label = L["T1 套装"] },
+                    { key = "raidcons", label = L["团本物资"] },
                 },
                 get = function(k) return ns.QuickCfg().tier[k] end,
                 set = function(k)

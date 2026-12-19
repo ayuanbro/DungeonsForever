@@ -605,7 +605,90 @@ function W.MarkChar(spell, key, nm)
     local val = nm or key
     if marks[spell] == val then return false end
     marks[spell] = val
+    local cw = cdWatchBucket()
+    local rm = cw.removed
+    if type(rm) == "table" and type(rm[spell]) == "table" then
+        rm[spell][key] = nil
+        if next(rm[spell]) == nil then rm[spell] = nil end
+    end
     return true
+end
+
+local function removedSet()
+    local cw = cdWatchBucket()
+    if type(cw.removed) ~= "table" then cw.removed = {} end
+    return cw.removed
+end
+
+local function isRemoved(spell, key)
+    local by = removedSet()[spell]
+    return type(by) == "table" and by[key] == true
+end
+
+local function markRemoved(spell, key)
+    local rm = removedSet()
+    local by = rm[spell]
+    if type(by) ~= "table" then
+        by = {}
+        rm[spell] = by
+    end
+    by[key] = true
+end
+
+local function notifyChanged()
+    local pd = getProfModule()
+    if pd and pd.RequestRender then pcall(pd.RequestRender) end
+    local zh = getZoneHint()
+    if zh and zh.ScheduleSoft then pcall(zh.ScheduleSoft, 1) end
+end
+
+local function reconcileRemoved()
+    local k = know()
+    local rm = removedSet()
+    for spell, by in pairs(rm) do
+        if type(by) == "table" then
+            for key in pairs(by) do
+                local marks = k[key]
+                if type(marks) == "table" and marks[spell] ~= nil then
+                    marks[spell] = nil
+                    local cdBy = store()[spell]
+                    if type(cdBy) == "table" then cdBy[key] = nil end
+                    by[key] = nil
+                end
+            end
+            if next(by) == nil then rm[spell] = nil end
+        else
+            rm[spell] = nil
+        end
+    end
+    return rm
+end
+
+function W.RemoveChar(spell, key)
+    if type(spell) ~= "number" or type(key) ~= "string" or key == "" then return false end
+    local changed = false
+    local k = know()
+    local marks = k[key]
+    if type(marks) == "table" and marks[spell] ~= nil then
+        marks[spell] = nil
+        changed = true
+    end
+    local by = store()[spell]
+    if type(by) == "table" and by[key] ~= nil then
+        by[key] = nil
+        changed = true
+    end
+    if changed then
+        markRemoved(spell, key)
+        notifyChanged()
+    end
+    return changed
+end
+
+function W.RemoveEntry(spell, key)
+    if type(spell) ~= "number" or type(key) ~= "string" or key == "" then return false end
+    reconcileRemoved()
+    return W.RemoveChar(spell, key)
 end
 
 local function recipeInfo(spell)
@@ -936,6 +1019,8 @@ end
 
 function W.Record(spell, slug, left, dur)
     if type(spell) ~= "number" or type(left) ~= "number" or left <= 0 or left > MAX_SANE_CD then return false end
+    local key = W.CharKey()
+    if isRemoved(spell, key) then return false end
     local d = (type(dur) == "number" and dur >= left and dur <= MAX_SANE_CD) and dur or left
     local t0 = now()
     local db = store()
@@ -944,7 +1029,6 @@ function W.Record(spell, slug, left, dur)
         by = {}
         db[spell] = by
     end
-    local key = W.CharKey()
     syncCharacterMeta(key)
     local rec = by[key]
     if type(rec) ~= "table" then
@@ -996,13 +1080,6 @@ function W.Observe(spell, slug)
         return false
     end
     return W.Record(spell, slug, left, dur)
-end
-
-local function notifyChanged()
-    local pd = getProfModule()
-    if pd and pd.RequestRender then pcall(pd.RequestRender) end
-    local zh = getZoneHint()
-    if zh and zh.ScheduleSoft then pcall(zh.ScheduleSoft, 1) end
 end
 
 local eligibleItemCDCache = nil
@@ -1923,6 +2000,48 @@ function W.TodoList()
     return out
 end
 
+function W.ManageList(entrySpell, slugHint)
+    local out = {}
+    if type(entrySpell) ~= "number" then return out end
+    repairExisting()
+    local slug = slugHint
+    if type(slug) ~= "string" or slug == "" then slug = slugOf(entrySpell) end
+    local DS = getDS()
+    local bucket = DS and type(DS.Recipes) == "function" and slug and DS.Recipes(slug) or nil
+    local recipes = type(bucket) == "table" and bucket.recipes or nil
+    local db = store()
+    local k = know()
+    local cur = W.CharKey()
+    local t = now()
+    local ic = ITEM_CD_BY_SPELL[entrySpell]
+    local recDS = type(recipes) == "table" and recipes[entrySpell] or nil
+    local item = (ic and ic.outputItemID) or (type(recDS) == "table" and recDS.outputItemID) or nil
+    local by = type(db[entrySpell]) == "table" and db[entrySpell] or {}
+    local rec = by[cur]
+    local left
+    if type(rec) == "table" and type(rec.u) == "number" then
+        left = rec.u - t
+        if left < 0 then left = 0 end
+    end
+    local shown, free, best, count = buildCharStatus(entrySpell, slug or "", db, k, cur, t)
+    local todo = W.TodoOn(entrySpell)
+    return {
+        spell = entrySpell,
+        slug = slug,
+        item = item,
+        useItemID = ic and ic.useItemID or nil,
+        name = recipeName(entrySpell, item),
+        on = todo,
+        todo = todo,
+        rows = shown,
+        free = free,
+        best = best,
+        count = count,
+        left = left,
+        has = (type(rec) == "table"),
+    }
+end
+
 function W.Manage(slug)
     local out = {}
     if type(slug) ~= "string" then return out end
@@ -1931,51 +2050,25 @@ function W.Manage(slug)
     local bucket = DS and type(DS.Recipes) == "function" and DS.Recipes(slug) or nil
     local recipes = type(bucket) == "table" and bucket.recipes or nil
     local l = list()
-    local db = store()
-    local k = know()
-    local cur = W.CharKey()
-    local t = now()
     local seen = {}
-    local function addRecipeRow(spell, recDS)
-        if seen[spell] or type(recDS) ~= "table" then return end
+    local function addRow(spell, hintSlug)
+        if seen[spell] then return end
         seen[spell] = true
-        local by = type(db[spell]) == "table" and db[spell] or {}
-        local rec = by[cur]
-        local left
-        if type(rec) == "table" and type(rec.u) == "number" then
-            left = rec.u - t
-            if left < 0 then left = 0 end
-        end
-        local shown, free, best, count = buildCharStatus(spell, slug, db, k, cur, t)
-        local item = recDS.outputItemID
-        local todo = W.TodoOn(spell)
-        out[#out + 1] = {
-            spell = spell,
-            item = item,
-            name = recipeName(spell, item),
-            on = todo,
-            todo = todo,
-            rows = shown,
-            free = free,
-            best = best,
-            count = count,
-            left = left,
-            has = (type(rec) == "table"),
-        }
+        out[#out + 1] = W.ManageList(spell, hintSlug or slug)
     end
     if type(recipes) == "table" then
         local ids = cooldownRecipeIds(slug)
         if type(ids) == "table" then
             for i = 1, #ids do
                 local spell = ids[i]
-                addRecipeRow(spell, recipes[spell])
+                addRow(spell)
             end
         end
         for spell, s in pairs(l) do
             if type(spell) == "number" and s == slug and not seen[spell] and not ITEM_CD_BY_SPELL[spell] then
                 local recDS = recipes[spell]
                 if type(recDS) == "table" and hasRecipeCooldown(spell, recDS) then
-                    addRecipeRow(spell, recDS)
+                    addRow(spell)
                 end
             end
         end
@@ -1983,35 +2076,7 @@ function W.Manage(slug)
     local icList = ITEM_CD_BY_SLUG[slug]
     if type(icList) == "table" then
         for i = 1, #icList do
-            local ic = icList[i]
-            local spell = ic.spell
-            if not seen[spell] then
-                seen[spell] = true
-                local by = type(db[spell]) == "table" and db[spell] or {}
-                local rec = by[cur]
-                local left
-                if type(rec) == "table" and type(rec.u) == "number" then
-                    left = rec.u - t
-                    if left < 0 then left = 0 end
-                end
-                local shown, free, best, count = buildCharStatus(spell, slug, db, k, cur, t)
-                local item = ic.outputItemID
-                local todo = W.TodoOn(spell)
-                out[#out + 1] = {
-                    spell = spell,
-                    item = item,
-                    useItemID = ic.useItemID,
-                    name = recipeName(spell, item),
-                    on = todo,
-                    todo = todo,
-                    rows = shown,
-                    free = free,
-                    best = best,
-                    count = count,
-                    left = left,
-                    has = (type(rec) == "table"),
-                }
-            end
+            addRow(icList[i].spell)
         end
     end
     table.sort(out, function(a, b)

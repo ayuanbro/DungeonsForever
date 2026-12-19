@@ -99,40 +99,52 @@ function ns.ModulePaint(prefix)
             end
         end
         if #qUrg > 0 then
-            local t0 = nowMs()
             local keep = {}
-            while #qUrg > 0 do
-                local fn = table.remove(qUrg, 1)
+            local qi, qn = 1, #qUrg
+            while qi <= qn do
+                local fn = qUrg[qi]
+                qi = qi + 1
                 local __q0 = nowMs()
                 local ok, done = pcall(fn)
                 if _G.DF_PROBE and prefix == "Gear" then local __qd = nowMs() - __q0; if __qd > (_G.DF_PROBE.maxTask or 0) then _G.DF_PROBE.maxTask = __qd; _G.DF_PROBE.sec = _G.DF_CURSEC or "?" end end
                 if ok and done ~= true then keep[#keep + 1] = fn end
                 if nowMs() >= __dl then break end
             end
-            for i = 1, #keep do qUrg[#qUrg + 1] = keep[i] end
+            while qi <= qn do keep[#keep + 1] = qUrg[qi]; qi = qi + 1 end
+            for i = qn, 1, -1 do qUrg[i] = nil end
+            for i = 1, #keep do qUrg[i] = keep[i] end
         end
         if #qStep > 0 then
-            local t0 = nowMs()
-            while #qStep > 0 do
-                local fn = table.remove(qStep, 1)
+            local qi, qn = 1, #qStep
+            while qi <= qn do
+                local fn = qStep[qi]
+                qi = qi + 1
                 local __s0 = nowMs()
                 pcall(fn)
                 if _G.DF_PROBE and prefix == "Gear" then local __sd = nowMs() - __s0; if __sd > (_G.DF_PROBE.maxStep or 0) then _G.DF_PROBE.maxStep = __sd end end
                 if nowMs() >= __dl then break end
             end
+            if qi > 1 then
+                local n = 0
+                while qi <= qn do n = n + 1; qStep[n] = qStep[qi]; qi = qi + 1 end
+                for i = #qStep, n + 1, -1 do qStep[i] = nil end
+            end
         end
         if #qNorm > 0 and not inCombat() then
-            local t0 = nowMs()
             local keep = {}
-            while #qNorm > 0 do
-                local fn = table.remove(qNorm, 1)
+            local qi, qn = 1, #qNorm
+            while qi <= qn do
+                local fn = qNorm[qi]
+                qi = qi + 1
                 local __n0 = nowMs()
                 local ok, done = pcall(fn)
                 if _G.DF_PROBE and prefix == "Gear" then local __nd = nowMs() - __n0; if __nd > (_G.DF_PROBE.maxNorm or 0) then _G.DF_PROBE.maxNorm = __nd end end
                 if ok and done ~= true then keep[#keep + 1] = fn end
                 if nowMs() >= __dl then break end
             end
-            for i = 1, #keep do qNorm[#qNorm + 1] = keep[i] end
+            while qi <= qn do keep[#keep + 1] = qNorm[qi]; qi = qi + 1 end
+            for i = qn, 1, -1 do qNorm[i] = nil end
+            for i = 1, #keep do qNorm[i] = keep[i] end
         end
         if _G.DF_PROBE and prefix == "Gear" then
             local __pd = nowMs() - __pt0
@@ -197,11 +209,6 @@ function ns.ModulePaint(prefix)
         }
         if _G.DF_PROF and jobs[key].co then pcall(debug.sethook, jobs[key].co, profHook, "", 2000) end
         arm()
-        if not paintBusy then
-            paintBusy = true
-            pcall(stepJob, key, gen)
-            paintBusy = false
-        end
         return gen
     end
 

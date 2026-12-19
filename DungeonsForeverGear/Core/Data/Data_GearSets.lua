@@ -1,5 +1,7 @@
 local ns = _G.DF_NS or {}
 
+if ns.GearSetData then return ns.GearSetData end
+
 ns.GearSetData = {
     ver = 20261113,
     total = {
@@ -218,3 +220,5 @@ ns.GearSetData = {
         [2136] = { 276741, 276746, 287019, 287020, 287021 },
     },
 }
+
+return ns.GearSetData

@@ -2761,6 +2761,33 @@ end
 PD.PILL_CAP_TEX = hostMedia("HUIPillCap")
 PD.PILL_CAP_W = 5
 
+function PD.PlaceFavIOButtons(show)
+    local imp, exp = PD.favIOImpBtn, PD.favIOExpBtn
+    if not (imp and exp) then return end
+    if not show then imp:Hide(); exp:Hide(); return end
+    local row
+    for _, r in pairs(PD.rows or {}) do
+        local sp = r.__spec
+        if sp and sp.favInfoMark then row = r; break end
+    end
+    if not row or not row.a then imp:Hide(); exp:Hide(); return end
+    if PD.scroll and PD.scroll.SetFrameLevel then
+        local lv = (PD.scroll:GetFrameLevel() or 0) + 30
+        imp:SetFrameLevel(lv)
+        exp:SetFrameLevel(lv)
+    end
+    imp:ClearAllPoints()
+    exp:ClearAllPoints()
+    exp:SetPoint("RIGHT", PD.scroll, "TOPRIGHT", 0, 0)
+    imp:SetPoint("RIGHT", exp, "LEFT", -8, 0)
+    if PD.scroll and PD.scroll.GetVerticalScroll then
+        local v = PD.scroll:GetVerticalScroll() or 0
+        if v > (PD.FAVIO_HIDE_V or 0.5) then imp:Hide(); exp:Hide(); return end
+    end
+    imp:Show()
+    exp:Show()
+end
+
 function PD.MakePill(parent, col, cr)
     local f = CreateFrame("Frame", nil, parent)
     col = col or ((getHui() and getHui().layer and getHui().layer.L2) or { 0.11, 0.11, 0.12, 1 })
@@ -3164,7 +3191,7 @@ function PD.PCEnsure(r)
     r.__pcDiv:SetColorTexture(0, 0, 0, 1)
     r.__pcDiv:SetAlpha(0.35)
     r.__pcDiv:Hide()
-    r.pcRowName, r.pcRowChip = {}, {}
+    r.pcRowName, r.pcRowChip, r.pcRowDel = {}, {}, {}
     for k = 1, PD.PC_ROW_MAX do
         local nm = MakeFS(r, PD.PC_FS_SM, C_TEXT, "LEFT")
         nm:SetWordWrap(false)
@@ -3179,6 +3206,40 @@ function PD.PCEnsure(r)
             chip:Hide()
         end
         r.pcRowChip[k] = chip
+        local del = CreateFrame("Button", nil, r)
+        del:SetSize(16, 16)
+        del:SetFrameLevel((r:GetFrameLevel() or 0) + 8)
+        del:EnableMouse(true)
+        local dtx = del:CreateTexture(nil, "ARTWORK")
+        dtx:SetAllPoints(del)
+        dtx:SetColorTexture(0, 0, 0, 0)
+        del.__bg = dtx
+        local df = MakeFS(del, 14, C_GREY, "CENTER")
+        df:SetPoint("CENTER", del, "CENTER", 0, 0)
+        df:SetText("×")
+        df:SetTextColor(0.78, 0.42, 0.42)
+        del.__fs = df
+        del:SetScript("OnEnter", function(self)
+            if self.__fs then self.__fs:SetTextColor(1, 0.36, 0.36) end
+            local tip = self.__tip
+            if type(tip) == "string" and tip ~= "" and GameTooltip and GameTooltip.SetOwner then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(tip, 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+        end)
+        del:SetScript("OnLeave", function(self)
+            if self.__fs then self.__fs:SetTextColor(0.78, 0.42, 0.42) end
+            if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
+        end)
+        del:SetScript("OnClick", function(self, m)
+            if m ~= "LeftButton" then return end
+            local act = self.__act
+            if type(act) == "function" then act() end
+            playSoundSafe(2)
+        end)
+        del:Hide()
+        r.pcRowDel[k] = del
     end
     r.pcBtn = {}
     local hb = getHostBridge()
@@ -3211,6 +3272,7 @@ function PD.PCWipe(r)
             r.pcRowName[k]:SetText("")
             r.pcRowName[k]:Hide()
             if r.pcRowChip[k] then r.pcRowChip[k]:Hide() end
+            if r.pcRowDel and r.pcRowDel[k] then r.pcRowDel[k]:Hide() end
         end
     end
     if r.pcBtn then
@@ -3699,6 +3761,7 @@ function PD.PCApply(r, spec, w, h)
         local mute = { 0.62, 0.62, 0.68, 1 }
         for k = 1, PD.PC_ROW_MAX do
             local nm, chip = r.pcRowName[k], r.pcRowChip[k]
+            local del = r.pcRowDel and r.pcRowDel[k]
             local row = d.rows[k]
             if row then
                 local txt = row.text or ""
@@ -3714,9 +3777,22 @@ function PD.PCApply(r, spec, w, h)
                 elseif chip then
                     chip:Hide()
                 end
+                local delW = 0
+                if del then
+                    if type(row.del) == "table" and type(row.del.act) == "function" then
+                        del:ClearAllPoints()
+                        del:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + used), -(ry + (k - 1) * PD.PC_ROWH) + (PD.PC_FS_NAME - 14) / 2)
+                        del.__act = row.del.act
+                        del.__tip = row.del.tip
+                        del:Show()
+                        delW = 17
+                    else
+                        del:Hide()
+                    end
+                end
                 nm:ClearAllPoints()
                 nm:SetPoint("TOPLEFT", r, "TOPLEFT", pad, -(ry + (k - 1) * PD.PC_ROWH))
-                nm:SetWidth(math.max(w - 2 * pad - used, 40))
+                nm:SetWidth(math.max(w - 2 * pad - used - delW, 40))
                 if not nm.__dfOl then
                     nm.__dfOl = true
                     nm:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.PC_FS_NAME, "OUTLINE")
@@ -3736,6 +3812,7 @@ function PD.PCApply(r, spec, w, h)
             else
                 nm:Hide()
                 if chip then chip:Hide() end
+                if del then del:Hide() end
             end
         end
     end
@@ -3832,8 +3909,12 @@ function PD.RealizePendingRow(e)
     PD.BindRow(r, e.spec, e.h)
 end
 
-function PD.BuildPendRows()
+function PD.BuildPendRows(serial)
     local hb = getHostBridge()
+    if serial and PD.__renderSerial and serial ~= PD.__renderSerial then
+        PD.GhostPendRows = true
+        return
+    end
     local list = PD.__pendRows
     if not list then
         PD.__pendRows = {}
@@ -3854,7 +3935,14 @@ function PD.BuildPendRows()
     if #list > 0 then
         local st = getFrom("ProfStep")
         if st and st.Push then
-            st.Push(PD.BuildPendRows)
+            local mySerial = PD.__renderSerial
+            st.Push(function()
+                if mySerial and PD.__renderSerial and mySerial ~= PD.__renderSerial then
+                    PD.GhostPendRows = true
+                    return
+                end
+                PD.BuildPendRows(mySerial)
+            end)
         else
             for k = 1, #list do PD.RealizePendingRow(list[k]) end
             PD.__pendRows = {}
@@ -3883,7 +3971,14 @@ function PD.FlushPendingRows()
         return
     end
     if hb and hb.GateBegin then hb.GateBegin(n) end
-    st.Push(PD.BuildPendRows)
+    local mySerial = PD.__renderSerial
+    st.Push(function()
+        if mySerial and PD.__renderSerial and mySerial ~= PD.__renderSerial then
+            PD.GhostPendRows = true
+            return
+        end
+        PD.BuildPendRows(mySerial)
+    end)
     st.Run()
 end
 
@@ -4269,7 +4364,7 @@ function PD.PaintRows(rows)
         PD.placeTrainerBoard(h1)
         h1 = h1 + (PD.trainerBoardH or 0) + 2 * PD.SEC_PAD + 8
     elseif PD.trainerBoard then
-        PD.trainerCard:Hide()
+        PD.trainerBoard:Hide()
     end
     if PD.wantMoonBoard and PD.moonBoard then
         PD.placeMoonBoard(h1)
@@ -5784,6 +5879,7 @@ function PD.FilterByCampStation(slug, stationKey)
         PD.Show(slug)
     end
     PD.setOpen = false
+    PD.recipeSetOpen = false
     PD.subTabSlug = nil
     PD.moneyKey = nil
     PD.specKey = nil
@@ -5841,10 +5937,7 @@ PD.TR_CARD_H = 38
 PD.TR_CARD_GAP = 4
 
 function PD.BuildTrainerBoard(parent)
-    local card = CreateFrame("Frame", nil, parent)
-    PD.trainerCard = card
-    card:Hide()
-    local root = CreateFrame("Frame", nil, card)
+    local root = CreateFrame("Frame", nil, parent)
     PD.trainerBoard = root
     root:SetSize(PD.GRID_W, 10)
     root.__chips = {}
@@ -6013,6 +6106,31 @@ function PD.FillTrainerBoard()
     end)
     local hui = getHui() or {}
     local RAmod = getRA()
+    local function ChipFX(f)
+        if hui.HuiCardFX then hui.HuiCardFX(f, 6, 2) end
+        if hui.layer and hui.BuildCapsule and not f.__hov then
+            local hp = hui.BuildCapsule(f, 6, hui.layer.L3, 1, 2)
+            if hp then
+                for _, t in ipairs(hp) do t:Hide() end
+                f.__hov = hp
+            end
+        end
+        if f.__hov then
+            for _, t in ipairs(f.__hov) do
+                t:SetVertexColor(hui.layer.L3[1], hui.layer.L3[2], hui.layer.L3[3])
+            end
+        end
+        f.__chipHov = true
+    end
+    local function ChipHover(f, on)
+        if not (f and f.__hov) then return end
+        for _, t in ipairs(f.__hov) do t:SetShown(on and true or false) end
+    end
+    local function ChipNorm(f)
+        if not f then return end
+        if f.__huiCard and hui.HuiCardState then hui.HuiCardState(f, "norm") end
+        ChipHover(f, false)
+    end
     local function InsertLink(id)
         local EX = getEX()
         if EX then
@@ -6035,7 +6153,7 @@ function PD.FillTrainerBoard()
     if bookID and not root.__bookChip then
         local bc = CreateFrame("Button", nil, root)
         bc:EnableMouse(true)
-        if hui.HuiCardFX then hui.HuiCardFX(bc, 6, 3) end
+        if hui.HuiCardFX then ChipFX(bc) end
         bc.n = MakeFS(bc, 14, C_GOLD, "LEFT")
         bc.l = MakeFS(bc, 12, C_WHITE, "LEFT")
         bc:SetScript("OnClick", function(self)
@@ -6043,6 +6161,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnEnter", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+            ChipHover(self, true)
             local lines = { { self.__bookName, 1, 0.82, 0 },
                 { L["拍卖行出售的教材与商人出售的完全相同，阅读后上限同样提升。"], 0.7, 0.7, 0.7 } }
             if RAmod and RAmod.AHPriceOf then
@@ -6056,6 +6175,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+            ChipHover(self, false)
             if GameTooltip then GameTooltip:Hide() end
         end)
         root.__bookChip = bc
@@ -6105,7 +6225,7 @@ function PD.FillTrainerBoard()
             c = CreateFrame("Button", nil, root)
             c:EnableMouse(true)
             root.__chips[chipN] = c
-            if hui.HuiCardFX then hui.HuiCardFX(c, 6, 3) end
+            if hui.HuiCardFX then ChipFX(c) end
             c.n = MakeFS(c, 14, { 1, 1, 1 }, "LEFT")
             c.l = MakeFS(c, 12, C_GREY, "LEFT")
             c.xy = MakeFS(c, 12, { 0.71, 0.83, 0.96 }, "RIGHT")
@@ -6130,7 +6250,7 @@ function PD.FillTrainerBoard()
             c.cond:SetText("")
             c.cond:Hide()
         end
-        if c.__huiCard and hui.HuiCardState then hui.HuiCardState(c, "norm") end
+        ChipNorm(c)
         c:SetSize(chipW, cardH)
         c:ClearAllPoints()
         c:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
@@ -6164,6 +6284,7 @@ function PD.FillTrainerBoard()
         end)
         c:SetScript("OnEnter", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+            ChipHover(self, true)
             local lines = { { npcName, 1, 0.82, 0 } }
             if locTxt and locTxt ~= "" then lines[#lines + 1] = { locTxt } end
             for _, et in ipairs(evTexts) do
@@ -6183,6 +6304,7 @@ function PD.FillTrainerBoard()
         end)
         c:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+            ChipHover(self, false)
             if GameTooltip then GameTooltip:Hide() end
         end)
         c:Show()
@@ -6224,7 +6346,7 @@ function PD.FillTrainerBoard()
         local yCur = -46
         if bookID and rk.method == "book" and rk.bookItemID == bookID and root.__bookChip then
             local bc = root.__bookChip
-            if bc.__huiCard and hui.HuiCardState then hui.HuiCardState(bc, "norm") end
+            ChipNorm(bc)
             bc:ClearAllPoints()
             bc:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
             bc:SetSize(COL_W, PD.TR_CARD_H)
@@ -6316,16 +6438,12 @@ end
 function PD.placeTrainerBoard(y)
     local h = PD.FillTrainerBoard()
     if h <= 0 then
-        if PD.trainerCard then PD.trainerCard:Hide() end
+        if PD.trainerBoard then PD.trainerBoard:Hide() end
         PD.trainerBoardH = 0
         return
     end
-    PD.trainerCard:ClearAllPoints()
-    PD.trainerCard:SetPoint("TOPLEFT", PD.child, "TOPLEFT", PD.GRID_X, -y)
-    PD.trainerCard:SetSize(PD.GRID_W, h)
-    PD.trainerCard:Show()
     PD.trainerBoard:ClearAllPoints()
-    PD.trainerBoard:SetPoint("TOPLEFT", PD.trainerCard, "TOPLEFT", 0, 0)
+    PD.trainerBoard:SetPoint("TOPLEFT", PD.child, "TOPLEFT", PD.GRID_X, -y)
     PD.trainerBoard:SetSize(PD.GRID_W, h)
     PD.trainerBoard:Show()
 end
@@ -7352,6 +7470,26 @@ function PD.Build(page)
         playSoundSafe(1)
     end)
     PD.setGear = gear
+    do
+        local rgear = NewButton(page, "", PD.SUB_H, PD.SUB_H, 14)
+        rgear.__huiKeepTextColor = true
+        SetButtonSelected(rgear, false)
+        rgear.__icon = rgear:CreateTexture(nil, "ARTWORK")
+        rgear.__icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        if getHui() and getHui().RoundIcon then getHui().RoundIcon(rgear.__icon) end
+        rgear.__icon:SetSize(14, 14)
+        rgear.__icon:SetPoint("CENTER", rgear, "CENTER", 0, 0)
+        SetIcon(rgear.__icon, hostConst("SET_ICON"))
+        rgear:SetPoint("TOPRIGHT", page, "TOPLEFT",
+                       PD.RIGHT_X + PD.RIGHT_W - PD.LIST_PAD, -PD.SUB_Y)
+        rgear:Hide()
+        rgear:SetScript("OnClick", function()
+            PD.recipeSetOpen = not PD.recipeSetOpen
+            PD.RequestRender(true)
+            playSoundSafe(1)
+        end)
+        PD.recipeGear = rgear
+    end
     local rev = NewButton(page, L["返回上次路线"], 96, PD.SUB_H, 12)
     rev:GetFontString():SetTextColor(0.95, 0.36, 0.36)
     rev:SetPoint("TOPRIGHT", gear, "TOPLEFT", -6, 0)
@@ -7816,6 +7954,39 @@ function PD.Build(page)
     PD.favBtn = fb
     coroutine.yield()
 
+    local function makeFavIOButton(text, onClick)
+        local b = CreateFrame("Button", nil, page, "BackdropTemplate")
+        local bord
+        if hui and hui.BuildRoundedBG and hui.layer then
+            _, bord = hui.BuildRoundedBG(b, 6, hui.layer.L2, "both", true, 1)
+        end
+        b.__border = bord or {}
+        PD.PaintTileBorder(b, { 1, 1, 1, 0.10 })
+        b:SetHeight(PD.TOOL_H)
+        b:RegisterForClicks("LeftButtonUp")
+        b:SetFrameStrata("TOOLTIP")
+        b:SetClampedToScreen(true)
+        b.lab = MakeFS(b, 13, C_TEXT, "CENTER")
+        b.lab:SetPoint("CENTER", b, "CENTER", 0, 0)
+        b.lab:SetText(text)
+        b:SetWidth(math.ceil(FSW(b.lab, PD.TextW(text, 13))) + 24)
+        b:SetScript("OnEnter", function(self) self.lab:SetTextColor(1, 0.82, 0) end)
+        b:SetScript("OnLeave", function(self) self.lab:SetTextColor(Unpack(C_TEXT)) end)
+        b:SetScript("OnClick", function()
+            playSoundSafe(1)
+            if onClick then onClick() end
+        end)
+        b:Hide()
+        return b
+    end
+    PD.favIOExpBtn = makeFavIOButton(L["导出收藏"], function()
+        if PD.FavIO and PD.FavIO.Export then PD.FavIO.Export() end
+    end)
+    PD.favIOImpBtn = makeFavIOButton(L["导入收藏"], function()
+        if PD.FavIO and PD.FavIO.Import then PD.FavIO.Import() end
+    end)
+    coroutine.yield()
+
     local lvBox = CreateFrame("Frame", nil, page)
     lvBox:SetSize(PD.LVR_W, PD.TOOL_H)
     lvBox:Hide()
@@ -7976,6 +8147,7 @@ function PD.Build(page)
         local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
         if PD.UpdateVScroll then PD.UpdateVScroll() end
         if PD.CullRows then PD.CullRows() end
+        if PD.PlaceFavIOButtons then PD.PlaceFavIOButtons(PD.__showIO) end
     end)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(PD.RIGHT_W, 10)
@@ -8191,6 +8363,7 @@ function PD.Build(page)
     scroll:SetScript("OnVerticalScroll", function()
         PD.UpdateVScroll()
         if PD.CullRows then PD.CullRows() end
+        if PD.PlaceFavIOButtons then PD.PlaceFavIOButtons(PD.__showIO) end
         if PD.curRows and PD.UpdateJumpButton() then PD.RequestRender() end
     end)
     thumb:SetScript("OnMouseDown", function(self, btn)
@@ -8207,6 +8380,7 @@ function PD.Build(page)
             PD.scroll:SetVerticalScroll(math.min(maxScroll, math.max(0, sc0 + (cy0 - cy) / span * maxScroll)))
             if PD.UpdateVScroll then PD.UpdateVScroll() end
             if PD.CullRows then PD.CullRows() end
+            if PD.PlaceFavIOButtons then PD.PlaceFavIOButtons(PD.__showIO) end
         end)
     end)
     thumb:SetScript("OnMouseUp", function(self)
@@ -8630,6 +8804,18 @@ function PD.PickTabs()
             SetButtonSelected(PD.setGear, PD.setOpen and true or false)
             local gc = PD.setOpen and hostConst("SET_ICON_ON", { 1, 1, 1 }) or hostConst("SET_ICON_IDLE", { 0.55, 0.62, 0.70 })
             PD.setGear.__icon:SetVertexColor(gc[1], gc[2], gc[3])
+        end
+    end
+    if PD.recipeGear then
+        local rgon = (PD.tab == "recipe" and PD.cur ~= "__index")
+        if PD.recipeGear.__shown ~= rgon then
+            PD.recipeGear.__shown = rgon
+            PD.recipeGear:SetShown(rgon)
+        end
+        if rgon then
+            SetButtonSelected(PD.recipeGear, PD.recipeSetOpen and true or false)
+            local rgc = PD.recipeSetOpen and hostConst("SET_ICON_ON", { 1, 1, 1 }) or hostConst("SET_ICON_IDLE", { 0.55, 0.62, 0.70 })
+            PD.recipeGear.__icon:SetVertexColor(rgc[1], rgc[2], rgc[3])
         end
     end
     if PD.trFacBtns then
@@ -10349,6 +10535,30 @@ function PD.SetSubTab(key)
 end
 
 function PD.RowsWatchMgr(rows)
+    local function askRemove(spell, key, name)
+        local cw = getCDWatch()
+        if not (type(cw) == "table" and type(cw.RemoveEntry) == "function") then return false end
+        local doRemove = function()
+            local c2 = getCDWatch()
+            if c2 and c2.RemoveEntry then c2.RemoveEntry(spell, key) end
+            PD.RequestRender(true)
+        end
+        if not (StaticPopupDialogs and StaticPopup_Show) then
+            doRemove()
+            return true
+        end
+        StaticPopupDialogs.DF_PROF_CD_REMOVE = StaticPopupDialogs.DF_PROF_CD_REMOVE or {
+            text = L["从冷却管理删除角色「%s」？只删除这条记录，该角色的其他冷却配方不受影响。"],
+            button1 = L["删除"], button2 = L["取消"],
+            OnAccept = function(self, data)
+                if type(data) == "table" and type(data.act) == "function" then data.act() end
+            end,
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+        }
+        StaticPopup_Show("DF_PROF_CD_REMOVE", tostring(name or tostring(key)), nil, { act = doRemove })
+        return true
+    end
+    PD.WatchMgrAskRemove = askRemove
     PushGap(rows, 4, 1)
     local W = getCDWatch()
     if not (type(W) == "table" and type(W.Manage) == "function") then
@@ -10367,16 +10577,38 @@ function PD.RowsWatchMgr(rows)
     for i = 1, #list do
         if list[i].todo then todo = todo + 1 end
     end
+    local totalChars = 0
+    for i = 1, #list do totalChars = totalChars + (list[i].count or 0) end
     PushHead(rows, L["冷却管理"], 1, nil,
-             format(L["共 %d 项 · 地图待办 %d 项 · 冷却就绪时在左侧地图待办提醒"], #list, todo), 112)
+             format(L["共 %d 项 · 地图待办 %d 项 · 涉及 %d 个角色 · 行尾 × 可删除角色"], #list, todo, totalChars), 112)
     local cards = {}
     for i = 1, #list do
         local it = list[i]
         local spell = it.spell
         local wantTodo = not it.todo
-        local charRows = (type(it.rows) == "table" and #it.rows > 0) and it.rows or {
+        local srcRows = (type(it.rows) == "table" and #it.rows > 0) and it.rows or {
             { name = L["暂无已学角色"], text = "", empty = true },
         }
+        local charRows = {}
+        for k = 1, #srcRows do
+            local row = srcRows[k]
+            if type(row) == "table" then
+                local row2 = {}
+                for kk, vv in pairs(row) do row2[kk] = vv end
+                if row2.key and W.RemoveEntry then
+                    local rowKey, rowName = row2.key, row2.name
+                    row2.del = {
+                        tip = L["从这个冷却配方中删除该角色（只删除这一条记录）"],
+                        act = function()
+                            askRemove(spell, rowKey, rowName)
+                        end,
+                    }
+                end
+                charRows[#charRows + 1] = row2
+            else
+                charRows[#charRows + 1] = row
+            end
+        end
         cards[#cards + 1] = {
             icon = it.item,
             it = it.item and { it.item } or nil,
@@ -13832,6 +14064,7 @@ function PD.EnchantSpec(en)
         ah = ra.AHPriceOf(outItem)
         ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
+    local outQty = PD.OutputCountOf(resolved)
     local slotKey = isV2 and ((type(en.enchantSlot) == "string" and en.enchantSlot ~= "") and en.enchantSlot or "other") or nil
     local slotRaw = slotKey and ds and ds.RawText and ds.RawText("category", slotKey)
     local slotLabel = (slotKey and ((type(slotRaw) == "string" and slotRaw ~= "" and slotRaw) or ENCH_SLOT_LABELS[slotKey] or slotKey))
@@ -13926,14 +14159,14 @@ function PD.EnchantSpec(en)
         vlines = vlines,
         costStr = costStr,
         ahStr = ahStr,
-        pct = PD.AhPct(ah, total),
+        pct = PD.AhPct(ah, total, outQty),
         ahVal = ah,
         costVal = total,
         diffVal = tonumber(resolved.learn),
-        gapVal = (ah and total) and (ah - total) or nil,
+        gapVal = (ah and total) and (ah * outQty - total) or nil,
         sbdiff = colors,
         tipExtra = function()
-            local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn() })
+            local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn(), outputCount = outQty })
             tipLines = PD.RecipeSourceLines(tipLines, resolved)
             local favIsOn = PD.RecipeFavOn and PD.RecipeFavOn({ qItem = outItem, spell = tonumber(spell) })
             if favIsOn then
@@ -13949,7 +14182,7 @@ function PD.EnchantSpec(en)
 end
 
 function PD.SearchReserve()
-    if PD.tab == "recipe" and not PD.setOpen then return PD.SEARCH_RESERVED end
+    if PD.tab == "recipe" and not PD.setOpen and not PD.recipeSetOpen then return PD.SEARCH_RESERVED end
     return 0
 end
 
@@ -14483,9 +14716,9 @@ function PD.ProductTipLines(id, title)
     return tt and tt.ProductTipLines and tt.ProductTipLines(id, title) or nil
 end
 
-function PD.MatPriceLines(mats, costTxt, productID)
+function PD.MatPriceLines(mats, costTxt, productID, outputCount)
     local tt = getTT()
-    return tt and tt.MatPriceLines and tt.MatPriceLines(mats, costTxt, productID) or {}
+    return tt and tt.MatPriceLines and tt.MatPriceLines(mats, costTxt, productID, outputCount) or {}
 end
 
 function PD.PatternVendorCost(resolved)
@@ -14504,9 +14737,18 @@ end
 
 local AH_PCT_RED = { 1, 0.32, 0.28 }
 local AH_PCT_GREEN = { 0.36, 0.85, 0.55 }
-function PD.AhPct(ah, cost)
+PD.OutputCountOf = function(resolved)
+    if type(resolved) ~= "table" then return 1 end
+    local n = tonumber(resolved.count) or tonumber(resolved.outputMin) or tonumber(resolved.outputCountMin)
+    if type(n) ~= "number" or n <= 0 then return 1 end
+    return n
+end
+
+function PD.AhPct(ah, cost, count)
     if not ah or not cost or cost <= 0 then return nil end
-    local v = math.floor((ah - cost) / cost * 100 + 0.5)
+    local qty = tonumber(count) or 1
+    if qty <= 0 then qty = 1 end
+    local v = math.floor((ah * qty - cost) / cost * 100 + 0.5)
     if v == 0 then return { text = "0%", color = { 0.75, 0.75, 0.75 } } end
     if v > 0 then return { text = "+" .. v .. "%", color = AH_PCT_RED } end
     return { text = tostring(v) .. "%", color = AH_PCT_GREEN }
@@ -14622,9 +14864,10 @@ function PD.RecipeSpec(r)
         ah = ra.AHPriceOf(outItem)
         ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
+    local outQty = PD.OutputCountOf(resolved)
     local gapStr, gapColor
     if ah and total and total > 0 and ra and ra.MoneyStr then
-        local diff = ah - total
+        local diff = ah * outQty - total
         gapStr = ((unpriced and unpriced > 0) and ns.ProfUISym("approx", "≈") or "") .. (diff < 0 and "-" or "+") .. ra.MoneyStr(math.abs(diff), "copper")
         if diff > 0 then gapColor = AH_PCT_RED elseif diff < 0 then gapColor = AH_PCT_GREEN else gapColor = { 0.75, 0.75, 0.75 } end
     end
@@ -14643,7 +14886,7 @@ function PD.RecipeSpec(r)
         text = rowName,
         tipExtra = function()
             local lines = PD.PriceTipLines(outItem, mats,
-                { recipe = true, matDetail = PD.MatPriceOn() })
+                { recipe = true, matDetail = PD.MatPriceOn(), outputCount = outQty })
             lines = PD.RecipeSourceLines(lines, resolved)
             if specLabel then lines[#lines + 1] = { format(L["需要专精：%s"], specLabel), 0.88, 0.78, 0.50 } end
             if not dval and dtip then
@@ -14681,11 +14924,11 @@ function PD.RecipeSpec(r)
         dcost = dcost,
         costStr = costStr,
         ahStr = ahStr,
-        pct = PD.AhPct(ah, total),
+        pct = PD.AhPct(ah, total, outQty),
         ahVal = ah,
         costVal = total,
         diffVal = tonumber(resolved.learn),
-        gapVal = (ah and total) and (ah - total) or nil,
+        gapVal = (ah and total) and (ah * outQty - total) or nil,
         gapStr = gapStr,
         gapColor = gapColor,
         sbdiff = colors,
@@ -14792,6 +15035,8 @@ PD.DD_MONEY = "__ddmoney"
 PD.DD_SPEC = "__ddspec"
 PD.DD_QUALITY = "__ddquality"
 PD.DD_FAV = "__ddfav"
+PD.FAVIO_EXPORT_KEY = "__favioexp"
+PD.FAVIO_IMPORT_KEY = "__favioimp"
 PD.SPEC_NONE_KEY = "__nospec"
 PD.SPEC_ANY_KEY = "__anyspec"
 PD.DD_WRIT_ZONE = "__ddwritzone"
@@ -14800,6 +15045,28 @@ function PD.RecipeFavBucket()
     local prof = ProfDB()
     if type(prof) ~= "table" then return nil end
     if type(prof.recipeFav) ~= "table" then prof.recipeFav = {} end
+    local root = nil
+    local dbMod = getDBMod()
+    if type(dbMod) == "table" and type(dbMod.Get) ~= "function" and type(dbMod) == "table" and getmetatable(dbMod) and type(getmetatable(dbMod).__call) == "function" then
+        local ok, r = pcall(getmetatable(dbMod).__call, dbMod)
+        if ok and type(r) == "table" then root = r end
+    end
+    if type(root) ~= "table" then root = _G.DungeonsForeverProfDB end
+    if type(root) == "table" and root.prof == prof then
+        local stray = root.recipeFav
+        if type(stray) == "table" and stray ~= prof.recipeFav then
+            for slug, src in pairs(stray) do
+                if type(slug) == "string" and slug ~= "" and type(src) == "table" then
+                    local dst = prof.recipeFav[slug]
+                    if type(dst) ~= "table" then dst = {}; prof.recipeFav[slug] = dst end
+                    for k, v in pairs(src) do
+                        if v and dst[k] == nil then dst[k] = v end
+                    end
+                end
+            end
+            root.recipeFav = nil
+        end
+    end
     local slug = PD.cur
     if type(slug) ~= "string" or slug == "" or slug == "__index" then return nil end
     local bucket = prof.recipeFav[slug]
@@ -14813,6 +15080,7 @@ function PD.FavKeyOfSpec(spec)
     if type(id) ~= "number" or id <= 0 then
         id = spec.it and spec.it[1]
     end
+    if type(id) == "number" and id > 0 and spec.spell ~= nil then return "s" .. tostring(spec.spell) end
     if type(id) == "number" and id > 0 then return "i" .. id end
     if type(spec.spell) == "number" and spec.spell > 0 then return "s" .. spec.spell end
     if spec.entryKey ~= nil and spec.entryKey ~= "" then return "e" .. tostring(spec.entryKey) end
@@ -16181,7 +16449,8 @@ function PD._ComputeLazySortKey(s, sortKind, ra)
             end
         end
         if sortKind == "cost" then return total end
-        return (ah and total) and (ah - total) or nil
+        local outN = (kind == "recipe" and PD.OutputCountOf(raw)) or 1
+        return (ah and total) and (ah * outN - total) or nil
     end
     return nil
 end
@@ -16436,7 +16705,12 @@ function PD.RowsRecipe(rows)
     local trunc = 0
     if realN > cap then trunc = realN - cap end
     if realN > 0 and PD.favOnly then
-        PushText(rows, L["这里是收藏的配方 · 按住 ALT 点击任意配方即可加入或移出收藏。"], 12, C_GOLD)
+        local _favInfoFrom = #rows + 1
+        PushText(rows, L["这里是收藏的配方 · 按住 ALT 点击任意配方即可加入或移出收藏。"], 14, C_GOLD)
+        for _i = _favInfoFrom, #rows do
+            rows[_i].noHover = true
+            rows[_i].favInfoMark = true
+        end
     end
     if realN > 0 then
         rows[#rows + 1] = { kind = "rechead", h = 26, col = 1, noTip = true, noHover = true }
@@ -22135,8 +22409,13 @@ local function EnsureSetResetBtn()
     if not bt or type(bt.SetPoint) ~= "function" then return nil end
     SetButtonSelected(bt, false)
     if bt.SetMotionScriptsWhileDisabled then bt:SetMotionScriptsWhileDisabled(true) end
-    bt:SetScript("OnClick", function()
-        PD.ResetLevelingSettings(PD.cur)
+    bt:SetScript("OnClick", function(self)
+        local fn = self.__resetFn
+        if type(fn) == "function" then
+            fn(PD.cur)
+        else
+            PD.ResetLevelingSettings(PD.cur)
+        end
         playSoundSafe(1)
     end)
     bt:HookScript("OnEnter", function(self)
@@ -22148,6 +22427,105 @@ local function EnsureSetResetBtn()
     bt:Hide()
     PD.setResetBtn = bt
     return bt
+end
+
+function PD.RecipePushTextCol(rows, text, fs, color, col, spanCols)
+    local w = ColTextW(col)
+    if spanCols and spanCols > 1 then
+        w = ColTextW(1) + PD.COL_GAP + ColTextW(2)
+    end
+    for _, ln in ipairs(PD.Wrap(text, fs or 12, w)) do
+        rows[#rows + 1] = { kind = "text", text = ln, fs = fs or 12, color = color,
+                            col = col, fcol = col, noSpan = true }
+    end
+end
+
+function PD.RecipePriceToggle(key, title, desc, d1, d2, col)
+    return {
+        kind = "row", h = PD.SET_ROW_H, col = col, fcol = col, fs = 14,
+        text = title,
+        togKey = key,
+        togSet = function()
+            local nextOn = not PD.Setting(key, PD.cur)
+            PD.SetSettingRaw(key, nextOn, PD.cur)
+            local ra = raMod()
+            if ra and ra.ResetPrices then ra.ResetPrices() end
+            if ra and ra.Invalidate then ra.Invalidate() end
+            PD.RequestRender(true)
+            return nextOn
+        end,
+        help = { { title }, { desc, 0.7, 0.7, 0.7 }, { d1, 0.7, 0.7, 0.7 }, { d2, 0.7, 0.7, 0.7 } },
+    }
+end
+
+function PD.RowsRecipeSettings(rows)
+    PD.noZebra = true
+    PD.gridSepOn = true
+    local slug = PD.cur
+    local function gap2(h)
+        rows[#rows + 1] = { kind = "gap", h = h, col = 1, fcol = 1 }
+        rows[#rows + 1] = { kind = "gap", h = h, col = 2, fcol = 2 }
+    end
+    rows[#rows + 1] = { kind = "head", text = L["配方页设置"], col = 1,
+                        sub = nil, noHover = true }
+    rows[#rows].resetBtn = true
+    rows[#rows].fcol = 1
+    gap2(6)
+    PD.RecipePushTextCol(rows, L["这里的开关只作用于当前专业「配方」页的价格显示，不影响升级页与其他页签。"], 14, C_GREY, 1, 2)
+    gap2(12)
+
+    rows[#rows + 1] = { kind = "head", text = L["材料价格"], col = 1, fcol = 1,
+                        noHover = true, noSpan = true }
+    rows[#rows + 1] = { kind = "head", text = L["成品价格"], col = 2, fcol = 2,
+                        noHover = true, noSpan = true }
+    gap2(4)
+
+    rows[#rows + 1] = PD.RecipePriceToggle("matLowestPrice", L["材料按最低价"],
+        L["「材料」列的单价与「制作成本」改用材料在拍卖行的当前最低在售价，不再使用过滤后的价格。"],
+        L["关闭（默认）：材料用过滤掉钓鱼单等异常低价后的参考价，数字更稳。"],
+        L["开启：材料直接用当前最低在售价，制作成本与你实际能买到的最低价一致。"], 1)
+    rows[#rows + 1] = PD.RecipePriceToggle("productLowestPrice", L["成品按最低价"],
+        L["「拍卖」列的成品价改用拍卖行当前最低在售价，不再使用过滤后的价格。"],
+        L["开启（默认）：成品直接用当前最低在售价，看得见的挂单价就是算进去的价。"],
+        L["关闭：成品用过滤掉钓鱼单等异常低价后的参考价，收益估算更稳。"], 2)
+
+    gap2(14)
+    local matOn = PD.Setting("matLowestPrice", slug)
+    local prodOn = PD.Setting("productLowestPrice", slug)
+    PD.RecipePushTextCol(rows, format(L["当前：%s"], matOn and L["按最低价"] or L["按过滤后的参考价"]),
+        13, matOn and C_GOLD or C_GREY, 1, 1)
+    PD.RecipePushTextCol(rows, format(L["当前：%s"], prodOn and L["按最低价"] or L["按过滤后的参考价"]),
+        13, prodOn and C_GOLD or C_GREY, 2, 1)
+    gap2(8)
+    PD.RecipePushTextCol(rows, L["价格取自上一次完整扫描拍卖行的结果；想立刻更新，请关闭本页后重新扫描拍卖行。"],
+        12, C_GREY, 1, 2)
+end
+
+function PD.RecipeSettingsReset(slug)
+    slug = slug or PD.cur
+    local ra = raMod()
+    if ra and ra.Cancel then ra.Cancel(slug, "settings") end
+    for _, k in ipairs({ "matLowestPrice", "productLowestPrice" }) do
+        local prof = ProfDB and ProfDB() or nil
+        local bucket = type(prof) == "table" and type(prof.professionSettings) == "table"
+            and prof.professionSettings[slug] or nil
+        if type(bucket) == "table" then bucket[k] = nil end
+    end
+    if ra and ra.ResetPrices then ra.ResetPrices() end
+    if ra and ra.Invalidate then ra.Invalidate() end
+    PD.RequestRender(true)
+end
+
+function PD.RecipeSettingsCustomized(slug)
+    slug = slug or PD.cur
+    return PD.SettingDefault("matLowestPrice", slug) ~= PD.SettingRaw("matLowestPrice", slug)
+        or PD.SettingDefault("productLowestPrice", slug) ~= PD.SettingRaw("productLowestPrice", slug)
+end
+
+function PD.SetRecipeSettingsOpen(on)
+    PD.recipeSetOpen = on and true or false
+    if PD.recipeSetOpen and PD.scroll then PD.scroll:SetVerticalScroll(0) end
+    PD.RequestRender(true)
 end
 
 function PD.RowsSettings(rows)
@@ -22404,14 +22782,20 @@ function PD.RowsSettings(rows)
     end
 end
 
+function PD.SettingsPageOpen()
+    return (PD.setOpen and true or false) or (PD.recipeSetOpen and true or false)
+end
+
 function PD.PlaceSettingsToggles(rows)
     local n = math.min(#(rows or {}), PD.ROW_CAP)
     local ti, hi, ei = 0, 0, 0
     local resetShown = false
+    local onSettings = PD.SettingsPageOpen()
+    local recipeMode = PD.recipeSetOpen and true or false
     for i = 1, n do
         local spec = rows[i]
         local rr = PD.rows[i]
-        if PD.setOpen and rr then
+        if onSettings and rr then
             rr.a:SetWidth(0)
             if spec.togKey or spec.togGet then rr.a:SetWordWrap(false) end
             if spec.resetBtn then
@@ -22426,11 +22810,15 @@ function PD.PlaceSettingsToggles(rows)
                     end
                     local _, autoActive = PD.SettingsResetSpecs(PD.cur)
                     local miningSmelt = PD.IsMiningSmelt(PD.cur)
-                    local modified = PD.HasCustomLevelingSettings(PD.cur)
+                    local modified = recipeMode and PD.RecipeSettingsCustomized(PD.cur)
+                        or PD.HasCustomLevelingSettings(PD.cur)
                     if bt.SetEnabled then bt:SetEnabled(modified) end
+                    if recipeMode then bt.__resetFn = PD.RecipeSettingsReset
+                    else bt.__resetFn = nil end
                     local tip = {
                         { label, 1, 0.82, 0 },
-                        { miningSmelt
+                        { recipeMode and L["将当前专业「配方」页的价格显示设置恢复为默认配置。"]
+                            or miningSmelt
                             and L["将采矿熔炼「升级」页的路线计算与界面显示设置恢复为默认配置。"]
                             or (autoActive
                             and L["将当前专业「升级」页的路线计算、配方来源、回血与界面显示设置恢复为默认配置。"]
@@ -24442,6 +24830,7 @@ end
 
 function PD.Render()
     if not (PD.built and PD.page) or not PD.cur then return end
+    PD.__renderSerial = (PD.__renderSerial or 0) + 1
     PD.ResetItemNameMemo()
     PD.lvRouteHead = nil
     if PD.tab == "overview" and not PD.setOpen and PD.cur ~= "__index"
@@ -24497,6 +24886,7 @@ function PD.Render()
                    .. "|" .. tostring(PD.wlFilter)
                    .. "|" .. tostring(PD.partnerPicker) .. "|" .. tostring(PD.partnerUIRevision)
                    .. "|" .. tostring(PD.shopGroup) .. "|" .. tostring(PD.subTab)
+                   .. "|" .. tostring(PD.recipeSetOpen)
         if pk ~= PD.__pageKey then
             PD.__pageKey = pk
             PD.gcOpen = {}
@@ -24534,10 +24924,16 @@ function PD.Render()
     elseif PD.tab == "moonwell" then
         PD.wantMoonBoard = true
     elseif PD.tab == "recipe" then
-        PD.capNow = PD.RECIPE_CAP
-        local ds = getDS()
-        tool, handler = PD.RecipeTool(ds and ds.Recipes and ds.Recipes(PD.cur))
-        PD.RowsRecipe(rows)
+        if PD.recipeSetOpen and PD.cur ~= "__index" then
+            PD.capNow = PD.ROW_CAP
+            PD.gridSplit = true
+            PD.RowsRecipeSettings(rows)
+        else
+            PD.capNow = PD.RECIPE_CAP
+            local ds = getDS()
+            tool, handler = PD.RecipeTool(ds and ds.Recipes and ds.Recipes(PD.cur))
+            PD.RowsRecipe(rows)
+        end
     elseif PD.tab == "crate" or PD.tab == "plunder" or PD.tab == "writ" then
         if PD.tab == "writ" then tool, handler = PD.WritTool() end
         PD.sideFixed = (PD.tab == "crate" or PD.tab == "writ")
@@ -24669,7 +25065,7 @@ function PD.Render()
             if not has and not sBox.eb:HasFocus() then sBox.eb.ph:Show() else sBox.eb.ph:Hide() end
             sBox.eb.clear:SetShown(has)
             if PD.favBtn then PD.favBtn:Hide() end
-        elseif PD.tab == "recipe" and not PD.setOpen then
+        elseif PD.tab == "recipe" and not PD.setOpen and not PD.recipeSetOpen then
             sBox:ClearAllPoints()
             sBox:SetPoint("TOPRIGHT", PD.page, "TOPRIGHT",
                           -(PD.CARD_INSET + PD.LIST_PAD), -(PD.BODY_TOP))
@@ -24682,6 +25078,11 @@ function PD.Render()
             if PD.favBtn then PD.favBtn:Hide() end
         end
     end
+
+    local showIO = (PD.tab == "recipe" and PD.favOnly and not PD.setOpen and not PD.recipeSetOpen and PD.scroll)
+    PD.__showIO = showIO
+    if PD.favIOImpBtn and not showIO then PD.favIOImpBtn:Hide() end
+    if PD.favIOExpBtn and not showIO then PD.favIOExpBtn:Hide() end
 
     PD.specs = rows
     PD.curRows, PD.visMode = nil, false
@@ -24704,9 +25105,14 @@ function PD.Render()
     perfMark("首屏")
     PD.PlaceSettingsToggles(rows)
     PD.scroll:Show()
+    if PD.PlaceFavIOButtons then PD.PlaceFavIOButtons(PD.__showIO) end
     PD.RequestRows(rows)
     PD.WarmNames()
     if PD.UpdateVScroll then PD.UpdateVScroll() end
+    if PD.GhostPendRows then
+        PD.GhostPendRows = nil
+        if C_Timer and C_Timer.After then C_Timer.After(0, function() PD.RequestRender() end) end
+    end
 end
 
 do
@@ -24827,12 +25233,14 @@ function PD.Show(slug, tab, subTab)
         PD.favOnly = nil
         PD.tab = "overview"
         PD.setOpen = false
+        PD.recipeSetOpen = false
         PD.searchQ = nil
         if PD.searchBox then PD.searchBox.eb:SetText("") end
     end
     if type(tab) == "string" and tab ~= "" then
         PD.tab = tab
         PD.setOpen = false
+        PD.recipeSetOpen = false
     end
     if subTab == "doc" or (subTab == "mgr" and PD.HasCooldownRecipes(slug)) then
         PD.subTab = subTab
@@ -24852,6 +25260,7 @@ function PD.SetTab(key)
         PD.FlushPolicies()
     end
     PD.setOpen = false
+    if key ~= "recipe" then PD.recipeSetOpen = false end
     PD.wlPicking = false
     PD.subTabSlug = nil
     PD.ResetItemNameMemo()
@@ -24902,6 +25311,7 @@ function PD.EnsureCur()
         PD.favOnly = nil
         PD.tab = (type(db.lastTab) == "string") and db.lastTab or "overview"
         PD.setOpen = false
+        PD.recipeSetOpen = false
     end
 end
 
@@ -25363,11 +25773,11 @@ end
 do
     local raw = PD.BuildPendRows
     if type(raw) == "function" then
-        PD.BuildPendRows = function()
-            if not PD.PERF then return raw() end
+        PD.BuildPendRows = function(serial)
+            if not PD.PERF then return raw(serial) end
             local t0 = pfNow()
             local before = #(PD.__pendRows or {})
-            local ok, e = pcall(raw)
+            local ok, e = pcall(raw, serial)
             local after = #(PD.__pendRows or {})
             local t = PF_TAIL
             if not t then t = { frames = 0, ms = 0, rows = 0 }; PF_TAIL = t end

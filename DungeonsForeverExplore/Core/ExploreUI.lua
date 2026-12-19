@@ -333,13 +333,10 @@ local function CharKey()
         local _, r = UnitFullName("player")
         realm = r
     end
-    if realm == nil or realm == "" then
-        if GetNormalizedRealmName then realm = GetNormalizedRealmName() end
-        if realm == nil or realm == "" then
-            realm = GetRealmName and GetRealmName() or "?"
-        end
-    end
-    return n .. "-" .. realm
+    if (realm == nil or realm == "") and _G.GetNormalizedRealmName then realm = _G.GetNormalizedRealmName() end
+    if realm == nil or realm == "" then realm = _G.GetRealmName and _G.GetRealmName() or "?" end
+    __charKey = tostring(n) .. "-" .. tostring(realm)
+    return __charKey
 end
 
 local __foundBucket, __foundBucketKey, __foundBucketRoot
@@ -379,13 +376,13 @@ local function Found()
         cf = {}
         db.explore.charFound = cf
     end
-    local key = CharKey()
-    local mine = cf[key]
-    if type(mine) ~= "table" then
-        mine = {}
-        cf[key] = mine
-    end
-    return mine
+    return FoundBucket()
+end
+
+local function FoundSafe()
+    local ok, r = pcall(Found)
+    if ok and type(r) == "table" then return r end
+    return {}
 end
 
 function EG.LegacyFound()
@@ -529,14 +526,22 @@ end
 local QUESTS = ns.ExploreBookQuests or {}
 
 function EG.CountInBags(id)
-    if type(GetItemCount) == "function" then
-        local ok, c = pcall(GetItemCount, id)
-        if ok and type(c) == "number" and c > 0 then return c end
+    local checked = false
+    if type(_G.GetItemCount) == "function" then
+        local ok, c = pcall(_G.GetItemCount, id)
+        if ok and type(c) == "number" then
+            checked = true
+            if c > 0 then return c end
+        end
     end
     if type(C_Item) == "table" and type(C_Item.GetItemCount) == "function" then
         local ok, c = pcall(C_Item.GetItemCount, id, true, false, true)
-        if ok and type(c) == "number" and c > 0 then return c end
+        if ok and type(c) == "number" then
+            checked = true
+            if c > 0 then return c end
+        end
     end
+    if checked then return 0 end
     local numSlots, itemLink
     if type(C_Container) == "table" then
         numSlots = C_Container.GetContainerNumSlots
@@ -565,19 +570,36 @@ function EG.CountInBags(id)
     return n
 end
 
+local function ScanSeed()
+    local ok, f = pcall(EG.LegacyFound)
+    if ok and type(f) == "table" then return f end
+    if type(EG.seed) == "table" then return EG.seed end
+    return nil
+end
+
 function EG.ScanAuto(force)
     local now = GetTime and GetTime() or 0
-    if not force then
-        if EG.__scanCache and EG.__scanDirty ~= true then return end
-        if EG.__scanAt and (now - EG.__scanAt) < 1.0 then return end
+    if force then
+        EG.__scanAt = nil
+        EG.__scanCache = false
+    else
+        if (EG.__scanCache and EG.__scanDirty ~= true) or (EG.__scanAt and (now - EG.__scanAt) < 1.0) then return end
     end
     EG.__scanDirty = false
     EG.__scanAt = now
     local t = {}
+    local prev = EG._auto
+    if type(prev) ~= "table" then prev = EG.__scanSeen end
+    local f = FoundSafe()
+    local seed = ScanSeed()
+    local function Keep(id)
+        if f[id] ~= nil then return f[id] and true or false end
+        return (seed and seed[id]) and true or false
+    end
     if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
         for _, rec in ipairs(B) do
             local q = QUESTS[rec[1]]
-            if q then
+            if q and not Keep(rec[1]) then
                 local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, q)
                 if ok and done then t[rec[1]] = "quest" end
             end
@@ -585,22 +607,31 @@ function EG.ScanAuto(force)
     end
     if GetItemCount or C_Item or C_Container or GetContainerItemLink then
         for _, rec in ipairs(B) do
-            local ok, n = pcall(EG.CountInBags, rec[1])
-            if ok and (n or 0) > 0 and t[rec[1]] ~= "quest" then t[rec[1]] = "bag" end
+            if t[rec[1]] ~= "quest" and not Keep(rec[1]) then
+                local ok, n = pcall(EG.CountInBags, rec[1])
+                if ok and (n or 0) > 0 then t[rec[1]] = "bag" end
+            end
+        end
+    end
+    if prev then
+        for id, st in pairs(prev) do
+            if t[id] == nil and st == "quest" then t[id] = st end
         end
     end
     EG._auto = t
+    EG.__scanSeen = t
     EG.__scanCache = true
 end
 
 function EG.PersistAutoFound()
-    if type(EG._auto) ~= "table" then return false end
-    local f = EG.found
-    if type(f) ~= "table" then f = Found(); EG.found = f end
+    local auto = EG._auto
+    if type(auto) ~= "table" then auto = EG.__scanSeen end
+    if type(auto) ~= "table" then return false end
+    local f = FoundSafe()
     local seed = EG.seed
     local changed = false
-    for id in pairs(EG._auto) do
-        if f[id] == nil and not (type(seed) == "table" and seed[id] ~= nil) then
+    for id, st in pairs(auto) do
+        if st == "quest" and f[id] == nil and not (type(seed) == "table" and seed[id] ~= nil) then
             f[id] = true
             changed = true
         end
@@ -616,7 +647,14 @@ local function IsFound(id)
 end
 
 function EG.IsBookFound(id)
-    return IsFound(id)
+    return (IsFound(id) and true) or false
+end
+
+function EG.IsBookGot(id)
+    if not id then return false end
+    local st = EG._auto and EG._auto[id]
+    if st == "quest" or st == "bag" or st == "own" then return true end
+    return (IsFound(id) and true) or false
 end
 
 function EG.ToggleBookFound(id)
@@ -1112,10 +1150,12 @@ local function PaintRow(r, idx, y, rec, zebra)
         r.unStrike:Hide()
     end
 
-    local manual = FoundOf(id)
     local autoSt = EG._auto and EG._auto[id] or nil
-    local done = (manual or autoSt == "quest") and true or false
-    local inbag = (autoSt == "bag") and true or false
+    local done = autoSt == "quest" and true or false
+    local inbag = (autoSt == "bag" or autoSt == "own") and true or false
+    if not (done or inbag) and (FoundOf(id) or autoSt) then
+        done = true
+    end
     if done then
         r.chk.ring:Hide()
         r.chk.disc:Show()
@@ -1304,7 +1344,7 @@ local function PaintNav()
     if EG.navBooks and EG.navBooks.__pv then
         local n = 0
         for _, rec in ipairs(B) do
-            if IsFound(rec[1]) then n = n + 1 end
+            if EG.IsBookGot(rec[1]) then n = n + 1 end
         end
         EG.navBooks.__pv:SetText(format("%d/%d", n, #B))
     end
@@ -3650,7 +3690,7 @@ function EG.PaintList()
         local id = rec[1]
         local terr = BookTerr(rec)
         local pass = (EG.view == "all")
-            or (EG.view == "todo" and not IsFound(id))
+            or (EG.view == "todo" and not EG.IsBookGot(id))
             or (EG.view == "ally" and terr == "A")
             or (EG.view == "horde" and terr == "H")
             or (EG.view == "contested" and terr == "C")
@@ -3760,6 +3800,8 @@ function EG.Render()
     if EG.pinBtn then EG.pinBtn:SetShown(booksVis) end
     if EG.routeBtn then EG.routeBtn:SetShown(booksVis) end
     if EG.mapSetBtn then EG.mapSetBtn:SetShown(booksVis) end
+    if EG.navBooks and EG.navBooks.EnableMouse then EG.navBooks:EnableMouse(true) end
+    if EG.note and EG.note.SetJustifyH then EG.note:SetJustifyH(booksVis and "RIGHT" or "LEFT") end
     if EG.rwFrame then EG.rwFrame:SetShown(isRw) end
     if EG.bagFrame then EG.bagFrame:SetShown(isBag) end
     if EG.bmFrame then EG.bmFrame:SetShown(isBm) end

@@ -72,12 +72,65 @@ PV.MARK_IN_W = floor((PV.MARK_AVAIL - 7 * PV.MARK_STEP_GAP) / 8)
 PV.MARK_ARROW_DX = PV.MARK_IN_W + (PV.MARK_STEP_GAP - PV.MARK_ARROW) / 2
 PV.MARK_ARROW_DY = -(PV.MARK_IN_H / 2 - PV.MARK_ARROW / 2)
 PV.CARD_W = floor((PV.W - 24 - PV.CARD_GAP) / PV.CARD_COLS)
+PV.SET_SLOT_ORDER = { "head", "shoulder", "chest", "legs", "hands", "feet" }
+PV.HONOR_ID = 1792
+PV.BLUE_COST = {
+    head = { 9000, 20560, 15 },
+    shoulder = { 6350, 20559, 10 },
+    chest = { 9350, 20559, 15 },
+    legs = { 9000, 20558, 15 },
+    hands = { 7500, 20558, 10 },
+    feet = { 7500, 274895, 10 },
+}
+PV.CARD_COST_FS = 11
+PV.CARD_COST_X = 7
+PV.CARD_META_Y = 26
 
 local CLASS_ICON_DIR = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\CLASS\\ClassIcon_"
 local CLASS_ICON_FILE = {
     WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue",
     PRIEST = "Priest", SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock", DRUID = "Druid",
 }
+
+PV.ELITE_TOOL_H = 40
+PV.ELITE_CLASS_ICON = 16
+local ELITE_CLASS_DEFS = {
+    { key = "", text = L["全部"], w = 52 },
+    { key = "any", text = L["通用"], w = 52 },
+    { key = "WARRIOR", text = L["战士"], w = 76, icon = true },
+    { key = "PALADIN", text = L["圣骑士"], w = 76, icon = true },
+    { key = "HUNTER", text = L["猎人"], w = 76, icon = true },
+    { key = "ROGUE", text = L["盗贼"], w = 76, icon = true },
+    { key = "PRIEST", text = L["牧师"], w = 76, icon = true },
+    { key = "SHAMAN", text = L["萨满"], w = 76, icon = true },
+    { key = "MAGE", text = L["法师"], w = 76, icon = true },
+    { key = "WARLOCK", text = L["术士"], w = 76, icon = true },
+    { key = "DRUID", text = L["德鲁伊"], w = 76, icon = true },
+}
+function PV.MatchElite(id, key)
+    local tag = SD.eliteClass and SD.eliteClass[id]
+    if not key or key == "" then return true end
+    if key == "any" then return not tag end
+    if tag then return tag == key end
+    local LF = ns.LootFilterData
+    local gear = SD.eliteGear and SD.eliteGear[id]
+    if gear then
+        local cu = LF and LF.ClassUsable and LF.ClassUsable[key]
+        if not cu then return false end
+        local cid, scid = gear[1], gear[2]
+        local list = cid == LF.CLASS_WEAPON and cu.weapon or (cid == LF.CLASS_ARMOR and cu.armor)
+        if list then
+            local nm = cid == LF.CLASS_WEAPON and LF.WeaponName[scid] or LF.ArmorName[scid]
+            if nm then
+                for i = 1, #list do
+                    if list[i] == nm then return true end
+                end
+            end
+        end
+        return false
+    end
+    return true
+end
 
 local RANK_NAMES = {
     { a = L["列兵"], h = L["侦察兵"] },
@@ -482,8 +535,11 @@ function PV.NewCard(parent)
     f.name:SetWidth(PV.CARD_W - PV.CARD_TX - 7)
     f.name:SetWordWrap(false)
     f.meta = MakeFS(f, 12, C_GREY, "LEFT")
-    f.meta:SetPoint("TOPLEFT", f, "TOPLEFT", PV.CARD_TX, -26)
+    f.meta:SetPoint("TOPLEFT", f, "TOPLEFT", PV.CARD_TX, -PV.CARD_META_Y)
     f.meta:SetWordWrap(false)
+    f.cost = MakeFS(f, PV.CARD_COST_FS, C_GOLD, "RIGHT")
+    f.cost:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PV.CARD_COST_X, -PV.CARD_META_Y)
+    f.cost:SetWordWrap(false)
     f.hover = f:CreateTexture(nil, "OVERLAY")
     f.hover:SetAllPoints(f)
     f.hover:SetColorTexture(1, 1, 1, 0.06)
@@ -558,6 +614,134 @@ function PV.PaintCard(f, id, showLvl)
         local qq = (Host.DG and Host.DG.QualOf) and Host.DG.QualOf(id) or nil
         ns.hui.SetIconRing(f.iconTex, qq and { ns.hui.QColor(qq) } or nil)
     end
+    PV.PaintCardCost(f)
+end
+
+function PV.CurName(cid)
+    if type(C_CurrencyInfo) == "table" and type(C_CurrencyInfo.GetCurrencyInfo) == "function" then
+        local ok, ci = pcall(C_CurrencyInfo.GetCurrencyInfo, cid)
+        if ok and type(ci) == "table" and type(ci.name) == "string" and ci.name ~= "" then
+            return ci.name
+        end
+    end
+    return format(L["货币 #%d"], cid or 0)
+end
+
+function PV.CurIcon(cid)
+    if type(C_CurrencyInfo) == "table" and type(C_CurrencyInfo.GetCurrencyInfo) == "function" then
+        local ok, ci = pcall(C_CurrencyInfo.GetCurrencyInfo, cid)
+        if ok and type(ci) == "table" and ci.iconFileID then return ci.iconFileID end
+    end
+    return nil
+end
+
+function PV.ItemIconFile(id)
+    local fn = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+    if type(fn) == "function" then
+        local ok, _, _, _, _, icon = pcall(fn, id)
+        if ok and icon then return icon end
+    end
+    return nil
+end
+
+function PV.CostIconTex(ic, sz)
+    if not ic then return "" end
+    return format("|T%d:%d:%d|t", ic, sz, sz)
+end
+
+function PV.ItemLabel(id)
+    if Host.DG and Host.DG.ItemName then
+        local nm, ok = Host.DG.ItemName(id)
+        if ok and type(nm) == "string" and nm ~= "" then return nm end
+    end
+    if Host.DG and Host.DG.RequestItem then Host.DG.RequestItem(id) end
+    return format(L["物品 #%d"], id or 0)
+end
+
+function PV.MarkOfSlot(slot)
+    for _, m in ipairs(RD.marks or {}) do
+        if m.slot == slot then return m.id end
+    end
+    return nil
+end
+
+function PV.PaintCardCost(f)
+    if not f.cost then return end
+    local spec = f.__cost
+    if type(spec) ~= "table" then
+        f.cost:SetText("")
+        f.cost:Hide()
+        return
+    end
+    local txt
+    local iconSz = 12
+    if spec.kind == "blue" then
+        local hi = PV.CurIcon(PV.HONOR_ID)
+        local mi = PV.ItemIconFile(spec.mark)
+        txt = PV.CostIconTex(hi, iconSz) .. " " .. fmtN(spec.honor)
+            .. (mi and ("  " .. PV.CostIconTex(mi, iconSz)) or (" " .. PV.ItemLabel(spec.mark))) .. " ×" .. tostring(spec.markN)
+    else
+        local mi = PV.ItemIconFile(spec.mark)
+        txt = (mi and (PV.CostIconTex(mi, iconSz) .. " ") or "") .. PV.ItemLabel(spec.mark)
+    end
+    f.cost:SetText(txt)
+    f.cost:Show()
+end
+
+function PV.SetCardCost(tier, k, blueId)
+    local slot = PV.SET_SLOT_ORDER[k]
+    if not slot then return nil end
+    if tier == "blue" then
+        local c = PV.BLUE_COST[slot]
+        if not c then return nil end
+        return { kind = "blue", honor = c[1], mark = c[2], markN = c[3] }
+    end
+    return { kind = "epic", mark = PV.MarkOfSlot(slot), blueId = blueId }
+end
+
+local pvpSrcIdx
+local function PvpSrcMap()
+    if pvpSrcIdx then return pvpSrcIdx end
+    pvpSrcIdx = {}
+    local sets = SD and SD.sets or {}
+    for si = 1, #sets do
+        local rec = sets[si]
+        for _, side in ipairs({ "A", "H" }) do
+            local blue = rec.blue and rec.blue[side] or {}
+            local epic = rec.epic and rec.epic[side] or {}
+            for k = 1, 6 do
+                local slot = PV.SET_SLOT_ORDER[k]
+                local c = slot and PV.BLUE_COST[slot]
+                local bid = blue[k]
+                local eid = epic[k]
+                if c and bid then
+                    pvpSrcIdx[bid] = { kind = "blue", honor = c[1], mark = c[2], markN = c[3] }
+                end
+                if slot and eid then
+                    local mid = PV.MarkOfSlot(slot)
+                    if mid then pvpSrcIdx[eid] = { kind = "epic", mark = mid } end
+                end
+            end
+        end
+    end
+    return pvpSrcIdx
+end
+
+function PV.SourceOf(id)
+    if type(id) ~= "number" then return nil end
+    local rec = PvpSrcMap()[id]
+    if not rec then return nil end
+    local txt
+    if rec.kind == "blue" then
+        local hi = PV.CurIcon(PV.HONOR_ID)
+        local mi = PV.ItemIconFile(rec.mark)
+        txt = PV.CostIconTex(hi, 16) .. " " .. fmtN(rec.honor)
+            .. (mi and ("  " .. PV.CostIconTex(mi, 16)) or "") .. " ×" .. tostring(rec.markN)
+    else
+        local mi = PV.ItemIconFile(rec.mark)
+        txt = (mi and PV.CostIconTex(mi, 16) or "")
+    end
+    return { { L["兑换"], txt } }
 end
 
 local function MakeScrollBar(sc, ch, host)
@@ -733,7 +917,14 @@ function PV.OnItemData(itemID)
     end
     for i = 1, PV.nCard do
         local f = PV.cards[i]
-        if f and f.__id == itemID and f:IsShown() then PV.PaintCard(f, itemID) end
+        if f and f:IsShown() then
+            local cs = f.__cost
+            if f.__id == itemID then
+                PV.PaintCard(f, itemID)
+            elseif type(cs) == "table" and (cs.mark == itemID or cs.blueId == itemID) then
+                PV.PaintCardCost(f)
+            end
+        end
     end
     for i = 1, (PV.nEliteCard or 0) do
         local f = PV.eliteCards and PV.eliteCards[i]
@@ -776,6 +967,7 @@ function PV.Build(page)
     PV.selSet = 1
     PV.selRep = "spear"
     PV.selLvl = {}
+    PV.selEliteClass = ""
     PV.lvlBtns = {}
     PV.lvlLabels = {}
     PV.nLvlBtn = 0
@@ -1425,8 +1617,44 @@ function PV.Build(page)
 
     local eliteCard = NewRoundCard(PV.W, PV.VIEW_H)
     eliteCard:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)
+    local eliteBar2 = CreateFrame("Frame", nil, eliteCard)
+    eliteBar2:SetPoint("TOPLEFT", eliteCard, "TOPLEFT", PV.ELITE_PAD, -PV.ELITE_PAD)
+    eliteBar2:SetPoint("TOPRIGHT", eliteCard, "TOPRIGHT", -PV.ELITE_PAD - PV.ELITE_BAR_W - 2, -PV.ELITE_PAD)
+    eliteBar2:SetHeight(PV.ELITE_TOOL_H - PV.ELITE_PAD)
+    PV.eliteClassBar = eliteBar2
+    PV.eliteClassBtns = {}
+    PV.eliteClassBtnN = 0
+    local _ex = PV.ELITE_PAD
+    for _i, _def in ipairs(ELITE_CLASS_DEFS) do
+        local bt = NewButton(eliteBar2, _def.text, _def.w, 22, 13)
+        bt:SetPoint("LEFT", eliteBar2, "LEFT", _ex - PV.ELITE_PAD, 0)
+        bt.__eliteKey = _def.key
+        if _def.icon then
+            local ic = bt:CreateTexture(nil, "OVERLAY")
+            ic:SetTexture(CLASS_ICON_DIR .. CLASS_ICON_FILE[_def.key])
+            ic:SetSize(PV.ELITE_CLASS_ICON, PV.ELITE_CLASS_ICON)
+            ic:SetPoint("LEFT", bt, "LEFT", 7, 0)
+            if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(ic) end
+            bt.__eliteIcon = ic
+            local bfs = bt:GetFontString()
+            if bfs then
+                bfs:ClearAllPoints()
+                bfs:SetPoint("TOPLEFT", bt, "TOPLEFT", 7 + PV.ELITE_CLASS_ICON + 3, 0)
+                bfs:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -2, 0)
+                bfs:SetJustifyH("CENTER")
+            end
+        end
+        bt:SetScript("OnClick", function(self)
+            local k = self.__eliteKey
+            PV.selEliteClass = (PV.selEliteClass == k) and "" or k
+            PV.Render()
+        end)
+        PV.eliteClassBtns[_i] = bt
+        PV.eliteClassBtnN = _i
+        _ex = _ex + _def.w + 8
+    end
     local eliteScroll = CreateFrame("ScrollFrame", nil, eliteCard)
-    eliteScroll:SetPoint("TOPLEFT", eliteCard, "TOPLEFT", PV.ELITE_PAD, -PV.ELITE_PAD)
+    eliteScroll:SetPoint("TOPLEFT", eliteCard, "TOPLEFT", PV.ELITE_PAD, -(PV.ELITE_PAD + PV.ELITE_TOOL_H))
     eliteScroll:SetPoint("BOTTOMRIGHT", eliteCard, "BOTTOMRIGHT", -PV.ELITE_PAD, PV.ELITE_PAD)
     eliteScroll:EnableMouseWheel(true)
     local eliteChild = CreateFrame("Frame", nil, eliteScroll)
@@ -1517,6 +1745,7 @@ function PV.PopPage(page)
             card:SetWidth(cw)
             card.name:SetWidth(cw - PV.CARD_TX - 7)
             card.name.__pw = cw - PV.CARD_TX - 7
+            card.__cost = nil
             PV.PaintCard(card, id)
             local col = (i - 1) % PV.POP_COLS
             local rowi = floor((i - 1) / PV.POP_COLS)
@@ -1599,6 +1828,7 @@ local function HideAll()
     for i = 1, (PV.nEliteCard or 0) do if PV.eliteCards and PV.eliteCards[i] then PV.eliteCards[i]:Hide() end end
     if PV.eliteCard then PV.eliteCard:Hide() end
     if PV.eliteBar then PV.eliteBar:Hide() end
+    if PV.eliteClassBar then PV.eliteClassBar:Hide() end
     PV.setDetailIcon:Hide()
     PV.facBtn1:Hide()
     PV.facBtn2:Hide()
@@ -1882,10 +2112,12 @@ function PV.RenderSets()
     local innerW = rw - 24
     local cardW = floor((innerW - 16 - PV.CARD_GAP) / PV.CARD_COLS)
     local groups = {
-        { key = "setsBlue", offset = 0, label = L["蓝色 · 装等60 · 55 级荣誉直购，不需要军衔"], ids = selRec.blue[PV.faction] },
-        { key = "setsEpic", offset = 6,
+        { key = "setsBlue", offset = 0, tier = "blue",
+          label = L["蓝色 · 装等60 · 55 级荣誉直购，不需要军衔"], ids = selRec.blue[PV.faction] },
+        { key = "setsEpic", offset = 6, tier = "epic",
           label = L["史诗 · 装等65 · 60 级 + 蓝装 + 对应部位无畏印记"], ids = selRec.epic[PV.faction] },
     }
+    local blueIds = selRec.blue[PV.faction] or {}
     for _, g in ipairs(groups) do
         local lb = PV.labels[g.key]
         lb:SetPoint("TOPLEFT", PV.child, "TOPLEFT", detX, -cy)
@@ -1897,6 +2129,7 @@ function PV.RenderSets()
             card:SetWidth(cardW)
             card.name:SetWidth(cardW - PV.CARD_TX - 7)
             card.name.__pw = cardW - PV.CARD_TX - 7
+            card.__cost = PV.SetCardCost(g.tier, k, blueIds[k])
             PV.PaintCard(card, g.ids[k])
             local col = (k - 1) % PV.CARD_COLS
             local rowi = floor((k - 1) / PV.CARD_COLS)
@@ -1926,6 +2159,18 @@ function PV.RenderElite()
     ec:Show()
     PV.child:SetHeight(PV.VIEW_H)
 
+    if PV.eliteClassBar and PV.eliteClassBtns then
+        PV.eliteClassBar:Show()
+        local sel = PV.selEliteClass or ""
+        for i = 1, PV.eliteClassBtnN do
+            local bt = PV.eliteClassBtns[i]
+            if bt then
+                bt:Show()
+                SetButtonSelected(bt, (bt.__eliteKey or "") == sel)
+            end
+        end
+    end
+
     PV.facBtn1:ClearAllPoints()
     PV.facBtn1:SetPoint("TOPRIGHT", PV.headCard, "TOPRIGHT", -PV.HEAD_PAD, -PV.TAB_Y)
     PV.facBtn1:Show()
@@ -1933,37 +2178,66 @@ function PV.RenderElite()
     PV.facBtn2:SetPoint("TOPRIGHT", PV.facBtn1, "TOPLEFT", -8, 0)
     PV.facBtn2:Show()
 
+    local selKey = PV.selEliteClass or ""
     local groups = EliteGroups()
     local innerW = ech:GetWidth() or (PV.W - 32)
     local cardW = floor((innerW - 16 - (PV.REP_COLS - 1) * PV.CARD_GAP) / PV.REP_COLS)
     local y = 8
     local cursor = 1
+    local shownAny = false
     for gi = 1, #groups do
         local g = groups[gi]
-        local lb = PV.eliteLabels[gi]
-        if not lb then
-            lb = MakeFS(ech, 14, C_GOLD, "LEFT")
-            PV.eliteLabels[gi] = lb
-        end
-        lb:SetPoint("TOPLEFT", ech, "TOPLEFT", 8, -y)
-        lb:SetText(format(L["%s · %d 件"], g.title, #g.ids))
-        lb:Show()
-        y = y + 26
+        local ids = {}
+        local remain = 0
         for k = 1, #g.ids do
             local id = g.ids[k]
-            local card = TakeEliteCard(cursor)
-            cursor = cursor + 1
-            card:SetWidth(cardW)
-            card.name:SetWidth(cardW - PV.CARD_TX - 7)
-            card.name.__pw = cardW - PV.CARD_TX - 7
-            PV.PaintCard(card, id)
-            local col = (k - 1) % PV.REP_COLS
-            local rowi = floor((k - 1) / PV.REP_COLS)
-            card:SetPoint("TOPLEFT", ech, "TOPLEFT", 8 + col * (cardW + PV.CARD_GAP), -(y + rowi * (PV.CARD_H + 8)))
-            card:Show()
+            if PV.MatchElite(id, selKey) then
+                remain = remain + 1
+                ids[remain] = id
+            end
         end
-        y = y + math.ceil(#g.ids / PV.REP_COLS) * (PV.CARD_H + 8) + 14
-        if gi % 3 == 0 then PY() end
+        if remain > 0 then
+            shownAny = true
+            local lb = PV.eliteLabels[gi]
+            if not lb then
+                lb = MakeFS(ech, 14, C_GOLD, "LEFT")
+                PV.eliteLabels[gi] = lb
+            end
+            lb:SetPoint("TOPLEFT", ech, "TOPLEFT", 8, -y)
+            lb:SetText(format(L["%s · %d 件"], g.title, remain))
+            lb:Show()
+            y = y + 26
+            for k = 1, remain do
+                local id = ids[k]
+                local card = TakeEliteCard(cursor)
+                cursor = cursor + 1
+                card:SetWidth(cardW)
+                card.name:SetWidth(cardW - PV.CARD_TX - 7)
+                card.name.__pw = cardW - PV.CARD_TX - 7
+                card.__cost = nil
+                PV.PaintCard(card, id)
+                local col = (k - 1) % PV.REP_COLS
+                local rowi = floor((k - 1) / PV.REP_COLS)
+                card:SetPoint("TOPLEFT", ech, "TOPLEFT", 8 + col * (cardW + PV.CARD_GAP), -(y + rowi * (PV.CARD_H + 8)))
+                card:Show()
+            end
+            y = y + math.ceil(remain / PV.REP_COLS) * (PV.CARD_H + 8) + 14
+            if gi % 3 == 0 then PY() end
+        else
+            local lb = PV.eliteLabels[gi]
+            if lb then lb:Hide() end
+        end
+    end
+    if not shownAny then
+        local lb = PV.eliteLabels[1]
+        if not lb then
+            lb = MakeFS(ech, 14, C_GREY, "LEFT")
+            PV.eliteLabels[1] = lb
+        end
+        lb:SetPoint("TOPLEFT", ech, "TOPLEFT", 8, -y)
+        lb:SetText(L["没有符合当前过滤的散件"])
+        lb:Show()
+        y = y + 26
     end
     ech:SetHeight(math.max(y + 12, (esc:GetHeight() or PV.VIEW_H) + 2))
     PV.eliteBarUpdate()
@@ -2082,6 +2356,7 @@ function PV.RenderBattleBody(y)
                     card:SetWidth(cardW)
                     card.name:SetWidth(cardW - PV.CARD_TX - 7)
                     card.name.__pw = cardW - PV.CARD_TX - 7
+                    card.__cost = nil
                     PV.PaintCard(card, id, true)
                     local col = (k - 1) % PV.REP_COLS
                     local rowi = floor((k - 1) / PV.REP_COLS)
@@ -2140,6 +2415,7 @@ function PV.RenderSpearBody(y)
                 card:SetWidth(cardW)
                 card.name:SetWidth(cardW - PV.CARD_TX - 7)
                 card.name.__pw = cardW - PV.CARD_TX - 7
+                card.__cost = nil
                 PV.PaintCard(card, id, true)
                 local col = (k - 1) % PV.REP_COLS
                 local rowi = floor((k - 1) / PV.REP_COLS)
