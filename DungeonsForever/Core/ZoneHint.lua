@@ -1433,6 +1433,19 @@ local function ZoneHasWeaponTrainer(ctx, data)
     local cls = UnitClass and select(2, UnitClass("player")) or nil
     local fac = UnitFactionGroup and select(1, UnitFactionGroup("player")) or nil
     if not (cls and fac) then return false, nil end
+    local wm = ns.WeaponMasters
+    local availIds = nil
+    if wm and wm.Rows then
+        local okR, groups = pcall(wm.Rows)
+        if okR and type(groups) == "table" then
+            availIds = {}
+            local av = groups.available or {}
+            for i = 1, #av do
+                local row = av[i]
+                if type(row) == "table" and row.id then availIds[row.id] = true end
+            end
+        end
+    end
     local zid = nil
     for z, ui in pairs(data.zones) do
         if ui == ctx.mapID then zid = z break end
@@ -1448,8 +1461,9 @@ local function ZoneHasWeaponTrainer(ctx, data)
     if not zid then return false, nil end
     local order = data.order or {}
     for i = 1, #order do
-        local sk = data.skills[order[i]]
-        if sk and sk.classes and sk.classes[cls] then
+        local id = order[i]
+        local sk = data.skills[id]
+        if sk and sk.classes and sk.classes[cls] and (availIds == nil or availIds[id]) then
             local trs = sk.trainers or {}
             for j = 1, #trs do
                 local tr = trs[j]
@@ -1472,6 +1486,7 @@ local function PWeapon(ctx)
     local data = ns.WeaponTraining
     local here, zid = ZoneHasWeaponTrainer(ctx, data)
     if not here then return nil end
+    local fac = UnitFactionGroup and UnitFactionGroup("player") or nil
     local list, n = {}, 0
     for i = 1, #avail do
         local row = avail[i]
@@ -1479,14 +1494,21 @@ local function PWeapon(ctx)
             local key = ItemKey("weapon", row.id)
             if not Z.IsIgnored(key) then
                 local loc
-                local trs = row.trainers or {}
-                for j = 1, #trs do
-                    local tr = trs[j]
-                    if tr.uiMapId and (tr.uiMapId == ctx.mapID or tr.uiMapId == (data.zones and data.zones[zid])) then
-                        loc = tr
-                        break
+                if fac then
+                    local sk = data and data.skills and data.skills[row.id] or nil
+                    local trs = sk and sk.trainers or {}
+                    for j = 1, #trs do
+                        local tr = trs[j]
+                        if tr.zoneId == zid and tr.faction == fac and tr.npc and tr.x and tr.y then
+                            local ui = data.zones and data.zones[tr.zoneId]
+                            if ui and (ui == ctx.mapID or ui == (data.zones and data.zones[zid])) then
+                                loc = { name = tr.name, x = tr.x, y = tr.y, uiMapId = ui }
+                                break
+                            end
+                        end
                     end
                 end
+                if loc then
                 local sub = (loc and loc.name) and string.format(L["训练师：%s"], loc.name) or ""
                 n = n + 1
                 list[n] = {
@@ -1502,6 +1524,7 @@ local function PWeapon(ctx)
                         return MarkTrainerMap(loc and loc.uiMapId, loc and loc.x, loc and loc.y)
                     end,
                 }
+                end
             end
         end
     end
