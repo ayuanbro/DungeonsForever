@@ -140,7 +140,11 @@ local function fire(full)
     local mw = ns.MapWindowModule
     if mw then
         if mw.Sync then pcall(mw.Sync) end
-        if mw.MiniSync then pcall(mw.MiniSync, true) end
+        if mw.MiniPinsSync then
+            pcall(mw.MiniPinsSync)
+        elseif mw.MiniSync then
+            pcall(mw.MiniSync, true)
+        end
     end
     if full then
         local wm = ns.MapWorldModule

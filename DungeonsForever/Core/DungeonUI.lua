@@ -12337,6 +12337,9 @@ local RG_TAB_GAP = 6
 local RG_ICON = 36
 local RG_SKILL_C1 = 176
 local RG_PADX = 26
+local RG_MODEL_W = 260
+local RG_MODEL_H = DG.HERO_H - 8
+local RG_MODEL_TOP = -4
 
 local RG_C_TXT = { 0.84, 0.86, 0.90 }
 local RG_C_DIM = { 0.55, 0.58, 0.62 }
@@ -12956,6 +12959,70 @@ function RG.Hide()
     if RG.body then RG.body:Hide() end
     if RG.pagerBtn then RG.pagerBtn:Hide() end
     if RG.nextBtn then RG.nextBtn:Hide() end
+    RG.HideModel()
+end
+
+function RG.EnsureModel()
+    if RG.model then return RG.model end
+    local detail, hero = U.dungeonDetail, U.dungeonDetailHero
+    if not (detail and hero) then return nil end
+    local m = CreateFrame("PlayerModel", nil, hero)
+    m:SetSize(RG_MODEL_W, RG_MODEL_H)
+    m:SetPoint("TOP", hero, "TOP", 0, RG_MODEL_TOP)
+    m:EnableMouse(false)
+    m:EnableMouseWheel(false)
+    if m.SetKeepModelOnHide then m:SetKeepModelOnHide(true) end
+    m:Hide()
+    RG.model = m
+    return m
+end
+
+local function RG_ApplyModel(m, npc, disp)
+    if disp and type(m.SetDisplayInfo) == "function" then
+        pcall(m.SetDisplayInfo, m, disp)
+    elseif npc then
+        if m.ClearModel then pcall(m.ClearModel, m) end
+        m:SetCreature(npc)
+    end
+end
+
+function RG.SyncModel(en)
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+    local d = U.dungeonDetailCur
+    if not (d and en) then RG.HideModel() return end
+    local npc, disp
+    local bosses = ns.MapModule and ns.MapModule.BossesFor and ns.MapModule.BossesFor(d.id)
+    for i = 1, #(bosses or {}) do
+        if bosses[i].en == en then
+            npc = tonumber(bosses[i].npc)
+            break
+        end
+    end
+    local row = ns.BossModelDisplay and ns.BossModelDisplay[d.id]
+    disp = row and row[en] or nil
+    local m = RG.model
+    if not m then
+        if not npc and not disp then return end
+        m = RG.EnsureModel()
+        if not m then return end
+    end
+    if not npc and not disp then RG.HideModel() return end
+    m:Show()
+    m:SetSize(RG_MODEL_W, RG_MODEL_H)
+    m:ClearAllPoints()
+    m:SetPoint("TOP", U.dungeonDetailHero, "TOP", 0, RG_MODEL_TOP)
+    m:SetRotation(math.rad(-15))
+    if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0.52) end
+    if m.SetFacing then pcall(m.SetFacing, m, 0) end
+    if m.Type ~= en or m.__npc ~= npc or m.__disp ~= disp then
+        m.Type, m.__npc, m.__disp = en, npc, disp
+        RG_ApplyModel(m, npc, disp)
+    end
+end
+
+function RG.HideModel()
+    local m = RG.model
+    if m and m:IsShown() then m:Hide() end
 end
 
 function RG.Render()
@@ -12973,6 +13040,7 @@ function RG.Render()
     local idx = RG.CurBoss(d, g)
     local b = g.bosses and g.bosses[idx]
     if not b then return end
+    RG.SyncModel(b.en)
 
     child:SetHeight(10)
     local bar = RG.PaintBar(d, g, idx, b)
@@ -13993,6 +14061,7 @@ function U:RenderDungeonTab()
     if U.dungeonGuideScroll then U.dungeonGuideScroll:SetShown(isGuide) end
     if U.dungeonMapFrame then U.dungeonMapFrame:SetShown(isMap) end
     if not isMap and ns.MapModule and ns.MapModule.HideBossModel then ns.MapModule.HideBossModel() end
+    if not isGuide and DG.RG and DG.RG.HideModel then DG.RG.HideModel() end
     if U.dungeonQuestScroll then U.dungeonQuestScroll:SetShown(isQuest and (U.dungeonQView ~= "overview")) end
     if U.dungeonQDet then U.dungeonQDet:SetShown(isQuest) end
     if U.dungeonQDetBar then
@@ -14442,6 +14511,7 @@ function U:Build()
     U.dungeonGuideScroll = nil
     U.dungeonGuideChild = nil
     U.dungeonGuidePool = nil
+    if DG.RG then DG.RG.model = nil end
     U.dungeonMapFrame = nil
     U.dungeonTabBtns = nil
     U.dungeonQDet = nil

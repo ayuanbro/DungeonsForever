@@ -4191,7 +4191,7 @@ function PD.PaintRows(rows)
         PD.placeTrainerBoard(h1)
         h1 = h1 + (PD.trainerBoardH or 0) + 2 * PD.SEC_PAD + 8
     elseif PD.trainerBoard then
-        PD.trainerCard:Hide()
+        PD.trainerBoard:Hide()
     end
     if PD.wantMoonBoard and PD.moonBoard then
         PD.placeMoonBoard(h1)
@@ -5763,10 +5763,7 @@ PD.TR_CARD_H = 38
 PD.TR_CARD_GAP = 4
 
 function PD.BuildTrainerBoard(parent)
-    local card = CreateFrame("Frame", nil, parent)
-    PD.trainerCard = card
-    card:Hide()
-    local root = CreateFrame("Frame", nil, card)
+    local root = CreateFrame("Frame", nil, parent)
     PD.trainerBoard = root
     root:SetSize(PD.GRID_W, 10)
     root.__chips = {}
@@ -5935,6 +5932,31 @@ function PD.FillTrainerBoard()
     end)
     local hui = getHui() or {}
     local RAmod = getRA()
+    local function ChipFX(f)
+        if hui.HuiCardFX then hui.HuiCardFX(f, 6, 2) end
+        if hui.layer and hui.BuildCapsule and not f.__hov then
+            local hp = hui.BuildCapsule(f, 6, hui.layer.L3, 1, 2)
+            if hp then
+                for _, t in ipairs(hp) do t:Hide() end
+                f.__hov = hp
+            end
+        end
+        if f.__hov then
+            for _, t in ipairs(f.__hov) do
+                t:SetVertexColor(hui.layer.L3[1], hui.layer.L3[2], hui.layer.L3[3])
+            end
+        end
+        f.__chipHov = true
+    end
+    local function ChipHover(f, on)
+        if not (f and f.__hov) then return end
+        for _, t in ipairs(f.__hov) do t:SetShown(on and true or false) end
+    end
+    local function ChipNorm(f)
+        if not f then return end
+        if f.__huiCard and hui.HuiCardState then hui.HuiCardState(f, "norm") end
+        ChipHover(f, false)
+    end
     local function InsertLink(id)
         local EX = getEX()
         if EX then
@@ -5957,7 +5979,7 @@ function PD.FillTrainerBoard()
     if bookID and not root.__bookChip then
         local bc = CreateFrame("Button", nil, root)
         bc:EnableMouse(true)
-        if hui.HuiCardFX then hui.HuiCardFX(bc, 6, 3) end
+        if hui.HuiCardFX then ChipFX(bc) end
         bc.n = MakeFS(bc, 14, C_GOLD, "LEFT")
         bc.l = MakeFS(bc, 12, C_WHITE, "LEFT")
         bc:SetScript("OnClick", function(self)
@@ -5965,6 +5987,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnEnter", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+            ChipHover(self, true)
             local lines = { { self.__bookName, 1, 0.82, 0 },
                 { L["拍卖行出售的教材与商人出售的完全相同，阅读后上限同样提升。"], 0.7, 0.7, 0.7 } }
             if RAmod and RAmod.AHPriceOf then
@@ -5978,6 +6001,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+            ChipHover(self, false)
             if GameTooltip then GameTooltip:Hide() end
         end)
         root.__bookChip = bc
@@ -6027,7 +6051,7 @@ function PD.FillTrainerBoard()
             c = CreateFrame("Button", nil, root)
             c:EnableMouse(true)
             root.__chips[chipN] = c
-            if hui.HuiCardFX then hui.HuiCardFX(c, 6, 3) end
+            if hui.HuiCardFX then ChipFX(c) end
             c.n = MakeFS(c, 14, { 1, 1, 1 }, "LEFT")
             c.l = MakeFS(c, 12, C_GREY, "LEFT")
             c.xy = MakeFS(c, 12, { 0.71, 0.83, 0.96 }, "RIGHT")
@@ -6052,7 +6076,7 @@ function PD.FillTrainerBoard()
             c.cond:SetText("")
             c.cond:Hide()
         end
-        if c.__huiCard and hui.HuiCardState then hui.HuiCardState(c, "norm") end
+        ChipNorm(c)
         c:SetSize(chipW, cardH)
         c:ClearAllPoints()
         c:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
@@ -6080,6 +6104,7 @@ function PD.FillTrainerBoard()
         end)
         c:SetScript("OnEnter", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+            ChipHover(self, true)
             local lines = { { npcName, 1, 0.82, 0 } }
             if locTxt and locTxt ~= "" then lines[#lines + 1] = { locTxt } end
             for _, et in ipairs(evTexts) do
@@ -6099,6 +6124,7 @@ function PD.FillTrainerBoard()
         end)
         c:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+            ChipHover(self, false)
             if GameTooltip then GameTooltip:Hide() end
         end)
         c:Show()
@@ -6139,7 +6165,7 @@ function PD.FillTrainerBoard()
         local yCur = -46
         if bookID and rk.method == "book" and rk.bookItemID == bookID and root.__bookChip then
             local bc = root.__bookChip
-            if bc.__huiCard and hui.HuiCardState then hui.HuiCardState(bc, "norm") end
+            ChipNorm(bc)
             bc:ClearAllPoints()
             bc:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
             bc:SetSize(COL_W, PD.TR_CARD_H)
@@ -6231,16 +6257,12 @@ end
 function PD.placeTrainerBoard(y)
     local h = PD.FillTrainerBoard()
     if h <= 0 then
-        if PD.trainerCard then PD.trainerCard:Hide() end
+        if PD.trainerBoard then PD.trainerBoard:Hide() end
         PD.trainerBoardH = 0
         return
     end
-    PD.trainerCard:ClearAllPoints()
-    PD.trainerCard:SetPoint("TOPLEFT", PD.child, "TOPLEFT", PD.GRID_X, -y)
-    PD.trainerCard:SetSize(PD.GRID_W, h)
-    PD.trainerCard:Show()
     PD.trainerBoard:ClearAllPoints()
-    PD.trainerBoard:SetPoint("TOPLEFT", PD.trainerCard, "TOPLEFT", 0, 0)
+    PD.trainerBoard:SetPoint("TOPLEFT", PD.child, "TOPLEFT", PD.GRID_X, -y)
     PD.trainerBoard:SetSize(PD.GRID_W, h)
     PD.trainerBoard:Show()
 end
@@ -13806,6 +13828,7 @@ function PD.EnchantSpec(en)
         ah = ra.AHPriceOf(outItem)
         ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
+    local outQty = PD.OutputCountOf(resolved)
     local slotKey = isV2 and ((type(en.enchantSlot) == "string" and en.enchantSlot ~= "") and en.enchantSlot or "other") or nil
     local slotRaw = slotKey and ds and ds.RawText and ds.RawText("category", slotKey)
     local slotLabel = (slotKey and ((type(slotRaw) == "string" and slotRaw ~= "" and slotRaw) or ENCH_SLOT_LABELS[slotKey] or slotKey))
@@ -13900,14 +13923,14 @@ function PD.EnchantSpec(en)
         vlines = vlines,
         costStr = costStr,
         ahStr = ahStr,
-        pct = PD.AhPct(ah, total),
+        pct = PD.AhPct(ah, total, outQty),
         ahVal = ah,
         costVal = total,
         diffVal = tonumber(resolved.learn),
-        gapVal = (ah and total) and (ah - total) or nil,
+        gapVal = (ah and total) and (ah * outQty - total) or nil,
         sbdiff = colors,
         tipExtra = function()
-            local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn() })
+            local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn(), outputCount = outQty })
             tipLines = PD.RecipeSourceLines(tipLines, resolved)
             local favIsOn = PD.RecipeFavOn and PD.RecipeFavOn({ qItem = outItem, spell = tonumber(spell) })
             if favIsOn then
@@ -14457,9 +14480,9 @@ function PD.ProductTipLines(id, title)
     return tt and tt.ProductTipLines and tt.ProductTipLines(id, title) or nil
 end
 
-function PD.MatPriceLines(mats, costTxt, productID)
+function PD.MatPriceLines(mats, costTxt, productID, outputCount)
     local tt = getTT()
-    return tt and tt.MatPriceLines and tt.MatPriceLines(mats, costTxt, productID) or {}
+    return tt and tt.MatPriceLines and tt.MatPriceLines(mats, costTxt, productID, outputCount) or {}
 end
 
 function PD.PatternVendorCost(resolved)
@@ -14478,9 +14501,18 @@ end
 
 local AH_PCT_RED = { 1, 0.32, 0.28 }
 local AH_PCT_GREEN = { 0.36, 0.85, 0.55 }
-function PD.AhPct(ah, cost)
+PD.OutputCountOf = function(resolved)
+    if type(resolved) ~= "table" then return 1 end
+    local n = tonumber(resolved.count) or tonumber(resolved.outputMin) or tonumber(resolved.outputCountMin)
+    if type(n) ~= "number" or n <= 0 then return 1 end
+    return n
+end
+
+function PD.AhPct(ah, cost, count)
     if not ah or not cost or cost <= 0 then return nil end
-    local v = math.floor((ah - cost) / cost * 100 + 0.5)
+    local qty = tonumber(count) or 1
+    if qty <= 0 then qty = 1 end
+    local v = math.floor((ah * qty - cost) / cost * 100 + 0.5)
     if v == 0 then return { text = "0%", color = { 0.75, 0.75, 0.75 } } end
     if v > 0 then return { text = "+" .. v .. "%", color = AH_PCT_RED } end
     return { text = tostring(v) .. "%", color = AH_PCT_GREEN }
@@ -14596,9 +14628,10 @@ function PD.RecipeSpec(r)
         ah = ra.AHPriceOf(outItem)
         ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
+    local outQty = PD.OutputCountOf(resolved)
     local gapStr, gapColor
     if ah and total and total > 0 and ra and ra.MoneyStr then
-        local diff = ah - total
+        local diff = ah * outQty - total
         gapStr = ((unpriced and unpriced > 0) and "≈" or "") .. (diff < 0 and "-" or "+") .. ra.MoneyStr(math.abs(diff), "copper")
         if diff > 0 then gapColor = AH_PCT_RED elseif diff < 0 then gapColor = AH_PCT_GREEN else gapColor = { 0.75, 0.75, 0.75 } end
     end
@@ -14617,7 +14650,7 @@ function PD.RecipeSpec(r)
         text = rowName,
         tipExtra = function()
             local lines = PD.PriceTipLines(outItem, mats,
-                { recipe = true, matDetail = PD.MatPriceOn() })
+                { recipe = true, matDetail = PD.MatPriceOn(), outputCount = outQty })
             lines = PD.RecipeSourceLines(lines, resolved)
             if specLabel then lines[#lines + 1] = { format(L["需要专精：%s"], specLabel), 0.88, 0.78, 0.50 } end
             if not dval and dtip then
@@ -14655,11 +14688,11 @@ function PD.RecipeSpec(r)
         dcost = dcost,
         costStr = costStr,
         ahStr = ahStr,
-        pct = PD.AhPct(ah, total),
+        pct = PD.AhPct(ah, total, outQty),
         ahVal = ah,
         costVal = total,
         diffVal = tonumber(resolved.learn),
-        gapVal = (ah and total) and (ah - total) or nil,
+        gapVal = (ah and total) and (ah * outQty - total) or nil,
         gapStr = gapStr,
         gapColor = gapColor,
         sbdiff = colors,
@@ -16180,7 +16213,8 @@ function PD._ComputeLazySortKey(s, sortKind, ra)
             end
         end
         if sortKind == "cost" then return total end
-        return (ah and total) and (ah - total) or nil
+        local outN = (kind == "recipe" and PD.OutputCountOf(raw)) or 1
+        return (ah and total) and (ah * outN - total) or nil
     end
     return nil
 end
