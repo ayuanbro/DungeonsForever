@@ -3068,7 +3068,7 @@ function PD.PCEnsure(r)
     r.__pcDiv:SetColorTexture(0, 0, 0, 1)
     r.__pcDiv:SetAlpha(0.35)
     r.__pcDiv:Hide()
-    r.pcRowName, r.pcRowChip = {}, {}
+    r.pcRowName, r.pcRowChip, r.pcRowDel = {}, {}, {}
     for k = 1, PD.PC_ROW_MAX do
         local nm = MakeFS(r, PD.PC_FS_SM, C_TEXT, "LEFT")
         nm:SetWordWrap(false)
@@ -3083,6 +3083,40 @@ function PD.PCEnsure(r)
             chip:Hide()
         end
         r.pcRowChip[k] = chip
+        local del = CreateFrame("Button", nil, r)
+        del:SetSize(16, 16)
+        del:SetFrameLevel((r:GetFrameLevel() or 0) + 8)
+        del:EnableMouse(true)
+        local dtx = del:CreateTexture(nil, "ARTWORK")
+        dtx:SetAllPoints(del)
+        dtx:SetColorTexture(0, 0, 0, 0)
+        del.__bg = dtx
+        local df = MakeFS(del, 14, C_GREY, "CENTER")
+        df:SetPoint("CENTER", del, "CENTER", 0, 0)
+        df:SetText("×")
+        df:SetTextColor(0.78, 0.42, 0.42)
+        del.__fs = df
+        del:SetScript("OnEnter", function(self)
+            if self.__fs then self.__fs:SetTextColor(1, 0.36, 0.36) end
+            local tip = self.__tip
+            if type(tip) == "string" and tip ~= "" and GameTooltip and GameTooltip.SetOwner then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(tip, 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+        end)
+        del:SetScript("OnLeave", function(self)
+            if self.__fs then self.__fs:SetTextColor(0.78, 0.42, 0.42) end
+            if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
+        end)
+        del:SetScript("OnClick", function(self, m)
+            if m ~= "LeftButton" then return end
+            local act = self.__act
+            if type(act) == "function" then act() end
+            playSoundSafe(2)
+        end)
+        del:Hide()
+        r.pcRowDel[k] = del
     end
     r.pcBtn = {}
     local hb = getHostBridge()
@@ -3115,6 +3149,7 @@ function PD.PCWipe(r)
             r.pcRowName[k]:SetText("")
             r.pcRowName[k]:Hide()
             if r.pcRowChip[k] then r.pcRowChip[k]:Hide() end
+            if r.pcRowDel and r.pcRowDel[k] then r.pcRowDel[k]:Hide() end
         end
     end
     if r.pcBtn then
@@ -3603,6 +3638,7 @@ function PD.PCApply(r, spec, w, h)
         local mute = { 0.62, 0.62, 0.68, 1 }
         for k = 1, PD.PC_ROW_MAX do
             local nm, chip = r.pcRowName[k], r.pcRowChip[k]
+            local del = r.pcRowDel and r.pcRowDel[k]
             local row = d.rows[k]
             if row then
                 local txt = row.text or ""
@@ -3618,9 +3654,22 @@ function PD.PCApply(r, spec, w, h)
                 elseif chip then
                     chip:Hide()
                 end
+                local delW = 0
+                if del then
+                    if type(row.del) == "table" and type(row.del.act) == "function" then
+                        del:ClearAllPoints()
+                        del:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + used), -(ry + (k - 1) * PD.PC_ROWH) + (PD.PC_FS_NAME - 14) / 2)
+                        del.__act = row.del.act
+                        del.__tip = row.del.tip
+                        del:Show()
+                        delW = 17
+                    else
+                        del:Hide()
+                    end
+                end
                 nm:ClearAllPoints()
                 nm:SetPoint("TOPLEFT", r, "TOPLEFT", pad, -(ry + (k - 1) * PD.PC_ROWH))
-                nm:SetWidth(math.max(w - 2 * pad - used, 40))
+                nm:SetWidth(math.max(w - 2 * pad - used - delW, 40))
                 if not nm.__dfOl then
                     nm.__dfOl = true
                     nm:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.PC_FS_NAME, "OUTLINE")
@@ -3640,6 +3689,7 @@ function PD.PCApply(r, spec, w, h)
             else
                 nm:Hide()
                 if chip then chip:Hide() end
+                if del then del:Hide() end
             end
         end
     end
@@ -10345,6 +10395,30 @@ function PD.SetSubTab(key)
 end
 
 function PD.RowsWatchMgr(rows)
+    local function askRemove(spell, key, name)
+        local cw = getCDWatch()
+        if not (type(cw) == "table" and type(cw.RemoveEntry) == "function") then return false end
+        local doRemove = function()
+            local c2 = getCDWatch()
+            if c2 and c2.RemoveEntry then c2.RemoveEntry(spell, key) end
+            PD.RequestRender(true)
+        end
+        if not (StaticPopupDialogs and StaticPopup_Show) then
+            doRemove()
+            return true
+        end
+        StaticPopupDialogs.DF_PROF_CD_REMOVE = StaticPopupDialogs.DF_PROF_CD_REMOVE or {
+            text = L["从冷却管理删除角色「%s」？只删除这条记录，该角色的其他冷却配方不受影响。"],
+            button1 = L["删除"], button2 = L["取消"],
+            OnAccept = function(self, data)
+                if type(data) == "table" and type(data.act) == "function" then data.act() end
+            end,
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+        }
+        StaticPopup_Show("DF_PROF_CD_REMOVE", tostring(name or tostring(key)), nil, { act = doRemove })
+        return true
+    end
+    PD.WatchMgrAskRemove = askRemove
     PushGap(rows, 4, 1)
     local W = getCDWatch()
     if not (type(W) == "table" and type(W.Manage) == "function") then
@@ -10363,16 +10437,38 @@ function PD.RowsWatchMgr(rows)
     for i = 1, #list do
         if list[i].todo then todo = todo + 1 end
     end
+    local totalChars = 0
+    for i = 1, #list do totalChars = totalChars + (list[i].count or 0) end
     PushHead(rows, L["冷却管理"], 1, nil,
-             format(L["共 %d 项 · 地图待办 %d 项 · 冷却就绪时在左侧地图待办提醒"], #list, todo), 112)
+             format(L["共 %d 项 · 地图待办 %d 项 · 涉及 %d 个角色 · 行尾 × 可删除角色"], #list, todo, totalChars), 112)
     local cards = {}
     for i = 1, #list do
         local it = list[i]
         local spell = it.spell
         local wantTodo = not it.todo
-        local charRows = (type(it.rows) == "table" and #it.rows > 0) and it.rows or {
+        local srcRows = (type(it.rows) == "table" and #it.rows > 0) and it.rows or {
             { name = L["暂无已学角色"], text = "", empty = true },
         }
+        local charRows = {}
+        for k = 1, #srcRows do
+            local row = srcRows[k]
+            if type(row) == "table" then
+                local row2 = {}
+                for kk, vv in pairs(row) do row2[kk] = vv end
+                if row2.key and W.RemoveEntry then
+                    local rowKey, rowName = row2.key, row2.name
+                    row2.del = {
+                        tip = L["从这个冷却配方中删除该角色（只删除这一条记录）"],
+                        act = function()
+                            askRemove(spell, rowKey, rowName)
+                        end,
+                    }
+                end
+                charRows[#charRows + 1] = row2
+            else
+                charRows[#charRows + 1] = row
+            end
+        end
         cards[#cards + 1] = {
             icon = it.item,
             it = it.item and { it.item } or nil,
