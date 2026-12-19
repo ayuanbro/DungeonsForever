@@ -379,7 +379,7 @@ local function formatMatCostRight(ra, p, n)
     return sub
 end
 
-function TT.MatPriceLines(mats, costTxt, productID)
+function TT.MatPriceLines(mats, costTxt, productID, outputCount)
     local lines = {}
     if not (mats and #mats > 0) then return lines end
     primeNamesOf(mats)
@@ -414,7 +414,9 @@ function TT.MatPriceLines(mats, costTxt, productID)
                               ah and ra and ra.MoneyStrTip and ra.MoneyStrTip(ah) or "—", 1, 1, 1 }
         local costVal = ra and ra.MatListCost and select(1, ra.MatListCost(mats)) or nil
         if ah and costVal and costVal > 0 then
-            local net = floor(ah * 0.95) - costVal
+            local count = tonumber(outputCount) or 1
+            if count <= 0 then count = 1 end
+            local net = floor(ah * count * 0.95) - costVal
             lines[#lines + 1] = { L["收益（扣除5%）"], 1, 1, 1, nil, nil,
                                   ra and ra.MoneyStrTip and ra.MoneyStrTip(net) or "—", 1, 1, 1 }
         end
@@ -442,7 +444,7 @@ function TT.PatternTipLines(id, title)
     if not isTeachingItem(e, id) then return nil end
     local mats = e.r and e.r[12]
     if not (mats and #mats > 0) then return nil end
-    return TT.MatPriceLines(mats, TT.MatsCostTextC(mats), e.itemID)
+    return TT.MatPriceLines(mats, TT.MatsCostTextC(mats), e.itemID, e.r and e.r[3])
 end
 
 function TT.ProductTipLines(id, title)
@@ -458,7 +460,7 @@ function TT.ProductTipLines(id, title)
     local b = getBridge()
     local cfg = b and type(b.TipConfig) == "function" and b.TipConfig() or nil
     local lines = {}
-    local mp = TT.MatPriceLines(mats, TT.MatsCostTextC(mats), id)
+    local mp = TT.MatPriceLines(mats, TT.MatsCostTextC(mats), id, e.rec and e.rec.outputCountMin or (e.r and e.r[3]))
     for i = 1, #mp do lines[#lines + 1] = mp[i] end
     return lines
 end
@@ -783,7 +785,9 @@ function TT.PriceTipLines(itemID, mats, opts)
         end
         if ah and cost and nMats and cost > 0 then
             local pre = approx and sym("approx", "≈") or ""
-            local net = floor(ah * 0.95) - cost
+            local count = (o and tonumber(o.outputCount)) or 1
+            if count <= 0 then count = 1 end
+            local net = floor(ah * count * 0.95) - cost
             local netTxt = pre .. (net > 0 and "+" or "") .. (ra and ra.MoneyStrTip and ra.MoneyStrTip(net) or tostring(net))
             local col = net < 0 and TIP_RED or (net > 0 and TIP_GREEN or nil)
             local r, g, b = col and col[1] or 1, col and col[2] or 1, col and col[3] or 1

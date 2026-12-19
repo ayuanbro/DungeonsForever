@@ -617,12 +617,27 @@ local function ApplyPlan(alloc, selIdx, seq)
     UI.planSeq = seq
 end
 
+local function PickPlan(list, selIdx)
+    local ts = ns.ClassDB().talentSim
+    if not ts then
+        ts = {}
+        ns.ClassDB().talentSim = ts
+    end
+    local b = list and list[selIdx] or nil
+    if type(selIdx) == "number" and b and type(b.alloc) == "table" then
+        ts.pick = { cls = UI.cls, name = b.name, alloc = CopyAlloc(b.alloc) }
+    else
+        ts.pick = nil
+    end
+    SetCur(selIdx)
+end
+
 local function ApplyPreset(idx)
     local plans = TP and TP[UI.cls]
     local it = plans and plans[idx]
     if not it then return end
     ApplyPlan(it.alloc, idx, it.seq)
-    SetCur(idx)
+    PickPlan(plans, idx)
 end
 
 OpenPlanPop = function()
@@ -823,7 +838,7 @@ OpenPlanPop = function()
         end
         bt:SetScript("OnClick", function()
             ApplyPlan(r.alloc, selIdx, r.seq)
-            SetCur(selIdx)
+            PickPlan(TP and TP[UI.cls], selIdx)
             UI.hl = nil
             UI.planOff = 0
             UI.planPop:Hide()
@@ -875,7 +890,7 @@ local function DecodeMock(code)
     UI.mock = { pts = pts }
     UI.planAlloc = nil
     UI.planSel = nil
-    SetCur(nil)
+    PickPlan(nil, nil)
     UI.hl = nil
     return true
 end
@@ -1815,6 +1830,14 @@ function UI.Render()
             UI.planSel = nil
             UI.planSeq = nil
             UI.curSeen = cur
+            if cur == nil then
+                local ts = ns.ClassDB().talentSim
+                local pk = ts and ts.pick
+                if pk and pk.cls == cls and type(pk.alloc) == "table" then
+                    ApplyPlan(pk.alloc, nil, nil)
+                    UI.planSel = nil
+                end
+            end
         end
         UI.liveBase = (cls == myKey) and ReadLiveTalents() or nil
         UI.hl = nil

@@ -593,7 +593,6 @@ function EG.ScanAuto(force)
     local f = FoundSafe()
     local seed = ScanSeed()
     local function Keep(id)
-        if prev and prev[id] then return true end
         if f[id] ~= nil then return f[id] and true or false end
         return (seed and seed[id]) and true or false
     end

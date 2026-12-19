@@ -4393,6 +4393,14 @@ function M.ToggleSelf()
     if MP and MP.views then
         for v in pairs(MP.views) do pcall(MP.Sync, v) end
     end
+    local MC = ns.MapCalib
+    if MC and MC.Keep then
+        if M.hideSelf then
+            pcall(MC.Keep, false)
+        elseif MP and MP.armDriver then
+            pcall(MP.armDriver)
+        end
+    end
 end
 
 function M.ShowPinMenu(owner)

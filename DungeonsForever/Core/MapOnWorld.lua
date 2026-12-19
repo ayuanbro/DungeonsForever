@@ -3804,7 +3804,8 @@ function MP.Attach(view)
                 if MC.__calibOn then
                     keep = true
                 elseif av and (not MC.InInstance or MC.InInstance())
-                    and (not MC.LocationEnabled or MC.LocationEnabled()) then
+                    and (not MC.LocationEnabled or MC.LocationEnabled())
+                    and not (ns.MapModule and ns.MapModule.hideSelf) then
                     local cal = MC.Get(av.__mpId, av.__mpFloor)
                     if cal then
                         keep = true

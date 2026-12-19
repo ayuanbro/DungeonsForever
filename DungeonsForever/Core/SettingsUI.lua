@@ -2249,6 +2249,15 @@ function H.applyMapFlags()
     M2.hideQuestPins = d.mapQuestHidden and true or false
     M2.hideNotePins = d.mapNoteHidden and true or false
     M2.hideOtherPins = d.mapOtherHidden and true or false
+    M2.hideSelf = d.mapSelfHidden and true or false
+    local MC = ns.MapCalib
+    if MC and MC.Keep then
+        if M2.hideSelf then
+            pcall(MC.Keep, false)
+        elseif ns.MapPlayer and ns.MapPlayer.armDriver then
+            pcall(ns.MapPlayer.armDriver)
+        end
+    end
 end
 
 function H.drawSelf(inner, w, h)

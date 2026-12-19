@@ -13968,6 +13968,7 @@ function PD.EnchantSpec(en)
         ah = ra.AHPriceOf(outItem)
         ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
+    local outQty = PD.OutputCountOf(resolved)
     local slotKey = isV2 and ((type(en.enchantSlot) == "string" and en.enchantSlot ~= "") and en.enchantSlot or "other") or nil
     local slotRaw = slotKey and ds and ds.RawText and ds.RawText("category", slotKey)
     local slotLabel = (slotKey and ((type(slotRaw) == "string" and slotRaw ~= "" and slotRaw) or ENCH_SLOT_LABELS[slotKey] or slotKey))
@@ -14062,14 +14063,14 @@ function PD.EnchantSpec(en)
         vlines = vlines,
         costStr = costStr,
         ahStr = ahStr,
-        pct = PD.AhPct(ah, total),
+        pct = PD.AhPct(ah, total, outQty),
         ahVal = ah,
         costVal = total,
         diffVal = tonumber(resolved.learn),
-        gapVal = (ah and total) and (ah - total) or nil,
+        gapVal = (ah and total) and (ah * outQty - total) or nil,
         sbdiff = colors,
         tipExtra = function()
-            local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn() })
+            local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn(), outputCount = outQty })
             tipLines = PD.RecipeSourceLines(tipLines, resolved)
             local favIsOn = PD.RecipeFavOn and PD.RecipeFavOn({ qItem = outItem, spell = tonumber(spell) })
             if favIsOn then
@@ -14619,9 +14620,9 @@ function PD.ProductTipLines(id, title)
     return tt and tt.ProductTipLines and tt.ProductTipLines(id, title) or nil
 end
 
-function PD.MatPriceLines(mats, costTxt, productID)
+function PD.MatPriceLines(mats, costTxt, productID, outputCount)
     local tt = getTT()
-    return tt and tt.MatPriceLines and tt.MatPriceLines(mats, costTxt, productID) or {}
+    return tt and tt.MatPriceLines and tt.MatPriceLines(mats, costTxt, productID, outputCount) or {}
 end
 
 function PD.PatternVendorCost(resolved)
@@ -14640,9 +14641,18 @@ end
 
 local AH_PCT_RED = { 1, 0.32, 0.28 }
 local AH_PCT_GREEN = { 0.36, 0.85, 0.55 }
-function PD.AhPct(ah, cost)
+PD.OutputCountOf = function(resolved)
+    if type(resolved) ~= "table" then return 1 end
+    local n = tonumber(resolved.count) or tonumber(resolved.outputMin) or tonumber(resolved.outputCountMin)
+    if type(n) ~= "number" or n <= 0 then return 1 end
+    return n
+end
+
+function PD.AhPct(ah, cost, count)
     if not ah or not cost or cost <= 0 then return nil end
-    local v = math.floor((ah - cost) / cost * 100 + 0.5)
+    local qty = tonumber(count) or 1
+    if qty <= 0 then qty = 1 end
+    local v = math.floor((ah * qty - cost) / cost * 100 + 0.5)
     if v == 0 then return { text = "0%", color = { 0.75, 0.75, 0.75 } } end
     if v > 0 then return { text = "+" .. v .. "%", color = AH_PCT_RED } end
     return { text = tostring(v) .. "%", color = AH_PCT_GREEN }
@@ -14758,9 +14768,10 @@ function PD.RecipeSpec(r)
         ah = ra.AHPriceOf(outItem)
         ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
+    local outQty = PD.OutputCountOf(resolved)
     local gapStr, gapColor
     if ah and total and total > 0 and ra and ra.MoneyStr then
-        local diff = ah - total
+        local diff = ah * outQty - total
         gapStr = ((unpriced and unpriced > 0) and ns.ProfUISym("approx", "≈") or "") .. (diff < 0 and "-" or "+") .. ra.MoneyStr(math.abs(diff), "copper")
         if diff > 0 then gapColor = AH_PCT_RED elseif diff < 0 then gapColor = AH_PCT_GREEN else gapColor = { 0.75, 0.75, 0.75 } end
     end
@@ -14779,7 +14790,7 @@ function PD.RecipeSpec(r)
         text = rowName,
         tipExtra = function()
             local lines = PD.PriceTipLines(outItem, mats,
-                { recipe = true, matDetail = PD.MatPriceOn() })
+                { recipe = true, matDetail = PD.MatPriceOn(), outputCount = outQty })
             lines = PD.RecipeSourceLines(lines, resolved)
             if specLabel then lines[#lines + 1] = { format(L["需要专精：%s"], specLabel), 0.88, 0.78, 0.50 } end
             if not dval and dtip then
@@ -14817,11 +14828,11 @@ function PD.RecipeSpec(r)
         dcost = dcost,
         costStr = costStr,
         ahStr = ahStr,
-        pct = PD.AhPct(ah, total),
+        pct = PD.AhPct(ah, total, outQty),
         ahVal = ah,
         costVal = total,
         diffVal = tonumber(resolved.learn),
-        gapVal = (ah and total) and (ah - total) or nil,
+        gapVal = (ah and total) and (ah * outQty - total) or nil,
         gapStr = gapStr,
         gapColor = gapColor,
         sbdiff = colors,
@@ -16342,7 +16353,8 @@ function PD._ComputeLazySortKey(s, sortKind, ra)
             end
         end
         if sortKind == "cost" then return total end
-        return (ah and total) and (ah - total) or nil
+        local outN = (kind == "recipe" and PD.OutputCountOf(raw)) or 1
+        return (ah and total) and (ah * outN - total) or nil
     end
     return nil
 end
