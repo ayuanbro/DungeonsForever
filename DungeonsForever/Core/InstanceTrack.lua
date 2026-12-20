@@ -178,7 +178,20 @@ local function finalize(s)
     local kills = math.max(tonumber(c.kills) or 0, tonumber(c.pkills) or 0)
     local xp = tonumber(c.xp) or 0
     if secs <= EMPTY_SEC and kills == 0 and xp == 0 and money <= 0 and (tonumber(real) or 0) <= 0 then
+        local tts = tonumber(c.enteredAt) or 0
+        local list = type(s.enter) == "table" and s.enter or {}
+        for i = #list, 1, -1 do
+            if eTime(list[i]) == tts then
+                table.remove(list, i)
+                break
+            end
+        end
+        if type(s.pending) == "table" and (tonumber(s.pending.at) or -1) == tts then
+            s.pending = nil
+            M.pending = nil
+        end
         s.cur = nil
+        s.last = nil
         return nil
     end
     s.last = {
@@ -240,6 +253,7 @@ end
 
 local function sanitize(s)
     if type(s) ~= "table" then return end
+    if type(s.log) ~= "table" then s.log = {} end
     local log = s.log
     if type(log) == "table" then
         for i = #log, 1, -1 do

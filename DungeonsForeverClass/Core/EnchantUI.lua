@@ -19,6 +19,8 @@ local format = string.format
 local E = {}
 ns.EnchantUI = E
 
+local RegisterDecodedHook
+
 local HDR_Y = 16
 local BODY = 48
 local LEFT_W = 244
@@ -167,7 +169,7 @@ local function ResolveSpawnMap(objId)
         return nil
     end
     local sp = safeCall(DBq.QueryObjectSingle, objId, "spawns")
-    if type(sp) ~= "table" then SpawnCache[objId] = false return nil end
+    if type(sp) ~= "table" then return nil end
     local bestZone, bestList, bestN = nil, nil, 0
     for z, list in pairs(sp) do
         local zid = tonumber(z)
@@ -286,9 +288,11 @@ local function CollectSpawns(ids)
         return nil
     end
     local byZone = {}
+    local gotAny = false
     for oi = 1, #ids do
         local sp = safeCall(DBq.QueryObjectSingle, ids[oi], "spawns")
         if type(sp) == "table" then
+            gotAny = true
             for z, pts in pairs(sp) do
                 local zid = tonumber(z)
                 if zid and type(pts) == "table" then
@@ -326,6 +330,9 @@ local function CollectSpawns(ids)
     local kept = {}
     for i = 1, #list do if #list[i].points >= thr then kept[#kept + 1] = list[i] end end
     table.sort(kept, function(a, b) return #a.points > #b.points end)
+    if not gotAny then
+        return kept
+    end
     SpawnAllCache[key] = kept
     return kept
 end
@@ -343,7 +350,7 @@ local function CollectNpcSpawns(npcId, uiOverride)
     local DBq, Z = DBLibs()
     if not (DBq and type(DBq.QueryNPCSingle) == "function") then NpcSpawnCache[key] = false return nil end
     local sp = safeCall(DBq.QueryNPCSingle, npcId, "spawns")
-    if type(sp) ~= "table" then NpcSpawnCache[key] = false return nil end
+    if type(sp) ~= "table" then return nil end
     local byZone = {}
     for z, pts in pairs(sp) do
         local zid = tonumber(z)
@@ -1333,6 +1340,7 @@ function E.Render()
     if not TT.built then return end
     Build()
     if not E.built then return end
+    if RegisterDecodedHook then RegisterDecodedHook() end
     if not (TT.page and TT.page:IsVisible()) then
         E.shown = false
         return
@@ -1686,3 +1694,33 @@ wmTicker:SetScript("OnUpdate", function(_, e)
     wmAcc = 0
     RefreshWorldPins()
 end)
+
+local function ClearSpawnCaches()
+    for k in pairs(SpawnAllCache) do SpawnAllCache[k] = nil end
+    for k in pairs(SpawnCache) do SpawnCache[k] = nil end
+    for k in pairs(NpcSpawnCache) do NpcSpawnCache[k] = nil end
+    for k in pairs(ArtCache) do ArtCache[k] = nil end
+end
+
+local decodedHookOn = false
+RegisterDecodedHook = function()
+    if decodedHookOn then return end
+    if type(ns.__SearchOnDecoded) ~= "function" then return end
+    decodedHookOn = true
+    ns.__SearchOnDecoded(function()
+        ClearSpawnCaches()
+        if PageLive() and E.Render then
+            E.__pend = true
+            if C_Timer and C_Timer.After then
+                C_Timer.After(0.05, function()
+                    E.__pend = false
+                    if PageLive() then E.Render() end
+                end)
+            else
+                E.__pend = false
+                E.Render()
+            end
+        end
+    end)
+end
+RegisterDecodedHook()

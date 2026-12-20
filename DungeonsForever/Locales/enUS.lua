@@ -975,7 +975,6 @@ L["另一专业技能不足，可开启联合升级或购买材料。"] = "The p
 L["另一位置"] = "alt spot"
 L["另存当前"] = "Save as…"
 L["另有 %d 个任务"] = "%d more quest(s)"
-L["另有 %d 个角色"] = "%d more characters"
 L["另有 %d 处"] = "%d more"
 L["另有 %d 类限制；调整设置后重新计算。"] = "%d other restriction types. Adjust settings and recalculate."
 L["另有 %d 项升级后可升阶"] = "%d more can be ranked up later"
