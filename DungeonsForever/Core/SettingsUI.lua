@@ -3687,6 +3687,8 @@ if ns.WIDE_UI then
             it.label = T(it.label)
             it.desc = T(it.desc)
             it.pvName = T(it.pvName)
+            it.pvSub = T(it.pvSub)
+            it.pvChip = T(it.pvChip)
             it.short = string.upper(string.sub(it.label or "", 1, 1))
             if it.btns then
                 for i, b in ipairs(it.btns) do it.btns[i] = T(b) end
