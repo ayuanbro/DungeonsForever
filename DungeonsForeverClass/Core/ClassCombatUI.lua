@@ -22,7 +22,7 @@ local CU = ns.ClassCombatUI or {}
 ns.ClassCombatUI = CU
 
 CU.ROW_MAX = 40
-CU.CARD_MAX = 20
+CU.CARD_MAX = 48
 CU.LABEL_MAX = 8
 CU.TOP_PAD = 8
 CU.GAP = 8
@@ -768,7 +768,9 @@ function CU.RenderMacro()
         local built, maxH = {}, 0
         for i, card in ipairs(row) do
             card.col = i
-            local fr = LayoutCard(CU.cards[CU.used + 1], card, y)
+            local slot = CU.cards[CU.used + 1]
+            if not slot then break end
+            local fr = LayoutCard(slot, card, y)
             CU.used = (CU.used or 0) + 1
             built[i] = fr
             local h = fr:GetHeight() or 0

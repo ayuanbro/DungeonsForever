@@ -3766,7 +3766,7 @@ function Locator.Start(mapId)
     runningFloor = floorNow
     if lastWorld.x and GetTime() - lastWorld.time < 240 and not (known and known.map == mapId) then
         known = { map = mapId, x = lastWorld.x, y = lastWorld.y, z = lastWorld.z, time = lastWorld.time,
-            floor = floorNow }
+            floor = -1 }
     end
     local start = PlanBox(mapId)
     if not start then
@@ -3865,4 +3865,15 @@ function Locator.Get()
     end
     return est.x + pulled.x, est.y + pulled.y, est.z + pulled.z - K.EYE, est.yaw, GetTime() - est.seen, speed or 0,
         max(est.spread, est.tall / 3, pulled.unsure)
+end
+
+function Locator.Diag()
+    local e = est
+    return { running = running, map = runningMap, sure = e and e.sure or nil,
+        x = e and e.x or nil, y = e and e.y or nil, z = e and e.z or nil,
+        spread = e and e.spread or nil, tall = e and e.tall or nil, seen = e and e.seen or nil,
+        samples = #samples, searching = searching, searchGap = searchGap,
+        blocked = blockedUntil, frames = frames, hold = hold, proven = proven,
+        stats = stats, measured = measured, now = GetTime(),
+        home = home and { home.x, home.y, home.z, home.halfX, home.halfY, home.tall } or nil }
 end

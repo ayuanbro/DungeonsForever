@@ -2063,6 +2063,7 @@ function MW.MiniSync(force)
     end
     local Rl = R or (ns.MapWorldModule and ns.MapWorldModule.Render)
     if not Rl then return end
+    if ns.MapPlayer and ns.MapPlayer.armDriver then pcall(ns.MapPlayer.armDriver) end
     if not Rl.hasArt(id) then
         mini:Hide()
         mview.__sig = nil
@@ -2224,7 +2225,10 @@ function MW.MiniAuto(id, layer)
     if not ensureMini() then return end
     local Rl = R or (ns.MapWorldModule and ns.MapWorldModule.Render)
     if not (Rl and Rl.hasArt(id)) then return end
-    if mini:IsShown() then return end
+    if mini:IsShown() then
+        MW.MiniSync(true)
+        return
+    end
     if MW.curId ~= id then MW.subFollow = true end
     MW.curId = id
     if Wm then

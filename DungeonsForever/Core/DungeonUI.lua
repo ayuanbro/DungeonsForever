@@ -6369,7 +6369,6 @@ function U:ShowDungeonDetail(d)
     if U.dungeonBack then U.dungeonBack:SetText(d.raid and L["团本"] or L["副本"]) end
     DG.PrewarmLoot(d)
 
-
     local titleFs = U.dungeonDetailTitle
     local loc = (type(DF_Locale) == "function" and DF_Locale()) or "zhCN"
     local nameTxt = d.name
@@ -13099,7 +13098,6 @@ function RG.Render()
     child:SetHeight(fullH)
 end
 
-
 function U:RenderDungeonGuide()
     local d = U.dungeonDetailCur
     local child, pool = U.dungeonGuideChild, U.dungeonGuidePool
@@ -13174,7 +13172,6 @@ function U:RenderDungeonGuide()
         f:Show()
         return f
     end
-
 
     local function fillCard(c, def, y0, bias)
         c.n = 0

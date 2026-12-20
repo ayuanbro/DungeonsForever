@@ -279,22 +279,91 @@ function H.stepper(card, spec, w)
     local minus = ns.CreateButton(r)
     minus:SetSize(22, 24)
     minus:SetPoint("RIGHT", r, "RIGHT", -92, 0)
+    local edit = CreateFrame("EditBox", nil, r)
+    edit:SetSize(44, 22)
+    edit:SetPoint("CENTER", valFS, "CENTER", 0, 0)
+    edit:SetFont(FONT, 14, "")
+    edit:SetAutoFocus(false)
+    edit:SetNumeric(true)
+    edit:SetMaxLetters(6)
+    edit:SetTextInsets(0, 0, 0, 0)
+    edit:SetJustifyH("CENTER")
+    edit:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+    edit:EnableMouse(true)
+    edit:Hide()
+    if ns.hui and ns.hui.BuildRoundedBG then
+        ns.hui.BuildRoundedBG(edit, 6, (ns.hui.layer and ns.hui.layer.L2) or { 0.10, 0.12, 0.15, 0.95 }, "both", false)
+    end
+    valFS:EnableMouse(true)
+    valFS:SetScript("OnEnter", function()
+        valFS:SetTextColor(C.hdr[1], C.hdr[2], C.hdr[3])
+    end)
+    valFS:SetScript("OnLeave", function()
+        valFS:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+    end)
     local function setText(bt, s)
         local fs = bt:GetFontString()
         if fs then fs:SetFont(FONT, 14, ""); fs:SetText(s) end
     end
     setText(plus, "+")
     setText(minus, "-")
-    local function paint() valFS:SetText(tostring(spec.get and spec.get() or 0) .. (spec.unit or "")) end
+    local function clamp(v)
+        v = tonumber(v)
+        if v == nil then return nil end
+        v = math.floor(v + 0.5)
+        if spec.min and v < spec.min then v = spec.min end
+        if spec.max and v > spec.max then v = spec.max end
+        return v
+    end
+    local function commit(v)
+        v = clamp(v)
+        if v == nil then return false end
+        if spec.set then spec.set(v) end
+        H.__last = spec; if H.onChange then H.onChange() end
+        return true
+    end
+    local function paint()
+        local v = tonumber(spec.get and spec.get() or 0) or 0
+        valFS:SetText(tostring(v) .. (spec.unit or ""))
+    end
     local function step(d)
-        local v = (spec.get and spec.get() or 0) + d * spec.step
-        v = math.max(spec.min, math.min(spec.max, v))
+        local v = (tonumber(spec.get and spec.get() or 0) or 0) + d * spec.step
+        if spec.min and v < spec.min then v = spec.min end
+        if spec.max and v > spec.max then v = spec.max end
         if spec.set then spec.set(v) end
         H.__last = spec; if H.onChange then H.onChange() end
         paint()
     end
     minus:SetScript("OnClick", function() ping(); step(-1) end)
     plus:SetScript("OnClick", function() ping(); step(1) end)
+    local ending = false
+    local function beginEdit()
+        local cur = spec.get and spec.get() or 0
+        edit:SetText(tostring(tonumber(cur) or 0))
+        valFS:Hide()
+        edit:Show()
+        edit:SetFocus()
+        edit:HighlightText()
+    end
+    local function endEdit(commitValue)
+        if ending then return end
+        if edit:IsShown() then
+            ending = true
+            if commitValue then
+                local v = commit(edit:GetText())
+                if not v then ping() end
+            end
+            edit:ClearFocus()
+            edit:Hide()
+            valFS:Show()
+            paint()
+            ending = false
+        end
+    end
+    valFS:SetScript("OnMouseUp", function() beginEdit() end)
+    edit:SetScript("OnEnterPressed", function() endEdit(true) end)
+    edit:SetScript("OnEscapePressed", function() endEdit(false) end)
+    edit:SetScript("OnEditFocusLost", function() endEdit(false) end)
     paint()
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
@@ -3263,7 +3332,10 @@ P.reminders2 = function(pf, w)
             set = function(v) H.zone()[k] = v; H.zRefresh() end }
     end
     y = H.section(pf, y, w, { title = "探索", rows = { zt("book", "书籍提醒"), zt("turnin", "书籍上交提醒"), zt("bag", "睡袋提醒"), zt("torch", "火炬提醒"), zt("banner", "旗帜提醒") } })
-    y = H.section(pf, y, w, { title = "职业 / 专业", rows = { zt("spell", "技能提醒"), zt("weapon", "武器技能提醒"), zt("talent", "天赋提醒"), zt("profcd", "冷却可做提醒") } })
+    y = H.section(pf, y, w, { title = "职业 / 专业", rows = { zt("spell", "技能提醒"), zt("weapon", "武器技能提醒"), zt("talent", "天赋提醒"), zt("profcd", "冷却可做提醒"), zt("legacycd", "传承技能冷却"),
+        { kind = "stepper", label = "传承冷却提醒阈值（分钟）", min = 1, max = 1440, step = 5,
+          get = function() return tonumber(H.zone().legacyWarnMin) or 30 end,
+          set = function(v) H.zone().legacyWarnMin = v; H.zRefresh() end } } })
     y = H.section(pf, y, w, { title = "副本", rows = {
         zt("keyitem", "必备物品提醒"), zt("mapCard", "副本地图快捷入口"), zt("instCard", "显示副本追踪卡"),
         zt("instToast", "新副本提示"), zt("realToast", "雷亚尔拾取提示"),
@@ -3511,6 +3583,11 @@ H.REM = {
         { key = "weapon", label = "武器技能提醒", desc = "本城有武器训练师且还有武器技能可学时提示", short = "武", color = { 0.60, 0.80, 0.50 } },
         { key = "talent", label = "天赋提醒", desc = "有未分配的天赋点时提示", short = "天", color = { 0.70, 0.60, 0.95 } },
         { key = "profcd", label = "冷却可做提醒", desc = "任意角色冷却配方可再做时在待办提示", short = "冷", color = { 0.85, 0.70, 0.40 }, item = 12360 },
+        { key = "legacycd", label = "传承技能冷却", desc = "冷却结束前会在待办里提示可施放", short = "研", color = { 0.85, 0.70, 0.40 }, spellId = 1225469, pvName = "潜心研究", pvSub = "圆圆 骑 · 剩余 2 小时 40 分", pvChip = "冷却中",
+          extra = { kind = "stepper", label = "传承冷却提醒阈值（分钟）", min = 1, max = 1440, step = 5,
+            help = "当任意已学「潜心研究」角色的冷却剩余时间小于该值时，在待办里提醒。",
+            get = function() return tonumber(H.zone().legacyWarnMin) or 30 end,
+            set = function(v) H.zone().legacyWarnMin = v; if H.zRefresh then pcall(H.zRefresh) end end } },
     },
     dungeon = {
         { key = "keyitem", label = "必备物品提醒", desc = "在副本里且背包没有要用的物品时提示", short = "物", color = { 0.55, 0.72, 0.95 } },
@@ -3519,6 +3596,7 @@ H.REM = {
         { key = "instToast", label = "新副本提示", desc = "进入新副本时在待办圆球上方提示", short = "新", color = { 0.85, 0.40, 0.40 }, toast = true },
         { key = "realToast", label = "雷亚尔拾取提示", desc = "击杀雷亚尔首领后提示拾取", short = "雷", color = { 0.70, 0.60, 0.95 }, toast = true },
         { key = "bossDrop", label = "Boss 详情", desc = "副本追踪卡里显示 Boss 头像与掉落详情", short = "Boss", color = { 0.60, 0.80, 0.50 } },
+        { key = "bossWin", label = "独立窗口", desc = "副本追踪卡下方的按钮打开独立的副本追踪窗口（内容与卡片一致）", short = "窗", color = { 0.60, 0.80, 0.50 }, noPreview = true },
     },
     quest = {
         { key = "quest", label = "未接任务提醒", desc = "本图有可接的副本任务时提示", short = "未", color = { 0.55, 0.72, 0.95 }, pvName = "寻找背包（怒焰裂谷）", discTex = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc", discCol = { 1, 0.82, 0, 1 }, sym = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk" },
@@ -3669,6 +3747,46 @@ function H.coinText(c)
     if b > 0 then o = o .. b .. "铜" end
     if o == "" then o = "0" end
     return o
+end
+
+function H.remPreviewRow(parent, it, w, y)
+    local iconSz = tonumber(H.zone().icon) or 32
+    if iconSz < 20 then iconSz = 20 end
+    if iconSz > 44 then iconSz = 44 end
+    local O = ns.ZoneOrb
+    if not (O and type(O.PreviewRow) == "function") then
+        local c, hh = H.remItemInline(parent, it, w, y)
+        return c, hh
+    end
+    local s = {}
+    s.name = it.pvName or it.label
+    s.sub = it.pvSub or it.desc
+    if it.pvChip ~= nil then s.actLabel = it.pvChip end
+    if it.btns and not it.pvChip then s.actLabel = it.btns[1] end
+    local iconTex
+    if it.discTex then
+        s.discTex = it.discTex
+        s.discCol = it.discCol
+        s.sym = it.sym
+        s.symCol = it.symCol
+    elseif it.item and C_Item and C_Item.GetItemInfoInstant then
+        local ok, tex = pcall(function() return select(5, C_Item.GetItemInfoInstant(it.item)) end)
+        if ok and tex then iconTex = tex end
+    end
+    if not iconTex and it.spellId and C_Spell and C_Spell.GetSpellTexture then
+        local ok, tex = pcall(C_Spell.GetSpellTexture, it.spellId)
+        if ok and tex then iconTex = tex end
+    end
+    if not (s.discTex or iconTex) then
+        local fallback = it.iconTex or (H.ICONTEX and H.ICONTEX[it.key])
+        if fallback then iconTex = fallback end
+    end
+    s.icon = iconTex or "Interface\\Icons\\INV_Misc_QuestionMark"
+    if it.foodID then s.foodID = it.foodID end
+    if it.useMacro then s.useMacro = it.useMacro end
+    local r, hh = O.PreviewRow(parent, s, { kind = it.key }, 8, y, w, iconSz)
+    if r then r.__st = nil end
+    return r, hh
 end
 
 function H.remItemInline(parent, it, w, y)
@@ -4299,7 +4417,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
         elseif it.key == "statusCard" then
             c, hh = H.targetCard(panel, panelW - 16, ry - 2)
         else
-            c, hh = H.remItemInline(panel, it, panelW - 16, ry - 2)
+            c, hh = H.remPreviewRow(panel, it, panelW - 16, ry - 2)
         end
         if c then cards[it.key] = c end
         ry = ry - hh - (hh > 0 and 8 or 0)
@@ -4360,6 +4478,7 @@ function H.reminderTab(pf, w, items, title, extraRows)
             get = getv,
             set = function(v) H.zone()[it.key] = v; H.zRefresh(); H.remAlpha(cards[it.key], v) end,
         }
+        if it.extra then rows[#rows + 1] = it.extra end
     end
     if extraRows then for _, r in ipairs(extraRows) do rows[#rows + 1] = r end end
     local yb = H.section(pf, -2, rightW, { title = "提醒开关", rows = rows, single = true }, rightX)
