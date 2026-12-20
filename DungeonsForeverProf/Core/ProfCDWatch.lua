@@ -17,7 +17,6 @@ local TICK_WRAP = 4294967.296
 local TICK_HALF = 2147483.648
 local MAX_SANE_CD = 30 * 86400
 local REPAIR_MARGIN = 10 * 86400
-local MAX_ROWS = 3
 local fallbackStore = nil
 
 local function getDS()
@@ -1786,8 +1785,6 @@ end
 
 W.FmtLeft = fmtLeft
 
-local MAX_CARD_ROWS = 4
-
 local function buildCharStatus(spell, slug, db, k, cur, t)
     local by = type(db[spell]) == "table" and db[spell] or {}
     local rows = {}
@@ -1836,7 +1833,7 @@ local function buildCharStatus(spell, slug, db, k, cur, t)
             best = it.left
         end
     end
-    local limit = (#rows <= MAX_CARD_ROWS) and #rows or MAX_ROWS
+    local limit = #rows
     local shown = {}
     local myName = W.Name()
     local myCls = nil
@@ -1854,13 +1851,6 @@ local function buildCharStatus(spell, slug, db, k, cur, t)
             free = (it.left == nil or it.left <= 0),
             cur = (it.key == cur),
             cls = c,
-        }
-    end
-    if #rows > limit then
-        shown[#shown + 1] = {
-            name = format(tr("另有 %d 个角色"), #rows - limit),
-            text = "",
-            more = true,
         }
     end
     return shown, free, best, #rows
