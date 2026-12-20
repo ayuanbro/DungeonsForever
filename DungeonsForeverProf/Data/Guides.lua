@@ -1063,6 +1063,58 @@ ns.Data._loaders["guides"] = function()
               { areaID = 1377, count = 16 },
             },
           },
+          {
+            itemIDs = { 249399 },
+            maxSkill = 100,
+            minSkill = 15,
+            zones = {
+              { areaID = 17 },
+            },
+          },
+          {
+            itemIDs = { 249424 },
+            maxSkill = 195,
+            minSkill = 150,
+            zones = {
+              { areaID = 8 },
+              { areaID = 15 },
+              { areaID = 33 },
+              { areaID = 36 },
+            },
+          },
+          {
+            itemIDs = { 249274 },
+            maxSkill = 300,
+            minSkill = 285,
+            zones = {
+              { areaID = 361 },
+              { areaID = 616 },
+            },
+          },
+          {
+            itemIDs = { 248821 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 616 },
+            },
+          },
+          {
+            itemIDs = { 248822 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 616 },
+            },
+          },
+          {
+            itemIDs = { 248823 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 616 },
+            },
+          },
         },
         profession = "herbalism",
       },
@@ -1186,6 +1238,60 @@ ns.Data._loaders["guides"] = function()
               { areaID = 16, count = 25 },
             },
           },
+          {
+            itemIDs = { 249391 },
+            maxSkill = 1,
+            minSkill = 1,
+            zones = {
+              { areaID = 17 },
+              { areaID = 141 },
+            },
+          },
+          {
+            itemIDs = { 249425 },
+            maxSkill = 175,
+            minSkill = 155,
+            zones = {
+              { areaID = 3 },
+              { areaID = 33 },
+              { areaID = 45 },
+              { areaID = 357 },
+              { areaID = 400 },
+            },
+          },
+          {
+            itemIDs = { 249426 },
+            maxSkill = 300,
+            minSkill = 275,
+            zones = {
+              { areaID = 616 },
+              { areaID = 1377 },
+            },
+          },
+          {
+            itemIDs = { 248815 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 616 },
+            },
+          },
+          {
+            itemIDs = { 248819 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 616 },
+            },
+          },
+          {
+            itemIDs = { 248820 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 616 },
+            },
+          },
         },
         profession = "mining",
       },
@@ -1279,6 +1385,49 @@ ns.Data._loaders["guides"] = function()
               { areaID = 139, count = 383 },
               { areaID = 490, count = 226 },
               { areaID = 46, count = 171 },
+            },
+          },
+          {
+            itemIDs = { 248824 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 616 },
+            },
+          },
+          {
+            itemIDs = { 248825 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 616 },
+            },
+          },
+          {
+            itemIDs = { 249427 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 10 },
+              { areaID = 16593 },
+            },
+          },
+          {
+            itemIDs = { 249428 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 406 },
+              { areaID = 490 },
+            },
+          },
+          {
+            itemIDs = { 249429 },
+            maxSkill = 300,
+            minSkill = 300,
+            zones = {
+              { areaID = 618 },
+              { areaID = 1377 },
             },
           },
         },

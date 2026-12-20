@@ -504,7 +504,7 @@ local function PaintSel(fr, on)
     on = on and true or false
     if fr.__selTint == on then return end
     fr.__selTint = on
-    local base = ns.hui.layer.L3
+    local base = ns.hui.layer.L2
     local ac = ns.hui.ACCENT
     local cb = ns.hui.CARD_BORDER or { 1, 1, 1, 0.10 }
     local col = base
@@ -598,7 +598,7 @@ local function Ensure()
         local f = CreateFrame("Frame", nil, page, "BackdropTemplate")
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8",
                         edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        if not (ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, nil, 2)) then
+        if not (ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, nil, 1)) then
             f:SetBackdropColor(1, 1, 1, 0.04)
             f:SetBackdropBorderColor(1, 1, 1, 0.07)
         end
@@ -765,7 +765,7 @@ local function Ensure()
         fr:SetSize(RowW(), HEAD_H)
         fr:RegisterForClicks("LeftButtonUp")
         if ns.hui and ns.hui.HuiCardFX then
-            ns.hui.HuiCardFX(fr, 5, 3)
+            ns.hui.HuiCardFX(fr, 5, 2)
         end
         HookSelRepaint(fr)
         fr.arrow = MakeFS(fr, 14, C_DIM, "CENTER")
@@ -805,7 +805,7 @@ local function Ensure()
         fr:SetSize(RowW() - ROW_IND, ROW_H)
         fr:RegisterForClicks("LeftButtonUp")
         if ns.hui and ns.hui.HuiCardFX then
-            ns.hui.HuiCardFX(fr, 5, 3)
+            ns.hui.HuiCardFX(fr, 5, 2)
         end
         HookSelRepaint(fr)
         fr.dot = fr:CreateTexture(nil, "ARTWORK")
@@ -996,7 +996,7 @@ local function TakeNode()
             edgeSize = 1,
         })
         if ns.hui and ns.hui.HuiCardFX then
-            ns.hui.HuiCardFX(r, 5, 3)
+            ns.hui.HuiCardFX(r, 5, 2)
         else
             r:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG or 0.04)
             r:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE or 0.10)
@@ -1069,7 +1069,7 @@ local function TakeChip()
         r = CreateFrame("Button", nil, CQ.dchild)
         r:SetSize(DetRowW(), 44)
         r:EnableMouse(true)
-        if ns.hui and ns.hui.HuiCardFX then ns.hui.HuiCardFX(r, 12, 3) end
+        if ns.hui and ns.hui.HuiCardFX then ns.hui.HuiCardFX(r, 12, 2) end
         r:SetScript("OnEnter", function(self)
             if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "hover") end
             if self.__it then

@@ -655,6 +655,7 @@ local function BuildSubTabs(page)
         if i == mcount then w = mavail - (mcount - 1) * (mw + TT.MODE_GAP) end
         local bt = NewButton(page, TT.MODE_TITLE[key], w, TT.MODE_H, TT.TAB_FS)
         RoundButtonFill(bt)
+        bt.__huiBaseLv = "L2"
         SetButtonSelected(bt, false, "tab")
         bt:SetPoint("TOPLEFT", page, "TOPLEFT", mx, -TT.MODE_Y)
         mx = mx + w + TT.MODE_GAP
@@ -2035,7 +2036,7 @@ local function BuildSpecPool(parent)
         divider:SetWidth(1)
         divider:SetColorTexture(1, 1, 1, 0.1)
         divider:Hide()
-        TT.scCards[i] = { frame = fr, title = title, divider = divider, n = 0, H = 0 }
+        if TT.scCards then TT.scCards[i] = { frame = fr, title = title, divider = divider, n = 0, H = 0 } end
     end
 
     TT.rowPool = {}
@@ -2950,6 +2951,9 @@ function TT.Build(page)
     if TT.built or TT.building then return end
     ns.OpenPerf.Begin("职业指南")
     TT.building = true
+    TT.__buildPage = page
+    TT.__buildTry = (TT.__buildTry or 0) + 1
+    local tryN = TT.__buildTry
     ns.ClassPhased(10, coroutine.create(function()
     TT.page = page
 
@@ -3046,7 +3050,19 @@ function TT.Build(page)
     coroutine.yield()
 
     if TT.RequestRender then TT.RequestRender() else TT.Render() end
-    end))
+    end), function()
+        TT.building = false
+        if TT.built then return end
+        local msg = _G.DF_LAST_BUILD_ERR
+        if msg and tryN < 3 and TT.__buildPage and tryN == TT.__buildTry then
+            C_Timer.After(0.5, function()
+                if TT.built or TT.building then return end
+                TT.Build(TT.__buildPage)
+            end)
+        else
+            print("|cffff5040[无限副本手册] 职业指南界面构建失败：|r" .. tostring(msg))
+        end
+    end)
 end
 
 function TT.PaintNav()

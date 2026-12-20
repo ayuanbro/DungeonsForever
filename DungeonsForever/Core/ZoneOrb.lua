@@ -3059,11 +3059,9 @@ local function TalentClick(r)
     return click
 end
 
-local function MakeRow(i)
-    local r = subRows[i]
-    if r then return r end
-    r = CreateFrame("Button", nil, panel, "BackdropTemplate")
-    if not InCombatLockdown() then r:SetFrameLevel(panel:GetFrameLevel() + 2) end
+local function NewRowFrame(parent, interactive)
+    local r = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    if not InCombatLockdown() then r:SetFrameLevel(parent:GetFrameLevel() + 2) end
     local fx = ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(r, 6, 1)
     if not fx and ns.hui and ns.hui.SkinPopup and ns.hui.layer then
         ns.hui.SkinPopup(r, 8, "both", ns.hui.layer.L1)
@@ -3098,6 +3096,18 @@ local function MakeRow(i)
     r.xt:SetPoint("CENTER", r.btn, "CENTER", 0, 0)
     r.xt:SetText("×")
     r.xt:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    if not interactive then
+        r.btn:EnableMouse(false)
+        r.xt:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        r:RegisterForClicks("LeftButtonUp")
+    end
+    return r
+end
+
+local function MakeRow(i)
+    local r = subRows[i]
+    if r then return r end
+    r = NewRowFrame(panel, true)
     r.btn:SetScript("OnEnter", function()
         HoverOn()
         r.xt:SetTextColor(0.89, 0.30, 0.29)
@@ -3572,6 +3582,177 @@ function O.QuestSummaryItem(it)
     }
 end
 
+local function PaintSubRow(r, s, it, env)
+    local iconSz, rowH, textLeft, textW = env.iconSz, env.rowH, env.textLeft, env.textW
+    local contentW = env.contentW or (PANEL_W - PAD * 2)
+    local ri, interactive = env.ri, env.interactive
+    if s.discTex then
+        r.icon:SetTexture(s.discTex)
+        r.icon:SetTexCoord(0, 1, 0, 1)
+        local dc = s.discCol
+        if dc then
+            r.icon:SetVertexColor(dc[1], dc[2], dc[3])
+        else
+            r.icon:SetVertexColor(1, 1, 1)
+        end
+        r.sym:SetTexture(s.sym)
+        local sc = s.symCol
+        if sc then
+            r.sym:SetVertexColor(sc[1], sc[2], sc[3])
+        else
+            r.sym:SetVertexColor(1, 1, 1)
+        end
+        r.sym:Show()
+    else
+        r.sym:Hide()
+        r.icon:SetVertexColor(1, 1, 1)
+        r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        r.icon:SetTexture(s.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+    end
+    r.icon:SetSize(iconSz, iconSz)
+    local groupKey = (it.kind == "talent" and "talent") or (it.kind == "spell" and "spell") or (it.kind == "weapon" and "weapon") or nil
+    local offKey = groupKey or (s.ikind == "talent" and "talent") or (s.ikind == "spell" and "spell") or (s.ikind == "weapon" and "weapon") or nil
+    SetOffOverlay(r, r.icon, offKey, nil, L["已永久关闭该提醒"])
+    local actID = s.foodID or s.useItem
+    local actMacro = (not actID) and s.useMacro or nil
+    r.name:ClearAllPoints()
+    r.name:SetPoint("TOPLEFT", r, "TOPLEFT", textLeft, -6)
+    r.name:SetWidth(textW)
+    r.sub:ClearAllPoints()
+    r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", textLeft, -26)
+    r.sub:SetWidth(textW)
+    r.name:SetText(s.name or "")
+    local subBase = s.sub or SubText(s)
+    if s.disc then
+        r.sub:SetText(subBase .. " · " .. s.disc)
+        local wide = (r.sub:GetStringWidth() or 0) > (textW + 2)
+        r.sub:SetText(wide and (subBase .. "\n" .. s.disc) or (subBase .. " · " .. s.disc))
+    else
+        r.sub:SetText(subBase)
+    end
+    r.subBase = subBase
+    r.discTip = s.discTip
+    local subH = r.sub:GetStringHeight() or 16
+    local rowHi = rowH
+    if 26 + subH + 4 > rowHi then rowHi = 26 + subH + 4 end
+    local nameW = TextW(r.name, 14)
+    if nameW > textW - 30 then nameW = textW - 30 end
+    local tailX = textLeft + nameW
+    if s.note then
+        if not r.note then
+            r.note = r:CreateFontString(nil, "OVERLAY")
+            r.note:SetFont(ns.FONT, 12, "")
+            r.note:SetTextColor(DIM[1], DIM[2], DIM[3])
+            r.note:SetWordWrap(false)
+            r.note:SetJustifyH("LEFT")
+        end
+        r.note:SetText(string.format(L["（%s）"], s.note))
+        r.note:ClearAllPoints()
+        r.note:SetPoint("LEFT", r.name, "LEFT", nameW + 3, 0)
+        r.note:Show()
+        tailX = tailX + 3 + TextW(r.note, 12)
+    elseif r.note then
+        r.note:Hide()
+    end
+    r.btn:ClearAllPoints()
+    r.btn:SetPoint("RIGHT", r, "RIGHT", -6, 0)
+    r.btn:SetFrameLevel(r:GetFrameLevel() + 6)
+    if s.hideX then r.btn:Hide() else r.btn:Show() end
+    do
+        local DG = ns.DungeonDG or (ns.ProfHost and ns.ProfHost.DG)
+        if s.badge and DG and DG.MakeBadge and DG.BadgeTint then
+            if not r.badge then r.badge = DG.MakeBadge(r) end
+            DG.BadgeTint(r.badge, s.badge.col)
+            r.badge.lab:SetText(s.badge.t or "")
+            local bw = TextW(r.badge.lab, 20) + (DG.Q_BADGE_PAD or 5) * 2
+            if bw < (DG.Q_BADGE_MIN_W or 24) then bw = DG.Q_BADGE_MIN_W or 24 end
+            if ns.hui and ns.hui.PaintSolidChip then
+                ns.hui.PaintSolidChip(r.badge, s.badge.t or "", s.badge.col, bw)
+            else
+                r.badge:SetWidth(bw)
+            end
+            r.badge:ClearAllPoints()
+            if s.note then
+                r.badge:SetPoint("TOPLEFT", r.note, "TOPRIGHT", 6, -1)
+            else
+                r.badge:SetPoint("TOPLEFT", r.name, "TOPLEFT", nameW + 6, -1)
+            end
+            r.badge:Show()
+        elseif r.badge then
+            r.badge:Hide()
+        end
+    end
+    if (actID or actMacro) and ns.hui and ns.hui.MakeSolidChip and ns.hui.PaintSolidChip then
+        if not r.actChip then r.actChip = ns.hui.MakeSolidChip(r, r:GetFrameLevel() + 2, 20) end
+        ns.hui.PaintSolidChip(r.actChip, s.actLabel or L["使用"], ns.hui.ACCENT, nil, 12)
+        local cw = r.actChip:GetWidth() or 44
+        local chipX = tailX + 6
+        local chipMax = contentW - 40 - cw
+        if chipX > chipMax then chipX = chipMax end
+        if chipX < textLeft then chipX = textLeft end
+        r.actChip:ClearAllPoints()
+        r.actChip:SetPoint("LEFT", r, "TOPLEFT", chipX, -14)
+        r.actChip:Show()
+        if interactive then
+            if actID then
+                ActPlace(ActBtn(panel, "row" .. ri), r, s.actTip, "item", "item:" .. actID,
+                    rowH, nil, s.foodID and function() O.FoodMenu() end or nil)
+            else
+                ActPlace(ActBtn(panel, "row" .. ri), r, s.actTip, "macro", actMacro, rowH, nil, nil)
+            end
+        end
+    else
+        if r.actChip then r.actChip:Hide() end
+    end
+    if interactive then MountRowChips(r, s) else MountRowChips(r, nil) end
+    r.ikey = s.ikey
+    r.cfgKey = s.cfgKey
+    r.ikind = s.ikind or it.kind
+    r.iid = s.base or s.id
+    r.itipid = s.id
+    r.qid = s.qid
+    r.slug = s.slug
+    r.idesc = s.desc
+    r.ilabel = s.name
+    r.jumpTip = s.jumpTip
+    if interactive then
+        if not r.talentClick then TalentClick(r) end
+        if r.talentClick then
+            local yes = (r.ikind == "talent") and _G.TalentMicroButton ~= nil
+            if not InCombatLockdown() then
+                r.talentClick:SetShown(yes)
+                r.talentClick:EnableMouse(yes)
+            end
+        end
+    end
+    if s.jump then
+        r.jump = s.jump
+    elseif s.areaID or s.qid or (s.mapID and s.x and s.y) then
+        r.jump = function() return MarkOnMap(s) end
+    else
+        r.jump = nil
+    end
+    r.onItemClick = s.onItemClick
+    r.onItemRight = s.onItemRight
+    r.tipFn = s.tipFn
+    return rowHi
+end
+
+function O.PreviewRow(parent, s, it, x, y, w, iconSz)
+    local r = NewRowFrame(parent, false)
+    local rowH = ROW_H
+    if iconSz + 12 > rowH then rowH = iconSz + 12 end
+    local textLeft = iconSz + 16
+    local textW = w - textLeft - 36
+    local rowHi = PaintSubRow(r, s, it, { iconSz = iconSz, rowH = rowH, textLeft = textLeft, textW = textW, contentW = w, ri = 0, interactive = false })
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    r:SetWidth(w)
+    r:SetHeight(rowHi)
+    r:Show()
+    return r, rowHi
+end
+
 local function Layout(res)
     if InCombat() then return end
     local list = (res and res.items) or {}
@@ -3683,151 +3864,7 @@ local function Layout(res)
                 local s = subs[k]
                 ri = ri + 1
                 local r = MakeRow(ri)
-                if s.discTex then
-                    r.icon:SetTexture(s.discTex)
-                    r.icon:SetTexCoord(0, 1, 0, 1)
-                    local dc = s.discCol
-                    if dc then
-                        r.icon:SetVertexColor(dc[1], dc[2], dc[3])
-                    else
-                        r.icon:SetVertexColor(1, 1, 1)
-                    end
-                    r.sym:SetTexture(s.sym)
-                    local sc = s.symCol
-                    if sc then
-                        r.sym:SetVertexColor(sc[1], sc[2], sc[3])
-                    else
-                        r.sym:SetVertexColor(1, 1, 1)
-                    end
-                    r.sym:Show()
-                else
-                    r.sym:Hide()
-                    r.icon:SetVertexColor(1, 1, 1)
-                    r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-                    r.icon:SetTexture(s.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-                end
-                r.icon:SetSize(iconSz, iconSz)
-                local groupKey = (it.kind == "talent" and "talent") or (it.kind == "spell" and "spell") or (it.kind == "weapon" and "weapon") or nil
-                local offKey = groupKey or (s.ikind == "talent" and "talent") or (s.ikind == "spell" and "spell") or (s.ikind == "weapon" and "weapon") or nil
-                SetOffOverlay(r, r.icon, offKey, nil, L["已永久关闭该提醒"])
-                local actID = s.foodID or s.useItem
-                local actMacro = (not actID) and s.useMacro or nil
-                r.name:ClearAllPoints()
-                r.name:SetPoint("TOPLEFT", r, "TOPLEFT", textLeft, -6)
-                r.name:SetWidth(textW)
-                r.sub:ClearAllPoints()
-                r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", textLeft, -26)
-                r.sub:SetWidth(textW)
-                r.name:SetText(s.name or "")
-                local subBase = s.sub or SubText(s)
-                if s.disc then
-                    r.sub:SetText(subBase .. " · " .. s.disc)
-                    local wide = (r.sub:GetStringWidth() or 0) > (textW + 2)
-                    r.sub:SetText(wide and (subBase .. "\n" .. s.disc) or (subBase .. " · " .. s.disc))
-                else
-                    r.sub:SetText(subBase)
-                end
-                r.subBase = subBase
-                r.discTip = s.discTip
-                local subH = r.sub:GetStringHeight() or 16
-                local rowHi = rowH
-                if 26 + subH + 4 > rowHi then rowHi = 26 + subH + 4 end
-                local nameW = TextW(r.name, 14)
-                if nameW > textW - 30 then nameW = textW - 30 end
-                local tailX = textLeft + nameW
-                if s.note then
-                    if not r.note then
-                        r.note = r:CreateFontString(nil, "OVERLAY")
-                        r.note:SetFont(ns.FONT, 12, "")
-                        r.note:SetTextColor(DIM[1], DIM[2], DIM[3])
-                        r.note:SetWordWrap(false)
-                        r.note:SetJustifyH("LEFT")
-                    end
-                    r.note:SetText(string.format(L["（%s）"], s.note))
-                    r.note:ClearAllPoints()
-                    r.note:SetPoint("LEFT", r.name, "LEFT", nameW + 3, 0)
-                    r.note:Show()
-                    tailX = tailX + 3 + TextW(r.note, 12)
-                elseif r.note then
-                    r.note:Hide()
-                end
-                r.btn:ClearAllPoints()
-                r.btn:SetPoint("RIGHT", r, "RIGHT", -6, 0)
-                r.btn:SetFrameLevel(r:GetFrameLevel() + 6)
-                if s.hideX then r.btn:Hide() else r.btn:Show() end
-                do
-                    local DG = ns.DungeonDG or (ns.ProfHost and ns.ProfHost.DG)
-                    if s.badge and DG and DG.MakeBadge and DG.BadgeTint then
-                        if not r.badge then r.badge = DG.MakeBadge(r) end
-                        DG.BadgeTint(r.badge, s.badge.col)
-                        r.badge.lab:SetText(s.badge.t or "")
-                        local bw = TextW(r.badge.lab, 20) + (DG.Q_BADGE_PAD or 5) * 2
-                        if bw < (DG.Q_BADGE_MIN_W or 24) then bw = DG.Q_BADGE_MIN_W or 24 end
-                        if ns.hui and ns.hui.PaintSolidChip then
-                            ns.hui.PaintSolidChip(r.badge, s.badge.t or "", s.badge.col, bw)
-                        else
-                            r.badge:SetWidth(bw)
-                        end
-                        r.badge:ClearAllPoints()
-                        if s.note then
-                            r.badge:SetPoint("TOPLEFT", r.note, "TOPRIGHT", 6, -1)
-                        else
-                            r.badge:SetPoint("TOPLEFT", r.name, "TOPLEFT", nameW + 6, -1)
-                        end
-                        r.badge:Show()
-                    elseif r.badge then
-                        r.badge:Hide()
-                    end
-                end
-                if (actID or actMacro) and ns.hui and ns.hui.MakeSolidChip and ns.hui.PaintSolidChip then
-                    if not r.actChip then r.actChip = ns.hui.MakeSolidChip(r, r:GetFrameLevel() + 2, 20) end
-                    ns.hui.PaintSolidChip(r.actChip, s.actLabel or L["使用"], ns.hui.ACCENT, nil, 12)
-                    local cw = r.actChip:GetWidth() or 44
-                    local chipX = tailX + 6
-                    local chipMax = (PANEL_W - PAD * 2) - 40 - cw
-                    if chipX > chipMax then chipX = chipMax end
-                    if chipX < textLeft then chipX = textLeft end
-                    r.actChip:ClearAllPoints()
-                    r.actChip:SetPoint("LEFT", r, "TOPLEFT", chipX, -14)
-                    r.actChip:Show()
-                    if actID then
-                        ActPlace(ActBtn(panel, "row" .. ri), r, s.actTip, "item", "item:" .. actID,
-                            rowH, nil, s.foodID and function() O.FoodMenu() end or nil)
-                    else
-                        ActPlace(ActBtn(panel, "row" .. ri), r, s.actTip, "macro", actMacro, rowH, nil, nil)
-                    end
-                else
-                    if r.actChip then r.actChip:Hide() end
-                end
-                MountRowChips(r, s)
-                r.ikey = s.ikey
-                r.cfgKey = s.cfgKey
-                r.ikind = s.ikind or it.kind
-                r.iid = s.base or s.id
-                r.itipid = s.id
-                r.qid = s.qid
-                r.slug = s.slug
-                r.idesc = s.desc
-                r.ilabel = s.name
-                r.jumpTip = s.jumpTip
-                if not r.talentClick then TalentClick(r) end
-                if r.talentClick then
-                    local yes = (r.ikind == "talent") and _G.TalentMicroButton ~= nil
-                    if not InCombatLockdown() then
-                        r.talentClick:SetShown(yes)
-                        r.talentClick:EnableMouse(yes)
-                    end
-                end
-                if s.jump then
-                    r.jump = s.jump
-                elseif s.areaID or s.qid or (s.mapID and s.x and s.y) then
-                    r.jump = function() return MarkOnMap(s) end
-                else
-                    r.jump = nil
-                end
-                r.onItemClick = s.onItemClick
-                r.onItemRight = s.onItemRight
-                r.tipFn = s.tipFn
+                local rowHi = PaintSubRow(r, s, it, { iconSz = iconSz, rowH = rowH, textLeft = textLeft, textW = textW, contentW = PANEL_W - PAD * 2, ri = ri, interactive = true })
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, y)
                 r:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD, y)
@@ -4880,6 +4917,7 @@ function O.Init()
     OptRow(1, L["天赋提醒"], "talent", L["有未分配的天赋点时提示，点击可直接打开天赋界面"])
     ColHead(1, L["专业"])
     OptRow(1, L["冷却可做提醒"], "profcd", L["本账号任意角色的冷却配方可再做时，在待办里提示"])
+    OptRow(1, L["传承技能冷却"], "legacycd", L["已点出「潜心研究」且冷却就绪时，在待办里提示"])
 
     ColHead(2, L["副本"])
     OptRow(2, L["必备物品提醒"], "keyitem", L["在副本里且背包没有该副本要用的物品时提示"])
@@ -5376,6 +5414,13 @@ function O.Init()
     gear:SetScript("OnClick", function()
         ns.PlaySound(1)
         if InCombatLockdown and InCombatLockdown() then return end
+        local SW = ns.SettingsWindow
+        if SW and type(SW.Open) == "function" then
+            Close()
+            pcall(SW.Open)
+            if type(SW.Select) == "function" then pcall(SW.Select, "reminders") end
+            return
+        end
         if opts:IsShown() then
             if mvEdit and mvEdit.ClearFocus then mvEdit:ClearFocus() end
             opts:Hide()
@@ -6077,7 +6122,6 @@ do
         O.SetHeader(res)
     end
 end
-
 
 function O.CbTipHold()
     local cbPanel = O.__cbPanel

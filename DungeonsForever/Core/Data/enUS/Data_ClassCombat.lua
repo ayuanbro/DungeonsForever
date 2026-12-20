@@ -1,5 +1,3 @@
-
-
 local _, ns = ...
 
 if (type(DF_Locale) ~= "function") or DF_Locale() ~= "enUS" then return end

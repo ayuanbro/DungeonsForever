@@ -84,6 +84,8 @@ local function CFG()
     if c.turnin == nil then c.turnin = true end
     if c.keyitem == nil then c.keyitem = true end
     if c.profcd == nil then c.profcd = true end
+    if c.legacycd == nil then c.legacycd = true end
+    if tonumber(c.legacyWarnMin) == nil then c.legacyWarnMin = 30 end
     if c.onlyTodo == nil then c.onlyTodo = false end
     if c.noZonePopup == nil then c.noZonePopup = true end
     if c.noAutoPopup == nil then c.noAutoPopup = true end
@@ -1686,7 +1688,7 @@ Z.Register("weapon", PWeapon)
 local function CDClassHex(cls)
     local c = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
     if not c then return nil end
-    return format("%02x%02x%02x",
+    return string.format("%02x%02x%02x",
         math.floor((c.r or 1) * 255 + 0.5),
         math.floor((c.g or 1) * 255 + 0.5),
         math.floor((c.b or 1) * 255 + 0.5))
@@ -1754,6 +1756,190 @@ local function PProfCD(ctx)
     }
 end
 Z.Register("profcd", PProfCD)
+
+local LEGACY_CD_SPELL = 1225469
+local LEGACY_TREE_ID = 1187
+local LEGACY_NODE_110284 = 110284
+local legacySpellName, legacySpellIcon
+
+local function ResolveLegacySpellName()
+    if legacySpellName then return legacySpellName end
+    local f = C_Spell and C_Spell.GetSpellInfo
+    if type(f) == "function" then
+        local ok, si = pcall(f, LEGACY_CD_SPELL)
+        if ok and type(si) == "table" and si.name and si.name ~= "" then
+            legacySpellName = si.name
+            if si.iconID and si.iconID ~= 0 then legacySpellIcon = si.iconID end
+        end
+    end
+    if not legacySpellName then
+        local f2 = C_Spell and C_Spell.GetSpellName
+        if type(f2) == "function" then
+            local ok, nm = pcall(f2, LEGACY_CD_SPELL)
+            if ok and type(nm) == "string" and nm ~= "" then legacySpellName = nm end
+        end
+    end
+    if not legacySpellName then
+        legacySpellName = "Spell #" .. tostring(LEGACY_CD_SPELL)
+    end
+    return legacySpellName
+end
+
+local function ResolveLegacySpellIcon()
+    ResolveLegacySpellName()
+    if legacySpellIcon then return legacySpellIcon end
+    local f = C_Spell and C_Spell.GetSpellTexture
+    if type(f) == "function" then
+        local ok, tex = pcall(f, LEGACY_CD_SPELL)
+        if ok and tex then legacySpellIcon = tex return tex end
+    end
+    return 133740
+end
+
+local function legacyLearned()
+    local ct = C_Traits
+    if type(ct) == "table" then
+        if type(ct.GetConfigIDByTreeID) == "function" and type(ct.GetNodeInfo) == "function" then
+            local okCfg, cid = pcall(ct.GetConfigIDByTreeID, LEGACY_TREE_ID)
+            if okCfg and type(cid) == "number" and cid > 0 then
+                local okNode, info = pcall(ct.GetNodeInfo, cid, LEGACY_NODE_110284)
+                if okNode and type(info) == "table" then
+                    local r = tonumber(info.ranksPurchased) or tonumber(info.currentRank) or tonumber(info.activeRank)
+                    if r and r > 0 then return true end
+                end
+            end
+        end
+        if type(ct.GetConfigsByType) == "function" and type(ct.GetNodeInfo) == "function" then
+            local list = ({ pcall(ct.GetConfigsByType, 3) })[2]
+            if type(list) == "table" then
+                for i = 1, #list do
+                    local cid = list[i]
+                    if type(cid) == "number" and cid > 0 then
+                        local okNode, info = pcall(ct.GetNodeInfo, cid, LEGACY_NODE_110284)
+                        if okNode and type(info) == "table" then
+                            local r = tonumber(info.ranksPurchased) or tonumber(info.currentRank) or tonumber(info.activeRank)
+                            if r and r > 0 then return true end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    for _, fn in ipairs({ C_SpellBook and C_SpellBook.IsSpellKnown, IsSpellKnown, IsPlayerSpell, C_Spell and C_Spell.IsSpellKnown }) do
+        if type(fn) == "function" then
+            local ok, v = pcall(fn, LEGACY_CD_SPELL)
+            if ok and v == true then return true end
+        end
+    end
+    return false
+end
+
+local function legacyLeft()
+    local api = _G.C_Spell
+    if type(api) == "table" and type(api.GetSpellCooldownDuration) == "function" then
+        local ok, obj = pcall(api.GetSpellCooldownDuration, LEGACY_CD_SPELL, true)
+        if ok and type(obj) == "table" then
+            local rem
+            if type(obj.GetRemainingDuration) == "function" then
+                local okR, r = pcall(obj.GetRemainingDuration, obj)
+                if okR and type(r) == "number" and r > 0 then rem = r end
+            end
+            if rem and rem <= 200000 then return rem end
+        end
+    end
+    if type(api) == "table" and type(api.GetSpellCooldown) == "function" then
+        local ok, sc = pcall(api.GetSpellCooldown, LEGACY_CD_SPELL)
+        if ok and type(sc) == "table" then
+            local rem = tonumber(sc.timeUntilEndOfStartRecovery) or tonumber(sc.duration)
+            if rem and rem > 0 and rem <= 200000 then return rem end
+        end
+    end
+    if type(GetSpellCooldown) == "function" then
+        local ok, st, du, en = pcall(GetSpellCooldown, LEGACY_CD_SPELL)
+        if ok and type(st) == "number" and type(du) == "number" and du > 0 and en ~= 0 and en ~= false then
+            local now = (GetTime and GetTime()) or 0
+            local rem = st + du - now
+            if rem > 0 and rem <= 200000 then return rem end
+        end
+    end
+    return nil
+end
+
+local LEGACY_WARN_DEFAULT = 30
+
+local function legacyFmtLeft(sec)
+    if type(sec) ~= "number" or sec <= 0 then return L["冷却中"] end
+    local s = math.floor(sec)
+    local d = math.floor(s / 86400)
+    local h = math.floor((s % 86400) / 3600)
+    local m = math.floor((s % 3600) / 60)
+    if d > 0 then return string.format(L["%d 天 %d 小时"], d, h) end
+    if h > 0 then return string.format(L["%d 小时 %d 分"], h, m) end
+    if m > 0 then return string.format(L["%d 分钟"], m) end
+    return L["不到 1 分钟"]
+end
+
+local function legacyWatch()
+    local api = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or (type(ns.ProfAPI) == "table" and ns.ProfAPI) or nil
+    if type(api) == "table" and type(api.GetDelegate) == "function" then
+        local ok, d = pcall(api.GetDelegate, "cdwatch")
+        if ok and type(d) == "table" then return d end
+    end
+    return nil
+end
+
+local function legacyCfgMin()
+    local c = CFG()
+    local v = tonumber(c.legacyWarnMin)
+    if v == nil or v < 0 then v = LEGACY_WARN_DEFAULT end
+    return math.floor(v)
+end
+
+local function PLegacyCD(ctx)
+    local c = CFG()
+    if c.legacycd == false then return nil end
+    local key = ItemKey("legacycd", LEGACY_CD_SPELL)
+    if Z.IsIgnored(key) then return nil end
+    local d = legacyWatch()
+    if not d or type(d.LegacyAlert) ~= "function" then return nil end
+    local warnMin = legacyCfgMin()
+    local okA, left, state, who, whoCls = pcall(d.LegacyAlert, warnMin)
+    if not okA or state == nil then return nil end
+    if state ~= "ready" and state ~= "soon" and state ~= "cooling" then return nil end
+    if state == "cooling" then return nil end
+    local nm = ResolveLegacySpellName()
+    local ic = ResolveLegacySpellIcon()
+    local sub, actLabel, actTip
+    if state == "ready" then
+        sub = L["可做"]
+        actLabel = L["使用"]
+        actTip = string.format(L["左键施放「%s」"], nm)
+    else
+        local whoName = (type(who) == "string" and who ~= "") and who or L["未知角色"]
+        local hex = CDClassHex(whoCls)
+        if hex then whoName = "|cff" .. hex .. whoName .. "|r" end
+        sub = string.format(L["%s · 剩余 %s"], whoName, legacyFmtLeft(left))
+        actLabel = L["冷却中"]
+        actTip = L["冷却中"]
+    end
+    local row = {
+        id = LEGACY_CD_SPELL, base = LEGACY_CD_SPELL,
+        ikey = key, ikind = "legacycd",
+        name = nm,
+        icon = ic,
+        sub = sub,
+        desc = "",
+        useMacro = "/cast " .. tostring(LEGACY_CD_SPELL),
+        actLabel = actLabel,
+        actTip = actTip,
+    }
+    return {
+        kind = "legacycd", n = 1, keys = {}, list = { row },
+        title = L["传承 · 潜心研究"],
+        text = nm,
+    }
+end
+Z.Register("legacycd", PLegacyCD)
 
 local WELL_FED_SPELL = 19705
 local WELL_FED_SPELL_ALT = 1294007
@@ -2984,7 +3170,7 @@ function Z.Collect(ctx, dirty)
     local out = { ctx = ctx, items = {}, total = 0 }
     local c = CFG()
     local full = (dirty == nil)
-    local order = { "collect", "turnin", "quest", "keyitem", "spell", "learn", "weapon", "profcd", "talent", "buff", "mount", "argent", "tent" }
+    local order = { "collect", "turnin", "quest", "keyitem", "spell", "learn", "weapon", "profcd", "legacycd", "talent", "buff", "mount", "argent", "tent" }
     for i = 1, #order do
         local kind = order[i]
         local on = c[kind]
@@ -3151,7 +3337,7 @@ function Z.CheckNow(reason)
     return Z.Check(reason or "manual", 0)
 end
 
-local KIND_NAME = { collect = L["收集"], book = L["书籍"], turnin = L["书籍上交"], quest = L["任务"], keyitem = L["必备物品"], equip = L["饰品"], argent = L["银色黎明"], spell = L["技能"], learn = L["学习"], weapon = L["武器技能"], talent = L["天赋"], buff = L["增益"], camp = L["露营"], campren = L["到期"], tent = L["蹭帐篷"], food = L["食物"], profcd = L["冷却"], rested = L["睡袋"], bag = L["睡袋"], torch = L["火炬"], banner = L["旗帜"], mount = L["坐骑"], map = L["整张地图"] }
+local KIND_NAME = { collect = L["收集"], book = L["书籍"], turnin = L["书籍上交"], quest = L["任务"], keyitem = L["必备物品"], equip = L["饰品"], argent = L["银色黎明"], spell = L["技能"], learn = L["学习"], weapon = L["武器技能"], talent = L["天赋"], buff = L["增益"], camp = L["露营"], campren = L["到期"], tent = L["蹭帐篷"], food = L["食物"], profcd = L["冷却"], legacycd = L["传承"], rested = L["睡袋"], bag = L["睡袋"], torch = L["火炬"], banner = L["旗帜"], mount = L["坐骑"], map = L["整张地图"] }
 function Z.KindName(kind)
     return KIND_NAME[kind] or L["条目"]
 end
@@ -3177,6 +3363,11 @@ function Z.IconFor(kind, id)
             if ok and type(si) == "table" and si.iconID then return si.iconID end
         end
         return "Interface\\Icons\\INV_Misc_QuestionMark"
+    end
+    if kind == "legacycd" then
+        local ic = ResolveLegacySpellIcon()
+        if ic then return ic end
+        return 133740
     end
     if kind == "spell" or kind == "learn" or kind == "weapon" or kind == "food" or kind == "camp" or kind == "campren" then
         local f = C_Spell and C_Spell.GetSpellInfo
@@ -3266,7 +3457,8 @@ ns.Init(function()
     pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_STOP", "player")
     pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_CHANNEL_STOP", "player")
     pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_INTERRUPTED", "player")
-    frame:SetScript("OnEvent", function(_, event)
+    pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_SUCCEEDED", "player")
+    frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         if event == "PLAYER_ENTERING_WORLD" then
             worldAt = (GetTime and GetTime()) or 0
             questCache.t = -1e9
@@ -3282,7 +3474,11 @@ ns.Init(function()
         elseif event == "PLAYER_UPDATE_RESTING" then
             Z.ScheduleSoft(0.5, true)
         elseif event == "ITEM_COOLDOWN_UPDATE" or event == "SPELL_UPDATE_COOLDOWN" then
-            Z.ScheduleSoft(1.2, false, { profcd = true })
+            Z.ScheduleSoft(1.2, false, { profcd = true, legacycd = true })
+        elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+            if arg1 == "player" and arg3 == LEGACY_CD_SPELL then
+                Z.ScheduleSoft(1.2, false, { legacycd = true })
+            end
         elseif event == "PLAYER_TARGET_CHANGED" then
             local CW = ns.CampWatch
             if CW and CW.TentUnit and CW.TentUnit() then

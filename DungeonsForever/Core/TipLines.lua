@@ -406,7 +406,6 @@ local function QuestQids(id)
     return ids
 end
 
-
 local QDONE_CACHE = {}
 local QACT_CACHE = {}
 
