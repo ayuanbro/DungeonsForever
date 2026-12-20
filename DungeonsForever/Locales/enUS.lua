@@ -5865,3 +5865,5 @@ L["从这个冷却配方中删除该角色（只删除这一条记录）"] = "Re
 L["冷却结束前会在待办里提示可施放"] = "Shows in the to-do list shortly before the cooldown is ready"
 L["潜心研究"] = "In-Depth Study"
 L["圆圆 骑 · 剩余 2 小时 40 分"] = "Yuanyuan (Paladin) · 2 hr 40 min remaining"
+L["稀有 · 小怪 · 图纸"] = "Rares · Trash · Plans"
+L["侧栏行池未就绪"] = "Map side list not ready"

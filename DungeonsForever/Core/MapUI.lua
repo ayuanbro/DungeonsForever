@@ -3800,7 +3800,7 @@ function M.ResetSideAfterSwitch(frame, id, detailEn)
     M.SyncPins()
     M.SyncSide(frame, true)
     if not (frame.__listReady and frame.__blocksReady and frame.__rowsReady) then
-        print("|cffff8080[DF]|r 侧栏行池未就绪 list=" .. tostring(frame.__listReady) .. " blocks=" .. tostring(frame.__blocksReady) .. " rows=" .. tostring(frame.__rowsReady)
+        print("|cffff8080[DF]|r " .. L["侧栏行池未就绪"] .. " list=" .. tostring(frame.__listReady) .. " blocks=" .. tostring(frame.__blocksReady) .. " rows=" .. tostring(frame.__rowsReady)
             .. " frame=" .. tostring(frame) .. " curId=" .. tostring(M.curId))
         if M.EnsureSideReady then M.EnsureSideReady(frame) end
         M.SyncSide(frame, true)

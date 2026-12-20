@@ -871,9 +871,9 @@ O.BossKindOf = function(cn, lv)
     cn = tostring(cn or "")
     lv = tostring(lv or "")
     if lv:find("稀有", 1, true) or lv:find("Rare", 1, true) then return "rare" end
-    if lv:find("副本内任意敌人", 1, true) or cn:find("小怪", 1, true) or cn:find("动物", 1, true) or cn:find("小猪", 1, true) or cn:find("野兽", 1, true) then return "trash" end
-    if lv:find("宝箱或物件", 1, true) or cn:find("图纸", 1, true) or cn:find("配方", 1, true) or cn:find("设计", 1, true) or cn:find("图样", 1, true) then return "plans" end
-    if lv:find("任务召唤", 1, true) or lv:find("共享", 1, true) then return "other" end
+    if lv:find("副本内任意敌人", 1, true) or lv:find("Any enemy in the dungeon", 1, true) or cn:find("小怪", 1, true) or cn:find("动物", 1, true) or cn:find("小猪", 1, true) or cn:find("野兽", 1, true) then return "trash" end
+    if lv:find("宝箱或物件", 1, true) or lv:find("Chest or object", 1, true) or cn:find("图纸", 1, true) or cn:find("配方", 1, true) or cn:find("设计", 1, true) or cn:find("图样", 1, true) then return "plans" end
+    if lv:find("任务召唤", 1, true) or lv:find("共享", 1, true) or lv:find("Quest summon", 1, true) or lv:find("shared by both", 1, true) then return "other" end
     return "boss"
 end
 
@@ -1550,6 +1550,7 @@ O.PaintInstanceCard = function(card, it)
     g.capL:SetWidth(innerW - iconSz - 10 - 80)
     g.capL:SetText(string.format(L["本小时 %d / %d 次"], hc, hl))
     g.capL:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    if ns.WIDE_UI and ns.FitFS then ns.FitFS(g.capL, innerW - iconSz - 10 - 80, 10) end
     g.capL:Show()
     g.capR:ClearAllPoints()
     g.capR:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PADX, capY)
@@ -1568,6 +1569,7 @@ O.PaintInstanceCard = function(card, it)
         g.capR:SetText(cd)
         g.capR:SetTextColor(redOn[1], redOn[2], redOn[3])
     end
+    if ns.WIDE_UI and ns.FitFS then ns.FitFS(g.capR, innerW * 0.4, 10) end
     g.capR:Show()
 
     local zc = Cfg()
@@ -1745,6 +1747,7 @@ function O.PaintDynamicCard(card, snap)
             g.capR:SetText(cd)
             g.capR:SetTextColor(0.89, 0.33, 0.31)
         end
+        if ns.WIDE_UI and ns.FitFS then ns.FitFS(g.capR, g.capR:GetWidth(), 10) end
     end
     local hc = tonumber(snap.hourCount) or 0
     local hl = tonumber(snap.hourLimit) or 1
@@ -1777,6 +1780,7 @@ function O.PaintDynamicCard(card, snap)
         end
     end
     if g.capL then g.capL:SetText(string.format(L["本小时 %d / %d 次"], hc, hl)) end
+    if g.capL and ns.WIDE_UI and ns.FitFS then ns.FitFS(g.capL, g.capL:GetWidth(), 10) end
     if g.cells then
         local lvNow = (type(UnitLevel) == "function") and (UnitLevel("player") or 0) or 0
         local capLv = 60
