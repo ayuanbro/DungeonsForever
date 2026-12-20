@@ -2247,11 +2247,48 @@ function W.LegacyAlert(warnMin)
             end
         end
     end
-    if nearest == nil then return nil, "ready" end
+    local function recWho(rec, key, marksName)
+        local nm = (type(rec) == "table" and rec.n) or nil
+        if type(nm) ~= "string" or nm == "" then nm = marksName end
+        if type(nm) ~= "string" or nm == "" then nm = key end
+        local cls = (type(rec) == "table" and rec.cls) or clsOf(key, type(rec) == "table" and rec or nil)
+        if (type(nm) ~= "string" or nm == "") and type(key) == "string" then
+            local db2 = getRootDB()
+            local chars = type(db2) == "table" and type(db2.chars) == "table" and db2.chars[key]
+            if type(chars) == "table" and type(chars.name) == "string" and chars.name ~= "" then nm = chars.name end
+            if type(chars) == "table" and type(chars.class) == "string" and chars.class ~= "" and not cls then cls = chars.class end
+        end
+        return nm, cls
+    end
+    if nearest == nil then
+        local readyKey = nil
+        local readyMarksName = nil
+        for key, marks in pairs(k) do
+            if type(marks) == "table" and marks[spell] ~= nil then
+                readyKey = key
+                readyMarksName = marks[spell]
+                break
+            end
+        end
+        local readyRec = type(readyKey) == "string" and type(by[readyKey]) == "table" and by[readyKey] or nil
+        local nm, cls = recWho(readyRec, readyKey, readyMarksName)
+        if legacyLearned() and type(nm) ~= "string" then nm = charName() end
+        if type(nm) ~= "string" or nm == "" then
+            if legacyLearned() then nm = charName() end
+        end
+        return nil, "ready", nm, cls
+    end
     local left = nearest - t
-    if left <= 0 then return nil, "ready" end
-    local whoName = nearestRec.n or nearestKey
-    local whoCls = nearestRec.cls or clsOf(nearestKey, nearestRec)
+    local nearestMarksName = nil
+    do
+        local mk = type(k) == "table" and type(k[nearestKey]) == "table" and k[nearestKey] or nil
+        if mk then nearestMarksName = mk[spell] end
+    end
+    if left <= 0 then
+        local nm, cls = recWho(nearestRec, nearestKey, nearestMarksName)
+        return nil, "ready", nm, cls
+    end
+    local whoName, whoCls = recWho(nearestRec, nearestKey, nearestMarksName)
     if left <= warnSec then return left, "soon", whoName, whoCls end
     return left, "cooling", whoName, whoCls
 end

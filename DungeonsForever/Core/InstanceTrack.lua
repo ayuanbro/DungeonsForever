@@ -162,18 +162,35 @@ local function prune(s)
     end
 end
 
+local function moneyDelta(cur)
+    if type(cur) ~= "table" then return 0 end
+    if type(GetMoney) ~= "function" then return 0 end
+    local base = tonumber(cur.baseMoney)
+    if not base or base <= 0 then return 0 end
+    local ok, m = pcall(GetMoney)
+    if not ok then return 0 end
+    local d = (tonumber(m) or 0) - base
+    if d < 0 then d = 0 end
+    return d
+end
+
+local function fixBaseMoney(cur)
+    if type(cur) ~= "table" then return end
+    local base = tonumber(cur.baseMoney)
+    if base and base > 0 then return end
+    if type(GetMoney) ~= "function" then return end
+    local ok, m = pcall(GetMoney)
+    m = ok and tonumber(m) or 0
+    if m > 0 then cur.baseMoney = m end
+end
+
 local function finalize(s)
     local c = s.cur
     if type(c) ~= "table" then return nil end
     local t = now()
     local secs = t - (tonumber(c.enteredAt) or t)
     if secs < 0 then secs = 0 end
-    local money = 0
-    if type(GetMoney) == "function" then
-        local ok, m = pcall(GetMoney)
-        if ok then money = (tonumber(m) or 0) - (tonumber(c.baseMoney) or 0) end
-    end
-    if money < 0 then money = 0 end
+    local money = moneyDelta(c)
     local real = realRun(c)
     local kills = math.max(tonumber(c.kills) or 0, tonumber(c.pkills) or 0)
     local xp = tonumber(c.xp) or 0
@@ -374,6 +391,7 @@ end
 local function notifyNew(s, prev)
     if type(s.cur) ~= "table" then return end
     if type(s.pending) == "table" and s.pending.sig == s.cur.sig and s.pending.at == s.cur.enteredAt then return end
+    if s.declinedSig and s.declinedSig == s.cur.sig and (now() - (tonumber(s.declinedAt) or 0)) < 21600 then return end
     local t = now()
     local hourIndex = 0
     for i = 1, #(s.enter or {}) do
@@ -401,6 +419,7 @@ local function detect()
     if not name then
         local okin, inside = pcall(IsInInstance)
         if okin and inside then return end
+        s.declinedSig = nil
         if type(s.cur) == "table" then
             captureBoss(s.cur)
             finalize(s)
@@ -522,12 +541,8 @@ function M.Current()
     if type(cur) ~= "table" then return nil end
     local name, diffID = instInfo()
     if not (name and (name .. "#" .. tostring(diffID)) == cur.sig) then return nil end
-    local money = 0
-    if type(GetMoney) == "function" then
-        local ok, m = pcall(GetMoney)
-        if ok then money = (tonumber(m) or 0) - (tonumber(cur.baseMoney) or 0) end
-    end
-    if money < 0 then money = 0 end
+    fixBaseMoney(cur)
+    local money = moneyDelta(cur)
     local real = realRun(cur)
     return {
         name = cur.name,
@@ -633,6 +648,12 @@ function M.Withdraw()
         }
     end
     s.__prevFinal = nil
+    local nm, df = instInfo()
+    local hereSig = nm and (nm .. "#" .. tostring(df)) or nil
+    if hereSig then
+        s.declinedSig = hereSig
+        s.declinedAt = now()
+    end
     s.pending = nil
     M.pending = nil
 end
@@ -652,12 +673,8 @@ function M.Snapshot()
     end
     if active then
         captureBoss(cur)
-        local money = 0
-        if type(GetMoney) == "function" then
-            local ok, m = pcall(GetMoney)
-            if ok then money = (tonumber(m) or 0) - (tonumber(cur.baseMoney) or 0) end
-        end
-        if money < 0 then money = 0 end
+        fixBaseMoney(cur)
+        local money = moneyDelta(cur)
         local real = realRun(cur)
         src = {
             active = true,

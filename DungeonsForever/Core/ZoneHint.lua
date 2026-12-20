@@ -1911,7 +1911,14 @@ local function PLegacyCD(ctx)
     local ic = ResolveLegacySpellIcon()
     local sub, actLabel, actTip
     if state == "ready" then
-        sub = L["可做"]
+        local whoName = (type(who) == "string" and who ~= "") and who or nil
+        if whoName then
+            local hex = CDClassHex(whoCls)
+            if hex then whoName = "|cff" .. hex .. whoName .. "|r" end
+            sub = string.format(L["%s · 可做"], whoName)
+        else
+            sub = L["可做"]
+        end
         actLabel = L["使用"]
         actTip = string.format(L["左键施放「%s」"], nm)
     else
@@ -1922,6 +1929,10 @@ local function PLegacyCD(ctx)
         actLabel = L["冷却中"]
         actTip = L["冷却中"]
     end
+    local castName = nm
+    if type(castName) ~= "string" or castName == "" or castName:find("^Spell #", 1, true) then
+        castName = tostring(LEGACY_CD_SPELL)
+    end
     local row = {
         id = LEGACY_CD_SPELL, base = LEGACY_CD_SPELL,
         ikey = key, ikind = "legacycd",
@@ -1929,7 +1940,7 @@ local function PLegacyCD(ctx)
         icon = ic,
         sub = sub,
         desc = "",
-        useMacro = "/cast " .. tostring(LEGACY_CD_SPELL),
+        useMacro = "/cast " .. castName,
         actLabel = actLabel,
         actTip = actTip,
     }

@@ -1490,17 +1490,8 @@ local function syncWingBar()
             bt:SetScript("OnClick", function(self)
                 local wid = self.__wingId
                 if not (wid and MW.curId and wid ~= MW.curId) then return end
-                local Wm = ns.MapWorldModule
-                MW.curId = wid
-                M.curId = wid
+                MW.SetCurId(wid)
                 MW.curLayer = 1
-                if Wm then
-                    Wm.curId = wid
-                    local d0 = R and R.detailOf and R.detailOf(wid)
-                    if d0 then Wm.curD = d0 end
-                end
-                local d0 = R and R.detailOf and R.detailOf(wid)
-                if d0 then M.curD = d0 end
                 M.SideHost = nil
                 M.detailEn = nil
                 if ns.MapZoom then ns.MapZoom.Reset() end
@@ -2124,44 +2115,61 @@ function MW.MiniOpen()
     MW.miniClosed = nil
     M.SideHost = nil
     M.detailEn = nil
+    local MWm = ns.MapModule
+    if MWm and MWm.SetMapSuppress then pcall(MWm.SetMapSuppress, false) end
     if view and view.route then view.route:Hide() end
+    if view then
+        view.__detailEn = nil
+        view.__detKey = nil
+        view.__listSig = nil
+        view.__syncSig = nil
+        view.__viewSig = nil
+        view.__sideFor = nil
+        view.sideQuests = nil
+    end
     win:Hide()
     MiniRestorePos()
-    if not MW.__mDrv then
-        MW.__mDrv = CreateFrame("Frame")
-        MW.__mDrv:Hide()
-        MW.__mDrv:SetScript("OnUpdate", function(self)
-            local q = MW.__mQ
-            if not q or #q == 0 then self:Hide(); return end
-            local f = table.remove(q, 1)
-            if f and f.Show then f:Show() end
-            if #q == 0 then self:Hide() end
-        end)
-    end
-    local mk = {}
-    if mview then
-        for _, c in ipairs({ mview:GetChildren() }) do
-            if c:IsShown() or c == mview.stage then mk[#mk + 1] = c end
-        end
-        for i = 1, #mk do pcall(mk[i].Hide, mk[i]) end
-        mview:Hide()
-    end
+    MW.__miniKey = nil
+    if win then win:Hide() end
     mini:Show()
-    if mview and mview.stage and mview.stage.Show then
-        pcall(mview.stage.Show, mview.stage)
+    if mview then
+        mview:Show()
+        for _, c in ipairs({ mview:GetChildren() }) do
+            if not c:IsShown() then pcall(c.Show, c) end
+        end
+        if mview.stage and mview.stage.Show then pcall(mview.stage.Show, mview.stage) end
     end
-    local mkey = tostring(MW.curId) .. "|" .. tostring(MW.curLayer)
-    if MW.__miniKey ~= mkey then
-        MW.__miniKey = mkey
-        MW.MiniSync()
-    end
+    MW.MiniSync(true)
     applyMiniAlpha()
     if ns.MapZoom then ns.MapZoom.Reset() end
-    if mview then
-        local q = { mview }
-        for i = 1, #mk do q[#q + 1] = mk[i] end
-        MW.__mQ = q
-        MW.__mDrv:Show()
+end
+
+function MW.SetCurId(id)
+    local Wm = ns.MapWorldModule
+    local Rl = R or (Wm and Wm.Render)
+    local prev = MW.curId
+    if prev == id then return end
+    MW.curId = id
+    M.curId = id
+    if Wm then Wm.curId = id end
+    if Rl and Rl.detailOf then
+        local d = Rl.detailOf(id)
+        if d then M.curD = d end
+        if Wm and d then Wm.curD = d end
+    end
+    if prev ~= id then
+        M.detailEn = nil
+        if view then
+            view.__detailEn = nil
+            view.__detKey = nil
+            view.__listSig = nil
+            view.__syncSig = nil
+        end
+        if M.SideHost and M.SideHost ~= view then
+            M.SideHost.__detailEn = nil
+            M.SideHost.__detKey = nil
+            M.SideHost.__listSig = nil
+        end
     end
 end
 
@@ -2187,24 +2195,25 @@ end
 function MW.Retarget(id, layer)
     local Rl = R or (ns.MapWorldModule and ns.MapWorldModule.Render)
     if not (Rl and Rl.hasArt(id)) then return end
-    local Wm = ns.MapWorldModule
-    if Wm then
-        Wm.curId = id
-        local d0 = Rl.detailOf(id)
-        if d0 then Wm.curD = d0 end
-    end
     if MW.curId ~= id then MW.subFollow = true end
-    MW.curId = id
-    M.curId = id
-    local d = Rl.detailOf(id)
-    if d then M.curD = d end
+    MW.SetCurId(id)
     MW.curLayer = layer or M.EntryLayer(id) or 1
     M.SideHost = nil
     M.detailEn = nil
+    if view then
+        view.__detailEn = nil
+        view.__detKey = nil
+        view.__listSig = nil
+        view.__syncSig = nil
+        view.__viewSig = nil
+        view.__sideFor = nil
+        view.sideQuests = nil
+    end
     if ns.MapZoom then ns.MapZoom.Reset() end
     if win and win:IsShown() then
-        applyScale(MW.winScale or 1)
         MW.Sync()
+        M.SideHost = view
+        if ns.MapModule and ns.MapModule.SyncSide then pcall(ns.MapModule.SyncSide, view, true) end
     elseif mini and mini:IsShown() then
         MW.MiniSync(true)
     else
@@ -2230,15 +2239,7 @@ function MW.MiniAuto(id, layer)
         return
     end
     if MW.curId ~= id then MW.subFollow = true end
-    MW.curId = id
-    if Wm then
-        Wm.curId = id
-        local d0 = Rl.detailOf(id)
-        if d0 then Wm.curD = d0 end
-    end
-    M.curId = id
-    local d = Rl.detailOf(id)
-    if d then M.curD = d end
+    MW.SetCurId(id)
     MW.curLayer = layer or M.EntryLayer(id) or 1
     if ns.MapZoom then ns.MapZoom.Reset() end
     applyScale(MW.winScale or 1)
@@ -2269,7 +2270,7 @@ function MW.MinioCardWanted()
     if not (Wm and Wm.Resolve) then return false end
     local ok, id = pcall(Wm.Resolve)
     if not (ok and id) then return false end
-    MW.curId = id
+    MW.SetCurId(id)
     return true
 end
 
@@ -2310,6 +2311,9 @@ function MW.Sync()
     local id = MW.curId
     if not (win and view and (view:IsShown() or MW.__progOpen) and id) then return end
     local Rl = R or (ns.MapWorldModule and ns.MapWorldModule.Render)
+    if view == nil then return end
+    local MWm0 = ns.MapModule
+    if MWm0 and MWm0.SetMapSuppress then pcall(MWm0.SetMapSuppress, true) end
     if not Rl then return end
     if not Rl.hasArt(id) then
         MW.Close()
@@ -2327,7 +2331,7 @@ function MW.Sync()
     local floor = Rl.floorNumAt(id, idx)
     local dgS = ns.DungeonUI
     local baseSig = Rl.viewSig and Rl.viewSig(view, id, idx, floor, cw, ch) or nil
-    local gateSig = tostring(baseSig) .. "|" .. tostring(view.sideQuests) .. "|" .. tostring(view.__detailEn) .. "|" .. tostring(M.detailEn) .. "|" .. tostring(dgS and dgS.questRev)
+    local gateSig = tostring(baseSig) .. "|" .. tostring(view.sideQuests) .. "|" .. tostring(view.__detailEn) .. "|" .. tostring(M.detailEn) .. "|" .. tostring(dgS and dgS.questRev) .. "|" .. tostring(MW.curId) .. "|" .. tostring(id)
     local sameContent = view.__syncSig ~= nil and view.__syncSig == gateSig
     Rl.paintArt(view, id, idx, cw, ch)
     Rl.paintArea(view, id, floor, cw, ch)
@@ -2362,13 +2366,14 @@ function MW.Sync()
     end
     if view.side then
         M.SideHost = view
-        if not sameContent then M.SyncSide() end
+        if not sameContent then M.SyncSide(view) end
         if not view.side:IsShown() and not M.sideTask and (view.sideAvail or 0) >= 120 then
             view.side:Show()
         end
     end
     view.__syncSig = gateSig
     if Rl.viewSig then view.__viewSig = baseSig end
+    view.__viewSig = baseSig
 end
 
 function MW.TickSync()
@@ -2413,6 +2418,12 @@ function MW.Open(id, layer)
     if not Rl then return end
     if not ensure() then return end
     if not (id and Rl.hasArt(id)) then return end
+    local MWm = ns.MapModule
+    if MWm and MWm.SetMapSuppress then pcall(MWm.SetMapSuppress, true) end
+    if WorldMapFrame and WorldMapFrame.Hide then
+        local okW, shown = pcall(WorldMapFrame.IsShown, WorldMapFrame)
+        if okW and shown then pcall(WorldMapFrame.Hide, WorldMapFrame) end
+    end
     if MW.SkinMode() == "auto" and applySkin then
         local pick = autoSkinPick()
         if pick ~= SKIN then applySkin(pick) end
@@ -2420,16 +2431,7 @@ function MW.Open(id, layer)
     if MW.miniClosed ~= nil then MW.miniClosed = nil end
     if MW.curId ~= id then MW.subFollow = true end
     if not layer then MW.subFollow = true end
-    MW.curId = id
-    local Wm = ns.MapWorldModule
-    if Wm then
-        Wm.curId = id
-        local d0 = Rl.detailOf(id)
-        if d0 then Wm.curD = d0 end
-    end
-    M.curId = id
-    local d = Rl.detailOf(id)
-    if d then M.curD = d end
+    MW.SetCurId(id)
     local e = M.EntryLayer(id)
     local sl = MW.SubzoneLayerFor(id)
     MW.curLayer = layer or sl or e or 1
@@ -2439,48 +2441,38 @@ function MW.Open(id, layer)
     M.detailEn = nil
     view.__detailEn = nil
     view.__routeDone = nil
+    view.__listSig = nil
+    view.__detKey = nil
+    view.__syncSig = nil
+    view.__viewSig = nil
+    view.__sideFor = nil
+    view.sideQuests = nil
+    M.curId = id
     local openKey = tostring(id) .. "|" .. tostring(MW.curLayer) .. "|" .. tostring(MW.winScale or 1)
-    local warm = MW.__rvKids ~= nil and MW.__rvKey == openKey
     if mini and mini:IsShown() then mini:Hide() end
-    if not MW.__rvDrv then
-        MW.__rvDrv = CreateFrame("Frame")
-        MW.__rvDrv:Hide()
-        MW.__rvDrv:SetScript("OnUpdate", function(self)
-            local q = MW.__rvQ
-            if not q or #q == 0 then self:Hide(); return end
-            local f = table.remove(q, 1)
-            if f and f.Show then f:Show() end
-            if #q == 0 then self:Hide() end
-        end)
+    win:Show()
+    view:Show()
+    for _, c in ipairs({ view:GetChildren() }) do
+        if not c:IsShown() then pcall(c.Show, c) end
     end
-    if warm then
-        local kids = MW.__rvKids
-        for i = 1, #kids do pcall(kids[i].Hide, kids[i]) end
-        view:Hide()
-        win:Show()
-        local q = { view }
-        for i = 1, #kids do q[#q + 1] = kids[i] end
-        MW.__rvQ = q
-        MW.__rvDrv:Show()
-    else
-        if view.side then view.side:Show() end
-        MW.__progOpen = true
-        MW.Sync()
-        MW.__progOpen = nil
-        MW.__rvKey = openKey
-        local kids = {}
-        for _, c in ipairs({ view:GetChildren() }) do
-            if c:IsShown() then kids[#kids + 1] = c end
-        end
-        MW.__rvKids = kids
-        for i = 1, #kids do pcall(kids[i].Hide, kids[i]) end
-        view:Hide()
-        win:Show()
-        local q = { view }
-        for i = 1, #kids do q[#q + 1] = kids[i] end
-        MW.__rvQ = q
-        MW.__rvDrv:Show()
+    if view.side then view.side:Show() end
+    MW.__progOpen = true
+    MW.Sync()
+    MW.__progOpen = nil
+    M.SideHost = view
+    if ns.MapModule and ns.MapModule.SyncSide then
+        pcall(ns.MapModule.SyncSide, view, true)
     end
+    if ns.MapModule and ns.MapModule.EnsureSideReady then
+        pcall(ns.MapModule.EnsureSideReady, view)
+    end
+    MW.__rvKey = openKey
+    local kids = {}
+    for _, c in ipairs({ view:GetChildren() }) do
+        if c:IsShown() then kids[#kids + 1] = c end
+    end
+    MW.__rvKids = kids
+    if view.side then view.side:Show() end
 end
 
 function MW.Toggle(id)
@@ -2492,15 +2484,30 @@ function MW.Toggle(id)
 end
 
 function MW.Close()
+    local MWm = ns.MapModule
+    if MWm and MWm.SetMapSuppress then pcall(MWm.SetMapSuppress, false) end
     if mini and mini:IsShown() then mini:Hide() end
     if not win then return end
     win:Hide()
     M.SideHost = nil
+    M.detailEn = nil
+    if view then
+        view.__detailEn = nil
+        view.__detKey = nil
+        view.__listSig = nil
+        view.__syncSig = nil
+        view.__viewSig = nil
+        view.sideQuests = nil
+    end
 end
 
 function MW.Visible()
     if mini and mini:IsShown() then return true end
     return win and win:IsShown() and true or false
+end
+
+function MW.View()
+    return view
 end
 
 if type(hooksecurefunc) == "function" then

@@ -119,6 +119,8 @@ local ns = _G.DF_NS or {}
 
 local ns = _G.DF_NS or {}
 
+local ns = _G.DF_NS or {}
+
 ns.ClassEnchantSlot = {
     ["druid.balance"] = {
         chest = { item = 252436 },
@@ -163,6 +165,7 @@ ns.ClassEnchantSlot = {
         main = { spell = 1248757 },
         neck = { spell = 1249058 },
         off = { spell = 1219578 },
+        shoulder = { item = 18182 },
         wrist = { spell = 23802 },
     },
     ["hunter.bm"] = {
@@ -315,6 +318,7 @@ ns.ClassEnchantSlot = {
         legs = { item = 11647 },
         main = { spell = 20034 },
         neck = { spell = 1249059 },
+        off = { spell = 23800 },
         wrist = { spell = 1248599 },
     },
     ["rogue.combat"] = {
@@ -326,6 +330,7 @@ ns.ClassEnchantSlot = {
         legs = { item = 11647 },
         main = { spell = 20034 },
         neck = { spell = 1249059 },
+        off = { spell = 20034 },
         wrist = { spell = 1248599 },
     },
     ["rogue.sub"] = {
@@ -337,6 +342,7 @@ ns.ClassEnchantSlot = {
         legs = { item = 11647 },
         main = { spell = 20034 },
         neck = { spell = 1249059 },
+        off = { spell = 23800 },
         wrist = { spell = 1248599 },
     },
     ["shaman.ele"] = {
@@ -371,6 +377,7 @@ ns.ClassEnchantSlot = {
         main = { spell = 1248636 },
         neck = { spell = 1249058 },
         off = { spell = 1219579 },
+        shoulder = { item = 18182 },
         wrist = { spell = 23802 },
     },
     ["warlock.affli"] = {
