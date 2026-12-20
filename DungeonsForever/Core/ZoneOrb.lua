@@ -849,7 +849,7 @@ local function PaintStatusCard(card, it)
     return StatusCardH()
 end
 
-local INSTANCE_CARD_H = 132
+local INSTANCE_CARD_H = 138
 
 local BOSS_CELL = 24
 local BOSS_GAP = 5
@@ -867,6 +867,25 @@ O.BossFallbackIcon = function(cn)
     return nil
 end
 
+O.BossKindOf = function(cn, lv)
+    cn = tostring(cn or "")
+    lv = tostring(lv or "")
+    if lv:find("稀有", 1, true) or lv:find("Rare", 1, true) then return "rare" end
+    if lv:find("副本内任意敌人", 1, true) or cn:find("小怪", 1, true) or cn:find("动物", 1, true) or cn:find("小猪", 1, true) or cn:find("野兽", 1, true) then return "trash" end
+    if lv:find("宝箱或物件", 1, true) or cn:find("图纸", 1, true) or cn:find("配方", 1, true) or cn:find("设计", 1, true) or cn:find("图样", 1, true) then return "plans" end
+    if lv:find("任务召唤", 1, true) or lv:find("共享", 1, true) then return "other" end
+    return "boss"
+end
+
+O.BossGroupSplit = function(list)
+    local main, rest = {}, {}
+    for i = 1, #list do
+        local b = list[i]
+        if b.kind == "boss" then main[#main + 1] = b else rest[#rest + 1] = b end
+    end
+    return main, rest
+end
+
 local function BossCardList(id)
     local src = ns.DungeonLoot and ns.DungeonLoot[id]
     if type(src) ~= "table" then return nil end
@@ -881,6 +900,7 @@ local function BossCardList(id)
             out[#out + 1] = {
                 en = en, cn = b[2] or en, lv = b[3] or "", disp = disp,
                 drops = b[5] or {},
+                kind = O.BossKindOf(b[2], b[3]),
             }
         end
     end
@@ -893,7 +913,12 @@ local function InstanceCardH()
     if O.__bossOpen and O.BossRowsH and O.CardInnerW then
         local cid = O.CurdungeonId and O.CurdungeonId()
         local bl = cid and BossCardList and BossCardList(cid)
-        if bl then add = O.BossRowsH(O.CardInnerW(O.__instCardFrame), #bl) + 6 end
+        if bl then
+            local main, rest = O.BossGroupSplit(bl)
+            local h1 = (main and #main > 0) and O.BossRowsH(O.CardInnerW(O.__instCardFrame), #main) or 0
+            local h2 = (rest and #rest > 0) and O.BossRowsH(O.CardInnerW(O.__instCardFrame), #rest) or 0
+            add = h1 + h2 + ((h1 > 0 and h2 > 0) and 6 or 0) + 6
+        end
     end
     return INSTANCE_CARD_H + add
 end
@@ -1014,16 +1039,24 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
         sec.tail:SetJustifyH("RIGHT")
         sec.tail:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
         sec.tail:SetText(L["点头像看掉落"])
+        sec.head2 = sec:CreateFontString(nil, "OVERLAY")
+        sec.head2:SetFont(ns.FONT, 11, "")
+        sec.head2:SetJustifyH("LEFT")
+        sec.head2:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
     end
     local sec = card.bossSec
-    local n = #bosses
     local cell = BOSS_CELL
     local gap = BOSS_GAP
     local headH = BossSecHeadH()
     local innerW = card.__dfInnerW or O.CardInnerW(card)
     local cols = O.BossColsFor(innerW)
-    local rows = math.ceil(n / cols)
-    local h = BossSecRowsH(rows)
+    local main, rest = O.BossGroupSplit(bosses)
+    local n1, n2 = #main, #rest
+    local rows1 = n1 > 0 and math.ceil(n1 / cols) or 0
+    local rows2 = n2 > 0 and math.ceil(n2 / cols) or 0
+    local h = 0
+    if rows1 > 0 then h = h + BossSecRowsH(rows1) end
+    if rows2 > 0 then h = h + (rows1 > 0 and 6 or 0) + BossSecRowsH(rows2) end
     sec:ClearAllPoints()
     sec:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -topOffset)
     sec:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -topOffset)
@@ -1031,32 +1064,48 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
     sec:Show()
     local kd = (ns.MapModule and ns.MapModule.BossKilled) or nil
     local killed = 0
-    for i = 1, n do
-        if kd and kd(slug, bosses[i].en) then killed = killed + 1 end
+    for i = 1, n1 do
+        if kd and kd(slug, main[i].en) then killed = killed + 1 end
     end
-    sec.head:ClearAllPoints()
-    sec.head:SetPoint("TOPLEFT", sec, "TOPLEFT", 0, 0)
-    sec.head:SetJustifyH("LEFT")
-    sec.head:SetWordWrap(false)
-    sec.head:SetText(string.format(L["Boss %d / %d 已击杀"], killed, n))
-    sec.head:Show()
-    local headW = 0
-    if sec.head.GetStringWidth then
-        local okw, sw = pcall(sec.head.GetStringWidth, sec.head)
-        if okw and type(sw) == "number" and sw > 0 then headW = sw end
+    local function placeHead(fs, text, y)
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", sec, "TOPLEFT", 0, y)
+        fs:SetJustifyH("LEFT")
+        fs:SetWordWrap(false)
+        fs:SetText(text)
+        fs:SetWidth(innerW)
+        fs:Show()
     end
-    if headW <= 0 then headW = innerW * 0.55 end
-    sec.head:SetWidth(headW)
-    sec.tail:ClearAllPoints()
-    sec.tail:SetPoint("TOPRIGHT", sec, "TOPRIGHT", 0, 0)
-    sec.tail:SetJustifyH("RIGHT")
-    sec.tail:SetWordWrap(false)
-    local tailW = innerW - headW - 10
-    if tailW < 0 then tailW = 0 end
-    sec.tail:SetWidth(tailW)
-    sec.tail:Show()
-    for i = 1, n do
-        local av = sec.avs[i]
+    local y = 0
+    if rows1 > 0 then
+        placeHead(sec.head, string.format(L["Boss %d / %d 已击杀"], killed, n1), y)
+        y = y - BossSecRowsH(rows1)
+        if rows2 > 0 then y = y - 6 end
+    else
+        sec.head:Hide()
+    end
+    if rows2 > 0 then
+        placeHead(sec.head2, L["稀有 · 小怪 · 图纸"], y)
+        y = y - BossSecRowsH(rows2)
+    else
+        sec.head2:Hide()
+    end
+    local tailY = 0
+    if rows2 > 0 then tailY = y + BossSecRowsH(rows2) end
+    if rows1 == 0 and rows2 == 0 then
+        sec.tail:Hide()
+    else
+        sec.tail:ClearAllPoints()
+        sec.tail:SetPoint("TOPRIGHT", sec, "TOPRIGHT", 0, tailY)
+        sec.tail:SetJustifyH("RIGHT")
+        sec.tail:SetWordWrap(false)
+        sec.tail:SetWidth(innerW * 0.45)
+        sec.tail:Show()
+    end
+    local idx = 0
+    local function placeAv(boss, col, row, yBase)
+        idx = idx + 1
+        local av = sec.avs[idx]
         if not av then
             av = CreateFrame("Button", nil, sec)
             av.ring = av:CreateTexture(nil, "BACKGROUND")
@@ -1085,9 +1134,8 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
                 ns.PlaySound(1)
                 if self.boss and O.OpenBossLoot then O.OpenBossLoot(self.boss) end
             end)
-            sec.avs[i] = av
+            sec.avs[idx] = av
         end
-        local boss = bosses[i]
         av.boss = boss
         av:SetSize(cell, cell)
         av.kill:SetSize(cell - 4, cell - 4)
@@ -1103,10 +1151,22 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
             av.portrait:SetAlpha(1)
         end
         av:ClearAllPoints()
-        av:SetPoint("TOPLEFT", sec, "TOPLEFT", ((i - 1) % cols) * (cell + gap), -(headH + math.floor((i - 1) / cols) * (cell + gap)))
+        av:SetPoint("TOPLEFT", sec, "TOPLEFT", col * (cell + gap), -(headH + row * (cell + gap) + yBase))
         av:Show()
     end
-    for i = n + 1, #sec.avs do sec.avs[i]:Hide() end
+    local yOff = 0
+    if rows1 > 0 then
+        for i = 1, n1 do
+            placeAv(main[i], (i - 1) % cols, math.floor((i - 1) / cols), yOff)
+        end
+        yOff = BossSecRowsH(rows1) + 6
+    end
+    if rows2 > 0 then
+        for i = 1, n2 do
+            placeAv(rest[i], (i - 1) % cols, math.floor((i - 1) / cols), yOff)
+        end
+    end
+    for i = idx + 1, #sec.avs do sec.avs[i]:Hide() end
     return h + 6
 end
 
@@ -1370,18 +1430,25 @@ O.PaintInstanceCard = function(card, it)
     if not card.s2 then
         local g = {}
         g.sub = card:CreateFontString(nil, "OVERLAY")
-        g.sub:SetFont(ns.FONT, 11, "")
+        g.sub:SetFont(ns.FONT, 14, "")
         g.sub:SetJustifyH("LEFT")
         g.sub:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
-        g.barBg = card:CreateTexture(nil, "ARTWORK")
-        g.barBg:SetColorTexture(1, 1, 1, 0.10)
-        g.bar = card:CreateTexture(nil, "OVERLAY")
+        if ns.hui and ns.hui.BuildCapsule then
+            g.barBg = CreateFrame("Frame", nil, card)
+            ns.hui.BuildCapsule(g.barBg, 3, { 1, 1, 1, 0.10 })
+            g.bar = CreateFrame("Frame", nil, card)
+            g.barPieces = ns.hui.BuildCapsule(g.bar, 3, { 0x46 / 255, 0xbf / 255, 0x72 / 255, 1 })
+        else
+            g.barBg = card:CreateTexture(nil, "ARTWORK")
+            g.barBg:SetColorTexture(1, 1, 1, 0.10)
+            g.bar = card:CreateTexture(nil, "OVERLAY")
+        end
         g.capL = card:CreateFontString(nil, "OVERLAY")
-        g.capL:SetFont(ns.FONT, 11, "")
+        g.capL:SetFont(ns.FONT, 14, "")
         g.capL:SetJustifyH("LEFT")
         g.capL:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
         g.capR = card:CreateFontString(nil, "OVERLAY")
-        g.capR:SetFont(ns.FONT, 11, "")
+        g.capR:SetFont(ns.FONT, 14, "")
         g.capR:SetJustifyH("RIGHT")
         g.boxFrame = CreateFrame("Frame", nil, card)
         if ns.hui and ns.hui.BuildRoundedBG then
@@ -1395,12 +1462,12 @@ O.PaintInstanceCard = function(card, it)
         for i = 1, 4 do
             local c = {}
             c.lab = g.boxFrame:CreateFontString(nil, "OVERLAY")
-            c.lab:SetFont(ns.FONT, 11, "")
+            c.lab:SetFont(ns.FONT, 14, "")
             c.lab:SetJustifyH("CENTER")
             c.lab:SetWordWrap(false)
             c.lab:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
             c.val = g.boxFrame:CreateFontString(nil, "OVERLAY")
-            c.val:SetFont(ns.FONT, 12, "")
+            c.val:SetFont(ns.FONT, 14, "")
             c.val:SetJustifyH("CENTER")
             c.val:SetWordWrap(false)
             c.val:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
@@ -1422,7 +1489,7 @@ O.PaintInstanceCard = function(card, it)
     card.title:ClearAllPoints()
     card.title:SetPoint("TOPLEFT", card, "TOPLEFT", PADX + iconSz + 10, -11)
     card.title:SetText(s.name or L["副本"])
-    card.title:SetWidth(innerW - iconSz - 10)
+    card.title:SetWidth(innerW - iconSz - 10 - 44)
     if dlTxt ~= "" then
         card.name:SetText(dlTxt)
         card.name:ClearAllPoints()
@@ -1434,9 +1501,10 @@ O.PaintInstanceCard = function(card, it)
     local secs = tonumber(s.seconds) or 0
     local timeTxt = string.format("%d:%02d", math.floor(secs / 60), secs % 60)
     g.sub:ClearAllPoints()
-    g.sub:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, 0)
-    g.sub:SetWidth(innerW - iconSz - 10)
-    g.sub:SetText((s.active and L["进行中"] or L["已结束"]) .. " · " .. L["已用"] .. " " .. timeTxt)
+    g.sub:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PADX, -12)
+    g.sub:SetJustifyH("RIGHT")
+    g.sub:SetWidth(40)
+    g.sub:SetText(timeTxt)
     g.sub:Show()
 
     local hc = tonumber(s.hourCount) or 0
@@ -1445,7 +1513,7 @@ O.PaintInstanceCard = function(card, it)
     local full = hc >= hl
     local frac = hc / hl
     if frac > 1 then frac = 1 end
-    local barY = -(10 + iconSz + 4)
+    local barY = -(10 + iconSz) - 2
     g.barBg:ClearAllPoints()
     g.barBg:SetPoint("TOPLEFT", card, "TOPLEFT", PADX, barY)
     g.barBg:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PADX, barY)
@@ -1454,23 +1522,37 @@ O.PaintInstanceCard = function(card, it)
     g.bar:ClearAllPoints()
     g.bar:SetPoint("TOPLEFT", g.barBg, "TOPLEFT", 0, 0)
     g.bar:SetHeight(6)
-    g.bar:SetWidth(math.max(0.01, innerW * frac))
-    if full then
-        g.bar:SetColorTexture(redOn[1], redOn[2], redOn[3], 1)
+    if g.barPieces then
+        if frac <= 0 then
+            g.bar:Hide()
+        else
+            g.bar:SetWidth(math.max(6, innerW * frac))
+            g.bar:Show()
+        end
+        local c = full and redOn or greenOn
+        for _, t in ipairs(g.barPieces) do
+            t:SetVertexColor(c[1], c[2], c[3])
+            t:SetAlpha(1)
+        end
     else
-        g.bar:SetColorTexture(greenOn[1], greenOn[2], greenOn[3], 1)
+        g.bar:SetWidth(math.max(0.01, innerW * frac))
+        if full then
+            g.bar:SetColorTexture(redOn[1], redOn[2], redOn[3], 1)
+        else
+            g.bar:SetColorTexture(greenOn[1], greenOn[2], greenOn[3], 1)
+        end
+        g.bar:Show()
     end
-    g.bar:Show()
 
-    local capY = barY - 10
+    local capY = -(10 + 16) - 4
     g.capL:ClearAllPoints()
-    g.capL:SetPoint("TOPLEFT", card, "TOPLEFT", PADX + 2, capY)
-    g.capL:SetWidth(innerW * 0.6)
+    g.capL:SetPoint("TOPLEFT", card, "TOPLEFT", PADX + iconSz + 10, capY)
+    g.capL:SetWidth(innerW - iconSz - 10 - 80)
     g.capL:SetText(string.format(L["本小时 %d / %d 次"], hc, hl))
     g.capL:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
     g.capL:Show()
     g.capR:ClearAllPoints()
-    g.capR:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PADX - 2, capY)
+    g.capR:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PADX, capY)
     g.capR:SetWidth(innerW * 0.4)
     if s.canEnter then
         g.capR:SetText(L["现在可进"])
@@ -1512,7 +1594,7 @@ O.PaintInstanceCard = function(card, it)
     if lvNow < capLv then
         cells[#cells + 1] = { L["经验"], "+" .. fmtNum(s.xp) }
     end
-    cells[#cells + 1] = { L["金币"], "+" .. O.coinShort(s.money) }
+    cells[#cells + 1] = { L["金币"], O.coinShort(s.money) }
     local drec2 = (O.FindDungeon and O.FindDungeon(s.name)) or nil
     local dropsReal = drec2 and drec2.id and ns.RealTrack and ns.RealTrack.DungeonDropsReal and ns.RealTrack.DungeonDropsReal(drec2.id)
     if dropsReal then
@@ -1521,7 +1603,7 @@ O.PaintInstanceCard = function(card, it)
     local nCell = #cells
     card.__nCell = nCell
     local cellW = innerW / nCell
-    local boxY = capY - 18
+    local boxY = barY - 10
     local boxH = 40
     g.boxFrame:ClearAllPoints()
     g.boxFrame:SetPoint("TOPLEFT", card, "TOPLEFT", PADX, boxY)
@@ -1646,7 +1728,7 @@ function O.PaintDynamicCard(card, snap)
     local secs = tonumber(snap.seconds) or 0
     local timeTxt = string.format("%d:%02d", math.floor(secs / 60), secs % 60)
     if g.sub then
-        g.sub:SetText((snap.active and L["进行中"] or L["已结束"]) .. " · " .. L["已用"] .. " " .. timeTxt)
+        g.sub:SetText(timeTxt)
     end
     if g.capR then
         if snap.canEnter then
@@ -1672,11 +1754,26 @@ function O.PaintDynamicCard(card, snap)
     if frac > 1 then frac = 1 end
     local innerW = card.__dfInnerW or O.CardInnerW(card)
     if g.bar then
-        g.bar:SetWidth(math.max(0.01, innerW * frac))
-        if full then
-            g.bar:SetColorTexture(0.89, 0.33, 0.31, 1)
+        if g.barPieces then
+            if frac <= 0 then
+                g.bar:Hide()
+            else
+                g.bar:SetWidth(math.max(6, innerW * frac))
+                g.bar:Show()
+            end
+            local r, gg, b = 0x46 / 255, 0xbf / 255, 0x72 / 255
+            if full then r, gg, b = 0.89, 0.33, 0.31 end
+            for _, t in ipairs(g.barPieces) do
+                t:SetVertexColor(r, gg, b)
+                t:SetAlpha(1)
+            end
         else
-            g.bar:SetColorTexture(0x46 / 255, 0xbf / 255, 0x72 / 255, 1)
+            g.bar:SetWidth(math.max(0.01, innerW * frac))
+            if full then
+                g.bar:SetColorTexture(0.89, 0.33, 0.31, 1)
+            else
+                g.bar:SetColorTexture(0x46 / 255, 0xbf / 255, 0x72 / 255, 1)
+            end
         end
     end
     if g.capL then g.capL:SetText(string.format(L["本小时 %d / %d 次"], hc, hl)) end
@@ -1689,7 +1786,7 @@ function O.PaintDynamicCard(card, snap)
         end
         local cells = { tostring(tonumber(snap.kills) or 0) }
         if lvNow < capLv then cells[#cells + 1] = "+" .. fmtNum(snap.xp) end
-        cells[#cells + 1] = "+" .. O.coinShort(snap.money)
+        cells[#cells + 1] = O.coinShort(snap.money)
         local drec2 = (O.FindDungeon and O.FindDungeon(snap.name)) or nil
         if drec2 and drec2.id and ns.RealTrack and ns.RealTrack.DungeonDropsReal and ns.RealTrack.DungeonDropsReal(drec2.id) then
             cells[#cells + 1] = tostring(tonumber(snap.real) or 0)
@@ -2808,7 +2905,7 @@ local function BossWinBuild()
     if bw then return bw end
     local card = O.MakeCard(0, UIParent, ns.hui and ns.hui.layer and ns.hui.layer.L0 or nil)
     if not card then return nil end
-    card:SetSize(PANEL_W - PAD * 2, 132)
+    card:SetSize(PANEL_W - PAD * 2, 138)
     card:SetFrameStrata("DIALOG")
     card:SetClampedToScreen(true)
     card:SetMovable(true)

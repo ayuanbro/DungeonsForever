@@ -150,9 +150,26 @@ local function NativeTabSkinned()
     local T = NP.frame or (_G.PlayerSpellsFrame and _G.PlayerSpellsFrame.TalentsFrame)
     local ts = T and T.TabSystem
     local t = ts and ts.tabs and ts.tabs[1]
-    if not (t and t.Left and t.Left.GetTexture) then return false end
-    local tex = t.Left:GetTexture()
-    return tex == nil or tex == '' or tex == 0
+    if not t then return false end
+    local Left = t.Left
+    if type(Left) == 'table' and type(Left.GetTexture) == 'function' then
+        local ok, tex = pcall(Left.GetTexture, Left)
+        return ok and (tex == nil or tex == '' or tex == 0)
+    end
+    local okFuncs = t.GetRegions
+    if type(okFuncs) == 'function' then
+        local ok, regions = pcall(t.GetRegions, t)
+        if ok and type(regions) == 'table' then
+            for i = 1, #regions do
+                local r = regions[i]
+                if type(r) == 'table' and type(r.GetTexture) == 'function' then
+                    local ok2, tex = pcall(r.GetTexture, r)
+                    if ok2 and (tex == nil or tex == '' or tex == 0) then return true end
+                end
+            end
+        end
+    end
+    return false
 end
 
 local function SkinTabEUI()
@@ -2749,7 +2766,7 @@ local function NativeTabsPaint(on)
             for _, r in ipairs({ tab:GetRegions() }) do
                 if r and r.GetAtlas then
                     local ok, a = pcall(r.GetAtlas, r)
-                    if ok and a then
+                    if ok and type(a) == 'string' then
                         if string.find(a, 'activetab', 1, true) then
                             pcall(r.SetShown, r, sel)
                         elseif string.find(a, 'uiframe-tab', 1, true) then
@@ -3083,6 +3100,7 @@ function NP.Build(T)
     NP.SyncShow()
     if not Mine() then NP.SyncPlan() end
     NativeSeqWatch()
+    if NP.BuildTabHook then NP.BuildTabHook(T) end
 end
 
 local function TabLabel()
@@ -3115,9 +3133,45 @@ local function FitTab(btn, ts)
     local w = ref and ref.GetWidth and ref:GetWidth() or 150
     if w and w > 0 then
         btn:SetWidth(w)
-        if btn.Text then btn.Text:SetWidth(w - 10) end
+        local fs = btn.Text
+        if type(fs) == 'table' and fs.SetWidth then fs:SetWidth(w - 10) end
     end
 end
+
+local function PendingFit(btn)
+    if not (btn and NP.frame) then return end
+    local ts = NP.frame.TabSystem
+    if type(ts) ~= 'table' then return end
+    FitTab(btn, ts)
+end
+
+local function HookTalentTabs(T)
+    if NP.tabHooked or not T then return end
+    NP.tabHooked = true
+    local ts = T.TabSystem
+    if type(hooksecurefunc) == 'function' and type(ts) == 'table' and type(ts.SetTabVisuallySelected) == 'function' then
+        hooksecurefunc(ts, 'SetTabVisuallySelected', function()
+            if NP.tab then
+                local s, l = Layer()
+                pcall(NP.tab.SetFrameStrata, NP.tab, s)
+                pcall(NP.tab.SetFrameLevel, NP.tab, l + 20)
+                PendingFit(NP.tab)
+            end
+        end)
+    end
+    if type(T.HookScript) == 'function' then
+        pcall(T.HookScript, T, 'OnShow', function()
+            if NP.tab then
+                local s, l = Layer()
+                pcall(NP.tab.SetFrameStrata, NP.tab, s)
+                pcall(NP.tab.SetFrameLevel, NP.tab, l + 20)
+                PendingFit(NP.tab)
+            end
+        end)
+    end
+end
+NP.HookTalentTabs = HookTalentTabs
+NP.BuildTabHook = HookTalentTabs
 
 local function BuildTab(ts)
     local tmpl = ts.tabTemplate or 'TabSystemButtonTemplate'
@@ -3127,6 +3181,7 @@ local function BuildTab(ts)
     end
     if not (ok and btn) then return false end
     local layS, layL = Layer()
+    PendingFit(btn)
     btn:SetFrameStrata(layS)
     btn:SetFrameLevel(layL + 20)
     btn:SetPoint('LEFT', ts, 'RIGHT', 1, 0)
@@ -3145,6 +3200,36 @@ local function BuildTab(ts)
     SkinTabEUI()
     ScheduleTabSkin()
     return true
+end
+
+local function TabOn()
+    if NP.tab then
+        return NP.tab.IsShown and NP.tab:IsShown() and true or false
+    end
+    local T = NP.frame or (_G.PlayerSpellsFrame and _G.PlayerSpellsFrame.TalentsFrame)
+    local tf = T and T.IsShown and T:IsShown()
+    local ts = T and T.TabSystem
+    return (tf and ts) and true or false
+end
+
+local function TabShown()
+    if NP.tab then
+        local show = TalentPageOn()
+        if NP.tab:IsShown() ~= show then NP.tab:SetShown(show) end
+        if NP.catcher then
+            local cs = show or TabOn()
+            if NP.catcher:IsShown() ~= cs then NP.catcher:SetShown(cs) end
+        end
+        return
+    end
+    if not NP.tabRetry then NP.tabRetry = 0 end
+    local ok = false
+    if NP.Init then ok = NP.Init() end
+    if ok then
+        NP.tabRetry = nil
+    else
+        NP.tabRetry = NP.tabRetry + 1
+    end
 end
 
 local function Follow()
@@ -3181,8 +3266,7 @@ local function Follow()
             if tfShown and NP.SyncPlan then NP.SyncPlan() end
         end
         local shown = TalentPageOn()
-        if NP.tab and NP.tab:IsShown() ~= shown then NP.tab:SetShown(shown) end
-        if NP.catcher and NP.catcher:IsShown() ~= shown then NP.catcher:SetShown(shown) end
+        TabShown()
         if not shown then
             if body and body:IsShown() then body:Hide() end
             if NP.seqLayer and NP.seqLayer:IsShown() then NP.seqLayer:Hide() end
@@ -3207,7 +3291,12 @@ local function Init()
     if not NP.tab then
         local ts = T.TabSystem
         if ts then BuildTab(ts) end
-    elseif NP.catcher and T.TabSystem then
+    end
+    if not NP.tab then return false end
+    NP.tabRetry = nil
+    HookTalentTabs(T)
+    if not NP.tab:IsShown() then NP.tab:Show() end
+    if NP.catcher and T.TabSystem then
         local c = NP.catcher
         c:ClearAllPoints()
         c:SetPoint('TOPLEFT', T.TabSystem, 'TOPLEFT', -2, 8)
