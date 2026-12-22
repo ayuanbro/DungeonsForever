@@ -882,6 +882,19 @@ function S.GetQuest(id)
         end
     end
     if not r.preQuestSingle and not r.preQuestGroup and DF_PRE[id] then r.preQuestSingle = DF_PRE[id] end
+    if not r.preQuestSingle and not r.preQuestGroup then
+        local extbl = type(ns.DungeonQuestExtInfo) == "table" and ns.DungeonQuestExtInfo or nil
+        if not extbl and type(ns.EnsureDungeonQuestExtInfo) == "function" then
+            local ok, v = pcall(ns.EnsureDungeonQuestExtInfo)
+            if ok and type(v) == "table" then extbl = v end
+        end
+        local ext = type(extbl) == "table" and extbl[id] or nil
+        if type(ext) == "table" and type(ext.pre) == "table" and #ext.pre > 0 then
+            local pre = {}
+            for i = 1, #ext.pre do pre[i] = ext.pre[i] end
+            r.preQuestSingle = pre
+        end
+    end
     local extra = DF_NEXT[id]
     if extra then
         local cc = r.childQuests

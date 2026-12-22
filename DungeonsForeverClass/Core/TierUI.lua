@@ -564,10 +564,10 @@ local function BuildNav(page)
     end)
     TT.navLegBtn = gb
 
-    local bb = NewButton(page, L["地形加成"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
+    local bb = NewButton(page, L["特殊装备"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
     bb:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD, -TT.NAV_BIOME_Y)
     SetButtonSelected(bb, false, "tab")
-    bb.__name = L["地形加成"]
+    bb.__name = L["特殊装备"]
     local bfs = bb:GetFontString()
     bfs:ClearAllPoints()
     bfs:SetPoint("LEFT", bb, "LEFT", 5 + TT.NAV_ICON + 5, 0)
@@ -5147,6 +5147,7 @@ ns.ClassBiome = {
     biomes = {
         {
             key = "forest", cn = "森林与草原", en = "Forest and Grassland",
+             tips = { "森林", "草地" },
             areas = "50", items = "22",
             areasBy = { ek = { "阿拉希高地", "藏宝海湾（荆棘谷）", "丹莫罗", "暮色森林", "东瘟疫之地", "艾尔文森林", "希尔斯布莱德丘陵", "辛特兰", "洛克莫丹", "赤脊山", "河林", "银松森林", "暴风城", "荆棘谷", "悲伤沼泽", "提瑞斯法林地", "西瘟疫之地", "西部荒野", "湿地" }, kali = { "灰谷", "艾萨拉", "黑海岸", "达纳苏斯", "尘泥沼泽", "费伍德森林", "菲拉斯", "月光林地", "海加尔山", "莫高雷", "辛德拉", "石爪山脉", "泰达希尔", "萨兰纳尔（菲拉斯）", "安戈洛环形山", "冬泉谷" }, dun = { "奥特兰克山谷", "阿拉希盆地", "黑喉要塞", "暗矛群岛", "厄运之槌", "挖掘场：湿地", "克罗多克要塞", "影牙城堡", "塑造者平台", "瓦拉纳尔（泽弗拉斯岛）", "战歌峡谷", "泽风岛", "祖尔格拉布" } },
             list = {
@@ -5176,6 +5177,7 @@ ns.ClassBiome = {
         },
         {
             key = "marsh", cn = "泥沼与沼泽", en = "Marsh and Swamp",
+             tips = { "泥沼", "沼泽" },
             areas = "13", items = "1",
             areasBy = { ek = { "河林", "悲伤沼泽", "湿地" }, kali = { "黑海岸", "尘泥沼泽", "菲拉斯", "安戈洛环形山" }, dun = { "沉没之城", "挖掘场：湿地", "玛拉顿", "塑造者平台", "阿塔哈卡神庙", "哀嚎洞穴" } },
             list = {
@@ -5184,6 +5186,7 @@ ns.ClassBiome = {
         },
         {
             key = "wasteland", cn = "废土", en = "Wasteland",
+             tips = { "废土" },
             areas = "24", items = "3",
             areasBy = { ek = { "荒芜之地", "诅咒之地", "燃烧平原", "逆风小径", "东瘟疫之地", "灼热峡谷", "银松森林", "提瑞斯法林地", "幽暗城", "西瘟疫之地", "西部荒野" }, kali = { "贫瘠之地", "凄凉之地", "杜隆塔尔", "费伍德森林", "奥格瑞玛", "辛德拉", "希利苏斯", "塔纳利斯" }, dun = { "剃刀高地", "剃刀沼泽", "洛丹伦废墟", "斯坦索姆", "祖尔法拉克" } },
             list = {
@@ -5194,6 +5197,7 @@ ns.ClassBiome = {
         },
         {
             key = "desert", cn = "沙漠", en = "Desert",
+             tips = { "沙漠" },
             areas = "15", items = "3",
             areasBy = { ek = { "荒芜之地", "诅咒之地" }, kali = { "贫瘠之地", "凄凉之地", "杜隆塔尔", "安其拉大门", "奥格瑞玛", "希利苏斯", "塔纳利斯", "千针石林" }, dun = { "安其拉", "安其拉废墟", "安其拉神殿", "奥达曼", "祖尔法拉克" } },
             list = {
@@ -5204,6 +5208,7 @@ ns.ClassBiome = {
         },
         {
             key = "snowy", cn = "雪地", en = "Snowy",
+             tips = { "雪地", "冰雪" },
             areas = "4", items = "2",
             areasBy = { ek = { "奥特兰克山脉", "丹莫罗" }, kali = { "冬泉谷" }, dun = { "奥特兰克山谷" } },
             list = {
@@ -5213,6 +5218,7 @@ ns.ClassBiome = {
         },
         {
             key = "mountainous", cn = "山地", en = "Mountainous",
+             tips = { "山地" },
             areas = "26", items = "1",
             areasBy = { ek = { "奥特兰克山脉", "阿拉希高地", "荒芜之地", "黑石山", "燃烧平原", "逆风小径", "丹莫罗", "希尔斯布莱德丘陵", "辛特兰", "洛克莫丹", "赤脊山", "灼热峡谷", "荆棘谷" }, kali = { "艾萨拉", "贫瘠之地", "海加尔山", "莫高雷", "石爪山脉", "千针石林", "雷霆崖", "冬泉谷" }, dun = { "奥特兰克山谷", "阿拉希盆地", "黑喉要塞", "克罗多克要塞", "泽风岛" } },
             list = {
@@ -5221,6 +5227,7 @@ ns.ClassBiome = {
         },
         {
             key = "haunted", cn = "魂萦", en = "Haunted",
+             tips = { "魂萦" },
             areas = "27", items = "3",
             areasBy = { ek = { "逆风小径", "暮色森林", "东瘟疫之地", "银松森林", "悲伤沼泽", "提瑞斯法林地", "幽暗城", "西瘟疫之地" }, kali = { "费伍德森林", "辛德拉" }, dun = { "厄运之槌", "沉没之城", "领主大厅", "玛拉顿", "纳克萨玛斯", "剃刀高地", "洛丹伦废墟", "血色修道院", "通灵学院", "影牙城堡", "斯坦索姆", "阿塔哈卡神庙", "祖尔法拉克", "祖尔格拉布" } },
             list = {
@@ -5231,6 +5238,7 @@ ns.ClassBiome = {
         },
         {
             key = "underground", cn = "地下", en = "Cavernous or Underground",
+             tips = { "地下", "洞穴" },
             areas = "17", items = "1",
             areasBy = { ek = { "铁炉堡", "幽暗城" }, kali = { "-" }, dun = { "奥卡兹监狱", "黑喉要塞", "黑石深渊", "黑石塔", "黑翼之巢", "死亡矿井", "诺莫瑞根", "领主大厅", "玛拉顿", "熔火之心", "奥妮克希亚的巢穴", "怒焰裂谷", "监狱", "奥达曼", "哀嚎洞穴" } },
             list = {
@@ -5239,6 +5247,7 @@ ns.ClassBiome = {
         },
         {
             key = "stronghold", cn = "要塞与城市", en = "Stronghold or City",
+             tips = { "要塞", "城市" },
             areas = "46", items = "1",
             areasBy = { ek = { "黑石山", "藏宝海湾（荆棘谷）", "铁炉堡", "暴风城", "幽暗城" }, kali = { "达纳苏斯", "永望镇（冬泉谷）", "加基森（塔纳利斯）", "安其拉大门", "奥格瑞玛", "雷霆崖" }, dun = { "安其拉", "奥卡兹监狱", "黑暗深渊", "黑喉要塞", "黑石深渊", "黑石塔", "黑翼之巢", "达拉然城", "达拉然（达拉然城）", "死亡矿井", "厄运之槌", "沉没之城", "诺莫瑞根", "领主大厅", "克罗多克要塞", "纳克萨玛斯", "剃刀高地", "剃刀沼泽", "安其拉废墟", "洛丹伦废墟", "血色修道院", "通灵学院", "影牙城堡", "监狱", "斯坦索姆", "安其拉神殿", "阿塔哈卡神庙", "奥达曼", "瓦拉纳尔（泽弗拉斯岛）", "战歌峡谷", "祖尔法拉克", "祖尔格拉布" } },
             list = {
@@ -5248,6 +5257,7 @@ ns.ClassBiome = {
         },
         {
             key = "volcanic", cn = "火山", en = "Volcanic",
+             tips = { "火山" },
             areas = "-", items = "1",
             areasBy = { ek = {  }, kali = {  }, dun = {  } },
             list = {
@@ -5373,6 +5383,34 @@ ns.ClassBiome = {
     setbonuses = {
         { "腐根者礼装", "魂萦 + 废土", "-" },
     },
+    creatures = {
+        { key = "beast", cn = "野兽", tip = "野兽", ink = { 0.8, 0.55, 0.25 }, items = {
+            1465, 3566, 4771, 6314, 7756, 8180, 10727, 11906, 11907, 15782, 15783, 16658,
+            19991, 217314, 219345, 272998, 274292, 274609, 275296, 276338, 278278, 284573, 285100, 286534,
+            286568,
+        } },
+        { key = "dragonkin", cn = "龙类", tip = "龙类", ink = { 0.9, 0.38, 0.22 }, items = {
+            12463, 18348, 22268, 278461, 282778, 289302,
+        } },
+        { key = "demon", cn = "恶魔", tip = "恶魔", ink = { 0.68, 0.45, 0.9 }, items = {
+            10659, 10696, 10697, 10698, 13044, 18467, 18471, 18715, 23206, 23207, 219345, 275742,
+            276337, 276786, 278990, 280206, 280573,
+        } },
+        { key = "undead", cn = "亡灵", tip = "亡灵", ink = { 0.55, 0.78, 0.95 }, items = {
+            867, 6695, 7731, 10573, 10758, 10805, 11920, 13017, 13209, 13246, 13382, 13544,
+            19812, 23078, 23081, 23082, 23084, 23206, 23207, 249397, 273817, 275347, 276419, 278229,
+            278440, 279864, 279888, 280206,
+        } },
+        { key = "elemental", cn = "元素", tip = "元素生物", ink = { 0.25, 0.62, 0.6 }, items = {
+            2169, 5444, 6953, 8708, 9391, 9418, 17733, 17943, 18388, 279835, 279836,
+        } },
+        { key = "humanoid", cn = "人形生物", tip = "人形生物", ink = { 0.6, 0.6, 0.66 }, items = {
+            7683, 10726, 11702, 13019, 273456, 273809, 279899, 284231, 284702, 285095, 285328, 286568,
+        } },
+        { key = "mechanical", cn = "机械", tip = "机械", ink = { 0.35, 0.42, 0.85 }, items = {
+            7506, 9418, 9446, 17733, 18388, 18537, 275700,
+        } },
+    },
 }
 end
 do
@@ -5390,6 +5428,7 @@ local DG = Host.DG
 local MakeFS = Host.MakeFS
 local NewButton, SetButtonSelected = Host.NewButton, Host.SetButtonSelected
 local C_GOLD, C_GREY, C_DIM, C_WHITE, C_TEXT = Host.C_GOLD, Host.C_GREY, Host.C_DIM, Host.C_WHITE, Host.C_TEXT
+local C_GREEN = Host.C_GREEN or { 0.25, 0.85, 0.35 }
 local FALLBACK = Host.FALLBACK_ICON
 local L = ns.L
 local format = string.format
@@ -5406,7 +5445,7 @@ local SUB_STEP = 78
 local VP_Y = 74
 local VP_H = 546
 
-local SUBLABEL = { "地形物品", "区域查询", "区域专属" }
+local SUBLABEL = { "地形物品", "区域查询", "区域专属", "生物类型" }
 local ZFLAB = { "东部王国", "卡利姆多", "副本", "战场" }
 
 local function DB()
@@ -5421,11 +5460,15 @@ local function DB()
         end
         s.biomeSubV = 2
     end
-    if type(s.biomeSub) ~= "number" or s.biomeSub < 1 or s.biomeSub > 3 then s.biomeSub = 1 end
+    if type(s.biomeSub) ~= "number" or s.biomeSub < 1 or s.biomeSub > #SUBLABEL then s.biomeSub = 1 end
     if type(s.biomeIdx) ~= "number" or s.biomeIdx < 1 or s.biomeIdx > #D.biomes then s.biomeIdx = 1 end
     if type(s.biomeZf) ~= "number" or s.biomeZf < 1 or s.biomeZf > 4 then s.biomeZf = 1 end
     if type(s.biomeLv) ~= "number" or s.biomeLv < 1 or s.biomeLv > 5 then s.biomeLv = 1 end
     if type(s.biomeTf) ~= "number" or s.biomeTf < 1 or s.biomeTf > #D.biomes + 1 then s.biomeTf = 1 end
+    local nCr = (type(D.creatures) == "table") and #D.creatures or 0
+    if type(s.biomeCrSlot) ~= "number" or s.biomeCrSlot < 1 then s.biomeCrSlot = 1 end
+    if type(s.biomeCrEff) ~= "number" or s.biomeCrEff < 1 or s.biomeCrEff > 6 then s.biomeCrEff = 1 end
+    if type(s.biomeCr) ~= "number" or s.biomeCr < 1 or s.biomeCr > nCr then s.biomeCr = 1 end
     return s
 end
 
@@ -5464,11 +5507,28 @@ end
 
 local function ItemQual(id)
     if not id then return 1 end
+    if C_Item and type(C_Item.GetItemQualityByID) == "function" then
+        local ok, q = pcall(C_Item.GetItemQualityByID, id)
+        if ok and tonumber(q) then return tonumber(q) end
+    end
     if C_Item and type(C_Item.GetItemInfo) == "function" then
-        local _, _, _, q = C_Item.GetItemInfo(id)
+        local _, _, q = C_Item.GetItemInfo(id)
         if tonumber(q) then return tonumber(q) end
     end
     return 1
+end
+
+local function ItemLevel(id)
+    if not id then return 0 end
+    if C_Item and type(C_Item.GetItemInfo) == "function" then
+        local _, _, _, ilvl = C_Item.GetItemInfo(id)
+        if tonumber(ilvl) then return tonumber(ilvl) end
+    end
+    if type(GetItemInfo) == "function" then
+        local _, _, _, ilvl = GetItemInfo(id)
+        if tonumber(ilvl) then return tonumber(ilvl) end
+    end
+    return 0
 end
 
 local QCOL = {
@@ -5481,6 +5541,8 @@ local QCOL = {
 }
 
 local function QualColor(q)
+    local t = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+    if t and t.r then return t.r, t.g, t.b end
     local c = QCOL[q] or QCOL[1]
     return c[1], c[2], c[3]
 end
@@ -5507,7 +5569,7 @@ local function Build()
 
     local title = MakeFS(host, 16, C_WHITE, "LEFT")
     title:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
-    title:SetText("地形加成")
+    title:SetText("特殊装备")
     title:SetWordWrap(false)
     BI.title = title
 
@@ -5532,8 +5594,14 @@ local function Build()
     vp:Hide()
     BI.vp = vp
 
+    local top = CreateFrame("Frame", nil, vp)
+    top:SetPoint("TOPLEFT", vp, "TOPLEFT", 0, 0)
+    top:SetSize(W, SUB_H)
+    top:SetFrameLevel((vp:GetFrameLevel() or 0) + 6)
+    BI.top = top
+
     local sc = CreateFrame("ScrollFrame", nil, vp)
-    sc:SetPoint("TOPLEFT", vp, "TOPLEFT", 0, 0)
+    sc:SetPoint("TOPLEFT", vp, "TOPLEFT", 0, -(SUB_H + 8))
     sc:SetPoint("BOTTOMRIGHT", vp, "BOTTOMRIGHT", 0, 0)
     sc:EnableMouseWheel(true)
     local ch = CreateFrame("Frame", nil, sc)
@@ -5556,10 +5624,25 @@ local function Build()
         if cur > mx then cur = mx end
         sc:SetVerticalScroll(cur)
     end)
+    local function wheel(delta)
+        local cur = sc:GetVerticalScroll() or 0
+        local mx = math.max(0, (ch:GetHeight() or 0) - (vp:GetHeight() or 0))
+        cur = cur - delta * 48
+        if cur < 0 then cur = 0 end
+        if cur > mx then cur = mx end
+        sc:SetVerticalScroll(cur)
+    end
+    local okf, ferr = pcall(function()
+        top:EnableMouseWheel(true)
+        top:SetScript("OnMouseWheel", function(_, delta) wheel(delta) end)
+    end)
+    sc:SetScript("OnMouseWheel", function(_, delta) wheel(delta) end)
+    ch:SetScript("OnMouseWheel", function(_, delta) wheel(delta) end)
     BI.sc, BI.ch = sc, ch
 
     local mfs = MakeFS(host, 14, C_TEXT, "LEFT")
-    mfs:Hide()
+    mfs:SetWordWrap(true)
+    mfs:SetAlpha(0)
     BI.mfs = mfs
 
     BI.built = true
@@ -5567,22 +5650,37 @@ end
 
 local Paint
 
+local function PoolMax(t)
+    local mx = 0
+    for k in pairs(t) do
+        if type(k) == "number" and k > mx then mx = k end
+    end
+    return mx
+end
+
 local function HideAll()
-    for i = 1, #BI.objs do
+    local objsMax = PoolMax(BI.objs)
+    if objsMax < #BI.objs then objsMax = #BI.objs end
+    for i = 1, objsMax do
         local o = BI.objs[i]
         if o and o.frame and o.frame.Hide then o.frame:Hide() end
     end
-    for i = 1, #BI.btns do
+    local btnsMax = PoolMax(BI.btns)
+    if btnsMax < #BI.btns then btnsMax = #BI.btns end
+    for i = 1, btnsMax do
         local o = BI.btns[i]
         if o and o.bt and o.bt.Hide then o.bt:Hide() end
     end
-    for i = 1, #BI.chips do
+    local chipsMax = PoolMax(BI.chips)
+    if chipsMax < #BI.chips then chipsMax = #BI.chips end
+    for i = 1, chipsMax do
         local c = BI.chips[i]
         if c and c.Hide then c:Hide() end
     end
     BI.objsN = 0
     BI.btnsN = 0
     BI.chipsN = 0
+    if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
 end
 
 local function NewObj(parent)
@@ -5611,6 +5709,8 @@ local function Btn(parent, text, w, h, size)
         o.bt:ClearAllPoints()
         o.bt:SetSize(w, h)
         o.bt:SetText(text or "")
+        o.bt.__id = nil
+        o.bt.__it = nil
         o.bt:GetFontString():SetFont(ns.FONT or "Fonts\\FRIZQT__.TTF", size or 12, "OUTLINE")
         SetButtonSelected(o.bt, false, "tab")
         local s = o.bt.__s
@@ -5624,7 +5724,7 @@ local function Btn(parent, text, w, h, size)
     return o.bt
 end
 
-local PaintItems, PaintZones, PaintZoneitems
+local PaintItems, PaintZones, PaintZoneitems, PaintCreatures
 
 Paint = function(keep, again)
     local db = DB()
@@ -5632,7 +5732,8 @@ Paint = function(keep, again)
     HideAll()
     if db.biomeSub == 1 then PaintItems(db)
     elseif db.biomeSub == 2 then PaintZones(db)
-    else PaintZoneitems(db) end
+    elseif db.biomeSub == 3 then PaintZoneitems(db)
+    else PaintCreatures(db) end
     if keep and BI.sc and sv > 0 then
         local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.vp:GetHeight() or 0))
         if sv > mx then sv = mx end
@@ -5711,6 +5812,21 @@ local function Sub(bt)
     return bt.__s
 end
 
+local function HideSubs(s)
+    if type(s) ~= "table" then return end
+    for _, w in pairs(s) do
+        if w then
+            if w.Hide then
+                w:Hide()
+            elseif type(w) == "table" then
+                for _, w2 in pairs(w) do
+                    if w2 and w2.Hide then w2:Hide() end
+                end
+            end
+        end
+    end
+end
+
 local function SetItemTip(btn)
     btn:EnableMouse(true)
     btn:SetScript("OnEnter", function(self)
@@ -5733,6 +5849,45 @@ local function SetItemTip(btn)
     end)
 end
 
+local function TipLines(id, maxN)
+    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
+    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
+    if not ok or type(t) ~= "table" then return nil end
+    local out = {}
+    local lim = maxN or 6
+    for _, ln in ipairs(t.lines or {}) do
+        local s = ln and ln.leftText or ""
+        if s ~= "" and not string.find(s, "正在获取", 1, true) then
+            if string.find(s, "装备：", 1, true)
+                or string.find(s, "使用：", 1, true)
+                or string.find(s, "击中时可能", 1, true) then
+                out[#out + 1] = s
+                if #out >= lim then break end
+            end
+        end
+    end
+    if #out == 0 then return nil end
+    return out
+end
+
+local function TextH(txt, tw)
+    if type(txt) ~= "string" or txt == "" then return 18 end
+    if type(tw) ~= "number" or tw <= 0 then tw = 600 end
+    local mfs = BI.mfs
+    if not mfs then return 18 end
+    mfs:SetWidth(tw)
+    mfs:SetText(txt)
+    local h = mfs.GetStringHeight and mfs:GetStringHeight() or nil
+    if type(h) == "number" and h > 0 then return math.ceil(h) + 2 end
+    local w = mfs.GetStringWidth and mfs:GetStringWidth() or nil
+    if type(w) == "number" and w > 0 then
+        local n = math.ceil(w / tw)
+        if n < 1 then n = 1 end
+        return n * 20
+    end
+    return 20
+end
+
 PaintItems = function(db)
     local bi = db.biomeIdx
     local b = D.biomes[bi]
@@ -5743,7 +5898,7 @@ PaintItems = function(db)
     local XR = W
     for i = 1, #D.biomes do
         local lab = D.biomes[i].cn or ""
-        local bt = Btn(BI.ch, lab, 60, 24, 14)
+        local bt = Btn(BI.top or BI.ch, lab, 60, 24, 14)
         local want = (bt.GetFontString and bt:GetFontString() and bt:GetFontString():GetStringWidth() or 0) + 18
         if want < 24 then want = 24 end
         bt:SetSize(want, 24)
@@ -5751,7 +5906,7 @@ PaintItems = function(db)
             x = 0
             y = y + 24 + GAP
         end
-        bt:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", x, -y)
+        bt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", x, 0)
         SetButtonSelected(bt, i == bi, "tab")
         bt.__i = i
         bt:SetScript("OnClick", function(self)
@@ -5762,60 +5917,61 @@ PaintItems = function(db)
         end)
         x = x + want + GAP
     end
-    y = y + 24 + GAP
 
-    TextAt(0, y, W, 16, C_WHITE, b.cn .. " · 共 " .. tostring(#(b.list or {})) .. " 条物品")
-    y = y + 26
-
-    local CW = math.floor((W - GAP) / 2)
+    local COLS = 3
+    local CW = math.floor((W - (COLS - 1) * GAP) / COLS)
     local list = b.list or {}
     local PADX = 46
     local TW = CW - PADX - 10
     local LH = 18
     local TDY = 6
-
-    local mfs = BI.mfs
-    local function LinesOf(txt)
-        if not mfs or type(txt) ~= "string" or txt == "" then return 1 end
-        mfs:SetText(txt)
-        local w = mfs.GetStringWidth and mfs:GetStringWidth() or nil
-        if type(w) ~= "number" or w <= 0 then return 1 end
-        local n = math.ceil(w / TW)
-        if n < 1 then n = 1 end
-        if n > 4 then n = 4 end
-        return n
-    end
+    local words = b.tips
 
     local hs = {}
+    local tips = {}
     for i = 1, #list do
         local it = list[i]
-        local ev, ib = it[5], it[6]
-        if ev and ev ~= "" then
-            hs[i] = TDY + LH + 4 + LinesOf("平常：" .. ev) * LH + LinesOf("本地形：" .. (ib or "")) * LH + 6
-        else
-            hs[i] = TDY + LH + 4 + LinesOf("仅本地形：" .. (ib or "")) * LH + 6
+        local lines = TipLines(it[1], 6)
+        local picked = {}
+        if lines and type(words) == "table" then
+            for j = 1, #lines do
+                local txt = lines[j]
+                for w = 1, #words do
+                    if string.find(txt, words[w], 1, true) then
+                        picked[#picked + 1] = txt
+                        break
+                    end
+                end
+            end
         end
+        if #picked == 0 then picked = lines or {} end
+        if #picked == 0 then picked = { "查看客户端物品详情" } end
+        tips[i] = picked
+        local h = TDY + LH + LH + 4 + 2
+        for j = 1, #picked do h = h + TextH(picked[j], TW) end
+        hs[i] = h
     end
 
-    local rows = math.ceil(#list / 2)
-    for row = 1, rows do
-        local i1, i2 = (row - 1) * 2 + 1, (row - 1) * 2 + 2
-        local h1 = hs[i1] or 64
-        local h2 = hs[i2] or h1
-        local rowH = math.max(h1, h2)
-        for c = 1, 2 do
-            local i = (c == 1) and i1 or i2
+    local rowsN = math.ceil(#list / COLS)
+    for row = 1, rowsN do
+        local cy = y
+        local rowH = 0
+        for col = 1, COLS do
+            local i = (row - 1) * COLS + col
+            local hh = hs[i] or 62
+            if hh > rowH then rowH = hh end
+        end
+        for col = 1, COLS do
+            local i = (row - 1) * COLS + col
             local it = list[i]
             if it then
-                local h = hs[i] or 64
-                local cx = (c - 1) * (CW + GAP)
-                local cy = y
-                local btn = Btn(BI.ch, "", CW, h, 14)
+                local cx = (col - 1) * (CW + GAP)
+                local btn = Btn(BI.ch, "", CW, rowH, 14)
                 btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
                 btn.__id = it[1]
                 SetItemTip(btn)
                 local s = Sub(btn)
-                for _, w in pairs(s) do if w and w.Hide then w:Hide() end end
+                HideSubs(s)
                 s.ic = s.ic or btn:CreateTexture(nil, "ARTWORK")
                 s.ic:SetSize(32, 32)
                 s.ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -5825,6 +5981,19 @@ PaintItems = function(db)
                 s.ic:Show(); s.ic:SetTexture(ItemIcon(it[1]))
                 local q = ItemQual(it[1]) or 1
                 local r, g, bb = QualColor(q)
+                local slot = DG.ItemMeta and DG.ItemMeta(it[1]) or tostring(it[2] or "")
+                local ilvl = ItemLevel(it[1]) or (tonumber(it[3]) or 0)
+                local meta = slot
+                if ilvl and ilvl > 0 then
+                    meta = (meta ~= "" and (meta .. " · ") or "") .. "装等 " .. tostring(ilvl)
+                end
+                s.meta = s.meta or MakeFS(btn, 12, C_DIM, "LEFT")
+                s.meta:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                s.meta:ClearAllPoints()
+                s.meta:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -(TDY + LH))
+                s.meta:SetWordWrap(false)
+                s.meta:SetJustifyH("LEFT")
+                s.meta:Show(); s.meta:SetText(meta)
                 s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
                 s.nm:SetTextColor(r, g, bb)
                 s.nm:ClearAllPoints()
@@ -5832,35 +6001,26 @@ PaintItems = function(db)
                 s.nm:SetWidth(CW - PADX - 8)
                 s.nm:SetWordWrap(false)
                 s.nm:Show(); s.nm:SetText(ItemName(it[1]))
-                s.meta = s.meta or MakeFS(btn, 14, C_DIM, "RIGHT")
-                s.meta:ClearAllPoints()
-                s.meta:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -8, -TDY)
-                local ilev = it[3] and ("装等 " .. tostring(it[3])) or "装等 —"
-                local req = it[4] and ("需 " .. tostring(it[4])) or "需 —"
-                s.meta:Show(); s.meta:SetText(tostring(it[2] or "") .. " · " .. ilev .. " · " .. req)
-                local ev, ib = it[5], it[6]
-                s.e1 = s.e1 or MakeFS(btn, 14, C_DIM, "LEFT")
-                s.e2 = s.e2 or MakeFS(btn, 14, C_GOLD, "LEFT")
-                s.e1:SetWidth(TW)
-                s.e1:SetWordWrap(true)
-                s.e2:SetWidth(TW)
-                s.e2:SetWordWrap(true)
-                local yy = TDY + LH + 4
-                if ev and ev ~= "" then
-                    s.e1:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
-                    s.e1:ClearAllPoints()
-                    s.e1:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -yy)
-                    s.e1:Show(); s.e1:SetText("平常：" .. ev)
-                    yy = yy + LinesOf("平常：" .. ev) * LH
-                    s.e2:ClearAllPoints()
-                    s.e2:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -yy)
-                    s.e2:Show(); s.e2:SetText("本地形：" .. (ib or ""))
-                else
-                    s.e1:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
-                    s.e1:ClearAllPoints()
-                    s.e1:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -yy)
-                    s.e1:Show(); s.e1:SetText("仅本地形：" .. (ib or ""))
-                    s.e2:Hide()
+                s.effs = s.effs or {}
+                local yy = TDY + LH + LH + 4
+                local lines = tips[i] or { "查看客户端物品详情" }
+                for j = 1, #s.effs do
+                    local fs = s.effs[j]
+                    if j > #lines then fs:Hide() end
+                end
+                for j = 1, #lines do
+                    local fs = s.effs[j]
+                    if not fs then
+                        fs = MakeFS(btn, 14, C_GREEN, "LEFT")
+                        s.effs[j] = fs
+                    end
+                    fs:SetTextColor(C_GREEN[1], C_GREEN[2], C_GREEN[3])
+                    fs:SetWidth(TW)
+                    fs:SetWordWrap(true)
+                    fs:ClearAllPoints()
+                    fs:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -yy)
+                    fs:Show(); fs:SetText(lines[j])
+                    yy = yy + TextH(lines[j], TW)
                 end
             end
         end
@@ -6031,11 +6191,11 @@ PaintZones = function(db)
     local x = 0
     local y = 0
     for i = 1, #ZFLAB do
-        local bt = Btn(BI.ch, ZFLAB[i], 60, 24, 14)
+        local bt = Btn(BI.top or BI.ch, ZFLAB[i], 60, 24, 14)
         local want = (bt.GetFontString and bt:GetFontString() and bt:GetFontString():GetStringWidth() or 0) + 18
         if want < 24 then want = 24 end
         bt:SetSize(want, 24)
-        bt:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", x, -y)
+        bt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", x, 0)
         SetButtonSelected(bt, i == zf, "tab")
         bt.__i = i
         bt:SetScript("OnClick", function(self)
@@ -6047,11 +6207,11 @@ PaintZones = function(db)
         x = x + want + GAP
     end
     local lvlab = "等级：" .. LVLABEL[lvIdx]
-    local lbt = Btn(BI.ch, lvlab, 60, 24, 14)
+    local lbt = Btn(BI.top or BI.ch, lvlab, 60, 24, 14)
     local lw = (lbt.GetFontString and lbt:GetFontString() and lbt:GetFontString():GetStringWidth() or 0) + 30
     if lw < 24 then lw = 24 end
     lbt:SetSize(lw, 24)
-    lbt:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", W - lw, 0)
+    lbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - lw, 0)
     SetButtonSelected(lbt, lvIdx ~= 1, "tab")
     lbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
@@ -6075,11 +6235,11 @@ PaintZones = function(db)
     for i = 1, #D.biomes do TFLAB[#TFLAB + 1] = D.biomes[i].cn or ("地形" .. i) end
     if tfIdx < 1 or tfIdx > #TFLAB then tfIdx = 1 end
     local tflab = "地形：" .. TFLAB[tfIdx]
-    local tbt = Btn(BI.ch, tflab, 60, 24, 14)
+    local tbt = Btn(BI.top or BI.ch, tflab, 60, 24, 14)
     local tw = (tbt.GetFontString and tbt:GetFontString() and tbt:GetFontString():GetStringWidth() or 0) + 30
     if tw < 24 then tw = 24 end
     tbt:SetSize(tw, 24)
-    tbt:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", W - lw - GAP - tw, 0)
+    tbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - lw - GAP - tw, 0)
     SetButtonSelected(tbt, tfIdx ~= 1, "tab")
     tbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
@@ -6098,7 +6258,6 @@ PaintZones = function(db)
         end
         ns.hui.ShowMenu(items, { owner = self })
     end)
-    y = y + 24 + GAP
 
     local lvmap = ZoneLvMap()
     local rows = z.rows or {}
@@ -6140,19 +6299,71 @@ PaintZones = function(db)
     local CW = math.floor((W - (COLS - 1) * GAP) / COLS)
     local CH = 52
     local chipH = (ns.hui and ns.hui.ChipH and ns.hui.ChipH(14)) or 14
+    local chipGap = 2
+    local headH = 26
+    local padB = 6
+    local mfsZ = BI.mfs
+    local function ZoneChipRows(r)
+        local list = {}
+        for t in string.gmatch(r[2] or "", "[^,]+") do
+            local nm = string.gsub(t, "^%s+", "")
+            nm = string.gsub(nm, "%s+$", "")
+            if nm ~= "" then list[#list + 1] = nm end
+        end
+        if #list == 0 then return 1, list end
+        local rows, xx = 1, 8
+        for j = 1, #list do
+            local w = 40
+            if mfsZ and mfsZ.GetStringWidth then
+                mfsZ:SetWidth(600)
+                mfsZ:SetText(list[j])
+                w = (mfsZ:GetStringWidth() or 0) + 12
+            end
+            if xx + w > CW - 6 and xx > 8 then
+                rows = rows + 1
+                xx = 8
+            end
+            xx = xx + w + 4
+        end
+        return rows, list
+    end
+    local zHeights = {}
+    for i = 1, #shown do
+        local rows = ZoneChipRows(shown[i])
+        zHeights[i] = headH + rows * chipH + (rows - 1) * chipGap + padB
+    end
+    local zRowHeights = {}
+    for row = 1, math.ceil(#shown / COLS) do
+        local mx = CH
+        for col = 1, COLS do
+            local i = (row - 1) * COLS + col
+            local hh = zHeights[i]
+            if hh and hh > mx then mx = hh end
+        end
+        zRowHeights[row] = mx
+    end
+    local zOffsets = {}
+    do
+        local acc = 0
+        for row = 1, math.ceil(#shown / COLS) do
+            zOffsets[row] = acc
+            acc = acc + zRowHeights[row] + GAP
+        end
+    end
     for i = 1, #shown do
         local r = shown[i]
         local col = (i - 1) % COLS
-        local row = math.floor((i - 1) / COLS)
+        local row = math.floor((i - 1) / COLS) + 1
         local cx = col * (CW + GAP)
-        local cy = y + row * (CH + GAP)
-        local btn = Btn(BI.ch, "", CW, CH, 14)
+        local cy = y + (zOffsets[row] or 0)
+        local cardH = zRowHeights[row] or CH
+        local btn = Btn(BI.ch, "", CW, cardH, 14)
         btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
         btn:SetScript("OnEnter", nil)
         btn:SetScript("OnLeave", nil)
         btn:SetScript("OnClick", nil)
         local s = Sub(btn)
-        for _, w in pairs(s) do if w and w.Hide then w:Hide() end end
+        HideSubs(s)
         s.nm = s.nm or MakeFS(btn, 14, C_TEXT, "LEFT")
         s.nm:ClearAllPoints()
         s.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", 8, -5)
@@ -6194,7 +6405,8 @@ PaintZones = function(db)
         end
     end
     local nRows = math.ceil(#shown / COLS)
-    local bottom = y + nRows * (CH + GAP) + 8
+    local totalH = (zOffsets[nRows] or 0) + (zRowHeights[nRows] or CH)
+    local bottom = y + totalH + 8
     SetCh(bottom)
     if BI.sc then BI.sc:SetVerticalScroll(0) end
     if not lvmap and lvIdx >= 1 then
@@ -6230,7 +6442,7 @@ PaintZoneitems = function(db)
         btn.__id = z[1]
         SetItemTip(btn)
         local s = Sub(btn)
-        for _, w in pairs(s) do if w and w.Hide then w:Hide() end end
+        HideSubs(s)
         s.ic = s.ic or btn:CreateTexture(nil, "ARTWORK")
         s.ic:SetSize(32, 32)
         s.ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -6272,6 +6484,268 @@ PaintZoneitems = function(db)
         s.e:Show(); s.e:SetText(z[6] or "")
     end
     SetCh(y + #zs * 52 + 8)
+    if BI.sc then BI.sc:SetVerticalScroll(0) end
+end
+
+local function TipEffect(id, tipword)
+    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
+    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
+    if not ok or type(t) ~= "table" then return nil end
+    local lines = t.lines or {}
+    local fallback = nil
+    for i = 1, #lines do
+        local s = lines[i] and lines[i].leftText or ""
+        if s ~= "" and not string.find(s, "正在获取", 1, true) then
+            if string.find(s, "装备：", 1, true) or string.find(s, "使用：", 1, true) or string.find(s, "击中时可能", 1, true) then
+                if not fallback then fallback = s end
+                if tipword and string.find(s, tipword, 1, true) then return s end
+            end
+        end
+    end
+    return fallback
+end
+
+local function CreatureSorted(ids)
+    local out = {}
+    for i = 1, #ids do
+        local id = ids[i]
+        local name = ItemName(id)
+        if name and name ~= "" then
+            out[#out + 1] = { id, ItemLevel(id) }
+        end
+    end
+    table.sort(out, function(a, b)
+        if a[2] ~= b[2] then return a[2] > b[2] end
+        return a[1] < b[1]
+    end)
+    return out
+end
+
+local EFFLAB = { "全部", "攻击强度", "法术伤害", "使用效果", "触发效果", "其他" }
+
+local function SlotGroup(id)
+    local meta = DG.ItemMeta and DG.ItemMeta(id) or ""
+    if type(meta) ~= "string" or meta == "" then return "其他" end
+    local head = meta
+    local p = string.find(meta, "·", 1, true)
+    if p then head = string.sub(meta, 1, p - 1) end
+    head = string.gsub(head, "^%s+", "")
+    head = string.gsub(head, "%s+$", "")
+    if head == "" then return "其他" end
+    return head
+end
+
+local function EffGroup(id)
+    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return 0 end
+    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
+    if not ok or type(t) ~= "table" then return 0 end
+    local hasUse, hasProc, hasAP, hasSD = false, false, false, false
+    for _, ln in ipairs(t.lines or {}) do
+        local s = ln and ln.leftText or ""
+        if s ~= "" then
+            if string.find(s, "使用：", 1, true) then hasUse = true end
+            if string.find(s, "击中时可能", 1, true) then hasProc = true end
+            if string.find(s, "对", 1, true) and string.find(s, "攻击强度", 1, true) then hasAP = true end
+            if string.find(s, "法术和魔法效果", 1, true) and string.find(s, "伤害", 1, true) then hasSD = true end
+        end
+    end
+    if hasUse then return 4 end
+    if hasProc then return 5 end
+    if hasSD then return 3 end
+    if hasAP then return 2 end
+    return 6
+end
+
+local function CrSlotList()
+    local out = { "全部" }
+    local seen = {}
+    for ci = 1, #D.creatures do
+        local items = D.creatures[ci].items or {}
+        for i = 1, #items do
+            local g = SlotGroup(items[i])
+            if g ~= "" and not seen[g] then
+                seen[g] = true
+                out[#out + 1] = g
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a == "全部" then return true end
+        if b == "全部" then return false end
+        return a < b
+    end)
+    return out
+end
+
+PaintCreatures = function(db)
+    local ci = db.biomeCr or 1
+    local list = D.creatures
+    if type(list) ~= "table" or #list == 0 then return end
+    if ci < 1 or ci > #list then ci = 1 end
+    local c = list[ci]
+    local GAP = 8
+    local x = 0
+    local y = 0
+    for i = 1, #list do
+        local cn = list[i].cn or ""
+        local bt = Btn(BI.top or BI.ch, cn, 60, 24, 14)
+        local want = (bt.GetFontString and bt:GetFontString() and bt:GetFontString():GetStringWidth() or 0) + 18
+        if want < 24 then want = 24 end
+        bt:SetSize(want, 24)
+        bt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", x, 0)
+        SetButtonSelected(bt, i == ci, "tab")
+        bt.__i = i
+        bt:SetScript("OnClick", function(self)
+            local d = DB()
+            d.biomeCr = self.__i
+            Paint()
+            if ns.PlaySound then ns.PlaySound(1) end
+        end)
+        x = x + want + GAP
+    end
+    local SLOTS = CrSlotList()
+    local slotIdx = db.biomeCrSlot or 1
+    if slotIdx < 1 or slotIdx > #SLOTS then slotIdx = 1 end
+    local effIdx = db.biomeCrEff or 1
+    if effIdx < 1 or effIdx > #EFFLAB then effIdx = 1 end
+    local elab = "特效：" .. EFFLAB[effIdx]
+    local ebt = Btn(BI.top or BI.ch, elab, 60, 24, 14)
+    local ew = (ebt.GetFontString and ebt:GetFontString() and ebt:GetFontString():GetStringWidth() or 0) + 30
+    if ew < 24 then ew = 24 end
+    ebt:SetSize(ew, 24)
+    ebt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - ew, 0)
+    SetButtonSelected(ebt, effIdx ~= 1, "tab")
+    ebt:SetScript("OnClick", function(self)
+        if not (ns.hui and ns.hui.ShowMenu) then return end
+        local items = {}
+        for i = 1, #EFFLAB do
+            local idx = i
+            items[#items + 1] = {
+                text = EFFLAB[i],
+                func = function()
+                    local d = DB()
+                    d.biomeCrEff = idx
+                    Paint()
+                    if ns.PlaySound then ns.PlaySound(1) end
+                end,
+            }
+        end
+        ns.hui.ShowMenu(items, { owner = self })
+    end)
+    local slab = "部位：" .. SLOTS[slotIdx]
+    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14)
+    local sw = (sbt.GetFontString and sbt:GetFontString() and sbt:GetFontString():GetStringWidth() or 0) + 30
+    if sw < 24 then sw = 24 end
+    sbt:SetSize(sw, 24)
+    sbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - ew - GAP - sw, 0)
+    SetButtonSelected(sbt, slotIdx ~= 1, "tab")
+    sbt:SetScript("OnClick", function(self)
+        if not (ns.hui and ns.hui.ShowMenu) then return end
+        local items = {}
+        for i = 1, #SLOTS do
+            local idx = i
+            items[#items + 1] = {
+                text = SLOTS[i],
+                func = function()
+                    local d = DB()
+                    d.biomeCrSlot = idx
+                    Paint()
+                    if ns.PlaySound then ns.PlaySound(1) end
+                end,
+            }
+        end
+        ns.hui.ShowMenu(items, { owner = self })
+    end)
+
+    local all = CreatureSorted(c.items or {})
+    local sorted = {}
+    do
+        local wantSlot = (slotIdx > 1) and SLOTS[slotIdx] or nil
+        for i = 1, #all do
+            local id = all[i][1]
+            local okSlot = true
+            if wantSlot then okSlot = (SlotGroup(id) == wantSlot) end
+            local okEff = true
+            if effIdx ~= 1 then okEff = (EffGroup(id) == effIdx) end
+            if okSlot and okEff then sorted[#sorted + 1] = all[i] end
+        end
+    end
+    local COLS = 3
+    local CW = math.floor((W - (COLS - 1) * GAP) / COLS)
+    local CH = 62
+    local TDY = 6
+    local LH = 18
+    local TW = CW - 46 - 8
+    local hs = {}
+    local effs = {}
+    for i = 1, #sorted do
+        local id = sorted[i][1]
+        local eff = TipEffect(id, c.tip) or "查看客户端物品详情"
+        effs[i] = eff
+        hs[i] = TDY + LH + LH + 4 + TextH(eff, TW) + 2
+    end
+
+    local rowsN = math.ceil(#sorted / COLS)
+    for row = 1, rowsN do
+        local cy = y
+        local rowH = 0
+        for col = 1, COLS do
+            local i = (row - 1) * COLS + col
+            local hh = hs[i] or 62
+            if hh > rowH then rowH = hh end
+        end
+        for col = 1, COLS do
+            local i = (row - 1) * COLS + col
+            local id = sorted[i] and sorted[i][1]
+            if id then
+                local cx = (col - 1) * (CW + GAP)
+                local btn = Btn(BI.ch, "", CW, rowH, 14)
+                btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
+                btn.__id = id
+                SetItemTip(btn)
+                local s = Sub(btn)
+                HideSubs(s)
+                s.ic = s.ic or btn:CreateTexture(nil, "ARTWORK")
+                s.ic:SetSize(32, 32)
+                s.ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+                if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(s.ic) end
+                s.ic:ClearAllPoints()
+                s.ic:SetPoint("TOPLEFT", btn, "TOPLEFT", 8, -TDY)
+                s.ic:Show(); s.ic:SetTexture(ItemIcon(id))
+                local q = ItemQual(id) or 1
+                local r, g, bb = QualColor(q)
+                local slot = DG.ItemMeta and DG.ItemMeta(id) or ""
+                local ilvl = ItemLevel(id)
+                local meta = slot
+                if ilvl and ilvl > 0 then
+                    meta = (meta ~= "" and (meta .. " · ") or "") .. "装等 " .. tostring(ilvl)
+                end
+                s.sl = s.sl or MakeFS(btn, 12, C_DIM, "LEFT")
+                s.sl:ClearAllPoints()
+                s.sl:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH))
+                s.sl:SetWordWrap(false)
+                s.sl:SetJustifyH("LEFT")
+                s.sl:Show(); s.sl:SetText(meta)
+                s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
+                s.nm:SetTextColor(r, g, bb)
+                s.nm:ClearAllPoints()
+                s.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -TDY)
+                s.nm:SetWidth(CW - 54)
+                s.nm:SetWordWrap(false)
+                s.nm:Show(); s.nm:SetText(ItemName(id))
+                s.ef = s.ef or MakeFS(btn, 14, C_GREEN, "LEFT")
+                s.ef:SetTextColor(C_GREEN[1], C_GREEN[2], C_GREEN[3])
+                s.ef:ClearAllPoints()
+                s.ef:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH + LH + 4))
+                s.ef:SetWidth(TW)
+                s.ef:SetWordWrap(true)
+                s.ef:Show(); s.ef:SetText(effs[i] or "查看客户端物品详情")
+            end
+        end
+        y = y + rowH + GAP
+    end
+    local bottom = y + 8
+    SetCh(bottom)
     if BI.sc then BI.sc:SetVerticalScroll(0) end
 end
 

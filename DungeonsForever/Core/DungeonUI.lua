@@ -8954,6 +8954,8 @@ DG.Q_PAD = 8
 DG.Q_DET_W = DG.CHILD_W - DG.Q_LIST_W - DG.Q_DET_GAP - DG.Q_PAD * 2
 DG.Q_ROW_H = 34
 DG.Q_GAP_Y = 4
+DG.Q_CHAIN_GAP = 6
+DG.Q_CHAIN_INSET = 8
 DG.Q_X_NAME = 30
 DG.Q_X_LOC = 248
 DG.Q_X_LV = 340
@@ -11463,13 +11465,34 @@ function U:RenderQuestDetail()
         end
         return f
     end
+    local CHAIN_GLOW_INK = { 1, 0.72, 0.25 }
+    local function nodeGlow(r, on)
+        local h = ns.hui
+        if not (h and type(h.SkinShadow) == "function") then return end
+        local pcs = r.__huiShadow
+        if on and not pcs then
+            local ok, v = pcall(h.SkinShadow, r, 8, 0.85)
+            if ok and type(v) == "table" then pcs = v end
+        end
+        if type(pcs) ~= "table" then return end
+        for i = 1, #pcs do
+            local t = pcs[i]
+            if on then
+                pcall(t.SetVertexColor, t, CHAIN_GLOW_INK[1], CHAIN_GLOW_INK[2], CHAIN_GLOW_INK[3])
+                if t.SetAlpha then t:SetAlpha(0.85) end
+                t:Show()
+            else
+                t:Hide()
+            end
+        end
+    end
     local function takeNode()
         pool.nNode = pool.nNode + 1
         local i = pool.nNode
         local r = pool.node[i]
         if not r then
             r = CreateFrame("Button", nil, child, "BackdropTemplate")
-            r:SetSize(detW, 38)
+            r:SetSize(detW - DG.Q_CHAIN_INSET * 2, 38)
             r:SetBackdrop({
                 bgFile = "Interface\\Buttons\\WHITE8x8",
                 edgeFile = "Interface\\Buttons\\WHITE8x8",
@@ -11522,10 +11545,13 @@ function U:RenderQuestDetail()
             r.sub:SetWordWrap(false)
             pool.node[i] = r
         end
+        r:SetSize(detW - DG.Q_CHAIN_INSET * 2, 38)
         if not r.__huiCard then
             r:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG)
             r:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
         end
+        nodeGlow(r, false)
+        if type(r.curTag) == "table" then r.curTag:Hide() end
         return r
     end
     local function takeChip()
@@ -11997,9 +12023,10 @@ function U:RenderQuestDetail()
             collect(q, 1)
         end
         local pnote = ns.DungeonQuestPreNote and ns.DungeonQuestPreNote[q[1]]
-        if #nodes > 0 or pnote then
+        local fol = DG.QuestFollowersDeep(q[1])
+        if #nodes > 0 or pnote or #fol > 0 then
             local f = takeLab()
-            f:SetText(L["前置任务"])
+            f:SetText(L["任务链"])
             put(f, 20)
             local frontier = true
             for _, seg in ipairs(nodes) do
@@ -12077,9 +12104,9 @@ function U:RenderQuestDetail()
                     r.__loc = nil
                 end
                 r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
+                r:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_CHAIN_INSET, y)
                 r:Show()
-                y = y - 38
+                y = y - 38 - DG.Q_CHAIN_GAP
                 end
             end
         end
@@ -12090,15 +12117,42 @@ function U:RenderQuestDetail()
             local h = FSH(t)
             put(t, (type(h) == "number" and h or 18) + 2)
         end
-        y = y - 4
-    end
-
-    do
-        local fol = DG.QuestFollowersDeep(q[1])
-        if #fol > 0 then
-            local f = takeLab()
-            f:SetText(L["后续任务"])
-            put(f, 20)
+        if #nodes > 0 or pnote or #fol > 0 then
+            local cur = takeNode()
+            local cnm, cok = DG.QuestName(q[1])
+            local cst = DG.QuestBadgeState(q[1])
+            local ccol = DG.QStateColor(cst)
+            cur.name:SetText(cok and (cnm .. format(" |cff9a9a9a#%d|r", q[1])
+                .. (q[3] and (" |cff9a9a9a· " .. format(L["%d 级可接"], q[3]) .. "|r") or "")) or cnm)
+            cur.name:SetTextColor(Unpack(cok and ccol or C_GREY))
+            cur.st:SetText(cok and (DG.Q_STATUS_TAG[cst] or "") or "")
+            cur.st:SetTextColor(Unpack(cok and ccol or C_GREY))
+            cur.st:Show()
+            rowMark(cur, cok and cst or nil, ccol)
+            local csub = q[5] or ""
+            local cnl = DG.NodeLoc(q[1], q[16], q[6])
+            if cnl and cnl ~= "" then csub = (csub ~= "" and (csub .. " · " .. cnl) or cnl) end
+            if csub == "" then csub = L["本表未收录起始信息"] end
+            nodeClsChip(cur, q)
+            cur.sub:SetText(csub)
+            cur.__q = q
+            local csn = (not q[16]) and DG.QuestStartNpc(q[1]) or nil
+            local csl = (not q[16]) and (not csn) and ns.DungeonQuestStartLoc and ns.DungeonQuestStartLoc[q[1]] or nil
+            cur.__npc = q[16] or (csn and csn[1]) or (csl and tonumber(csl[1])) or nil
+            local cm, cx, cy = DG.StartLoc(q[1], cur.__npc)
+            cur.__loc = (cm and { cm, cx, cy }) or (csn and csn[3] and { csn[3], csn[4], csn[5] }) or nil
+            if type(cur.curTag) ~= "table" then
+                cur.curTag = MakeFS(cur, 14, C_GOLD, "RIGHT")
+                cur.curTag:SetWordWrap(false)
+                cur.curTag:SetPoint("RIGHT", cur.st, "LEFT", -8, 0)
+                cur.curTag:SetText(L["当前任务"])
+            end
+            cur.curTag:Show()
+            nodeGlow(cur, true)
+            cur:ClearAllPoints()
+            cur:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_CHAIN_INSET, y)
+            cur:Show()
+            y = y - 38 - DG.Q_CHAIN_GAP
             for _, fq in ipairs(fol) do
                 local r = takeNode()
                 local fnm, fok = DG.QuestName(fq[1])
@@ -12124,9 +12178,9 @@ function U:RenderQuestDetail()
                 local fm, fx, fy = DG.StartLoc(fq[1], r.__npc)
                 r.__loc = (fm and { fm, fx, fy }) or (fsn and fsn[3] and { fsn[3], fsn[4], fsn[5] }) or nil
                 r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
+                r:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_CHAIN_INSET, y)
                 r:Show()
-                y = y - 38
+                y = y - 38 - DG.Q_CHAIN_GAP
             end
         end
         y = y - 4

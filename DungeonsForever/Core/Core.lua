@@ -434,6 +434,20 @@ function ns.SetTradePrice(on)
     end
 end
 
+function ns.TradeMatPriceOn()
+    local v = DB().ui.tradeMatPrice
+    if v == nil then return false end
+    return v == true
+end
+
+function ns.SetTradeMatPrice(on)
+    DB().ui.tradeMatPrice = on and true or false
+    local T = ns.ProfTradePrice
+    if type(T) == "table" and type(T.ApplyEnabled) == "function" then
+        pcall(T.ApplyEnabled)
+    end
+end
+
 local gpWarnFrame
 
 local function BuildGpWarn()

@@ -1566,7 +1566,7 @@ local function NpcRow(i)
 end
 
 local CARD_H = 38
-local CARD_GAP = 4
+local CARD_GAP = 6
 
 local function CardOf(i)
     local r = DET.cards[i]
@@ -1626,7 +1626,29 @@ local function CardOf(i)
     return r
 end
 
-local function QuestCardRow(qid, ind, facPre)
+local CHIP_GLOW_INK = { 1, 0.72, 0.25 }
+
+local function SetChipGlow(r, on)
+    if not (r and hui and type(hui.SkinShadow) == "function") then return end
+    local pieces = r.__huiShadow
+    if on and not pieces then
+        local ok, v = pcall(hui.SkinShadow, r, 8, 0.85)
+        if ok and type(v) == "table" then pieces = v end
+    end
+    if type(pieces) ~= "table" then return end
+    for i = 1, #pieces do
+        local t = pieces[i]
+        if on then
+            pcall(t.SetVertexColor, t, CHIP_GLOW_INK[1], CHIP_GLOW_INK[2], CHIP_GLOW_INK[3])
+            if t.SetAlpha then t:SetAlpha(0.85) end
+            t:Show()
+        else
+            t:Hide()
+        end
+    end
+end
+
+local function QuestCardRow(qid, ind, facPre, isCur)
     R.ci = R.ci + 1
     local r = CardOf(R.ci)
     ind = ind or 0
@@ -1670,8 +1692,20 @@ local function QuestCardRow(qid, ind, facPre)
     if needLv > 0 then sub = sub .. " · " .. string.format(L["%d 级可接"], needLv) end
     r.sub:SetText((facPre or "") .. sub)
 
+    if isCur then
+        if type(r.curTag) ~= "table" then
+            r.curTag = MakeFS(r, 13, C_GOLD, "RIGHT")
+            r.curTag:SetWordWrap(false)
+            r.curTag:SetPoint("RIGHT", r.st, "LEFT", -8, 0)
+            r.curTag:SetText(L["当前任务"])
+        end
+        r.curTag:Show()
+    elseif type(r.curTag) == "table" then
+        r.curTag:Hide()
+    end
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD + ind, R.y)
+    SetChipGlow(r, isCur == true)
     r:Show()
     R.y = R.y - CARD_H - CARD_GAP
     return r
@@ -1755,28 +1789,6 @@ local function RewChipAt(i)
     end)
     REWCHIP[i] = r
     return r
-end
-
-local CHIP_GLOW_INK = { 1, 0.72, 0.25 }
-
-local function SetChipGlow(r, on)
-    if not (r and hui and type(hui.SkinShadow) == "function") then return end
-    local pieces = r.__huiShadow
-    if on and not pieces then
-        local ok, v = pcall(hui.SkinShadow, r, 8, 0.85)
-        if ok and type(v) == "table" then pieces = v end
-    end
-    if type(pieces) ~= "table" then return end
-    for i = 1, #pieces do
-        local t = pieces[i]
-        if on then
-            pcall(t.SetVertexColor, t, CHIP_GLOW_INK[1], CHIP_GLOW_INK[2], CHIP_GLOW_INK[3])
-            if t.SetAlpha then t:SetAlpha(0.85) end
-            t:Show()
-        else
-            t:Hide()
-        end
-    end
 end
 
 local function PaintRewChips(rew, top)
@@ -2064,6 +2076,15 @@ local function Line(o)
     r:SetSize(rw, 26)
     r.c3:Hide()
     r.c4:Hide()
+    r.c5:Hide()
+    if r.bclss then
+        for ci = 1, #r.bclss do r.bclss[ci]:Hide() end
+    end
+    if r.bprof then r.bprof:Hide() end
+    if r.bside then r.bside:Hide() end
+    if r.ib then
+        for bi = 1, #r.ib do r.ib[bi]:Hide() end
+    end
     r.tipTxt = nil
     local left = ind
     if o.icon then
@@ -2204,6 +2225,14 @@ function TB.Row(cells, o)
     end
     r.ink = (cells[1] and cells[1].c) or C_MAIN
     if o.map then r.btn:Show() else r.btn:Hide() end
+    if r.bclss then
+        for ci = 1, #r.bclss do r.bclss[ci]:Hide() end
+    end
+    if r.bprof then r.bprof:Hide() end
+    if r.bside then r.bside:Hide() end
+    if r.ib then
+        for bi = 1, #r.ib do r.ib[bi]:Hide() end
+    end
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD, R.y)
     r:Show()
@@ -3049,7 +3078,12 @@ function MRX.ZoneQuestProf(qid)
 end
 
 function MRX.ZoneRewardText(qid)
-    local ex = ns.DungeonQuestExtInfo and ns.DungeonQuestExtInfo[qid]
+    local extbl = ns.DungeonQuestExtInfo
+    if type(extbl) ~= "table" and type(ns.EnsureDungeonQuestExtInfo) == "function" then
+        local ok, v = pcall(ns.EnsureDungeonQuestExtInfo)
+        if ok and type(v) == "table" then extbl = v end
+    end
+    local ex = type(extbl) == "table" and extbl[qid] or nil
     local g = ex and ex.gains
     if type(g) ~= "table" then return nil end
     local xp = tonumber(g.xp) or 0
@@ -3953,18 +3987,22 @@ local function PaintQuestDetail(rec)
 
     local preOne = IdList(qrec.preQuestSingle)
     local preAll = IdList(qrec.preQuestGroup)
+    local preChain = nil
     if #preOne + #preAll > 0 then
-        local chain = CollectPre(id)
-        Head(L["前置任务"])
+        preChain = CollectPre(id)
+    end
+    local fol = CollectNext(id)
+    local hasPre = preChain and #preChain > 0
+    local hasFol = #fol > 0
+    if hasPre or hasFol then
+        Head(L["任务链"])
         if #preAll > 0 then
             Line({ text = L["需全部完成"], ink = C_SUB })
         end
-        for i = 1, #chain do QuestCardRow(chain[i], 0) end
-    end
-
-    local fol = CollectNext(id)
-    if #fol > 0 then
-        Head(L["后续任务"])
+        if hasPre then
+            for i = 1, #preChain do QuestCardRow(preChain[i], 0) end
+        end
+        QuestCardRow(id, 0, nil, true)
         for i = 1, #fol do QuestCardRow(fol[i], 0) end
     end
 
@@ -5191,6 +5229,7 @@ function QS.Apply(force)
     QS.lastVer = ver
     NCACHE = {}
     TAG_CACHE = {}
+    QREC_MEMO = {}
     RefreshStatus()
     if #text == 0 then
         ResetRes()
