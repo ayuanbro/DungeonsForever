@@ -13423,6 +13423,152 @@ function PD.DropAct(s)
     end
 end
 
+function PD.CraftSkillLineOf(spellID)
+    local api = _G.C_TradeSkillUI
+    if not api then return nil end
+    if type(api.GetTradeSkillLineForRecipe) == "function" then
+        local ok, sl, _, parent = pcall(api.GetTradeSkillLineForRecipe, spellID)
+        if ok then
+            if type(parent) == "number" and parent > 0 then return parent end
+            if type(sl) == "number" and sl > 0 then return sl end
+        end
+    end
+    if type(api.GetProfessionInfoByRecipeID) == "function" then
+        local ok, info = pcall(api.GetProfessionInfoByRecipeID, spellID)
+        if ok and type(info) == "table" then
+            local pid = tonumber(info.parentProfessionID)
+            if pid and pid > 0 then return pid end
+            local sid = tonumber(info.professionID or info.skillLineID)
+            if sid and sid > 0 then return sid end
+        end
+    end
+    return nil
+end
+
+function PD.CraftSlugOf(spellID)
+    local line = PD.CraftSkillLineOf(spellID)
+    if not line then return nil end
+    local ds = getDS()
+    if ds and ds.SkillLineToSlug then
+        local slug = ds.SkillLineToSlug(line)
+        if slug then return slug end
+    end
+    local cfg = getProfCfg()
+    local map = cfg and cfg.SKILL_LINE_TO_SLUG
+    return map and map[line] or nil
+end
+
+function PD.CraftPanelSlug()
+    local api = _G.C_TradeSkillUI
+    if not (api and api.GetBaseProfessionInfo) then return nil end
+    local ok, base = pcall(api.GetBaseProfessionInfo)
+    if not ok or type(base) ~= "table" then return nil end
+    local pid = tonumber(base.professionID)
+    if not pid or pid <= 0 then return nil end
+    local ds = getDS()
+    if ds and ds.SkillLineToSlug then
+        local slug = ds.SkillLineToSlug(pid)
+        if slug then return slug end
+    end
+    local cfg = getProfCfg()
+    local map = cfg and cfg.SKILL_LINE_TO_SLUG
+    return map and map[pid] or nil
+end
+
+function PD.CraftPanelShown()
+    local pf = _G.ProfessionsFrame
+    if not pf then return false end
+    local on
+    if pf.IsVisible then on = pf:IsVisible() else on = pf.IsShown and pf:IsShown() end
+    if not on then return false end
+    local cp = pf.CraftingPage
+    if cp and cp.IsShown and not cp:IsShown() then return false end
+    return true
+end
+
+function PD.CraftSelectRecipe(spellID)
+    local api = _G.C_TradeSkillUI
+    local pf = _G.ProfessionsFrame
+    local cp = pf and pf.CraftingPage
+    if not (api and cp) then return false end
+    local okI, info = pcall(api.GetRecipeInfo, spellID)
+    if not okI or type(info) ~= "table" then return false end
+    if info.learned == false then return false end
+    if cp.SelectRecipe then
+        local okS = pcall(cp.SelectRecipe, cp, info)
+        if not okS then return false end
+    end
+    local form = cp.SchematicForm
+    local cur = form and form.GetRecipeInfo and form:GetRecipeInfo() or nil
+    if type(cur) == "table" and cur.recipeID == spellID then return true end
+    return false
+end
+
+function PD.CraftSelectLater(spellID, tries)
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+    if PD.CraftPanelShown() then
+        local want = PD.CraftSlugOf(spellID)
+        local cur = PD.CraftPanelSlug()
+        if want == nil or cur == nil or cur == want then
+            if PD.CraftSelectRecipe(spellID) then return end
+        end
+    end
+    tries = (tries or 0) + 1
+    if tries > 25 or not (C_Timer and C_Timer.After) then return end
+    C_Timer.After(0.2, function() PD.CraftSelectLater(spellID, tries) end)
+end
+
+function PD.CraftSelectAndCast(spellID)
+    local api = _G.C_TradeSkillUI
+    local pf = _G.ProfessionsFrame
+    local cp = pf and pf.CraftingPage
+    if not (api and cp) then return false end
+    local okI, info = pcall(api.GetRecipeInfo, spellID)
+    if not okI or type(info) ~= "table" then return false end
+    if info.learned == false then return false end
+    if cp.SelectRecipe then
+        local okS = pcall(cp.SelectRecipe, cp, info)
+        if not okS then return false end
+    end
+    local form = cp.SchematicForm
+    local lv = form and form.GetCurrentRecipeLevel and form:GetCurrentRecipeLevel() or nil
+    if cp.CreateInternal then
+        local okC, res = pcall(cp.CreateInternal, cp, spellID, 1, lv)
+        if okC and res ~= false then return true end
+    end
+    return false
+end
+
+function PD.CraftNow(spellID)
+    spellID = tonumber(spellID)
+    if not spellID or spellID <= 0 then return false end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return false end
+    local api = _G.C_TradeSkillUI
+    if not api then return false end
+    if PD.CraftPanelShown() then
+        local want = PD.CraftSlugOf(spellID)
+        local cur = PD.CraftPanelSlug()
+        if want == nil or cur == nil or cur == want then
+            if PD.CraftSelectAndCast(spellID) then return true end
+        end
+    end
+    local line = PD.CraftSkillLineOf(spellID)
+    if api.OpenRecipe then
+        if _G.ProfessionsFrame_LoadUI then pcall(_G.ProfessionsFrame_LoadUI) end
+        local okR, res = pcall(api.OpenRecipe, spellID)
+        if okR and res ~= false then return true end
+    end
+    if line and api.OpenTradeSkill then
+        if _G.ProfessionsFrame_LoadUI then pcall(_G.ProfessionsFrame_LoadUI) end
+        local okO, opened = pcall(api.OpenTradeSkill, line)
+        if okO and opened ~= false then
+            PD.CraftSelectLater(spellID, 0)
+            return true
+        end
+    end
+    return false
+end
+
 function PD.DropSrcLine(s)
     if not (s and type(s.drops) == "table") then return nil end
     if #s.drops == 0 then
@@ -26240,6 +26386,9 @@ do
             WritTipLines = PD.WritTipLines,
             CrateNeedLines = PD.CrateNeedLines,
             WritNeedLines = PD.WritNeedLines,
+            CraftNow = PD.CraftNow,
+            CraftPanelShown = PD.CraftPanelShown,
+            CraftPanelSlug = PD.CraftPanelSlug,
         })
     end
 end

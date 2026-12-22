@@ -113,9 +113,30 @@ local function CFG()
     if type(c.blacklist) ~= "table" then c.blacklist = {} end
     if type(c.asked) ~= "table" then c.asked = {} end
     if type(c.ignore) ~= "table" then c.ignore = {} end
+    if type(c.cnt) ~= "table" then c.cnt = {} end
     return c
 end
 Z.CFG = CFG
+
+Z.COUNTED = {
+    book = true, bag = true, torch = true, banner = true, turnin = true,
+    quest = true, keyitem = true, spell = true, weapon = true, profcd = true,
+    legacycd = true, talent = true, food = true, rested = true, camp = true,
+    renew = true, tent = true, carrot = true, argent = true,
+}
+Z.CNT_DEFAULT = { carrot = true, argent = true }
+
+function Z.CountOn(key)
+    local v = CFG().cnt[key]
+    if v == nil then return not Z.CNT_DEFAULT[key] end
+    return v ~= false
+end
+
+function Z.SetCountOn(key, on)
+    if not key then return end
+    local c = CFG()
+    if on then c.cnt[key] = Z.CNT_DEFAULT[key] and true or nil else c.cnt[key] = false end
+end
 
 local function NextSeq()
     local c = CFG()
@@ -542,7 +563,7 @@ local function BookRows(ctx)
         local sub = string.format("%.1f, %.1f", loc.x, loc.y)
         if loc.alt then sub = sub .. " · " .. L["另一位置"] end
         list[i] = {
-            id = iid, base = iid, ikey = ItemKey("book", iid), ikind = "book",
+            id = iid, base = iid, ikey = ItemKey("book", iid), ikind = "book", cntKind = "book",
             name = ItemName(iid), icon = ItemIcon(iid),
             sub = sub, desc = desc,
             areaID = loc.area, x = loc.x, y = loc.y,
@@ -647,6 +668,7 @@ local function BagRows(ctx)
                         end
                         return { {
                             id = BAG_TOY, base = BAG_TOY, ikey = ItemKey("collect", BAG_TOY), ikind = "collect",
+                            cntKind = "bag",
                             name = qn or L["睡袋"], icon = ItemIcon(BAG_TOY), sub = sub,
                             desc = loc.place, areaID = loc.area, x = loc.x, y = loc.y, qid = q,
                         } }
@@ -681,7 +703,7 @@ local function TorchRows(ctx)
             local sub = L["多点刷新"]
             if x and y then sub = string.format(L["多点刷新 · %.1f,%.1f"], x, y) end
             list[#list + 1] = {
-                id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect",
+                id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect", cntKind = "torch",
                 name = ItemName(iid) or L["守夜人火炬"], icon = icon, sub = sub,
                 desc = t[8], areaID = areaID, x = x, y = y,
             }
@@ -741,7 +763,7 @@ local function BannerRows(ctx)
                 icon = ItemIcon(iid)
             end
             list[#list + 1] = {
-                id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect",
+                id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect", cntKind = "banner",
                 name = ItemName(iid) or L["血色旗帜"], icon = icon,
                 sub = L["副本内"],
                 desc = b[8], areaID = areaID,
@@ -1707,6 +1729,11 @@ local function PProfCD(ctx)
     if not (type(api) == "table" and type(api.ActiveCooldownAlerts) == "function") then return nil end
     local ok, list = pcall(api.ActiveCooldownAlerts)
     if not ok or type(list) ~= "table" or #list == 0 then return nil end
+    if _G.ProfessionsFrame and not ns.__profCdFrameHooked then
+        ns.__profCdFrameHooked = true
+        _G.ProfessionsFrame:HookScript("OnShow", function() Z.ScheduleSoft(0.1, true) end)
+        _G.ProfessionsFrame:HookScript("OnHide", function() Z.ScheduleSoft(0.1, true) end)
+    end
     local items, names = {}, {}
     for i = 1, #list do
         local e = list[i]
@@ -1731,6 +1758,24 @@ local function PProfCD(ctx)
                     lines[#lines + 1] = L["可再做"]
                 end
             end
+            local function profcdOpen()
+                if ns.OpenPage then pcall(ns.OpenPage, "Professions") end
+                local a = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or ns.ProfAPI
+                if a and slug and a.Show then pcall(a.Show, slug, "overview", "mgr") end
+                return true
+            end
+            local canDo = e.mine == true
+            local panelOn = type(api.CraftPanelShown) == "function" and api.CraftPanelShown() or false
+            local curSlug = type(api.CraftPanelSlug) == "function" and api.CraftPanelSlug() or nil
+            local onThis = panelOn and (curSlug == nil or curSlug == slug)
+            local actLabel, actTip
+            if onThis then
+                actLabel = L["点击制作"]
+                actTip = string.format(L["左键点击制作「%s」"], nm)
+            elseif canDo then
+                actLabel = L["点击打开专业"]
+                actTip = string.format(L["左键点击打开专业并定位「%s」"], nm)
+            end
             items[#items + 1] = {
                 id = e.item or e.spell, base = e.item or e.spell,
                 ikey = ItemKey("profcd", e.spell), ikind = "profcd",
@@ -1738,12 +1783,18 @@ local function PProfCD(ctx)
                 icon = e.item and ItemIcon(e.item) or nil,
                 sub = table.concat(lines, "\n"),
                 desc = L["专业冷却"],
-                jump = function()
-                    if ns.OpenPage then pcall(ns.OpenPage, "Professions") end
-                    local a = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or ns.ProfAPI
-                    if a and slug and a.Show then pcall(a.Show, slug, "overview", "mgr") end
-                    return true
+                actLabel = actLabel,
+                actTip = actTip,
+                onItemClick = function(btn)
+                    local a = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or (type(ns.ProfAPI) == "table" and ns.ProfAPI) or nil
+                    if btn == "LeftButton" and a and type(a.CraftNow) == "function" then
+                        local okC, did = pcall(a.CraftNow, e.spell)
+                        Z.ScheduleSoft(0.3, true)
+                        if okC and did then return true end
+                    end
+                    return profcdOpen()
                 end,
+                jump = profcdOpen,
                 jumpTip = L["点击打开专业页"],
             }
         end
@@ -3209,6 +3260,43 @@ function Z.Collect(ctx, dirty)
         end
     end
     return out
+end
+
+function Z.CountN(res)
+    if type(res) ~= "table" or type(res.items) ~= "table" then return 0 end
+    local subKey = {
+        collect = function(s) return s.cntKind end,
+        buff = function(s) return s.ikind == "campren" and "renew" or s.ikind end,
+    }
+    local itemKey = {
+        turnin = "turnin", quest = "quest", keyitem = "keyitem", spell = "spell", learn = "spell",
+        weapon = "weapon", profcd = "profcd", legacycd = "legacycd", talent = "talent",
+        tent = "tent", mount = "carrot", equip = "argent",
+    }
+    local seen, n = {}, 0
+    for i = 1, #res.items do
+        local it = res.items[i]
+        if type(it) == "table" then
+            local f = subKey[it.kind]
+            if f and type(it.list) == "table" then
+                for k = 1, #it.list do
+                    local s = it.list[k]
+                    local kd = type(s) == "table" and f(s) or nil
+                    if kd and Z.COUNTED[kd] and not seen[kd] and Z.CountOn(kd) then
+                        seen[kd] = true
+                        n = n + 1
+                    end
+                end
+            else
+                local kd = itemKey[it.kind]
+                if kd and Z.COUNTED[kd] and not seen[kd] and Z.CountOn(kd) then
+                    seen[kd] = true
+                    n = n + 1
+                end
+            end
+        end
+    end
+    return n
 end
 
 local function Sig(res)
