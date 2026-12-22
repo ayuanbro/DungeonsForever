@@ -306,6 +306,30 @@ local G = {}
 ns.GearModule = G
 
 local ROW_FIELDS = { id = 1, name = 2, pack = 3, icon = 4 }
+-- 非中文客户端：物品名按 ID 取客户端本地化名称（官方英文名），取不到再用数据里的名字。
+-- Non-Chinese clients: use the client's localized item name by ID, falling back to the data name.
+-- 本文件主块已接近 Lua 的 200 个局部变量上限：英文辅助函数挂在 ns / G 上，不新增文件级 local。
+-- This chunk is near Lua's 200-local limit: English helpers hang off ns / G instead of file-level locals.
+do
+local itemNameCache = {}
+function ns.LocalItemName(id)
+    local hit = itemNameCache[id]
+    if hit then return hit end
+    local nm
+    if C_Item and C_Item.GetItemNameByID then
+        local ok, v = pcall(C_Item.GetItemNameByID, id)
+        if ok then nm = v end
+    end
+    if not nm and GetItemInfo then
+        local ok, v = pcall(GetItemInfo, id)
+        if ok then nm = v end
+    end
+    if type(nm) == "string" and nm ~= "" then
+        itemNameCache[id] = nm
+        return nm
+    end
+end
+end
 local ROW_MT = {
     __index = function(t, k)
         if k == 2 then
@@ -557,12 +581,34 @@ local function UsetypePass(r)
     return true
 end
 
+-- 英文数据的来源前缀是英文（Vendor、Quest: …、Tailoring (300) 等）：统一换成中文前缀，沿用下面按中文判断的逻辑
+-- English gear data uses English source prefixes (Vendor, Quest: ..., Tailoring (300), ...): map them to the Chinese
+-- prefixes the logic below matches on
+do
+local KIND_EN = {
+    ["Vendor"] = "商人", ["Quest reward"] = "任务奖励", ["World drop"] = "世界掉落", ["Boss drop"] = "首领掉落",
+    ["Any enemy"] = "任何敌人", ["Mob drop"] = "怪物掉落", ["Rare spawn"] = "稀有掉落", ["Rare drop"] = "稀有掉落",
+    ["Trash drop"] = "小怪掉落", ["Trash"] = "小怪", ["Several bosses"] = "多个首领", ["Object"] = "物件", ["Crafted"] = "专业制作",
+}
+function G.NormKind(kind)
+    if type(kind) ~= "string" then return kind end
+    local z = KIND_EN[kind]
+    if z then return z end
+    if kind:find("^Quest:") then return "任务奖励" end
+    local n = kind:match("^%a[%a ]* %((%d+)%)$")
+    if n then return "制作（" .. n .. "）" end
+    return kind
+end
+end
+
 local function SrcKindOf(id)
     local src = GD_SRC and GD_SRC[id]
     local kind, place
     if type(src) == "string" and src ~= "" then
         kind, place = src:match("^(.-)|(.*)$")
         if not kind then kind = src end
+        kind = G.NormKind(kind)
+        if place == "Crafted" then place = "专业制作" end
     end
     if kind then
         if kind == "商人" then return "vendor" end
@@ -592,7 +638,7 @@ local function SrcKindOf(id)
             for i = 1, #WBOSS_PLACE do
                 if place:find(WBOSS_PLACE[i], 1, true) then return "mob" end
             end
-            if place:find("稀有", 1, true) then return "mob" end
+            if place:find("稀有", 1, true) or place:find("Rare", 1, true) then return "mob" end
         end
         return "dungeon"
     end
@@ -667,6 +713,8 @@ local function WishBucketOf(id, e)
     local kind, place
     local src = GD_SRC and GD_SRC[id]
     if type(src) == "string" then kind, place = src:match("^(.-)|(.*)$") end
+    kind = G.NormKind(kind)
+    if place == "Crafted" then place = "专业制作" end
     if WISH_WORLD_KINDS[kind] then
         return "world", L["开放世界"], 200001
     end
@@ -1895,11 +1943,11 @@ local function PaintRow(r)
     end
     local wid = e.id
     if wid and WishIs(wid) then
-        SetTextC(r.star.tex, "★")
+        SetTextC(r.star.tex, ns.SYM.star)
         r.star.tex:SetTextColor(1, 0.82, 0)
         r.star:SetAlpha(1)
     else
-        SetTextC(r.star.tex, "☆")
+        SetTextC(r.star.tex, ns.SYM.star0)
         r.star.tex:SetTextColor(Unpack(C_GREY))
         r.star:SetAlpha(1)
     end
@@ -2946,9 +2994,9 @@ function G.PaintCats()
             local si = rest:match(":(%d+)$")
             if si then
                 local set = RS and RS.sets and RS.sets[tonumber(si)]
-                paintNode(key, set and (#(set.ids or {}) .. " 件") or "")
+                paintNode(key, set and (#(set.ids or {}) .. L[" 件"]) or "")
             elseif SET_TIER_KEY[rest] then
-                paintNode(key, #TierSets(rest) .. " 套")
+                paintNode(key, #TierSets(rest) .. L[" 套"])
             else
                 local n = 0
                 if RS and type(RS.sets) == "table" then
@@ -2961,19 +3009,19 @@ function G.PaintCats()
                         end
                     end
                 end
-                paintNode(key, n .. " 套")
+                paintNode(key, n .. L[" 套"])
             end
         elseif key:sub(1, 8) == "AUTOSET:" then
             local sid = tonumber(key:sub(9))
             local s = sid and AutoSetOf(sid)
-            paintNode(key, s and ((s.n or #(s.ids or {})) .. " 件") or "")
+            paintNode(key, s and ((s.n or #(s.ids or {})) .. L[" 件"]) or "")
         elseif key:sub(1, 6) == "AUTOG:" then
             local akey = key:sub(7)
             local n = 0
             for _, s in ipairs(AutoSetList()) do
                 if s.armor == akey and not s.tier then n = n + 1 end
             end
-            paintNode(key, n .. " 套")
+            paintNode(key, n .. L[" 套"])
         elseif key == "VENDOR" then
             local vfn = ns.EnsureGearVendorGoods
             local vgoods = type(vfn) == "function" and vfn() or nil
@@ -2983,7 +3031,7 @@ function G.PaintCats()
                     for _, g in ipairs(v.groups or {}) do vn = vn + #(g[3] or {}) end
                 end
             end
-            paintNode(key, vn .. " 件")
+            paintNode(key, vn .. L[" 件"])
         elseif key:sub(1, 8) == "VENDORG:" then
             local vfn = ns.EnsureGearVendorGoods
             local vgoods = type(vfn) == "function" and vfn() or nil
@@ -2992,7 +3040,7 @@ function G.PaintCats()
             if type(v) == "table" then
                 for _, g in ipairs(v.groups or {}) do vn = vn + #(g[3] or {}) end
             end
-            paintNode(key, vn .. " 件")
+            paintNode(key, vn .. L[" 件"])
         elseif key:sub(1, 7) == "VENDOR:" then
             local vfn = ns.EnsureGearVendorGoods
             local vgoods = type(vfn) == "function" and vfn() or nil
@@ -3016,7 +3064,7 @@ function G.PaintCats()
     if RS and type(RS.sets) == "table" then
         setShown = #RS.sets
     end
-    paintNode("SETS", (setShown + #AutoSetList()) .. " 套")
+    paintNode("SETS", (setShown + #AutoSetList()) .. L[" 套"])
 end
 
 function G.EmptyHint()

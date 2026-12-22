@@ -302,7 +302,7 @@ do
                 if ns.hui.RefreshFontObjects then ns.hui.RefreshFontObjects() end
                 RunThemeHooks(ns.hui.__themeListeners)
             end)
-            print("|cffff6b6bDungeonsForever|r 主题切换失败，已还原：" .. tostring(err))
+            print(ns.L["|cffff6b6bDungeonsForever|r 主题切换失败，已还原："] .. tostring(err))
         end
         ns.hui.__themeSwitching = nil
         return ok
@@ -1656,7 +1656,7 @@ do
                 sfg:SetFont(ns.FONT, fsSz + 3, "")
                 sfg:SetPoint("CENTER", sb, "CENTER", 0, 0)
                 local starOn = it.star.on and true or false
-                sfg:SetText(starOn and "★" or "☆")
+                sfg:SetText(ns.Sym and ns.Sym(starOn and "★" or "☆") or (starOn and "★" or "☆"))
                 if starOn then
                     sfg:SetTextColor(1, 0.82, 0.15, 1)
                 else

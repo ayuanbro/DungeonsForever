@@ -23,13 +23,13 @@ local W = TT.RIGHT_W or 748
 local HDR_Y = 14
 local SUB_Y = 42
 local SUB_H = 24
-local SUB_W = 70
-local SUB_STEP = 78
+local SUB_W = ns.WIDE_UI and 110 or 70
+local SUB_STEP = ns.WIDE_UI and 118 or 78
 local VP_Y = 74
 local VP_H = 546
 
-local SUBLABEL = { "地形物品", "区域查询", "区域专属", "生物类型" }
-local ZFLAB = { "东部王国", "卡利姆多", "副本", "战场" }
+local SUBLABEL = { L["地形物品"], L["区域查询"], L["区域专属"], L["生物类型"] }
+local ZFLAB = { L["东部王国"], L["卡利姆多"], L["副本"], L["战场"] }
 
 local function DB()
     local db = ns.ClassDB and ns.ClassDB()
@@ -152,7 +152,7 @@ local function Build()
 
     local title = MakeFS(host, 16, C_WHITE, "LEFT")
     title:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
-    title:SetText("特殊装备")
+    title:SetText(L["特殊装备"])
     title:SetWordWrap(false)
     BI.title = title
 
@@ -432,6 +432,12 @@ local function SetItemTip(btn)
     end)
 end
 
+-- 物品提示关键字：英文客户端的提示文字是英文，按英文关键字匹配；中文客户端保持原关键字不变。
+-- Tooltip keywords: tooltips are English on English clients, so match English keywords there; Chinese clients keep the original ones.
+BI.KW = ns.WIDE_UI
+    and { get = "Retrieving", eq = "Equip:", use = "Use:", proc = "Chance on hit" }
+    or { get = "正在获取", eq = "装备：", use = "使用：", proc = "击中时可能" }
+
 local function TipLines(id, maxN)
     if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
     local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
@@ -440,10 +446,10 @@ local function TipLines(id, maxN)
     local lim = maxN or 6
     for _, ln in ipairs(t.lines or {}) do
         local s = ln and ln.leftText or ""
-        if s ~= "" and not string.find(s, "正在获取", 1, true) then
-            if string.find(s, "装备：", 1, true)
-                or string.find(s, "使用：", 1, true)
-                or string.find(s, "击中时可能", 1, true) then
+        if s ~= "" and not string.find(s, BI.KW.get, 1, true) then
+            if string.find(s, BI.KW.eq, 1, true)
+                or string.find(s, BI.KW.use, 1, true)
+                or string.find(s, BI.KW.proc, 1, true) then
                 out[#out + 1] = s
                 if #out >= lim then break end
             end
@@ -528,7 +534,7 @@ PaintItems = function(db)
             end
         end
         if #picked == 0 then picked = lines or {} end
-        if #picked == 0 then picked = { "查看客户端物品详情" } end
+        if #picked == 0 then picked = { L["查看客户端物品详情"] } end
         tips[i] = picked
         local h = TDY + LH + LH + 4 + 2
         for j = 1, #picked do h = h + TextH(picked[j], TW) end
@@ -568,7 +574,7 @@ PaintItems = function(db)
                 local ilvl = ItemLevel(it[1]) or (tonumber(it[3]) or 0)
                 local meta = slot
                 if ilvl and ilvl > 0 then
-                    meta = (meta ~= "" and (meta .. " · ") or "") .. "装等 " .. tostring(ilvl)
+                    meta = (meta ~= "" and (meta .. " · ") or "") .. L["装等"] .. " " .. tostring(ilvl)
                 end
                 s.meta = s.meta or MakeFS(btn, 12, C_DIM, "LEFT")
                 s.meta:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
@@ -586,7 +592,7 @@ PaintItems = function(db)
                 s.nm:Show(); s.nm:SetText(ItemName(it[1]))
                 s.effs = s.effs or {}
                 local yy = TDY + LH + LH + 4
-                local lines = tips[i] or { "查看客户端物品详情" }
+                local lines = tips[i] or { L["查看客户端物品详情"] }
                 for j = 1, #s.effs do
                     local fs = s.effs[j]
                     if j > #lines then fs:Hide() end
@@ -614,7 +620,7 @@ PaintItems = function(db)
     if BI.sc then BI.sc:SetVerticalScroll(0) end
 end
 
-local LVLABEL = { "全部", "0-20", "20-40", "40-50", "50-60" }
+local LVLABEL = { L["全部"], "0-20", "20-40", "40-50", "50-60" }
 local LV_BRACKET = { nil, { 0, 20 }, { 20, 40 }, { 40, 50 }, { 50, 60 } }
 
 local BIOME_INK = {
@@ -630,6 +636,10 @@ local BIOME_INK = {
     ["火山"] = { 0.90, 0.38, 0.22 },
 }
 local BIOME_INK_DEF = { 0.62, 0.62, 0.68 }
+for i = 1, #D.biomes do
+    local b = D.biomes[i]
+    if b.zh and b.cn and BIOME_INK[b.zh] then BIOME_INK[b.cn] = BIOME_INK[b.zh] end
+end
 
 local function ZoneLvMap()
     if BI.zoneLv ~= nil then return BI.zoneLv end
@@ -666,6 +676,7 @@ local function LvOf(map, name)
     local e = map[name]
     if not e then
         local base = string.gsub(name, "（.-）", "")
+        base = string.gsub(base, "%s*%(.-%)", "")
         e = map[base]
     end
     if not e then return nil end
@@ -709,6 +720,11 @@ local function BaseZoneName(nm)
     b = string.gsub(b, "侧门$", "")
     b = string.gsub(b, "上层$", "")
     b = string.gsub(b, "下层$", "")
+    if ns.WIDE_UI then
+        b = string.gsub(b, ":.*$", "")
+        b = string.gsub(b, "^Upper ", "")
+        b = string.gsub(b, "^Lower ", "")
+    end
     return b
 end
 
@@ -748,7 +764,7 @@ local function DunLvOf(name)
     local e = m.full[name]
     if not e then e = m.base[BaseZoneName(name)] end
     if not e then
-        local inner = string.match(name, "（(.+)）")
+        local inner = string.match(name, "（(.+)）") or string.match(name, "%((.+)%)")
         if inner then e = m.full[inner] end
     end
     if not e then return nil end
@@ -789,7 +805,7 @@ PaintZones = function(db)
         end)
         x = x + want + GAP
     end
-    local lvlab = "等级：" .. LVLABEL[lvIdx]
+    local lvlab = L["等级："] .. LVLABEL[lvIdx]
     local lbt = Btn(BI.top or BI.ch, lvlab, 60, 24, 14)
     local lw = (lbt.GetFontString and lbt:GetFontString() and lbt:GetFontString():GetStringWidth() or 0) + 30
     if lw < 24 then lw = 24 end
@@ -814,10 +830,10 @@ PaintZones = function(db)
         ns.hui.ShowMenu(items, { owner = self })
     end)
     local tfIdx = db.biomeTf or 1
-    local TFLAB = { "全部" }
-    for i = 1, #D.biomes do TFLAB[#TFLAB + 1] = D.biomes[i].cn or ("地形" .. i) end
+    local TFLAB = { L["全部"] }
+    for i = 1, #D.biomes do TFLAB[#TFLAB + 1] = D.biomes[i].cn or (L["地形"] .. i) end
     if tfIdx < 1 or tfIdx > #TFLAB then tfIdx = 1 end
-    local tflab = "地形：" .. TFLAB[tfIdx]
+    local tflab = L["地形："] .. TFLAB[tfIdx]
     local tbt = Btn(BI.top or BI.ch, tflab, 60, 24, 14)
     local tw = (tbt.GetFontString and tbt:GetFontString() and tbt:GetFontString():GetStringWidth() or 0) + 30
     if tw < 24 then tw = 24 end
@@ -870,11 +886,11 @@ PaintZones = function(db)
         if a[5] ~= b[5] then return a[5] < b[5] end
         return a[6] < b[6]
     end)
-    local head = z.cn .. " · " .. tostring(#shown) .. " 个区域"
+    local head = format(L["%s · %d 个区域"], L[z.cn], #shown)
     local hparts = {}
-    if tfIdx ~= 1 then hparts[#hparts + 1] = "地形 " .. TFLAB[tfIdx] end
-    if lvIdx ~= 1 then hparts[#hparts + 1] = "等级 " .. LVLABEL[lvIdx] end
-    if #hparts > 0 then head = head .. "（" .. table.concat(hparts, " · ") .. "）" end
+    if tfIdx ~= 1 then hparts[#hparts + 1] = L["地形"] .. " " .. TFLAB[tfIdx] end
+    if lvIdx ~= 1 then hparts[#hparts + 1] = L["等级"] .. " " .. LVLABEL[lvIdx] end
+    if #hparts > 0 then head = head .. format(L["（%s）"], table.concat(hparts, " · ")) end
     TextAt(0, y, 400, 16, C_WHITE, head)
     y = y + 26
 
@@ -1006,12 +1022,12 @@ end
 
 PaintZoneitems = function(db)
     local y = 0
-    TextAt(0, y, W, 16, C_WHITE, "区域专属 · 只在指定区域生效的物品（" .. tostring(#(D.zoneitems or {})) .. " 条）")
+    TextAt(0, y, W, 16, C_WHITE, format(L["区域专属 · 只在指定区域生效的物品（%d 条）"], #(D.zoneitems or {})))
     y = y + 26
-    TextAt(0, y, W, 14, C_DIM, "这些物品只在「生效区域」列出的地点起作用（离开即失效），平常无效果。")
+    TextAt(0, y, W, 14, C_DIM, L["这些物品只在「生效区域」列出的地点起作用（离开即失效），平常无效果。"])
     y = y + 24
     local colx = { 0, 200, 264, 330, 396, 520 }
-    local heads = { "物品", "部位", "物品等级", "需要等级", "效果", "生效区域" }
+    local heads = { L["物品"], L["部位"], ns.WIDE_UI and L["装等"] or L["物品等级"], ns.WIDE_UI and L["需"] or L["需要等级"], L["效果"], L["生效区域"] }
     for i = 1, #heads do
         TextAt(colx[i] + 8, y, 120, 14, C_DIM, heads[i])
     end
@@ -1078,8 +1094,8 @@ local function TipEffect(id, tipword)
     local fallback = nil
     for i = 1, #lines do
         local s = lines[i] and lines[i].leftText or ""
-        if s ~= "" and not string.find(s, "正在获取", 1, true) then
-            if string.find(s, "装备：", 1, true) or string.find(s, "使用：", 1, true) or string.find(s, "击中时可能", 1, true) then
+        if s ~= "" and not string.find(s, BI.KW.get, 1, true) then
+            if string.find(s, BI.KW.eq, 1, true) or string.find(s, BI.KW.use, 1, true) or string.find(s, BI.KW.proc, 1, true) then
                 if not fallback then fallback = s end
                 if tipword and string.find(s, tipword, 1, true) then return s end
             end
@@ -1104,17 +1120,17 @@ local function CreatureSorted(ids)
     return out
 end
 
-local EFFLAB = { "全部", "攻击强度", "法术伤害", "使用效果", "触发效果", "其他" }
+local EFFLAB = { L["全部"], L["攻击强度"], L["法术伤害"], L["使用效果"], L["触发效果"], L["其他"] }
 
 local function SlotGroup(id)
     local meta = DG.ItemMeta and DG.ItemMeta(id) or ""
-    if type(meta) ~= "string" or meta == "" then return "其他" end
+    if type(meta) ~= "string" or meta == "" then return L["其他"] end
     local head = meta
     local p = string.find(meta, "·", 1, true)
     if p then head = string.sub(meta, 1, p - 1) end
     head = string.gsub(head, "^%s+", "")
     head = string.gsub(head, "%s+$", "")
-    if head == "" then return "其他" end
+    if head == "" then return L["其他"] end
     return head
 end
 
@@ -1126,10 +1142,16 @@ local function EffGroup(id)
     for _, ln in ipairs(t.lines or {}) do
         local s = ln and ln.leftText or ""
         if s ~= "" then
-            if string.find(s, "使用：", 1, true) then hasUse = true end
-            if string.find(s, "击中时可能", 1, true) then hasProc = true end
-            if string.find(s, "对", 1, true) and string.find(s, "攻击强度", 1, true) then hasAP = true end
-            if string.find(s, "法术和魔法效果", 1, true) and string.find(s, "伤害", 1, true) then hasSD = true end
+            if string.find(s, BI.KW.use, 1, true) then hasUse = true end
+            if string.find(s, BI.KW.proc, 1, true) then hasProc = true end
+            if ns.WIDE_UI then
+                local ls = string.lower(s)
+                if string.find(ls, "attack power", 1, true) then hasAP = true end
+                if string.find(ls, "spells and effects", 1, true) and string.find(ls, "damage", 1, true) then hasSD = true end
+            else
+                if string.find(s, "对", 1, true) and string.find(s, "攻击强度", 1, true) then hasAP = true end
+                if string.find(s, "法术和魔法效果", 1, true) and string.find(s, "伤害", 1, true) then hasSD = true end
+            end
         end
     end
     if hasUse then return 4 end
@@ -1140,7 +1162,7 @@ local function EffGroup(id)
 end
 
 local function CrSlotList()
-    local out = { "全部" }
+    local out = { L["全部"] }
     local seen = {}
     for ci = 1, #D.creatures do
         local items = D.creatures[ci].items or {}
@@ -1153,8 +1175,8 @@ local function CrSlotList()
         end
     end
     table.sort(out, function(a, b)
-        if a == "全部" then return true end
-        if b == "全部" then return false end
+        if a == L["全部"] then return true end
+        if b == L["全部"] then return false end
         return a < b
     end)
     return out
@@ -1191,7 +1213,7 @@ PaintCreatures = function(db)
     if slotIdx < 1 or slotIdx > #SLOTS then slotIdx = 1 end
     local effIdx = db.biomeCrEff or 1
     if effIdx < 1 or effIdx > #EFFLAB then effIdx = 1 end
-    local elab = "特效：" .. EFFLAB[effIdx]
+    local elab = L["特效："] .. EFFLAB[effIdx]
     local ebt = Btn(BI.top or BI.ch, elab, 60, 24, 14)
     local ew = (ebt.GetFontString and ebt:GetFontString() and ebt:GetFontString():GetStringWidth() or 0) + 30
     if ew < 24 then ew = 24 end
@@ -1215,7 +1237,7 @@ PaintCreatures = function(db)
         end
         ns.hui.ShowMenu(items, { owner = self })
     end)
-    local slab = "部位：" .. SLOTS[slotIdx]
+    local slab = L["部位："] .. SLOTS[slotIdx]
     local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14)
     local sw = (sbt.GetFontString and sbt:GetFontString() and sbt:GetFontString():GetStringWidth() or 0) + 30
     if sw < 24 then sw = 24 end
@@ -1263,7 +1285,7 @@ PaintCreatures = function(db)
     local effs = {}
     for i = 1, #sorted do
         local id = sorted[i][1]
-        local eff = TipEffect(id, c.tip) or "查看客户端物品详情"
+        local eff = TipEffect(id, c.tip) or L["查看客户端物品详情"]
         effs[i] = eff
         hs[i] = TDY + LH + LH + 4 + TextH(eff, TW) + 2
     end
@@ -1301,7 +1323,7 @@ PaintCreatures = function(db)
                 local ilvl = ItemLevel(id)
                 local meta = slot
                 if ilvl and ilvl > 0 then
-                    meta = (meta ~= "" and (meta .. " · ") or "") .. "装等 " .. tostring(ilvl)
+                    meta = (meta ~= "" and (meta .. " · ") or "") .. L["装等"] .. " " .. tostring(ilvl)
                 end
                 s.sl = s.sl or MakeFS(btn, 12, C_DIM, "LEFT")
                 s.sl:ClearAllPoints()
@@ -1322,7 +1344,7 @@ PaintCreatures = function(db)
                 s.ef:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH + LH + 4))
                 s.ef:SetWidth(TW)
                 s.ef:SetWordWrap(true)
-                s.ef:Show(); s.ef:SetText(effs[i] or "查看客户端物品详情")
+                s.ef:Show(); s.ef:SetText(effs[i] or L["查看客户端物品详情"])
             end
         end
         y = y + rowH + GAP

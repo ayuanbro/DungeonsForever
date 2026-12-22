@@ -683,6 +683,7 @@
 
 Core\ModuleInit.lua
 Core\SpellStore.lua
+Core\Data\enUS\SpellStore_enUS.lua [AllowLoadTextLocale enUS]
 Core\Data\SpellData.lua
 Core\SpellTraining.lua
 Core\WeaponMasters.lua

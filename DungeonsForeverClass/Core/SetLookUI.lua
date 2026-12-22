@@ -71,15 +71,15 @@ local CLASS_ORDER = TT.CLASS_ORDER or {
 local CLASS_ICON_DIR = TT.CLASS_ICON_DIR or "Interface\\AddOns\\DungeonsForever\\Media\\icon\\CLASS\\"
 
 local SLOT_TEXT = {
-    INVTYPE_HEAD = "头部",
-    INVTYPE_SHOULDER = "肩部",
-    INVTYPE_CHEST = "胸甲",
-    INVTYPE_ROBE = "胸甲",
-    INVTYPE_HAND = "手部",
-    INVTYPE_LEGS = "腿部",
-    INVTYPE_FEET = "靴子",
-    INVTYPE_WRIST = "护腕",
-    INVTYPE_WAIST = "腰带",
+    INVTYPE_HEAD = L["头部"],
+    INVTYPE_SHOULDER = L["肩部"],
+    INVTYPE_CHEST = L["胸甲"],
+    INVTYPE_ROBE = L["胸甲"],
+    INVTYPE_HAND = L["手部"],
+    INVTYPE_LEGS = L["腿部"],
+    INVTYPE_FEET = L["靴子"],
+    INVTYPE_WRIST = L["护腕"],
+    INVTYPE_WAIST = L["腰带"],
 }
 
 local function DB()
@@ -711,10 +711,11 @@ end
 
 function SL.NameFallback(iid)
     local fix = SL.NAME_FIX[iid]
-    if fix then return fix end
+    if fix then return L[fix] end
     local A = ns.T1Access
     if A and A.tokens and A.tokens[iid] and SL.TOKEN_NAME then
-        return SL.TOKEN_NAME[iid]
+        local tn = SL.TOKEN_NAME[iid]
+        return tn and L[tn] or nil
     end
     local sp = SL.SETPIECE_NAME[iid]
     if sp then return sp end
@@ -792,8 +793,8 @@ function SL.PaintQuest(rec, A)
     local q, qid = A.questOfSlot(slot, group)
     local npc = A.npc
 
-    local SLOT_CN = { head = "头部", shoulder = "肩部", chest = "胸甲",
-                      hand = "手部", legs = "腿部", feet = "靴子" }
+    local SLOT_CN = { head = L["头部"], shoulder = L["肩部"], chest = L["胸甲"],
+                      hand = L["手部"], legs = L["腿部"], feet = L["靴子"] }
 
     if q then
         SL.qt:SetText(q.name or L["未知"])
@@ -866,7 +867,7 @@ function SL.PaintQuest(rec, A)
     end
     local descTxt = q and q.desc
     if not descTxt then
-        descTxt = format("%s：前往 %s 收集目标物品，交予海加尔山的 %s。",
+        descTxt = format(L["%s：前往 %s 收集目标物品，交予海加尔山的 %s。"],
             qtitle or (q and q.name) or "", (q and q.dungeon) or "", npc and npc.name or "")
     end
     SL.desc:SetText(descTxt)

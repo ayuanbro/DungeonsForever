@@ -143,7 +143,16 @@ local function answerIndex()
     local idx = {}
     for i = 1, #ANSWERS do
         local a = ANSWERS[i]
-        idx[#idx + 1] = { name = a.q, keys = a.keys, act = a.act, target = a.target }
+        -- 英文端：问题走 L[]，并追加英文关键词（ns.IntentKeysEN，仅 enUS 加载）
+        -- English client: question text goes through L[], plus extra English keywords (ns.IntentKeysEN, enUS only)
+        local keys = a.keys
+        local extra = type(ns.IntentKeysEN) == "table" and ns.IntentKeysEN[a.q]
+        if type(extra) == "table" then
+            keys = {}
+            for k = 1, #a.keys do keys[#keys + 1] = a.keys[k] end
+            for k = 1, #extra do keys[#keys + 1] = extra[k] end
+        end
+        idx[#idx + 1] = { name = L[a.q], keys = keys, act = a.act, target = a.target }
     end
     ANSWER_IDX = idx
     return idx
@@ -200,6 +209,26 @@ local function bossZhMap()
     end
     BOSS_ZH = m
     return m
+end
+
+-- 英文端：首领/技能显示英文名（技能英文名缺失时取客户端法术名）
+-- English client: show English boss/skill names (fall back to the client's spell name)
+local EN_SPELL = {}
+local function enSpellName(sp)
+    if not sp then return "" end
+    local c = EN_SPELL[sp]
+    if c ~= nil then return c end
+    local nm
+    if C_Spell and type(C_Spell.GetSpellName) == "function" then
+        local ok, v = pcall(C_Spell.GetSpellName, sp)
+        if ok and type(v) == "string" then nm = v end
+    end
+    if (not nm or nm == "") and type(GetSpellInfo) == "function" then
+        local ok, v = pcall(GetSpellInfo, sp)
+        if ok and type(v) == "string" then nm = v end
+    end
+    if nm and nm ~= "" then EN_SPELL[sp] = nm end
+    return nm or ""
 end
 
 local RAID_NAME = nil
@@ -300,6 +329,7 @@ T.RegisterProvider({
                     local enB = enBoss
                     if type(list) == "table" then
                         local zhB = (zhMap[slugL] and zhMap[slugL][enB]) or enBoss
+                        if ns.WIDE_UI then zhB = tostr(enBoss) end
                         local bossHit = strfind(strlower(zhB), ql, 1, true) or strfind(strlower(tostr(enBoss)), ql, 1, true)
                         for i = 1, #list do
                             local sk = list[i]
@@ -307,6 +337,9 @@ T.RegisterProvider({
                                 local zhSkill = tostr(sk[2] or "")
                                 local enSkill = tostr(sk[1] or "")
                                 local sp = tonumber(sk[3])
+                                if ns.WIDE_UI then
+                                    zhSkill = (enSkill ~= "" and enSkill) or enSpellName(sp)
+                                end
                                 local hit = bossHit or strfind(strlower(zhSkill), ql, 1, true) or strfind(strlower(enSkill), ql, 1, true)
                                 if hit and zhSkill ~= "" then
                                     local nm = zhB .. " · " .. zhSkill
@@ -364,7 +397,7 @@ T.RegisterProvider({
         if ql == "" then return {} end
         local list = enchantIndex()
         if not list then
-            if strfind(ql, "附魔", 1, true) and type(ns.EnsureModuleLoaded) == "function" then
+            if strfind(ql, strlower(L["附魔"]), 1, true) and type(ns.EnsureModuleLoaded) == "function" then
                 pcall(ns.EnsureModuleLoaded, "Professions")
                 list = enchantIndex()
             end
@@ -381,7 +414,7 @@ T.RegisterProvider({
                 if strlower(nm) == ql or (short ~= "" and strlower(short) == ql) then sc = 100
                 elseif strfind(strlower(nm), ql, 1, true) == 1 then sc = 95 end
                 out[#out + 1] = {
-                    id = "ench:" .. tostr(e.spellID), name = "附魔 · " .. nm, score = sc,
+                    id = "ench:" .. tostr(e.spellID), name = L["附魔"] .. " · " .. nm, score = sc,
                     target = L["专业·附魔"],
                     open = function() openEnchant(e.name) end,
                 }
@@ -721,7 +754,7 @@ local function nlBossNames(slug)
         local row = list[i]
         if type(row) == "table" and type(row[2]) == "string" and row[2] ~= "" then
             local zh = row[2]
-            if zh ~= L["未明确归属"] and zh ~= L["小怪"] then
+            if zh ~= L["未明确归属"] and zh ~= L["小怪"] and row[1] ~= "Trash mobs" then
                 out[#out + 1] = { idx = i, zh = zh, en = row[1] }
             end
         end

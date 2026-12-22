@@ -906,7 +906,7 @@ local function PaintDetail()
                     local shown, offPct = VendorPrice(rec)
                     cx = PaintCoins(d.coins, d.costRow, cx, shown)
                     if offPct and offPct > 0 and d.discFs then
-                        d.discFs:SetText("（" .. L["声望折扣"] .. " " .. offPct .. "%）")
+                        d.discFs:SetText(L["（"] .. L["声望折扣"] .. " " .. offPct .. L["%）"])
                         d.discFs:ClearAllPoints()
                         d.discFs:SetPoint("LEFT", d.costRow, "LEFT", cx, 0)
                         d.discFs:Show()
@@ -952,7 +952,7 @@ local function PaintDetail()
                     cx = cx + d.ahLab:GetStringWidth() + 6
                     cx = PaintCoins(d.ahCoins, d.costRow, cx, ahPrice)
                     if ahSrc == "auctionator" and d.ahSrcFs then
-                        d.ahSrcFs:SetText("（Auctionator）")
+                        d.ahSrcFs:SetText(L["（"] .. "Auctionator" .. L["）"])
                         d.ahSrcFs:ClearAllPoints()
                         d.ahSrcFs:SetPoint("LEFT", d.costRow, "LEFT", cx, 0)
                         d.ahSrcFs:Show()
@@ -1656,12 +1656,12 @@ local function BuildListPanel(page)
                 local sl = L["来源"]
                 if CG.srcCat then
                     for _, cat in ipairs(SRC_CATS) do
-                        if cat.id == CG.srcCat then sl = L["来源"] .. "：" .. cat.label end
+                        if cat.id == CG.srcCat then sl = L["来源"] .. L["："] .. cat.label end
                     end
                 end
                 local cl = L["收集"]
                 if CG.collMode then
-                    cl = L["收集"] .. "：" .. ((CG.collMode == "collected") and L["已收集"] or L["未收集"])
+                    cl = L["收集"] .. L["："] .. ((CG.collMode == "collected") and L["已收集"] or L["未收集"])
                 end
                 bar.src:SetText(sl)
                 bar.col:SetText(cl)
