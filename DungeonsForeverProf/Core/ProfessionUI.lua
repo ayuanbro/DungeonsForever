@@ -3125,6 +3125,67 @@ function PD.PCSolid(f, rad, color, alpha, border)
     return pieces
 end
 
+function PD.PCRowEnsure(r, n)
+    if type(r) ~= "table" then return end
+    if type(r.pcRowName) ~= "table" then r.pcRowName = {} end
+    if type(r.pcRowChip) ~= "table" then r.pcRowChip = {} end
+    if type(r.pcRowDel) ~= "table" then r.pcRowDel = {} end
+    n = tonumber(n) or 0
+    if n < 1 then n = 1 end
+    local have = r.__pcRowCount or 0
+    local lv = (r.GetFrameLevel and r:GetFrameLevel() or 0)
+    for k = have + 1, n do
+        local nm = MakeFS(r, PD.PC_FS_SM, C_TEXT, "LEFT")
+        nm:SetWordWrap(false)
+        nm:SetHeight(PD.PC_FS_SM + 4)
+        nm:SetText("")
+        nm:Hide()
+        r.pcRowName[k] = nm
+        local chip
+        if getHui() and getHui().MakeSolidChip then
+            chip = getHui().MakeSolidChip(r, lv + 3, PD.PC_ChipH())
+            chip:EnableMouse(false)
+            chip:Hide()
+        end
+        r.pcRowChip[k] = chip
+        local del = CreateFrame("Button", nil, r)
+        del:SetSize(16, 16)
+        del:SetFrameLevel(lv + 8)
+        del:EnableMouse(true)
+        local dtx = del:CreateTexture(nil, "ARTWORK")
+        dtx:SetAllPoints(del)
+        dtx:SetColorTexture(0, 0, 0, 0)
+        del.__bg = dtx
+        local df = MakeFS(del, 14, C_GREY, "CENTER")
+        df:SetPoint("CENTER", del, "CENTER", 0, 0)
+        df:SetText("×")
+        df:SetTextColor(0.78, 0.42, 0.42)
+        del.__fs = df
+        del:SetScript("OnEnter", function(self)
+            if self.__fs then self.__fs:SetTextColor(1, 0.36, 0.36) end
+            local tip = self.__tip
+            if type(tip) == "string" and tip ~= "" and GameTooltip and GameTooltip.SetOwner then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(tip, 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+        end)
+        del:SetScript("OnLeave", function(self)
+            if self.__fs then self.__fs:SetTextColor(0.78, 0.42, 0.42) end
+            if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
+        end)
+        del:SetScript("OnClick", function(self, m)
+            if m ~= "LeftButton" then return end
+            local act = self.__act
+            if type(act) == "function" then act() end
+            playSoundSafe(2)
+        end)
+        del:Hide()
+        r.pcRowDel[k] = del
+    end
+    if n > have then r.__pcRowCount = n end
+end
+
 function PD.PCEnsure(r)
     if r.__pcOk then return r end
     r.__pcOk = true
@@ -3192,55 +3253,8 @@ function PD.PCEnsure(r)
     r.__pcDiv:SetAlpha(0.35)
     r.__pcDiv:Hide()
     r.pcRowName, r.pcRowChip, r.pcRowDel = {}, {}, {}
-    for k = 1, PD.PC_ROW_MAX do
-        local nm = MakeFS(r, PD.PC_FS_SM, C_TEXT, "LEFT")
-        nm:SetWordWrap(false)
-        nm:SetHeight(PD.PC_FS_SM + 4)
-        nm:SetText("")
-        nm:Hide()
-        r.pcRowName[k] = nm
-        local chip
-        if getHui() and getHui().MakeSolidChip then
-            chip = getHui().MakeSolidChip(r, (r:GetFrameLevel() or 0) + 3, PD.PC_ChipH())
-            chip:EnableMouse(false)
-            chip:Hide()
-        end
-        r.pcRowChip[k] = chip
-        local del = CreateFrame("Button", nil, r)
-        del:SetSize(16, 16)
-        del:SetFrameLevel((r:GetFrameLevel() or 0) + 8)
-        del:EnableMouse(true)
-        local dtx = del:CreateTexture(nil, "ARTWORK")
-        dtx:SetAllPoints(del)
-        dtx:SetColorTexture(0, 0, 0, 0)
-        del.__bg = dtx
-        local df = MakeFS(del, 14, C_GREY, "CENTER")
-        df:SetPoint("CENTER", del, "CENTER", 0, 0)
-        df:SetText("×")
-        df:SetTextColor(0.78, 0.42, 0.42)
-        del.__fs = df
-        del:SetScript("OnEnter", function(self)
-            if self.__fs then self.__fs:SetTextColor(1, 0.36, 0.36) end
-            local tip = self.__tip
-            if type(tip) == "string" and tip ~= "" and GameTooltip and GameTooltip.SetOwner then
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(tip, 1, 1, 1, 1, true)
-                GameTooltip:Show()
-            end
-        end)
-        del:SetScript("OnLeave", function(self)
-            if self.__fs then self.__fs:SetTextColor(0.78, 0.42, 0.42) end
-            if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
-        end)
-        del:SetScript("OnClick", function(self, m)
-            if m ~= "LeftButton" then return end
-            local act = self.__act
-            if type(act) == "function" then act() end
-            playSoundSafe(2)
-        end)
-        del:Hide()
-        r.pcRowDel[k] = del
-    end
+    r.__pcRowCount = 0
+    PD.PCRowEnsure(r, PD.PC_ROW_MAX)
     r.pcBtn = {}
     local hb = getHostBridge()
     for k = 1, 2 do
@@ -3759,7 +3773,9 @@ function PD.PCApply(r, spec, w, h)
         local ry = pad + PD.PC_ICON + PD.PC_ROWS_TOP
         local accent = PD.PCAccent()
         local mute = { 0.62, 0.62, 0.68, 1 }
-        for k = 1, PD.PC_ROW_MAX do
+        local rowCount = #d.rows
+        PD.PCRowEnsure(r, rowCount)
+        for k = 1, rowCount do
             local nm, chip = r.pcRowName[k], r.pcRowChip[k]
             local del = r.pcRowDel and r.pcRowDel[k]
             local row = d.rows[k]
@@ -3814,6 +3830,12 @@ function PD.PCApply(r, spec, w, h)
                 if chip then chip:Hide() end
                 if del then del:Hide() end
             end
+        end
+        local have = r.__pcRowCount or 0
+        for k = rowCount + 1, have do
+            if r.pcRowName[k] then r.pcRowName[k]:Hide() end
+            if r.pcRowChip[k] then r.pcRowChip[k]:Hide() end
+            if r.pcRowDel[k] then r.pcRowDel[k]:Hide() end
         end
     end
     if n > 0 then
@@ -13539,6 +13561,152 @@ function PD.DropAct(s)
             PD.VendorPickToggle(zone, ents, L["选择要标记的 NPC"])
         end
     end
+end
+
+function PD.CraftSkillLineOf(spellID)
+    local api = _G.C_TradeSkillUI
+    if not api then return nil end
+    if type(api.GetTradeSkillLineForRecipe) == "function" then
+        local ok, sl, _, parent = pcall(api.GetTradeSkillLineForRecipe, spellID)
+        if ok then
+            if type(parent) == "number" and parent > 0 then return parent end
+            if type(sl) == "number" and sl > 0 then return sl end
+        end
+    end
+    if type(api.GetProfessionInfoByRecipeID) == "function" then
+        local ok, info = pcall(api.GetProfessionInfoByRecipeID, spellID)
+        if ok and type(info) == "table" then
+            local pid = tonumber(info.parentProfessionID)
+            if pid and pid > 0 then return pid end
+            local sid = tonumber(info.professionID or info.skillLineID)
+            if sid and sid > 0 then return sid end
+        end
+    end
+    return nil
+end
+
+function PD.CraftSlugOf(spellID)
+    local line = PD.CraftSkillLineOf(spellID)
+    if not line then return nil end
+    local ds = getDS()
+    if ds and ds.SkillLineToSlug then
+        local slug = ds.SkillLineToSlug(line)
+        if slug then return slug end
+    end
+    local cfg = getProfCfg()
+    local map = cfg and cfg.SKILL_LINE_TO_SLUG
+    return map and map[line] or nil
+end
+
+function PD.CraftPanelSlug()
+    local api = _G.C_TradeSkillUI
+    if not (api and api.GetBaseProfessionInfo) then return nil end
+    local ok, base = pcall(api.GetBaseProfessionInfo)
+    if not ok or type(base) ~= "table" then return nil end
+    local pid = tonumber(base.professionID)
+    if not pid or pid <= 0 then return nil end
+    local ds = getDS()
+    if ds and ds.SkillLineToSlug then
+        local slug = ds.SkillLineToSlug(pid)
+        if slug then return slug end
+    end
+    local cfg = getProfCfg()
+    local map = cfg and cfg.SKILL_LINE_TO_SLUG
+    return map and map[pid] or nil
+end
+
+function PD.CraftPanelShown()
+    local pf = _G.ProfessionsFrame
+    if not pf then return false end
+    local on
+    if pf.IsVisible then on = pf:IsVisible() else on = pf.IsShown and pf:IsShown() end
+    if not on then return false end
+    local cp = pf.CraftingPage
+    if cp and cp.IsShown and not cp:IsShown() then return false end
+    return true
+end
+
+function PD.CraftSelectRecipe(spellID)
+    local api = _G.C_TradeSkillUI
+    local pf = _G.ProfessionsFrame
+    local cp = pf and pf.CraftingPage
+    if not (api and cp) then return false end
+    local okI, info = pcall(api.GetRecipeInfo, spellID)
+    if not okI or type(info) ~= "table" then return false end
+    if info.learned == false then return false end
+    if cp.SelectRecipe then
+        local okS = pcall(cp.SelectRecipe, cp, info)
+        if not okS then return false end
+    end
+    local form = cp.SchematicForm
+    local cur = form and form.GetRecipeInfo and form:GetRecipeInfo() or nil
+    if type(cur) == "table" and cur.recipeID == spellID then return true end
+    return false
+end
+
+function PD.CraftSelectLater(spellID, tries)
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+    if PD.CraftPanelShown() then
+        local want = PD.CraftSlugOf(spellID)
+        local cur = PD.CraftPanelSlug()
+        if want == nil or cur == nil or cur == want then
+            if PD.CraftSelectRecipe(spellID) then return end
+        end
+    end
+    tries = (tries or 0) + 1
+    if tries > 25 or not (C_Timer and C_Timer.After) then return end
+    C_Timer.After(0.2, function() PD.CraftSelectLater(spellID, tries) end)
+end
+
+function PD.CraftSelectAndCast(spellID)
+    local api = _G.C_TradeSkillUI
+    local pf = _G.ProfessionsFrame
+    local cp = pf and pf.CraftingPage
+    if not (api and cp) then return false end
+    local okI, info = pcall(api.GetRecipeInfo, spellID)
+    if not okI or type(info) ~= "table" then return false end
+    if info.learned == false then return false end
+    if cp.SelectRecipe then
+        local okS = pcall(cp.SelectRecipe, cp, info)
+        if not okS then return false end
+    end
+    local form = cp.SchematicForm
+    local lv = form and form.GetCurrentRecipeLevel and form:GetCurrentRecipeLevel() or nil
+    if cp.CreateInternal then
+        local okC, res = pcall(cp.CreateInternal, cp, spellID, 1, lv)
+        if okC and res ~= false then return true end
+    end
+    return false
+end
+
+function PD.CraftNow(spellID)
+    spellID = tonumber(spellID)
+    if not spellID or spellID <= 0 then return false end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return false end
+    local api = _G.C_TradeSkillUI
+    if not api then return false end
+    if PD.CraftPanelShown() then
+        local want = PD.CraftSlugOf(spellID)
+        local cur = PD.CraftPanelSlug()
+        if want == nil or cur == nil or cur == want then
+            if PD.CraftSelectAndCast(spellID) then return true end
+        end
+    end
+    local line = PD.CraftSkillLineOf(spellID)
+    if api.OpenRecipe then
+        if _G.ProfessionsFrame_LoadUI then pcall(_G.ProfessionsFrame_LoadUI) end
+        local okR, res = pcall(api.OpenRecipe, spellID)
+        if okR and res ~= false then return true end
+    end
+    if line and api.OpenTradeSkill then
+        if _G.ProfessionsFrame_LoadUI then pcall(_G.ProfessionsFrame_LoadUI) end
+        local okO, opened = pcall(api.OpenTradeSkill, line)
+        if okO and opened ~= false then
+            PD.CraftSelectLater(spellID, 0)
+            return true
+        end
+    end
+    return false
 end
 
 function PD.DropSrcLine(s)
@@ -26371,6 +26539,9 @@ do
             WritTipLines = PD.WritTipLines,
             CrateNeedLines = PD.CrateNeedLines,
             WritNeedLines = PD.WritNeedLines,
+            CraftNow = PD.CraftNow,
+            CraftPanelShown = PD.CraftPanelShown,
+            CraftPanelSlug = PD.CraftPanelSlug,
         })
     end
 end

@@ -5470,6 +5470,8 @@ function DG.BroadcastItemData(itemID)
     if CQM and CQM.OnItemData then CQM.OnItemData(itemID) end
     local CBT = ns.ClassBisUI
     if CBT and CBT.OnItemData then CBT.OnItemData(itemID) end
+    local BUI = ns.BiomeUI
+    if BUI and BUI.OnItemData then BUI.OnItemData(itemID) end
     local MM = ns.MapModule
     if MM and MM.OnItemData then MM.OnItemData(itemID) end
     local profApi = ns.ProfAPI
@@ -6368,7 +6370,6 @@ function U:ShowDungeonDetail(d)
     if U.dungeonTab == "quest" then DG.QuestPageDefault(d) end
     if U.dungeonBack then U.dungeonBack:SetText(d.raid and L["团本"] or L["副本"]) end
     DG.PrewarmLoot(d)
-
 
     local titleFs = U.dungeonDetailTitle
     local loc = (type(DF_Locale) == "function" and DF_Locale()) or "zhCN"
@@ -13099,7 +13100,6 @@ function RG.Render()
     child:SetHeight(fullH)
 end
 
-
 function U:RenderDungeonGuide()
     local d = U.dungeonDetailCur
     local child, pool = U.dungeonGuideChild, U.dungeonGuidePool
@@ -13174,7 +13174,6 @@ function U:RenderDungeonGuide()
         f:Show()
         return f
     end
-
 
     local function fillCard(c, def, y0, bias)
         c.n = 0

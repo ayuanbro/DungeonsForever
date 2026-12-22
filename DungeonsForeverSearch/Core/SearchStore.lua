@@ -175,11 +175,12 @@ end
 local function bigDone()
     if not bigDirty then return end
     bigDirty = false
+    ns.__SearchDataVer = (ns.__SearchDataVer or 0) + 1
     local LDB = ns.LocalQuestDB
     if LDB and LDB.OnDataDecoded then pcall(LDB.OnDataDecoded) end
     local QS = ns.QuestSearchModule
     if QS and QS.page and QS.page:IsShown() and QS.SearchState and QS.SearchState() == "ready" then
-        if QS.Refresh then pcall(QS.Refresh) end
+        if QS.Refresh then pcall(QS.Refresh, true) end
     end
     if not doneScheduled then
         doneScheduled = true

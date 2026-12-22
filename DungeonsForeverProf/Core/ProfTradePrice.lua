@@ -30,6 +30,11 @@ TP.MAX_W = 430
 TP.MIN_W = 180
 TP.RIGHT_GAP = 8
 TP.ALIGN_TEXT = "材料："
+TP.MAT_GAP = 12
+TP.MAT_X = 50
+TP.MAT_RIGHT = 6
+TP.MAT_RIGHT_ABS = 15
+TP.MAT_OUT_GAP = 14
 
 local DIFF_HEX = {
     [1] = "|cffff5040",
@@ -644,10 +649,200 @@ local function paintLines(lines)
     return true
 end
 
+local matPool = {}
+
+local function matSlotID(sf, slot)
+    if type(sf) ~= "table" or type(slot) ~= "table" then return nil end
+    local oki, idx = pcall(slot.GetSlotIndex, slot)
+    if not oki or type(idx) ~= "number" then return nil end
+    local ri = findRecipe(sf)
+    local rid = type(ri) == "table" and ri.recipeID or nil
+    if type(rid) ~= "number" then return nil end
+    local ctui = _G.C_TradeSkillUI
+    if type(ctui) ~= "table" or type(ctui.GetRecipeSchematic) ~= "function" then return nil end
+    local ok, sch = pcall(ctui.GetRecipeSchematic, rid, false)
+    if not ok or type(sch) ~= "table" or type(sch.reagentSlotSchematics) ~= "table" then return nil end
+    local rs = sch.reagentSlotSchematics
+    for i = 1, #rs do
+        local entry = rs[i]
+        if type(entry) == "table" and entry.slotIndex == idx then
+            local first = type(entry.reagents) == "table" and entry.reagents[1] or nil
+            if type(first) == "table" then
+                local id = first.itemID or first[1]
+                if type(id) == "number" and id > 0 then
+                    local qty = tonumber(entry.quantityRequired) or 1
+                    if qty < 1 then qty = 1 end
+                    return id, qty
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function matPriceText(itemID, qty)
+    if type(itemID) ~= "number" or itemID <= 0 then return nil end
+    local ra = getRA()
+    if not ra then return nil end
+    local p
+    if type(ra.MatPriceOf) == "function" then
+        local ok, v = pcall(ra.MatPriceOf, itemID)
+        if ok and type(v) == "number" and v > 0 and v < math.huge then p = v end
+    end
+    if not p and type(ra.AHPriceOf) == "function" then
+        local ok, v = pcall(ra.AHPriceOf, itemID)
+        if ok and type(v) == "number" and v > 0 and v < math.huge then p = v end
+    end
+    if not p then return nil end
+    local n = tonumber(qty) or 1
+    if n < 1 then n = 1 end
+    local unit = money(p)
+    if n <= 1 then return unit end
+    local total = math.floor(p * n)
+    return format("%d × %s = %s", n, unit, money(total))
+end
+
+local function hideAllMatPrices()
+    for i = 1, #matPool do
+        local e = matPool[i]
+        if e and isLive(e.fs) then e.fs:SetText("") end
+    end
+    matPool = {}
+end
+
+local function sweepSlotPrices(slot)
+    if type(slot) ~= "table" then return end
+    local okr, regs = pcall(function() return { slot:GetRegions() } end)
+    if not okr then return end
+    for i = 1, #regs do
+        local r = regs[i]
+        if r and r.__dfTpMat then
+            pcall(r.Hide, r)
+            pcall(r.SetText, r, "")
+            r.__dfTpMat = nil
+        end
+    end
+end
+
+local function slotNameFS(slot)
+    local best, bestW = nil, -1
+    local okr, regs = pcall(function() return { slot:GetRegions() } end)
+    if not okr then return nil end
+    for i = 1, #regs do
+        local r = regs[i]
+        if r and not r.__dfTpMat and type(r.GetText) == "function" and isLive(r) then
+            local okt, t = pcall(r.GetText, r)
+            if okt and type(t) == "string" and t ~= "" then
+                local oks, sw = pcall(r.GetStringWidth, r)
+                if oks and type(sw) == "number" and sw > bestW then
+                    best, bestW = r, sw
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function paintMatPrices(sf)
+    if type(sf) ~= "table" or type(sf.GetSlots) ~= "function" then
+        hideAllMatPrices()
+        return
+    end
+    local ok, slots = pcall(sf.GetSlots, sf)
+    if not ok or type(slots) ~= "table" then
+        hideAllMatPrices()
+        return
+    end
+    local live = {}
+    for i = 1, #slots do live[slots[i]] = true end
+    for j = #matPool, 1, -1 do
+        local e = matPool[j]
+        if not e or not live[e.slot] or not isLive(e.fs) then
+            if e and isLive(e.fs) then
+                pcall(e.fs.Hide, e.fs)
+                pcall(e.fs.SetText, e.fs, "")
+            end
+            table.remove(matPool, j)
+        end
+    end
+    local anchorRight = nil
+    local sfRight = sf:GetRight()
+    if type(sfRight) == "number" then anchorRight = sfRight - TP.MAT_RIGHT_ABS end
+    if not anchorRight then
+        for i = 1, #slots do
+            local slot = slots[i]
+            if type(slot) == "table" and isLive(slot) then
+                local r = slot:GetRight()
+                if type(r) == "number" and (not anchorRight or r > anchorRight) then anchorRight = r end
+            end
+        end
+    end
+    for i = 1, #slots do
+        local slot = slots[i]
+        if type(slot) == "table" and isLive(slot) then
+            local iid, qty = matSlotID(sf, slot)
+            local txt = matPriceText(iid, qty)
+            local entry = nil
+            for j = 1, #matPool do
+                if rawequal(matPool[j].slot, slot) then entry = matPool[j] break end
+            end
+            if txt then
+                local fs = entry and entry.fs or nil
+                if not isLive(fs) then
+                    sweepSlotPrices(slot)
+                    fs = sf:CreateFontString(nil, "OVERLAY")
+                    if applyFont(fs, { sf.Description, sf.OutputSubText }) then
+                        pcall(fs.SetJustifyH, fs, "RIGHT")
+                        pcall(fs.SetWordWrap, fs, false)
+                        fs.__dfTpMat = true
+                    else
+                        fs = nil
+                    end
+                end
+                if fs then
+                    fs:ClearAllPoints()
+                    fs:SetPoint("RIGHT", sf, "RIGHT", anchorRight - (sf:GetRight() or anchorRight), 0)
+                    fs:SetPoint("CENTER", slot, "CENTER", 0, 0)
+                    fs:SetText(txt)
+                    fs:SetTextColor(1, 1, 1, 1)
+                    fs:Show()
+                    if not entry then
+                        entry = { slot = slot, fs = fs }
+                        matPool[#matPool + 1] = entry
+                    end
+                end
+            elseif entry then
+                pcall(entry.fs.Hide, entry.fs)
+                pcall(entry.fs.SetText, entry.fs, "")
+            end
+        end
+    end
+end
+
+function TP.MatRows()
+    local out = {}
+    for i = 1, #matPool do
+        local e = matPool[i]
+        local fs = e and e.fs
+        if isLive(fs) then
+            local ok, t = pcall(fs.GetText, fs)
+            out[#out + 1] = {
+                text = ok and t or "",
+                shown = fs:IsShown(),
+                left = fs:GetLeft(),
+                right = (fs:GetLeft() or 0) + (fs:GetStringWidth() or 0),
+                slotRight = (e.slot and isLive(e.slot)) and e.slot:GetRight() or nil,
+            }
+        end
+    end
+    return out
+end
+
 function TP.Refresh()
     if not TP.Enabled() then hideAll() return end
     local sf = findSchematic()
     if not sf or not sf:IsShown() then hideAll() return end
+    paintMatPrices(sf)
     if not ensureCard(sf) then hideAll() return end
     local recipe = fromRecipeInfo(findRecipe(sf))
     if not recipe then hideAll() return end

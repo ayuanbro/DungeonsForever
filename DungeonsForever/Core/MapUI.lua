@@ -1143,6 +1143,7 @@ local IN_ZH_RARE = "稀有"
 local RARE_INK = { 0.80, 0.66, 1.00 }
 
 function M.BossesFor(id)
+    if id == nil then return nil end
     local loot = (ns.DungeonLoot or {})[id]
     if type(loot) ~= "table" then return nil end
     local out
@@ -2183,6 +2184,14 @@ M.EnsureBlocks = BuildBlocks
 M.EnsureSideRows = BuildSideRows
 M.EnsureQuestRows = BuildQuestRows
 M.EnsureFinal = BuildFinal
+
+function M.EnsureSideReady(frame)
+    if not frame then return false end
+    if not frame.__listReady then M.EnsureListRows(frame) end
+    if not frame.__blocksReady then M.EnsureBlocks(frame) end
+    if not frame.__rowsReady then M.EnsureSideRows(frame) end
+    return (frame.__listReady and frame.__blocksReady and frame.__rowsReady) and true or false
+end
 
 local function MakeSideBar(side, scroll, child)
     if not (side and scroll and child) then return nil end
@@ -3756,6 +3765,45 @@ function M.ShowRouteSetMenu(owner)
     ns.hui.ShowMenu(M.RouteSetItems(function() M.ShowRouteSetMenu(owner) end), { owner = owner, anchor = owner })
 end
 
+M.mapSuppress = nil
+function M.SetMapSuppress(on)
+    M.mapSuppress = on and true or nil
+end
+
+function M.ResetSideAfterSwitch(frame, id, detailEn)
+    if not frame then return end
+    frame.sideQuests = nil
+    frame.__sideFor = nil
+    frame.__syncSig = nil
+    frame.__viewSig = nil
+    frame.__listSig = nil
+    frame.__detKey = nil
+    if frame.listRows then
+        for i = 1, #frame.listRows do frame.listRows[i]:Hide() end
+    end
+    if frame.listChild then frame.listChild:SetHeight(30) end
+    if frame.listScroll then frame.listScroll:Show() end
+    if frame.side then frame.side:Show() end
+    frame.__listReady = nil
+    frame.__blocksReady = nil
+    frame.__rowsReady = nil
+    frame.__poolsReady = nil
+    M.EnsureListRows(frame)
+    M.EnsureBlocks(frame)
+    M.EnsureSideRows(frame)
+    if not (frame.__listReady and frame.__blocksReady and frame.__rowsReady) then
+        if M.EnsureSideReady then M.EnsureSideReady(frame) end
+    end
+    M.SyncPins()
+    M.SyncSide(frame, true)
+    if not (frame.__listReady and frame.__blocksReady and frame.__rowsReady) then
+        print("|cffff8080[DF]|r 侧栏行池未就绪 list=" .. tostring(frame.__listReady) .. " blocks=" .. tostring(frame.__blocksReady) .. " rows=" .. tostring(frame.__rowsReady)
+            .. " frame=" .. tostring(frame) .. " curId=" .. tostring(M.curId))
+        if M.EnsureSideReady then M.EnsureSideReady(frame) end
+        M.SyncSide(frame, true)
+    end
+end
+
 function M.SyncPins()
     local frame = M.frame
     if not frame then return end
@@ -4040,11 +4088,25 @@ end
 function M.GotoDungeon(id, inWorld)
     if not (id and M.DungeonPinName) then return end
     local MW = ns.MapWorldModule
-    if MW and MW.OpenDungeon and (MW.On and MW.On())
-        and (inWorld or (MW.Active and MW.Active())) then
-        MW.OpenDungeon(id)
+    if MW and (inWorld or (MW.Active and MW.Active())) and ns.ShowDungeonDetail then
+        local MWin = ns.MapWindowModule
+        if MWin and MWin.Close then pcall(MWin.Close) end
+        if MW then
+            MW.suppress = true
+            if MW.Active and MW.Active() then MW.Hide() end
+        end
+        if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+            HideUIPanel(WorldMapFrame)
+        end
+        ns.ShowDungeonDetail(id)
+        local DU = ns.DungeonUI
+        if DU and DU.SetDungeonTab then
+            pcall(DU.SetDungeonTab, DU, "map")
+        end
         return
     end
+    local MWin = ns.MapWindowModule
+    if MWin and MWin.Close then pcall(MWin.Close) end
     if MW then
         MW.suppress = true
         if MW.Active and MW.Active() then MW.Hide() end
@@ -4087,6 +4149,8 @@ function M.GotoQuest(qid, inWorld)
     local U = ns.DungeonUI
     if inWorld then
         local MW = ns.MapWorldModule
+        local MWin = ns.MapWindowModule
+        if MWin and MWin.Close then pcall(MWin.Close) end
         if MW then
             MW.suppress = true
             if MW.Active and MW.Active() then MW.Hide() end
@@ -4557,6 +4621,7 @@ function M.SyncBossModel()
                 break
             end
         end
+        if not npc and not disp then M.detailEn = nil end
     end
     local m = frame.bossModel
     if (not npc and not disp)
@@ -4587,19 +4652,53 @@ local function SideCtx(frame)
     if frame and frame.__mapWin and ns.MapWindowModule then
         local MWm = ns.MapWindowModule
         local Wm = ns.MapWorldModule
-        return MWm.curId or M.curId, (Wm and Wm.curD) or M.curD, frame.__detailEn, frame
+        local id = MWm.curId or M.curId
+        local den = frame.__detailEn
+        return id, (Wm and Wm.curD) or M.curD, den, frame
     end
     return M.curId, M.curD, M.detailEn, nil
 end
 
-function M.SyncSide(forceFrame)
-    local frame = forceFrame or M.SideHost
-    if not (frame and frame:IsShown()) then frame = M.frame end
+function M.SyncSide(forceFrame, force)
+    local MWv = ns.MapWindowModule and ns.MapWindowModule.View
+    local view = MWv and MWv()
+    local frame = forceFrame or (M.SideHost and M.SideHost:IsShown() and M.SideHost) or (view and view:IsShown() and view) or M.frame
     if not frame then return end
     M.SyncBossModel()
-    if not (frame.__listReady and frame.__blocksReady and frame.__rowsReady) then return end
+    if force then
+        if not M.EnsureSideReady(frame) then return end
+    elseif not (frame.__listReady and frame.__blocksReady and frame.__rowsReady) then
+        return
+    end
     local id, sideD, detailEn, mapFrame = SideCtx(frame)
     local bosses = M.BossesFor(id)
+    if force then
+        frame.sideQuests = nil
+        frame.__listSig = nil
+        frame.__detKey = nil
+        frame.__syncSig = nil
+        frame.__viewSig = nil
+        if frame.listScroll then frame.listScroll:SetVerticalScroll(0) end
+    end
+    if detailEn then
+        local alive = false
+        for i = 1, #(bosses or {}) do
+            if bosses[i].en == detailEn then alive = true break end
+        end
+        if not alive then
+            if mapFrame then mapFrame.__detailEn = nil else M.detailEn = nil end
+            detailEn = nil
+        end
+    end
+    if frame.__sideFor ~= id then
+        frame.__sideFor = id
+        frame.sideQuests = nil
+        frame.__listSig = nil
+        frame.__detKey = nil
+        frame.__syncSig = nil
+        frame.__viewSig = nil
+        if frame.listScroll then frame.listScroll:SetVerticalScroll(0) end
+    end
     local MW = ns.MapWorldModule
     local MWin = ns.MapWindowModule
     local nativeRow = frame.__mapWin and MWin and MWin.Skin and MWin.Skin() == "native" and true or false
@@ -4944,6 +5043,8 @@ function M.SyncSide(forceFrame)
     end
     if frame.qNote then frame.qNote:Hide() end
     if M.hoverQuestId then M.QuestPinHint(nil, false) end
+    frame.detName:SetText("")
+    for i = 1, #frame.listRows do frame.listRows[i]:Hide() end
     frame.listHdr:SetText(L["首领"])
     if frame.ensureListRows then frame.ensureListRows(math.min(#(bosses or {}), M.MAX_LIST)) end
     local n = 0
@@ -5180,7 +5281,9 @@ function M.RetryLootNames(frame, items)
 end
 
 function M.OnItemData(itemID)
-    local frame = M.SideHost or M.frame
+    local MWv = ns.MapWindowModule and ns.MapWindowModule.View
+    local view = MWv and MWv()
+    local frame = (M.SideHost and M.SideHost:IsShown() and M.SideHost) or (view and view:IsShown() and view) or M.frame
     if not (frame and frame:IsShown() and frame.__listReady and frame.__blocksReady and frame.__rowsReady) then return end
     local id, _, detailEn = SideCtx(frame)
     if not (detailEn and id) then return end
@@ -5223,6 +5326,22 @@ end
 function M.Paint(d)
     local frame = M.frame
     if not frame then return end
+    if M.mapSuppress then
+        frame:Show()
+        M.curD = d
+        local sid = d and d.id
+        if M.curId ~= sid then
+            M.curId, M.curLayer, M.detailEn = sid, M.EntryLayer(sid) or 1, nil
+            M.ResetSideAfterSwitch(frame, sid, nil)
+        end
+        if frame.listScroll then frame.listScroll:Show() end
+        if frame.side then frame.side:Show() end
+        if M.EnsureSideReady then M.EnsureSideReady(frame) end
+        M.SyncPins()
+        M.SyncSide(frame, true)
+        return
+    end
+    frame:Show()
     M.curD = d
     local id = d and d.id
     local layers = M.LayersFor(id)
@@ -5230,8 +5349,8 @@ function M.Paint(d)
 
     if M.curId ~= id then
         M.curId, M.curLayer, M.detailEn = id, M.EntryLayer(id) or 1, nil
-        frame.sideQuests = nil
         ZM.Reset()
+        M.ResetSideAfterSwitch(frame, id, nil)
     end
 
     frame.baseW, frame.baseH = cw, ch

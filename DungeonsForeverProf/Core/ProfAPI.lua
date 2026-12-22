@@ -343,6 +343,134 @@ function API.CraftRecipesForItem(itemID)
   return out
 end
 
+local recipesUsingMemo = nil
+
+local function buildRecipesUsing()
+  if recipesUsingMemo then return recipesUsingMemo end
+  local idx = {}
+  local DS = getDS()
+  if DS and type(DS.RecipeProfessions) == "function" and type(DS.EnsureRecipes) == "function" then
+    local slugs = DS.RecipeProfessions() or {}
+    for i = 1, #slugs do
+      local slug = slugs[i]
+      local got = DS.EnsureRecipes(slug)
+      local bucket = type(got) == "table" and got or nil
+      local recipes = type(bucket) == "table" and bucket.recipes or nil
+      if type(recipes) == "table" then
+        for sid, rec in pairs(recipes) do
+          if type(rec) == "table" and rec.availability == "live" and type(rec.reagents) == "table" then
+            local added = {}
+            for j = 1, #rec.reagents do
+              local m = rec.reagents[j]
+              local iid = type(m) == "table" and (tonumber(m.itemID) or tonumber(m[1])) or nil
+              if iid and iid > 0 and not added[iid] then
+                added[iid] = true
+                local list = idx[iid]
+                if not list then list = {}; idx[iid] = list end
+                list[#list + 1] = {
+                  slug = slug,
+                  spellID = tonumber(sid) or sid,
+                  outputItemID = tonumber(rec.outputItemID) or 0,
+                  count = tonumber(rec.outputCountMin) or 1,
+                  learnedAt = tonumber(rec.learnedAt) or 0,
+                  orange = tonumber(rec.orange) or 0,
+                  yellow = tonumber(rec.yellow) or 0,
+                  green = tonumber(rec.green) or 0,
+                  grey = tonumber(rec.grey) or 0,
+                  qty = tonumber(m.count) or tonumber(m[2]) or 1,
+                }
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  for _, list in pairs(idx) do
+    table.sort(list, function(a, b)
+      if (a.orange or 0) ~= (b.orange or 0) then return (a.orange or 0) < (b.orange or 0) end
+      if (a.yellow or 0) ~= (b.yellow or 0) then return (a.yellow or 0) < (b.yellow or 0) end
+      if (a.green or 0) ~= (b.green or 0) then return (a.green or 0) < (b.green or 0) end
+      if (a.grey or 0) ~= (b.grey or 0) then return (a.grey or 0) < (b.grey or 0) end
+      return (a.spellID or 0) < (b.spellID or 0)
+    end)
+  end
+  recipesUsingMemo = idx
+  return idx
+end
+
+function API.RecipesUsingItem(itemID)
+  local id = tonumber(itemID)
+  if not id or id <= 0 then return nil end
+  local list = buildRecipesUsing()[id]
+  if type(list) ~= "table" or #list == 0 then return nil end
+  return list
+end
+
+local gatherLocsMemo = nil
+
+local function buildGatherLocs()
+  if gatherLocsMemo then return gatherLocsMemo end
+  local idx = {}
+  local DS = getDS()
+  if DS and type(DS.GatheringGuide) == "function" then
+    local slugs = { "herbalism", "mining", "skinning" }
+    for si = 1, #slugs do
+      local slug = slugs[si]
+      local gg = DS.GatheringGuide(slug)
+      local bands = type(gg) == "table" and gg.bands or nil
+      if type(bands) == "table" then
+        for bi = 1, #bands do
+          local b = bands[bi]
+          if type(b) == "table" and type(b.itemIDs) == "table" and type(b.zones) == "table" then
+            local zones = {}
+            for zi = 1, #b.zones do
+              local z = b.zones[zi]
+              local aid = type(z) == "table" and tonumber(z.areaID or z[1]) or nil
+              if aid and aid > 0 then
+                zones[#zones + 1] = { areaID = aid, count = tonumber(z.count) or tonumber(z[2]) or 0 }
+              end
+            end
+            if #zones > 0 then
+              for ii = 1, #b.itemIDs do
+                local iid = tonumber(b.itemIDs[ii])
+                if iid and iid > 0 then
+                  local list = idx[iid]
+                  if not list then list = {}; idx[iid] = list end
+                  list[#list + 1] = {
+                    slug = slug,
+                    minSkill = tonumber(b.minSkill) or 0,
+                    maxSkill = tonumber(b.maxSkill) or 0,
+                    mobLevelMin = tonumber(b.mobLevelMin),
+                    mobLevelMax = tonumber(b.mobLevelMax),
+                    zones = zones,
+                  }
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  for _, list in pairs(idx) do
+    table.sort(list, function(a, b)
+      if (a.minSkill or 0) ~= (b.minSkill or 0) then return (a.minSkill or 0) < (b.minSkill or 0) end
+      return tostring(a.slug) < tostring(b.slug)
+    end)
+  end
+  gatherLocsMemo = idx
+  return idx
+end
+
+function API.GatherLocations(itemID)
+  local id = tonumber(itemID)
+  if not id or id <= 0 then return nil end
+  local list = buildGatherLocs()[id]
+  if type(list) ~= "table" or #list == 0 then return nil end
+  return list
+end
+
 function API.EnchantEntries()
   local DS = getDS()
   if not DS then return {} end
@@ -1216,6 +1344,23 @@ end
 function API.OnItemData(itemID)
   local ui = delegates.ui
   if ui and type(ui.OnItemData) == "function" then return ui.OnItemData(itemID) end
+end
+
+function API.CraftNow(spellID)
+  local ui = delegates.ui
+  if ui and type(ui.CraftNow) == "function" then return ui.CraftNow(spellID) end
+end
+
+function API.CraftPanelShown()
+  local ui = delegates.ui
+  if ui and type(ui.CraftPanelShown) == "function" then return ui.CraftPanelShown() end
+  return false
+end
+
+function API.CraftPanelSlug()
+  local ui = delegates.ui
+  if ui and type(ui.CraftPanelSlug) == "function" then return ui.CraftPanelSlug() end
+  return nil
 end
 
 function API.Fit(s, fs, maxw)

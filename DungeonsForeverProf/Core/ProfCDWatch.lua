@@ -17,7 +17,6 @@ local TICK_WRAP = 4294967.296
 local TICK_HALF = 2147483.648
 local MAX_SANE_CD = 30 * 86400
 local REPAIR_MARGIN = 10 * 86400
-local MAX_ROWS = 3
 local fallbackStore = nil
 
 local function getDS()
@@ -173,6 +172,83 @@ end
 local TODO_DEF = { [17187] = true, [1317279] = true }
 local slugOf
 
+local LEGACY_SLUG = "legacy"
+local LEGACY_CD_SPELL = 1225469
+local LEGACY_TREE_ID = 1187
+local LEGACY_NODE_110284 = 110284
+local LEGACY_NAMES = {}
+local LEGACY_NAME_DEF = { [1225469] = "潜心研究" }
+
+local function legacyName(spell)
+    if LEGACY_NAMES[spell] then return LEGACY_NAMES[spell] end
+    local cs = _G.C_Spell
+    if type(cs) == "table" and type(cs.GetSpellInfo) == "function" then
+        local ok, si = pcall(cs.GetSpellInfo, spell)
+        if ok and type(si) == "table" and type(si.name) == "string" and si.name ~= "" then
+            LEGACY_NAMES[spell] = si.name
+            return si.name
+        end
+    end
+    local nm = LEGACY_NAME_DEF[spell] or ("#" .. tostring(spell))
+    LEGACY_NAMES[spell] = nm
+    return nm
+end
+
+local function legacyNodeRank(info)
+    if type(info) ~= "table" then return 0 end
+    local r = tonumber(info.ranksPurchased) or tonumber(info.currentRank) or tonumber(info.activeRank)
+    return r or 0
+end
+
+local function legacyLearned()
+    local ct = _G.C_Traits
+    if type(ct) == "table" then
+        if type(ct.GetConfigIDByTreeID) == "function" and type(ct.GetNodeInfo) == "function" then
+            local okCfg, cid = pcall(ct.GetConfigIDByTreeID, LEGACY_TREE_ID)
+            if okCfg and type(cid) == "number" and cid > 0 then
+                local okNode, info = pcall(ct.GetNodeInfo, cid, LEGACY_NODE_110284)
+                if okNode and legacyNodeRank(info) > 0 then return true end
+            end
+        end
+        if type(ct.GetConfigsByType) == "function" and type(ct.GetNodeInfo) == "function" then
+            local cfgs = ({ pcall(ct.GetConfigsByType, 3) })[2]
+            if type(cfgs) == "table" then
+                for i = 1, #cfgs do
+                    local cid = cfgs[i]
+                    if type(cid) == "number" and cid > 0 then
+                        local okNode, info = pcall(ct.GetNodeInfo, cid, LEGACY_NODE_110284)
+                        if okNode and legacyNodeRank(info) > 0 then return true end
+                    end
+                end
+            end
+        end
+    end
+    local checks = {
+        _G.C_SpellBook and _G.C_SpellBook.IsSpellKnown,
+        _G.IsSpellKnown,
+        _G.IsPlayerSpell,
+        _G.C_Spell and _G.C_Spell.IsSpellKnown,
+    }
+    for i = 1, #checks do
+        local fn = checks[i]
+        if type(fn) == "function" then
+            local ok, v = pcall(fn, LEGACY_CD_SPELL)
+            if ok and v == true then return true end
+        end
+    end
+    return false
+end
+
+local function legacyEntries()
+    return {
+        {
+            spell = LEGACY_CD_SPELL,
+            slug = LEGACY_SLUG,
+            name = legacyName(LEGACY_CD_SPELL),
+        },
+    }
+end
+
 local ITEM_COOLDOWNS = {
     {
         spell = 19566,
@@ -188,6 +264,17 @@ local ITEM_CD_BY_SPELL = {}
 local ITEM_CD_BY_SLUG = {}
 for i = 1, #ITEM_COOLDOWNS do
     local e = ITEM_COOLDOWNS[i]
+    ITEM_CD_BY_SPELL[e.spell] = e
+    local bucket = ITEM_CD_BY_SLUG[e.slug]
+    if not bucket then
+        bucket = {}
+        ITEM_CD_BY_SLUG[e.slug] = bucket
+    end
+    bucket[#bucket + 1] = e
+end
+local legacyList = legacyEntries()
+for i = 1, #legacyList do
+    local e = legacyList[i]
     ITEM_CD_BY_SPELL[e.spell] = e
     local bucket = ITEM_CD_BY_SLUG[e.slug]
     if not bucket then
@@ -1137,7 +1224,7 @@ local function pruneDroppedProfMarks(key, learnedSlugs)
     for spell in pairs(marks) do
         if type(spell) == "number" then
             local s = l[spell] or (ITEM_CD_BY_SPELL[spell] and ITEM_CD_BY_SPELL[spell].slug) or knownCDSpellSet[spell]
-            if type(s) == "string" and s ~= "" and not learnedSlugs[s] then
+            if type(s) == "string" and s ~= "" and s ~= LEGACY_SLUG and not learnedSlugs[s] then
                 toDrop = toDrop or {}
                 toDrop[#toDrop + 1] = spell
             end
@@ -1171,7 +1258,12 @@ local function scanItemCooldowns(slug, ranksBySlug, profsLoaded)
         W.Mark(ic.spell, ic.slug)
         local rank = ranksBySlug and ranksBySlug[ic.slug] or (profsLoaded and 0 or nil)
         local left, dur, handled = liveCD(ic.spell)
-        local eligible = (type(rank) == "number" and rank >= (ic.reqSkill or 1)) or (left ~= nil)
+        local eligible
+        if ic.slug == LEGACY_SLUG then
+            eligible = legacyLearned() or (left ~= nil)
+        else
+            eligible = (type(rank) == "number" and rank >= (ic.reqSkill or 1)) or (left ~= nil)
+        end
         if eligible then
             if W.MarkChar(ic.spell, key, nm) then hit = hit + 1 end
             if left then
@@ -1576,6 +1668,9 @@ function W.ScanAll()
     if profsLoaded then
         changed = changed + pruneDroppedProfMarks(W.CharKey(), learnedSlugs)
     end
+    if legacyLearned() or charHasMarkedSlug(W.CharKey(), LEGACY_SLUG) then
+        changed = changed + scanItemCooldowns(LEGACY_SLUG, ranksBySlug, profsLoaded)
+    end
     local list_ = slugsToScan(learnedSlugs, profsLoaded)
     scanGen = scanGen + 1
     local myGen = scanGen
@@ -1690,6 +1785,10 @@ end
 local function recipeName(spell, item)
     local ic = ITEM_CD_BY_SPELL[spell]
     if ic then
+        if ic.slug == LEGACY_SLUG then
+            local nm = legacyName(spell)
+            if type(nm) == "string" and nm ~= "" then return nm end
+        end
         local DS = getDS()
         if DS and type(DS.RawText) == "function" and type(ic.outputItemID) == "number" then
             local inm = DS.RawText("item", ic.outputItemID)
@@ -1786,8 +1885,6 @@ end
 
 W.FmtLeft = fmtLeft
 
-local MAX_CARD_ROWS = 4
-
 local function buildCharStatus(spell, slug, db, k, cur, t)
     local by = type(db[spell]) == "table" and db[spell] or {}
     local rows = {}
@@ -1836,7 +1933,7 @@ local function buildCharStatus(spell, slug, db, k, cur, t)
             best = it.left
         end
     end
-    local limit = (#rows <= MAX_CARD_ROWS) and #rows or MAX_ROWS
+    local limit = #rows
     local shown = {}
     local myName = W.Name()
     local myCls = nil
@@ -1854,13 +1951,6 @@ local function buildCharStatus(spell, slug, db, k, cur, t)
             free = (it.left == nil or it.left <= 0),
             cur = (it.key == cur),
             cls = c,
-        }
-    end
-    if #rows > limit then
-        shown[#shown + 1] = {
-            name = format(tr("另有 %d 个角色"), #rows - limit),
-            text = "",
-            more = true,
         }
     end
     return shown, free, best, #rows
@@ -1927,6 +2017,7 @@ function W.TodoList()
     local l = list()
     local k = know()
     local t = now()
+    local myKey = W.CharKey()
     local candidates = {}
     for spell, slug in pairs(l) do
         if type(spell) == "number" and type(slug) == "string" then
@@ -1958,6 +2049,7 @@ function W.TodoList()
             if okCD then
                 local by = type(db[spell]) == "table" and db[spell] or {}
                 local names, byc = {}, {}
+                local mine = false
                 for key, rec in pairs(by) do
                     local marks = k[key]
                     if type(marks) == "table" and marks[spell] and type(rec) == "table"
@@ -1967,6 +2059,7 @@ function W.TodoList()
                             local nm = rec.n or key
                             names[#names + 1] = nm
                             byc[#byc + 1] = { name = nm, cls = clsOf(key, rec) }
+                            if key == myKey then mine = true end
                         end
                     end
                 end
@@ -1975,6 +2068,7 @@ function W.TodoList()
                         local nm = marks[spell]
                         names[#names + 1] = nm
                         byc[#byc + 1] = { name = nm, cls = clsOf(key, nil) }
+                        if key == myKey then mine = true end
                     end
                 end
                 if #names > 0 then
@@ -1988,6 +2082,7 @@ function W.TodoList()
                         name = recipeName(spell, item),
                         by = names,
                         byc = byc,
+                        mine = mine,
                     }
                 end
             end
@@ -2122,8 +2217,85 @@ end
 local function ensureDelegate()
     local api = getAPI()
     if api and type(api.RegisterDelegate) == "function" then
-        api.RegisterDelegate("cdwatch", { TodoList = W.TodoList })
+        api.RegisterDelegate("cdwatch", { TodoList = W.TodoList, LegacyAlert = function(w) return W.LegacyAlert(w) end })
     end
+end
+
+function W.LegacyAlert(warnMin)
+    local warnSec = tonumber(warnMin)
+    if warnSec == nil or warnSec < 0 then warnSec = 30 end
+    warnSec = warnSec * 60
+    local db = store()
+    local l = list()
+    local k = know()
+    local t = now()
+    local spell = LEGACY_CD_SPELL
+    local function hasLearnedMark()
+        if legacyLearned() then return true end
+        for _, marks in pairs(k) do
+            if type(marks) == "table" and marks[spell] ~= nil then return true end
+        end
+        return false
+    end
+    if not hasLearnedMark() then return nil, "unknown" end
+    local by = type(db[spell]) == "table" and db[spell] or {}
+    local nearest = nil
+    local nearestRec = nil
+    local nearestKey = nil
+    for key, rec in pairs(by) do
+        if type(rec) == "table" and (rec.prof == nil or rec.prof == LEGACY_SLUG)
+            and type(rec.u) == "number" and rec.u > t then
+            if nearest == nil or rec.u < nearest then
+                nearest = rec.u
+                nearestRec = rec
+                nearestKey = key
+            end
+        end
+    end
+    local function recWho(rec, key, marksName)
+        local nm = (type(rec) == "table" and rec.n) or nil
+        if type(nm) ~= "string" or nm == "" then nm = marksName end
+        if type(nm) ~= "string" or nm == "" then nm = key end
+        local cls = (type(rec) == "table" and rec.cls) or clsOf(key, type(rec) == "table" and rec or nil)
+        if (type(nm) ~= "string" or nm == "") and type(key) == "string" then
+            local db2 = getRootDB()
+            local chars = type(db2) == "table" and type(db2.chars) == "table" and db2.chars[key]
+            if type(chars) == "table" and type(chars.name) == "string" and chars.name ~= "" then nm = chars.name end
+            if type(chars) == "table" and type(chars.class) == "string" and chars.class ~= "" and not cls then cls = chars.class end
+        end
+        return nm, cls
+    end
+    if nearest == nil then
+        local readyKey = nil
+        local readyMarksName = nil
+        for key, marks in pairs(k) do
+            if type(marks) == "table" and marks[spell] ~= nil then
+                readyKey = key
+                readyMarksName = marks[spell]
+                break
+            end
+        end
+        local readyRec = type(readyKey) == "string" and type(by[readyKey]) == "table" and by[readyKey] or nil
+        local nm, cls = recWho(readyRec, readyKey, readyMarksName)
+        if legacyLearned() and type(nm) ~= "string" then nm = charName() end
+        if type(nm) ~= "string" or nm == "" then
+            if legacyLearned() then nm = charName() end
+        end
+        return nil, "ready", nm, cls
+    end
+    local left = nearest - t
+    local nearestMarksName = nil
+    do
+        local mk = type(k) == "table" and type(k[nearestKey]) == "table" and k[nearestKey] or nil
+        if mk then nearestMarksName = mk[spell] end
+    end
+    if left <= 0 then
+        local nm, cls = recWho(nearestRec, nearestKey, nearestMarksName)
+        return nil, "ready", nm, cls
+    end
+    local whoName, whoCls = recWho(nearestRec, nearestKey, nearestMarksName)
+    if left <= warnSec then return left, "soon", whoName, whoCls end
+    return left, "cooling", whoName, whoCls
 end
 
 W.RegisterDelegate = ensureDelegate
