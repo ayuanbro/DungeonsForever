@@ -665,7 +665,6 @@ function S.GetQuestReq(id)
         rec.startedByItem = numList(segs[3])
     end
 
-REQ_OF = S.GetQuestReq
     if kv[3] then
         local segs = splitSlash(kv[3])
         rec.finishedByNpc = numList(segs[1])
@@ -674,6 +673,8 @@ REQ_OF = S.GetQuestReq
     if kv[10] then rec.objectiveIds = numList(kv[10]) end
     return rec
 end
+
+REQ_OF = S.GetQuestReq
 
 local function loadIdx(key)
     local T2 = ns.__SearchStoreText

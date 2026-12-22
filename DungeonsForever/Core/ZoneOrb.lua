@@ -322,8 +322,9 @@ local function ApplyOrbSize()
     end
     orbSizeDirty = false
     local sz = tonumber(Cfg().icon) or 32
-    if sz < 20 then sz = 20 end
+    if sz < 12 then sz = 12 end
     if sz > 44 then sz = 44 end
+    O.__orbSizeApplied = sz
     local orbSz = sz + 16
     orb:SetSize(orbSz, orbSz)
     local shown = sz * 1.25
@@ -3717,7 +3718,7 @@ local function PaintSubRow(r, s, it, env)
     local actID = s.foodID or s.useItem
     local actMacro = (not actID) and s.useMacro or nil
     r.name:ClearAllPoints()
-    r.name:SetPoint("TOPLEFT", r, "TOPLEFT", textLeft, -6)
+    r.name:SetPoint("LEFT", r, "TOPLEFT", textLeft, -14)
     r.name:SetWidth(textW)
     r.sub:ClearAllPoints()
     r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", textLeft, -26)
@@ -3736,6 +3737,8 @@ local function PaintSubRow(r, s, it, env)
     local subH = r.sub:GetStringHeight() or 16
     local rowHi = rowH
     if 26 + subH + 4 > rowHi then rowHi = 26 + subH + 4 end
+    r.icon:ClearAllPoints()
+    r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -((rowHi - iconSz) / 2))
     local nameW = TextW(r.name, 14)
     if nameW > textW - 30 then nameW = textW - 30 end
     local tailX = textLeft + nameW
@@ -3783,7 +3786,7 @@ local function PaintSubRow(r, s, it, env)
             r.badge:Hide()
         end
     end
-    if (actID or actMacro) and ns.hui and ns.hui.MakeSolidChip and ns.hui.PaintSolidChip then
+    if (actID or actMacro or s.actLabel) and ns.hui and ns.hui.MakeSolidChip and ns.hui.PaintSolidChip then
         if not r.actChip then r.actChip = ns.hui.MakeSolidChip(r, r:GetFrameLevel() + 2, 20) end
         ns.hui.PaintSolidChip(r.actChip, s.actLabel or L["使用"], ns.hui.ACCENT, nil, 12)
         local cw = r.actChip:GetWidth() or 44
@@ -3798,7 +3801,7 @@ local function PaintSubRow(r, s, it, env)
             if actID then
                 ActPlace(ActBtn(panel, "row" .. ri), r, s.actTip, "item", "item:" .. actID,
                     rowH, nil, s.foodID and function() O.FoodMenu() end or nil)
-            else
+            elseif actMacro then
                 ActPlace(ActBtn(panel, "row" .. ri), r, s.actTip, "macro", actMacro, rowH, nil, nil)
             end
         end
@@ -3868,7 +3871,7 @@ local function Layout(res)
     end
 
     local iconSz = tonumber(Cfg().icon) or 32
-    if iconSz < 20 then iconSz = 20 end
+    if iconSz < 12 then iconSz = 12 end
     if iconSz > 44 then iconSz = 44 end
     local rowH = ROW_H
     if iconSz + 12 > rowH then rowH = iconSz + 12 end
@@ -4497,11 +4500,21 @@ function O.Update(res)
             end
         end
     end
+    if type(res) == "table" then
+        res.__cntN = (ns.ZoneHint and ns.ZoneHint.CountN and ns.ZoneHint.CountN(res)) or res.total or 0
+    end
     current = res
+    do
+        local wantSz = tonumber(Cfg().icon) or 32
+        if wantSz < 12 then wantSz = 12 end
+        if wantSz > 44 then wantSz = 44 end
+        if O.__orbSizeApplied ~= wantSz then ApplyOrbSize() end
+    end
     if O.SyncPing then O.SyncPing() end
     if not badge then return end
     local onc = Cfg()
     local n = (res and res.total) or 0
+    local cn = (res and res.__cntN) or 0
     local settingsOpen = opts and opts.IsShown and opts:IsShown() or false
     local wantOrb = onc.on ~= false
     if orb then
@@ -4519,12 +4532,12 @@ function O.Update(res)
             if orb:GetAlpha() ~= 1 then orb:SetAlpha(1) end
         end
     end
-    PaintRing(n)
-    if n > 0 then
-        if badgeText then badgeText:SetText(n > 9 and "9+" or tostring(n)) end
+    PaintRing(cn)
+    if cn > 0 then
+        if badgeText then badgeText:SetText(cn > 9 and "9+" or tostring(cn)) end
         WantShow(badge, true)
-        if lastN ~= n then Pulse() end
-        lastN = n
+        if lastN ~= cn then Pulse() end
+        lastN = cn
     else
         WantShow(badge, false)
         lastN = 0
@@ -5283,7 +5296,7 @@ function O.Init()
     OptRow(4, L["仅有待办时显示"], "onlyTodo", L["没有待办时隐藏圆形按钮"], nil, true)
     OptRow(4, L["进新场景不弹窗"], "noZonePopup", L["进入新的场景时不再自动弹出待办窗口，可点击圆球查看"], nil, true)
 
-    local SIZES = { 24, 28, 32, 36, 40 }
+    local SIZES = { 12, 16, 20, 24, 28, 32, 36, 40 }
 
     local szY = ColNext(4)
     local szBX = ColX(4)
@@ -5591,8 +5604,8 @@ function O.Init()
     end)
 
     ApplyOrbSize()
-    orb:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    orb:SetAttribute("useOnKeyDown", false)
+    orb:RegisterForClicks("AnyUp", "AnyDown")
+    orb:SetAttribute("useOnKeyDown", (GetCVarBool and GetCVarBool("ActionButtonUseKeyDown")) or false)
     orb:SetScript("PreClick", function(self, mouse)
         if mouse == "RightButton" then
             if type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
@@ -5659,10 +5672,10 @@ function O.Init()
         orb.ghostPending = false
         orb.ghostTok = (orb.ghostTok or 0) + 1
         if orb:GetAlpha() ~= 1 then orb:SetAlpha(1) end
-        PaintRing((current and current.total) or 0)
+        PaintRing((current and current.__cntN) or 0)
         if icon then icon:SetVertexColor(1, 1, 1, 1) end
         local zone = (current and current.ctx and current.ctx.zone) or ""
-        local n = (current and current.total) or 0
+        local n = (current and current.__cntN) or 0
         local desc
         if n > 0 then
             desc = string.format(L["本图待办 %d"], n)
@@ -5674,7 +5687,7 @@ function O.Init()
 
     orb:SetScript("OnLeave", function()
         hovered = false
-        PaintRing((current and current.total) or 0)
+        PaintRing((current and current.__cntN) or 0)
         local gc = Cfg()
         if gc.on ~= false and gc.onlyTodo and (current and (current.total or 0) == 0) and not (opts and opts:IsShown()) and not (panel and panel:IsShown()) then
             O.ArmGhost()
@@ -6206,8 +6219,9 @@ function O.SetHeader(res)
     if #zone > 12 then zone = zone:sub(1, 12) .. "..." end
     panel.title:SetText(zone)
     local n = (res and res.total) or 0
+    local cn = (res and res.__cntN) or 0
     if n > 0 then
-        panel.count:SetText(string.format(L["本图待办 %d"], n))
+        panel.count:SetText(string.format(L["本图待办 %d"], cn))
     elseif res and res.__bagActive then
         panel.count:SetText(L["背包待清理"])
     else
@@ -6277,7 +6291,7 @@ function O.CbPreviewToggle()
     local ctx = current and current.ctx
     local zone = (ctx and ctx.zone) or ""
     if zone == "" then zone = L["当前地图"] end
-    local n = (current and current.total) or 0
+    local n = (current and current.__cntN) or 0
     cbPanel.title:SetText(zone)
     cbPanel.count:SetText(string.format(L["本图待办 %d"], n))
     local body = CbTipBody()

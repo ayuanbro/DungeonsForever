@@ -2017,6 +2017,7 @@ function W.TodoList()
     local l = list()
     local k = know()
     local t = now()
+    local myKey = W.CharKey()
     local candidates = {}
     for spell, slug in pairs(l) do
         if type(spell) == "number" and type(slug) == "string" then
@@ -2048,6 +2049,7 @@ function W.TodoList()
             if okCD then
                 local by = type(db[spell]) == "table" and db[spell] or {}
                 local names, byc = {}, {}
+                local mine = false
                 for key, rec in pairs(by) do
                     local marks = k[key]
                     if type(marks) == "table" and marks[spell] and type(rec) == "table"
@@ -2057,6 +2059,7 @@ function W.TodoList()
                             local nm = rec.n or key
                             names[#names + 1] = nm
                             byc[#byc + 1] = { name = nm, cls = clsOf(key, rec) }
+                            if key == myKey then mine = true end
                         end
                     end
                 end
@@ -2065,6 +2068,7 @@ function W.TodoList()
                         local nm = marks[spell]
                         names[#names + 1] = nm
                         byc[#byc + 1] = { name = nm, cls = clsOf(key, nil) }
+                        if key == myKey then mine = true end
                     end
                 end
                 if #names > 0 then
@@ -2078,6 +2082,7 @@ function W.TodoList()
                         name = recipeName(spell, item),
                         by = names,
                         byc = byc,
+                        mine = mine,
                     }
                 end
             end
