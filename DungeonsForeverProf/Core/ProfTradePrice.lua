@@ -10,6 +10,12 @@ end
 
 local format = string.format
 
+function TP.Tr(s)
+    local l = (type(gns) == "table" and gns.L) or ns.L
+    if type(l) == "table" then return l[s] end
+    return s
+end
+
 TP.TAX_RATE = 0.05
 TP.TAX_LABEL = "5"
 TP.LINE_H = 17
@@ -266,7 +272,7 @@ function TP.BuildLines(recipe)
     end
     local res = TP.Amounts(mats, productID)
     local lines = {}
-    local pfx = format("收益（扣除%s%%）：", TP.TAX_LABEL)
+    local pfx = format(TP.Tr("收益（扣除%s%%）："), TP.TAX_LABEL)
     local p, pc
     if res.profit and res.profit > 0 then
         p, pc = money(res.profit), PROFIT_C
@@ -275,33 +281,33 @@ function TP.BuildLines(recipe)
     elseif res.profit == 0 then
         p, pc = "0", ZERO_C
     elseif not res.ah then
-        p, pc = DASH .. " 无拍卖价", NONE_C
+        p, pc = DASH .. " " .. TP.Tr("无拍卖价"), NONE_C
     elseif res.missing and res.missing > 0 then
-        p, pc = format("%s 缺%d样材料价", DASH, res.missing), NONE_C
+        p, pc = format(TP.Tr("%s 缺%d样材料价"), DASH, res.missing), NONE_C
     else
-        p, pc = DASH .. " 缺材料价", NONE_C
+        p, pc = DASH .. " " .. TP.Tr("缺材料价"), NONE_C
     end
     local ct, cc = costText(res)
     local dText = TP.DifficultyText(TP.DifficultyOf(recipe))
     lines[1] = {
-        label = "配方难度：",
+        label = TP.Tr("配方难度："),
         labelColor = ROW_C,
         value = dText or DASH,
         valueColor = ROW_C,
     }
-    lines[2] = { label = "制造总成本：", labelColor = ROW_C, value = ct, valueColor = cc }
+    lines[2] = { label = TP.Tr("制造总成本："), labelColor = ROW_C, value = ct, valueColor = cc }
     local ahText = res.ah and money(res.ah) or DASH
     if res.ah and res.ahQty then
-        ahText = ahText .. format(" |cff8c8c8c(%d 件)|r", res.ahQty)
+        ahText = ahText .. format(" |cff8c8c8c(" .. TP.Tr("%d 件") .. ")|r", res.ahQty)
     end
     lines[3] = {
-        label = "拍卖行价格：",
+        label = TP.Tr("拍卖行价格："),
         labelColor = ROW_C,
         value = ahText,
         valueColor = res.ah and AH_C or NONE_C,
     }
     lines[4] = {
-        label = "卖商人价格：",
+        label = TP.Tr("卖商人价格："),
         labelColor = ROW_C,
         value = res.vendor and money(res.vendor) or DASH,
         valueColor = res.vendor and VENDOR_C or NONE_C,
