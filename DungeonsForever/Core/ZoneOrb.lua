@@ -153,23 +153,23 @@ function O.RotateRare()
 end
 
 local function RareDispFor(name)
-    local function enIn(did)
+    local function keyIn(did)
         local list = ns.MapModule and ns.MapModule.BossesFor and ns.MapModule.BossesFor(did)
         if list then
             for i = 1, #list do
                 local b = list[i]
-                if b and b.zh == name then return b.en end
+                if b and b.zh == name then return b.key end
             end
         end
     end
     local id = O.CurDungeonId()
     if id and ns.BossModelDisplay and ns.BossModelDisplay[id] then
-        local en = enIn(id)
-        if en and ns.BossModelDisplay[id][en] then return ns.BossModelDisplay[id][en] end
+        local key = keyIn(id)
+        if key and ns.BossModelDisplay[id][key] then return ns.BossModelDisplay[id][key] end
     end
     for did, row in pairs(ns.BossModelDisplay or {}) do
-        local en = enIn(did)
-        if en and row[en] then return row[en] end
+        local key = keyIn(did)
+        if key and row[key] then return row[key] end
     end
 end
 
@@ -857,24 +857,17 @@ local BOSS_GAP = 5
 local BOSS_LOOT_ROWS = 5
 local BOSS_LOOT_RH = 20
 
-O.BossFallbackIcon = function(cn)
-    cn = tostring(cn or "")
-    if cn:find("图纸", 1, true) or cn:find("配方", 1, true) or cn:find("设计", 1, true) or cn:find("图样", 1, true) then
-        return "Interface\\Icons\\INV_Scroll_03"
-    end
-    if cn:find("小怪", 1, true) or cn:find("动物", 1, true) or cn:find("小猪", 1, true) or cn:find("野兽", 1, true) then
-        return "Interface\\Icons\\Ability_Hunter_Pet_Boar"
-    end
+O.BossFallbackIcon = function(row)
+    if row.kind == "plans" then return "Interface\\Icons\\INV_Scroll_03" end
+    if row.kind == "trash" then return "Interface\\Icons\\Ability_Hunter_Pet_Boar" end
     return nil
 end
 
-O.BossKindOf = function(cn, lv)
-    cn = tostring(cn or "")
-    lv = tostring(lv or "")
-    if lv:find("稀有", 1, true) or lv:find("Rare", 1, true) then return "rare" end
-    if lv:find("副本内任意敌人", 1, true) or cn:find("小怪", 1, true) or cn:find("动物", 1, true) or cn:find("小猪", 1, true) or cn:find("野兽", 1, true) then return "trash" end
-    if lv:find("宝箱或物件", 1, true) or cn:find("图纸", 1, true) or cn:find("配方", 1, true) or cn:find("设计", 1, true) or cn:find("图样", 1, true) then return "plans" end
-    if lv:find("任务召唤", 1, true) or lv:find("共享", 1, true) then return "other" end
+O.BossKindOf = function(row)
+    if row.rare then return "rare" end
+    if row.kind == "trash" then return "trash" end
+    if row.kind == "plans" or row.kind == "object" then return "plans" end
+    if row.summon or row.kind == "shared" then return "other" end
     return "boss"
 end
 
@@ -894,14 +887,11 @@ local function BossCardList(id)
     local out = {}
     for i = 1, #src do
         local b = src[i]
-        if type(b) == "table" and b[1] then
-            local en = b[1]
-            local disp = models and models[en] or tonumber(b[4]) or nil
-            if not disp and O.BossFallbackIcon then disp = O.BossFallbackIcon(b[2] or en) end
+        if type(b) == "table" then
             out[#out + 1] = {
-                en = en, cn = b[2] or en, lv = b[3] or "", disp = disp,
-                drops = b[5] or {},
-                kind = O.BossKindOf(b[2], b[3]),
+                key = ns.LootKey(b), cn = ns.LootBossName(b), disp = models and models[ns.LootKey(b)] or O.BossFallbackIcon(b),
+                drops = b.items,
+                kind = O.BossKindOf(b),
             }
         end
     end
@@ -1066,7 +1056,7 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
     local kd = (ns.MapModule and ns.MapModule.BossKilled) or nil
     local killed = 0
     for i = 1, n1 do
-        if kd and kd(slug, main[i].en) then killed = killed + 1 end
+        if kd and kd(slug, main[i].key) then killed = killed + 1 end
     end
     local function placeHead(fs, text, y)
         fs:ClearAllPoints()
@@ -1142,7 +1132,7 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
         av.kill:SetSize(cell - 4, cell - 4)
         BossPortraitSet(av.portrait, boss.disp)
         av.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
-        if kd and kd(slug, boss.en) then
+        if kd and kd(slug, boss.key) then
             av.kill:Show()
             av.portrait:SetDesaturated(true)
             av.portrait:SetAlpha(0.55)

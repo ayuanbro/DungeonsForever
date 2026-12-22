@@ -187,7 +187,7 @@ end
 local function DungeonRow(d)
     return {
         text = d.name,
-        tip = d.name .. "  " .. (d.nameEn or "") .. "\n"
+        tip = ns.NameWithEn(d.name, d.nameEn) .. "\n"
             .. format(L["等级 %d-%d"], d.levelMin or 0, d.levelMax or 0)
             .. " · " .. (d.zone or L["位置未知"]),
         act = "dungeon",
@@ -200,29 +200,31 @@ local function BossCountText(rec)
     return format(L["%d 个首领"], #rec.bosses)
 end
 
-local function RaidRow(name, rec)
+local function RaidRow(id, rec)
+    local RU = ns.RaidModule
+    local name, zone = RU.NameOf(id), RU.ZoneOf(id)
     return {
         text = name,
-        tip = name .. "  " .. (rec.nameEn or "") .. "\n"
-            .. (rec.zone and rec.zone ~= "" and (rec.zone .. " · ") or "")
+        tip = ns.NameWithEn(name, rec.nameEn) .. "\n"
+            .. (zone and zone ~= "" and (zone .. " · ") or "")
             .. L["团本"] .. " · " .. format(L["等级 %d-%d"], rec.levelMin or 0, rec.levelMax or 0)
             .. "\n" .. BossCountText(rec),
         act = "raid",
-        key = name,
+        key = id,
     }
 end
 
 function QB:RaidRows(rows)
     local RU = ns.RaidModule
     local picked, custom = {}, {}
-    for _, name in ipairs(ns.QUICK_RAID or {}) do
-        local rec = RU and RU.DETAILS and RU.DETAILS[name]
-        if rec and rec.id and RU and RU.RaidRowOk and RU.RaidRowOk(name) then picked[#picked + 1] = name end
+    for _, id in ipairs(ns.QUICK_RAID or {}) do
+        local rec = RU and RU.DETAILS and RU.DETAILS[id]
+        if rec and rec.id and RU and RU.RaidRowOk and RU.RaidRowOk(id) then picked[#picked + 1] = id end
     end
     if ns.QuickCfg().raidCustom and type(ns.RaidCustom) == "function" then
-        for _, name in ipairs(ns.RaidCustom() or {}) do
-            local rec = RU and RU.DETAILS and RU.DETAILS[name]
-            if rec and rec.id and RU and RU.RaidRowOk and RU.RaidRowOk(name) then custom[#custom + 1] = name end
+        for _, id in ipairs(ns.RaidCustom() or {}) do
+            local rec = RU and RU.DETAILS and RU.DETAILS[id]
+            if rec and rec.id and RU and RU.RaidRowOk and RU.RaidRowOk(id) then custom[#custom + 1] = id end
         end
     end
     if #picked == 0 and #custom == 0 then
@@ -231,11 +233,11 @@ function QB:RaidRows(rows)
     end
     if #picked > 0 then
         rows[#rows + 1] = { grp = L["推荐团本"] }
-        for _, name in ipairs(picked) do rows[#rows + 1] = RaidRow(name, RU.DETAILS[name]) end
+        for _, id in ipairs(picked) do rows[#rows + 1] = RaidRow(id, RU.DETAILS[id]) end
     end
     if #custom > 0 then
         rows[#rows + 1] = { grp = L["自定义团本"] }
-        for _, name in ipairs(custom) do rows[#rows + 1] = RaidRow(name, RU.DETAILS[name]) end
+        for _, id in ipairs(custom) do rows[#rows + 1] = RaidRow(id, RU.DETAILS[id]) end
     end
 end
 

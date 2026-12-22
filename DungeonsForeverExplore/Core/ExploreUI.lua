@@ -2905,7 +2905,7 @@ end
 local BM_IS_MAGE = nil
 local function BMIsMage()
     if BM_IS_MAGE == nil then
-        local ok, cls = pcall(UnitClass, "player")
+        local ok, _, cls = pcall(UnitClass, "player")
         BM_IS_MAGE = (ok and cls == "MAGE") or false
     end
     return BM_IS_MAGE

@@ -1493,7 +1493,7 @@ local function syncWingBar()
                 MW.SetCurId(wid)
                 MW.curLayer = 1
                 M.SideHost = nil
-                M.detailEn = nil
+                M.detailKey = nil
                 if ns.MapZoom then ns.MapZoom.Reset() end
                 MW.MiniSync(true)
                 syncWingBar()
@@ -2114,12 +2114,12 @@ function MW.MiniOpen()
     if not ensureMini() then return end
     MW.miniClosed = nil
     M.SideHost = nil
-    M.detailEn = nil
+    M.detailKey = nil
     local MWm = ns.MapModule
     if MWm and MWm.SetMapSuppress then pcall(MWm.SetMapSuppress, false) end
     if view and view.route then view.route:Hide() end
     if view then
-        view.__detailEn = nil
+        view.__detailKey = nil
         view.__detKey = nil
         view.__listSig = nil
         view.__syncSig = nil
@@ -2158,15 +2158,15 @@ function MW.SetCurId(id)
         if Wm and d then Wm.curD = d end
     end
     if prev ~= id then
-        M.detailEn = nil
+        M.detailKey = nil
         if view then
-            view.__detailEn = nil
+            view.__detailKey = nil
             view.__detKey = nil
             view.__listSig = nil
             view.__syncSig = nil
         end
         if M.SideHost and M.SideHost ~= view then
-            M.SideHost.__detailEn = nil
+            M.SideHost.__detailKey = nil
             M.SideHost.__detKey = nil
             M.SideHost.__listSig = nil
         end
@@ -2199,9 +2199,9 @@ function MW.Retarget(id, layer)
     MW.SetCurId(id)
     MW.curLayer = layer or M.EntryLayer(id) or 1
     M.SideHost = nil
-    M.detailEn = nil
+    M.detailKey = nil
     if view then
-        view.__detailEn = nil
+        view.__detailKey = nil
         view.__detKey = nil
         view.__listSig = nil
         view.__syncSig = nil
@@ -2244,7 +2244,7 @@ function MW.MiniAuto(id, layer)
     if ns.MapZoom then ns.MapZoom.Reset() end
     applyScale(MW.winScale or 1)
     M.SideHost = nil
-    M.detailEn = nil
+    M.detailKey = nil
     MiniRestorePos()
     mini:Show()
     if mview then
@@ -2331,7 +2331,7 @@ function MW.Sync()
     local floor = Rl.floorNumAt(id, idx)
     local dgS = ns.DungeonUI
     local baseSig = Rl.viewSig and Rl.viewSig(view, id, idx, floor, cw, ch) or nil
-    local gateSig = tostring(baseSig) .. "|" .. tostring(view.sideQuests) .. "|" .. tostring(view.__detailEn) .. "|" .. tostring(M.detailEn) .. "|" .. tostring(dgS and dgS.questRev) .. "|" .. tostring(MW.curId) .. "|" .. tostring(id)
+    local gateSig = tostring(baseSig) .. "|" .. tostring(view.sideQuests) .. "|" .. tostring(view.__detailKey) .. "|" .. tostring(M.detailKey) .. "|" .. tostring(dgS and dgS.questRev) .. "|" .. tostring(MW.curId) .. "|" .. tostring(id)
     local sameContent = view.__syncSig ~= nil and view.__syncSig == gateSig
     Rl.paintArt(view, id, idx, cw, ch)
     Rl.paintArea(view, id, floor, cw, ch)
@@ -2349,15 +2349,8 @@ function MW.Sync()
         local d = Rl.detailOf(id)
         local txt = (d and d.name) or id
         if txt == id then
-            local rd = ns.RaidModule and ns.RaidModule.DETAILS
-            if type(rd) == "table" then
-                for k, rec in pairs(rd) do
-                    if type(rec) == "table" and rec.id == id then
-                        txt = k
-                        break
-                    end
-                end
-            end
+            local RU = ns.RaidModule
+            txt = RU and RU.IdOf and RU.NameOf(RU.IdOf(id)) or txt
         end
         win.titleFS:SetText(txt)
         if SKIN == "hui" and win.huiSet and win.huiSet.title then
@@ -2438,8 +2431,8 @@ function MW.Open(id, layer)
     if ns.MapZoom then ns.MapZoom.Reset() end
     applyScale(MW.winScale or 1)
     M.sideTask = nil
-    M.detailEn = nil
-    view.__detailEn = nil
+    M.detailKey = nil
+    view.__detailKey = nil
     view.__routeDone = nil
     view.__listSig = nil
     view.__detKey = nil
@@ -2490,9 +2483,9 @@ function MW.Close()
     if not win then return end
     win:Hide()
     M.SideHost = nil
-    M.detailEn = nil
+    M.detailKey = nil
     if view then
-        view.__detailEn = nil
+        view.__detailKey = nil
         view.__detKey = nil
         view.__listSig = nil
         view.__syncSig = nil

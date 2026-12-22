@@ -12,6 +12,12 @@ local CITIES = {
     ["Orgrimmar"] = true, ["Thunder Bluff"] = true, ["Undercity"] = true,
     ["Silvermoon"] = true, ["Shattrath"] = true, ["Dalaran"] = true,
 }
+if C_Map and C_Map.GetAreaInfo then
+    for _, area in ipairs({ 1519, 1537, 1657, 1637, 1638, 1497, 3487, 3557, 3703, 4395 }) do
+        local ok, nm = pcall(C_Map.GetAreaInfo, area)
+        if ok and type(nm) == "string" and nm ~= "" then CITIES[nm] = true end
+    end
+end
 
 local DELAYS = { 0.5, 1.5, 3, 6 }
 
@@ -1603,28 +1609,21 @@ local function ArgentExalted()
     return false
 end
 
-local AD_DUNGEON_SLUGS = { stratholme_main = true, stratholme_service = true, scholomance = true }
-local AD_FIELD_ZONES = { ["东瘟疫之地"] = true, ["西瘟疫之地"] = true, ["Eastern Plaguelands"] = true, ["Western Plaguelands"] = true }
-
-local function NameHasAD(name)
-    if type(name) ~= "string" then return false end
-    return (string.find(name, "斯坦索姆", 1, true) ~= nil)
-        or (string.find(name, "通灵学院", 1, true) ~= nil)
-        or (string.find(name, "Stratholme", 1, true) ~= nil)
-        or (string.find(name, "Scholomance", 1, true) ~= nil)
-end
+local ARGENT_MAPS = { [1422] = true, [1423] = true }
+local ARGENT_INSTANCES = { [329] = true, [289] = true }
+local ARGENT_AREAS = { 28, 139 }
 
 local function InArgentArea(ctx)
-    local cands = { ctx and ctx.zone, GetZoneText and GetZoneText() or nil, GetRealZoneText and GetRealZoneText() or nil }
-    for i = 1, #cands do
-        local z = cands[i]
-        if AD_FIELD_ZONES[z] then return true end
-        if NameHasAD(z) then return true end
+    if type(GetInstanceInfo) == "function" then
+        local ok, _, _, _, _, _, _, _, iid = pcall(GetInstanceInfo)
+        if ok and ARGENT_INSTANCES[iid] then return true end
     end
-    local slugs = CurInstSlugs()
-    if type(slugs) == "table" then
-        for i = 1, #slugs do
-            if AD_DUNGEON_SLUGS[slugs[i]] then return true end
+    if ctx and ctx.mapID and ARGENT_MAPS[ctx.mapID] then return true end
+    local zone = ctx and ctx.zone
+    if zone and zone ~= "" and C_Map and C_Map.GetAreaInfo then
+        for i = 1, #ARGENT_AREAS do
+            local ok, nm = pcall(C_Map.GetAreaInfo, ARGENT_AREAS[i])
+            if ok and nm == zone then return true end
         end
     end
     return false

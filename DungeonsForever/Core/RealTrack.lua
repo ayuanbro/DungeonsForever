@@ -8,13 +8,6 @@ local CUR = 3469
 local FALLBACK_ICON = 133799
 local KEY = "real"
 
-local function nkey(v)
-    if type(v) ~= "string" then return nil end
-    v = v:gsub("[%s'%-%.,:]", "")
-    if v == "" then return nil end
-    return v:lower()
-end
-
 local DROP_NPC = {
     [9017]=true,[9056]=true,[9016]=true,[9033]=true,[8983]=true,[9537]=true,[9502]=true,[9156]=true,[9938]=true,[9019]=true,
     [9196]=true,[9236]=true,[9237]=true,[10596]=true,[10584]=true,[10220]=true,[10268]=true,[9568]=true,
@@ -31,27 +24,6 @@ local DROP_NPC = {
 }
 
 local PAIR = { [5721] = "st1", [5720] = "st1", [5719] = "st2", [5722] = "st2" }
-
-local DROP_NAMES = {
-    "Lord Incendius","Fineous Darkvire","Bael'Gar","General Angerforge","Golem Lord Argelmach","Hurley Blackbreath","Phalanx","Ambassador Flamelash","Magmus","Emperor Dagran Thaurissan",
-    "Highlord Omokk","Shadow Hunter Vosh'gajin","War Master Voone","Mother Smolderweb","Urok Doomhowl","Halycon","Gizrul the Slavener","Overlord Wyrmthalak",
-    "Pyroguard Emberseer","Warchief Rend Blackhand","The Beast","General Drakkisath",
-    "The Unforgiven","Timmy the Cruel","Malor the Zealous","Cannon Master Willey","Archivist Galford","Balnazzar","Postmaster Malown","Ezra Grimm",
-    "Magistrate Barthilas","Baroness Anastari","Nerub'enkan","Maleki the Pallid","Ramstein the Gorger","Baron Rivendare",
-    "Zevrim Thornhoof","Hydrospawn","Lethtendris","Alzzin the Wildshaper",
-    "Tendris Warpwood","Illyanna Ravenoak","Magister Kalendris","Immol'thar","Prince Tortheldrin",
-    "King Gordok",
-    "Kirtonos the Herald","Jandice Barov","Rattlegore","Marduk Blackpool","Vectus","Ras Frostwhisper","Instructor Malicia","Doctor Theolen Krastinov","Lorekeeper Polkelt","The Ravenian","Lord Alexei Barov","Lady Illucia Barov","Darkmaster Gandling",
-    "Impaan the Imprisoner","Bonesnout the Unbroken","Withermaw","Elder Shaman Bloodmane","Blackmaw Behemoth","Unbound Spirit","Varrox Bleakhoof",
-    "Titanosaur","Venomridge","Thunderhoof","Direhorn Matriarch","Izha'Rel and Tor'Rel","Nanaya",
-    "Dreamscythe & Weaver","Dreamscythe","Weaver","Jammal'an the Prophet","Morphaz & Hazzas","Morphaz","Hazzas","Shade of Eranikus","Avatar of Hakkar",
-}
-
-local DROP_NAME = {}
-for i = 1, #DROP_NAMES do
-    local k = nkey(DROP_NAMES[i])
-    if k then DROP_NAME[k] = true end
-end
 
 local function npcNum(b)
     local n = b and b.npc
@@ -145,10 +117,10 @@ local function clean()
             s[slug] = nil
         else
             local empty = true
-            for en, e in pairs(row) do
+            for key, e in pairs(row) do
                 local exp = type(e) == "table" and tonumber(e.t) or nil
                 if not exp or exp <= t then
-                    row[en] = nil
+                    row[key] = nil
                 else
                     empty = false
                 end
@@ -158,24 +130,24 @@ local function clean()
     end
 end
 
-function M.Claimed(slug, en)
-    if not (slug and en) then return false end
+function M.Claimed(slug, key)
+    if not (slug and key) then return false end
     local s = store()
     local row = s[slug]
     if type(row) ~= "table" then return false end
-    local e = row[en]
+    local e = row[key]
     return type(e) == "table" and (tonumber(e.t) or 0) > now()
 end
 
-function M.Mark(slug, en, qty)
-    if not (slug and en) then return nil end
+function M.Mark(slug, key, qty)
+    if not (slug and key) then return nil end
     local s = store()
     local row = s[slug]
     if type(row) ~= "table" then
         row = {}
         s[slug] = row
     end
-    row[en] = { t = M.NextReset(), qty = tonumber(qty) or 1, at = now() }
+    row[key] = { t = M.NextReset(), qty = tonumber(qty) or 1, at = now() }
     return true
 end
 
@@ -185,7 +157,7 @@ function M.ClaimedSince(t0)
     local total = 0
     for _slug, row in pairs(s) do
         if type(row) == "table" then
-            for _en, e in pairs(row) do
+            for _, e in pairs(row) do
                 if type(e) == "table" and (tonumber(e.at) or 0) >= t0 then
                     total = total + (tonumber(e.qty) or 0)
                 end
@@ -195,9 +167,9 @@ function M.ClaimedSince(t0)
     return total
 end
 
-function M.Killed(slug, en)
+function M.Killed(slug, key)
     local bk = ns.BossKill
-    return (bk and type(bk.Killed) == "function" and bk.Killed(slug, en)) and true or false
+    return (bk and type(bk.Killed) == "function" and bk.Killed(slug, key)) and true or false
 end
 
 function M.Bosses(slug)
@@ -210,9 +182,6 @@ function M.Bosses(slug)
 end
 
 function M.Drops(slug, b)
-    if not b then return false end
-    local k = nkey(b.en)
-    if k and DROP_NAME[k] then return true end
     local n = npcNum(b)
     return (n ~= nil and DROP_NPC[n]) and true or false
 end
@@ -220,8 +189,7 @@ end
 local function groupOf(b)
     local n = npcNum(b)
     if n and PAIR[n] then return PAIR[n] end
-    local k = nkey(b and b.en)
-    return "e" .. tostring(k)
+    return n or b.key
 end
 
 function M.Groups(slug)
@@ -233,7 +201,7 @@ function M.Groups(slug)
             local gid = groupOf(b)
             local g = map[gid]
             if not g then
-                g = { gid = gid, en = b.en, members = {} }
+                g = { gid = gid, key = b.key, members = {} }
                 map[gid] = g
                 order[#order + 1] = g
             end
@@ -245,8 +213,8 @@ function M.Groups(slug)
         local claimed, killed = false, false
         for j = 1, #g.members do
             local b = g.members[j]
-            if M.Claimed(slug, b.en) then claimed = true end
-            if M.Killed(slug, b.en) then killed = true end
+            if M.Claimed(slug, b.key) then claimed = true end
+            if M.Killed(slug, b.key) then killed = true end
         end
         g.claimed = claimed
         g.killed = killed
@@ -270,12 +238,12 @@ function M.Counts(slug)
     return done, todo, none, #gs
 end
 
-function M.IsDropBoss(slug, en)
-    if not (slug and en) then return false end
+function M.IsDropBoss(slug, key)
+    if not (slug and key) then return false end
     local bosses = M.Bosses(slug)
     for i = 1, #bosses do
         local b = bosses[i]
-        if b and b.en == en then return M.Drops(slug, b) end
+        if b and b.key == key then return M.Drops(slug, b) end
     end
     return false
 end
@@ -325,11 +293,11 @@ function M.Demo(slug)
     bk[slug] = row
     for i = 1, n do
         local frac = (i - 1) / n
-        local en = gs[i].en
+        local key = gs[i].key
         if frac < 0.34 then
-            M.Mark(slug, en, 1)
+            M.Mark(slug, key, 1)
         elseif frac < 0.67 then
-            row.k[en] = now()
+            row.k[key] = now()
         end
     end
     return n
@@ -342,25 +310,27 @@ function M.Refresh()
     end
 end
 
-local function identify(name)
+local function identify(name, id)
+    local encSlug, encKey = ns.LootByEncounter(id)
+    if encKey then return encSlug, encKey end
     name = plain(name)
     if not name then return nil end
     local bk = ns.BossKill
     if not bk then return nil end
-    local slug, en
+    local slug, key
     if bk.slug and type(bk.Name) == "function" then
         local ok, v = pcall(bk.Name, bk.slug, name)
-        if ok and type(v) == "string" and v ~= "" then
-            slug, en = bk.slug, v
+        if ok and v then
+            slug, key = bk.slug, v
         end
     end
-    if not (slug and en) and type(bk.SlugOf) == "function" then
-        local ok, s2, e2 = pcall(bk.SlugOf, name)
-        if ok and type(s2) == "string" and type(e2) == "string" then
-            slug, en = s2, e2
+    if not (slug and key) and type(bk.SlugOf) == "function" then
+        local ok, s2, k2 = pcall(bk.SlugOf, name)
+        if ok and s2 and k2 then
+            slug, key = s2, k2
         end
     end
-    if slug and en then return slug, en end
+    if slug and key then return slug, key end
     return nil
 end
 
@@ -388,17 +358,17 @@ local pending = nil
 local lootBoss = nil
 local lastKey, lastAt = nil, 0
 
-local function bossDied(name)
+local function bossDied(name, id)
     if not inParty() then return end
-    local slug, en = identify(name)
-    if not (slug and en) then return end
-    if not M.IsDropBoss(slug, en) then return end
-    if M.Claimed(slug, en) then return end
-    local k = tostring(slug) .. "|" .. tostring(en)
+    local slug, key = identify(name, id)
+    if not (slug and key) then return end
+    if not M.IsDropBoss(slug, key) then return end
+    if M.Claimed(slug, key) then return end
+    local k = tostring(slug) .. "|" .. tostring(key)
     local t = now()
     if k == lastKey and (t - lastAt) < 5 then return end
     lastKey, lastAt = k, t
-    pending = { slug = slug, en = en, name = name }
+    pending = { slug = slug, key = key, name = name }
     sayReal("todo", name)
     M.Refresh()
     local p = pending
@@ -414,7 +384,7 @@ end
 
 local function claim(qty)
     if not pending then return end
-    M.Mark(pending.slug, pending.en, qty)
+    M.Mark(pending.slug, pending.key, qty)
     sayReal("ok", pending.name, tonumber(qty) or 1)
     pending = nil
     M.Refresh()
@@ -510,13 +480,13 @@ end
 
 f:SetScript("OnEvent", function(_, event, ...)
     if event == "ENCOUNTER_END" then
-        local _, name, _, _, success = ...
-        if success ~= false and success ~= 0 then bossDied(name) end
+        local id, name, _, _, success = ...
+        if success ~= false and success ~= 0 then bossDied(name, id) end
         return
     end
     if event == "BOSS_KILL" then
-        local _, name = ...
-        bossDied(name)
+        local id, name = ...
+        bossDied(name, id)
         return
     end
     if event == "LOOT_OPENED" then
@@ -527,7 +497,7 @@ f:SetScript("OnEvent", function(_, event, ...)
         if npc then
             local slug, b = bossByNpc(npc)
             if slug and b then
-                lootBoss = { slug = slug, en = b.en, name = (b.zh or b.en), real = true }
+                lootBoss = { slug = slug, key = b.key, name = b.zh, real = true }
             end
         end
         return
@@ -547,9 +517,9 @@ f:SetScript("OnEvent", function(_, event, ...)
         local q = tonumber(change) or 0
         if id == CUR and q > 0 then
             if lootBoss then
-                M.Mark(lootBoss.slug, lootBoss.en, q)
+                M.Mark(lootBoss.slug, lootBoss.key, q)
                 sayReal("ok", lootBoss.name, q)
-                if pending and pending.slug == lootBoss.slug and pending.en == lootBoss.en then pending = nil end
+                if pending and pending.slug == lootBoss.slug and pending.key == lootBoss.key then pending = nil end
                 lootBoss = nil
                 M.Refresh()
             elseif pending then

@@ -312,6 +312,7 @@ local PaintItems, PaintZones, PaintZoneitems, PaintCreatures
 Paint = function(keep, again)
     local db = DB()
     local sv = keep and BI.sc and BI.sc:GetVerticalScroll() or 0
+    BI.effCount = {}
     HideAll()
     if db.biomeSub == 1 then PaintItems(db)
     elseif db.biomeSub == 2 then PaintZones(db)
@@ -432,24 +433,99 @@ local function SetItemTip(btn)
     end)
 end
 
-local function TipLines(id, maxN)
-    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
-    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
-    if not ok or type(t) ~= "table" then return nil end
+local USE, EQUIP, PROC = 1, 2, 3
+local LINE_TYPE = Enum and Enum.TooltipDataLineType or {}
+local KIND_BY_TYPE = {}
+if LINE_TYPE.ItemSpellTriggerOnUse then KIND_BY_TYPE[LINE_TYPE.ItemSpellTriggerOnUse] = USE end
+if LINE_TYPE.ItemSpellTriggerOnEquip then KIND_BY_TYPE[LINE_TYPE.ItemSpellTriggerOnEquip] = EQUIP end
+if LINE_TYPE.ItemSpellTriggerOnProc then KIND_BY_TYPE[LINE_TYPE.ItemSpellTriggerOnProc] = PROC end
+
+function BI.HasLabel(s, label, atStart)
+    if type(label) ~= "string" or label == "" then return false end
+    local p = string.find(string.lower(s), string.lower(label), 1, true)
+    if atStart then return p == 1 end
+    return p ~= nil
+end
+
+function BI.LineKind(ln)
+    local s = ln.leftText
+    if type(s) ~= "string" or s == "" then return nil end
+    if KIND_BY_TYPE[ln.type] then return KIND_BY_TYPE[ln.type] end
+    if BI.HasLabel(s, ITEM_SPELL_TRIGGER_ONUSE, true) then return USE end
+    if BI.HasLabel(s, ITEM_SPELL_TRIGGER_ONEQUIP, true) then return EQUIP end
+    if BI.HasLabel(s, ITEM_SPELL_TRIGGER_ONPROC, true) then return PROC end
+    return nil
+end
+
+function BI.ReadEffects(id)
     local out = {}
-    local lim = maxN or 6
+    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return out end
+    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
+    if not ok or type(t) ~= "table" then return out end
     for _, ln in ipairs(t.lines or {}) do
-        local s = ln and ln.leftText or ""
-        if s ~= "" and not string.find(s, "正在获取", 1, true) then
-            if string.find(s, "装备：", 1, true)
-                or string.find(s, "使用：", 1, true)
-                or string.find(s, "击中时可能", 1, true) then
-                out[#out + 1] = s
-                if #out >= lim then break end
-            end
+        local kind = BI.LineKind(ln)
+        if kind then out[#out + 1] = { text = ln.leftText, kind = kind } end
+    end
+    return out
+end
+
+BI.effCount = {}
+BI.effAsked = {}
+
+function BI.CheckEffects()
+    if not (BI.shown and BI.built) then return end
+    for id, n in pairs(BI.effCount) do
+        if #BI.ReadEffects(id) ~= n then
+            BI.OnItemData(id)
+            return
         end
     end
-    if #out == 0 then return nil end
+end
+
+function BI.EffectTick()
+    BI.CheckEffects()
+    BI.effTicks = BI.effTicks - 1
+    if BI.effTicks > 0 then
+        C_Timer.After(1, BI.EffectTick)
+    else
+        BI.effTicks = nil
+    end
+end
+
+function BI.AskEffects(id)
+    if BI.effAsked[id] then return end
+    BI.effAsked[id] = true
+    if not BI.scan then
+        BI.scan = CreateFrame("GameTooltip", "DFBiomeScanTip", UIParent, "GameTooltipTemplate")
+        local ev = CreateFrame("Frame")
+        pcall(ev.RegisterEvent, ev, "TOOLTIP_DATA_UPDATE")
+        ev:SetScript("OnEvent", function()
+            if BI.effPending or not BI.shown then return end
+            BI.effPending = true
+            C_Timer.After(0.2, function()
+                BI.effPending = nil
+                BI.CheckEffects()
+            end)
+        end)
+    end
+    BI.scan:SetOwner(UIParent, "ANCHOR_NONE")
+    pcall(BI.scan.SetItemByID, BI.scan, id)
+    if not BI.effTicks then C_Timer.After(0.5, BI.EffectTick) end
+    BI.effTicks = 5
+end
+
+function BI.Effects(id)
+    local out = BI.ReadEffects(id)
+    BI.effCount[id] = #out
+    BI.AskEffects(id)
+    return out
+end
+
+local function TipLines(id, maxN)
+    local eff = BI.Effects(id)
+    if #eff == 0 then return nil end
+    local out = {}
+    for i = 1, math.min(#eff, maxN or 6) do out[i] = eff[i].text end
     return out
 end
 
@@ -508,26 +584,13 @@ PaintItems = function(db)
     local TW = CW - PADX - 10
     local LH = 18
     local TDY = 6
-    local words = b.tips
 
     local hs = {}
     local tips = {}
     for i = 1, #list do
         local it = list[i]
         local lines = TipLines(it[1], 6)
-        local picked = {}
-        if lines and type(words) == "table" then
-            for j = 1, #lines do
-                local txt = lines[j]
-                for w = 1, #words do
-                    if string.find(txt, words[w], 1, true) then
-                        picked[#picked + 1] = txt
-                        break
-                    end
-                end
-            end
-        end
-        if #picked == 0 then picked = lines or {} end
+        local picked = lines or {}
         if #picked == 0 then picked = { "查看客户端物品详情" } end
         tips[i] = picked
         local h = TDY + LH + LH + 4 + 2
@@ -1087,22 +1150,15 @@ PaintZoneitems = function(db)
     if BI.sc then BI.sc:SetVerticalScroll(0) end
 end
 
-local function TipEffect(id, tipword)
-    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
-    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
-    if not ok or type(t) ~= "table" then return nil end
-    local lines = t.lines or {}
-    local fallback = nil
-    for i = 1, #lines do
-        local s = lines[i] and lines[i].leftText or ""
-        if s ~= "" and not string.find(s, "正在获取", 1, true) then
-            if string.find(s, "装备：", 1, true) or string.find(s, "使用：", 1, true) or string.find(s, "击中时可能", 1, true) then
-                if not fallback then fallback = s end
-                if tipword and string.find(s, tipword, 1, true) then return s end
-            end
+local function TipEffect(id, ctype)
+    local eff = BI.Effects(id)
+    local info = ctype and C_CreatureInfo and C_CreatureInfo.GetCreatureTypeInfo and C_CreatureInfo.GetCreatureTypeInfo(ctype)
+    if info then
+        for i = 1, #eff do
+            if BI.HasLabel(eff[i].text, info.name) then return eff[i].text end
         end
     end
-    return fallback
+    return eff[1] and eff[1].text
 end
 
 local function CreatureSorted(ids)
@@ -1135,20 +1191,28 @@ local function SlotGroup(id)
     return head
 end
 
-local function EffGroup(id)
-    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return 0 end
-    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
-    if not ok or type(t) ~= "table" then return 0 end
-    local hasUse, hasProc, hasAP, hasSD = false, false, false, false
-    for _, ln in ipairs(t.lines or {}) do
-        local s = ln and ln.leftText or ""
-        if s ~= "" then
-            if string.find(s, "使用：", 1, true) then hasUse = true end
-            if string.find(s, "击中时可能", 1, true) then hasProc = true end
-            if string.find(s, "对", 1, true) and string.find(s, "攻击强度", 1, true) then hasAP = true end
-            if string.find(s, "法术和魔法效果", 1, true) and string.find(s, "伤害", 1, true) then hasSD = true end
+local AP_ITEMS, SD_ITEMS = { [13209] = true }, { [19812] = true }
+
+function BI.PowerStats(id)
+    local fn = C_Item and C_Item.GetItemStats or GetItemStats
+    local ok, st = pcall(fn, "item:" .. id)
+    local ap, sd = AP_ITEMS[id] == true, SD_ITEMS[id] == true
+    if ok and type(st) == "table" then
+        for key in pairs(st) do
+            if string.find(key, "^ITEM_MOD_ATTACK_POWER_") then ap = true end
+            if string.find(key, "^ITEM_MOD_SPELL_POWER_") or string.find(key, "^ITEM_MOD_SPELL_DAMAGE_") then sd = true end
         end
     end
+    return ap, sd
+end
+
+local function EffGroup(id)
+    local hasUse, hasProc = false, false
+    for _, e in ipairs(BI.Effects(id)) do
+        if e.kind == USE then hasUse = true end
+        if e.kind == PROC then hasProc = true end
+    end
+    local hasAP, hasSD = BI.PowerStats(id)
     if hasUse then return 4 end
     if hasProc then return 5 end
     if hasSD then return 3 end
@@ -1280,7 +1344,7 @@ PaintCreatures = function(db)
     local effs = {}
     for i = 1, #sorted do
         local id = sorted[i][1]
-        local eff = TipEffect(id, c.tip) or "查看客户端物品详情"
+        local eff = TipEffect(id, c.ctype) or "查看客户端物品详情"
         effs[i] = eff
         hs[i] = TDY + LH + LH + 4 + TextH(eff, TW) + 2
     end

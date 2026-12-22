@@ -117,7 +117,7 @@ local function Money(c)
     return format("|cffeda55f%dc|r", cc)
 end
 
-local DB, QtyOf
+local DB, QtyOf, SyncSpec
 local function ShowItemTip(owner, e)
     if not owner or not e then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
@@ -128,7 +128,7 @@ local function ShowItemTip(owner, e)
             GameTooltip:AddLine(e.sub, 0.7, 1, 0.7, true)
         end
     else
-        GameTooltip:SetText(e.name or "?", 1, 1, 1)
+        GameTooltip:SetText(R.NameOf(e) or "?", 1, 1, 1)
         if e.sub then GameTooltip:AddLine(e.sub, 0.7, 1, 0.7, true) end
     end
     local d = DB()
@@ -154,6 +154,8 @@ function DB()
     d.buffs = d.buffs or { ai = false, fort = false, spirit = false }
     d.special = d.special or { huneng = true, zanza = true, rum = false, festival = false, chili = true }
     d.specState = d.specState or {}
+    if not d.keyById and R.MigrateKeys then R.MigrateKeys(d) end
+    if SyncSpec then SyncSpec(d) end
     return d
 end
 
@@ -164,7 +166,7 @@ local function SpecialOff(d, e)
     if e.grp and e.grp:find("朗姆酒") then return s.rum == false end
     if e.grp and e.grp:find("赞扎") then return s.zanza == false end
     if e.page == "festival" then return s.festival == false end
-    if e.name == "龙息红椒" then return s.chili == false end
+    if e.id == 12217 then return s.chili == false end
     return false
 end
 
@@ -180,25 +182,26 @@ local ABBR = {
     sta = "耐", mp5 = "回", heal = "治", spirit = "精", armor = "甲",
 }
 local ABBR_OVERRIDE = {
-    ["泰坦合剂"] = "血", ["超级能量合剂"] = "法", ["精炼智慧合剂"] = "蓝", ["多重抗性合剂"] = "抗",
-    ["自然侵略合剂"] = "爆", ["自然精准合剂"] = "命", ["自然精确合剂"] = "闪", ["自然迅捷合剂"] = "速",
-    ["凶猛药剂"] = "力敏", ["狡诈药剂"] = "敏智", ["先知药剂"] = "智精",
-    ["暗影之力药剂"] = "暗", ["神圣能量药剂"] = "圣", ["自然能量药剂"] = "自",
-    ["冰霜之力药剂"] = "冰", ["火力药剂"] = "火",
-    ["密集阵药剂"] = "血甲", ["强效坚韧药剂"] = "血", ["坚韧药剂"] = "血",
-    ["阿尔萨斯的礼物"] = "抗",
-    ["致密磨刀石"] = "刃", ["致密平衡石"] = "钝", ["元素磨刀石"] = "爆", ["卓越巫师油"] = "法",
+    [13510] = "血", [13512] = "法", [13511] = "蓝", [13513] = "抗",
+    [274274] = "爆", [274273] = "命", [274275] = "闪", [274276] = "速",
+    ["凶猛药剂"] = "力敏", [250328] = "敏智", [13447] = "智精",
+    [9264] = "暗", [21546] = "圣", [250343] = "自",
+    [17708] = "冰", [6373] = "火",
+    [250329] = "血甲", [250335] = "血", [250334] = "血",
+    [9088] = "抗",
+    [12404] = "刃", [12643] = "钝", [18262] = "爆", [20749] = "法",
     ["巫师之油"] = "法", ["卓越法力之油"] = "回", ["次级法力之油"] = "回", ["神圣磨刀石"] = "圣",
-    ["神圣巫师之油"] = "圣", ["冰霜之油"] = "冰", ["暗影之油"] = "暗",
-    ["特效治疗石"] = "石", ["法力红宝石"] = "回", ["龙息红椒"] = "火",
-    ["特效法力药水"] = "蓝", ["特效治疗药水"] = "血", ["强效怒气药水"] = "怒",
-    ["强效火焰防护药水"] = "抗", ["强效自然防护药水"] = "抗", ["强效冰霜防护药水"] = "抗",
-    ["恶魔符文"] = "蓝", ["有限无敌药水"] = "保", ["自由行动药水"] = "保",
+    ["神圣巫师之油"] = "圣", [3829] = "冰", [3824] = "暗",
+    [9421] = "石", [8008] = "回", [12217] = "火",
+    [13444] = "蓝", [13446] = "血", [13442] = "怒",
+    [13457] = "抗", [13458] = "抗", [13456] = "抗",
+    [12662] = "蓝", [3387] = "保", [5634] = "保",
 }
 local STAT_ORDER_ABBR = { "str", "agi", "ap", "crit", "sp", "heal", "mp5", "int", "spirit", "sta", "armor" }
 local function ItemAbbr(e)
     if e.abbr then return e.abbr end
-    if ABBR_OVERRIDE[e.name] then return ABBR_OVERRIDE[e.name] end
+    local ab = (e.id and not e.idShared and ABBR_OVERRIDE[e.id]) or ABBR_OVERRIDE[e.name]
+    if ab then return ab end
     if e.gives then
         for _, k in ipairs(STAT_ORDER_ABBR) do
             if (e.gives[k] or 0) > 0 then return ABBR[k] or "?" end
@@ -210,69 +213,69 @@ end
 local CLASSES = {
     [L["战士"]] = { order = { L["武器"], L["狂暴"], L["防护"] }, specs = {
         [L["武器"]] = { wanted = { "str", "crit", "ap" },
-            picks = { "自然侵略合剂", "灰熊药剂", "狡诈药剂", "密集阵药剂", "强效魔血药剂", "沙漠肉丸子", "魂能之击", "致密平衡石", "强效怒气药水", "龙息红椒" } },
+            picks = { 274274, 250351, 250328, 250329, 250341, 20452, 12460, 12643, 13442, 12217 } },
         [L["狂暴"]] = { wanted = { "str", "agi", "crit", "ap" },
-            picks = { "自然侵略合剂", "灰熊药剂", "狡诈药剂", "密集阵药剂", "强效魔血药剂", "沙漠肉丸子", "土狼兴奋剂", "魂能之击", "致密平衡石", "强效怒气药水", "龙息红椒" } },
+            picks = { 274274, 250351, 250328, 250329, 250341, 20452, 8410, 12460, 12643, 13442, 12217 } },
         [L["防护"]] = { wanted = { "sta", "str", "crit", "armor" },
-            picks = { "泰坦合剂", "猫鼬药剂", "密集阵药剂", "阿尔萨斯的礼物", "沙漠肉丸子", "奇特的朗姆酒", "魂能之力", "魂能之击", "土狼兴奋剂", "沼精之根", "特效狂乱药水", "特效治疗石" } } } },
+            picks = { 13510, 13452, 250329, 9088, 20452, 17048, 12451, 12460, 8410, "沼精之根", 250943, 9421 } } } },
     [L["圣骑士"]] = { order = { L["神圣"], L["防护"], L["惩戒"] }, specs = {
         [L["神圣"]] = { wanted = { "int", "crit", "sp", "heal", "mp5" },
-            picks = { "精炼智慧合剂", "强效奥法药剂", "魔血药剂", "先知茶", "卓越巫师油", "特效法力药水" } },
+            picks = { 13511, 13454, 20007, 249870, 20749, 13444 } },
         [L["防护"]] = { wanted = { "sta", "int", "crit", "armor" },
-            picks = { "泰坦合剂", "密集阵药剂", "阿尔萨斯的礼物", "奇特的朗姆酒", "魂能之力", "特效狂乱药水", "特效治疗石" } },
+            picks = { 13510, 250329, 9088, 17048, 12451, 250943, 9421 } },
         [L["惩戒"]] = { wanted = { "str", "agi", "crit", "ap" },
-            picks = { "自然侵略合剂", "灰熊药剂", "狡诈药剂", "密集阵药剂", "强效魔血药剂", "沙漠肉丸子", "土狼兴奋剂", "魂能之击", "致密平衡石", "强效怒气药水", "龙息红椒" } } } },
+            picks = { 274274, 250351, 250328, 250329, 250341, 20452, 8410, 12460, 12643, 13442, 12217 } } } },
     [L["猎人"]] = { order = { L["射击"], L["兽王"], L["生存"] }, specs = {
         [L["射击"]] = { wanted = { "agi", "crit", "ap" },
-            picks = { "自然侵略合剂", "猫鼬药剂", "狡诈药剂", "迅击肉排", "魂能之击", "致密平衡石", "特效狂暴药水", "瑟银箭头" } },
+            picks = { 274274, 13452, 250328, 13927, 12460, 12643, "特效狂暴药水", 18042 } },
         [L["兽王"]] = { wanted = { "agi", "crit", "ap" },
-            picks = { "自然侵略合剂", "猫鼬药剂", "狡诈药剂", "迅击肉排", "魂能之击", "致密平衡石", "特效狂暴药水", "瑟银箭头" } },
+            picks = { 274274, 13452, 250328, 13927, 12460, 12643, "特效狂暴药水", 18042 } },
         [L["生存"]] = { wanted = { "agi", "crit", "ap" },
-            picks = { "自然侵略合剂", "猫鼬药剂", "狡诈药剂", "迅击肉排", "魂能之击", "致密平衡石", "特效狂暴药水", "瑟银箭头" } } } },
+            picks = { 274274, 13452, 250328, 13927, 12460, 12643, "特效狂暴药水", 18042 } } } },
     [L["潜行者"]] = { order = { L["战斗"], L["刺杀"], L["敏锐"] }, specs = {
         [L["战斗"]] = { wanted = { "agi", "str", "crit", "ap" },
-            picks = { "自然侵略合剂", "猫鼬药剂", "狡诈药剂", "迅击肉排", "魂能之击", "致密磨刀石", "强效怒气药水", "龙息红椒" } },
+            picks = { 274274, 13452, 250328, 13927, 12460, 12404, 13442, 12217 } },
         [L["刺杀"]] = { wanted = { "agi", "crit", "ap" },
-            picks = { "自然侵略合剂", "猫鼬药剂", "狡诈药剂", "迅击肉排", "魂能之击", "致密磨刀石", "强效怒气药水", "龙息红椒" } },
+            picks = { 274274, 13452, 250328, 13927, 12460, 12404, 13442, 12217 } },
         [L["敏锐"]] = { wanted = { "agi", "crit", "ap" },
-            picks = { "自然侵略合剂", "猫鼬药剂", "狡诈药剂", "迅击肉排", "魂能之击", "致密磨刀石", "强效怒气药水", "龙息红椒" } } } },
+            picks = { 274274, 13452, 250328, 13927, 12460, 12404, 13442, 12217 } } } },
     [L["牧师"]] = { order = { L["神圣"], L["戒律"], L["暗影"] }, specs = {
         [L["神圣"]] = { wanted = { "int", "spirit", "heal", "mp5", "crit" },
-            picks = { "精炼智慧合剂", "强效奥法药剂", "魔血药剂", "先知茶", "卓越巫师油", "特效修补药水" } },
+            picks = { 13511, 13454, 20007, 249870, 20749, 250949 } },
         [L["戒律"]] = { wanted = { "int", "spirit", "heal", "mp5" },
-            picks = { "精炼智慧合剂", "强效奥法药剂", "魔血药剂", "先知茶", "卓越巫师油", "特效修补药水" } },
+            picks = { 13511, 13454, 20007, 249870, 20749, 250949 } },
         [L["暗影"]] = { wanted = { "int", "crit", "sp", "mp5" },
-            picks = { "超级能量合剂", "强效奥法药剂", "魔血药剂", "烤鲑鱼", "卓越巫师油", "特效法术轰击药水" } } } },
+            picks = { 13512, 13454, 20007, 13935, 20749, "特效法术轰击药水" } } } },
     [L["萨满祭司"]] = { order = { L["元素"], L["增强"], L["恢复"] }, specs = {
         [L["元素"]] = { wanted = { "int", "crit", "sp", "mp5" },
-            picks = { "超级能量合剂", "强效奥法药剂", "魔血药剂", "烤鲑鱼", "卓越巫师油", "特效法术轰击药水" } },
+            picks = { 13512, 13454, 20007, 13935, 20749, "特效法术轰击药水" } },
         [L["增强"]] = { wanted = { "str", "agi", "crit", "ap" },
-            picks = { "自然侵略合剂", "灰熊药剂", "狡诈药剂", "密集阵药剂", "强效魔血药剂", "沙漠肉丸子", "土狼兴奋剂", "魂能之击", "致密平衡石", "强效怒气药水", "龙息红椒" } },
+            picks = { 274274, 250351, 250328, 250329, 250341, 20452, 8410, 12460, 12643, 13442, 12217 } },
         [L["恢复"]] = { wanted = { "int", "spirit", "heal", "mp5" },
-            picks = { "精炼智慧合剂", "强效奥法药剂", "魔血药剂", "先知茶", "卓越巫师油", "特效修补药水" } } } },
+            picks = { 13511, 13454, 20007, 249870, 20749, 250949 } } } },
     [L["法师"]] = { order = { L["火焰"], L["冰霜"], L["奥术"] }, specs = {
         [L["火焰"]] = { wanted = { "int", "crit", "sp", "mp5" },
-            picks = { "超级能量合剂", "强效奥法药剂", "魔血药剂", "烤鲑鱼", "卓越巫师油", "精确注入卷轴", "特效法力药水" } },
+            picks = { 13512, 13454, 20007, 13935, 20749, "精确注入卷轴", 13444 } },
         [L["冰霜"]] = { wanted = { "int", "crit", "sp", "mp5" },
-            picks = { "超级能量合剂", "强效奥法药剂", "魔血药剂", "烤鲑鱼", "卓越巫师油", "精确注入卷轴", "特效法力药水" } },
+            picks = { 13512, 13454, 20007, 13935, 20749, "精确注入卷轴", 13444 } },
         [L["奥术"]] = { wanted = { "int", "crit", "sp", "mp5" },
-            picks = { "超级能量合剂", "强效奥法药剂", "魔血药剂", "烤鲑鱼", "卓越巫师油", "精确注入卷轴", "特效法力药水" } } } },
+            picks = { 13512, 13454, 20007, 13935, 20749, "精确注入卷轴", 13444 } } } },
     [L["术士"]] = { order = { L["痛苦"], L["恶魔"], L["毁灭"] }, specs = {
         [L["痛苦"]] = { wanted = { "sta", "int", "crit", "sp", "mp5" },
-            picks = { "超级能量合剂", "强效奥法药剂", "魔血药剂", "烤鲑鱼", "卓越巫师油", "特效法术轰击药水" } },
+            picks = { 13512, 13454, 20007, 13935, 20749, "特效法术轰击药水" } },
         [L["恶魔"]] = { wanted = { "sta", "int", "crit", "sp", "mp5" },
-            picks = { "超级能量合剂", "强效奥法药剂", "魔血药剂", "烤鲑鱼", "卓越巫师油", "特效法术轰击药水" } },
+            picks = { 13512, 13454, 20007, 13935, 20749, "特效法术轰击药水" } },
         [L["毁灭"]] = { wanted = { "sta", "int", "crit", "sp", "mp5" },
-            picks = { "超级能量合剂", "强效奥法药剂", "魔血药剂", "烤鲑鱼", "卓越巫师油", "特效法术轰击药水" } } } },
+            picks = { 13512, 13454, 20007, 13935, 20749, "特效法术轰击药水" } } } },
     [L["德鲁伊"]] = { order = { L["平衡"], L["野性"], L["守护"], L["恢复"] }, specs = {
         [L["平衡"]] = { wanted = { "int", "crit", "sp", "mp5" },
-            picks = { "超级能量合剂", "强效奥法药剂", "魔血药剂", "烤鲑鱼", "卓越巫师油", "特效法术轰击药水" } },
+            picks = { 13512, 13454, 20007, 13935, 20749, "特效法术轰击药水" } },
         [L["野性"]] = { wanted = { "str", "agi", "crit", "ap" },
-            picks = { "自然侵略合剂", "灰熊药剂", "狡诈药剂", "密集阵药剂", "强效魔血药剂", "迅击肉排", "魂能之击", "厚甲蝎药粉", "致密平衡石", "强效怒气药水", "龙息红椒" } },
+            picks = { 274274, 250351, 250328, 250329, 250341, 13927, 12460, 20080, 12643, 13442, 12217 } },
         [L["守护"]] = { wanted = { "sta", "agi", "armor", "crit" },
-            picks = { "泰坦合剂", "猫鼬药剂", "密集阵药剂", "沙漠肉丸子", "魂能之击", "致密平衡石", "强效石盾药水" } },
+            picks = { 13510, 13452, 250329, 20452, 12460, 12643, 13455 } },
         [L["恢复"]] = { wanted = { "int", "spirit", "heal", "mp5" },
-            picks = { "精炼智慧合剂", "强效奥法药剂", "魔血药剂", "先知茶", "卓越巫师油", "特效修补药水" } } } },
+            picks = { 13511, 13454, 20007, 249870, 20749, 250949 } } } },
 }
 local CLASS_ORDER = { L["战士"], L["圣骑士"], L["猎人"], L["潜行者"], L["牧师"], L["萨满祭司"], L["法师"], L["术士"], L["德鲁伊"] }
 local CLASS_ICON_TOKEN = {
@@ -293,6 +296,16 @@ local SPEC_SPELL = {
     [L["痛苦"]] = 982, [L["恶魔"]] = 883, [L["毁灭"]] = 17877,
     [L["平衡"]] = 5176, [L["野性"]] = 768, [L["守护"]] = 5487,
 }
+R.SPEC_KEY = {
+    [12294] = "arms", [23881] = "fury", [2565] = "prot", [20473] = "holy", [17] = "disc", [20165] = "ret",
+    [19434] = "mm", [19574] = "bm", [19306] = "surv", [1329] = "assa", [13877] = "combat", [53] = "sub",
+    [15407] = "shadow", [421] = "ele", [17364] = "enh", [974] = "resto", [133] = "fire", [116] = "frost",
+    [5143] = "arcane", [982] = "affli", [883] = "demo", [17877] = "destro",
+    [5176] = "balance", [768] = "cat", [5487] = "bear",
+}
+function R.SpecDisplay(cls, spec)
+    return ns.SpecName(string.lower(CLASS_ICON_TOKEN[cls] or ""), R.SPEC_KEY[SPEC_SPELL[spec]]) or spec
+end
 local function SpellTex(spid)
     if not spid then return nil end
     if C_Spell and C_Spell.GetSpellTexture then
@@ -466,15 +479,67 @@ add(E("ammo", 15997, "瑟银弹", "+17.5 远程伤害/秒（子弹）", { page =
 
 local ITEM_BY = {}
 R.ITEMS = ITEMS
+R.OLD_KEY = {}
 do
-    local seen = {}
+    local seen, oldSeen, names = {}, {}, {}
     for _, e in ipairs(ITEMS) do
         local k = e.name
-        if seen[k] then k = e.name .. "#" .. tostring(e.page or e.cat or "?") end
-        while seen[k] do k = k .. "_" end
-        seen[k] = true
-        e.key = k
+        if oldSeen[k] then k = e.name .. "#" .. tostring(e.page or e.cat or "?") end
+        while oldSeen[k] do k = k .. "_" end
+        oldSeen[k] = true
+        local nk = e.id or e.name
+        if seen[nk] then nk = tostring(nk) .. "#" .. tostring(e.page or e.cat or "?") end
+        while seen[nk] do nk = nk .. "_" end
+        seen[nk] = true
+        e.key = nk
+        R.OLD_KEY[k] = nk
+        if e.id then
+            names[e.id] = names[e.id] or {}
+            names[e.id][e.name] = true
+        end
     end
+    for _, e in ipairs(ITEMS) do
+        local c = 0
+        for _ in pairs(names[e.id or 0] or {}) do c = c + 1 end
+        if c > 1 then e.idShared = true end
+    end
+end
+
+function R.MigrateKeys(d)
+    local function conv(t)
+        if type(t) ~= "table" then return t end
+        local out = {}
+        for k, v in pairs(t) do out[R.OLD_KEY[k] or k] = v end
+        return out
+    end
+    d.buy, d.qty, d.picks = conv(d.buy), conv(d.qty), conv(d.picks)
+    for _, st in pairs(d.specState or {}) do
+        if type(st) == "table" then st.buy, st.qty, st.picks = conv(st.buy), conv(st.qty), conv(st.picks) end
+    end
+    d.keyById = true
+end
+
+function R.NameOf(e)
+    if e.id and not e.idShared then
+        local n = GetInfo(e.id)
+        if type(n) ~= "string" or n == "" then n = safeCall(C_Item and C_Item.GetItemNameByID, e.id) end
+        if type(n) == "string" and n ~= "" then return n end
+        safeCall(C_Item and C_Item.RequestLoadItemDataByID, e.id)
+        R.namesPending = true
+    end
+    return e.name
+end
+if CreateFrame then
+    R.nameEvents = CreateFrame("Frame")
+    R.nameEvents:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    R.nameEvents:SetScript("OnEvent", function()
+        if not R.namesPending or R.nameRedraw then return end
+        R.nameRedraw = true
+        C_Timer.After(0.3, function()
+            R.nameRedraw, R.namesPending = nil, nil
+            R.Render()
+        end)
+    end)
 end
 
 local EFFECT_SLOT = {
@@ -835,7 +900,52 @@ local function PlanList(d)
 end
 R.PlanList = PlanList
 
-local function SpecKey(cls, spec) return tostring(cls) .. "|" .. tostring(spec) end
+local function ClassID(cls)
+    local tok = CLASS_ICON_TOKEN[cls]
+    return tok and string.upper(tok)
+end
+local function SpecKey(cls, spec) return tostring(ClassID(cls)) .. "|" .. tostring(SPEC_SPELL[spec]) end
+
+local function ClassFromText(s)
+    if type(s) ~= "string" then return nil end
+    if ClassID(s) then return s end
+    if ClassID(L[s]) then return L[s] end
+    for cls, tok in pairs(CLASS_ICON_TOKEN) do if tok == s then return cls end end
+end
+local function SpecFromText(s)
+    if type(s) ~= "string" then return nil end
+    return SPEC_SPELL[s] and s or SPEC_SPELL[L[s]] and L[s] or nil
+end
+
+local synced
+function SyncSpec(d)
+    if synced == d then return end
+    synced = d
+    local moved = {}
+    for key, st in pairs(d.specState) do
+        local c, s = string.match(tostring(key), "^(.-)|(.+)$")
+        c, s = ClassFromText(c), SpecFromText(s)
+        if c and s then moved[key] = { SpecKey(c, s), st } end
+    end
+    for key, e in pairs(moved) do
+        d.specState[key] = nil
+        d.specState[e[1]] = d.specState[e[1]] or e[2]
+    end
+    local cls
+    if d.clsID then
+        for c in pairs(CLASS_ICON_TOKEN) do if ClassID(c) == d.clsID then cls = c end end
+    else
+        cls = ClassFromText(d.cls)
+    end
+    local C = cls and CLASSES[cls]
+    if not C then
+        d.cls, d.spec, d.clsID, d.specID = nil, nil, nil, nil
+        return
+    end
+    local id, spec = d.specID or SPEC_SPELL[SpecFromText(d.spec) or ""], C.order[1]
+    for _, s in ipairs(C.order) do if SPEC_SPELL[s] == id then spec = s end end
+    d.cls, d.spec, d.clsID, d.specID = cls, spec, ClassID(cls), SPEC_SPELL[spec]
+end
 local ApplySpec
 
 local function DefaultSpecConfig(sp)
@@ -843,7 +953,7 @@ local function DefaultSpecConfig(sp)
     for _, k in ipairs(sp.wanted) do cfg.wanted[k] = true end
     for _, nm in ipairs(sp.picks or {}) do
         for _, e in ipairs(ITEMS) do
-            if e.name == nm then cfg.buy[e.key] = true; cfg.picks[e.key] = true end
+            if e.id == nm or e.name == nm then cfg.buy[e.key] = true; cfg.picks[e.key] = true end
         end
     end
     for _, e in ipairs(ITEMS) do
@@ -857,9 +967,9 @@ local function DefaultSpecConfig(sp)
             if (e.gives.armor or 0) > 0 and cfg.wanted.armor then cfg.buy[e.key] = true end
         end
     end
-    for _, nm in ipairs({ "强效火焰防护药水", "强效自然防护药水", "强效冰霜防护药水",
-        "有限无敌药水", "自由行动药水", "特效治疗药水", "特效法力药水", "恶魔符文" }) do
-        for _, e in ipairs(ITEMS) do if e.name == nm then cfg.buy[e.key] = true end end
+    for _, nm in ipairs({ 13457, 13458, 13456,
+        3387, 5634, 13446, 13444, 12662 }) do
+        for _, e in ipairs(ITEMS) do if e.id == nm or e.name == nm then cfg.buy[e.key] = true end end
     end
     return cfg
 end
@@ -894,7 +1004,7 @@ function ApplySpec(d, cls, spec)
     if not C then return end
     local sp = C.specs[spec]
     if not sp then return end
-    d.cls, d.spec = cls, spec
+    d.cls, d.spec, d.clsID, d.specID = cls, spec, ClassID(cls), SPEC_SPELL[spec]
     local key = SpecKey(cls, spec)
     local st = d.specState and d.specState[key]
     if st then
@@ -1231,7 +1341,7 @@ end
 
 local function RenderList()
     local d = DB()
-    if R.listSub then R.listSub:SetText((d.cls or "") .. "·" .. (d.spec or "")) end
+    if R.listSub then R.listSub:SetText((d.cls or "") .. "·" .. (d.spec and R.SpecDisplay(d.cls, d.spec) or "")) end
     local list = PlanList(d)
     local y, i = 0, 0
     local function clearRow(r)
@@ -1268,7 +1378,7 @@ local function RenderList()
                     r2.item = e
                     r2.icon:SetShown(true)
                     r2.icon:SetTexture(ItemIcon(e.id))
-                    r2.nm:SetText(e.name)
+                    r2.nm:SetText(R.NameOf(e))
                     r2.nm:SetPoint("LEFT", r2.icon, "RIGHT", 6, 0)
                     local abTxt = ItemAbbr(e)
                     r2.ab:SetText(abTxt)
@@ -1478,7 +1588,7 @@ local function RenderItemList(kind, filter)
         r:SetPoint("TOPLEFT", cc, "TOPLEFT", 0, -y)
         r:SetWidth(cc:GetWidth() or 300)
         r.icon:SetTexture(ItemIcon(e.id))
-        r.nm:SetText(e.name)
+        r.nm:SetText(R.NameOf(e))
         if e.ref then
             SetCheck(r, false)
             if r.ckbtn then r.ckbtn:Disable(); r.ckbtn:SetAlpha(0.35) end
@@ -1584,7 +1694,7 @@ local function RenderSettings()
     do
         local sx = 82
         for _, spec in ipairs(C.order) do
-            local b = NewButton(cc, spec, 62, 24, 14)
+            local b = NewButton(cc, R.SpecDisplay(d.cls, spec), 62, 24, 14)
             b:SetPoint("TOPLEFT", cc, "TOPLEFT", sx, -y)
             local tex = SpellTex(SPEC_SPELL[spec])
             if tex then
@@ -1593,6 +1703,7 @@ local function RenderSettings()
                 ic:SetTexture(tex)
                 local fs = b:GetFontString()
                 fs:ClearAllPoints(); fs:SetPoint("LEFT", ic, "RIGHT", 2, 0); fs:SetJustifyH("LEFT")
+                fs:SetPoint("RIGHT", b, "RIGHT", -2, 0); fs:SetWordWrap(false)
             end
             if hui and hui.SetButtonSelected then hui.SetButtonSelected(b, spec == d.spec, "main") end
             b:SetScript("OnClick", function()
@@ -1703,11 +1814,11 @@ local function RenderSettings()
     cc:SetHeight(math.max(y, 1))
 end
 
-local CLASS_TOKEN = { WARRIOR = "战士", ROGUE = "潜行者", MAGE = "法师" }
+local CLASS_TOKEN = { WARRIOR = L["战士"], ROGUE = L["潜行者"], MAGE = L["法师"] }
 local SPEC_BY_ID = {
-    [71] = "武器", [72] = "狂暴", [73] = "防护",
-    [259] = "刺杀", [260] = "战斗", [261] = "敏锐",
-    [62] = "奥术", [63] = "火焰", [64] = "冰霜",
+    [71] = L["武器"], [72] = L["狂暴"], [73] = L["防护"],
+    [259] = L["刺杀"], [260] = L["战斗"], [261] = L["敏锐"],
+    [62] = L["奥术"], [63] = L["火焰"], [64] = L["冰霜"],
 }
 local function DetectPlayerSpec()
     local cls

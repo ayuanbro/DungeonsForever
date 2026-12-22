@@ -1086,8 +1086,8 @@ local function syncPins(view, id, floor, cw, ch)
             local bt = view.pinBtns[i]
             local kind = p.kind or "boss"
             local ps = (view.__mini and 1 or M.PinScale()) * (view.__uiK or 1)
-            local dim = (kind == "boss") and M.RareBoss(id, p.en) or false
-            local killed = (kind == "boss") and M.BossKilled and M.BossKilled(id, p.en) or false
+            local dim = (kind == "boss") and M.RareBoss(id, p.key) or false
+            local killed = (kind == "boss") and M.BossKilled and M.BossKilled(id, p.key) or false
             local pa = dim and 0.5 or 1
             bt:SetAlpha(pa)
             bt.nm:SetAlpha(pa)
@@ -1095,7 +1095,7 @@ local function syncPins(view, id, floor, cw, ch)
             n = i
             bt.__kind, bt.__p = kind, p
             bt.__dfView = view
-            bt.__en, bt.__zh = p.en, p.zh
+            bt.__boss, bt.__zh = p.key, p.zh
             if bt.entry then bt.entry:Hide() end
             if bt.rim then bt.rim:Hide() end
             if bt.sym then bt.sym:Hide() end
@@ -1108,8 +1108,8 @@ local function syncPins(view, id, floor, cw, ch)
             M.PinPoint(bt, p, cw, ch)
             local nm, cr, cg, cb
             if kind == "boss" then
-                nm = p.zh or p.en or ""
-                cr, cg, cb = M.BossColor(id, p.en)
+                nm = p.zh or ""
+                cr, cg, cb = M.BossColor(id, p.key)
             elseif kind == "quest" or kind == "icon" or kind == "prev" or kind == "next"
                 or kind == "entrance" then
                 nm = ""
@@ -1189,9 +1189,9 @@ local function syncPins(view, id, floor, cw, ch)
             else
                 bt.dot:Hide()
                 bt.__av:Show()
-                local isSel = (M.detailEn == p.en) or false
+                local isSel = (M.detailKey == p.key) or false
                 local asz = (isSel and M.PIN_SIZE or M.PIN_MIN) * ps
-                M.PaintBossPin(bt.__av, M.BossPinDisplay(id, p.en), cr, cg, cb, asz)
+                M.PaintBossPin(bt.__av, M.BossPinDisplay(id, p.key), cr, cg, cb, asz)
                 if M.PaintBossDim then
                     local a = (killed and not dim) and (M.DEAD_ALPHA or 0.45) or 1
                     M.PaintBossDim(bt.__av, a)
@@ -1200,7 +1200,7 @@ local function syncPins(view, id, floor, cw, ch)
                     M.PaintBossDead(bt.__av, killed, asz, view.__mini)
                 end
             end
-            local sel = (kind == "boss") and (M.detailEn == p.en) or false
+            local sel = (kind == "boss") and (M.detailKey == p.key) or false
             if kind == "boss" and not sel then nm = "" end
             bt.nm:SetText(nm or "")
             if bt.__glow then
@@ -1276,7 +1276,7 @@ function W.ViewSig(view, id, idx, floor, cw, ch)
     p[#p + 1] = tostring(floor)
     p[#p + 1] = string.format("%.1f,%.1f", cw or 0, ch or 0)
     p[#p + 1] = tostring((ns.MapZoom and ns.MapZoom.k) or 1)
-    p[#p + 1] = tostring(M.detailEn)
+    p[#p + 1] = tostring(M.detailKey)
     p[#p + 1] = tostring(M.hideBossPins) .. tostring(M.hideQuestPins) .. tostring(M.hideNotePins)
         .. tostring(M.hideOtherPins) .. tostring(M.hideSelf)
     p[#p + 1] = tostring(M.routeOff) .. tostring(M.routeThin) .. tostring(M.routePalette)
@@ -1306,10 +1306,10 @@ function W.ViewSig(view, id, idx, floor, cw, ch)
             local extra = ""
             if kind == "quest" and pn.id then
                 extra = tostring(DG.QuestState(pn.id))
-            elseif kind == "boss" and pn.en and M.BossKilled then
-                extra = M.BossKilled(id, pn.en) and "K" or "A"
+            elseif kind == "boss" and pn.key and M.BossKilled then
+                extra = M.BossKilled(id, pn.key) and "K" or "A"
             end
-            p[#p + 1] = kind .. tostring(pn.en or pn.id or "") .. extra
+            p[#p + 1] = kind .. tostring(pn.key or pn.id or "") .. extra
         end
     end
     return table.concat(p, "|")
@@ -3258,7 +3258,7 @@ local function buildPinPool(view)
                 local MWm = ns.MapWindowModule
                 if MWm and MWm.Restore then
                     MWm.Restore()
-                    M.Select(p and p.en)
+                    M.Select(p and p.key)
                     if MWm.Sync then MWm.Sync() end
                 end
                 return
@@ -3527,7 +3527,7 @@ local function signature(id)
     local vis, tot = 0, 0
     if id and floor then vis, tot = M.RouteVisibleCount(id, floor) end
     return table.concat({
-        tostring(id), tostring(M.curLayer), tostring(M.detailEn),
+        tostring(id), tostring(M.curLayer), tostring(M.detailKey),
         tostring(M.hideBossPins), tostring(M.hideQuestPins), tostring(M.hideNotePins),
         tostring(M.hideOtherPins),
         tostring(M.routeThin), tostring(M.routePalette), tostring(M.routeOff),

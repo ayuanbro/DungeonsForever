@@ -2533,7 +2533,7 @@ function H.mapBandDungeon(pf, y, w, id)
                     local av = bt:CreateTexture(nil, "ARTWORK")
                     av:SetPoint("TOPLEFT", bt, "TOPLEFT", 2, -2)
                     av:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -2, 2)
-                    local disp = ns.BossModelDisplay and ns.BossModelDisplay[id] and ns.BossModelDisplay[id][pn.en]
+                    local disp = ns.BossModelDisplay and ns.BossModelDisplay[id] and ns.BossModelDisplay[id][pn.key]
                     if disp and SetPortraitTextureFromCreatureDisplayID then
                         pcall(SetPortraitTextureFromCreatureDisplayID, av, disp)
                     else
@@ -4333,8 +4333,8 @@ function H.bossEmbed(host, w, icon, yBase)
     local rows = math.ceil(n / cols)
     for i = 1, n do
         local bl = loot[i]
-        local disp = models and models[bl[1]] or tonumber(bl[4])
-        if not disp and ns.ZoneOrb and ns.ZoneOrb.BossFallbackIcon then disp = ns.ZoneOrb.BossFallbackIcon(bl[2] or bl[1]) end
+        local disp = models and models[ns.LootKey(bl)]
+        if not disp and ns.ZoneOrb and ns.ZoneOrb.BossFallbackIcon then disp = ns.ZoneOrb.BossFallbackIcon(bl) end
         local col = (i - 1) % cols
         local row = math.floor((i - 1) / cols)
         local av = CreateFrame("Frame", nil, host)

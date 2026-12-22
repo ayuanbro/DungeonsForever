@@ -373,7 +373,7 @@ BuildRemainSeq = function()
         local tree = data.trees[t]
         if tree then
             for ni, nd in ipairs(tree.nodes) do
-                local live = read.byName[nd.n]
+                local live = (read.bySpell[nd.spid or 0] or read.byName[nd.n])
                 if live and live.rank > 0 then
                     real[t][ni] = live.rank
                     st[t] = st[t] + live.rank
@@ -397,7 +397,7 @@ BuildRemainSeq = function()
             if nd and alloc[t] and alloc[t][ni] then
                 local key = t * 100 + ni
                 seqk[key] = (seqk[key] or 0) + 1
-                local live = read.byName[nd.n]
+                local live = (read.bySpell[nd.spid or 0] or read.byName[nd.n])
                 local realRank = live and live.rank or 0
                 if seqk[key] > realRank then
                     k = k + 1
@@ -422,7 +422,7 @@ BuildRemainSeq = function()
         local idxs = {}
         for ni in pairs(alloc[t] or {}) do
             local nd = tree and tree.nodes[ni]
-            local live = nd and read.byName[nd.n]
+            local live = nd and (read.bySpell[nd.spid or 0] or read.byName[nd.n])
             if nd and live then
                 local rem = math.min((alloc[t][ni] or 0) - live.rank, live.max - live.rank)
                 if rem > 0 then
@@ -918,6 +918,7 @@ local function ResolveEntry(configID, n)
     local def = SafeCall(Traits.GetDefinitionInfo, entry.definitionID)
     if type(def) ~= "table" then return out end
     local sid = def.overriddenSpellID or def.spellID
+    out.spellID, out.baseSpellID = sid, def.spellID
     out.name = def.overrideName
     if sid and _G.C_Spell and type(_G.C_Spell.GetSpellInfo) == "function" then
         local sp = SafeCall(_G.C_Spell.GetSpellInfo, sid)
@@ -935,19 +936,21 @@ local function ReadLiveTalents()
     if not treeID then return nil end
     local nodeIDs = SafeCall(Traits.GetTreeNodes, treeID)
     if type(nodeIDs) ~= "table" or #nodeIDs == 0 then return nil end
-    local byName, spent = {}, 0
+    local byName, bySpell, spent = {}, {}, 0
     for _, nodeID in ipairs(nodeIDs) do
         local n = SafeCall(Traits.GetNodeInfo, configID, nodeID)
         if type(n) == "table" then
             local rank = tonumber(n.ranksPurchased) or 0
             spent = spent + rank
             local e = ResolveEntry(configID, n)
-            if e.name and not byName[e.name] then
-                byName[e.name] = { id = nodeID, rank = rank, max = tonumber(n.maxRanks) or 0 }
+            local rec = { id = nodeID, rank = rank, max = tonumber(n.maxRanks) or 0 }
+            for _, sid in ipairs({ e.baseSpellID or 0, e.spellID or 0 }) do
+                if sid ~= 0 and not bySpell[sid] then bySpell[sid] = rec end
             end
+            if e.name and not byName[e.name] then byName[e.name] = rec end
         end
     end
-    return { configID = configID, byName = byName, spent = spent }
+    return { configID = configID, byName = byName, bySpell = bySpell, spent = spent }
 end
 
 function UI.LiveApplyPlan()
@@ -1027,7 +1030,7 @@ function UI.LiveDoApply(read, remain, keep, planned)
     end
     for _, it in ipairs(remain) do
         if done >= keep then break end
-        local live = read.byName[it.nd.n]
+        local live = (read.bySpell[it.nd.spid or 0] or read.byName[it.nd.n])
         if live then
             local ok = SafeCall(Traits.PurchaseRank, read.configID, live.id)
             if ok == false then

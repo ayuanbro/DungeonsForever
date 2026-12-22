@@ -100,9 +100,9 @@ local function BuildSrc()
     end
     local rd = ns.RaidModule and ns.RaidModule.DETAILS
     if type(rd) == "table" then
-        for cn, rec in pairs(rd) do
-            if type(cn) == "string" and type(rec) == "table" and type(rec.id) == "string" then
-                nameOf[rec.id] = cn
+        for id, rec in pairs(rd) do
+            if type(rec) == "table" and type(rec.id) == "string" then
+                nameOf[rec.id] = ns.RaidModule.NameOf(id)
             end
         end
     end
@@ -111,17 +111,13 @@ local function BuildSrc()
         if type(srcs) == "table" then
             local dn = nameOf[key] or key
             for _, s in ipairs(srcs) do
-                if type(s) == "table" and s[1] ~= "Plans" then
-                    local boss = s[2]
-                    if type(boss) ~= "string" or boss == "" then boss = s[1] end
-                    if type(boss) ~= "string" then boss = "" end
-                    local its = s[5]
-                    for _, it in ipairs(its or {}) do
+                if type(s) == "table" and s.kind ~= "plans" then
+                    for _, it in ipairs(s.items) do
                         local id = type(it) == "table" and it[1] or it
                         if type(id) == "number" then
                             local e = srcIdx[id]
                             if not e then e = {} srcIdx[id] = e end
-                            if #e < 24 then e[#e + 1] = { dn, boss } end
+                            if #e < 24 then e[#e + 1] = { dn, nil, s } end
                         end
                     end
                 end
@@ -246,12 +242,22 @@ local function ItemKindOf(itemID)
     return cls, sub
 end
 
+local function ItemClassIDs(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemInfoInstant) then return nil end
+    local ok, _, _, _, _, _, cls, sub = pcall(C_Item.GetItemInfoInstant, itemID)
+    if ok and type(cls) == "number" then return cls, sub end
+end
+
 local function IsMaterialItem(itemID)
+    local cid = ItemClassIDs(itemID)
+    if cid then return cid == 7 end
     local cls = ItemKindOf(itemID)
     return type(cls) == "string" and cls == L["商品"]
 end
 
 local function IsPotionItem(itemID)
+    local cid, sid = ItemClassIDs(itemID)
+    if cid then return cid == 0 and (sid == 1 or sid == 2) end
     local cls, sub = ItemKindOf(itemID)
     if type(cls) ~= "string" or cls ~= L["消耗品"] then return false end
     if type(sub) ~= "string" then return false end
@@ -759,6 +765,8 @@ local SPEC_ZH_FALLBACK = {
 local function SpecZh(specKey, slug)
     if type(specKey) ~= "string" or specKey == "" then return nil end
     if not KnownSlug(slug) then slug = KnownSlug(ClassSlug()) end
+    local name = ns.SpecName(slug, specKey)
+    if name then return name end
     local L0 = (ns.BisPre and ns.BisPre.classes) or nil
     if type(L0) == "table" then
         for _, c in ipairs(L0) do
@@ -1542,7 +1550,8 @@ function TL.LinesCompute(id, link, title, opts)
         end
         if e then
             for i, s in ipairs(e) do
-                add(s[1] .. " · " .. s[2], C_SRC, i > 1)
+                local boss = s[3] and ns.LootBossName(s[3]) or s[2]
+                add(s[1] .. " · " .. boss, C_SRC, i > 1)
             end
         else
             local cn = BuildCraft()
@@ -1896,7 +1905,7 @@ local function SampleFallback()
         if type(d) == "table" and type(d.id) == "string" then
             local srcs = loot[d.id]
             local s = srcs and srcs[1]
-            local its = s and s[5]
+            local its = s and s.items
             local it = its and its[1]
             local id = type(it) == "table" and it[1] or it
             if type(id) == "number" then return id end

@@ -140,11 +140,11 @@ local function BossNpcTable()
             if type(list) == "table" then
                 for i = 1, #list do
                     local s = list[i]
-                    local npc = type(s) == "table" and tonumber(s[4]) or nil
-                    if npc and npc > 0 and not BOSS_NPC[npc] then
+                    local npc = s.npc
+                    if npc and not BOSS_NPC[npc] then
                         BOSS_NPC[npc] = {
-                            name = (type(s[2]) == "string" and s[2] ~= "") and s[2] or nil,
-                            nameEn = (type(s[1]) == "string" and s[1] ~= "") and s[1] or nil,
+                            row = s,
+                            nameEn = s.en,
                             dungeon = dgName[slug],
                             dungeonId = slug,
                         }
@@ -195,7 +195,7 @@ local function NameOf(id, kind)
     end
     if not name and kind == "npc" then
         local b = BossNpcTable()[id]
-        if b then name = b.name or b.nameEn end
+        if b then name = ns.LootBossName(b.row) end
     end
     NCACHE[key] = name or false
     return name
@@ -352,6 +352,19 @@ function QS.MaterialInfo()
     QS.__mat = info
     QS.__matCls = cls
     return info
+end
+
+function QS.MaterialQuery(q)
+    local s = strlower(tostring(q or ""))
+    if s == "" then return false end
+    if s == "材料" or s == "本职业材料" or s == strlower(L["材料"]) or s == strlower(L["本职业施法材料"]) then return true end
+    return (strfind(s, "施法材料", 1, true) or strfind(s, "法术材料", 1, true)
+        or strfind(s, strlower(L["施法材料"]), 1, true)) ~= nil
+end
+
+function QS.MatVendorQuery(q)
+    local s = strlower(tostring(q or ""))
+    return (strfind(s, "材料商", 1, true) or strfind(s, strlower(L["材料商人"]), 1, true)) ~= nil
 end
 
 function QS.MatVendorIds()
@@ -918,7 +931,7 @@ function QS.DoSearch(text)
                 if byId then
                     hit = strfind(tostr(npc), q, 1, true) and true or false
                 else
-                    local ln = strlower(b.name or "")
+                    local ln = strlower(ns.LootBossName(b.row) or "")
                     local le = strlower(b.nameEn or "")
                     if strict then
                         hit = (ln == q) or (le == q)
@@ -3758,8 +3771,8 @@ local function DungeonLootOf(id)
                     local iname = dd and dd.name or instKey
                     for bi = 1, #bosses do
                         local b = bosses[bi]
-                        local nid = tonumber(b[4]) or 0
-                        local items = b[5]
+                        local nid = b.npc or 0
+                        local items = b.items
                         if type(items) == "table" then
                             for k = 1, #items do
                                 local it = items[k]
@@ -3770,7 +3783,7 @@ local function DungeonLootOf(id)
                                     list[#list + 1] = {
                                         id = nid, kind = "npc", inst = iname, instId = instKey,
                                         rate = tonumber(it[2]),
-                                        bossEn = b[1], bossZh = b[2],
+                                        bossKey = ns.LootKey(b), bossZh = ns.LootBossName(b),
                                     }
                                 end
                             end
@@ -3786,7 +3799,7 @@ end
 local function DungeonLootRow(e)
     local nm = nil
     if e.id and e.id > 0 then nm = NameOf(e.id, "npc") end
-    if type(nm) ~= "string" or nm == "" then nm = (e.bossZh ~= "" and e.bossZh) or e.bossEn end
+    if type(nm) ~= "string" or nm == "" then nm = e.bossZh end
     local p = (e.id and e.id > 0) and SpawnsOf(e.id, "npc")[1] or nil
     local row = { id = (e.id > 0) and e.id or nil, kind = "npc", name = nm, inst = e.inst, rate = e.rate }
     if p then row.zone, row.x, row.y = p.zone, p.x, p.y end
@@ -3864,10 +3877,10 @@ function EM.EnsureEmbedMap(i)
             local p = self.__p
             local cid = c.__instId
             local Mm = EM.MapM()
-            if not (Mm and cid and p and self.__kind == "boss" and p.en) then return end
+            if not (Mm and cid and p and self.__kind == "boss" and p.key) then return end
             if ns.PlaySound then pcall(ns.PlaySound, 1) end
             pcall(Mm.GotoDungeon, cid)
-            if Mm.curId == cid then pcall(Mm.Select, p.en) end
+            if Mm.curId == cid then pcall(Mm.Select, p.key) end
         end)
         bt:SetScript("OnEnter", function(self)
             local p = self.__p
@@ -3875,8 +3888,8 @@ function EM.EnsureEmbedMap(i)
             if not (Mm and p and self.__kind == "boss") then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
-            local cr, cg, cb = Mm.BossColor(c.__instId, p.en)
-            GameTooltip:AddLine(p.zh or p.en or "", cr, cg, cb, true)
+            local cr, cg, cb = Mm.BossColor(c.__instId, p.key)
+            GameTooltip:AddLine(p.zh or "", cr, cg, cb, true)
             GameTooltip:AddLine(L["点击查看首领详情"], 0.7, 0.7, 0.7, true)
             GameTooltip:Show()
         end)
@@ -3913,15 +3926,15 @@ function EM.PaintEmbedMap(c, id, layer, bossSet, pulse, wide)
     local ps = M.PinScale() * (c.__uiK or 1)
     for n = 1, #(c.pinBtns or {}) do
         local bt = c.pinBtns[n]
-        if bt:IsShown() and bt.__kind == "boss" and bt.__p and bt.__p.en
-            and bossSet[bt.__p.en] then
-            local cr, cg, cb = M.BossColor(id, bt.__p.en)
+        if bt:IsShown() and bt.__kind == "boss" and bt.__p and bt.__p.key
+            and bossSet[bt.__p.key] then
+            local cr, cg, cb = M.BossColor(id, bt.__p.key)
             local asz = M.PIN_SIZE * ps
             if bt.__av then
-                M.PaintBossPin(bt.__av, M.BossPinDisplay(id, bt.__p.en), cr, cg, cb, asz)
+                M.PaintBossPin(bt.__av, M.BossPinDisplay(id, bt.__p.key), cr, cg, cb, asz)
                 if M.PaintBossDim then pcall(M.PaintBossDim, bt.__av, 1) end
             end
-            bt.nm:SetText(bt.__p.zh or bt.__p.en or "")
+            bt.nm:SetText(bt.__p.zh or "")
             local fpath = bt.nm:GetFont()
             if type(fpath) ~= "string" then fpath = ns.FONT or "Fonts\\FRIZQT__.TTF" end
             bt.nm:SetFont(fpath, math.floor(14 * ps + 0.5), "OUTLINE")
@@ -3950,10 +3963,10 @@ function EM.EmbedPlans(list)
     local byKey, order, seen = {}, {}, {}
     for i = 1, #list do
         local it = list[i]
-        local id, en = it.id, it.en
-        if id and en and not seen[id .. "#" .. en] and Rl.hasArt(id) then
-            seen[id .. "#" .. en] = true
-            local pts = M.PosFor(id, en)
+        local id, boss = it.id, it.key
+        if id and boss and not seen[id .. "#" .. boss] and Rl.hasArt(id) then
+            seen[id .. "#" .. boss] = true
+            local pts = M.PosFor(id, boss)
             if pts then
                 for j = 1, #pts do
                     local idx = M.LayerOf(id, pts[j][3] or 1) or 1
@@ -3964,7 +3977,7 @@ function EM.EmbedPlans(list)
                         byKey[key] = plan
                         order[#order + 1] = plan
                     end
-                    plan.bosses[en] = true
+                    plan.bosses[boss] = true
                 end
             end
         end
@@ -4354,9 +4367,9 @@ end
 
 local function BossModelDisp(id)
     local b = BossNpcTable()[id]
-    if not (b and b.dungeonId and b.nameEn) then return nil end
+    if not (b and b.dungeonId) then return nil end
     local row = ns.BossModelDisplay and ns.BossModelDisplay[b.dungeonId]
-    local disp = row and tonumber(row[b.nameEn]) or nil
+    local disp = row and tonumber(row[ns.LootKey(b.row)]) or nil
     return disp
 end
 
@@ -4781,7 +4794,7 @@ function PaintPlaceDetailStep()
     end
     if st.stage == 1 then
     if boss and boss.dungeonId then
-        local plans = EM.EmbedPlans({ { id = boss.dungeonId, en = boss.nameEn } })
+        local plans = EM.EmbedPlans({ { id = boss.dungeonId, key = ns.LootKey(boss.row) } })
         if not plans then
             local Mm = EM.MapM()
             local Rl = EM.MapR()
@@ -5528,7 +5541,7 @@ local function PaintItemDetail(rec)
         end
         for i = 1, #extra do
             local e = extra[i]
-            local key = (e.id > 0) and e.id or ((e.bossZh ~= "" and e.bossZh) or e.bossEn)
+            local key = (e.id > 0) and e.id or e.bossKey
             if not seen[key] then
                 seen[key] = true
                 groups[1].rows[#groups[1].rows + 1] = DungeonLootRow(e)
@@ -5589,8 +5602,8 @@ local function PaintItemDetail(rec)
                     local plist = {}
                     for k = 1, #extra do
                         local e = extra[k]
-                        if e.instId and e.bossEn and e.bossEn ~= "" then
-                            plist[#plist + 1] = { id = e.instId, en = e.bossEn }
+                        if e.instId and e.bossKey then
+                            plist[#plist + 1] = { id = e.instId, key = e.bossKey }
                         end
                     end
                     EM.PaintEmbedMaps(EM.EmbedPlans(plist))
@@ -5931,16 +5944,14 @@ function QS.Apply(force)
     do
         QS.__rowTag = nil
         local info = QS.MaterialInfo()
-        local mq = strlower(QS.text or "")
-        local matKey = #mq > 0 and (strfind(mq, "施法材料", 1, true) or mq == "材料"
-            or strfind(mq, "法术材料", 1, true) or mq == "本职业材料")
+        local matKey = QS.MaterialQuery(QS.text)
         if matKey and #info.rows > 0 then
             local ids = {}
             for i = 1, #info.ids do ids[i] = info.ids[i] end
             RES.item = ids
             COUNT.item = #ids
         end
-        local mvKey = #mq > 0 and (strfind(mq, "材料商人", 1, true) or strfind(mq, "材料商", 1, true))
+        local mvKey = QS.MatVendorQuery(QS.text)
         if mvKey and not matKey and #RES.npc == 0 then
             local tall = QS.MatVendorRows()
             local nids = {}

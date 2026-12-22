@@ -73,15 +73,6 @@ end
 
 local index
 
-local function rowOK(s)
-    if type(s[1]) ~= "string" or s[1] == "" then return false end
-    if s[1] == "Trash mobs" or s[1] == "Plans" then return false end
-    local meta = type(s[3]) == "string" and s[3] or ""
-    if meta:find("宝箱", 1, true) or meta:find("图纸", 1, true) then return false end
-    if meta:find("任意敌人", 1, true) then return false end
-    return true
-end
-
 local function build()
     local t = {}
     local loot = ns.DungeonLoot
@@ -91,21 +82,23 @@ local function build()
                 local names, all, bosses, seen = {}, {}, {}, {}
                 for i = 1, #list do
                     local s = list[i]
-                    if type(s) == "table" and rowOK(s) then
-                        local a = nkey(s[1])
+                    if type(s) == "table" and not s.kind then
+                        local key = ns.LootKey(s)
+                        local a = nkey(s.en)
                         if a then
-                            names[a] = s[1]
-                            all[#all + 1] = { a, s[1] }
+                            names[a] = key
+                            all[#all + 1] = { a, key }
                         end
-                        local b = nkey(s[2])
-                        if b then
-                            names[b] = s[1]
-                            all[#all + 1] = { b, s[1] }
+                        for _, nm in ipairs({ s.zh, ns.LootBossName(s) }) do
+                            local b = nkey(nm)
+                            if b and not names[b] then
+                                names[b] = key
+                                all[#all + 1] = { b, key }
+                            end
                         end
-                        if not seen[s[1]] then
-                            seen[s[1]] = true
-                            local meta = type(s[3]) == "string" and s[3] or ""
-                            bosses[#bosses + 1] = { en = s[1], rare = (meta:find("稀有", 1, true) or meta:find("Rare", 1, true)) ~= nil }
+                        if not seen[key] then
+                            seen[key] = true
+                            bosses[#bosses + 1] = { key = key, rare = s.rare == true }
                         end
                     end
                 end
@@ -161,15 +154,15 @@ local function refresh()
     end
 end
 
-local function killedAt(slug, en)
-    if not (slug and en) then return nil end
+local function killedAt(slug, key)
+    if not (slug and key) then return nil end
     local db = DungeonsForeverDB
     local d = type(db) == "table" and db.dungeon
     local s = type(d) == "table" and d[KEY]
     if type(s) ~= "table" then return nil end
     local row = s[slug]
     if type(row) ~= "table" or type(row.k) ~= "table" then return nil end
-    local v = row.k[en]
+    local v = row.k[key]
     if v == nil or v == false then return nil end
     if type(v) == "number" then
         if v < dailyResetAt() then return nil end
@@ -178,11 +171,11 @@ local function killedAt(slug, en)
     return 0
 end
 
-function M.Killed(slug, en)
-    return killedAt(slug, en) ~= nil
+function M.Killed(slug, key)
+    return killedAt(slug, key) ~= nil
 end
 
-local function mark(slug, en)
+local function mark(slug, key)
     local s = store()
     if not s then return false end
     local row = s[slug]
@@ -190,8 +183,8 @@ local function mark(slug, en)
         row = { t = now(), k = {} }
         s[slug] = row
     end
-    if row.k[en] ~= nil then return false end
-    row.k[en] = now()
+    if row.k[key] ~= nil then return false end
+    row.k[key] = now()
     row.t = now()
     return true
 end
@@ -202,8 +195,8 @@ local function nameOf(slug, name)
     if not row then return nil end
     local k = nkey(name)
     if not k then return nil end
-    local en = row.names[k]
-    if en then return en end
+    local key = row.names[k]
+    if key then return key end
     if #k < 3 then return nil end
     local all = row.all
     for i = 1, #all do
@@ -222,10 +215,10 @@ local function slugByName(name)
     local k = nkey(name)
     if not k then return nil end
     local ix = index or build()
-    local hitSlug, hitEn
+    local hitSlug, hitKey
     for slug, row in pairs(ix) do
-        local en = row.names[k]
-        if en then return slug, en end
+        local key = row.names[k]
+        if key then return slug, key end
     end
     if #k < 3 then return nil end
     for slug, row in pairs(ix) do
@@ -234,11 +227,11 @@ local function slugByName(name)
             local a = all[i][1]
             if #a >= 3 and (a:find(k, 1, true) or k:find(a, 1, true)) then
                 if hitSlug and hitSlug ~= slug then return nil end
-                hitSlug, hitEn = slug, all[i][2]
+                hitSlug, hitKey = slug, all[i][2]
             end
         end
     end
-    return hitSlug, hitEn
+    return hitSlug, hitKey
 end
 
 function M.SlugOf(name)
@@ -260,7 +253,7 @@ local function fullClear(slug)
         local b = row.bosses[i]
         if not b.rare then
             need = need + 1
-            if k[b.en] == nil then return false end
+            if k[b.key] == nil then return false end
         end
     end
     return need > 0
@@ -270,51 +263,57 @@ function M.FullClear(slug)
     return fullClear(slug)
 end
 
-local function hit(name)
+local function hit(name, id)
+    local slug, key = ns.LootByEncounter(id)
+    if key and not M.slug then M.slug = slug end
     name = plain(name)
-    if not name then return nil end
-    local slug = M.slug
-    local en
-    if slug then en = nameOf(slug, name) end
-    if not en then
-        local s2, e2 = slugByName(name)
+    if not (key or name) then return nil end
+    if not key then
+        slug = M.slug
+        if slug then key = nameOf(slug, name) end
+    end
+    if not key then
+        local s2, k2 = slugByName(name)
         if s2 then
-            slug, en = s2, e2
+            slug, key = s2, k2
             if not M.slug then M.slug = s2 end
         end
     end
-    if not (slug and en) then return nil end
-    local at = killedAt(slug, en)
+    if not (slug and key) then return nil end
+    local at = killedAt(slug, key)
     if at and (now() - at) >= REPEAT_WINDOW then
         local s = store()
         if s then s[slug] = nil end
     end
-    if mark(slug, en) then
+    if mark(slug, key) then
         refresh()
         if not M.quiet then
-            print("|cff46bf72DungeonsForever|r bossKill: " .. en)
+            print("|cff46bf72DungeonsForever|r bossKill: " .. ns.BossName(slug, key))
         end
     end
-    return en
+    return key
 end
 
-function M.Hit(name)
-    return hit(name)
+function M.Hit(name, id)
+    return hit(name, id)
 end
 
-local function started(name)
+local function started(name, id)
+    local slug, key = ns.LootByEncounter(id)
     name = plain(name)
-    if not name then return end
-    local slug = M.slug
-    local en = slug and nameOf(slug, name) or nil
-    if not en then
-        local s2, e2 = slugByName(name)
+    if not (key or name) then return end
+    if not key then
+        slug = M.slug
+        key = slug and nameOf(slug, name) or nil
+    end
+    if not key then
+        local s2, k2 = slugByName(name)
         if s2 then
-            slug, en = s2, e2
+            slug, key = s2, k2
         end
     end
-    if not (slug and en) then return end
-    local at = killedAt(slug, en)
+    if not (slug and key) then return end
+    local at = killedAt(slug, key)
     if not at or (now() - at) < REPEAT_WINDOW then return end
     local s = store()
     if s and s[slug] then
@@ -398,9 +397,9 @@ function M.Dump()
         local n = 0
         local list = {}
         if type(row) == "table" and type(row.k) == "table" then
-            for en in pairs(row.k) do
+            for key in pairs(row.k) do
                 n = n + 1
-                list[#list + 1] = tostring(en)
+                list[#list + 1] = ns.BossName(slug, key)
             end
         end
         table.sort(list)
@@ -541,22 +540,22 @@ f:SetScript("OnEvent", function(_, event, ...)
     if event == "ENCOUNTER_END" then
         seen.enc = seen.enc + 1
         logev(event, ...)
-        local _, name, _, _, success = ...
-        if success ~= false and success ~= 0 then hit(name) end
+        local id, name, _, _, success = ...
+        if success ~= false and success ~= 0 then hit(name, id) end
         return
     end
     if event == "BOSS_KILL" then
         seen.kill = seen.kill + 1
         logev(event, ...)
-        local _, name = ...
-        hit(name)
+        local id, name = ...
+        hit(name, id)
         return
     end
     if event == "ENCOUNTER_START" then
         seen.start = seen.start + 1
         logev(event, ...)
-        local _, name = ...
-        started(name)
+        local id, name = ...
+        started(name, id)
         return
     end
     if event == "CHAT_MSG_SYSTEM" then

@@ -427,9 +427,9 @@ local function bpFace(tex, disp)
     return (pcall(SetPortraitTextureFromCreatureDisplayID, tex, disp))
 end
 
-local function bpDisp(id, en)
+local function bpDisp(id, key)
     local t = ns.BossModelDisplay and ns.BossModelDisplay[id]
-    return (t and en and t[en]) or nil
+    return (t and key and t[key]) or nil
 end
 
 local function bpBuild(host)
@@ -526,10 +526,10 @@ end
 
 M.PaintBossDim = bpDim
 
-local function bossKilled(id, en)
+local function bossKilled(id, key)
     local fn = M.BossKilled
     if not fn then return false end
-    return (fn(id, en)) and true or false
+    return (fn(id, key)) and true or false
 end
 
 M.MAX_LIST = 30
@@ -1128,9 +1128,9 @@ function M.PathAt(id, i)
     return LayPath(id, layers[i])
 end
 
-function M.PosFor(id, en, floor)
+function M.PosFor(id, key, floor)
     local all = id and ns.BossPos and ns.BossPos[id]
-    local pts = all and en and all[en]
+    local pts = all and key and all[key]
     if type(pts) ~= "table" or #pts == 0 then return nil end
     if floor == nil then return pts end
     local out
@@ -1144,7 +1144,6 @@ function M.PosFor(id, en, floor)
     return out
 end
 
-local IN_ZH_RARE = "稀有"
 local RARE_INK = { 0.80, 0.66, 1.00 }
 
 function M.BossesFor(id)
@@ -1154,46 +1153,18 @@ function M.BossesFor(id)
     local out
     for i = 1, #loot do
         local s = loot[i]
-        if type(s) == "table"
-           and ((s[4] and s[4] ~= "") or M.PosFor(id, s[1]) or M.GuideFor(id, s[1])) then
+        local key = type(s) == "table" and ns.LootKey(s)
+        if key and (s.npc or M.PosFor(id, key) or M.GuideFor(id, key)) then
             out = out or {}
-            local meta = s[3]
-            local lv
-            if type(meta) == "string" then
-                local n = tonumber(meta:match("%s*(%d+)%s*级"))
-                if n then lv = n end
-            end
-            out[#out + 1] = { en = s[1], zh = s[2] or s[1], npc = s[4] or "", items = s[5] or {}, lv = lv,
-                rare = type(meta) == "string" and (meta:find(IN_ZH_RARE, 1, true) ~= nil or meta:find("Rare", 1, true) ~= nil) or false }
+            out[#out + 1] = { key = key, zh = ns.LootBossName(s), npc = s.npc or "", items = s.items, lv = s.lv,
+                rare = s.rare == true }
         end
     end
     return out
 end
 
-local BOSS_ZH_ALL
-
-local function BossZhAll()
-    if BOSS_ZH_ALL then return BOSS_ZH_ALL end
-    BOSS_ZH_ALL = {}
-    local loot = ns.DungeonLoot
-    if type(loot) == "table" then
-        for _, list in pairs(loot) do
-            if type(list) == "table" then
-                for i = 1, #list do
-                    local s = list[i]
-                    if type(s) == "table" and type(s[1]) == "string"
-                       and type(s[2]) == "string" then
-                        BOSS_ZH_ALL[s[1]] = s[2]
-                    end
-                end
-            end
-        end
-    end
-    return BOSS_ZH_ALL
-end
-
-function M.RareBoss(id, en)
-    if not (id and en) then return false end
+function M.RareBoss(id, key)
+    if not (id and key) then return false end
     local cache = M.__rareCache
     if not cache then
         cache = {}
@@ -1206,15 +1177,12 @@ function M.RareBoss(id, en)
         if type(loot) == "table" then
             for i = 1, #loot do
                 local s = loot[i]
-                if type(s) == "table" and s[1] and type(s[3]) == "string"
-                   and (s[3]:find(IN_ZH_RARE, 1, true) or s[3]:find("Rare", 1, true)) then
-                    set[s[1]] = true
-                end
+                if s.rare then set[ns.LootKey(s)] = true end
             end
         end
         cache[id] = set
     end
-    return set[en] == true
+    return set[key] == true
 end
 
 function M.PinsFor(id, floor)
@@ -1225,13 +1193,13 @@ function M.PinsFor(id, floor)
         have = {}
         for i = 1, #bosses do
             local b = bosses[i]
-            have[b.en] = true
-            local pts = M.PosFor(id, b.en, floor)
+            have[b.key] = true
+            local pts = M.PosFor(id, b.key, floor)
             if pts then
                 for k = 1, #pts do
                     out = out or {}
                     out[#out + 1] = {
-                        en = b.en, zh = b.zh, npc = b.npc,
+                        key = b.key, zh = b.zh, npc = b.npc,
                         left = pts[k][1], top = pts[k][2],
                     }
                 end
@@ -1241,23 +1209,22 @@ function M.PinsFor(id, floor)
     local all = id and ns.BossPos and ns.BossPos[id]
     if type(all) == "table" then
         local extra
-        for en in pairs(all) do
-            if not (have and have[en]) then
+        for key in pairs(all) do
+            if not (have and have[key]) then
                 extra = extra or {}
-                extra[#extra + 1] = en
+                extra[#extra + 1] = key
             end
         end
         if extra then
-            table.sort(extra)
-            local zhall = BossZhAll()
+            table.sort(extra, function(a, b) return tostring(a) < tostring(b) end)
             for i = 1, #extra do
                 local pts = M.PosFor(id, extra[i], floor)
                 if pts then
                     for k = 1, #pts do
                         out = out or {}
                         out[#out + 1] = {
-                            en = extra[i], zh = zhall[extra[i]] or extra[i],
-                            npc = "", left = pts[k][1], top = pts[k][2],
+                            key = extra[i], zh = ns.BossName(id, extra[i]),
+                            npc = tonumber(extra[i]) or "", left = pts[k][1], top = pts[k][2],
                         }
                     end
                 end
@@ -1532,19 +1499,19 @@ function M.HasHiddenQuestPins(id)
     return false
 end
 
-function M.GuideFor(id, en)
+function M.GuideFor(id, key)
     local g = (ns.DungeonGuide or {})[id]
     local bs = g and g.bosses
     if type(bs) ~= "table" then return nil end
     for i = 1, #bs do
-        if bs[i] and bs[i].en == en then return bs[i].text end
+        if bs[i] and ns.LootKey(bs[i]) == key then return bs[i].text end
     end
     return nil
 end
 
-function M.SkillsFor(id, en)
+function M.SkillsFor(id, key)
     local row = (ns.BossSkills or {})[id]
-    local sk = row and en and row[en]
+    local sk = row and key and row[key]
     if type(sk) ~= "table" or #sk == 0 then return nil end
     return sk
 end
@@ -1554,14 +1521,14 @@ M.SKILL_NAME_TO_ID = {
     ["击退"] = 19633, ["火球术"] = 18392, ["吐息"] = 17086, ["低沉咆哮"] = 22686,
 }
 
-function M.GuideSkills(id, en)
+function M.GuideSkills(id, key)
     local g = (ns.DungeonGuide or {})[id]
     local bs = g and g.bosses
     if type(bs) ~= "table" then return nil end
     local TOID = M.SKILL_NAME_TO_ID
     for i = 1, #bs do
         local b = bs[i]
-        if b and b.en == en and type(b.skills) == "table" then
+        if b and ns.LootKey(b) == key and type(b.skills) == "table" then
             local out = {}
             for k = 1, #b.skills do
                 local row = b.skills[k]
@@ -1798,7 +1765,7 @@ local function BuildPins()
         bpBuild(bt.__av)
         bt.__av:Hide()
         bt.nm:SetPoint("TOP", bt.dot, "BOTTOM", 0, -2)
-        bt:SetScript("OnClick", function(self) M.Select(self.__en) end)
+        bt:SetScript("OnClick", function(self) M.Select(self.__boss) end)
         bt:Hide()
         return bt
     end
@@ -1859,7 +1826,7 @@ local function BuildListRows(host)
         end
         r.__idx = idx
         r.__frame = frame
-        r:SetScript("OnClick", function(self) M.Select(self.__en, self.__frame) end)
+        r:SetScript("OnClick", function(self) M.Select(self.__boss, self.__frame) end)
         r:SetScript("OnEnter", function(self)
             U.dungeonMapHover = self
             PiecesSetShown(self.__hl, true)
@@ -1893,7 +1860,7 @@ local function BuildListRows(host)
             if not frame then return end
             frame.sideQuests = true
             frame.__syncSig = nil
-            if frame.__mapWin then frame.__detailEn = nil else M.detailEn = nil end
+            if frame.__mapWin then frame.__detailKey = nil else M.detailKey = nil end
             ns.PlaySound(1)
             local MWm = ns.MapWindowModule
             if frame.__mapWin and MWm and MWm.Sync then MWm.Sync() else M.SyncSide(frame) end
@@ -2879,11 +2846,11 @@ function M.FloorNumAt(id, idx)
     return n
 end
 
-function M.BossColor(id, en)
+function M.BossColor(id, key)
     local bs = M.BossesFor(id)
-    if bs and en then
+    if bs and key then
         for i = 1, #bs do
-            if bs[i].en == en then
+            if bs[i].key == key then
                 local c = M.BOSS_PALETTE[((i - 1) % #M.BOSS_PALETTE) + 1]
                 return c[1], c[2], c[3]
             end
@@ -3775,7 +3742,7 @@ function M.SetMapSuppress(on)
     M.mapSuppress = on and true or nil
 end
 
-function M.ResetSideAfterSwitch(frame, id, detailEn)
+function M.ResetSideAfterSwitch(frame, id, detailKey)
     if not frame then return end
     frame.sideQuests = nil
     frame.__sideFor = nil
@@ -3882,14 +3849,14 @@ function M.SyncPins()
             local bt = frame.pinBtns[n]
             local kind = p.kind or "boss"
             local ps = M.PinScale()
-            local dim = (kind == "boss") and M.RareBoss(M.curId, p.en) or false
-            local dead = (kind == "boss") and bossKilled(M.curId, p.en) or false
+            local dim = (kind == "boss") and M.RareBoss(M.curId, p.key) or false
+            local dead = (kind == "boss") and bossKilled(M.curId, p.key) or false
             local pa = dim and 0.5 or 1
             bt:SetAlpha(pa)
             bt.nm:SetAlpha(pa)
             local skip = nil
             bt.__kind, bt.__p = kind, p
-            bt.__en, bt.__zh = p.en, p.zh
+            bt.__boss, bt.__zh = p.key, p.zh
             if bt.entry then bt.entry:Hide() end
             if bt.rim then bt.rim:Hide() end
             if bt.sym then bt.sym:Hide() end
@@ -3902,8 +3869,8 @@ function M.SyncPins()
             M.PinPoint(bt, p, cw, ch)
             local nm, cr, cg, cb
             if kind == "boss" then
-                nm = p.zh or p.en or ""
-                cr, cg, cb = M.BossColor(M.curId, p.en)
+                nm = p.zh or ""
+                cr, cg, cb = M.BossColor(M.curId, p.key)
             elseif kind == "quest" then
                 nm = ""
                 cr, cg, cb = Unpack(C_GOLD)
@@ -3992,13 +3959,13 @@ function M.SyncPins()
             else
                 bt.dot:Hide()
                 bt.__av:Show()
-                local isSel = (M.detailEn == p.en) or false
+                local isSel = (M.detailKey == p.key) or false
                 local asz = (isSel and M.PIN_SIZE or M.PIN_MIN) * ps
-                bpPaint(bt.__av, bpDisp(M.curId, p.en), cr, cg, cb, asz)
+                bpPaint(bt.__av, bpDisp(M.curId, p.key), cr, cg, cb, asz)
                 bpDim(bt.__av, (dead and not dim) and M.DEAD_ALPHA or 1)
                 bpDead(bt.__av, dead, asz)
             end
-            local sel = (kind == "boss") and (M.detailEn == p.en) or false
+            local sel = (kind == "boss") and (M.detailKey == p.key) or false
             if kind == "boss" and not sel then nm = "" end
             bt.nm:SetText(nm or "")
             if bt.__glow then
@@ -4068,8 +4035,8 @@ end
 
 function M.PinOnClick(self, inWorld)
     local kind, p = self.__kind, self.__p
-    if kind == "boss" and p and p.en then
-        M.Select(p.en, self.__dfView)
+    if kind == "boss" and p and p.key then
+        M.Select(p.key, self.__dfView)
     elseif kind == "quest" and p and p.id then
         M.GotoQuest(p.id, inWorld)
     elseif kind == "prev" or kind == "next" then
@@ -4196,8 +4163,8 @@ function M.PinOnEnter(self)
     if self.__kind == "boss" then
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
-        local cr, cg, cb = M.BossColor(M.curId, p.en)
-        GameTooltip:AddLine(p.zh or p.en or "", cr, cg, cb, true)
+        local cr, cg, cb = M.BossColor(M.curId, p.key)
+        GameTooltip:AddLine(p.zh or "", cr, cg, cb, true)
         GameTooltip:AddLine(L["点击查看首领详情"], 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
         return
@@ -4619,17 +4586,17 @@ function M.SyncBossModel()
     local frame = M.frame
     if not (frame and frame.bossModel) then return end
     local npc, disp
-    if M.detailEn then
+    if M.detailKey then
         local bosses = M.BossesFor(M.curId)
         for i = 1, #(bosses or {}) do
-            if bosses[i].en == M.detailEn then
+            if bosses[i].key == M.detailKey then
                 npc = tonumber(bosses[i].npc)
                 local row = ns.BossModelDisplay and ns.BossModelDisplay[M.curId]
-                disp = row and row[bosses[i].en] or nil
+                disp = row and row[bosses[i].key] or nil
                 break
             end
         end
-        if not npc and not disp then M.detailEn = nil end
+        if not npc and not disp then M.detailKey = nil end
     end
     local m = frame.bossModel
     if (not npc and not disp)
@@ -4661,10 +4628,10 @@ local function SideCtx(frame)
         local MWm = ns.MapWindowModule
         local Wm = ns.MapWorldModule
         local id = MWm.curId or M.curId
-        local den = frame.__detailEn
+        local den = frame.__detailKey
         return id, (Wm and Wm.curD) or M.curD, den, frame
     end
-    return M.curId, M.curD, M.detailEn, nil
+    return M.curId, M.curD, M.detailKey, nil
 end
 
 function M.SyncSide(forceFrame, force)
@@ -4678,7 +4645,7 @@ function M.SyncSide(forceFrame, force)
     elseif not (frame.__listReady and frame.__blocksReady and frame.__rowsReady) then
         return
     end
-    local id, sideD, detailEn, mapFrame = SideCtx(frame)
+    local id, sideD, detailKey, mapFrame = SideCtx(frame)
     local bosses = M.BossesFor(id)
     if force then
         frame.sideQuests = nil
@@ -4688,14 +4655,14 @@ function M.SyncSide(forceFrame, force)
         frame.__viewSig = nil
         if frame.listScroll then frame.listScroll:SetVerticalScroll(0) end
     end
-    if detailEn then
+    if detailKey then
         local alive = false
         for i = 1, #(bosses or {}) do
-            if bosses[i].en == detailEn then alive = true break end
+            if bosses[i].key == detailKey then alive = true break end
         end
         if not alive then
-            if mapFrame then mapFrame.__detailEn = nil else M.detailEn = nil end
-            detailEn = nil
+            if mapFrame then mapFrame.__detailKey = nil else M.detailKey = nil end
+            detailKey = nil
         end
     end
     if frame.__sideFor ~= id then
@@ -4853,17 +4820,17 @@ function M.SyncSide(forceFrame, force)
         return
     end
 
-    if detailEn then
+    if detailKey then
         local zh, items
         for i = 1, #(bosses or {}) do
-            if bosses[i].en == detailEn then
+            if bosses[i].key == detailKey then
                 zh = bosses[i].zh
                 items = bosses[i].items
                 break
             end
         end
         if not zh then
-            if mapFrame then mapFrame.__detailEn = nil else M.detailEn = nil end
+            if mapFrame then mapFrame.__detailKey = nil else M.detailKey = nil end
         end
         if zh then
             frame.listScroll:Hide()
@@ -4889,7 +4856,7 @@ function M.SyncSide(forceFrame, force)
                 nLoot = nLoot + 1
             end
 
-            local sk = M.SkillsFor(id, detailEn)
+            local sk = M.SkillsFor(id, detailKey)
             local nSk = 0
             for _i = 1, #(sk or {}) do
                 if nSk >= M.MAX_SKILL then break end
@@ -4907,7 +4874,7 @@ function M.SyncSide(forceFrame, force)
                     and ("Interface\\Icons\\" .. slug) or nil
                 local cn, ic, cd = M.SpellRowFor(sidN, nm, ds ~= "" and ds or nil, fbIcon)
                 if sidN and ((cn == nil or cn == "") or (cd == nil or cd == "")) then
-                    local gsk = M.GuideSkills(id, detailEn)
+                    local gsk = M.GuideSkills(id, detailKey)
                     local hit
                     for gi = 1, #(gsk or {}) do
                         if gsk[gi].id == sidN then hit = gsk[gi] break end
@@ -4936,7 +4903,7 @@ function M.SyncSide(forceFrame, force)
                 srow[i] = { ic = ic, h = rh }
             end
 
-            local guide = M.GuideFor(id, detailEn)
+            local guide = M.GuideFor(id, detailKey)
             local hasGuide = (type(guide) == "string" and guide ~= "")
             local showGd = hasGuide or (nSk == 0)
             frame.detGd:SetText(hasGuide and guide or L["攻略待补充"])
@@ -5031,7 +4998,7 @@ function M.SyncSide(forceFrame, force)
             y = y + M.BLK_GAP
 
             frame.detChild:SetHeight(math.max(30, -y + 10))
-            local detKey = tostring(id) .. "|" .. tostring(detailEn)
+            local detKey = tostring(id) .. "|" .. tostring(detailKey)
             if frame.__detKey ~= detKey then
                 frame.__detKey = detKey
                 frame.detScroll:SetVerticalScroll(0)
@@ -5061,7 +5028,7 @@ function M.SyncSide(forceFrame, force)
         if n >= M.MAX_LIST then break end
         n = n + 1
         local r = frame.listRows[n]
-        r.__en = bosses[i].en
+        r.__boss = bosses[i].key
         local blv = bosses[i].lv
         if blv then
             if blv >= 999 then
@@ -5073,7 +5040,7 @@ function M.SyncSide(forceFrame, force)
         else
             r.lvBadge:Hide()
         end
-        r.fs:SetText(bosses[i].zh or bosses[i].en)
+        r.fs:SetText(bosses[i].zh)
         r.fs:ClearAllPoints()
         r.fs:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
         local npcId = M.SHOW_NPC_ID and bosses[i].npc
@@ -5098,9 +5065,9 @@ function M.SyncSide(forceFrame, force)
         else
             r.fs:SetPoint("RIGHT", r, "RIGHT", -6, 0)
         end
-        local cr, cg, cb = M.BossColor(id, bosses[i].en)
-        bpPaint(r.__av, bpDisp(id, bosses[i].en), cr, cg, cb, 32)
-        bpDead(r.__av, bossKilled(id, bosses[i].en), 32)
+        local cr, cg, cb = M.BossColor(id, bosses[i].key)
+        bpPaint(r.__av, bpDisp(id, bosses[i].key), cr, cg, cb, 32)
+        bpDead(r.__av, bossKilled(id, bosses[i].key), 32)
         if r.__card then PiecesSetShown(r.__card, nativeRow) end
         if nativeRow then
             for _, t in ipairs(r.__borderPieces or {}) do t:SetVertexColor(0.42, 0.32, 0.20) end
@@ -5126,8 +5093,8 @@ function M.SyncSide(forceFrame, force)
     M.SyncScrollBar(frame.listScroll)
 end
 
-function M.BossLayer(id, en)
-    local pts = M.PosFor(id, en)
+function M.BossLayer(id, key)
+    local pts = M.PosFor(id, key)
     if not pts then return nil end
     local cur = M.curLayer
     local first
@@ -5141,7 +5108,7 @@ function M.BossLayer(id, en)
     return first
 end
 
-function M.Select(en, host)
+function M.Select(key, host)
     local mapWin = host and host.__mapWin and ns.MapWindowModule or nil
     if not mapWin then
         local sh = M.SideHost
@@ -5151,30 +5118,30 @@ function M.Select(en, host)
         end
     end
     local id = mapWin and mapWin.curId or M.curId
-    if not (id and en) then return end
+    if not (id and key) then return end
     local bosses = M.BossesFor(id)
     local hit = false
     for i = 1, #(bosses or {}) do
-        if bosses[i].en == en then hit = true break end
+        if bosses[i].key == key then hit = true break end
     end
     if not hit then return end
-    local cur = mapWin and host.__detailEn or M.detailEn
-    if cur == en then en = nil end
+    local cur = mapWin and host.__detailKey or M.detailKey
+    if cur == key then key = nil end
     if mapWin then
-        host.__detailEn = en
-        M.detailEn = en
-        if en then
+        host.__detailKey = key
+        M.detailKey = key
+        if key then
             host.sideQuests = nil
-            local idx = M.BossLayer(id, en)
+            local idx = M.BossLayer(id, key)
             if idx then mapWin.curLayer = idx end
         end
         mapWin.Sync()
         return
     end
-    M.detailEn = en
-    if en then
+    M.detailKey = key
+    if key then
         if M.frame then M.frame.sideQuests = nil end
-        local idx = M.BossLayer(id, en)
+        local idx = M.BossLayer(id, key)
         if idx then
             if idx ~= M.curLayer then
                 if M.frame and M.frame:IsShown() then
@@ -5190,9 +5157,9 @@ function M.Select(en, host)
 end
 
 function M.ShowList(host)
-    M.detailEn = nil
+    M.detailKey = nil
     if host and host.__mapWin then
-        host.__detailEn = nil
+        host.__detailKey = nil
         host.__detKey = nil
         local MWm = ns.MapWindowModule
         if MWm and MWm.Sync then MWm.Sync() end
@@ -5293,13 +5260,13 @@ function M.OnItemData(itemID)
     local view = MWv and MWv()
     local frame = (M.SideHost and M.SideHost:IsShown() and M.SideHost) or (view and view:IsShown() and view) or M.frame
     if not (frame and frame:IsShown() and frame.__listReady and frame.__blocksReady and frame.__rowsReady) then return end
-    local id, _, detailEn = SideCtx(frame)
-    if not (detailEn and id) then return end
+    local id, _, detailKey = SideCtx(frame)
+    if not (detailKey and id) then return end
     if type(itemID) ~= "number" then return end
     local bosses = M.BossesFor(id)
     local hit
     for i = 1, #(bosses or {}) do
-        if bosses[i].en == detailEn then
+        if bosses[i].key == detailKey then
             local its = bosses[i].items
             for k = 1, #(its or {}) do
                 if its[k][1] == itemID then hit = true break end
@@ -5339,7 +5306,7 @@ function M.Paint(d)
         M.curD = d
         local sid = d and d.id
         if M.curId ~= sid then
-            M.curId, M.curLayer, M.detailEn = sid, M.EntryLayer(sid) or 1, nil
+            M.curId, M.curLayer, M.detailKey = sid, M.EntryLayer(sid) or 1, nil
             M.ResetSideAfterSwitch(frame, sid, nil)
         end
         if frame.listScroll then frame.listScroll:Show() end
@@ -5356,7 +5323,7 @@ function M.Paint(d)
     local leftW, cw, ch, cx, cy = M.Box()
 
     if M.curId ~= id then
-        M.curId, M.curLayer, M.detailEn = id, M.EntryLayer(id) or 1, nil
+        M.curId, M.curLayer, M.detailKey = id, M.EntryLayer(id) or 1, nil
         ZM.Reset()
         M.ResetSideAfterSwitch(frame, id, nil)
     end
@@ -6654,12 +6621,12 @@ function MC.Add()
     end
     local px, py, pname
     local pins = M.PinsFor and M.PinsFor(id, floor)
-    local sel = M.detailEn
+    local sel = M.detailKey
     if sel and type(pins) == "table" then
         for i = 1, #pins do
             local p = pins[i]
-            if p.en == sel then
-                px, py, pname = p.left / 100, p.top / 100, (p.zh or p.en)
+            if p.key == sel then
+                px, py, pname = p.left / 100, p.top / 100, p.zh
                 break
             end
         end
@@ -6675,7 +6642,7 @@ function MC.Add()
                 for i = 1, #pins do
                     local p = pins[i]
                     if p.npc and p.npc ~= "" and tonumber(p.npc) == cid then
-                        px, py, pname = p.left / 100, p.top / 100, (p.zh or p.en)
+                        px, py, pname = p.left / 100, p.top / 100, p.zh
                         break
                     end
                 end
@@ -6683,8 +6650,8 @@ function MC.Add()
             if not px and nm and type(nm) == "string" then
                 for i = 1, #pins do
                     local p = pins[i]
-                    if (p.zh and p.zh == nm) or (p.en and p.en == nm) then
-                        px, py, pname = p.left / 100, p.top / 100, (p.zh or p.en)
+                    if p.zh == nm then
+                        px, py, pname = p.left / 100, p.top / 100, p.zh
                         break
                     end
                 end

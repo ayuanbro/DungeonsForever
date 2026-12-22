@@ -1044,7 +1044,7 @@ function DG.BuildListNext()
                     card.rfs:Hide()
                 end
             end
-            card.__tip = d.name .. "  " .. d.nameEn .. "\n" ..
+            card.__tip = ns.NameWithEn(d.name, d.nameEn) .. "\n" ..
                 format(L["等级 %d–%d · %s"], d.levelMin, d.levelMax, d.zone or L["位置未知"])
             card.__d = d
             card.__active = true
@@ -2097,7 +2097,7 @@ function DG.EnsureCardPool()
     for _, srcs in pairs(ns.DungeonLoot or {}) do
         local n = 0
         for _, s in ipairs(srcs) do
-            local cnt = #(s[5] or {})
+            local cnt = #s.items
             if DG.IsTrashSrc(s) and cnt > per then
                 n = n + math.ceil(cnt / per)
             else
@@ -5188,7 +5188,7 @@ function DG.BuildDungeonOverview()
         lv:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 7, 4)
         lv:SetText(d.levelMin .. "–" .. d.levelMax .. (bossNum and (" · BOSS " .. bossNum) or ""))
 
-        SetTip(bar, d.name .. "  " .. d.nameEn .. "\n" ..
+        SetTip(bar, ns.NameWithEn(d.name, d.nameEn) .. "\n" ..
             format(L["等级 %d–%d · %s"], d.levelMin, d.levelMax, d.zone or L["位置未知"]))
         bar:SetScript("OnClick", function()
             U:SetDungeonView("list")
@@ -5285,7 +5285,7 @@ DG.LOOT_CARD_HDR_H = DG.LOOT_HDR_H
 DG.LOOT_CARD_MIN_H = DG.LOOT_CARD_HDR_H + DG.LOOT_CARD_PAD
 DG.LOOT_CARD_ITEMS_MAX = 8
 
-DG.LOOT_TRASH = "__trash"
+DG.LOOT_TRASH = "trash"
 DG.LOOT_TRASH_LABEL = L["小怪"]
 
 DG.LOOT_COLS3 = 3
@@ -5778,10 +5778,10 @@ end
 function DG.PlansSource(loot, id)
     local names = {}
     for _, s in ipairs(loot or {}) do
-        if s[1] ~= "Plans" then
-            for _, it in ipairs(s[5] or {}) do
+        if s.kind ~= "plans" then
+            for _, it in ipairs(s.items) do
                 if it[1] == id then
-                    names[#names + 1] = s[2]
+                    names[#names + 1] = ns.LootBossName(s)
                     break
                 end
             end
@@ -5895,8 +5895,8 @@ function DG.PrewarmLoot(d)
     DG.EnsureItemListener()
     local list, n = {}, 0
     for _, s in ipairs(loot) do
-        local its = s[5]
-        for k = 1, #(its or {}) do
+        local its = s.items
+        for k = 1, #its do
             n = n + 1
             list[n] = its[k]
         end
@@ -6170,43 +6170,42 @@ function U:SetDungeonFilter(key)
 end
 
 function DG.IsTrashSrc(s)
-    if type(s) ~= "table" then return false end
-    if s[1] == "Trash mobs" then return true end
-    local note = s[3]
-    if type(note) ~= "string" then return false end
-    return note:find("敌人", 1, true) ~= nil or note:find("敵人", 1, true) ~= nil
+    return type(s) == "table" and s.kind == "trash"
 end
 
-function DG.LootBossNames(loot)
+function DG.LootRowByKey(loot, key)
+    for _, s in ipairs(loot or {}) do
+        if ns.LootKey(s) == key then return s end
+    end
+end
+
+function DG.LootKeyFromOldName(loot, name)
+    if name == "__trash" then return DG.LOOT_TRASH end
+    for _, s in ipairs(loot or {}) do
+        if name == s.zh or name == s.en or name == ns.LootBossName(s) then return ns.LootKey(s) end
+    end
+end
+
+function DG.LootBossRows(loot)
     local seen, out = {}, {}
     for _, s in ipairs(loot or {}) do
-        local nm = s[2]
-        local note = s[3] or ""
-        local special = DG.IsTrashSrc(s) or note:find("物件", 1, true)
-        if not special and type(nm) == "string" and nm ~= "" and not seen[nm] then
-            seen[nm] = true
-            out[#out + 1] = nm
+        local key = ns.LootKey(s)
+        local special = s.kind == "trash" or s.kind == "object" or s.kind == "plans"
+        if not special and not seen[key] then
+            seen[key] = true
+            out[#out + 1] = s
         end
     end
     return out
 end
 
-function U:SetLootBoss(name, silent)
-    if name == "" then name = nil end
+function U:SetLootBoss(key, silent)
     local listView = (U.lootView or "list") ~= "card"
     if listView then
         U.dungeonLootBoss = nil
         DB().dungeonLootBoss = nil
-        local targetZh
-        if name == nil then
-            targetZh = nil
-        elseif name == DG.LOOT_TRASH then
-            targetZh = DG.LOOT_TRASH_LABEL
-        else
-            targetZh = name
-        end
-        if targetZh and U.dungeonLootAnchor and U.dungeonLootAnchor[targetZh] then
-            DG.LootSideJump(targetZh)
+        if key and U.dungeonLootAnchor and U.dungeonLootAnchor[key] then
+            DG.LootSideJump(key)
         else
             U.dungeonLootSideSel = nil
             if U.dungeonLootJumpHl then U.dungeonLootJumpHl:Hide() end
@@ -6225,8 +6224,8 @@ function U:SetLootBoss(name, silent)
         if not silent then ns.PlaySound(1) end
         return
     end
-    U.dungeonLootBoss = name
-    DB().dungeonLootBoss = name
+    U.dungeonLootBoss = key
+    DB().dungeonLootBoss = key
     U.dungeonLootSideSel = nil
     U:RenderDungeonLoot()
     if U.dungeonDetailScroll then
@@ -6261,8 +6260,8 @@ function DG.OpenLootBossMenu(owner)
         items[#items + 1] = { text = DG.LOOT_TRASH_LABEL,
                               func = function() U:SetLootBoss(DG.LOOT_TRASH) end }
     end
-    for _, nm in ipairs(DG.LootBossNames(loot)) do
-        items[#items + 1] = { text = nm, func = function() U:SetLootBoss(nm) end }
+    for _, s in ipairs(DG.LootBossRows(loot)) do
+        items[#items + 1] = { text = ns.LootBossName(s), func = function() U:SetLootBoss(ns.LootKey(s)) end }
     end
     ns.hui.ShowMenu(items, { owner = owner })
 end
@@ -6273,7 +6272,8 @@ function DG.ApplyLootDropdownChrome()
         local listView = (U.lootView or "list") ~= "card"
         local bossSel = (not listView) and U.dungeonLootBoss or nil
         bossDd:SetShown((U.dungeonTab or "loot") == "loot")
-        local bossShown = bossSel == DG.LOOT_TRASH and DG.LOOT_TRASH_LABEL or bossSel
+        local d = U.dungeonDetailCur
+        local bossShown = bossSel and ns.LootBossName(DG.LootRowByKey(d and (ns.DungeonLoot or {})[d.id], bossSel))
         bossDd:SetText(L["BOSS："] .. DG.FitText(bossShown or L["全部"], 14, 112))
         ns.hui.SetButtonSelected(bossDd, bossSel ~= nil)
     end
@@ -6557,7 +6557,7 @@ function DG.NewRealAvatar(rov)
     av:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(self.__zh or self.__en or "?", 1, 1, 1)
+        GameTooltip:AddLine(self.__zh or "?", 1, 1, 1)
         local st = self.__state
         if st == "claimed" then
             GameTooltip:AddLine(L["已领取"], 0.25, 0.85, 0.35)
@@ -6577,16 +6577,15 @@ function DG.NewRealAvatar(rov)
 end
 
 function DG.PaintRealAvatar(av, d, g, b1, state)
-    local en = g.en
-    local disp = ns.BossModelDisplay and ns.BossModelDisplay[d.id] and ns.BossModelDisplay[d.id][en]
+    local key = g.key
+    local disp = ns.BossModelDisplay and ns.BossModelDisplay[d.id] and ns.BossModelDisplay[d.id][key]
     local cr, cg, cb = 0.85, 0.85, 0.85
     local mm = ns.MapModule
     if mm and mm.BossColor then
-        local r1, g1, b1c = mm.BossColor(d.id, en)
+        local r1, g1, b1c = mm.BossColor(d.id, key)
         if r1 then cr, cg, cb = r1, g1, b1c end
     end
-    av.__en = en
-    av.__zh = (b1 and (b1.zh or b1.en)) or en
+    av.__zh = ns.BossName(d.id, key)
     av.__lv = b1 and b1.lv or nil
     av.__state = state
     local face = av.face
@@ -6750,7 +6749,7 @@ function DG.NewLootSideRow(parent)
         r.chipQuest = ns.hui.MakeSolidChip(r, lv, ns.hui.ChipH(12))
     end
     r:SetScript("OnClick", function(self)
-        if self.__zh then DG.LootSideJump(self.__zh) end
+        if self.__key then DG.LootSideJump(self.__key) end
     end)
     r:SetScript("OnEnter", function(self)
         if not carded then
@@ -6961,12 +6960,12 @@ function DG.SetLootSideActive(on)
     DG.SyncLootBar()
 end
 
-function DG.PaintLootSide(sideList, selZh)
+function DG.PaintLootSide(sideList, selKey)
     local sf = U.dungeonLootSide
     if not sf then return end
     local n = #(sideList or {})
     if n > DG.LOOT_SIDE_MAX then n = DG.LOOT_SIDE_MAX end
-    DG.__pls = { sf = sf, sc = sf.scroll, rows = DG.lootSideRows, list = sideList, sel = selZh, n = n, i = 0, y = -DG.LOOT_HDR_H, phase = 1 }
+    DG.__pls = { sf = sf, sc = sf.scroll, rows = DG.lootSideRows, list = sideList, sel = selKey, n = n, i = 0, y = -DG.LOOT_HDR_H, phase = 1 }
     DG.PaintLootSideStep()
 end
 
@@ -7004,13 +7003,13 @@ function DG.PaintLootSideStep()
         r:SetWidth(DG.LOOT_SIDE_W - 2)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", sc, "TOPLEFT", 1, y)
-        r.__zh = it.zh
-        r.__sel = (it.zh == st.sel) and true or false
-        r.name:SetText(it.zh)
+        r.__key = it.key
+        r.__sel = (it.key == st.sel) and true or false
+        r.name:SetText(it.name)
         r.cnt:SetText(it.n > 0 and tostring(it.n) or "")
         local cr, cg, cb = 0.6, 0.62, 0.66
-        if ns.MapModule and ns.MapModule.BossColor and it.en and id then
-            cr, cg, cb = ns.MapModule.BossColor(id, it.en)
+        if ns.MapModule and ns.MapModule.BossColor and id then
+            cr, cg, cb = ns.MapModule.BossColor(id, it.key)
         end
         local disp = it.disp
         if ns.MapModule and ns.MapModule.PaintBossPin then
@@ -7066,17 +7065,17 @@ function DG.PaintLootSideStep()
     DG.__pls = nil
 end
 
-function DG.LootSideJump(zh)
-    if not zh then return end
-    local target = U.dungeonLootAnchor and U.dungeonLootAnchor[zh]
+function DG.LootSideJump(key)
+    if not key then return end
+    local target = U.dungeonLootAnchor and U.dungeonLootAnchor[key]
     if type(target) ~= "number" then return end
     local sc = U.dungeonDetailScroll
     local child = U.dungeonDetailChild
     if not (sc and child) then return end
-    U.dungeonLootSideSel = zh
+    U.dungeonLootSideSel = key
     for _, rr in ipairs(DG.lootSideRows or {}) do
         if rr:IsShown() then
-            rr.__sel = (rr.__zh == zh) and true or false
+            rr.__sel = (rr.__key == key) and true or false
             if rr.__huiCard then HuiCardState(rr, rr.__sel and "hover" or "norm")
             elseif rr.__bg then rr.__bg:SetShown(rr.__sel) end
         end
@@ -7087,7 +7086,7 @@ function DG.LootSideJump(zh)
     DG.CullLootCards()
     local hl = U.dungeonLootJumpHl
     if hl and child then
-        local bot = U.dungeonLootGroupBot and U.dungeonLootGroupBot[zh]
+        local bot = U.dungeonLootGroupBot and U.dungeonLootGroupBot[key]
         local h = (bot and bot > target) and (bot - target) or DG.LOOT_HDR_H
         hl:ClearAllPoints()
         hl:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -target)
@@ -7111,18 +7110,10 @@ function U:RenderDungeonLoot()
         U.dungeonLootBoss = nil
         DB().dungeonLootBoss = nil
     end
-    if bossSel == DG.LOOT_TRASH then
-        local has = false
-        for _, s in ipairs(loot) do
-            if DG.IsTrashSrc(s) then has = true break end
-        end
-        if not has then bossSel = nil end
-    elseif bossSel then
-        local seen = {}
-        for _, nm in ipairs(DG.LootBossNames(loot)) do seen[nm] = true end
-        if not seen[bossSel] then
-            bossSel = nil
-        end
+    if bossSel then
+        if not DG.LootRowByKey(loot, bossSel) then bossSel = DG.LootKeyFromOldName(loot, bossSel) end
+        local s = bossSel and DG.LootRowByKey(loot, bossSel)
+        if not s or s.kind == "object" or s.kind == "plans" then bossSel = nil end
     end
     U.dungeonLootBoss = bossSel
     DB().dungeonLootBoss = bossSel
@@ -7131,28 +7122,24 @@ function U:RenderDungeonLoot()
     if bossSel then
         srcs = {}
         for _, s in ipairs(loot) do
-            if bossSel == DG.LOOT_TRASH then
-                if DG.IsTrashSrc(s) then srcs[#srcs + 1] = s end
-            elseif s[2] == bossSel then
-                srcs[#srcs + 1] = s
-            end
+            if ns.LootKey(s) == bossSel then srcs[#srcs + 1] = s end
         end
     end
 
     local merged, byKey, seenItem = {}, {}, {}
     for _, s in ipairs(srcs) do
-        local key = (s[1] or "") .. "\0" .. (s[2] or "")
+        local key = ns.LootKey(s)
         local g = byKey[key]
         if not g then
-            g = { s[1], s[2], s[3], s[4], {} }
+            g = setmetatable({ items = {} }, { __index = s })
             byKey[key] = g
             merged[#merged + 1] = g
         end
-        for _, it in ipairs(s[5] or {}) do
+        for _, it in ipairs(s.items) do
             local ik = key .. "\0" .. tostring(it[1])
             if not seenItem[ik] then
                 seenItem[ik] = true
-                g[5][#g[5] + 1] = it
+                g.items[#g.items + 1] = it
             end
         end
     end
@@ -7160,7 +7147,7 @@ function U:RenderDungeonLoot()
 
     local counts = { all = 0, weapon = 0, armor = 0, quest = 0, new = 0 }
     for _, s in ipairs(srcs) do
-        for _, it in ipairs(s[5]) do
+        for _, it in ipairs(s.items) do
             counts.all = counts.all + 1
             local cat = DG.CatOf(it[1])
             if counts[cat] then counts[cat] = counts[cat] + 1 end
@@ -7206,25 +7193,21 @@ function U:RenderDungeonLoot()
     local trashMode = bossSel == DG.LOOT_TRASH
     local bossMode = bossSel ~= nil and not trashMode
     local typeMode = bossMode or trashMode
-    local bossEn, bossNpc
+    local bossNpc
     local groups
     if typeMode then
         if bossMode then
-            for _, s in ipairs(srcs) do
-                if not bossEn and s[4] ~= "" then
-                    bossEn, bossNpc = s[1], tonumber(s[4])
-                end
-            end
+            if srcs[1] then bossNpc = srcs[1].npc end
         end
         local byKey, tg = {}, {}
         for _, s in ipairs(srcs) do
-            for _, it in ipairs(s[5]) do
+            for _, it in ipairs(s.items) do
                 local cat = DG.CatOf(it[1])
                 if (filter == "all" or cat == filter or (filter == "new" and it[3])) and passEquip(cat) then
                     local tk = DG.LootTypeKey(it[1])
                     local g = byKey[tk]
                     if not g then
-                        g = { src = { "", tk, "", "", {} }, items = {}, trash = trashMode }
+                        g = { src = { name = tk }, items = {}, trash = trashMode }
                         byKey[tk] = g
                         tg[#tg + 1] = g
                     end
@@ -7237,7 +7220,7 @@ function U:RenderDungeonLoot()
         local named, special = {}, {}
         for _, s in ipairs(srcs) do
             local items = {}
-            for _, it in ipairs(s[5]) do
+            for _, it in ipairs(s.items) do
                 local cat = DG.CatOf(it[1])
                 if (filter == "all" or cat == filter or (filter == "new" and it[3])) and passEquip(cat) then
                     items[#items + 1] = it
@@ -7245,7 +7228,7 @@ function U:RenderDungeonLoot()
             end
             local g = { src = s, items = items, trash = DG.IsTrashSrc(s) }
             if (not equipOnly) or #items > 0 then
-                if s[4] ~= "" then named[#named + 1] = g else special[#special + 1] = g end
+                if s.npc or not s.kind then named[#named + 1] = g else special[#special + 1] = g end
             end
         end
         groups = {}
@@ -7377,7 +7360,7 @@ function U:RenderDungeonLoot()
     end
 
     if (U.lootView or "list") == "card" then
-        U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bossEn, bossNpc)
+        U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bossNpc)
         return
     end
     for _, g in ipairs(groups) do
@@ -7391,17 +7374,14 @@ function U:RenderDungeonLoot()
                        cnt = MakeFS(child, DG.LOOT_FS_META, C_GREY, "RIGHT") }
                 hdr[nH] = hd
             end
-            local meta = s[3] or ""
-            local lv = meta:match("(%d+)%s*级")
             local gnote
-            local btag = DG.BossTagText(DG.BOSS_TAGS[tonumber(s[4] or "")])
+            local btag = DG.BossTagText(s.npc and DG.BOSS_TAGS[s.npc])
             if btag then
                 gnote = btag
-            elseif meta:find("稀有", 1, true) or meta:find("Rare", 1, true) then gnote = L["稀有"]
-            elseif meta:find("物件", 1, true) then gnote = L["物件"]
-            elseif meta:find("任意敌人", 1, true) then gnote = L["小怪"] end
-            local htxt = s[2]
-            if lv then htxt = htxt .. "  " .. lv .. L["级"] end
+            elseif s.rare then gnote = L["稀有"]
+            elseif s.kind == "object" or s.kind == "plans" then gnote = L["宝箱或物件"] end
+            local htxt = ns.LootBossName(s)
+            if s.lv then htxt = htxt .. "  " .. format(L["%d 级"], s.lv) end
             if gnote then htxt = htxt .. "  " .. DG.Hex(C_GREY) .. gnote .. "|r" end
             hd.name:SetText(htxt)
             hd.name:ClearAllPoints()
@@ -7418,7 +7398,7 @@ function U:RenderDungeonLoot()
             hd.cnt:Show()
             if sideOn then
                 U.dungeonLootAnchor = U.dungeonLootAnchor or {}
-                U.dungeonLootAnchor[s[2]] = -y
+                U.dungeonLootAnchor[ns.LootKey(s)] = -y
             end
             y = y - DG.LOOT_HDR_H
 
@@ -7466,7 +7446,7 @@ function U:RenderDungeonLoot()
                     r.name:SetWidth(cw - tx - 22)
                     FitName(r.name)
                     r.tag:Hide()
-                    if s and s[1] == "Plans" then
+                    if s and s.kind == "plans" then
                         local src = DG.PlansSource(loot, it[1])
                         r.tp:SetText(src ~= "" and src or DG.ItemMeta(it[1]))
                     else
@@ -7527,7 +7507,7 @@ function U:RenderDungeonLoot()
             end
             if sideOn then
                 U.dungeonLootGroupBot = U.dungeonLootGroupBot or {}
-                U.dungeonLootGroupBot[s[2]] = -y
+                U.dungeonLootGroupBot[ns.LootKey(s)] = -y
             end
             y = y - DG.LOOT_GRP_GAP
         end
@@ -7539,13 +7519,13 @@ function U:RenderDungeonLoot()
             local s = g.src
             if filter == "all" or #(g.items or {}) > 0 then
                 sideList[#sideList + 1] = {
-                    zh = s[2] or "",
-                    en = s[1] or "",
+                    key = ns.LootKey(s),
+                    name = ns.LootBossName(s),
                     n = #(g.items or {}),
-                    disp = dispTbl and s[1] and dispTbl[s[1]] or nil,
-                    rare = ns.MapModule and ns.MapModule.RareBoss and ns.MapModule.RareBoss(d.id, s[1]) or false,
-                    killed = (ns.MapModule and ns.MapModule.BossKilled and ns.MapModule.BossKilled(d.id, s[1])) and true or false,
-                    questTag = DG.BOSS_TAGS[tonumber(s[4] or "")],
+                    disp = dispTbl and dispTbl[ns.LootKey(s)] or nil,
+                    rare = s.rare or false,
+                    killed = (ns.MapModule and ns.MapModule.BossKilled and ns.MapModule.BossKilled(d.id, ns.LootKey(s))) and true or false,
+                    questTag = s.npc and DG.BOSS_TAGS[s.npc],
                 }
             end
         end
@@ -7617,7 +7597,7 @@ function U:RenderDungeonLoot()
     local listH = math.max(10, -y + 12)
     if bossMode then
         listH = math.max(listH, DG.LootModelCardH() + DG.LOOT_GAP_Y)
-        DG.PaintLootBossModel(d, bossSel, bossEn, bossNpc)
+        DG.PaintLootBossModel(d, bossSel, bossNpc)
     else
         DG.HideLootBossModel()
     end
@@ -7659,7 +7639,7 @@ function DG.LootCardUnits(groups, filter, fold, id, per, raidWide)
     return units
 end
 
-function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bossEn, bossNpc)
+function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bossNpc)
     DG.EnsureCardPool()
     local d = U.dungeonDetailCur
     local child, pool = U.dungeonDetailChild, U.dungeonDetailPool
@@ -7729,12 +7709,13 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
         local cx, cy = (col - 1) * stepX, colY[col]
         colY[col] = cy - (h + DG.LOOT_GAP_Y)
 
-        local en = s[1] or ""
-        local sub = s[3] or ""
+        local name = ns.LootBossName(s)
+        local en = s.en ~= name and s.en or ""
+        local sub = ns.LootNote(s)
         if sub ~= "" then en = (en ~= "" and (en .. " · " .. sub) or sub) end
         card.__gid = key
         card.hit.__key = key
-        card.hit.__g = { gi = u.gi, items = u.all, srcName = s[2] or "", enName = en }
+        card.hit.__g = { gi = u.gi, items = u.all, srcName = name, enName = en }
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", child, "TOPLEFT", cx, cy)
         card:SetSize(cw, h)
@@ -7743,7 +7724,7 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
         card.hit:SetPoint("TOPRIGHT", card, "TOPRIGHT", 0, 0)
         card.arrD:SetShown(not closed)
         card.arrU:SetShown(closed)
-        card.name:SetText(DG.FitText(s[2] or "", DG.LOOT_FS_HDR, nameW))
+        card.name:SetText(DG.FitText(name, DG.LOOT_FS_HDR, nameW))
         card.name:SetWidth(nameW)
         card.cnt:SetText(format(L["%d 件"], closed and #u.all or #items))
         card:Show()
@@ -7831,7 +7812,7 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
     local cardH = math.max(10, -bottom + DG.LOOT_GAP_Y)
     if bossMode then
         cardH = math.max(cardH, DG.LootModelCardH() + DG.LOOT_GAP_Y)
-        DG.PaintLootBossModel(d, U.dungeonLootBoss, bossEn, bossNpc)
+        DG.PaintLootBossModel(d, U.dungeonLootBoss, bossNpc)
     else
         DG.HideLootBossModel()
     end
@@ -7932,18 +7913,18 @@ function DG.LootModelCardH()
     return DG.LOOT_MODEL_H
 end
 
-function DG.PaintLootBossModel(d, bossSel, bossEn, bossNpc)
+function DG.PaintLootBossModel(d, bossSel, bossNpc)
     local c = DG.EnsureLootBossCard()
     if not (c and c.model) then return end
     if not U.dungeonDetailChild then return end
     c:SetHeight(DG.LootModelCardH())
     c:ClearAllPoints()
     c:SetPoint("TOPLEFT", U.dungeonDetailChild, "TOPLEFT", DG.LOOT_MODEL_X, 0)
-    c.name:SetText(bossSel or "")
+    c.name:SetText(ns.LootBossName(DG.LootRowByKey((ns.DungeonLoot or {})[d.id], bossSel)) or "")
     c:Show()
     local m = c.model
     local row = (d and ns.BossModelDisplay and ns.BossModelDisplay[d.id]) or nil
-    local disp = (row and bossEn) and row[bossEn] or nil
+    local disp = (row and bossSel) and row[bossSel] or nil
     if not bossNpc and not disp then
         m:Hide()
         c.__disp, c.__npc = nil, nil
@@ -8875,7 +8856,7 @@ function DG.ShowQuestTip(owner, q)
     if not q[16] then
         local slrT = ns.DungeonQuestStartLoc and ns.DungeonQuestStartLoc[q[1]]
         if not (slrT and tonumber(slrT[1])) then
-            local inm = DG.TriggerItemName(where) or DG.TriggerItemName(slrT and slrT[2])
+            local inm = DG.TriggerItemName(where, q[1]) or DG.TriggerItemName(slrT and slrT[2], q[1])
             if inm then where = DG.TriggerItemTag(inm) end
         end
     end
@@ -9185,8 +9166,8 @@ function DG.ItemTriggerStart(qid, npcID)
     local sl = ns.DungeonQuestStartLoc and ns.DungeonQuestStartLoc[qid]
     if not sl then return false end
     if tonumber(sl[1]) then return false end
-    if sl[2] == "物品触发" then return true end
-    return DG.TriggerItemName(sl[2]) ~= nil
+    if DG.ITEM_TAG_SKIP[qid] then return DG.ITEM_TAG_SKIP[qid] == "item" end
+    return DG.TriggerItemName(sl[2], qid) ~= nil
 end
 
 function DG.NodeLoc(qid, npcID, fb)
@@ -9969,8 +9950,7 @@ function U:RenderDungeonQuests()
         local q = list[i]
         if q[2] == side or not q[2] then
             local qn = q[5] or ""
-            local isItem = qn:find("^由物品", 1, true) ~= nil
-                or (qn == "" and q[8] and true or false)
+            local isItem = (q[8] and (qn == "" or qn:find("%[.-%]") ~= nil)) and true or false
             local gate = (ns.DungeonQuestGateDone and ns.DungeonQuestGateDone[q[1]]) and true or false
             local key = DG.IsOptQuest(q[1]) and 4 or (gate and 5 or (isRaidDungeon and 6 or (isItem and 3 or (q[8] and 2 or 1))))
             local st = DG.QuestState(q[1])
@@ -10347,10 +10327,24 @@ DG.ENTRY_NEAR = 7
 DG.MARK_WORLD_ONLY = { [3216] = true }
 
 DG.ITEM_TAG_SKIP = {
-    ["守护者奇尔加"] = true,
-    ["博学者诺克"] = true,
-    ["梅森·康纳利"] = true,
-    ["雷克西·铜钳"] = true,
+    [1318] = "none",
+    [3373] = "item",
+    [5089] = "item",
+    [6981] = "item",
+    [9240] = "npc",
+    [79987] = "none",
+    [82062] = "item",
+    [92066] = "npc",
+    [95664] = "item",
+    [95790] = "item",
+    [95795] = "item",
+    [95809] = "none",
+    [95810] = "item",
+    [96335] = "item",
+    [96337] = "npc",
+    [96369] = "item",
+    [96987] = "npc",
+    [98423] = "item",
 }
 
 DG.Q_END_OBJ = {
@@ -10369,12 +10363,11 @@ DG.Q_END_INSTANCE = {
     [8945] = true,
 }
 
-function DG.TriggerItemName(s)
+function DG.TriggerItemName(s, qid)
     if type(s) ~= "string" or s == "" then return nil end
-    local inner = s:match("由物品%[(.-)%]")
+    if qid and DG.ITEM_TAG_SKIP[qid] then return nil end
+    local inner = s:match("%[(.-)%]")
     if inner and inner ~= "" then return inner end
-    if s == "物品触发" or s == "未收录" then return nil end
-    if DG.ITEM_TAG_SKIP[s] then return nil end
     return s
 end
 
@@ -11720,11 +11713,11 @@ function U:RenderQuestDetail()
     if not q[16] then
         local slrI = ns.DungeonQuestStartLoc and ns.DungeonQuestStartLoc[q[1]]
         if not (slrI and tonumber(slrI[1])) then
-            startItem = DG.TriggerItemName(where)
+            startItem = DG.TriggerItemName(where, q[1])
             if startItem then
                 itemStart = true
                 where = DG.TriggerItemTag(startItem)
-            elseif where == "物品触发" or q[8] == true then
+            elseif DG.ITEM_TAG_SKIP[q[1]] == "item" or q[8] == true then
                 itemStart = true
                 where = L["物品触发"]
             end
@@ -11798,9 +11791,9 @@ function U:RenderQuestDetail()
         local itemID, bossCN
         for _, iid in ipairs(q[14]) do
             for _, b in ipairs(srcs) do
-                for _, it in ipairs(b[5] or {}) do
+                for _, it in ipairs(b.items) do
                     if it[1] == iid then
-                        itemID, bossCN = iid, b[2] or b[1]
+                        itemID, bossCN = iid, ns.LootBossName(b)
                         break
                     end
                 end
@@ -12364,14 +12357,15 @@ function U:RenderQuestDetail()
     DG.UpdateQDetBar()
 end
 
-function DG.GuideBossName(dungeonID, en)
-    local loot = (ns.DungeonLoot or {})[dungeonID]
-    if loot then
-        for i = 1, #loot do
-            if loot[i][1] == en then return loot[i][2] or en end
-        end
-    end
-    return en
+function DG.GuideBossName(did, b)
+    return ns.BossName(did, ns.LootKey(b))
+end
+
+function DG.GuideBossTitle(did, b)
+    local name = DG.GuideBossName(did, b)
+    local row = ns.BossRow(did, ns.LootKey(b))
+    if row and ns.NameWithEn(name, row.en) ~= name then return name .. "（" .. row.en .. "）" end
+    return name
 end
 
 local RG = {}
@@ -12410,7 +12404,7 @@ function RG.RoleVisual(name)
 end
 
 function RG.BossName(d, b)
-    return b.zh or DG.GuideBossName(d.id, b.en)
+    return DG.GuideBossName(d.id, b)
 end
 
 function RG.RoleName(r)
@@ -12485,7 +12479,7 @@ end
 
 function RG.SkillSpell(did, b, sk)
     local bs = (ns.BossSkills or {})[did]
-    local rows = bs and bs[b.en]
+    local rows = bs and bs[ns.LootKey(b)]
     local nm = sk[1]
     if type(rows) == "table" then
         for i = 1, #rows do
@@ -13041,20 +13035,20 @@ local function RG_ApplyModel(m, npc, disp)
     end
 end
 
-function RG.SyncModel(en)
+function RG.SyncModel(key)
     if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
     local d = U.dungeonDetailCur
-    if not (d and en) then RG.HideModel() return end
+    if not (d and key) then RG.HideModel() return end
     local npc, disp
     local bosses = ns.MapModule and ns.MapModule.BossesFor and ns.MapModule.BossesFor(d.id)
     for i = 1, #(bosses or {}) do
-        if bosses[i].en == en then
+        if bosses[i].key == key then
             npc = tonumber(bosses[i].npc)
             break
         end
     end
     local row = ns.BossModelDisplay and ns.BossModelDisplay[d.id]
-    disp = row and row[en] or nil
+    disp = row and row[key] or nil
     local m = RG.model
     if not m then
         if not npc and not disp then return end
@@ -13069,8 +13063,8 @@ function RG.SyncModel(en)
     m:SetRotation(math.rad(-15))
     if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0.52) end
     if m.SetFacing then pcall(m.SetFacing, m, 0) end
-    if m.Type ~= en or m.__npc ~= npc or m.__disp ~= disp then
-        m.Type, m.__npc, m.__disp = en, npc, disp
+    if m.Type ~= key or m.__npc ~= npc or m.__disp ~= disp then
+        m.Type, m.__npc, m.__disp = key, npc, disp
         RG_ApplyModel(m, npc, disp)
     end
 end
@@ -13095,7 +13089,7 @@ function RG.Render()
     local idx = RG.CurBoss(d, g)
     local b = g.bosses and g.bosses[idx]
     if not b then return end
-    RG.SyncModel(b.en)
+    RG.SyncModel(ns.LootKey(b))
 
     child:SetHeight(10)
     local bar = RG.PaintBar(d, g, idx, b)
@@ -13317,7 +13311,6 @@ function U:RenderDungeonGuide()
             DG.__bossPick[d.id] = idx
             if idx > 0 then
                 local b = g.bosses[idx]
-                local bcn = b.zh or DG.GuideBossName(d.id, b.en)
                 local rows = {}
                 if b.phases then
                     for pi = 1, #b.phases do
@@ -13345,7 +13338,7 @@ function U:RenderDungeonGuide()
                 end
                 if b.skills then
                     local bs = (ns.BossSkills or {})[d.id]
-                    local srow = bs and bs[b.en]
+                    local srow = bs and bs[ns.LootKey(b)]
                     for si = 1, #b.skills do
                         local sid
                         if srow and srow[si] and type(srow[si][3]) == "number" then sid = srow[si][3] end
@@ -13355,7 +13348,7 @@ function U:RenderDungeonGuide()
                     end
                 end
                 defs[#defs + 1] = { label = L["BOSS 打法"], accent = DG.GUIDE_ACCENT[3], rows = rows,
-                                    name = (bcn ~= b.en) and (bcn .. "（" .. b.en .. "）") or b.en,
+                                    name = DG.GuideBossTitle(d.id, b),
                                     idx = idx, total = #g.bosses, boss = true }
             else
                 defs[#defs + 1] = { label = L["BOSS 打法"], accent = DG.GUIDE_ACCENT[3], rows = {},
@@ -13365,8 +13358,7 @@ function U:RenderDungeonGuide()
                 local rows = {}
                 for bi = 1, #g.bosses do
                     local b = g.bosses[bi]
-                    local bcn = b.zh or DG.GuideBossName(d.id, b.en)
-                    rows[#rows + 1] = { t = (bcn ~= b.en) and (bcn .. "（" .. b.en .. "）") or b.en,
+                    rows[#rows + 1] = { t = DG.GuideBossTitle(d.id, b),
                                         c = C_GOLD, x = 0, gap = 3 }
                     if b.text then rows[#rows + 1] = { t = b.text, c = C_TEXT, x = 0, gap = 9 } end
                 end
@@ -13835,7 +13827,7 @@ local function skillLines(boss, did)
     local out = {}
     if type(boss.skills) ~= "table" then return out end
     local bs = (ns.BossSkills or {})[did]
-    local srow = bs and bs[boss.en]
+    local srow = bs and bs[ns.LootKey(boss)]
     local own = {}
     if type(srow) == "table" then
         for i = 1, #srow do
@@ -13968,7 +13960,7 @@ function DG.GuideTabs(c, did, total, cur, y)
         local label = tostring(idx)
         local g = (ns.DungeonGuide or {})[did]
         local b = g and g.bosses and g.bosses[idx]
-        label = (b and (b.zh or DG.GuideBossName(did, b.en))) or tostring(idx)
+        label = (b and DG.GuideBossName(did, b)) or tostring(idx)
         bt:SetText(label)
         local w = bt:GetFontString() and bt:GetFontString():GetStringWidth() or 0
         if type(w) ~= "number" then w = 0 end

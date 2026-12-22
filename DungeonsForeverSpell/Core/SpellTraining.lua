@@ -58,23 +58,34 @@ local function MySide()
     return nil
 end
 
+local RACE_ID = {
+    ["Human"] = 1, ["人类"] = 1, ["人類"] = 1,
+    ["Orc"] = 2, ["兽人"] = 2, ["獸人"] = 2,
+    ["Dwarf"] = 3, ["矮人"] = 3,
+    ["Night Elf"] = 4, ["暗夜精灵"] = 4, ["暗夜精靈"] = 4,
+    ["Undead"] = 5, ["亡灵"] = 5, ["亡靈"] = 5,
+    ["Gnome"] = 7, ["侏儒"] = 7,
+    ["Troll"] = 8, ["巨魔"] = 8,
+    ["高阶会天裔"] = 95, ["高階會天裔"] = 95,
+}
+local RACE_SIDE = { [1] = "A", [2] = "H", [3] = "A", [4] = "A", [5] = "H", [7] = "A", [8] = "H", [95] = "A" }
+
 function ST.RaceShown(races)
     if not races or races == "" then return true end
-    local tbl = ns.SpellExtra and ns.SpellExtra.raceSide
-    if not tbl then return true end
-    local myName = UnitRace("player")
+    local _, _, myId = UnitRace("player")
     local n, mine = 0, false
     for token in string.gmatch(races, "[^/]+") do
+        local id = RACE_ID[token]
+        if not id then return true end
         n = n + 1
-        if token == myName then mine = true end
-        if not tbl[token] then return true end
+        if id == myId then mine = true end
     end
     if n == 0 or mine then return true end
     if n == 1 then return false end
     local side = MySide()
     if not side then return true end
     for token in string.gmatch(races, "[^/]+") do
-        if tbl[token] ~= side then return false end
+        if RACE_SIDE[RACE_ID[token]] ~= side then return false end
     end
     return true
 end

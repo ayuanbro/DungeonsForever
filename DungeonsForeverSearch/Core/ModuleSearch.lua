@@ -476,13 +476,13 @@ local function openRaid(e)
     local U = ns.ProfHost and ns.ProfHost.U
     if U and type(U.SwitchSub) == "function" then pcall(U.SwitchSub, U, "Raids") end
     local RU = ns.RaidModule
-    if RU and type(RU.OpenDetail) == "function" then pcall(RU.OpenDetail, e.name) end
+    if RU and type(RU.OpenDetail) == "function" then pcall(RU.OpenDetail, tonumber(string.match(tostring(e.id), "^raid:(%d+)$"))) end
 end
 
 local RAIDS = {}
 if ns.RaidModule and ns.RaidModule.DETAILS then
-    for name in pairs(ns.RaidModule.DETAILS) do
-        RAIDS[#RAIDS + 1] = name
+    for id in pairs(ns.RaidModule.DETAILS) do
+        RAIDS[#RAIDS + 1] = id
     end
 end
 T.RegisterProvider({
@@ -495,11 +495,11 @@ T.RegisterProvider({
         local ql = string.lower(tostring(q or ""))
         local out = {}
         for i = 1, #RAIDS do
-            local nm = RAIDS[i]
+            local nm = ns.RaidModule.NameOf(RAIDS[i])
             local pos = string.find(string.lower(nm), ql, 1, true)
             if pos then
                 local sc = (pos == 1) and ((string.lower(nm) == ql) and 100 or 90) or 60
-                out[#out + 1] = { id = "raid:" .. i, name = nm, score = sc }
+                out[#out + 1] = { id = "raid:" .. RAIDS[i], name = nm, score = sc }
                 if #out >= (cap or 8) then break end
             end
         end
@@ -509,12 +509,12 @@ T.RegisterProvider({
 })
 
 local function openBoss(e)
-    local kind, key = string.match(tostring(e.id or ""), "^(%a+)|([^|]+)|")
+    local kind, key, boss = string.match(tostring(e.id or ""), "^(%a+)|([^|]+)|(.+)$")
     if kind == "dg" then
         if type(ns.ShowDungeonDetail) == "function" then pcall(ns.ShowDungeonDetail, key) end
         local function sel()
             local U = ns.ProfHost and ns.ProfHost.U
-            if U and type(U.SetLootBoss) == "function" then pcall(U.SetLootBoss, U, e.name) end
+            if U and type(U.SetLootBoss) == "function" then pcall(U.SetLootBoss, U, tonumber(boss) or boss) end
         end
         if C_Timer and C_Timer.After then
             C_Timer.After(0.3, sel)
@@ -527,7 +527,7 @@ local function openBoss(e)
         local U = ns.ProfHost and ns.ProfHost.U
         if U and type(U.SwitchSub) == "function" then pcall(U.SwitchSub, U, "Raids") end
         local RU = ns.RaidModule
-        if RU and type(RU.OpenDetail) == "function" then pcall(RU.OpenDetail, key) end
+        if RU and type(RU.OpenDetail) == "function" then pcall(RU.OpenDetail, tonumber(key)) end
     end
 end
 
@@ -536,8 +536,8 @@ do
     local raidSlug = {}
     local RU = ns.RaidModule
     if RU and RU.DETAILS then
-        for name, d in pairs(RU.DETAILS) do
-            if type(d) == "table" and d.id then raidSlug[d.id] = name end
+        for id, d in pairs(RU.DETAILS) do
+            if type(d) == "table" and d.id then raidSlug[d.id] = id end
         end
     end
     local DL = ns.DungeonLoot
@@ -547,15 +547,8 @@ do
                 local rn = raidSlug[slug]
                 for i = 1, #list do
                     local s = list[i]
-                    local cn = s and s[2]
-                    local en = s and s[1]
-                    if type(cn) == "string" and cn ~= "" and type(en) == "string" and en ~= "" then
-                        if rn then
-                            BOSS[#BOSS + 1] = { id = "raid|" .. rn .. "|" .. en, name = cn }
-                        else
-                            BOSS[#BOSS + 1] = { id = "dg|" .. slug .. "|" .. en, name = cn }
-                        end
-                    end
+                    local id = (rn and "raid|" .. rn or "dg|" .. slug) .. "|" .. ns.LootKey(s)
+                    BOSS[#BOSS + 1] = { id = id, row = s }
                 end
             end
         end
@@ -571,7 +564,7 @@ T.RegisterProvider({
         local ql = string.lower(tostring(q or ""))
         local out = {}
         for i = 1, #BOSS do
-            local nm = BOSS[i].name
+            local nm = ns.LootBossName(BOSS[i].row)
             local pos = string.find(string.lower(nm), ql, 1, true)
             if pos then
                 local sc = (pos == 1) and ((string.lower(nm) == ql) and 100 or 90) or 60
@@ -1005,13 +998,9 @@ T.RegisterProvider({
     prio = 2,
     target = L["物品"],
     search = function(q, cap)
-        local qs = string.lower(tostring(q or ""))
-        if qs == "" then return {} end
-        local hit = string.find(qs, "施法材料", 1, true) or qs == "材料"
-            or string.find(qs, "法术材料", 1, true) or qs == "本职业材料"
-        if not hit then return {} end
         local QS = ns.QuestSearchModule
         if not (QS and type(QS.MaterialInfo) == "function") then return {} end
+        if not QS.MaterialQuery(q) then return {} end
         local info = QS.MaterialInfo()
         local out = {}
         for i = 1, #info.rows do
@@ -1037,10 +1026,9 @@ T.RegisterProvider({
     prio = 3,
     target = L["NPC"],
     search = function(q, cap)
-        local qs = string.lower(tostring(q or ""))
-        if qs == "" or not string.find(qs, "材料", 1, true) then return {} end
         local QS = ns.QuestSearchModule
         if not (QS and type(QS.MatVendorRows) == "function") then return {} end
+        if not (string.find(tostring(q or ""), "材料", 1, true) or QS.MaterialQuery(q) or QS.MatVendorQuery(q)) then return {} end
         local geo = ns.DFGeo
         local rows = QS.MatVendorRows()
         if type(rows) ~= "table" or #rows == 0 then return {} end

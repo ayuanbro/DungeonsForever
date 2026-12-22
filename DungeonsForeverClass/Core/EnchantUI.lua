@@ -1137,7 +1137,7 @@ local function BuildDunMapCard(parent)
     return c
 end
 
-local function PaintDunMap(c, id, bossSet, selectedEn, layerOverride, hMax)
+local function PaintDunMap(c, id, bossSet, selectedKey, layerOverride, hMax)
     local M = ns.MapModule
     local Rl = ns.MapWorldModule and ns.MapWorldModule.Render
     if not (M and Rl and M.FitBox) then return nil end
@@ -1165,15 +1165,15 @@ local function PaintDunMap(c, id, bossSet, selectedEn, layerOverride, hMax)
     local pinsz = M.PIN_SIZE or 48
     for n = 1, #(c.pinBtns or {}) do
         local bt = c.pinBtns[n]
-        if bt and bt:IsShown() and bt.__kind == "boss" and bt.__p and bt.__p.en then
-            local en = bt.__p.en
-            local cr, cg, cb = M.BossColor(id, en)
+        if bt and bt:IsShown() and bt.__kind == "boss" and bt.__p and bt.__p.key then
+            local key = bt.__p.key
+            local cr, cg, cb = M.BossColor(id, key)
             local asz = pinsz * ps
-            if bt.__av then pcall(M.PaintBossPin, bt.__av, M.BossPinDisplay(id, en), cr, cg, cb, asz) end
-            if bossSet and not bossSet[en] and M.PaintBossDim then pcall(M.PaintBossDim, bt.__av, 1) end
+            if bt.__av then pcall(M.PaintBossPin, bt.__av, M.BossPinDisplay(id, key), cr, cg, cb, asz) end
+            if bossSet and not bossSet[key] and M.PaintBossDim then pcall(M.PaintBossDim, bt.__av, 1) end
             if bt.nm then
-                if not bossSet or bossSet[en] then
-                    bt.nm:SetText(bt.__p.zh or bt.__p.en or "")
+                if not bossSet or bossSet[key] then
+                    bt.nm:SetText(bt.__p.zh or "")
                     local fpath = bt.nm:GetFont()
                     if type(fpath) ~= "string" then fpath = ns.FONT or "Fonts\\FRIZQT__.TTF" end
                     bt.nm:SetFont(fpath, math.floor(14 * ps + 0.5), "OUTLINE")
@@ -1185,7 +1185,7 @@ local function PaintDunMap(c, id, bossSet, selectedEn, layerOverride, hMax)
                 end
             end
             if bt.__glow then
-                if selectedEn and en == selectedEn then
+                if selectedKey and key == selectedKey then
                     local g = M.PIN_GLOW_GAIN or 0.85
                     bt.__glow:SetVertexColor(cr * g, cg * g, cb * g)
                     bt.__glow:Show()
@@ -1195,7 +1195,7 @@ local function PaintDunMap(c, id, bossSet, selectedEn, layerOverride, hMax)
             end
             local bsz = (pinsz + 8) * ps
             bt:SetSize(bsz, bsz)
-            if selectedEn and en == selectedEn and bt.__ring then pcall(M.HighlightPin, bt, 8) end
+            if selectedKey and key == selectedKey and bt.__ring then pcall(M.HighlightPin, bt, 8) end
         end
     end
     c:Show()
@@ -1553,18 +1553,16 @@ function E.Render()
     if dunId then
         if not E.dunMapCard then E.dunMapCard = BuildDunMapCard(E.right) end
         local BB = (ns.MapModule and ns.MapModule.BossesFor and ns.MapModule.BossesFor(dunId)) or {}
-        local npc2en, en2zh = {}, {}
-        for _, b in ipairs(BB) do
-            if b.npc and b.en then npc2en[tostring(b.npc)] = b.en; en2zh[b.en] = b.zh or b.en end
-        end
+        local byNpc = {}
+        for _, b in ipairs(BB) do byNpc[tostring(b.npc)] = b end
         local bosses = mrec.dungeonBosses or {}
         local bset, order = {}, {}
         for _, b in ipairs(bosses) do
-            local en = npc2en[tostring(b.npc)]
-            if en then bset[en] = true; order[#order + 1] = { npc = b.npc, en = en, name = b.name or en2zh[en] or en } end
+            local hit = byNpc[tostring(b.npc)]
+            if hit then bset[hit.key] = true; order[#order + 1] = { npc = b.npc, key = hit.key, name = b.name or hit.zh } end
         end
         local cursel = E.dunSel[smid]
-        if not cursel or not bset[cursel] then cursel = order[1] and order[1].en or nil; E.dunSel[smid] = cursel end
+        if not cursel or not bset[cursel] then cursel = order[1] and order[1].key or nil; E.dunSel[smid] = cursel end
         E.acqSrc:ClearAllPoints()
         E.acqSrc:SetPoint("LEFT", E.acqHead, "RIGHT", 10, 0)
         E.acqSrc:SetWidth(300)
@@ -1599,9 +1597,9 @@ function E.Render()
                     bt:SetPoint("TOPLEFT", E.right, "TOPLEFT", PAD + col * (colW + gap), btnTop - rowi * 26)
                     bt:SetWidth(colW)
                     bt:SetText(b.name)
-                    local en = b.en
+                    local key = b.key
                     bt:SetScript("OnClick", function()
-                        E.dunSel[smid] = en
+                        E.dunSel[smid] = key
                         E.Render()
                     end)
                     bt:Show()
