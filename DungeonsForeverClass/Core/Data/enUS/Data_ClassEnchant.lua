@@ -24,8 +24,8 @@ local groupText = {
     mathredis = {
         note = "Besides the materials, each arcanum costs an extra 30 gold",
         effects = {
-            [4463] = "+150 Mana", [4481] = "+100 Health", [4482] = "+125 Armor", [4483] = "+20 Fire Resistance",
-            [4484] = "+8 Agi / Int / Spi / Str / Sta (pick one)",
+            [4463] = "+150 Mana", [4481] = "+150 Health", [4482] = "+125 Armor", [4483] = "+20 Fire Resistance",
+            [4484] = "+8 All Stats",
         },
     },
 }

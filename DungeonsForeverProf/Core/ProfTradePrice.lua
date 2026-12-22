@@ -112,6 +112,7 @@ local function ensureDB()
 end
 
 local hideAll
+local hideAllMatPrices
 
 local function isLive(frame)
     if type(frame) ~= "table" then return false end
@@ -129,9 +130,21 @@ function TP.Enabled()
     return false
 end
 
+function TP.MatEnabled()
+    local main = (type(gns) == "table" and type(gns.TradeMatPriceOn) == "function") and gns
+        or ((type(ns) == "table" and type(ns.TradeMatPriceOn) == "function") and ns or nil)
+    if main then
+        local ok, v = pcall(main.TradeMatPriceOn)
+        if ok then return v and true or false end
+    end
+    return false
+end
+
 function TP.ApplyEnabled()
-    if not TP.Enabled() then
+    local on, matOn = TP.Enabled(), TP.MatEnabled()
+    if not on and not matOn then
         if hideAll then hideAll() end
+        if hideAllMatPrices then hideAllMatPrices() end
         return
     end
     pcall(TP.Install)
@@ -702,7 +715,7 @@ local function matPriceText(itemID, qty)
     return format("%d × %s = %s", n, unit, money(total))
 end
 
-local function hideAllMatPrices()
+hideAllMatPrices = function()
     for i = 1, #matPool do
         local e = matPool[i]
         if e and isLive(e.fs) then e.fs:SetText("") end
@@ -839,10 +852,20 @@ function TP.MatRows()
 end
 
 function TP.Refresh()
-    if not TP.Enabled() then hideAll() return end
+    local on, matOn = TP.Enabled(), TP.MatEnabled()
+    if not on then hideAll() end
     local sf = findSchematic()
-    if not sf or not sf:IsShown() then hideAll() return end
-    paintMatPrices(sf)
+    if not sf or not sf:IsShown() then
+        hideAll()
+        hideAllMatPrices()
+        return
+    end
+    if matOn then
+        pcall(paintMatPrices, sf)
+    else
+        hideAllMatPrices()
+    end
+    if not on then return end
     if not ensureCard(sf) then hideAll() return end
     local recipe = fromRecipeInfo(findRecipe(sf))
     if not recipe then hideAll() return end

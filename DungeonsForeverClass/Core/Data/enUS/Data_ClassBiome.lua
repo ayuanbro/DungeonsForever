@@ -17,6 +17,7 @@ ns.ClassBiome = {
     biomes = {
         {
             key = "forest", cn = "Forest", zh = "森林与草原", en = "Forest and Grassland",
+            tips = { "Forest", "forest", "Grass", "grass" },
             areas = "50", items = "22",
             areasBy = { ek = { "Arathi Highlands", "Booty Bay (Stranglethorn Vale)", "Dun Morogh", "Duskwood", "Eastern Plaguelands", "Elwynn Forest", "Hillsbrad Foothills", "The Hinterlands", "Loch Modan", "Redridge Mountains", "Riverglades", "Silverpine Forest", "Stormwind City", "Stranglethorn Vale", "Swamp of Sorrows", "Tirisfal Glades", "Western Plaguelands", "Westfall", "Wetlands" }, kali = { "Ashenvale", "Azshara", "Darkshore", "Darnassus", "Dustwallow Marsh", "Felwood", "Feralas", "Moonglade", "Mount Hyjal", "Mulgore", "Shen'dralas", "Stonetalon Mountains", "Teldrassil", "Thalanaar (Feralas)", "Un'Goro Crater", "Winterspring" }, dun = { "Alterac Valley", "Arathi Basin", "Blackthroat Keep", "Darkspear Isles", "Dire Maul", "Excavation site: Wetlands", "Krodedor Keep", "Shadowfang Keep", "The Shaper's Terrace", "Valanar (Zephras Isle)", "Warsong Gulch", "Zephras Isle", "Zul'Gurub" } },
             list = {
@@ -46,6 +47,7 @@ ns.ClassBiome = {
         },
         {
             key = "marsh", cn = "Marsh", zh = "泥沼与沼泽", en = "Marsh and Swamp",
+            tips = { "Marsh", "marsh", "Swamp", "swamp" },
             areas = "13", items = "1",
             areasBy = { ek = { "Riverglades", "Swamp of Sorrows", "Wetlands" }, kali = { "Darkshore", "Dustwallow Marsh", "Feralas", "Un'Goro Crater" }, dun = { "The Sunken City", "Excavation site: Wetlands", "Maraudon", "The Shaper's Terrace", "The Temple of Atal'Hakkar", "Wailing Caverns" } },
             list = {
@@ -54,6 +56,7 @@ ns.ClassBiome = {
         },
         {
             key = "wasteland", cn = "Wasteland", zh = "废土", en = "Wasteland",
+            tips = { "Wasteland", "wasteland" },
             areas = "24", items = "3",
             areasBy = { ek = { "Badlands", "Blasted Lands", "Burning Steppes", "Deadwind Pass", "Eastern Plaguelands", "Searing Gorge", "Silverpine Forest", "Tirisfal Glades", "Undercity", "Western Plaguelands", "Westfall" }, kali = { "The Barrens", "Desolace", "Durotar", "Felwood", "Orgrimmar", "Shen'dralas", "Silithus", "Tanaris" }, dun = { "Razorfen Downs", "Razorfen Kraul", "Ruins of Lordaeron", "Stratholme", "Zul'Farrak" } },
             list = {
@@ -64,6 +67,7 @@ ns.ClassBiome = {
         },
         {
             key = "desert", cn = "Desert", zh = "沙漠", en = "Desert",
+            tips = { "Desert", "desert" },
             areas = "15", items = "3",
             areasBy = { ek = { "Badlands", "Blasted Lands" }, kali = { "The Barrens", "Desolace", "Durotar", "Gates of Ahn'Qiraj", "Orgrimmar", "Silithus", "Tanaris", "Thousand Needles" }, dun = { "Ahn'Qiraj", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "Uldaman", "Zul'Farrak" } },
             list = {
@@ -74,6 +78,7 @@ ns.ClassBiome = {
         },
         {
             key = "snowy", cn = "Snowy", zh = "雪地", en = "Snowy",
+            tips = { "Snow", "snow" },
             areas = "4", items = "2",
             areasBy = { ek = { "Alterac Mountains", "Dun Morogh" }, kali = { "Winterspring" }, dun = { "Alterac Valley" } },
             list = {
@@ -83,6 +88,7 @@ ns.ClassBiome = {
         },
         {
             key = "mountainous", cn = "Mountain", zh = "山地", en = "Mountainous",
+            tips = { "Mountain", "mountain" },
             areas = "26", items = "1",
             areasBy = { ek = { "Alterac Mountains", "Arathi Highlands", "Badlands", "Blackrock Mountain", "Burning Steppes", "Deadwind Pass", "Dun Morogh", "Hillsbrad Foothills", "The Hinterlands", "Loch Modan", "Redridge Mountains", "Searing Gorge", "Stranglethorn Vale" }, kali = { "Azshara", "The Barrens", "Mount Hyjal", "Mulgore", "Stonetalon Mountains", "Thousand Needles", "Thunder Bluff", "Winterspring" }, dun = { "Alterac Valley", "Arathi Basin", "Blackthroat Keep", "Krodedor Keep", "Zephras Isle" } },
             list = {
@@ -91,6 +97,7 @@ ns.ClassBiome = {
         },
         {
             key = "haunted", cn = "Haunted", zh = "魂萦", en = "Haunted",
+            tips = { "Haunted", "haunted" },
             areas = "27", items = "3",
             areasBy = { ek = { "Deadwind Pass", "Duskwood", "Eastern Plaguelands", "Silverpine Forest", "Swamp of Sorrows", "Tirisfal Glades", "Undercity", "Western Plaguelands" }, kali = { "Felwood", "Shen'dralas" }, dun = { "Dire Maul", "The Sunken City", "Hall of Lords", "Maraudon", "Naxxramas", "Razorfen Downs", "Ruins of Lordaeron", "Scarlet Monastery", "Scholomance", "Shadowfang Keep", "Stratholme", "The Temple of Atal'Hakkar", "Zul'Farrak", "Zul'Gurub" } },
             list = {
@@ -101,6 +108,7 @@ ns.ClassBiome = {
         },
         {
             key = "underground", cn = "Underground", zh = "地下", en = "Cavernous or Underground",
+            tips = { "Underground", "underground", "Cavern", "cavern", "Cave", "cave" },
             areas = "17", items = "1",
             areasBy = { ek = { "Ironforge", "Undercity" }, kali = { "-" }, dun = { "Prison of Alcaz", "Blackthroat Keep", "Blackrock Depths", "Blackrock Spire", "Blackwing Lair", "The Deadmines", "Gnomeregan", "Hall of Lords", "Maraudon", "Molten Core", "Onyxia's Lair", "Ragefire Chasm", "The Stockade", "Uldaman", "Wailing Caverns" } },
             list = {
@@ -109,6 +117,7 @@ ns.ClassBiome = {
         },
         {
             key = "stronghold", cn = "City", zh = "要塞与城市", en = "Stronghold or City",
+            tips = { "Stronghold", "stronghold", "City", "city", "Cities", "cities" },
             areas = "46", items = "1",
             areasBy = { ek = { "Blackrock Mountain", "Booty Bay (Stranglethorn Vale)", "Ironforge", "Stormwind City", "Undercity" }, kali = { "Darnassus", "Everlook (Winterspring)", "Gadgetzan (Tanaris)", "Gates of Ahn'Qiraj", "Orgrimmar", "Thunder Bluff" }, dun = { "Ahn'Qiraj", "Prison of Alcaz", "Blackfathom Deeps", "Blackthroat Keep", "Blackrock Depths", "Blackrock Spire", "Blackwing Lair", "City of Dalaran", "Dalaran (City of Dalaran)", "The Deadmines", "Dire Maul", "The Sunken City", "Gnomeregan", "Hall of Lords", "Krodedor Keep", "Naxxramas", "Razorfen Downs", "Razorfen Kraul", "Ruins of Ahn'Qiraj", "Ruins of Lordaeron", "Scarlet Monastery", "Scholomance", "Shadowfang Keep", "The Stockade", "Stratholme", "Temple of Ahn'Qiraj", "The Temple of Atal'Hakkar", "Uldaman", "Valanar (Zephras Isle)", "Warsong Gulch", "Zul'Farrak", "Zul'Gurub" } },
             list = {
@@ -118,6 +127,7 @@ ns.ClassBiome = {
         },
         {
             key = "volcanic", cn = "Volcanic", zh = "火山", en = "Volcanic",
+            tips = { "Volcan", "volcan" },
             areas = "-", items = "1",
             areasBy = { ek = {  }, kali = {  }, dun = {  } },
             list = {
@@ -242,6 +252,37 @@ ns.ClassBiome = {
 
     setbonuses = {
         { "Rotroot Regalia", "Haunted + Wasteland", "-" },
+    },
+
+    -- 生物类型：cn 为界面显示名，tip 为在英文物品提示里匹配的关键字；物品列表与中文数据一致。
+    -- Creature types: cn is the label shown, tip is the keyword matched in the English item tooltip; item lists match the Chinese data.
+    creatures = {
+        { key = "beast", cn = "Beast", tip = "Beast", ink = { 0.8, 0.55, 0.25 }, items = {
+            1465, 3566, 4771, 6314, 7756, 8180, 10727, 11906, 11907, 15782, 15783, 16658,
+            19991, 217314, 219345, 272998, 274292, 274609, 275296, 276338, 278278, 284573, 285100, 286534,
+            286568,
+        } },
+        { key = "dragonkin", cn = "Dragonkin", tip = "Dragonkin", ink = { 0.9, 0.38, 0.22 }, items = {
+            12463, 18348, 22268, 278461, 282778, 289302,
+        } },
+        { key = "demon", cn = "Demon", tip = "Demon", ink = { 0.68, 0.45, 0.9 }, items = {
+            10659, 10696, 10697, 10698, 13044, 18467, 18471, 18715, 23206, 23207, 219345, 275742,
+            276337, 276786, 278990, 280206, 280573,
+        } },
+        { key = "undead", cn = "Undead", tip = "Undead", ink = { 0.55, 0.78, 0.95 }, items = {
+            867, 6695, 7731, 10573, 10758, 10805, 11920, 13017, 13209, 13246, 13382, 13544,
+            19812, 23078, 23081, 23082, 23084, 23206, 23207, 249397, 273817, 275347, 276419, 278229,
+            278440, 279864, 279888, 280206,
+        } },
+        { key = "elemental", cn = "Elemental", tip = "Elemental", ink = { 0.25, 0.62, 0.6 }, items = {
+            2169, 5444, 6953, 8708, 9391, 9418, 17733, 17943, 18388, 279835, 279836,
+        } },
+        { key = "humanoid", cn = "Humanoid", tip = "Humanoid", ink = { 0.6, 0.6, 0.66 }, items = {
+            7683, 10726, 11702, 13019, 273456, 273809, 279899, 284231, 284702, 285095, 285328, 286568,
+        } },
+        { key = "mechanical", cn = "Mechanical", tip = "Mechanical", ink = { 0.35, 0.42, 0.85 }, items = {
+            7506, 9418, 9446, 17733, 18388, 18537, 275700,
+        } },
     },
 }
 ns.ClassBiomeEN = ns.ClassBiome
