@@ -3279,6 +3279,7 @@ local function buildPinPool(view)
                 if M.curLayer ~= was then
                     MWm.curLayer = M.curLayer
                     MWm.subFollow = false
+                    if MWm.StartManualHold then MWm.StartManualHold() end
                 end
                 if v.__mini and MWm.MiniSync then
                     MWm.MiniSync(true)
