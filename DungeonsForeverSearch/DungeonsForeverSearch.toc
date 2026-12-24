@@ -4895,6 +4895,7 @@ Core\Data_QuestChain.lua
 Core\Data_ItemVendors.lua
 Core\Data_T1Set.lua
 Core\Data_MatRecipes.lua
+Core\Data_Materials.lua
 Core\LocalQuestDB.lua
 Core\QuestSearchUI.lua
 Core\SearchBar.lua

@@ -15,7 +15,7 @@ end
 local MAX = 10
 local ROW_H = 26
 local TYPE_X = 6
-local TYPE_W = 76
+local TYPE_W = 88
 local ICON_X = TYPE_X + TYPE_W + 4
 local NAME_X = ICON_X + 16 + 6
 local PAD = 6
@@ -41,6 +41,8 @@ local KIND_PRIO = { quest = 1, item = 2, npc = 3, object = 4, dungeon = 0 }
 local TARGET_SEARCH = L["搜索页"]
 local TARGET_DUNGEON = L["副本详情"]
 local TARGET_W = 92
+local DIST_W = 88
+local DIST_GAP = 8
 
 local drop = CreateFrame("Frame", "DungeonsForever_TopSearchDrop", S.frame, "BackdropTemplate")
 drop:SetPoint("TOPLEFT", S.frame, "BOTTOMLEFT", 0, -6)
@@ -94,9 +96,17 @@ for i = 1, MAX do
     r.name = r:CreateFontString(nil, "OVERLAY")
     r.name:SetFont(ns.FONT, 14, "")
     r.name:SetPoint("LEFT", r, "LEFT", NAME_X, 0)
-    r.name:SetPoint("RIGHT", r, "RIGHT", -(TARGET_W + 12), 0)
+    r.name:SetPoint("RIGHT", r, "RIGHT", -(TARGET_W + DIST_W + DIST_GAP + 12), 0)
     r.name:SetJustifyH("LEFT")
     r.name:SetTextColor(COL_TEXT[1], COL_TEXT[2], COL_TEXT[3])
+    r.dist = r:CreateFontString(nil, "OVERLAY")
+    r.dist:SetFont(ns.FONT, 11, "")
+    r.dist:SetPoint("RIGHT", r, "RIGHT", -(TARGET_W + 12), 0)
+    r.dist:SetWidth(DIST_W)
+    r.dist:SetJustifyH("RIGHT")
+    if r.dist.SetWordWrap then r.dist:SetWordWrap(false) end
+    if r.dist.SetMaxLines then r.dist:SetMaxLines(1) end
+    r.dist:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
     r.target = r:CreateFontString(nil, "OVERLAY")
     r.target:SetFont(ns.FONT, 11, "")
     r.target:SetPoint("RIGHT", r, "RIGHT", -6, 0)
@@ -167,6 +177,7 @@ function T.Render()
             r:Show()
             r.type:SetText(e.sub or KIND_LABEL[e.kind] or "")
             r.name:SetText(e.name or "")
+            r.dist:SetText(e.dist or "")
             r.target:SetText(e.target or "")
             if e.kind == "quest" then
                 local st = "todo"
@@ -234,18 +245,31 @@ function T.Search(q)
         local DD = ns.DungeonData
         if type(DD) == "table" and type(DD.dungeons) == "table" then
             for _, d in ipairs(DD.dungeons) do
-                local nm = d.name or d.nameEn
-                if type(nm) == "string" and nm ~= "" then
-                    local pos = string.find(string.lower(nm), ql, 1, true)
-                    if pos then
-                        local sc
-                        if pos == 1 then
-                            if string.lower(nm) == ql then sc = 100 else sc = 88 end
-                        else
-                            sc = 58
+                local best, bestSc = nil, -1
+                local cand = { d.name, d.nameEn }
+                for ci = 1, 2 do
+                    local nm = cand[ci]
+                    if type(nm) == "string" and nm ~= "" then
+                        local lnm = string.lower(nm)
+                        local pos = string.find(lnm, ql, 1, true)
+                        if pos then
+                            local sc
+                            if lnm == ql then
+                                sc = 100
+                            elseif pos == 1 then
+                                sc = 94
+                            else
+                                sc = 66
+                            end
+                            if sc > bestSc then
+                                bestSc = sc
+                                best = d.name or nm
+                            end
                         end
-                        res[#res + 1] = { kind = "dungeon", id = d.id, name = nm, score = sc, len = #nm, sub = L["副本"], target = TARGET_DUNGEON }
                     end
+                end
+                if best then
+                    res[#res + 1] = { kind = "dungeon", id = d.id, name = best, score = bestSc, len = #best, sub = L["副本"], target = TARGET_DUNGEON, prio = 1 }
                 end
             end
         end
@@ -255,7 +279,7 @@ function T.Search(q)
                 for j = 1, #arr do
                     local e = arr[j]
                     if type(e) == "table" and e.name ~= nil then
-                        res[#res + 1] = { kind = p.key, id = e.id, name = e.name, score = e.score or 60, len = #tostring(e.name), sub = p.label, prio = p.prio or 8, open = e.open or p.open, target = e.target or p.target }
+                        res[#res + 1] = { kind = p.key, id = e.id, name = e.name, score = e.score or 60, len = #tostring(e.name), sub = e.sub or p.label, prio = p.prio or 8, open = e.open or p.open, target = e.target or p.target, dist = e.dist }
                     end
                 end
             end

@@ -214,12 +214,12 @@ local CLASSES = {
         [L["狂暴"]] = { wanted = { "str", "agi", "crit", "ap" },
             picks = { "自然侵略合剂", "灰熊药剂", "狡诈药剂", "密集阵药剂", "强效魔血药剂", "沙漠肉丸子", "土狼兴奋剂", "魂能之击", "致密平衡石", "强效怒气药水", "龙息红椒" } },
         [L["防护"]] = { wanted = { "sta", "str", "crit", "armor" },
-            picks = { "泰坦合剂", "猫鼬药剂", "强效坚韧药剂", "强效防御药剂", "阿尔萨斯的礼物", "沙漠肉丸子", "奇特的朗姆酒", "魂能之力", "魂能之击", "土狼兴奋剂", "沼精之根", "特效狂乱药水", "特效治疗石" } } } },
+            picks = { "泰坦合剂", "猫鼬药剂", "密集阵药剂", "阿尔萨斯的礼物", "沙漠肉丸子", "奇特的朗姆酒", "魂能之力", "魂能之击", "土狼兴奋剂", "沼精之根", "特效狂乱药水", "特效治疗石" } } } },
     [L["圣骑士"]] = { order = { L["神圣"], L["防护"], L["惩戒"] }, specs = {
         [L["神圣"]] = { wanted = { "int", "crit", "sp", "heal", "mp5" },
             picks = { "精炼智慧合剂", "强效奥法药剂", "魔血药剂", "先知茶", "卓越巫师油", "特效法力药水" } },
         [L["防护"]] = { wanted = { "sta", "int", "crit", "armor" },
-            picks = { "泰坦合剂", "强效坚韧药剂", "强效防御药剂", "密集阵药剂", "阿尔萨斯的礼物", "奇特的朗姆酒", "魂能之力", "特效狂乱药水", "特效治疗石" } },
+            picks = { "泰坦合剂", "密集阵药剂", "阿尔萨斯的礼物", "奇特的朗姆酒", "魂能之力", "特效狂乱药水", "特效治疗石" } },
         [L["惩戒"]] = { wanted = { "str", "agi", "crit", "ap" },
             picks = { "自然侵略合剂", "灰熊药剂", "狡诈药剂", "密集阵药剂", "强效魔血药剂", "沙漠肉丸子", "土狼兴奋剂", "魂能之击", "致密平衡石", "强效怒气药水", "龙息红椒" } } } },
     [L["猎人"]] = { order = { L["射击"], L["兽王"], L["生存"] }, specs = {
@@ -270,7 +270,7 @@ local CLASSES = {
         [L["野性"]] = { wanted = { "str", "agi", "crit", "ap" },
             picks = { "自然侵略合剂", "灰熊药剂", "狡诈药剂", "密集阵药剂", "强效魔血药剂", "迅击肉排", "魂能之击", "厚甲蝎药粉", "致密平衡石", "强效怒气药水", "龙息红椒" } },
         [L["守护"]] = { wanted = { "sta", "agi", "armor", "crit" },
-            picks = { "泰坦合剂", "猫鼬药剂", "强效坚韧药剂", "强效防御药剂", "密集阵药剂", "沙漠肉丸子", "魂能之击", "致密平衡石", "强效石盾药水" } },
+            picks = { "泰坦合剂", "猫鼬药剂", "密集阵药剂", "沙漠肉丸子", "魂能之击", "致密平衡石", "强效石盾药水" } },
         [L["恢复"]] = { wanted = { "int", "spirit", "heal", "mp5" },
             picks = { "精炼智慧合剂", "强效奥法药剂", "魔血药剂", "先知茶", "卓越巫师油", "特效修补药水" } } } },
 }
@@ -358,10 +358,10 @@ add(E("elixir", 6373, "火力药剂", "火焰伤害 +10", { page = "sp", gives =
 
 add(E("elixir", 12820, "冬泉火酒", "攻击强度 +35", { page = "ap", gives = { ap = 35 } }))
 add(E("elixir", 246948, "提炼火酒", "攻击强度 +35", { page = "ap", gives = { ap = 35 } }))
-add(E("elixir", 250329, "密集阵药剂", "生命上限 +400 · 护甲 +500", { page = "sta", gives = { sta = 400, armor = 500 } }))
-add(E("elixir", 250335, "强效坚韧药剂", "生命上限 +400", { page = "sta", gives = { sta = 400 } }))
-add(E("elixir", 250334, "坚韧药剂", "生命上限 +200", { page = "sta", gives = { sta = 200 } }))
-add(E("elixir", 13445, "强效防御药剂", "护甲 +450", { page = "armor", gives = { armor = 450 } }))
+add(E("elixir", 250329, "密集阵药剂", "生命上限 +400 · 护甲 +500 · 1小时", { page = "sta", pages = { "sta", "armor" }, fss = { "hp", "fa" }, gives = { sta = 400, armor = 500 } }))
+add(E("elixir", 250335, "强效坚韧药剂", "生命上限 +400 · 1小时", { page = "sta", fss = { "hp" }, gives = { sta = 400 } }))
+add(E("elixir", 250334, "坚韧药剂", "生命上限 +200 · 1小时", { page = "sta", fss = { "hp" }, gives = { sta = 200 } }))
+add(E("elixir", 13445, "强效防御药剂", "护甲 +450 · 1小时", { page = "armor", fss = { "fa" }, gives = { armor = 450 } }))
 add(E("elixir", 9088, "阿尔萨斯的礼物", "暗影抗性 +10 · 攻击者染病", { page = "sta", gives = {} }))
 
 add(E("scroll", 10310, "力量卷轴 IV", "力量 +17", { page = "scroll", gives = { str = 17 } }))
@@ -477,15 +477,71 @@ do
     end
 end
 
-local function sharesStat(a, b)
+local EFFECT_SLOT = {
+    sta = "hp", arm = "armor", armor = "armor", str = "str", agi = "agi",
+    int = "int", spirit = "spirit", mp5 = "mp5",
+}
+local NO_FLAVOR = { flask = true, rum = true, zanza = true, festival = true, food = true, weapon = true }
+local SKIPPED_SLOTS = { hp = true, armor = true }
+local EFFECT_SLOT_INV = {}
+for k, v in pairs(EFFECT_SLOT) do EFFECT_SLOT_INV[v] = k end
+do
+    for _, e in ipairs(ITEMS) do
+        if not e.fss and e.gives then
+            local list = {}
+            local hasGives = next(e.gives) ~= nil
+            local isElixir = (e.cat == "elixir" or e.cat == "scroll" or (e.cat == "special" and hasGives))
+            if isElixir and not NO_FLAVOR[e.slot] then
+                for _, sk in ipairs({ "str", "agi", "int", "spirit", "mp5", "sta", "armor" }) do
+                    local k2 = EFFECT_SLOT_INV[sk]
+                    if (e.gives[k2] or 0) > 0 then list[#list + 1] = sk end
+                end
+            end
+            if #list > 0 then e.fss = list end
+        end
+    end
+end
+local function pickedSlot(e, wanted)
+    if not e.fss or not wanted then return nil end
+    for _, k in ipairs(wanted) do
+        local s = EFFECT_SLOT[k]
+        if s then
+            for _, t in ipairs(e.fss) do
+                if t == s and (e.gives and (e.gives[k] or 0) > 0) then return s end
+            end
+        end
+    end
+    return nil
+end
+local function shareFlavor(a, b)
+    if NO_FLAVOR[a.slot] or NO_FLAVOR[b.slot] then return false end
     if not a.gives or not b.gives then return false end
-    for k in pairs(a.gives) do if b.gives[k] then return true end end
+    local sa = a.fss or (a.fa and { a.fa })
+    local sb = b.fss or (b.fa and { b.fa })
+    if not sa or not sb then return false end
+    for _, x in ipairs(sa) do
+        for _, y in ipairs(sb) do
+            if x == y then return true end
+        end
+    end
     return false
 end
 local function familyOf(e)
     local hasGives = e.gives and next(e.gives) ~= nil
     if e.cat == "elixir" or e.cat == "scroll" or (e.cat == "special" and hasGives) then return "elixir" end
     return e.cat or "misc"
+end
+local function Forbids(a) return a.fss or (a.fa and { a.fa }) or nil end
+local function blockedBy(x, others)
+    if not others then return false end
+    for _, s in ipairs(others) do
+        if x.fss then
+            for _, t in ipairs(x.fss) do if t == s then return true end end
+        elseif x.fa and x.fa == s then
+            return true
+        end
+    end
+    return false
 end
 local function Conflicts(a, b)
     if a == b then return false end
@@ -494,7 +550,12 @@ local function Conflicts(a, b)
     if a.cat == "rune" and b.cat == "rune" then return false end
     if a.cat == "bomb" and b.cat == "bomb" then return false end
     if a.cat == "ammo" and b.cat == "ammo" then return false end
-    if familyOf(a) == "elixir" and familyOf(b) == "elixir" and sharesStat(a, b) then return true end
+    local isElixirA, isElixirB = familyOf(a) == "elixir", familyOf(b) == "elixir"
+    if isElixirA and isElixirB then
+        if blockedBy(a, Forbids(b)) then return true end
+        if blockedBy(b, Forbids(a)) then return true end
+        if shareFlavor(a, b) then return true end
+    end
     return false
 end
 
@@ -566,16 +627,23 @@ local function BuildPlan(d)
     local slotBest = {}
     local slotScore = {}
     local potionBest, potionScore = nil, -1
-    local function trySlot(e, hasGives, W)
+    local function trySlot(sk, e, hasGives, W)
         local score = 0
-        if hasGives and W > 0 then for i = 1, W do score = score + Eff(e, i) end end
-        local cur = slotBest[e.slot]
-        local better = (cur == nil) or (score > (slotScore[e.slot] or 0))
-        if score == (slotScore[e.slot] or 0) and cur then
+        local statKey = EFFECT_SLOT_INV[sk]
+        if statKey and e.gives then
+            for i = 1, W do
+                if wanted[i] == statKey then score = score + Eff(e, i) end
+            end
+        elseif hasGives and W > 0 then
+            for i = 1, W do score = score + Eff(e, i) end
+        end
+        local cur = slotBest[sk]
+        local better = (cur == nil) or (score > (slotScore[sk] or 0))
+        if score == (slotScore[sk] or 0) and cur then
             local pe, pc = e.price or AHPrice(e.id) or 0, cur.price or AHPrice(cur.id) or 0
             better = pe < pc
         end
-        if better then slotBest[e.slot] = e; slotScore[e.slot] = score end
+        if better then slotBest[sk] = e; slotScore[sk] = score end
     end
     d.picks = d.picks or {}
     for _, e in ipairs(BuyList(d)) do
@@ -583,22 +651,27 @@ local function BuildPlan(d)
         local isAttrPotion = (e.cat == "elixir" or e.cat == "scroll" or (e.cat == "special" and hasGives))
         local effSum = 0
         if hasGives and W > 0 then for i = 1, W do effSum = effSum + Eff(e, i) end end
+        local slotKey = e.slot
+        if isAttrPotion and W > 0 and effSum > 0 then
+            local sk = pickedSlot(e, wanted)
+            if sk and SKIPPED_SLOTS[sk] == nil then slotKey = sk end
+        end
         if SpecialOff(d, e) then
         elseif d.picks[e.key] then
             local keep = true
             if isAttrPotion and hasGives then keep = effSum > 0 end
             if keep then
-                if e.slot then
-                    trySlot(e, hasGives, W)
+                if slotKey then
+                    trySlot(slotKey, e, hasGives, W)
                 else
                     plan.chosen[e.key] = true
                     forced[#forced + 1] = e
                 end
             end
-        elseif isAttrPotion and not e.slot then
+        elseif isAttrPotion and not slotKey then
             if effSum > 0 then cands[#cands + 1] = e end
-        elseif e.slot then
-            trySlot(e, hasGives, W)
+        elseif slotKey then
+            trySlot(slotKey, e, hasGives, W)
         elseif e.cat == "potion" then
             plan.chosen[e.key] = true
         else
@@ -700,7 +773,7 @@ local function BuildPlan(d)
     v = {}; conflict = {}
     for _, e in ipairs(cands) do
         local t = {}
-        for i = 1, W do t[i] = e.gives[wanted[i]] or 0 end
+        for i = 1, W do t[i] = Eff(e, i) end
         v[e.key] = t
     end
     for i = 1, n do
@@ -712,6 +785,15 @@ local function BuildPlan(d)
     search(1, 0)
     if best then
         for _, idx in ipairs(best.set) do plan.chosen[cands[idx].key] = true end
+    end
+    for _, e in ipairs(ITEMS) do
+        if plan.chosen[e.key] then
+            for _, other in ipairs(ITEMS) do
+                if other ~= e and plan.chosen[other.key] and Conflicts(e, other) then
+                    plan.chosen[other.key] = nil
+                end
+            end
+        end
     end
     return plan
 end
@@ -741,9 +823,12 @@ local function DefaultSpecConfig(sp)
     for _, e in ipairs(ITEMS) do
         local attrPotion = (e.cat == "elixir" or e.cat == "scroll" or (e.cat == "special" and e.gives and next(e.gives)))
         if attrPotion and e.gives then
+            local own = e.page
             for k in pairs(cfg.wanted) do
-                if (e.gives[k] or 0) > 0 then cfg.buy[e.key] = true; break end
+                if (e.gives[k] or 0) > 0 and k == own then cfg.buy[e.key] = true; break end
             end
+            if (e.gives.sta or 0) > 0 and cfg.wanted.sta then cfg.buy[e.key] = true end
+            if (e.gives.armor or 0) > 0 and cfg.wanted.armor then cfg.buy[e.key] = true end
         end
     end
     for _, nm in ipairs({ "强效火焰防护药水", "强效自然防护药水", "强效冰霜防护药水",
@@ -1109,6 +1194,14 @@ local function EnsureTabValid(d, tabs)
     d.tab = "settings"
 end
 
+local function OnPage(e, pg)
+    if e.page == pg then return true end
+    if e.pages then
+        for _, p2 in ipairs(e.pages) do if p2 == pg then return true end end
+    end
+    return false
+end
+
 local function RenderList()
     local d = DB()
     if R.listSub then R.listSub:SetText((d.cls or "") .. "·" .. (d.spec or "")) end
@@ -1128,7 +1221,7 @@ local function RenderList()
     for _, g in ipairs(PAGE_ORDER) do
         local pg = g[1]
         local any = nil
-        for _, e in ipairs(list) do if e.page == pg then any = true break end end
+        for _, e in ipairs(list) do if OnPage(e, pg) then any = true break end end
         if any then
             i = i + 1
             local r = R.getRow(i)
@@ -1141,7 +1234,7 @@ local function RenderList()
             r:Show()
             y = y + LIST_ROW_H
             for _, e in ipairs(list) do
-                if e.page == pg then
+                if OnPage(e, pg) then
                     i = i + 1
                     local r2 = R.getRow(i)
                     clearRow(r2)
@@ -1652,7 +1745,11 @@ function R.Render()
             if tk == "protect" then
                 return e.page == "protect" or (e.page == "potion" and (e.name or ""):find("防护药水"))
             end
-            return e.page == tk
+            if e.page == tk then return true end
+            if e.pages then
+                for _, pg in ipairs(e.pages) do if pg == tk then return true end end
+            end
+            return false
         end
         RenderItemList(tk, f)
     end

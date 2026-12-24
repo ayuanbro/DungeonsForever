@@ -717,3 +717,348 @@ T.RegisterProvider({
     end,
 })
 
+local function openItemSearch(itemID, itemName)
+    if type(ns.OpenPage) == "function" then pcall(ns.OpenPage, "QuestSearch") end
+    local tries = 0
+    local function tick()
+        tries = tries + 1
+        local QS = ns.QuestSearchModule
+        if QS and QS.page and type(QS.OpenAt) == "function" then
+            pcall(QS.OpenAt, itemID, "item", itemName)
+            return
+        end
+        if tries < 60 and C_Timer and type(C_Timer.After) == "function" then
+            C_Timer.After(0.25, tick)
+        end
+    end
+    tick()
+end
+
+local function vendorRows(itemID)
+    local LDB = ns.LocalQuestDB
+    if type(LDB) ~= "table" then return nil end
+    local vendors = LDB.QueryItemSingle(itemID, "vendors")
+    if type(vendors) ~= "table" or #vendors == 0 then return nil end
+    local rows = {}
+    for i = 1, #vendors do
+        local vid = tonumber(vendors[i])
+        if vid then
+            local vname = LDB.QueryNPCSingle(vid, "name")
+            local sp = LDB.QueryNPCSingle(vid, "spawns")
+            local zone, vx, vy
+            if type(sp) == "table" then
+                for z, pts in pairs(sp) do
+                    zone = tonumber(z)
+                    local p = type(pts) == "table" and pts[1] or nil
+                    if p then vx, vy = p[1], p[2] end
+                    break
+                end
+            end
+            if type(vname) == "string" and vname ~= "" and zone and vx and vy then
+                rows[#rows + 1] = { id = vid, name = vname, zone = zone, x = vx, y = vy }
+            end
+        end
+    end
+    if #rows == 0 then return nil end
+    return rows
+end
+
+T.RegisterProvider({
+    key = "vendorsell",
+    label = L["商人"],
+    cap = 4,
+    prio = 2,
+    target = L["物品"],
+    search = function(q, cap)
+        local qs = tostring(q or "")
+        local geo = ns.DFGeo
+        local LDB = ns.LocalQuestDB
+        if qs == "" or type(geo) ~= "table" or type(LDB) ~= "table" or type(LDB.ScanKind) ~= "function" then
+            return {}
+        end
+        local items = LDB.ScanKind("item", qs, 6)
+        if type(items) ~= "table" or #items == 0 then return {} end
+        local ctx = type(geo.GeoPlayer) == "function" and geo.GeoPlayer() or nil
+        local out, seen = {}, {}
+        local want = tonumber(cap) or 4
+        local used = 0
+        for i = 1, #items do
+            if used >= 2 then break end
+            local it = items[i]
+            local iid = type(it) == "table" and tonumber(it.id) or nil
+            local inm = type(it) == "table" and tostring(it.name or "") or ""
+            if iid and inm ~= "" then
+                local rows = vendorRows(iid)
+                if rows then
+                    used = used + 1
+                    if type(geo.VendorOrder) == "function" then pcall(geo.VendorOrder, rows, ctx) end
+                    local take = math.min(#rows, 2)
+                    for j = 1, take do
+                        local r = rows[j]
+                        local key = tostring(iid) .. "|" .. tostring(r.id)
+                        if not seen[key] then
+                            seen[key] = true
+                            local zn = type(geo.AreaName) == "function" and geo.AreaName(r.zone) or nil
+                            local dist
+                            if type(geo.GeoDistText) == "function" then
+                                local okd, dtxt = pcall(geo.GeoDistText, r.geoDist)
+                                if okd and dtxt then dist = tostring(dtxt) end
+                            end
+                            local openID, openName = iid, inm
+                            out[#out + 1] = {
+                                id = key,
+                                name = inm .. " · " .. tostring(r.name),
+                                dist = dist,
+                                score = ((string.lower(inm) == string.lower(qs)) and 96 or 90) - (j - 1),
+                                target = zn or L["物品"],
+                                open = function() openItemSearch(openID, openName) end,
+                            }
+                        end
+                    end
+                end
+            end
+        end
+        local res = {}
+        for i = 1, math.min(#out, want) do res[i] = out[i] end
+        return res
+    end,
+})
+
+local function openNpcSearch(npcID, npcName)
+    if type(ns.OpenPage) == "function" then pcall(ns.OpenPage, "QuestSearch") end
+    local tries = 0
+    local function tick()
+        tries = tries + 1
+        local QS = ns.QuestSearchModule
+        if QS and QS.page and type(QS.OpenAt) == "function" then
+            pcall(QS.OpenAt, npcID, "npc", npcName)
+            return
+        end
+        if tries < 60 and C_Timer and type(C_Timer.After) == "function" then
+            C_Timer.After(0.25, tick)
+        end
+    end
+    tick()
+end
+
+local function itemNameOf(itemID)
+    local LDB = ns.LocalQuestDB
+    if type(LDB) ~= "table" then return nil end
+    local ok, nm = pcall(LDB.QueryItemSingle, itemID, "name")
+    if ok and type(nm) == "string" and nm ~= "" then return nm end
+    return nil
+end
+
+local function openZoneSearch(zoneKey, zoneName)
+    if type(ns.OpenPage) == "function" then pcall(ns.OpenPage, "QuestSearch") end
+    local tries = 0
+    local function tick()
+        tries = tries + 1
+        local QS = ns.QuestSearchModule
+        if QS and QS.page and type(QS.OpenAt) == "function" then
+            pcall(QS.OpenAt, zoneKey, "zone", zoneName)
+            return
+        end
+        if tries < 60 and C_Timer and type(C_Timer.After) == "function" then
+            C_Timer.After(0.25, tick)
+        end
+    end
+    tick()
+end
+
+T.RegisterProvider({
+    key = "zone",
+    label = L["区域"],
+    cap = 4,
+    prio = 1,
+    target = L["搜索页"],
+    search = function(q, cap)
+        local QS = ns.QuestSearchModule
+        local MRX = ns.DFGeo
+        if not (QS and type(QS.ZoneAllKeys) == "function") then return {} end
+        if not (MRX and type(MRX.ZoneName) == "function" and type(MRX.ZoneDecode) == "function") then return {} end
+        local ql = string.lower(tostring(q or ""))
+        if ql == "" then return {} end
+        local keys = QS.ZoneAllKeys()
+        local seen, hits = {}, {}
+        for i = 1, #keys do
+            local key = keys[i]
+            local zk = MRX.ZoneDecode(key)
+            if zk ~= "inst" then
+                local nm = MRX.ZoneName(key)
+                if type(nm) == "string" and nm ~= "" and not seen[nm] then
+                    local ln = string.lower(nm)
+                    local pos = string.find(ln, ql, 1, true)
+                    if pos then
+                        seen[nm] = true
+                        local sc
+                        if ln == ql then
+                            sc = 99
+                        elseif pos == 1 then
+                            sc = 96
+                        else
+                            sc = 72
+                        end
+                        hits[#hits + 1] = { key = key, name = nm, score = sc }
+                    end
+                end
+            end
+        end
+        table.sort(hits, function(a, b)
+            if a.score ~= b.score then return a.score > b.score end
+            if #a.name ~= #b.name then return #a.name < #b.name end
+            return a.name < b.name
+        end)
+        local out = {}
+        for i = 1, math.min(#hits, tonumber(cap) or 4) do
+            local r = hits[i]
+            out[#out + 1] = {
+                id = r.key, name = r.name, score = r.score, sub = L["区域"], target = L["搜索页"],
+                open = function() openZoneSearch(r.key, r.name) end,
+            }
+        end
+        return out
+    end,
+})
+
+T.RegisterProvider({
+    key = "classtrainer",
+    label = L["职业训练师"],
+    cap = 6,
+    prio = 2,
+    target = L["NPC"],
+    search = function(q, cap)
+        local QS = ns.QuestSearchModule
+        if not (QS and type(QS.TrainerQuery) == "function") then return {} end
+        local cls = QS.TrainerQuery(q)
+        if not cls then return {} end
+        local rows = QS.ClassTrainerRows(cls)
+        if type(rows) ~= "table" or #rows == 0 then return {} end
+        local geo = ns.DFGeo
+        local label
+        if type(QS.ClassDisplayName) == "function" then
+            local cn = QS.ClassDisplayName(cls)
+            if cn then label = string.format(L["%s训练师"], cn) end
+        end
+        local out = {}
+        for i = 1, math.min(#rows, tonumber(cap) or 6) do
+            local r = rows[i]
+            local zn = (type(geo) == "table" and type(geo.AreaName) == "function") and geo.AreaName(r.zone) or nil
+            local dist
+            if type(geo) == "table" and type(geo.GeoDistText) == "function" then
+                local okd, dtxt = pcall(geo.GeoDistText, r.geoDist)
+                if okd and dtxt then dist = tostring(dtxt) end
+            end
+            out[#out + 1] = {
+                id = r.id, name = tostring(r.name), dist = dist, sub = label, score = 97 - (i - 1), target = zn or L["NPC"],
+                open = function() openNpcSearch(r.id, r.name) end,
+            }
+        end
+        return out
+    end,
+})
+
+T.RegisterProvider({
+    key = "proftrainer",
+    label = L["专业训练师"],
+    cap = 6,
+    prio = 2,
+    target = L["NPC"],
+    search = function(q, cap)
+        local QS = ns.QuestSearchModule
+        if not (QS and type(QS.ProfTrainerQuery) == "function") then return {} end
+        local slugs = QS.ProfTrainerQuery(q)
+        if not slugs then return {} end
+        local rows = QS.ProfTrainerRows(slugs)
+        if type(rows) ~= "table" or #rows == 0 then return {} end
+        local geo = ns.DFGeo
+        local DS = ns.ProfDataStore
+        local out = {}
+        for i = 1, math.min(#rows, tonumber(cap) or 6) do
+            local r = rows[i]
+            local zn = (type(geo) == "table" and type(geo.AreaName) == "function") and geo.AreaName(r.zone) or nil
+            local dist
+            if type(geo) == "table" and type(geo.GeoDistText) == "function" then
+                local okd, dtxt = pcall(geo.GeoDistText, r.geoDist)
+                if okd and dtxt then dist = tostring(dtxt) end
+            end
+            local label = L["专业训练师"]
+            if type(DS) == "table" and type(DS.ProfessionName) == "function" and r.slug then
+                local okn, pnm = pcall(DS.ProfessionName, r.slug)
+                if okn and type(pnm) == "string" and pnm ~= "" then
+                    label = string.format(L["%s训练师"], pnm)
+                end
+            end
+            out[#out + 1] = {
+                id = r.id, name = tostring(r.name), dist = dist, sub = label, score = 96 - (i - 1), target = zn or L["NPC"],
+                open = function() openNpcSearch(r.id, r.name) end,
+            }
+        end
+        return out
+    end,
+})
+
+T.RegisterProvider({
+    key = "classmat",
+    label = L["施法材料"],
+    cap = 4,
+    prio = 2,
+    target = L["物品"],
+    search = function(q, cap)
+        local qs = string.lower(tostring(q or ""))
+        if qs == "" then return {} end
+        local hit = string.find(qs, "施法材料", 1, true) or qs == "材料"
+            or string.find(qs, "法术材料", 1, true) or qs == "本职业材料"
+        if not hit then return {} end
+        local QS = ns.QuestSearchModule
+        if not (QS and type(QS.MaterialInfo) == "function") then return {} end
+        local info = QS.MaterialInfo()
+        local out = {}
+        for i = 1, #info.rows do
+            local r = info.rows[i]
+            local nm = itemNameOf(r.id)
+            if nm then
+                out[#out + 1] = {
+                    id = r.id, name = nm, score = 98, target = L["物品"],
+                    open = function() openItemSearch(r.id, nm) end,
+                }
+            end
+        end
+        local res = {}
+        for i = 1, math.min(#out, tonumber(cap) or 4) do res[i] = out[i] end
+        return res
+    end,
+})
+
+T.RegisterProvider({
+    key = "matvendor",
+    label = L["材料商人"],
+    cap = 4,
+    prio = 3,
+    target = L["NPC"],
+    search = function(q, cap)
+        local qs = string.lower(tostring(q or ""))
+        if qs == "" or not string.find(qs, "材料", 1, true) then return {} end
+        local QS = ns.QuestSearchModule
+        if not (QS and type(QS.MatVendorRows) == "function") then return {} end
+        local geo = ns.DFGeo
+        local rows = QS.MatVendorRows()
+        if type(rows) ~= "table" or #rows == 0 then return {} end
+        local out = {}
+        for i = 1, math.min(#rows, tonumber(cap) or 4) do
+            local r = rows[i]
+            local zn = (type(geo) == "table" and type(geo.AreaName) == "function") and geo.AreaName(r.zone) or nil
+            local dist
+            if type(geo) == "table" and type(geo.GeoDistText) == "function" then
+                local okd, dtxt = pcall(geo.GeoDistText, r.geoDist)
+                if okd and dtxt then dist = tostring(dtxt) end
+            end
+            out[#out + 1] = {
+                id = r.id, name = tostring(r.name), dist = dist, score = 96 - (i - 1), target = zn or L["NPC"],
+                open = function() openNpcSearch(r.id, r.name) end,
+            }
+        end
+        return out
+    end,
+})
+

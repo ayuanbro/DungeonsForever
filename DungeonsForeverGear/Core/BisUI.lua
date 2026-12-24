@@ -71,7 +71,21 @@ end
 local N_USER = 7
 
 local BG = {}
+BG.SD = ns.GearScoreData
 ns.BisModule = BG
+BG.RAW_ALIAS = {
+    ITEM_MOD_POWER_REGEN0_SHORT = "MANA_REGENERATION",
+    ITEM_MOD_POWER_REGEN1_SHORT = "HEALTH_REGEN",
+    ITEM_MOD_MANA_REGENERATION_SHORT = "MANA_REGENERATION",
+    ITEM_MOD_EXTRA_ARMOR_SHORT = "ARMOR_BONUS",
+    ITEM_MOD_FERAL_ATTACK_POWER_SHORT = "FERAL_ATTACK_POWER",
+    ITEM_MOD_EXPERTISE_RATING_SHORT = "EXPERTISE_RATING",
+    ITEM_MOD_RANGED_ATTACK_POWER_SHORT = "RANGED_ATTACK_POWER",
+    ITEM_MOD_SPELL_PENETRATION_SHORT = "SPELL_PENETRATION",
+    ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT = "ARMOR_PENETRATION",
+    ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "SPELL_DAMAGE_DONE",
+    ITEM_MOD_SPELL_HEALING_DONE_SHORT = "SPELL_HEALING_DONE",
+}
 
 function BG.EnsureProg()
     if BG.__prog then return BG.__prog end
@@ -215,14 +229,6 @@ local QUALITY_COLORS = {
     [3] = { 0, 0.44, 0.87 }, [4] = { 0.64, 0.21, 0.93 }, [5] = { 1, 0.5, 0.2 },
 }
 
-local PHYS_CLS = { warrior = true, paladin = true, hunter = true,
-                   rogue = true, druid = true, shaman = true }
-local PRIM_STAT = {
-    warrior = "STRENGTH", paladin = "STRENGTH", hunter = "AGILITY",
-    rogue = "AGILITY", priest = "INTELLECT", mage = "INTELLECT",
-    warlock = "INTELLECT", druid = "AGILITY", shaman = "STRENGTH",
-}
-
 local SPEC_DIR = {
     warrior = {
         { key = "arms",   label = "武器", role = "phys", icon = "Interface\\Icons\\ability_warrior_savageblow" },
@@ -278,17 +284,6 @@ local function RoleOfKey(cls, key)
     end
     return nil
 end
-local ROLE_TALENT = {
-    druid = { [1] = "spell", [2] = "phys", [3] = "heal" },
-    shaman = { [1] = "spell", [2] = "phys", [3] = "heal" },
-    paladin = { [1] = "heal", [2] = "heal", [3] = "phys" },
-    priest = { [1] = "heal", [2] = "heal", [3] = "spell" },
-}
-local ROLE_CONST = {
-    mage = "spell", warlock = "spell", hunter = "phys",
-    warrior = "phys", rogue = "phys",
-}
-local PURE_PHYS = { warrior = true, rogue = true }
 BG.SCHOOL_OK = {
     paladin = { HOLY = true },
     priest = { HOLY = true, SHADOW = true },
@@ -298,405 +293,232 @@ BG.SCHOOL_OK = {
     druid = { NATURE = true, ARCANE = true },
 }
 BG.SCHOOL_KEYS = { "ARCANE", "FIRE", "FROST", "NATURE", "SHADOW", "HOLY" }
-local __tprof, __tprofDirty = nil, true
-
-local function TalentSpent(tab)
-    local n = 0
-    local okG, cnt = pcall(GetNumTalents, tab)
-    if not okG or type(cnt) ~= "number" then return nil end
-    for i = 1, cnt do
-        local ok, _, _, _, _, rank = pcall(GetTalentInfo, tab, i)
-        if ok and type(rank) == "number" then n = n + rank end
-    end
-    return n
-end
-
-local function RoleOf(cls)
-    if __tprofDirty or __tprof == nil then
-        __tprofDirty = false
-        __tprof = {}
-    end
-    local c = __tprof[cls]
-    if c ~= nil then return c end
-    local role = ROLE_CONST[cls]
-    if role == nil then
-        local m = ROLE_TALENT[cls]
-        if m then
-            local best, bestN = nil, 0
-            for tab = 1, 3 do
-                local n = TalentSpent(tab)
-                if type(n) == "number" and n > bestN then
-                    best, bestN = tab, n
-                end
-            end
-            role = (best and m[best]) or "phys"
-        else
-            role = "phys"
-        end
-    end
-    __tprof[cls] = role
-    return role
-end
-
-BG.SPEC_WT = {
-    mage = {
-        arcane = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.5, MANA_REGENERATION = 0.75,
-            HIT_RATING = 0.7, CRIT_RATING = 0.34, HASTE_RATING = 0.47,
-            ARCANE_DAMAGE_DONE = 0.95, FIRE_DAMAGE_DONE = 0.1, FROST_DAMAGE_DONE = 0.1,
-            ARCANE_SPELL_POWER = 0.95, FIRE_SPELL_POWER = 0.1, FROST_SPELL_POWER = 0.1 },
-        fire = { role = "spell", INTELLECT = 0.45, SPIRIT = 0.5, MANA_REGENERATION = 0.75,
-            HIT_RATING = 0.74, CRIT_RATING = 0.51, HASTE_RATING = 0.66,
-            FIRE_DAMAGE_DONE = 0.95, ARCANE_DAMAGE_DONE = 0.17, FROST_DAMAGE_DONE = 0.32,
-            FIRE_SPELL_POWER = 0.95, ARCANE_SPELL_POWER = 0.17, FROST_SPELL_POWER = 0.32 },
-        frost = { role = "spell", INTELLECT = 0.45, SPIRIT = 0.5, MANA_REGENERATION = 0.75,
-            HIT_RATING = 0.98, CRIT_RATING = 0.4, HASTE_RATING = 0.51,
-            FROST_DAMAGE_DONE = 0.95, ARCANE_DAMAGE_DONE = 0.13, FIRE_DAMAGE_DONE = 0.05,
-            FROST_SPELL_POWER = 0.95, ARCANE_SPELL_POWER = 0.13, FIRE_SPELL_POWER = 0.05 },
+BG.WEIGHTS = {
+    ["druid:balance"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.05, ARCANE_DAMAGE_DONE = 0.64, ARCANE_SPELL_POWER = 0.64, ARMOR = 0.005, ARMOR_BONUS = 0.005, CRIT_PCT = 7.2, HASTE_PCT = 7.962, HEALTH_REGEN = 0.03, HIT_PCT = 10.195, INTELLECT = 0.2, MANA_REGENERATION = 0.085, NATURE_DAMAGE_DONE = 0.395, NATURE_SPELL_POWER = 0.395, SPELL_DAMAGE_DONE = 1, SPELL_PENETRATION = 1.13, SPELL_POWER = 1, SPIRIT = 0.3635, STAMINA = 0.15 } } },
     },
-    warlock = {
-        affli = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.4, MANA_REGENERATION = 1,
-            HIT_RATING = 0.64, CRIT_RATING = 0.4, HASTE_RATING = 0.64,
-            FIRE_DAMAGE_DONE = 0.35, SHADOW_DAMAGE_DONE = 0.91,
-            FIRE_SPELL_POWER = 0.35, SHADOW_SPELL_POWER = 0.91 },
-        demo = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.4, MANA_REGENERATION = 1,
-            HIT_RATING = 0.64, CRIT_RATING = 0.4, HASTE_RATING = 0.56,
-            FIRE_DAMAGE_DONE = 0.8, SHADOW_DAMAGE_DONE = 0.8,
-            FIRE_SPELL_POWER = 0.8, SHADOW_SPELL_POWER = 0.8 },
-        destro = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.4, MANA_REGENERATION = 1,
-            HIT_RATING = 0.64, CRIT_RATING = 0.51, HASTE_RATING = 0.72,
-            FIRE_DAMAGE_DONE = 0.6, SHADOW_DAMAGE_DONE = 0.8,
-            FIRE_SPELL_POWER = 0.6, SHADOW_SPELL_POWER = 0.8 },
+    ["druid:bear"] = {
+        tank = { { upTo = 60, w = { AGILITY = 0.44, ARMOR = 0.093, ARMOR_BONUS = 0.093, ATTACK_POWER = 0.17, CRIT_PCT = 3.9, DEFENSE_SKILL_RATING = 0.9, DODGE_PCT = 3.194, EXPERTISE_PCT = 13.012, FERAL_ATTACK_POWER = 0.2002, HASTE_PCT = 2.282, HEALTH_REGEN = 0.15, HIT_PCT = 3.001, INTELLECT = 0.1, MANA_REGENERATION = 0.3, NATURE_DAMAGE_DONE = 0.025, NATURE_SPELL_POWER = 0.025, SPIRIT = 0.05, STAMINA = 1, STRENGTH = 0.32, WEAPON_DPS = 4.602 } } },
     },
-    priest = {
-        shadow = { role = "spell", INTELLECT = 0.5, SPIRIT = 0.7, MANA_REGENERATION = 1.5,
-            HIT_RATING = 0.72, CRIT_RATING = 0.43, HASTE_RATING = 0.52, SHADOW_DAMAGE_DONE = 1,
-            SHADOW_SPELL_POWER = 1 },
+    ["druid:cat"] = {
+        pve = { { upTo = 60, w = { AGILITY = 1, ARMOR = 0.02, ARMOR_BONUS = 0.02, ATTACK_POWER = 0.4, CRIT_PCT = 10.801, EXPERTISE_PCT = 6.861, FERAL_ATTACK_POWER = 0.3792, HASTE_PCT = 3.89, HIT_PCT = 5.721, INTELLECT = 0.0953, MANA_REGENERATION = 0.1716, SPIRIT = 0.05, STAMINA = 0.2553, STRENGTH = 1.053, WEAPON_DPS = 4.211 } } },
     },
-    druid = {
-        balance = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.7, MANA_REGENERATION = 1,
-            HIT_RATING = 0.97, CRIT_RATING = 0.51, HASTE_RATING = 0.64,
-            ARCANE_DAMAGE_DONE = 0.64, NATURE_DAMAGE_DONE = 0.43,
-            ARCANE_SPELL_POWER = 0.64, NATURE_SPELL_POWER = 0.43 },
+    ["druid:resto"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.0413, ARMOR = 0.0041, ARMOR_BONUS = 0.0041, CRIT_PCT = 3.533, HASTE_PCT = 5.684, HEALTH_REGEN = 0.04, INTELLECT = 0.6756, MANA_REGENERATION = 1.329, SPELL_HEALING_DONE = 1, SPELL_POWER = 1, SPIRIT = 1.735, STAMINA = 0.1663 } } },
     },
-    shaman = {
-        ele = { role = "spell", INTELLECT = 0.6, SPIRIT = 0.8, MANA_REGENERATION = 1.3,
-            HIT_RATING = 0.56, CRIT_RATING = 0.51, HASTE_RATING = 0.56,
-            NATURE_DAMAGE_DONE = 1, FIRE_DAMAGE_DONE = 0, FROST_DAMAGE_DONE = 0,
-            NATURE_SPELL_POWER = 1, FIRE_SPELL_POWER = 0, FROST_SPELL_POWER = 0 },
+    ["hunter:bm"] = {
+        pve = { { upTo = 60, w = { AGILITY = 1, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.3811, CRIT_PCT = 13.199, EXPERTISE_PCT = 2.763, HASTE_PCT = 5.107, HIT_PCT = 13.06, INTELLECT = 0.715, MANA_REGENERATION = 0.48, RANGED_ATTACK_POWER = 0.38, RANGED_DPS = 3.035, SPIRIT = 0.16, STAMINA = 0.15, STRENGTH = 0.05, WEAPON_DPS = 0.402 } } },
     },
-    hunter = {
-        bm = { role = "phys", ATTACK_POWER = 0.43, RANGED_ATTACK_POWER = 0.43 },
-        mm = { role = "phys", ATTACK_POWER = 0.55, RANGED_ATTACK_POWER = 0.55, RANGED_DPS = 6.5,
-            CRIT_RATING = 0.36, HASTE_RATING = 0.32 },
-        surv = { role = "phys", STRENGTH = 0.3, SPIRIT = 0.35, STAMINA = 0.3, MANA_REGENERATION = 2,
-            ATTACK_POWER = 0.55, RANGED_ATTACK_POWER = 0.55, WEAPON_DPS = 6,
-            CRIT_RATING = 0.39, HASTE_RATING = 0.32 },
+    ["hunter:mm"] = {
+        pve = { { upTo = 60, w = { AGILITY = 1, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.4422, CRIT_PCT = 12.441, EXPERTISE_PCT = 1.219, HASTE_PCT = 5.123, HIT_PCT = 12, INTELLECT = 0.64, MANA_REGENERATION = 0.19, RANGED_ATTACK_POWER = 0.3622, RANGED_DPS = 3.249, SPIRIT = 0.0736, STAMINA = 0.15, STRENGTH = 0.05, WEAPON_DPS = 1.115 } } },
     },
-    warrior = {
-        arms = { role = "phys", AGILITY = 0.69, CRIT_RATING = 0.52, HASTE_RATING = 0.48 },
-        fury = { role = "phys", AGILITY = 0.57, CRIT_RATING = 0.49, HASTE_RATING = 0.56 },
+    ["hunter:surv"] = {
+        pve = { { upTo = 60, w = { AGILITY = 1, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.4347, CRIT_PCT = 9.806, EXPERTISE_PCT = 3.752, HASTE_PCT = 5.017, HIT_PCT = 10.241, INTELLECT = 0.61, MANA_REGENERATION = 0.81, RANGED_ATTACK_POWER = 0.3347, RANGED_DPS = 3.113, SPIRIT = 0.0671, STAMINA = 0.25, STRENGTH = 0.3, WEAPON_DPS = 3.155 } } },
+    },
+    ["mage:arcane"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.05, ARCANE_DAMAGE_DONE = 0.95, ARCANE_SPELL_POWER = 0.95, ARMOR = 0.005, ARMOR_BONUS = 0.005, CRIT_PCT = 8.19, FIRE_DAMAGE_DONE = 0.105, FIRE_SPELL_POWER = 0.105, FROST_DAMAGE_DONE = 0.1, FROST_SPELL_POWER = 0.1, HASTE_PCT = 10.209, HEALTH_REGEN = 0.03, HIT_PCT = 11.21, INTELLECT = 0.98, MANA_REGENERATION = 0.29, RANGED_DPS = 0.035, SPELL_DAMAGE_DONE = 1, SPELL_PENETRATION = 1.55, SPELL_POWER = 1, SPIRIT = 0.23, STAMINA = 0.1 } } },
+    },
+    ["mage:fire"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.05, ARCANE_DAMAGE_DONE = 0.144, ARCANE_SPELL_POWER = 0.144, ARMOR = 0.005, ARMOR_BONUS = 0.005, CRIT_PCT = 7.2, FIRE_DAMAGE_DONE = 0.9091, FIRE_SPELL_POWER = 0.9091, FROST_DAMAGE_DONE = 0.32, FROST_SPELL_POWER = 0.32, HASTE_PCT = 8.052, HEALTH_REGEN = 0.03, HIT_PCT = 7.44, INTELLECT = 0.44, MANA_REGENERATION = 0.22, RANGED_DPS = 0.0618, SPELL_DAMAGE_DONE = 1, SPELL_PENETRATION = 1.165, SPELL_POWER = 1, SPIRIT = 0.13, STAMINA = 0.1 } } },
+    },
+    ["mage:frost"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.05, ARCANE_DAMAGE_DONE = 0.13, ARCANE_SPELL_POWER = 0.13, ARMOR = 0.005, ARMOR_BONUS = 0.005, CRIT_PCT = 5.633, FIRE_DAMAGE_DONE = 0.05, FIRE_SPELL_POWER = 0.05, FROST_DAMAGE_DONE = 0.975, FROST_SPELL_POWER = 0.975, HASTE_PCT = 8.069, HEALTH_REGEN = 0.03, HIT_PCT = 11.755, INTELLECT = 0.465, MANA_REGENERATION = 0.41, SPELL_DAMAGE_DONE = 1, SPELL_PENETRATION = 1.11, SPELL_POWER = 1, SPIRIT = 0.275, STAMINA = 0.1167 } } },
+    },
+    ["paladin:holy"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.0926, ARMOR = 0.0093, ARMOR_BONUS = 0.0093, CRIT_PCT = 15, HASTE_PCT = 7.035, HEALTH_REGEN = 0.04, INTELLECT = 1.9, MANA_REGENERATION = 1.826, SPELL_HEALING_DONE = 1, SPELL_POWER = 1, SPIRIT = 0.41, STAMINA = 0.2176 } } },
+    },
+    ["paladin:prot"] = {
+        tank = { { upTo = 60, w = { AGILITY = 0.6107, ARMOR = 0.027, ARMOR_BONUS = 0.027, ATTACK_POWER = 0.14, BLOCK_PCT = 2.4, BLOCK_VALUE = 0.2536, CRIT_PCT = 4.039, DEFENSE_SKILL_RATING = 1.039, DODGE_PCT = 6.481, EXPERTISE_PCT = 6.918, HASTE_PCT = 4.446, HEALTH_REGEN = 0.15, HIT_PCT = 7.526, HOLY_DAMAGE_DONE = 0.36, HOLY_SPELL_POWER = 0.36, INTELLECT = 0.2607, MANA_REGENERATION = 0.5107, PARRY_PCT = 6.146, SPELL_DAMAGE_DONE = 0.3986, SPELL_PENETRATION = 0.0221, SPELL_POWER = 0.3639, SPIRIT = 0.05, STAMINA = 1, STRENGTH = 0.365, WEAPON_DPS = 2 } } },
+    },
+    ["paladin:ret"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.8467, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.45, CRIT_PCT = 15.783, EXPERTISE_PCT = 14.033, FIRE_DAMAGE_DONE = 0.0667, FIRE_SPELL_POWER = 0.0667, HASTE_PCT = 6.287, HIT_PCT = 15, HOLY_DAMAGE_DONE = 0.5792, HOLY_SPELL_POWER = 0.5792, INTELLECT = 0.6083, MANA_REGENERATION = 0.5465, SHADOW_DAMAGE_DONE = 0.0833, SHADOW_SPELL_POWER = 0.0833, SPELL_DAMAGE_DONE = 0.6542, SPELL_PENETRATION = 0.1429, SPELL_POWER = 1.208, SPIRIT = 0.05, STAMINA = 0.25, STRENGTH = 1, WEAPON_DPS = 6 } } },
+    },
+    ["priest:disc"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.0714, ARMOR = 0.0071, ARMOR_BONUS = 0.0071, CRIT_PCT = 8.125, HASTE_PCT = 3.446, HEALTH_REGEN = 0.04, INTELLECT = 1.388, MANA_REGENERATION = 2.945, SPELL_HEALING_DONE = 1, SPELL_POWER = 1, SPIRIT = 1.2, STAMINA = 0.1964 } } },
+    },
+    ["priest:holy"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.0714, ARMOR = 0.0071, ARMOR_BONUS = 0.0071, CRIT_PCT = 4.71, HASTE_PCT = 4.686, HEALTH_REGEN = 0.04, INTELLECT = 1.286, MANA_REGENERATION = 1.971, SPELL_HEALING_DONE = 1, SPELL_POWER = 1, SPIRIT = 0.95, STAMINA = 0.1964 } } },
+    },
+    ["priest:shadow"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.05, ARMOR = 0.005, ARMOR_BONUS = 0.005, CRIT_PCT = 6.69, HASTE_PCT = 5.22, HEALTH_REGEN = 0.03, HIT_PCT = 8.86, INTELLECT = 0.26, MANA_REGENERATION = 1.5, SHADOW_DAMAGE_DONE = 1, SHADOW_SPELL_POWER = 1, SPELL_DAMAGE_DONE = 1, SPELL_PENETRATION = 1.66, SPELL_POWER = 1, SPIRIT = 0.7, STAMINA = 0.15 } } },
+    },
+    ["rogue:assa"] = {
+        pve = { { upTo = 60, w = { AGILITY = 1, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.64, CRIT_PCT = 8.825, EXPERTISE_PCT = 11.384, HASTE_PCT = 6.123, HIT_PCT = 9.39, OFFHAND_DPS = 1.798, SPIRIT = 0.05, STAMINA = 0.2, STRENGTH = 0.585, WEAPON_DPS = 4.098 } } },
+    },
+    ["rogue:combat"] = {
+        pve = { { upTo = 60, w = { AGILITY = 1, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.68, CRIT_PCT = 10, DAGGER = -70.128, EXPERTISE_PCT = 11.105, HASTE_PCT = 6.24, HIT_PCT = 9.379, OFFHAND_DPS = 2.319, OH_AXE_SWORD = 26.173, SPIRIT = 0.05, STAMINA = 0.2, STRENGTH = 0.68, WEAPON_DPS = 5.9 } } },
+    },
+    ["rogue:sub"] = {
+        pve = { { upTo = 60, w = { AGILITY = 1, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.77, CRIT_PCT = 9.3, EXPERTISE_PCT = 9.525, HASTE_PCT = 5.326, HIT_PCT = 8.54, OFFHAND_DPS = 1.124, SPIRIT = 0.05, STAMINA = 0.2, STRENGTH = 0.74, WEAPON_DPS = 6 } } },
+    },
+    ["shaman:ele"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.05, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.008, CRIT_PCT = 7.12, FIRE_DAMAGE_DONE = 0.1188, FIRE_SPELL_POWER = 0.1188, HASTE_PCT = 7.395, HEALTH_REGEN = 0.03, HIT_PCT = 10.681, INTELLECT = 0.2277, MANA_REGENERATION = 0.6896, NATURE_DAMAGE_DONE = 0.8713, NATURE_SPELL_POWER = 0.8713, SPELL_DAMAGE_DONE = 0.995, SPELL_PENETRATION = 1.318, SPELL_POWER = 1, SPIRIT = 0.4149, STAMINA = 0.15, STRENGTH = 0.015, WEAPON_DPS = 0.084 } } },
+    },
+    ["shaman:enh"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.6909, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.4545, CRIT_PCT = 18.677, EXPERTISE_PCT = 17.85, FIRE_DAMAGE_DONE = 0.3364, FIRE_SPELL_POWER = 0.3364, FROST_DAMAGE_DONE = 0.0227, FROST_SPELL_POWER = 0.0227, HASTE_PCT = 10.939, HIT_PCT = 14, INTELLECT = 0.9909, MANA_REGENERATION = 0.6205, NATURE_DAMAGE_DONE = 0.4545, NATURE_SPELL_POWER = 0.4545, SHADOW_DAMAGE_DONE = 0.0682, SHADOW_SPELL_POWER = 0.0682, SPELL_DAMAGE_DONE = 0.5909, SPELL_PENETRATION = 1.057, SPELL_POWER = 0.9932, SPIRIT = 0.2523, STAMINA = 0.25, STRENGTH = 1, WEAPON_DPS = 6.364 } } },
+    },
+    ["shaman:resto"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.0556, ARMOR = 0.0056, ARMOR_BONUS = 0.0056, CRIT_PCT = 7.89, HASTE_PCT = 6.066, HEALTH_REGEN = 0.04, INTELLECT = 1.111, MANA_REGENERATION = 1.438, SPELL_HEALING_DONE = 1, SPELL_POWER = 1, SPIRIT = 1.05, STAMINA = 0.1806 } } },
+    },
+    ["warlock:affli"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.05, ARMOR = 0.005, ARMOR_BONUS = 0.005, CRIT_PCT = 5.6, FIRE_DAMAGE_DONE = 0.35, FIRE_SPELL_POWER = 0.35, HASTE_PCT = 5.127, HEALTH_REGEN = 0.03, HIT_PCT = 6.64, INTELLECT = 0.37, MANA_REGENERATION = 0.32, RANGED_DPS = 0.1, SHADOW_DAMAGE_DONE = 1, SHADOW_SPELL_POWER = 1, SPELL_DAMAGE_DONE = 1, SPELL_PENETRATION = 0.275, SPELL_POWER = 1, SPIRIT = 0.076, STAMINA = 0.15 } } },
+    },
+    ["warlock:demo"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.05, ARMOR = 0.005, ARMOR_BONUS = 0.005, CRIT_PCT = 5.6, FIRE_DAMAGE_DONE = 0.41, FIRE_SPELL_POWER = 0.41, HASTE_PCT = 6.835, HEALTH_REGEN = 0.03, HIT_PCT = 6.4, INTELLECT = 0.33, MANA_REGENERATION = 0.67, RANGED_DPS = 1, SHADOW_DAMAGE_DONE = 0.8, SHADOW_SPELL_POWER = 0.8, SPELL_DAMAGE_DONE = 1, SPELL_PENETRATION = 0.805, SPELL_POWER = 1, SPIRIT = 0.105, STAMINA = 0.15 } } },
+    },
+    ["warlock:destro"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.05, ARMOR = 0.005, ARMOR_BONUS = 0.005, CRIT_PCT = 7.3, FIRE_DAMAGE_DONE = 0.64, FIRE_SPELL_POWER = 0.64, HASTE_PCT = 7.218, HEALTH_REGEN = 0.03, HIT_PCT = 6.4, INTELLECT = 0.33, MANA_REGENERATION = 0.64, RANGED_DPS = 0.01, SHADOW_DAMAGE_DONE = 0.355, SHADOW_SPELL_POWER = 0.355, SPELL_DAMAGE_DONE = 1, SPELL_PENETRATION = 1.455, SPELL_POWER = 1, SPIRIT = 0.275, STAMINA = 0.15 } } },
+    },
+    ["warrior:arms"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.69, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.4545, CRIT_PCT = 14.025, EXPERTISE_PCT = 9.592, HASTE_PCT = 5.634, HIT_PCT = 12, SPIRIT = 0.05, STAMINA = 0.25, STRENGTH = 1, TH_AXE = 36.868, TH_SWORD = 77.268, WEAPON_DPS = 6.6 } } },
+    },
+    ["warrior:fury"] = {
+        pve = { { upTo = 60, w = { AGILITY = 0.6, ARMOR = 0.005, ARMOR_BONUS = 0.005, ATTACK_POWER = 0.4545, CRIT_PCT = 11.564, DAGGER = -35.632, EXPERTISE_PCT = 9.303, HASTE_PCT = 6.917, HIT_PCT = 8.252, OFFHAND_DPS = 1.614, OH_DAGGER = -9.391, SPIRIT = 0.05, STAMINA = 0.25, STRENGTH = 1, WEAPON_DPS = 5.452 } } },
+    },
+    ["warrior:prot"] = {
+        tank = { { upTo = 60, w = { AGILITY = 0.475, ARMOR = 0.028, ARMOR_BONUS = 0.028, ATTACK_POWER = 0.16, BLOCK_PCT = 1.4, BLOCK_VALUE = 0.4812, CRIT_PCT = 3.45, DEFENSE_SKILL_RATING = 0.7147, DODGE_PCT = 6.675, EXPERTISE_PCT = 13.477, HASTE_PCT = 1.808, HEALTH_REGEN = 0.15, HIT_PCT = 6.284, PARRY_PCT = 5.475, SPIRIT = 0.05, STAMINA = 1, STRENGTH = 0.51, WEAPON_DPS = 1.136 } } },
     },
 }
-
-local function SpecWeights(cls, specId, roleOverride)
-    local role = roleOverride or RoleOfKey(cls, BG.wRole) or RoleOfKey(cls, BG.tspec) or RoleOf(cls)
-    local phys = role == "phys"
-    local heal = role == "heal"
-    local w = {
-        STRENGTH = 0, AGILITY = 0, INTELLECT = phys and 0.42 or 1,
-        SPIRIT = phys and 0.3 or 0.35,
-        STAMINA = 0.1,
-        ARMOR = 0.004,
-        ATTACK_POWER = phys and 0.48 or 0,
-        RANGED_ATTACK_POWER = 0,
-        SPELL_POWER = phys and 0.4 or 1,
-        CRIT_RATING = phys and 0.75 or 0.7,
-        HIT_RATING = 1.1, HASTE_RATING = 0.5,
-        WEAPON_DPS = 0, RANGED_DPS = 0, PHYSICAL_DAMAGE_DONE = 0,
-        MANA_REGENERATION = 0,
-        HEALTH_REGEN = 0, BLOCK_VALUE = 0, SPELL_PENETRATION = 0,
-        SPELL_DAMAGE_DONE = 0, SPELL_HEALING_DONE = 0,
-        ARCANE_DAMAGE_DONE = 0, FIRE_DAMAGE_DONE = 0, FROST_DAMAGE_DONE = 0,
-        NATURE_DAMAGE_DONE = 0, SHADOW_DAMAGE_DONE = 0, HOLY_DAMAGE_DONE = 0,
-        ARCANE_SPELL_POWER = 0, FIRE_SPELL_POWER = 0, FROST_SPELL_POWER = 0,
-        NATURE_SPELL_POWER = 0, SHADOW_SPELL_POWER = 0, HOLY_SPELL_POWER = 0,
-        ARCANE_RESISTANCE = 0, FIRE_RESISTANCE = 0, FROST_RESISTANCE = 0,
-        NATURE_RESISTANCE = 0, SHADOW_RESISTANCE = 0,
-    }
-    if phys then
-        w.AGILITY = (PRIM_STAT[cls] == "AGILITY") and 1 or 0.66
-        w.STRENGTH = (PRIM_STAT[cls] == "STRENGTH") and 1 or 0.05
-        w[PRIM_STAT[cls] or "STRENGTH"] = 1
-        if cls == "paladin" then
-            w.AGILITY = 0.4
-            w.INTELLECT = 0.6
-            w.SPIRIT = 0.05
-            w.STAMINA = 0.3
-            w.ATTACK_POWER = 0.45
-            w.WEAPON_DPS = 6
-            w.HIT_RATING = 0.79
-            w.CRIT_RATING = 0.43
-            w.HASTE_RATING = 0.2
-            w.MANA_REGENERATION = 0.05
-            w.SPELL_POWER = 0.5
-            w.SPELL_DAMAGE_DONE = 0.5
-            w.HOLY_DAMAGE_DONE = 0.5
-        elseif cls == "shaman" then
-            w.AGILITY = 0.3
-            w.INTELLECT = 0.6
-            w.SPIRIT = 0.5
-            w.STAMINA = 0.3
-            w.ATTACK_POWER = 0.42
-            w.WEAPON_DPS = 6
-            w.HIT_RATING = 0.66
-            w.CRIT_RATING = 0.55
-            w.HASTE_RATING = 0.48
-            w.MANA_REGENERATION = 1.2
-            w.SPELL_POWER = 0.3
-            w.SPELL_DAMAGE_DONE = 0.3
-            w.NATURE_DAMAGE_DONE = 0.3
-        elseif cls == "druid" then
-            w.STRENGTH = 1.3
-            w.INTELLECT = 0.1
-            w.SPIRIT = 0.05
-            w.STAMINA = 0.3
-            w.ATTACK_POWER = 0.4
-            w.WEAPON_DPS = 6
-            w.HIT_RATING = 0.57
-            w.CRIT_RATING = 0.36
-            w.HASTE_RATING = 0.35
-            w.MANA_REGENERATION = 0.3
-        elseif cls == "hunter" then
-            w.STRENGTH = 0.05
-            w.INTELLECT = 0.8
-            w.SPIRIT = 0.7
-            w.STAMINA = 0.1
-            w.ATTACK_POWER = 0.43
-            w.HIT_RATING = 0.94
-            w.CRIT_RATING = 0.49
-            w.HASTE_RATING = 0.4
-            w.MANA_REGENERATION = 1.3
-            w.RANGED_DPS = 6
-            w.WEAPON_DPS = 2
-            w.SPELL_DAMAGE_DONE = 0
-            w.ARCANE_DAMAGE_DONE = 0
-            w.FIRE_DAMAGE_DONE = 0
-            w.FROST_DAMAGE_DONE = 0
-            w.NATURE_DAMAGE_DONE = 0
-            w.SHADOW_DAMAGE_DONE = 0
-            w.SPELL_POWER = 0
-        elseif cls == "warrior" then
-            w.AGILITY = 0.66
-            w.STAMINA = 0.3
-            w.SPIRIT = 0.05
-            w.ATTACK_POWER = 0.45
-            w.WEAPON_DPS = 6
-            w.HIT_RATING = 0.75
-            w.CRIT_RATING = 0.5
-            w.HASTE_RATING = 0.52
-            w.SPELL_DAMAGE_DONE = 0
-            w.ARCANE_DAMAGE_DONE = 0
-            w.FIRE_DAMAGE_DONE = 0
-            w.FROST_DAMAGE_DONE = 0
-            w.NATURE_DAMAGE_DONE = 0
-            w.SHADOW_DAMAGE_DONE = 0
-            w.SPELL_POWER = 0
-        elseif cls == "rogue" then
-            w.STRENGTH = 0.9
-            w.STAMINA = 0.3
-            w.SPIRIT = 0.05
-            w.ATTACK_POWER = 0.8
-            w.WEAPON_DPS = 6
-            w.HIT_RATING = 0.94
-            w.CRIT_RATING = 0.55
-            w.HASTE_RATING = 0.56
-            w.SPELL_DAMAGE_DONE = 0
-            w.ARCANE_DAMAGE_DONE = 0
-            w.FIRE_DAMAGE_DONE = 0
-            w.FROST_DAMAGE_DONE = 0
-            w.NATURE_DAMAGE_DONE = 0
-            w.SHADOW_DAMAGE_DONE = 0
-            w.SPELL_POWER = 0
+BG.WEIGHT_KEYS = {}
+do
+    local seen = {}
+    for _, ent in pairs(BG.WEIGHTS) do
+        for _, bands in pairs(ent) do
+            for i = 1, #bands do
+                for k in pairs(bands[i].w) do seen[k] = true end
+            end
         end
-        if cls == "hunter" then w.RANGED_ATTACK_POWER = w.ATTACK_POWER end
-    elseif heal then
-        w.AGILITY = 0.05
-        w.HIT_RATING = 0
-        w.INTELLECT = 0.9
-        w.SPIRIT = 0.9
-        w.MANA_REGENERATION = 1.4
-        w.CRIT_RATING = 0.34
-        w.HASTE_RATING = 0.45
-        w.SPELL_HEALING_DONE = 0.9
-        w.SPELL_DAMAGE_DONE = 0
-        w.ARCANE_DAMAGE_DONE = 0
-        w.FIRE_DAMAGE_DONE = 0
-        w.FROST_DAMAGE_DONE = 0
-        w.NATURE_DAMAGE_DONE = 0
-        w.SHADOW_DAMAGE_DONE = 0
-        w.HEALTH_REGEN = 0.04
-        if cls == "paladin" then
-            w.INTELLECT = 1
-            w.SPIRIT = 0.4
-            w.MANA_REGENERATION = 1
-            w.CRIT_RATING = 0.26
-            w.HASTE_RATING = 0.31
-            w.SPELL_HEALING_DONE = 0.54
-        elseif cls == "priest" then
-            w.SPIRIT = 1
-            w.MANA_REGENERATION = 1.5
-            w.CRIT_RATING = 0.4
-            w.HASTE_RATING = 0.48
-            w.SPELL_HEALING_DONE = 0.7
-        elseif cls == "druid" then
-            w.INTELLECT = 0.8
-            w.SPIRIT = 1
-            w.CRIT_RATING = 0.34
-            w.HASTE_RATING = 0.4
-            w.SPELL_HEALING_DONE = 1.21
-        elseif cls == "shaman" then
-            w.INTELLECT = 1
-            w.SPIRIT = 0.9
-            w.HASTE_RATING = 0.59
-            w.SPELL_HEALING_DONE = 0.9
-        end
-    else
-        w.AGILITY = 0.05
-        w.INTELLECT = 0.55
-        w.SPIRIT = 0.6
-        w.MANA_REGENERATION = 1.2
-        w.CRIT_RATING = 0.45
-        w.HASTE_RATING = 0.6
-        w.SPELL_DAMAGE_DONE = 1
-        w.SPELL_HEALING_DONE = 0
-        w.ARCANE_DAMAGE_DONE = 0.6
-        w.FIRE_DAMAGE_DONE = 0.6
-        w.FROST_DAMAGE_DONE = 0.6
-        w.NATURE_DAMAGE_DONE = 0.6
-        w.SHADOW_DAMAGE_DONE = 0.8
-        w.ARCANE_SPELL_POWER = 0.6
-        w.FIRE_SPELL_POWER = 0.6
-        w.FROST_SPELL_POWER = 0.6
-        w.NATURE_SPELL_POWER = 0.6
-        w.SHADOW_SPELL_POWER = 0.8
-        w.HEALTH_REGEN = 0.03
     end
-    if specId == "pvp" then
+    for k in pairs(seen) do BG.WEIGHT_KEYS[#BG.WEIGHT_KEYS + 1] = k end
+    table.sort(BG.WEIGHT_KEYS)
+end
+
+BG.RATING_TO_PCT = {
+    CRIT_RATING = "CRIT_PCT", HIT_RATING = "HIT_PCT", HASTE_RATING = "HASTE_PCT",
+    EXPERTISE_RATING = "EXPERTISE_PCT", DODGE_RATING = "DODGE_PCT",
+    PARRY_RATING = "PARRY_PCT", BLOCK_RATING = "BLOCK_PCT",
+}
+BG.RATING_PER_PCT = {
+    CRIT_PCT = 14, HIT_PCT = 10, HASTE_PCT = 10, EXPERTISE_PCT = 10,
+    DODGE_PCT = 12, PARRY_PCT = 15, BLOCK_PCT = 5,
+}
+BG.ARMOR_SCALE = 6.25
+BG.INT_PER_CRIT = { mage = 59.5, priest = 59.2, warlock = 60.6, druid = 60, shaman = 59.5, paladin = 54, hunter = 60 }
+BG.BAND_LEVELS = { 19, 29, 39, 49, 59 }
+BG.BAND_RATIOS = {
+    AGILITY = { 0.635, 0.772, 0.837, 0.962, 0.977 },
+    INTELLECT = { 0.511, 0.611, 0.690, 0.748, 0.843 },
+    CRIT_PCT = { 0.154, 0.265, 0.397, 0.605, 0.786 },
+    HIT_PCT = { 0.211, 0.375, 0.506, 0.717, 0.929 },
+    HASTE_PCT = { 0.171, 0.237, 0.341, 0.397, 0.533 },
+    EXPERTISE_PCT = { 0.247, 0.429, 0.641, 0.922, 1.0 },
+    DEFENSE_SKILL_RATING = { 0.172, 0.328, 0.500, 0.625, 0.734 },
+    DODGE_PCT = { 0.188, 0.339, 0.485, 0.636, 0.767 },
+    PARRY_PCT = { 0.225, 0.369, 0.494, 0.676, 0.816 },
+    BLOCK_PCT = { 0.282, 0.278, 0.327, 0.604, 0.845 },
+    BLOCK_VALUE = { 0.105, 0.480, 0.595, 0.765, 0.830 },
+    SPELL_PENETRATION = { 0, 0, 0, 0, 0 },
+    DAGGER = { 0, 0, 0, 0, 0 },
+    OH_DAGGER = { 0, 0, 0, 0, 0 },
+    OH_AXE_SWORD = { 0, 0, 0, 0, 0 },
+    TH_SWORD = { 0, 0, 0, 0, 0 },
+    TH_AXE = { 0, 0, 0, 0, 0 },
+}
+
+function BG.LevelNow()
+    local lv = 60
+    if type(UnitLevel) == "function" then
+        local ok, v = pcall(UnitLevel, "player")
+        if ok and type(v) == "number" and v > 0 then lv = math.floor(v) end
+    end
+    if lv < 1 then lv = 1 elseif lv > 60 then lv = 60 end
+    return lv
+end
+
+function BG.BandOf(bands, level)
+    if type(bands) ~= "table" or #bands == 0 then return nil end
+    local pick = bands[#bands]
+    for i = 1, #bands do
+        if level <= (bands[i].upTo or 60) then pick = bands[i] break end
+    end
+    return pick
+end
+
+function BG.WeightAt(cls, specKey, mode, level)
+    local ent = (cls and specKey) and BG.WEIGHTS[cls .. ":" .. specKey] or nil
+    if not ent then return nil end
+    local bands = (mode and ent[mode]) or ent.pve
+    if not bands then
+        for _, b in pairs(ent) do bands = b break end
+    end
+    local pick = BG.BandOf(bands, level or BG.LevelNow())
+    if not pick then return nil end
+    local lv = level or BG.LevelNow()
+    local w = {}
+    for k, v in pairs(pick.w) do w[k] = v end
+    if lv < 60 and (pick.upTo or 60) >= 60 then
+        local bi = nil
+        for i = 1, #BG.BAND_LEVELS do
+            if lv <= BG.BAND_LEVELS[i] then bi = i break end
+        end
+        if bi then
+            for k, r in pairs(BG.BAND_RATIOS) do
+                if w[k] ~= nil then w[k] = w[k] * r[bi] end
+            end
+        end
+    end
+    for i = 1, #BG.WEIGHT_KEYS do
+        local k = BG.WEIGHT_KEYS[i]
+        if w[k] == nil then w[k] = 0 end
+    end
+    if mode == "pvp" then
         w.STAMINA = 0.5
         w.RESILIENCE_RATING = 0.6
-    elseif specId == "tank" then
-        w.STAMINA = 1
-        w.DEFENSE_SKILL_RATING = 0.8
-        w.DODGE_RATING = 0.7
-        w.PARRY_RATING = 0.6
-        w.BLOCK_RATING = 0.55
-        w.BLOCK_VALUE = 0.35
-        w.ARMOR = 0.008
-        w.HEALTH_REGEN = 0.15
-        w.CRIT_RATING = 0.3
-        w.HIT_RATING = 0.7
-        w.HASTE_RATING = 0.3
-        w.INTELLECT = 0
-        w.SPIRIT = 0
-        w.SPELL_POWER = 0
-        w.SPELL_DAMAGE_DONE = 0
-        w.SPELL_HEALING_DONE = 0
-        w.SPELL_PENETRATION = 0
-        w.MANA_REGENERATION = 0
-        w.ARCANE_DAMAGE_DONE = 0
-        w.FIRE_DAMAGE_DONE = 0
-        w.FROST_DAMAGE_DONE = 0
-        w.NATURE_DAMAGE_DONE = 0
-        w.SHADOW_DAMAGE_DONE = 0
-        w.HOLY_DAMAGE_DONE = 0
-        if cls == "warrior" then
-            w.STRENGTH = 0.6
-            w.AGILITY = 0.5
-            w.ATTACK_POWER = 0.04
-            w.WEAPON_DPS = 5
-            w.HIT_RATING = 0.63
-            w.CRIT_RATING = 0.24
-            w.HASTE_RATING = 0.17
-            w.DODGE_RATING = 0.55
-            w.PARRY_RATING = 0.37
-            w.BLOCK_RATING = 0.81
-            w.DEFENSE_SKILL_RATING = 1.2
-            w.SPIRIT = 0.05
-        elseif cls == "druid" then
-            w.STRENGTH = 0.3
-            w.AGILITY = 0.48
-            w.ATTACK_POWER = 0.1
-            w.WEAPON_DPS = 5
-            w.HIT_RATING = 0.3
-            w.CRIT_RATING = 0.24
-            w.HASTE_RATING = 0.25
-            w.DODGE_RATING = 0.3
-            w.PARRY_RATING = 0
-            w.BLOCK_RATING = 0
-            w.BLOCK_VALUE = 0
-            w.DEFENSE_SKILL_RATING = 0.9
-            w.INTELLECT = 0.1
-            w.SPIRIT = 0.05
-            w.MANA_REGENERATION = 0.3
-        elseif cls == "paladin" then
-            w.STRENGTH = 0.4
-            w.AGILITY = 0.6
-            w.ATTACK_POWER = 0.13
-            w.WEAPON_DPS = 5
-            w.HIT_RATING = 0.77
-            w.CRIT_RATING = 0.43
-            w.HASTE_RATING = 0.5
-            w.DODGE_RATING = 0.55
-            w.PARRY_RATING = 0.38
-            w.BLOCK_RATING = 1.1
-            w.BLOCK_VALUE = 0.15
-            w.DEFENSE_SKILL_RATING = 1.05
-            w.INTELLECT = 0.5
-            w.SPIRIT = 0.05
-            w.MANA_REGENERATION = 1
-            w.SPELL_POWER = 0.44
-            w.SPELL_DAMAGE_DONE = 0.44
-            w.HOLY_DAMAGE_DONE = 0.44
-        end
     end
-    if PURE_PHYS[cls] then
-        w.INTELLECT = 0
-        w.SPELL_POWER = 0
-        w.SPELL_DAMAGE_DONE = 0
-        w.SPELL_HEALING_DONE = 0
-        w.ARCANE_DAMAGE_DONE = 0
-        w.FIRE_DAMAGE_DONE = 0
-        w.FROST_DAMAGE_DONE = 0
-        w.NATURE_DAMAGE_DONE = 0
-        w.SHADOW_DAMAGE_DONE = 0
-        w.ARCANE_SPELL_POWER = 0
-        w.FIRE_SPELL_POWER = 0
-        w.FROST_SPELL_POWER = 0
-        w.NATURE_SPELL_POWER = 0
-        w.SHADOW_SPELL_POWER = 0
-    end
-    local okSchool = BG.SCHOOL_OK[cls]
-    for _, sk in ipairs(BG.SCHOOL_KEYS) do
-        if not (okSchool and okSchool[sk]) then
-            w[sk .. "_DAMAGE_DONE"] = 0
-            w[sk .. "_SPELL_POWER"] = 0
-        end
-    end
-    local skey = BG.wRole or BG.tspec
-    local spw = skey and BG.SPEC_WT and BG.SPEC_WT[cls] or nil
-    spw = spw and spw[skey]
-    if spw and spw.role == role then
-        for k, v in pairs(spw) do if k ~= "role" then w[k] = v end end
-    end
-    if role ~= "spell" and role ~= "phys" then
-        for _, sk in ipairs(BG.SCHOOL_KEYS) do w[sk .. "_SPELL_POWER"] = 0 end
-    end
-    if role ~= "heal" then
-        if (w.MANA_REGENERATION or 0) > 0.05 then w.MANA_REGENERATION = 0.05 end
-        if (w.SPIRIT or 0) > 0.10 then w.SPIRIT = 0.10 end
-    end
-    w.PHYSICAL_DAMAGE_DONE = (w.WEAPON_DPS or 0) * 0.385
+    return w, pick
+end
+
+function BG.FormulaWeights(w, cls, role, level)
+    local lv = level or 60
+    local scale = 0.2 + 0.8 * (lv - 1) / 59
+    local sta = w.STAMINA or 0
+    w.HEALTH = sta / 15
+    local int = w.INTELLECT or 0
+    local crit = w.CRIT_PCT or 0
+    local per = (BG.INT_PER_CRIT[cls] or 60) * scale
+    local share = (role == "spell" or role == "heal") and 1 or 0
+    w.MANA = (int - (crit * share / per)) / 15
     return w
+end
+
+local function SpecWeights(cls, specId, roleOverride, specKey)
+    local mode = specId or BG.spec or "pve"
+    local key = specKey or BG.wRole or BG.tspec
+    local ent = key and BG.WEIGHTS[cls .. ":" .. key] or nil
+    if not ent then
+        local rk = roleOverride or RoleOfKey(cls, key)
+        if rk then
+            for _, sr in ipairs(SPEC_DIR[cls] or {}) do
+                if sr.role == rk and BG.WEIGHTS[cls .. ":" .. sr.key] then
+                    key = sr.key
+                    ent = BG.WEIGHTS[cls .. ":" .. key]
+                    break
+                end
+            end
+        end
+    end
+    if not ent then
+        for _, sr in ipairs(SPEC_DIR[cls] or {}) do
+            if BG.WEIGHTS[cls .. ":" .. sr.key] then
+                key = sr.key
+                ent = BG.WEIGHTS[cls .. ":" .. key]
+                break
+            end
+        end
+    end
+    if not ent then return {} end
+    local w = BG.WeightAt(cls, key, mode, BG.LevelNow()) or {}
+    return BG.FormulaWeights(w, cls, RoleOfKey(cls, key), BG.LevelNow())
 end
 
 BG.SpecWeights = SpecWeights
@@ -704,7 +526,7 @@ BG.SpecWeights = SpecWeights
 function BG.WeightsFor(cls, tspec)
     local oc, ot, ow = BG.cls, BG.tspec, BG.wRole
     BG.cls, BG.tspec, BG.wRole = cls, tspec, nil
-    local w = SpecWeights(cls, BG.spec, RoleOfKey(cls, tspec))
+    local w = SpecWeights(cls, BG.spec, RoleOfKey(cls, tspec), tspec)
     BG.cls, BG.tspec, BG.wRole = oc, ot, ow
     return w
 end
@@ -754,10 +576,12 @@ local W_KEYS = {
     { "SPIRIT", L["精神"] }, { "STAMINA", L["耐力"] },
     { "MANA_REGENERATION", L["5秒回蓝"] }, { "HEALTH_REGEN", L["5秒回血"] },
     { "ATTACK_POWER", L["攻击强度"] }, { "RANGED_ATTACK_POWER", L["远程攻强"] },
+    { "FERAL_ATTACK_POWER", L["变形形态下的攻击强度"] },
     { "WEAPON_DPS", L["武器伤害"] }, { "RANGED_DPS", L["远程武器伤害"] },
     { "PHYSICAL_DAMAGE_DONE", L["武器伤害加成"], L["武器伤害"] },
     { "SPELL_POWER", L["法术强度"] }, { "SPELL_DAMAGE_DONE", L["法术伤害"] },
     { "SPELL_HEALING_DONE", L["治疗效果"] }, { "SPELL_PENETRATION", L["法术穿透"] },
+    { "ARMOR_PENETRATION", L["护甲穿透"] },
     { "ARCANE_DAMAGE_DONE", L["奥术伤害"] }, { "FIRE_DAMAGE_DONE", L["火焰伤害"] },
     { "FROST_DAMAGE_DONE", L["冰霜伤害"] }, { "NATURE_DAMAGE_DONE", L["自然伤害"] },
     { "SHADOW_DAMAGE_DONE", L["暗影伤害"] }, { "HOLY_DAMAGE_DONE", L["神圣伤害"] },
@@ -767,11 +591,12 @@ local W_KEYS = {
     { "ARCANE_RESISTANCE", L["奥术抗性"] }, { "FIRE_RESISTANCE", L["火焰抗性"] },
     { "FROST_RESISTANCE", L["冰霜抗性"] }, { "NATURE_RESISTANCE", L["自然抗性"] },
     { "SHADOW_RESISTANCE", L["暗影抗性"] },
-    { "CRIT_RATING", L["暴击等级"] }, { "HIT_RATING", L["命中等级"] },
-    { "HASTE_RATING", L["急速等级"] }, { "DEFENSE_SKILL_RATING", L["防御技能"] },
-    { "DODGE_RATING", L["躲闪等级"] }, { "PARRY_RATING", L["招架等级"] },
-    { "BLOCK_RATING", L["格挡等级"] }, { "BLOCK_VALUE", L["格挡值"] },
-    { "ARMOR", L["护甲"] }, { "RESILIENCE_RATING", L["韧性"] },
+    { "CRIT_PCT", L["暴击%"] }, { "HIT_PCT", L["命中%"] },
+    { "EXPERTISE_PCT", L["精准%"] },
+    { "HASTE_PCT", L["急速%"] }, { "DEFENSE_SKILL_RATING", L["防御技能"] },
+    { "DODGE_PCT", L["躲闪%"] }, { "PARRY_PCT", L["招架%"] },
+    { "BLOCK_PCT", L["格挡%"] }, { "BLOCK_VALUE", L["格挡值"] },
+    { "ARMOR", L["护甲"] }, { "ARMOR_BONUS", L["护甲加成"] }, { "RESILIENCE_RATING", L["韧性"] },
 }
 local W_SCHEME_MAX = 6
 
@@ -934,72 +759,168 @@ function BG.RawStats(st)
     local out = {}
     local av = st.RESISTANCE0_NAME
     if type(av) == "number" and av > 0 then out.ARMOR = av end
+    local alias = BG.RAW_ALIAS
     for sk, sv in pairs(st) do
-        local b = StatBucket(sk)
+        if type(sv) ~= "number" then
+            local okn, nv = pcall(tonumber, sv)
+            if okn then sv = nv end
+        end
+        local b = alias[sk]
         if b then
-            if b == "SPELL_DAMAGE" then
-                if type(sv) == "number" then out.SPELL_DAMAGE_DONE = (out.SPELL_DAMAGE_DONE or 0) + sv end
-            else
-                if type(sv) ~= "number" then
-                    local okn, nv = pcall(tonumber, sv)
-                    if okn then sv = nv end
+            if type(sv) == "number" then out[b] = (out[b] or 0) + sv end
+        elseif sk == "RESISTANCE2_NAME" then
+            if type(sv) == "number" and sv > 0 then out.FIRE_RESISTANCE = sv end
+        elseif sk == "RESISTANCE3_NAME" then
+            if type(sv) == "number" and sv > 0 then out.NATURE_RESISTANCE = sv end
+        elseif sk == "RESISTANCE4_NAME" then
+            if type(sv) == "number" and sv > 0 then out.FROST_RESISTANCE = sv end
+        elseif sk == "RESISTANCE5_NAME" then
+            if type(sv) == "number" and sv > 0 then out.SHADOW_RESISTANCE = sv end
+        elseif sk == "RESISTANCE6_NAME" then
+            if type(sv) == "number" and sv > 0 then out.ARCANE_RESISTANCE = sv end
+        else
+            b = StatBucket(sk)
+            if b then
+                if b == "SPELL_DAMAGE" then
+                    if type(sv) == "number" then out.SPELL_DAMAGE_DONE = (out.SPELL_DAMAGE_DONE or 0) + sv end
+                elseif type(sv) == "number" then
+                    out[b] = sv
                 end
-                if type(sv) == "number" then out[b] = sv end
             end
         end
-        if type(sv) == "number" and sv > 0 then
-            if sk == "RESISTANCE2_NAME" then out.FIRE_RESISTANCE = sv
-            elseif sk == "RESISTANCE3_NAME" then out.NATURE_RESISTANCE = sv
-            elseif sk == "RESISTANCE4_NAME" then out.FROST_RESISTANCE = sv
-            elseif sk == "RESISTANCE5_NAME" then out.SHADOW_RESISTANCE = sv
-            elseif sk == "RESISTANCE6_NAME" then out.ARCANE_RESISTANCE = sv end
+    end
+    for rk, pk in pairs(BG.RATING_TO_PCT) do
+        local v = out[rk]
+        if type(v) == "number" then
+            out[rk] = nil
+            out[pk] = (out[pk] or 0) + v / BG.RATING_PER_PCT[pk]
         end
     end
     if not next(out) then return nil end
     return out
 end
 
-BG.ArmorShare = 12
-BG.ArmorRefW = 0.008
-BG.ArmorRefPerLv = 4
+BG.SCHOOL_STATS = {
+    ARCANE_DAMAGE_DONE = true, FIRE_DAMAGE_DONE = true, FROST_DAMAGE_DONE = true,
+    NATURE_DAMAGE_DONE = true, SHADOW_DAMAGE_DONE = true, HOLY_DAMAGE_DONE = true,
+    ARCANE_SPELL_POWER = true, FIRE_SPELL_POWER = true, FROST_SPELL_POWER = true,
+    NATURE_SPELL_POWER = true, SHADOW_SPELL_POWER = true, HOLY_SPELL_POWER = true,
+}
+BG.RACE_STAT = { [1] = { SPIRIT = 1.1 }, [6] = { STAMINA = 1.05 }, [7] = { INTELLECT = 1.05 } }
+BG.RACE_GNOME_CLASSES = { mage = true, priest = true, warlock = true }
+BG.RACE_HIT = { [3] = { m = 1, s = 1 } }
 
-function BG.ArmorRefOf(cap)
-    local lv = math.floor(tonumber(cap) or 60)
-    if lv < 1 then lv = 1 elseif lv > 60 then lv = 60 end
-    return BG.ArmorRefPerLv * lv
-end
-
-function BG.ArmorRef(st, bst)
-    local a = type(st) == "table" and st.ARMOR or 0
-    local b = type(bst) == "table" and bst.ARMOR or 0
-    if type(a) ~= "number" or a < 0 then a = 0 end
-    if type(b) ~= "number" or b < 0 then b = 0 end
-    if a <= 0 and b <= 0 then return nil end
-    local ref = a > b and a or b
-    local lv = 1
-    if type(UnitLevel) == "function" then
-        local ok, v = pcall(UnitLevel, "player")
-        if ok and type(v) == "number" and v > 0 then lv = v end
+function BG.RaceId()
+    if type(UnitRace) == "function" then
+        local ok, _, _, rid = pcall(UnitRace, "player")
+        if ok and type(rid) == "number" then return rid end
     end
-    local fl = BG.ArmorRefPerLv * lv
-    if ref < fl then ref = fl end
-    if ref <= 0 then return nil end
-    return ref
+    return nil
 end
 
-function BG.ScoreOfStats(st, id, w, armorRef)
+function BG.RaceHit()
+    local id = BG.RaceId()
+    return id and BG.RACE_HIT[id] or nil
+end
+
+function BG.RaceStatMult()
+    local id = BG.RaceId()
+    local m = id and BG.RACE_STAT[id]
+    if not m then return nil end
+    if id == 7 and not BG.RACE_GNOME_CLASSES[BG.cls or ""] then return nil end
+    return m
+end
+
+function BG.EffectScore(id, w, ctx)
+    if not BG.SD or not BG.SD.effects or type(id) ~= "number" then return 0 end
+    local ent = BG.SD.effects[id]
+    if type(ent) ~= "table" then return 0 end
+    local cls = string.upper(BG.cls or "")
+    local spec = (ctx and ctx.spec) or BG.tspec
+    local cm = ent[cls]
+    local rec = cm and spec and cm[spec]
+    if type(rec) ~= "table" then return 0 end
+    local st = rec.s
+    if ctx and ctx.offhand and type(rec.o) == "table" then st = rec.o end
+    if type(st) ~= "table" then return 0 end
     local sum = 0
+    for k, v in pairs(st) do
+        local wv = w[k]
+        if type(wv) == "number" and type(v) == "number" then sum = sum + v * wv end
+    end
+    if type(ent.scale) == "string" then
+        local sc = BG.SD.scales and BG.SD.scales[ent.scale]
+        local lv = BG.LevelNow()
+        if type(sc) == "table" and lv < 60 then sum = sum * (sc[lv] or 0) end
+    end
+    return sum
+end
+
+function BG.ScoreOfStats(st, id, w, ctx)
+    local sum = 0
+    local school, schoolTop = 0, 0
+    local rm = BG.RaceStatMult()
     if type(st) == "table" then
         for bkt, sv in pairs(st) do
             local wv = w[bkt]
             if type(wv) == "number" and type(sv) == "number" and sv > 0 then
-                if bkt == "ARMOR" and type(armorRef) == "number" and armorRef > 0 then
-                    sum = sum + (sv / armorRef) * BG.ArmorShare * (wv / BG.ArmorRefW)
+                local v = sv
+                if rm and rm[bkt] then v = v * rm[bkt] end
+                if BG.SCHOOL_STATS[bkt] then
+                    school = school + v * wv
+                    if v > schoolTop then schoolTop = v end
+                elseif ctx and bkt == "HIT_PCT" and ctx.hit1 then
+                    local over = 0
+                    if ctx.hit2 then
+                        over = w.HIT_PCT_OVER
+                        if type(over) ~= "number" then over = wv * BG.CAP_OVER_SHARE.hit end
+                    end
+                    sum = sum + BG.CapWorth(v, ctx.hitBase1 or 0, ctx.hit1, ctx.hitBase2 or 0, ctx.hit2, wv, over)
+                elseif ctx and bkt == "EXPERTISE_PCT" and ctx.exp1 then
+                    local over = 0
+                    if ctx.exp2 then
+                        over = w.EXPERTISE_PCT_OVER
+                        if type(over) ~= "number" then over = wv * BG.CAP_OVER_SHARE.exp end
+                    end
+                    sum = sum + BG.CapWorth(v, ctx.expBase1 or 0, ctx.exp1, ctx.expBase2 or 0, ctx.exp2, wv, over)
                 else
-                    sum = sum + sv * wv
+                    sum = sum + v * wv
                 end
             end
         end
+    end
+    if school > 0 then
+        local wTop = w.SPELL_POWER or 0
+        if (w.SPELL_DAMAGE_DONE or 0) > wTop then wTop = w.SPELL_DAMAGE_DONE or 0 end
+        for k in pairs(BG.SCHOOL_STATS) do
+            local x = w[k] or 0
+            if x > wTop then wTop = x end
+        end
+        local cap = wTop * schoolTop
+        if school > cap then school = cap end
+        sum = sum + school
+    end
+    if id then
+        local fn = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+        if type(fn) == "function" then
+            local ok, _, _, _, eq, _, cid, sub = pcall(fn, id)
+            if ok and cid == 2 then
+                local k
+                if ctx and ctx.offhand then
+                    if sub == 15 then k = "OH_DAGGER"
+                    elseif sub == 0 or sub == 7 then k = "OH_AXE_SWORD" end
+                else
+                    if sub == 15 then k = "DAGGER"
+                    elseif sub == 8 then k = "TH_SWORD"
+                    elseif sub == 1 or sub == 6 then k = "TH_AXE" end
+                end
+                if k then
+                    local tv = w[k]
+                    if type(tv) == "number" then sum = sum + tv end
+                end
+            end
+        end
+        sum = sum + BG.EffectScore(id, w, ctx)
     end
     ScanDps(id)
     local dps = dpsCache[id]
@@ -1014,6 +935,11 @@ function BG.ScoreOfStats(st, id, w, armorRef)
             if ok and (eq == "INVTYPE_RANGED" or eq == "INVTYPE_RANGEDRIGHT" or eq == "INVTYPE_THROWN") then
                 dw = w.RANGED_DPS or 0
             end
+        end
+        if ctx and ctx.offhand then
+            local ow = w.OFFHAND_DPS
+            if type(ow) ~= "number" or ow <= 0 then ow = dw * 0.5 end
+            dw = ow
         end
         if dw > 0 then sum = sum + dps * dw end
     end
@@ -1101,16 +1027,188 @@ local function StatsKnown(id)
     return false
 end
 
-local function ItemScore(id, w, link, armorRef)
+BG.HIT_CAPS = { melee = 8, ranged = 8, spell = 17, white = 27 }
+BG.EXP_CAPS = { dodge = 6.5, parry = 14 }
+BG.CAP_OVER_SHARE = { hit = 0.5, exp = 0.6 }
+BG.SPEC_CAPS = {
+    ["warrior:arms"] = { hit = { "melee" }, exp = { "dodge" } },
+    ["warrior:fury"] = { hit = { "melee", "white" }, exp = { "dodge" } },
+    ["warrior:prot"] = { hit = { "melee" }, exp = { "dodge", "parry" } },
+    ["paladin:prot"] = { hit = { "melee", "spell" }, exp = { "dodge", "parry" } },
+    ["paladin:ret"] = { hit = { "melee", "spell" }, exp = { "dodge" } },
+    ["hunter:bm"] = { hit = { "ranged" }, exp = { "dodge" } },
+    ["hunter:mm"] = { hit = { "ranged" }, exp = { "dodge" } },
+    ["hunter:surv"] = { hit = { "ranged" } },
+    ["rogue:assa"] = { hit = { "melee", "white" }, exp = { "dodge" } },
+    ["rogue:combat"] = { hit = { "melee", "white" }, exp = { "dodge" } },
+    ["rogue:sub"] = { hit = { "melee", "white" }, exp = { "dodge" } },
+    ["priest:shadow"] = { hit = { "spell" } },
+    ["shaman:ele"] = { hit = { "spell" } },
+    ["shaman:enh"] = { hit = { "melee", "spell" }, exp = { "dodge" } },
+    ["mage:arcane"] = { hit = { "spell" } },
+    ["mage:fire"] = { hit = { "spell" } },
+    ["mage:frost"] = { hit = { "spell" } },
+    ["warlock:affli"] = { hit = { "spell" } },
+    ["warlock:demo"] = { hit = { "spell" } },
+    ["warlock:destro"] = { hit = { "spell" } },
+    ["druid:balance"] = { hit = { "spell" } },
+    ["druid:cat"] = { hit = { "melee" }, exp = { "dodge" } },
+    ["druid:bear"] = { hit = { "melee" }, exp = { "dodge", "parry" } },
+}
+
+function BG.CapWorth(h, b1, c1, b2, c2, below, over)
+    if h <= 0 or type(c1) ~= "number" then return 0 end
+    local r1 = math.max(0, math.min(h, c1 - (b1 or 0)))
+    if type(c2) ~= "number" or c2 <= c1 then
+        return r1 * below + (h - r1) * (over or 0)
+    end
+    local r2 = math.max(0, math.min(h, c2 - (b2 or 0)))
+    if r2 >= r1 then
+        return r1 * below + (r2 - r1) * (over or 0)
+    end
+    return r2 * below + (r1 - r2) * math.max(0, below - (over or 0))
+end
+
+function BG.CapKinds(kinds, caps, base, tal, race)
+    local list = {}
+    for i = 1, #(kinds or {}) do
+        local k = kinds[i]
+        local c = caps[k]
+        if type(c) == "number" then
+            local t = type(tal) == "table" and (tal[k] or 0) or 0
+            local r = 0
+            if type(race) == "table" then r = (k == "spell") and (race.s or 0) or (race.m or 0) end
+            list[#list + 1] = { cap = c, base = (base or 0) + t + r }
+        end
+    end
+    table.sort(list, function(a, b) return a.cap < b.cap end)
+    return list[1], list[2]
+end
+
+function BG.GearCapTotals()
+    local fn = GetInventoryItemID or (C_Item and C_Item.GetInventoryItemID)
+    if type(fn) ~= "function" then return { hit = 0, exp = 0 } end
+    local ids = {}
+    for s = 1, 19 do
+        local ok, id = pcall(fn, "player", s)
+        if ok and type(id) == "number" and id > 0 then ids[#ids + 1] = id end
+    end
+    local key = table.concat(ids, ",")
+    local c = BG.__capTotals
+    if c and c.key == key then return c end
+    local hit, exp = 0, 0
+    for i = 1, #ids do
+        local st = statCache[ids[i]] or ItemStatsOf(ids[i])
+        if type(st) == "table" then
+            hit = hit + (st.HIT_PCT or 0)
+            exp = exp + (st.EXPERTISE_PCT or 0)
+        end
+    end
+    c = { key = key, hit = hit, exp = exp }
+    BG.__capTotals = c
+    return c
+end
+
+function BG.CapCtx(cls, specKey, slot, baseId, baseSt, base2Id, base2St)
+    local ctx = { offhand = (slot == "off-hand"), spec = specKey }
+    local key = (cls or "") .. ":" .. tostring(specKey or "")
+    local spec = BG.SPEC_CAPS[key]
+    if spec and BG.LevelNow() >= 60 then
+        local bst = baseSt
+        if bst == nil and type(baseId) == "number" then bst = statCache[baseId] or ItemStatsOf(baseId) end
+        local bst2 = base2St
+        if bst2 == nil and type(base2Id) == "number" then bst2 = statCache[base2Id] or ItemStatsOf(base2Id) end
+        local bh = (type(bst) == "table" and (bst.HIT_PCT or 0) or 0) + (type(bst2) == "table" and (bst2.HIT_PCT or 0) or 0)
+        local be = (type(bst) == "table" and (bst.EXPERTISE_PCT or 0) or 0) + (type(bst2) == "table" and (bst2.EXPERTISE_PCT or 0) or 0)
+        local tot = BG.GearCapTotals()
+        local rh = BG.RaceHit()
+        local th = BG.SD and BG.SD.talentHit and BG.SD.talentHit[key] or nil
+        local te = BG.SD and BG.SD.talentExp and BG.SD.talentExp[key] or 0
+        local h1, h2 = BG.CapKinds(spec.hit, BG.HIT_CAPS, (tot.hit or 0) - bh, th, rh)
+        local e1, e2 = BG.CapKinds(spec.exp, BG.EXP_CAPS, (tot.exp or 0) - be + (te or 0), nil, rh)
+        if h1 then ctx.hit1, ctx.hitBase1 = h1.cap, h1.base end
+        if h2 then ctx.hit2, ctx.hitBase2 = h2.cap, h2.base end
+        if e1 then ctx.exp1, ctx.expBase1 = e1.cap, e1.base end
+        if e2 then ctx.exp2, ctx.expBase2 = e2.cap, e2.base end
+    end
+    ctx.sig = (ctx.offhand and "o" or "m") .. "1:" .. tostring(ctx.hitBase1) .. ":" .. tostring(ctx.hitBase2) .. ":" .. tostring(ctx.expBase1) .. ":" .. tostring(ctx.expBase2) .. ":" .. tostring(ctx.hit1) .. ":" .. tostring(ctx.hit2) .. ":" .. tostring(ctx.exp1) .. ":" .. tostring(ctx.exp2)
+    return ctx
+end
+
+function BG.SetCounts()
+    local fn = GetInventoryItemID or (C_Item and C_Item.GetInventoryItemID)
+    if type(fn) ~= "function" then return nil end
+    if not (BG.SD and BG.SD.setOf) then return nil end
+    local counts = {}
+    for s = 1, 19 do
+        local ok, id = pcall(fn, "player", s)
+        if ok and type(id) == "number" and id > 0 then
+            local sid = BG.SD.setOf[id]
+            if sid then counts[sid] = (counts[sid] or 0) + 1 end
+        end
+    end
+    return counts
+end
+
+function BG.SetScore(cls, spec, w, counts)
+    if not (BG.SD and BG.SD.sets) then return 0 end
+    local ucls = string.upper(cls or "")
+    local sum = 0
+    for sid, n in pairs(counts) do
+        local set = BG.SD.sets[sid]
+        local cm = set and set[ucls]
+        local tm = cm and spec and cm[spec]
+        if tm then
+            local best, bestK = nil, 0
+            for pieces, st in pairs(tm) do
+                if pieces <= n and pieces > bestK then bestK = pieces; best = st end
+            end
+            if best then
+                for k, v in pairs(best) do
+                    local wv = w[k]
+                    if type(wv) == "number" then sum = sum + v * wv end
+                end
+            end
+        end
+    end
+    return sum
+end
+
+function BG.SetDelta(cls, spec, w, baseId, candId, base2Id)
+    if BG.LevelNow() < 60 then return 0 end
+    local counts = BG.SetCounts()
+    if not counts then return 0 end
+    local bs = type(baseId) == "number" and BG.SD.setOf[baseId] or nil
+    if bs and counts[bs] then counts[bs] = counts[bs] - 1 end
+    local bs2 = type(base2Id) == "number" and BG.SD.setOf[base2Id] or nil
+    if bs2 and counts[bs2] then counts[bs2] = counts[bs2] - 1 end
+    local before = BG.SetScore(cls, spec, w, counts)
+    local cs = type(candId) == "number" and BG.SD.setOf[candId] or nil
+    if cs then counts[cs] = (counts[cs] or 0) + 1 end
+    return BG.SetScore(cls, spec, w, counts) - before
+end
+
+function BG.WeightSig(w)
+    if type(w) ~= "table" then return "0" end
+    local t = {}
+    for k, v in pairs(w) do
+        if type(v) == "number" and v ~= 0 then t[#t + 1] = k .. "=" .. tostring(v) end
+    end
+    table.sort(t)
+    return table.concat(t, ",")
+end
+
+local function ItemScore(id, w, link, ctx)
     if not id then return nil end
-    local k = BG.cls .. ":" .. BG.spec .. ":" .. (BG.wGen or 0) .. ":" .. dpsGen .. ":" .. tostring(armorRef)
+    local k = BG.cls .. ":" .. BG.spec .. ":" .. (BG.wGen or 0) .. ":" .. dpsGen .. ":"
+        .. (ctx and ctx.sig or "-") .. ":" .. BG.WeightSig(w)
     if scoreKey ~= k then
         scoreCache, scoreKey = {}, k
     end
     if type(link) == "string" then
         local lst = BG.StatsFromLink(link)
         if lst and not BG.StatlessArmor(lst) then
-            local lsum = BG.ScoreOfStats(lst, id, w, armorRef)
+            local lsum = BG.ScoreOfStats(lst, id, w, ctx)
             if lsum > 0 then return lsum end
         end
     end
@@ -1122,7 +1220,7 @@ local function ItemScore(id, w, link, armorRef)
     local st = ItemStatsOf(id)
     if st == nil then return nil end
     if BG.StatlessArmor(st) then scoreCache[id] = false; return nil end
-    local sum = BG.ScoreOfStats(st, id, w, armorRef)
+    local sum = BG.ScoreOfStats(st, id, w, ctx)
     if sum <= 0 then scoreCache[id] = false; return nil end
     scoreCache[id] = sum
     return sum
@@ -1147,6 +1245,23 @@ local function DB()
     return s
 end
 
+local function MigrateSchemeWeights(w)
+    local out = {}
+    if type(w) ~= "table" then return out end
+    for k, v in pairs(w) do
+        local nk = BG.RATING_TO_PCT[k]
+        if nk and type(v) == "number" then
+            out[nk] = v * BG.RATING_PER_PCT[nk]
+        elseif (k == "ARMOR" or k == "ARMOR_BONUS") and type(v) == "number" then
+            out[k] = v * BG.ARMOR_SCALE
+        else
+            out[k] = v
+        end
+    end
+    return out
+end
+BG.MigrateSchemeWeights = MigrateSchemeWeights
+
 local function LoadWeightPrefs()
     local s = DB()
     local list = s.wSchemes
@@ -1154,7 +1269,7 @@ local function LoadWeightPrefs()
     if type(list) == "table" then
         for _, sch in ipairs(list) do
             if type(sch) == "table" and type(sch.name) == "string" and type(sch.w) == "table" then
-                BG.wSchemes[#BG.wSchemes + 1] = { name = sch.name, icon = sch.icon, w = sch.w }
+                BG.wSchemes[#BG.wSchemes + 1] = { name = sch.name, icon = sch.icon, w = MigrateSchemeWeights(sch.w) }
             end
         end
     end
@@ -1209,7 +1324,11 @@ local function EffWeights()
     local sch = idx and BG.wSchemes and BG.wSchemes[idx] or nil
     if sch and type(sch.w) == "table" then
         local w = SpecWeights(BG.cls, BG.spec)
-        for k, v in pairs(sch.w) do w[k] = v end
+        for _, wk in ipairs(W_KEYS) do
+            local k = wk[1]
+            local v = sch.w[k]
+            if type(v) == "number" then w[k] = v end
+        end
         return w
     end
     return SpecWeights(BG.cls, BG.spec)
@@ -1220,14 +1339,13 @@ BG.EffWeights = EffWeights
 function BG.ParseWeightString(str)
     local w = {}
     if type(str) ~= "string" then return w end
+    local oldFmt = false
+    for _, k in ipairs({ "CRIT_RATING", "HIT_RATING", "HASTE_RATING", "EXPERTISE_RATING", "DODGE_RATING", "PARRY_RATING", "BLOCK_RATING" }) do
+        if string.find(str, k, 1, true) then oldFmt = true break end
+    end
     for key, val in string.gmatch(str, "([%a_]+)%s*=%s*([%-%d%.]+)") do
         local v = tonumber(val)
         if v then
-            if v < 0 then
-                v = 0
-            elseif v > 20 then
-                v = 20
-            end
             local mk
             for _, wk in ipairs(W_KEYS) do
                 if key == wk[1] or key == wk[2] then
@@ -1237,14 +1355,28 @@ function BG.ParseWeightString(str)
             end
             if not mk then
                 local up = string.upper(key)
-                for _, wk in ipairs(W_KEYS) do
-                    if up == wk[1] then
-                        mk = wk[1]
-                        break
+                local nk = BG.RATING_TO_PCT[up]
+                if nk then
+                    mk = nk
+                    v = v * BG.RATING_PER_PCT[nk]
+                else
+                    for _, wk in ipairs(W_KEYS) do
+                        if up == wk[1] then
+                            mk = wk[1]
+                            break
+                        end
                     end
                 end
             end
-            if mk then w[mk] = v end
+            if mk then
+                if oldFmt and (mk == "ARMOR" or mk == "ARMOR_BONUS") then v = v * BG.ARMOR_SCALE end
+                if v < 0 then
+                    v = 0
+                elseif v > 500 then
+                    v = 500
+                end
+                w[mk] = v
+            end
         end
     end
     return w
@@ -3094,6 +3226,33 @@ end
 BG.CatKind = CatKind
 BG.ClassWear = ClassWear
 BG.ClsOK = ClsOK
+function BG.CanEquip(id, cls)
+    cls = cls or BG.cls or PlayerClassSlug()
+    local t = cls and USABLE[cls]
+    if not t then return true end
+    local fn = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+    if type(fn) ~= "function" then return true end
+    local ok, _, _, _, _, _, c, u = pcall(fn, id)
+    if not ok or (c ~= 2 and c ~= 4) then return true end
+    if c == 2 then
+        if not InList(t.weapon, u) then return false end
+    elseif not (u == nil or u == 0 or u == 5) then
+        if u == 6 then
+            if not t.shield then return false end
+        elseif u >= 1 and u <= 4 then
+            if not InList(t.armor, u) then return false end
+        elseif not (t.relic and InList(t.relic, u)) then
+            return false
+        end
+    end
+    local m = ns.GearCls and ns.GearCls[id]
+    local b = CLS_BIT[cls]
+    if m and b and bit.band(m, b) == 0 then return false end
+    local gc = ns.GearCatalog
+    local qcl = gc and gc.QuestClass and gc.QuestClass(id)
+    if qcl ~= nil then return qcl == b end
+    return true
+end
 BG.CatRowsFor = CatRowsFor
 BG.UsableAt = UsableAt
 BG.BumpWeights = BumpWeights
@@ -4423,7 +4582,7 @@ local function AutoPick(job)
                             and r.id == job.cur["main-hand"])
                         and not BG.DupPairBlocked(job.curKey, r.id, job.cur)
                         and StatsKnown(r.id) then
-                        local sc = ItemScore(r.id, job.w, nil, job.armorRef)
+                        local sc = ItemScore(r.id, job.w, nil, nil)
                         if sc and (job.bestScore == nil or sc > job.bestScore) then
                             job.best, job.bestScore = r.id, sc
                         end
@@ -4584,7 +4743,6 @@ local function AutoJobStart(mode, cap, sig, srcSet)
         id = autoJobSeq, mode = mode, cap = cap, sig = sig,
         cls = BG.cls, tspec = BG.tspec, sp = sp,
         mk = dual and "main-hand" or MainKey(sp), dual = dual, w = EffWeights(),
-        armorRef = BG.ArmorRefOf(cap),
         shield = BG.OneHandOnly() or nil,
         oneOnly = BG.OneOnly() or nil,
         oneLock = BG.OneOnlyLock() or nil,
@@ -5629,16 +5787,16 @@ local function PaintBrowser()
         if _G.DF_PROBE and __efw0 then local __d = debugprofilestop() - __efw0; if __d > (_G.DF_PROBE.effWeightsMax or 0) then _G.DF_PROBE.effWeightsMax = __d end end
         ns.__yslice()
         local lv = BG.onlyUsable and (BG.filterLv or PlayerLevel() or 60) or nil
-        local aref = BG.ArmorRefOf(lv or 60)
-        local baseId = CurItem(sp, BG.sel)
-        if BG.__noScan then BG.baseScore = nil else BG.baseScore = baseId and ItemScore(baseId, w, nil, aref) or nil end
-        BG.baseId = baseId
-        ns.__yslice()
         local wornSlot = BG.sel
         if wornSlot == "off-wep" or wornSlot == "shield" or wornSlot == "held" then wornSlot = "off-hand" end
         local wornId = (BG.EquippedInSlot and wornSlot) and BG.EquippedInSlot(wornSlot) or nil
         BG.wornId = wornId
-        if BG.__noScan then BG.wornScore = nil else BG.wornScore = wornId and ItemScore(wornId, w, nil, aref) or nil end
+        local listCtx = BG.CapCtx(BG.cls, BG.tspec, wornSlot, wornId)
+        local baseId = CurItem(sp, BG.sel)
+        if BG.__noScan then BG.baseScore = nil else BG.baseScore = baseId and ItemScore(baseId, w, nil, listCtx) or nil end
+        BG.baseId = baseId
+        ns.__yslice()
+        if BG.__noScan then BG.wornScore = nil else BG.wornScore = wornId and ItemScore(wornId, w, nil, listCtx) or nil end
         ns.__yslice()
         local pool = BG.__pPool
         if pool then for i = #pool, 1, -1 do pool[i] = nil end else pool = {}; BG.__pPool = pool end
@@ -5692,7 +5850,7 @@ local function PaintBrowser()
                 pcall(ItemStatsOf, r.id)
             end
             if statCache[r.id] ~= nil then
-                local __is0 = debugprofilestop(); sMap[r] = ItemScore(r.id, w, nil, aref); if _G.DF_PROBE then local __isd = debugprofilestop() - __is0; if __isd > (_G.DF_PROBE.isMax or 0) then _G.DF_PROBE.isMax = __isd end; _G.DF_PROBE.isSum = (_G.DF_PROBE.isSum or 0) + __isd end
+                local __is0 = debugprofilestop(); sMap[r] = ItemScore(r.id, w, nil, listCtx); if _G.DF_PROBE then local __isd = debugprofilestop() - __is0; if __isd > (_G.DF_PROBE.isMax or 0) then _G.DF_PROBE.isMax = __isd end; _G.DF_PROBE.isSum = (_G.DF_PROBE.isSum or 0) + __isd end
             else
                 _scN = _scN + 1
             end
@@ -8595,7 +8753,7 @@ function BG.BuildWeightModal()
             if not sch then return end
             local v = tonumber(string.match(txt or "", "^%s*(%d+%.?%d*)%s*$"))
             if v then
-                if v < 0 then v = 0 elseif v > 20 then v = 20 end
+                if v < 0 then v = 0 elseif v > 500 then v = 500 end
                 sch.w[row.key] = v
                 BumpWeights(); SaveWeightPrefs()
                 BG.RequestRender()
@@ -8987,7 +9145,6 @@ function BG.Build(page)
                 end
                 return
             end
-            __tprofDirty = true
             if BG.built and not BG.wActive and not BG.wRole then
                 BumpWeights()
                 BG.RequestRender()
@@ -9125,6 +9282,34 @@ local function EquippedInSlot(slot, exceptId)
 end
 BG.EquippedInSlot = EquippedInSlot
 
+local function BaseCfgs(slot, id)
+    local cfgs = {}
+    if type(slot) ~= "string" then return cfgs end
+    if PAIR_SLOT[slot] then
+        local b1, l1 = InvIdOf(INV_SLOT_NAME[slot])
+        local b2, l2 = InvIdOf(INV_SLOT_NAME[PAIR_SLOT[slot]])
+        if b1 == id or b2 == id then return cfgs end
+        if b1 then cfgs[#cfgs + 1] = { items = { { id = b1, link = l1 } } } end
+        if b2 then cfgs[#cfgs + 1] = { items = { { id = b2, link = l2 } } } end
+        if #cfgs == 0 then cfgs[1] = { items = {} } end
+        return cfgs
+    end
+    local eid, el = InvIdOf(INV_SLOT_NAME[slot])
+    if slot == "two-hand" then
+        if eid == id then return cfgs end
+        local cfg = { items = {} }
+        if eid then cfg.items[#cfg.items + 1] = { id = eid, link = el } end
+        local oid, ol = InvIdOf(INV_SLOT_NAME["off-hand"])
+        if oid and oid ~= id then cfg.items[#cfg.items + 1] = { id = oid, link = ol, off = true } end
+        cfgs[1] = cfg
+        return cfgs
+    end
+    if eid == id then return cfgs end
+    if eid then cfgs[1] = { items = { { id = eid, link = el, off = (slot == "off-hand") } } }
+    else cfgs[1] = { items = {} } end
+    return cfgs
+end
+
 local INVTYPE_SLOT = {
     INVTYPE_BACK = "back", INVTYPE_CLOAK = "back", INVTYPE_CHEST = "chest", INVTYPE_ROBE = "chest",
     INVTYPE_FEET = "feet", INVTYPE_FINGER = "finger", INVTYPE_HAND = "hands",
@@ -9163,7 +9348,7 @@ local function ScoreFloor()
         if ok and type(v) == "number" and v > 0 then lv = v end
     end
     if lv > 60 then lv = 60 end
-    return 0.5 + 0.0625 * lv
+    return 0.05 + 0.0125 * lv
 end
 
 local function ScorePct(delta, bs)
@@ -9179,39 +9364,46 @@ local function ScoreVsBis(id, link)
     local slot = SlotOfAny(id)
     if type(slot) ~= "string" then return nil end
     if slot == "two-hand" and BG.spec == "tank" and BG.cls ~= "druid" then return nil end
-    local baseId = EquippedInSlot(slot, id)
-    if type(baseId) ~= "number" or baseId == id then return nil end
+    local cfgs = BaseCfgs(slot, id)
+    if #cfgs == 0 then return nil end
+    local cfg = cfgs[1]
     local w = EffWeights()
-    local st = type(link) == "string" and BG.StatsFromLink(link) or nil
-    local baseLink
-    local eid, el = InvIdOf(INV_SLOT_NAME[slot])
-    if eid == baseId then
-        baseLink = el
-    elseif PAIR_SLOT[slot] then
-        local _, pl = InvIdOf(INV_SLOT_NAME[PAIR_SLOT[slot]])
-        baseLink = pl
+    local bsts = {}
+    for j = 1, #cfg.items do
+        local it = cfg.items[j]
+        local bst = it.link and BG.StatsFromLink(it.link) or nil
+        if not bst then bst = ItemStatsOf(it.id) end
+        bsts[j] = bst
     end
-    local bst = baseLink and BG.StatsFromLink(baseLink) or nil
-    local armorRef = bst and BG.ArmorRef(st, bst) or nil
-    local my = ItemScore(id, w, type(link) == "string" and link or nil, armorRef)
+    local ctx = BG.CapCtx(BG.cls, BG.tspec, slot, cfg.items[1] and cfg.items[1].id, bsts[1], cfg.items[2] and cfg.items[2].id, bsts[2])
+    local my = ItemScore(id, w, type(link) == "string" and link or nil, ctx)
     if not my or my <= 0 then
-        local DG = ns.DungeonModule
-        if DG and DG.RequestItem then pcall(DG.RequestItem, id) end
+        local DG2 = ns.DungeonModule
+        if DG2 and DG2.RequestItem then pcall(DG2.RequestItem, id) end
         return nil
     end
-    local bs
-    if bst then
-        bs = BG.ScoreOfStats(bst, baseId, w, armorRef)
-    else
-        bs = ItemScore(baseId, w, nil, armorRef)
-        if not (statSeen[baseId] or dpsCache[baseId]) then
-            local DG = ns.DungeonModule
-            if DG and DG.RequestItem then pcall(DG.RequestItem, baseId) end
-            return nil
+    local b0 = 0
+    for j = 1, #cfg.items do
+        local it = cfg.items[j]
+        local bst = bsts[j]
+        local c = ctx
+        if #cfg.items > 1 then c = BG.CapCtx(BG.cls, BG.tspec, it.off and "off-hand" or "main-hand", it.id, bst) end
+        if bst then
+            local v = BG.ScoreOfStats(bst, it.id, w, c)
+            if type(v) == "number" then b0 = b0 + v end
+        else
+            local v = ItemScore(it.id, w, nil, c)
+            if type(v) == "number" then
+                b0 = b0 + v
+            elseif not (statSeen[it.id] or dpsCache[it.id]) then
+                local DG2 = ns.DungeonModule
+                if DG2 and DG2.RequestItem then pcall(DG2.RequestItem, it.id) end
+                return nil
+            end
         end
     end
-    local delta = my - (type(bs) == "number" and bs or 0)
-    return delta, ScorePct(delta, bs)
+    local delta = my - b0 + BG.SetDelta(BG.cls, BG.tspec, w, cfg.items[1] and cfg.items[1].id, id, cfg.items[2] and cfg.items[2].id)
+    return delta, ScorePct(delta, b0)
 end
 
 BG.ScoreVsBis = ScoreVsBis
@@ -9233,37 +9425,50 @@ function BG.ScoreVsBisAll(id, link)
         return true
     end
     if not bisUsable(id) then return nil end
-    local bases, blinks = {}, {}
-    if PAIR_SLOT[slot] then
-        local b1, l1 = InvIdOf(INV_SLOT_NAME[slot])
-        local b2, l2 = InvIdOf(INV_SLOT_NAME[PAIR_SLOT[slot]])
-        if b1 == id or b2 == id then return nil end
-        if b1 and bisUsable(b1) then bases[1] = b1 blinks[1] = l1 end
-        if b2 and bisUsable(b2) then bases[#bases + 1] = b2 blinks[#blinks + 1] = l2 end
-    else
-        local baseId = EquippedInSlot(slot, id)
-        if type(baseId) ~= "number" or baseId == id or not bisUsable(baseId) then return nil end
-        local eid, el = InvIdOf(INV_SLOT_NAME[slot])
-        bases[1] = baseId
-        blinks[1] = (eid == baseId) and el or nil
+    local cfgs = BaseCfgs(slot, id)
+    local keep = {}
+    for i = 1, #cfgs do
+        local cfg = cfgs[i]
+        local all = true
+        for j = 1, #cfg.items do
+            if not bisUsable(cfg.items[j].id) then all = false break end
+        end
+        if all then keep[#keep + 1] = cfg end
     end
-    for i = 1, #bases do
-        if bases[i] == id then return nil end
-    end
-    if #bases == 0 then return nil end
+    cfgs = keep
+    if #cfgs == 0 then return nil end
     local st
     if type(link) == "string" then st = BG.StatsFromLink(link) end
     if not st then st = ItemStatsOf(id) end
     if BG.StatlessArmor(st) then return nil end
-    local bsts, bnames = {}, {}
-    for i = 1, #bases do
-        local bst = blinks[i] and BG.StatsFromLink(blinks[i]) or nil
-        if not bst then bst = ItemStatsOf(bases[i]) end
-        bsts[i] = bst
-        bnames[i] = "#" .. i
+    local csts, names = {}, {}
+    local anyBaseSt = false
+    for i = 1, #cfgs do
+        local cfg = cfgs[i]
+        local sts = {}
+        for j = 1, #cfg.items do
+            local it = cfg.items[j]
+            local bst = it.link and BG.StatsFromLink(it.link) or nil
+            if not bst then bst = ItemStatsOf(it.id) end
+            sts[j] = bst
+            if type(bst) == "table" then anyBaseSt = true end
+        end
+        csts[i] = sts
+        names[i] = "#" .. i
     end
-    if type(st) ~= "table" and type(bsts[1]) ~= "table" and type(bsts[2]) ~= "table" then return nil end
-    local armorRef = BG.ArmorRef(st, bsts[1] or bsts[2])
+    if type(st) ~= "table" and not anyBaseSt then
+        local E = BG.SD and BG.SD.effects
+        local has = E and E[id] ~= nil
+        if not has then
+            for i = 1, #cfgs do
+                for j = 1, #cfgs[i].items do
+                    if E and E[cfgs[i].items[j].id] ~= nil then has = true break end
+                end
+                if has then break end
+            end
+        end
+        if not has then return nil end
+    end
     local sch = BG.wActive and BG.wSchemes and BG.wSchemes[BG.wActive] or nil
     local rows = {}
     local twoHand = slot == "two-hand"
@@ -9271,27 +9476,52 @@ function BG.ScoreVsBisAll(id, link)
         local skip = twoHand and sr.role == "tank" and BG.cls ~= "druid"
         if not skip then
             local sid = (sr.role == "tank") and "tank" or "pve"
-            local pw = sr.key and BG.SPEC_WT and BG.SPEC_WT[BG.cls] and BG.SPEC_WT[BG.cls][sr.key]
-            local w = SpecWeights(BG.cls, sid, sr.role)
-            if pw and pw.role == sr.role then
-                for k, v in pairs(pw) do if k ~= "role" then w[k] = v end end
-            end
+            local w = SpecWeights(BG.cls, sid, sr.role, sr.key)
             if sch and type(sch.w) == "table" then for k, v in pairs(sch.w) do w[k] = v end end
-            local my = BG.ScoreOfStats(st, id, w, armorRef)
-            if type(my) == "number" and my > 0 then
-                local pcts, deltas = {}, {}
-                for i = 1, #bases do
-                    local bs = BG.ScoreOfStats(bsts[i], bases[i], w, armorRef)
-                    if type(bs) ~= "number" then bs = 0 end
-                    deltas[i] = my - bs
-                    pcts[i] = ScorePct(my - bs, bs)
+            local pcts, deltas, lows = nil, nil, nil
+            local my = nil
+            for i = 1, #cfgs do
+                local cfg = cfgs[i]
+                local sts = csts[i]
+                local c = BG.CapCtx(BG.cls, sr.key, slot, cfg.items[1] and cfg.items[1].id, sts[1], cfg.items[2] and cfg.items[2].id, sts[2])
+                local mi = BG.ScoreOfStats(st, id, w, c)
+                if type(mi) == "number" then
+                    my = my or mi
+                    local bs = 0
+                    for j = 1, #cfg.items do
+                        local it = cfg.items[j]
+                        local bst = sts[j]
+                        local cj = c
+                        if #cfg.items > 1 then cj = BG.CapCtx(BG.cls, sr.key, it.off and "off-hand" or "main-hand", it.id, bst) end
+                        local v = BG.ScoreOfStats(bst, it.id, w, cj)
+                        if type(v) == "number" then bs = bs + v end
+                    end
+                    local sd = BG.SetDelta(BG.cls, sr.key, w, cfg.items[1] and cfg.items[1].id, id, cfg.items[2] and cfg.items[2].id)
+                    pcts = pcts or {}
+                    deltas = deltas or {}
+                    lows = lows or {}
+                    deltas[i] = mi - bs + sd
+                    pcts[i] = ScorePct(mi - bs + sd, bs)
+                    lows[i] = bs < ScoreFloor()
                 end
+            end
+            if type(my) == "number" and my > 0 and pcts then
                 local bi = 1
-                if type(pcts[2]) == "number" and type(pcts[1]) == "number" and pcts[2] > pcts[1] then bi = 2 end
+                if #cfgs > 1 then
+                    local l1, l2 = lows[1], lows[2]
+                    if l1 ~= l2 then
+                        bi = l1 and 2 or 1
+                    elseif l1 then
+                        if type(deltas[2]) == "number" and type(deltas[1]) == "number" and deltas[2] > deltas[1] then bi = 2 end
+                    elseif type(pcts[2]) == "number" and type(pcts[1]) == "number" and pcts[2] > pcts[1] then
+                        bi = 2
+                    end
+                end
                 rows[#rows + 1] = { key = sr.key, label = L[sr.label] or sr.label, role = sr.role,
                                     pct = pcts[bi], delta = deltas[bi],
-                                    p1 = pcts[1], d1 = deltas[1], b1 = bnames[1],
-                                    p2 = pcts[2], d2 = deltas[2], b2 = bnames[2] }
+                                    p1 = pcts[1], d1 = deltas[1], b1 = names[1],
+                                    p2 = pcts[2], d2 = deltas[2], b2 = names[2],
+                                    low = lows[bi] == true, low1 = lows[1] == true, low2 = lows[2] == true }
             end
         end
     end

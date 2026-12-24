@@ -6,10 +6,10 @@ ns.DungeonLoot = {
         { "Khalith the Dreadspinner", "恐网者卡利斯", "", "", { { 277174, nil, true }, { 278664, nil, true }, { 278934, nil, true }, { 278936, nil, true }, { 278938, nil, true }, { 278939, nil, true }, { 278942, nil, true }, { 278659, nil, true }, { 278660, nil, true }, { 278935, nil, true }, { 279496, nil, true }, } },
         { "Well of Sorrow", "悲伤之井", "", "", { { 277178, nil, true }, { 278932, nil, true }, { 278661, nil, true }, { 278931, nil, true }, { 278933, nil, true }, { 278928, nil, true }, { 278929, nil, true }, { 278930, nil, true }, { 279495, nil, true }, { 278667, nil, true }, { 278927, nil, true }, } },
         { "Amethrax", "阿梅斯拉克斯", "", "", { { 277179, nil, true }, { 278914, nil, true }, { 278918, nil, true }, { 278920, nil, true }, { 278921, nil, true }, { 278919, nil, true }, { 278614, nil, true }, { 278658, nil, true }, { 278662, nil, true }, { 279494, nil, true }, { 278663, nil, true }, } },
-        { "Del'lynar Songwood", "德利纳尔·歌木", "", "", { { 278937, nil, true }, { 278975, nil, true }, { 278941, nil, true }, { 278671, nil, true }, { 278940, nil, true }, { 278945, nil, true },  { 278665, nil, true },  { 279499, nil, true },  { 278971, nil, true }, } },
+        { "Del'lynar Songwood", "德利纳尔·歌木", "", "", { { 278937, nil, true }, { 278975, nil, true }, { 278941, nil, true }, { 278671, nil, true }, { 278940, nil, true }, { 278945, nil, true },  { 278665, nil, true },  { 279499, nil, true },  { 278971, nil, true }, { 278943, nil, true }, } },
         { "Ravus and Darlissa", "拉弗斯与达莉莎", "", "", { { 278969, nil, true }, { 278670, nil, true }, { 278964, nil, true }, { 278916, nil, true }, { 278967, nil, true }, { 279034, nil, true }, { 279035, nil, true }, { 279036, nil, true }, { 279498, nil, true }, { 278965, nil, true }, { 278966, nil, true }, { 278968, nil, true },  { 278556, nil, true }, } },
-        { "Sonya Darkhallow", "索尼娅·暗影之谷", "", "", { { 278977, nil, true }, { 279037, nil, true }, { 279038, nil, true }, { 279039, nil, true }, { 278957, nil, true }, { 278981, nil, true }, { 269027, nil, true }, { 278943, nil, true },  { 278944, nil, true },  { 278976, nil, true },  { 278978, nil, true },  { 278979, nil, true },  { 278980, nil, true },  { 279503, nil, true },  { 276786, nil, true }, } },
-        { "Umbrinoth", "翁布里诺斯", "", "", { { 278913, nil, true }, { 278946, nil, true }, { 278988, nil, true },  { 278951, nil, true },  { 278985, nil, true },  { 278923, nil, true },  { 278924, nil, true },  { 278925, nil, true },  { 278956, nil, true },  { 278608, nil, true },  { 278613, nil, true },  { 278678, nil, true },  { 278970, nil, true },  { 278655, nil, true },  { 278917, nil, true },  { 278922, nil, true },  { 278926, nil, true },  { 278986, nil, true },  { 278990, nil, true },  { 280573, nil, true }, } },
+        { "Sonya Darkhallow", "索尼娅·暗影之谷", "", "", { { 278977, nil, true }, { 279037, nil, true }, { 279038, nil, true }, { 279039, nil, true }, { 278957, nil, true }, { 278981, nil, true }, { 269027, nil, true }, { 278944, nil, true },  { 278976, nil, true },  { 278978, nil, true },  { 278979, nil, true },  { 278980, nil, true },  { 279503, nil, true },  { 276786, nil, true }, } },
+        { "Umbrinoth", "翁布里诺斯", "", "", { { 278913, nil, true }, { 278946, nil, true }, { 278988, nil, true },  { 278951, nil, true },  { 278985, nil, true },  { 278923, nil, true },  { 278924, nil, true },  { 278925, nil, true },  { 278956, nil, true },  { 278608, nil, true },  { 278613, nil, true },  { 278678, nil, true },  { 278970, nil, true },  { 278655, nil, true },  { 278917, nil, true },  { 278922, nil, true },  { 278926, nil, true },  { 278986, nil, true },  { 278990, nil, true },  { 280573, nil, true },  { 278973, nil, true }, } },
         { "Unattributed", "未明确归属", "两个团本共享掉落", "", {
             { 278540, nil, true },
         } },
@@ -83,7 +83,7 @@ ns.DungeonLoot = {
         { "Elder Minderel", "长者敏德雷尔", "", "", { { 278313, nil, true }, { 278480, nil, true }, { 278312, nil, true }, { 278317, nil, true }, { 278318, nil, true }, { 278319, nil, true }, { 278320, nil, true }, { 278541, nil, true }, { 278542, nil, true }, { 278314, nil, true }, { 278315, nil, true }, { 278316, nil, true }, { 278222, nil, true }, { 278322, nil, true }, { 278501, nil, true }, { 278321, nil, true }, { 278323, nil, true }, { 278544, nil, true }, { 278223, nil, true }, } },
         { "Tracker Stillwind", "追踪者静风", "", "", { { 278410, nil, true }, { 278451, nil, true }, { 279040, nil, true }, { 279041, nil, true }, { 279042, nil, true }, { 16665, nil, true }, { 278389, nil, true }, { 278412, nil, true }, { 278390, nil, true }, { 278224, nil, true }, { 278502, nil, true }, { 278411, nil, true }, { 278393, nil, true }, } },
         { "Council of Thorns", "荆棘议会", "", "", { { 278269, nil, true }, { 278259, nil, true }, { 278443, nil, true }, { 278456, nil, true }, { 278455, nil, true }, { 278506, nil, true }, { 279488, nil, true }, { 279490, nil, true }, { 278408, nil, true }, { 278409, nil, true }, { 278447, nil, true }, { 278454, nil, true }, { 278457, nil, true }, { 278407, nil, true }, { 278458, nil, true }, { 278392, nil, true }, { 278446, nil, true }, { 278459, nil, true }, { 278460, nil, true }, { 278522, nil, true }, } },
-        { "Nythus the Dreambound", "缚梦者尼苏斯", "", "", { { 278394, nil, true }, { 278405, nil, true }, { 278429, nil, true }, { 278464, nil, true }, { 278473, nil, true }, { 278475, nil, true }, { 278395, nil, true }, { 278461, nil, true }, { 278474, nil, true }, { 266151, nil, true }, { 278507, nil, true }, { 278448, nil, true }, { 278444, nil, true }, { 278476, nil, true }, { 266152, nil, true }, } },
+        { "Nythus the Dreambound", "缚梦者尼苏斯", "", "", { { 278394, nil, true }, { 278405, nil, true }, { 278429, nil, true }, { 278464, nil, true }, { 278473, nil, true }, { 278475, nil, true }, { 278395, nil, true }, { 278461, nil, true }, { 266151, nil, true }, { 278507, nil, true }, { 278448, nil, true }, { 278444, nil, true }, { 278476, nil, true }, { 266152, nil, true }, { 278441, nil, true }, } },
         { "The Wild King", "荒野之王", "", "", { { 279024, nil, true }, { 279025, nil, true }, { 279026, nil, true }, { 278477, nil, true }, { 280213, nil, true }, { 278488, nil, true }, { 278427, nil, true }, { 278481, nil, true }, { 279482, nil, true }, { 280207, nil, true }, { 291869, nil, true }, { 278487, nil, true }, { 278486, nil, true }, { 280205, nil, true }, { 280209, nil, true }, { 280210, nil, true }, { 280211, nil, true }, { 278495, nil, true }, { 280208, nil, true }, { 278478, nil, true },  { 280212, nil, true },  { 280603, nil, true }, } },
         { "Unattributed", "未明确归属", "两个团本共享掉落", "", {
             { 278540, nil, true },
@@ -2984,6 +2984,7 @@ ns.DungeonLoot = {
             { 12469, 53, false },
             { 254040, nil, true },
             { 251399, 0.22, true },
+            { 5616, nil, true },
         } },
         { "Sandfury Executioner", "沙怒刽子手", "46 级", "6440", {
             { 8444, 77, false },
@@ -3002,7 +3003,6 @@ ns.DungeonLoot = {
         } },
         { "Sergeant Bly", "布莱中士", "任务召唤 · 45 级", "7604", {
             { 8548, 67, false },
-            { 5616, 0.01, false },
             { 274646, 32, true },
             { 274647, 30.7, true },
             { 274648, 32.5, true },

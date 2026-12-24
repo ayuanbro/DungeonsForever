@@ -2197,7 +2197,7 @@ function H.resetTab(pageKey, ti)
         local c = H.tip()
         local keys
         if ti == 1 then keys = { "matPrice", "prodPrice", "prodOwnOnly", "disenchant", "disenchantEnchOnly" }
-        elseif ti == 2 then keys = { "ilvl", "bis", "bisScore", "wish", "src", "vendorRec", "quest" }
+        elseif ti == 2 then keys = { "ilvl", "bis", "bisScore", "bisScoreUsable", "wish", "src", "vendorRec", "quest" }
         elseif ti == 3 then keys = { "price" }
         elseif ti == 4 then keys = { "need" } end
         if keys then
@@ -3055,6 +3055,7 @@ P.tooltipGear = function(body, w)
         H.tipToggle("bis", "BIS 推荐", pageFrame),
         H.tipToggle("bisAllClass", "显示全职业", pageFrame),
         H.tipToggle("bisScore", "装备评分", pageFrame),
+        H.tipToggle("bisScoreUsable", "只显示可穿装备的评分", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "BIS 推荐", rows = bisRows, single = true }, xr)
     return -math.min(yL, y)

@@ -1273,7 +1273,7 @@ layoutMini = function()
     if not mview then return end
     if mview.followOn == nil then
         local s = M.MapStore and M.MapStore()
-        mview.followOn = (not (s and s.mapMiniFollow == false))
+        mview.followOn = not (s and s.mapMiniFollow)
         if mview.followOn then
             local ZM0 = ns.MapZoom
             if ZM0 then
@@ -1681,7 +1681,7 @@ local function ensureMini()
         downX, downY = cursorScaled()
         local ZM = ns.MapZoom
         local mx, my = 0, 0
-        if ZM and mview then
+        if ZM and mview and not mview.followOn then
             mx, my = ZM.Limits(mview.cw or MAP_W, mview.ch or MAP_H)
         end
         if (mx or 0) > 0 or (my or 0) > 0 then

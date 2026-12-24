@@ -150,6 +150,7 @@ end
 function A.Decide(id, link)
     local BG = ns.BisModule
     if not (BG and BG.ScoreVsBisAll) then return nil end
+    if BG.CanEquip and not BG.CanEquip(id) then return false end
     local rows = BG.ScoreVsBisAll(id, link)
     if type(rows) ~= "table" or #rows == 0 then return false end
     local scope = A.Scope()
@@ -157,7 +158,7 @@ function A.Decide(id, link)
     if scope == "all" then
         for i = 1, #rows do
             local r = rows[i]
-            if type(r.pct) == "number" and (not pick or r.pct > pick.pct) then pick = r end
+            if type(r.pct) == "number" and not r.low and (not pick or r.pct > pick.pct) then pick = r end
         end
     else
         local want
@@ -173,7 +174,7 @@ function A.Decide(id, link)
         end
         if not pick then return false end
     end
-    if not pick or type(pick.pct) ~= "number" then return false end
+    if not pick or pick.low or type(pick.pct) ~= "number" then return false end
     return pick.pct >= MinPct()
 end
 

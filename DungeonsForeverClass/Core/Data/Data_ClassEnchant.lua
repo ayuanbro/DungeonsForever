@@ -115,12 +115,6 @@ ns.ClassEnchantGuide = {
     },
 }
 
-local ns = _G.DF_NS or {}
-
-local ns = _G.DF_NS or {}
-
-local ns = _G.DF_NS or {}
-
 ns.ClassEnchantSlot = {
     ["druid.balance"] = {
         chest = { item = 252436 },
@@ -247,6 +241,7 @@ ns.ClassEnchantSlot = {
         main = { spell = 1248636 },
         neck = { spell = 1249058 },
         off = { spell = 1219579 },
+        shoulder = { item = 18182 },
         wrist = { spell = 23802 },
     },
     ["paladin.prot"] = {
@@ -349,8 +344,8 @@ ns.ClassEnchantSlot = {
         chest = { spell = 1254966 },
         feet = { spell = 1254966 },
         hands = { spell = 1248645 },
-        head = { item = 18330 },
-        legs = { item = 18330 },
+        head = { item = 18329 },
+        legs = { item = 18329 },
         main = { spell = 1248805 },
         neck = { spell = 1249057 },
         off = { spell = 1219579 },

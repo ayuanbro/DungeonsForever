@@ -28,9 +28,9 @@ local LOGO = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForeve
 local LOGO_GAP = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DF_Blank.tga:16:16:0:0:32:32:0:32:0:32|t "
 
 local TIP_VER = 6
-local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "disenchantEnchOnly", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
+local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "bisScoreUsable", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "disenchantEnchOnly", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
 local TIP_DEF = {
-    src = true, bis = false, bisAllClass = false, bisScore = true, wish = false,
+    src = true, bis = false, bisAllClass = false, bisScore = true, bisScoreUsable = true, wish = false,
     quest = true, ilvl = true, need = true, price = true, matPrice = true,
     prodPrice = false, prodOwnOnly = true, vendorRec = true, disenchant = false,
     disenchantEnchOnly = false,
@@ -803,6 +803,12 @@ local function PctSeg(nm, p)
     return txt
 end
 
+local function AbsSeg(nm, d)
+    local txt = format("%s%+.1f|r", d >= 0 and SC_UP or SC_DN, d)
+    if type(nm) == "string" and nm ~= "" then return SC_TAG .. nm .. "|r " .. txt end
+    return txt
+end
+
 function TL.TokenHits(id)
     if type(id) ~= "number" then return nil end
     local LT = ns.LootToken
@@ -851,35 +857,58 @@ end
 local function ScoreRows(id, link)
     local BG = ns.BisModule
     if not (BG and BG.ScoreVsBisAll) then return nil end
+    if Cfg().bisScoreUsable and BG.CanEquip and not BG.CanEquip(id) then return nil end
     local all = BG.ScoreVsBisAll(id, link)
     if type(all) ~= "table" or #all == 0 then return nil end
     local rows = {}
     for _, r in ipairs(all) do
         local p = r.pct
-        if type(p) == "number" then
+        if r.low == true and type(r.delta) == "number" then
+            rows[#rows + 1] = { r = r, p = (type(p) == "number") and p or 0, low = true }
+        elseif type(p) == "number" then
             if p > 999 then p = 999 elseif p < -999 then p = -999 end
             rows[#rows + 1] = { r = r, p = p }
         end
     end
     if #rows == 0 then return nil end
+    local function PairTxt(r)
+        local s1 = (r.low1 and type(r.d1) == "number") and AbsSeg(r.b1, r.d1) or PctSeg(r.b1, r.p1)
+        local s2 = (r.low2 and type(r.d2) == "number") and AbsSeg(r.b2, r.d2) or PctSeg(r.b2, r.p2)
+        return s1, s2
+    end
     if #rows == 1 then
         local one = rows[1]
+        local r = one.r
+        local isPair = type(r.p2) == "number"
+        if one.low then
+            if isPair then return { { format("%s · %s", PairTxt(r)), C_SC_HEAD, true } } end
+            local d = r.delta
+            if math.abs(d) < 0.05 then return nil end
+            return { { format("%+.1f", d), d >= 0 and C_SC_UP or C_SC_DOWN, true } }
+        end
         if one.p == 0 then return nil end
-        if type(one.r.p2) == "number" then
-            return { { format("%s · %s", PctSeg(one.r.b1, one.r.p1), PctSeg(one.r.b2, one.r.p2)),
-                      C_SC_HEAD, true } }
+        if isPair then
+            return { { format("%s · %s", PairTxt(r)), C_SC_HEAD, true } }
         end
         return { { format("%+d%%", one.p), one.p > 0 and C_SC_UP or C_SC_DOWN, true } }
     end
     local out = {}
     for _, e in ipairs(rows) do
-        local txt
-        if type(e.r.p2) == "number" then
-            txt = format("%s  %s · %s", tostring(e.r.label or ""), PctSeg(e.r.b1, e.r.p1), PctSeg(e.r.b2, e.r.p2))
+        local r = e.r
+        local txt, col
+        if type(r.p2) == "number" then
+            local s1, s2 = PairTxt(r)
+            txt = format("%s  %s · %s", tostring(r.label or ""), s1, s2)
+            col = e.p > 0 and C_SC_UP or C_SC_DOWN
+        elseif e.low then
+            local d = r.delta
+            txt = format("%s %+.1f", tostring(r.label or ""), d)
+            col = d >= 0 and C_SC_UP or C_SC_DOWN
         else
-            txt = format("%s %+d%%", tostring(e.r.label or ""), e.p)
+            txt = format("%s %+d%%", tostring(r.label or ""), e.p)
+            col = e.p > 0 and C_SC_UP or C_SC_DOWN
         end
-        out[#out + 1] = { txt, e.p > 0 and C_SC_UP or C_SC_DOWN, false }
+        out[#out + 1] = { txt, col, false }
     end
     return out
 end
@@ -1956,9 +1985,9 @@ end
 
 local function SampleStamp(cfg)
     local GM = ns.GearModule
-    return format("%d%d%d%d%d%d|%s|%d",
+    return format("%d%d%d%d%d%d%d|%s|%d",
         cfg.src and 1 or 0, cfg.bis and 1 or 0, cfg.bisScore and 1 or 0,
-        cfg.wish and 1 or 0, cfg.quest and 1 or 0, cfg.price and 1 or 0,
+        cfg.bisScoreUsable and 1 or 0, cfg.wish and 1 or 0, cfg.quest and 1 or 0, cfg.price and 1 or 0,
         tostring(GM and GM.__viewVer or 0),
         math.floor(GetTime()))
 end
@@ -2061,6 +2090,7 @@ function TL.SampleItem()
             end
             if e == nil then
                 local hit = BG.ScoreVsBis(id) ~= nil
+                if hit and cfg.bisScoreUsable and BG.CanEquip and not BG.CanEquip(id) then hit = false end
                 e = { b = hit, t = now }
                 svbHit[id] = e
                 svbN = svbN + 1

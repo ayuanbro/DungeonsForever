@@ -324,6 +324,285 @@ local function RefreshStatus()
     QSTATE = {}
 end
 
+function QS.MaterialInfo()
+    local _, cls = UnitClass("player")
+    cls = tostring(cls or "")
+    if QS.__mat and QS.__matCls == cls then return QS.__mat end
+    local info = { cls = cls, name = "", rows = {}, byId = {}, ids = {} }
+    local okU, cname = pcall(UnitClass, "player")
+    if okU and type(cname) == "string" then info.name = cname end
+    local src = type(ns.ClassReagents) == "table" and ns.ClassReagents[cls] or nil
+    if type(src) == "table" then
+        for i = 1, #src do
+            local e = src[i]
+            local id = type(e) == "table" and tonumber(e[1]) or nil
+            if id then
+                local spells = {}
+                for j = 3, #e do
+                    local sp = tonumber(e[j])
+                    if sp then spells[#spells + 1] = sp end
+                end
+                local row = { id = id, count = tonumber(e[2]) or 0, spells = spells }
+                info.rows[#info.rows + 1] = row
+                info.byId[id] = row
+                info.ids[#info.ids + 1] = id
+            end
+        end
+    end
+    QS.__mat = info
+    QS.__matCls = cls
+    return info
+end
+
+function QS.MatVendorIds()
+    local cache = QS.__mvIds
+    if type(cache) == "table" then return cache end
+    local seen, out = {}, {}
+    local function add(vid)
+        vid = tonumber(vid)
+        if vid and vid > 0 and not seen[vid] then
+            seen[vid] = true
+            out[#out + 1] = vid
+        end
+    end
+    if type(ns.MaterialVendors) == "table" then
+        for i = 1, #ns.MaterialVendors do add(ns.MaterialVendors[i]) end
+    end
+    if type(ns.ClassReagents) == "table" then
+        for _, list in pairs(ns.ClassReagents) do
+            if type(list) == "table" then
+                for i = 1, #list do
+                    local e = list[i]
+                    local iid = type(e) == "table" and tonumber(e[1]) or nil
+                    local vs = iid and FieldOf(iid, "item", "vendors") or nil
+                    if type(vs) == "table" then
+                        for j = 1, #vs do add(vs[j]) end
+                    end
+                end
+            end
+        end
+    end
+    QS.__mvIds = out
+    return out
+end
+
+function QS.MatVendorRows()
+    local ver = ns.__SearchDataVer or 0
+    local rows = QS.__mvRows
+    local now = (type(GetTime) == "function") and GetTime() or 0
+    local stale = (type(rows) ~= "table") or QS.__mvRowsVer ~= ver
+    if (not stale) and QS.__mvRowsAt and #rows < #QS.MatVendorIds()
+        and (now - QS.__mvRowsAt) > 1.0 then
+        stale = true
+    end
+    if stale then
+        rows = {}
+        local ids = QS.MatVendorIds()
+        for i = 1, #ids do
+            local id = ids[i]
+            local nm = NameOf(id, "npc")
+            if type(nm) == "string" and nm ~= "" then
+                local p1 = SpawnsOf(id, "npc")[1]
+                rows[#rows + 1] = {
+                    id = id, name = nm,
+                    zone = p1 and p1.zone or nil,
+                    x = p1 and p1.x or nil,
+                    y = p1 and p1.y or nil,
+                }
+            end
+        end
+        QS.__mvRows = rows
+        QS.__mvRowsVer = ver
+        QS.__mvRowsAt = now
+    end
+    local ctx = type(MRX.GeoPlayer) == "function" and MRX.GeoPlayer() or nil
+    if type(MRX.VendorOrder) == "function" then pcall(MRX.VendorOrder, rows, ctx) end
+    return rows
+end
+
+QS.CLASS_IDS = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }
+
+function QS.ClientClassInfo(cid)
+    if type(C_CreatureInfo) == "table" and type(C_CreatureInfo.GetClassInfo) == "function" then
+        local ok, info = pcall(C_CreatureInfo.GetClassInfo, cid)
+        if ok and type(info) == "table" then
+            local nm, file = info.className, info.classFile
+            if type(nm) == "string" and nm ~= "" then
+                return nm, type(file) == "string" and string.upper(file) or nil
+            end
+        end
+    end
+    if type(GetClassInfo) == "function" then
+        local ok, nm, file = pcall(GetClassInfo, cid)
+        if ok and type(nm) == "string" and nm ~= "" then
+            return nm, type(file) == "string" and string.upper(file) or nil
+        end
+    end
+    return nil, nil
+end
+
+function QS.ClassDisplayName(file)
+    file = string.upper(tostring(file or ""))
+    if file == "" then return nil end
+    for i = 1, #QS.CLASS_IDS do
+        local nm, f = QS.ClientClassInfo(QS.CLASS_IDS[i])
+        if nm and f == file then return nm end
+    end
+    return nil
+end
+
+function QS.TrainerQuery(q)
+    local s = strlower(tostring(q or ""))
+    if s == "" then return nil end
+    local word = strlower(L["训练师"])
+    if word == "" or not strfind(s, word, 1, true) then return nil end
+    local best, bestLen = nil, 0
+    for i = 1, #QS.CLASS_IDS do
+        local nm, file = QS.ClientClassInfo(QS.CLASS_IDS[i])
+        if nm and file and file ~= "" then
+            local key = strlower(nm)
+            if #key > bestLen and strfind(s, key, 1, true) then
+                best = file
+                bestLen = #key
+            end
+        end
+    end
+    if best then return best end
+    local trimmed = s:gsub("^%s+", ""):gsub("%s+$", "")
+    local generic = strlower(L["职业训练师"])
+    if trimmed == word or (generic ~= "" and strfind(s, generic, 1, true)) then
+        local _, pcls = UnitClass("player")
+        if type(pcls) == "string" and pcls ~= "" then return string.upper(pcls) end
+    end
+    return nil
+end
+
+function QS.ClassTrainerRows(cls)
+    local data = ns.ClassTrainerData
+    if type(data) ~= "table" or type(data.classes) ~= "table" then return {} end
+    cls = string.upper(tostring(cls or ""))
+    if cls == "" then return {} end
+    local faction = (type(UnitFactionGroup) == "function") and UnitFactionGroup("player") or nil
+    local seen, rows = {}, {}
+    local function add(arr, portal)
+        if type(arr) ~= "table" then return end
+        for i = 1, #arr do
+            local r = arr[i]
+            if type(r) == "table" then
+                local npc = tonumber(r.npc)
+                local fac = tostring(r.faction or "Both")
+                if npc and not seen[npc] and (not faction or fac == "Both" or fac == faction) then
+                    seen[npc] = true
+                    local nm = NameOf(npc, "npc")
+                    if type(nm) ~= "string" or nm == "" then nm = tostring(r.name or "") end
+                    if nm ~= "" then
+                        rows[#rows + 1] = {
+                            id = npc, name = nm, cls = cls, faction = fac, portal = portal or nil,
+                            zone = tonumber(r.zoneId), x = tonumber(r.x), y = tonumber(r.y),
+                        }
+                    end
+                end
+            end
+        end
+    end
+    add(data.classes[cls], false)
+    if cls == "MAGE" then add(data.classes.PORTAL, true) end
+    local ctx = type(MRX.GeoPlayer) == "function" and MRX.GeoPlayer() or nil
+    if type(MRX.VendorOrder) == "function" then pcall(MRX.VendorOrder, rows, ctx) end
+    return rows
+end
+
+QS.PROF_SLUGS = { "alchemy", "blacksmithing", "cooking", "enchanting", "engineering",
+    "first-aid", "fishing", "herbalism", "leatherworking", "mining", "poisons", "skinning", "tailoring" }
+
+function QS.ProfTrainerQuery(q)
+    local s = strlower(tostring(q or ""))
+    if s == "" then return nil end
+    local word = strlower(L["训练师"])
+    if word == "" or not strfind(s, word, 1, true) then return nil end
+    local DS = ns.ProfDataStore
+    if type(DS) ~= "table" or type(DS.Ranks) ~= "function" then return nil end
+    local hit, bestLen = nil, 0
+    if type(DS.ProfessionName) == "function" then
+        for i = 1, #QS.PROF_SLUGS do
+            local slug = QS.PROF_SLUGS[i]
+            local ok, nm = pcall(DS.ProfessionName, slug)
+            if ok and type(nm) == "string" and nm ~= "" then
+                local key = strlower(nm)
+                if #key > bestLen and strfind(s, key, 1, true) then
+                    bestLen = #key
+                    hit = { slug }
+                end
+            end
+        end
+    end
+    if hit then return hit end
+    local generic = strlower(L["专业训练师"])
+    local pro = strlower(L["专业"])
+    if (generic ~= "" and strfind(s, generic, 1, true))
+        or (pro ~= "" and strfind(s, pro, 1, true) and strfind(s, word, 1, true)) then
+        local all = {}
+        for i = 1, #QS.PROF_SLUGS do all[i] = QS.PROF_SLUGS[i] end
+        return all
+    end
+    return nil
+end
+
+function QS.ProfTrainerRows(slugs)
+    local DS = ns.ProfDataStore
+    if type(DS) ~= "table" or type(DS.Ranks) ~= "function" then return {} end
+    if type(slugs) == "string" then slugs = { slugs } end
+    if type(slugs) ~= "table" then return {} end
+    if type(DS.Ensure) == "function" then pcall(DS.Ensure, "entities") end
+    local faction = (type(UnitFactionGroup) == "function") and UnitFactionGroup("player") or nil
+    local seen, rows = {}, {}
+    for si = 1, #slugs do
+        local slug = tostring(slugs[si] or "")
+        if slug ~= "" then
+            local ranks = DS.Ranks(slug)
+            if type(ranks) == "table" then
+                for _, r in pairs(ranks) do
+                    local list = type(r) == "table" and r.trainers or nil
+                    if type(list) == "table" then
+                        for _, t in ipairs(list) do
+                            local npc = type(t) == "table" and tonumber(t.npcID) or nil
+                            if npc and not seen[npc] then
+                                seen[npc] = true
+                                local ent = (type(DS.Npc) == "function") and DS.Npc(npc) or nil
+                                local efac = type(ent) == "table" and tostring(ent.faction or "") or ""
+                                local roles = type(ent) == "table" and ent.roles or nil
+                                local isTrainer = type(roles) ~= "table" or roles.trainer == true
+                                local keep = isTrainer and ((not faction) or efac == "" or efac == "N"
+                                    or (efac == "A" and faction == "Alliance")
+                                    or (efac == "H" and faction == "Horde"))
+                                if keep then
+                                    local nm = (type(DS.NpcName) == "function") and DS.NpcName(npc) or nil
+                                    if type(nm) ~= "string" or nm == "" then nm = NameOf(npc, "npc") end
+                                    local sp = type(ent) == "table" and ent.spawns or nil
+                                    local p1 = type(sp) == "table" and sp[1] or nil
+                                    local tag = (type(DS.NpcTag) == "function") and DS.NpcTag(npc) or nil
+                                    if type(nm) == "string" and nm ~= "" then
+                                        rows[#rows + 1] = {
+                                            id = npc, name = nm, slug = slug,
+                                            tag = (type(tag) == "string" and tag ~= "") and tag or nil,
+                                            zone = p1 and tonumber(p1.areaID) or nil,
+                                            x = p1 and tonumber(p1.x) or nil,
+                                            y = p1 and tonumber(p1.y) or nil,
+                                        }
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    local ctx = type(MRX.GeoPlayer) == "function" and MRX.GeoPlayer() or nil
+    if type(MRX.VendorOrder) == "function" then pcall(MRX.VendorOrder, rows, ctx) end
+    return rows
+end
+
 local function StatusOf(id)
     local hit = QSTATE[id]
     if hit ~= nil then return hit end
@@ -958,6 +1237,11 @@ local function RowSub(rec)
             if #sts > 0 then body = body .. " · " .. table.concat(sts, "/") end
             s = s .. " · " .. body
         end
+        local mat = rec.mat
+        local n = type(mat) == "table" and type(mat.spells) == "table" and #mat.spells or 0
+        if n > 0 then s = s .. string.format(L[" · 用于 %d 个技能"], n) end
+        local cnt = type(mat) == "table" and tonumber(mat.count) or 0
+        if cnt > 1 then s = s .. string.format(L[" · 每次 %d 个"], cnt) end
         return s
     end
     if rec.kind == "npc" then
@@ -965,15 +1249,25 @@ local function RowSub(rec)
         if b and b.dungeon then return L["地下城"] .. " · " .. b.dungeon end
     end
     local pts = SpawnsOf(rec.id, rec.kind)
+    local base
     if #pts > 0 then
         local zn = ZoneName(pts[1].zone) or L["未知区域"]
-        if #pts > 1 then return zn .. string.format(L[" · %d 处刷新"], #pts) end
-        return zn
+        if #pts > 1 then
+            base = zn .. string.format(L[" · %d 处刷新"], #pts)
+        else
+            base = zn
+        end
+    else
+        base = L["没有收录刷新位置"]
     end
-    return L["没有收录刷新位置"]
+    if type(rec.tag) == "string" and rec.tag ~= "" then
+        return rec.tag .. " · " .. base
+    end
+    return base
 end
 
 local function RowChip(rec)
+    if rec.mat then return L["材料"], INK_KIND end
     if rec.kind == "zone" then
         local zk = MRX.ZoneDecode(rec.id)
         if zk == "inst" then return L["副本"], INK_KIND end
@@ -2274,17 +2568,27 @@ function TB.Vendor(rows)
         { t = L["编号"], w = TB.ID_W },
     }, DetW(), hasBtn)
     TB.Head(head, hasBtn)
+    local geoCtx = (type(MRX.GeoPlayer) == "function") and MRX.GeoPlayer() or nil
     for i = 1, #rows do
         local v = rows[i]
         local zn = ZoneName(v.zone) or ""
+        local tip = string.format("%s\n%s %.1f, %.1f\n%s %d", v.name or "",
+            zn, v.x or 0, v.y or 0, L["编号"], v.id or 0)
+        if v.zone and geoCtx then
+            local tier, dist = MRX.GeoRank(v.zone, v.x, v.y, geoCtx)
+            local dtxt = MRX.GeoDistText(dist)
+            if dtxt and (tier == 0 or (dist and dist <= 5000)) then
+                if tier == 0 then dtxt = L["当前区域"] .. " · " .. dtxt end
+                tip = tip .. "\n" .. dtxt
+            end
+        end
         TB.Row({
             { t = v.name or "", c = C_MAIN, x = head[1].x, w = head[1].w },
             { t = zn, c = C_SUB, x = head[2].x, w = head[2].w },
             { t = tostring(v.id or ""), c = C_SUB, x = head[3].x, w = head[3].w },
         }, {
             id = v.id, kind = v.kind, zone = v.zone, x = v.x, y = v.y, map = v.zone ~= nil,
-            tip = string.format("%s\n%s %.1f, %.1f\n%s %d", v.name or "",
-                zn, v.x or 0, v.y or 0, L["编号"], v.id or 0),
+            tip = tip,
         })
     end
 end
@@ -2382,6 +2686,48 @@ function TB.GatherLoc(rows)
             { t = v.skill or "", c = C_SUB, x = head[3].x, w = head[3].w },
             { t = v.prof or "", c = C_SUB, x = head[4].x, w = head[4].w },
         }, {})
+    end
+end
+
+function TB.SoldItems(rows)
+    R.ri = R.ri + 1
+    local probe = NpcRow(R.ri)
+    R.ri = R.ri - 1
+    local function mw(text)
+        probe.name:SetText(text or "")
+        local w = probe.name:GetStringWidth()
+        if type(w) ~= "number" or w <= 0 then w = 60 end
+        return w
+    end
+    local nameW = mw(L["名称"])
+    local kindW = mw(L["类型"])
+    local idW = mw(L["编号"])
+    for i = 1, #rows do
+        local v = rows[i]
+        local a = mw(v.name)
+        if a > nameW then nameW = a end
+        local b = mw(v.kindText)
+        if b > kindW then kindW = b end
+        local c = mw(tostring(v.id or ""))
+        if c > idW then idW = c end
+    end
+    kindW = math.ceil(kindW) + 16
+    idW = math.ceil(idW) + 16
+    local head = TB.Layout({
+        { t = L["名称"], w = math.ceil(nameW) + 4 + 22 + 8 },
+        { t = L["类型"], w = kindW },
+        { t = L["编号"], w = idW },
+    }, DetW(), false)
+    TB.Head(head, false)
+    for i = 1, #rows do
+        local v = rows[i]
+        TB.Row({
+            { t = v.name or "", c = C_MAIN, x = head[1].x, w = head[1].w },
+            { t = v.kindText or "", c = C_SUB, x = head[2].x, w = head[2].w },
+            { t = tostring(v.id or ""), c = C_SUB, x = head[3].x, w = head[3].w },
+        }, {
+            icon = v.icon, tipItem = v.id, id = v.id, kind = "item", onClick = v.onClick,
+        })
     end
 end
 
@@ -2520,7 +2866,7 @@ end
 
 local function ItemSources(id)
     local groups = {}
-    local function push(title, kind, ids)
+    local function push(title, kind, ids, vendorSort)
         local rows = {}
         local list = {}
         if type(ids) == "table" then
@@ -2537,7 +2883,11 @@ local function ItemSources(id)
                 if r then rows[#rows + 1] = r end
             end
         end
-        table.sort(rows, function(a, b) return a.name < b.name end)
+        if vendorSort and type(MRX.VendorOrder) == "function" then
+            MRX.VendorOrder(rows)
+        else
+            table.sort(rows, function(a, b) return a.name < b.name end)
+        end
         groups[#groups + 1] = { title = title, rows = rows }
     end
     push(L["掉落 NPC"], "npc", FieldOf(id, "item", "npcDrops"))
@@ -2551,7 +2901,7 @@ local function ItemSources(id)
         end
         if #kept == 0 then kept = vendors end
     end
-    push(L["供应商"], "npc", kept)
+    push(L["供应商"], "npc", kept, true)
     return groups
 end
 
@@ -2753,6 +3103,211 @@ function MRX.PatternOf(id)
     }
 end
 
+MRX.geo = { world = {}, player = nil }
+
+function MRX.GeoVec(v)
+    if type(v) ~= "table" then return nil end
+    if type(v.GetXY) == "function" then
+        local ok, x, y = pcall(v.GetXY, v)
+        if ok and type(x) == "number" and type(y) == "number" then return x, y end
+    end
+    local x, y = tonumber(v.x), tonumber(v.y)
+    if x and y then return x, y end
+    x, y = tonumber(v[1]), tonumber(v[2])
+    if x and y then return x, y end
+    return nil
+end
+
+function MRX.GeoUiMap(area)
+    area = tonumber(area)
+    if not area or area <= 0 then return nil end
+    local zm = ns.QSZoneMap
+    local v = zm and zm[area]
+    if type(v) == "number" and v > 0 then return v end
+    if C_Map and type(C_Map.GetMapInfo) == "function" then
+        local ok, info = pcall(C_Map.GetMapInfo, area)
+        if ok and info then return area end
+    end
+    return nil
+end
+
+function MRX.GeoWorld(mapID, x, y)
+    mapID, x, y = tonumber(mapID), tonumber(x), tonumber(y)
+    if not (mapID and x and y) then return nil end
+    local key = tostring(mapID) .. "/" .. tostring(math.floor(x * 10 + 0.5)) .. "/" .. tostring(math.floor(y * 10 + 0.5))
+    local cache = MRX.geo.world
+    local hit = cache[key]
+    if hit ~= nil then return hit or nil end
+    local res = false
+    if type(C_Map) == "table" and type(C_Map.GetWorldPosFromMapPos) == "function"
+        and type(CreateVector2D) == "function" then
+        local ok, a, b = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(x / 100, y / 100))
+        if ok then
+            local wx, wy = MRX.GeoVec(a)
+            if not wx then wx, wy = MRX.GeoVec(b) end
+            if wx then res = { wx, wy } end
+        end
+    end
+    cache[key] = res
+    if (MRX.geo.wn or 0) > 4000 then
+        MRX.geo.world = {}
+        MRX.geo.wn = 0
+    else
+        MRX.geo.wn = (MRX.geo.wn or 0) + 1
+    end
+    return res or nil
+end
+
+MRX.geo.cont = {}
+
+function MRX.GeoContinent(mapID)
+    mapID = tonumber(mapID)
+    if not mapID or mapID <= 0 then return nil end
+    local cache = MRX.geo.cont
+    local hit = cache[mapID]
+    if hit ~= nil then return hit or nil end
+    local cur, guard, res = mapID, 0, nil
+    while cur and guard < 10 do
+        guard = guard + 1
+        local ok, info = pcall(C_Map.GetMapInfo, cur)
+        if not ok or type(info) ~= "table" then break end
+        if tonumber(info.mapType) == 2 then
+            res = cur
+            break
+        end
+        local p = tonumber(info.parentMapID)
+        if not p or p <= 0 then break end
+        cur = p
+    end
+    cache[mapID] = res or false
+    return res
+end
+
+function MRX.GeoPlayer()
+    local now = (type(GetTime) == "function") and GetTime() or 0
+    local p = MRX.geo.player
+    if p and (now - (p.at or 0)) < 1.5 then return p end
+    local mapID
+    if type(C_Map) == "table" and type(C_Map.GetBestMapForUnit) == "function" then
+        local ok, v = pcall(C_Map.GetBestMapForUnit, "player")
+        if ok then mapID = tonumber(v) end
+    end
+    local world
+    if mapID and type(C_Map.GetPlayerMapPosition) == "function" then
+        local ok, pos = pcall(C_Map.GetPlayerMapPosition, mapID, "player")
+        if ok and pos then
+            local px, py = MRX.GeoVec(pos)
+            if px then world = MRX.GeoWorld(mapID, px * 100, py * 100) end
+        end
+    end
+    p = {
+        at = now, mapID = mapID, world = world, cont = MRX.GeoContinent(mapID),
+        zone = (type(GetZoneText) == "function") and GetZoneText() or nil,
+        real = (type(GetRealZoneText) == "function") and GetRealZoneText() or nil,
+    }
+    MRX.geo.player = p
+    return p
+end
+
+function MRX.GeoRank(zone, x, y, ctx)
+    local ui = MRX.GeoUiMap(zone)
+    if not ui then return 3, nil end
+    if type(ctx) ~= "table" then ctx = MRX.GeoPlayer() end
+    local tier, dist = 1, nil
+    local zn = ZoneName(zone)
+    if ui == ctx.mapID or (zn and ((ctx.zone and zn == ctx.zone) or (ctx.real and zn == ctx.real))) then
+        tier = 0
+    end
+    if ctx.world and x and y then
+        local pc = ctx.cont
+        local vc = MRX.GeoContinent(ui)
+        if pc and vc and pc ~= vc then
+            if tier < 2 then tier = 2 end
+        else
+            local w = MRX.GeoWorld(ui, x, y)
+            if w then
+                local dx, dy = w[1] - ctx.world[1], w[2] - ctx.world[2]
+                dist = math.sqrt(dx * dx + dy * dy)
+                if dist > 60000 then dist = nil end
+            end
+        end
+    end
+    return tier, dist
+end
+
+function MRX.GeoDistText(dist)
+    local d = tonumber(dist)
+    if not d then return nil end
+    if d < 0 then d = -d end
+    if d >= 1000 then d = math.floor(d / 10 + 0.5) * 10 else d = math.floor(d + 0.5) end
+    return string.format(L["距你约 %d 码"], d)
+end
+
+function MRX.VendorOrder(rows, ctx)
+    if type(rows) ~= "table" then return rows end
+    if type(ctx) ~= "table" then ctx = MRX.GeoPlayer() end
+    for i = 1, #rows do
+        local r = rows[i]
+        if type(r) == "table" then
+            local tier, dist = MRX.GeoRank(r.zone, r.x, r.y, ctx)
+            r.geoTier, r.geoDist = tier, dist
+        end
+    end
+    table.sort(rows, function(a, b)
+        local ta, tb = tonumber(a.geoTier) or 3, tonumber(b.geoTier) or 3
+        if ta ~= tb then return ta < tb end
+        local da, db = a.geoDist, b.geoDist
+        if da and db then
+            if da ~= db then return da < db end
+        elseif da then
+            return true
+        elseif db then
+            return false
+        end
+        local na, nb = tostring(a.name or ""), tostring(b.name or "")
+        if na ~= nb then return na < nb end
+        return (tonumber(a.id) or 0) < (tonumber(b.id) or 0)
+    end)
+    return rows
+end
+
+function MRX.VendorItems(npcID)
+    local vid = tonumber(npcID)
+    if not vid or vid <= 0 then return nil end
+    local cache = MRX.sold
+    if cache == nil then
+        local box = ns.QSItemVendors
+        local idsStr = type(box) == "table" and box.ids or nil
+        if type(idsStr) == "string" and #idsStr > 0 then
+            cache = {}
+            MRX.sold = cache
+            local ids = {}
+            for tok in string.gmatch(idsStr, "%d+") do ids[#ids + 1] = tonumber(tok) end
+            local blob = box.blob or ""
+            local pos, n = 1, #ids
+            for i = 1, n do
+                local nl = blob:find("\n", pos, true)
+                local line = blob:sub(pos, (nl and (nl - 1)) or #blob)
+                pos = nl and (nl + 1) or (#blob + 1)
+                local iid = ids[i]
+                if iid and line ~= "" then
+                    for tok in string.gmatch(line, "%d+") do
+                        local v = tonumber(tok)
+                        if v then
+                            local list = cache[v]
+                            if not list then list = {}; cache[v] = list end
+                            list[#list + 1] = iid
+                        end
+                    end
+                end
+            end
+        end
+    end
+    local list = cache and cache[vid]
+    if type(list) == "table" and #list > 0 then return list end
+    return nil
+end
+
 MRX.zmemo = {}
 MRX.zimemo = nil
 
@@ -2770,11 +3325,51 @@ function MRX.ZoneInstTable()
     return t
 end
 
+MRX.zcmemo = nil
+
+function MRX.ZoneClientName(mapID)
+    if type(C_Map) ~= "table" or type(C_Map.GetMapInfo) ~= "function" then return nil end
+    local ok, info = pcall(C_Map.GetMapInfo, tonumber(mapID) or 0)
+    if ok and type(info) == "table" and type(info.name) == "string" and info.name ~= "" then
+        return info.name
+    end
+    return nil
+end
+
+function MRX.ZoneClientMaps()
+    if MRX.zcmemo ~= nil then return MRX.zcmemo end
+    local list = {}
+    MRX.zcmemo = list
+    if type(C_Map) ~= "table" or type(C_Map.GetMapChildrenInfo) ~= "function" then return list end
+    local seen = {}
+    local function walk(id, depth)
+        if depth > 4 then return end
+        local ok, kids = pcall(C_Map.GetMapChildrenInfo, id, nil, false)
+        if not ok or type(kids) ~= "table" then return end
+        for i = 1, #kids do
+            local k = kids[i]
+            local mid = type(k) == "table" and tonumber(k.mapID) or nil
+            local nm = type(k) == "table" and k.name or nil
+            local mt = type(k) == "table" and tonumber(k.mapType) or nil
+            if mid and type(nm) == "string" and nm ~= "" then
+                if (mt == 2 or mt == 3) and not seen[nm] then
+                    seen[nm] = true
+                    list[#list + 1] = { mapID = mid, name = nm, mapType = mt }
+                end
+                walk(mid, depth + 1)
+            end
+        end
+    end
+    walk(947, 1)
+    return list
+end
+
 function MRX.ZoneDecode(key)
     if type(key) ~= "string" then return nil, nil end
     local k, id = string.match(key, "^(%a):(.+)$")
     if k == "i" then return "inst", id end
     if k == "m" then return "map", tonumber(id) end
+    if k == "u" then return "umap", tonumber(id) end
     return nil, nil
 end
 
@@ -2784,6 +3379,7 @@ function MRX.ZoneName(key)
         local d = MRX.ZoneInstTable()[id]
         return d and (d.name or d.nameEn) or nil
     end
+    if k == "umap" then return MRX.ZoneClientName(id) end
     if k == "map" then return ZoneName(id) end
     return nil
 end
@@ -2886,16 +3482,33 @@ end
 
 function MRX.ZoneAllKeys()
     local out = {}
+    local names = {}
     local dd = ns.DungeonData
     if dd and type(dd.dungeons) == "table" then
         for i = 1, #dd.dungeons do
             local d = dd.dungeons[i]
-            if type(d) == "table" and d.id then out[#out + 1] = "i:" .. d.id end
+            if type(d) == "table" and d.id then
+                out[#out + 1] = "i:" .. d.id
+                local nm = d.name or d.nameEn
+                if type(nm) == "string" and nm ~= "" then names[nm] = true end
+            end
         end
     end
     local zmi = MRX.ZoneMapIndex()
     local idx = zmi.idx or {}
-    for areaID in pairs(idx) do out[#out + 1] = "m:" .. tostring(areaID) end
+    for areaID in pairs(idx) do
+        out[#out + 1] = "m:" .. tostring(areaID)
+        local nm = ZoneName(areaID)
+        if type(nm) == "string" and nm ~= "" then names[nm] = true end
+    end
+    local cm = MRX.ZoneClientMaps()
+    for i = 1, #cm do
+        local nm = cm[i].name
+        if not names[nm] then
+            names[nm] = true
+            out[#out + 1] = "u:" .. tostring(cm[i].mapID)
+        end
+    end
     return out
 end
 
@@ -2914,6 +3527,30 @@ function MRX.ZoneQuestIds(key)
         return out
     end
     if zk == "map" then return MRX.ZoneMapQuests(zid) end
+    if zk == "umap" then
+        local want = tonumber(zid)
+        local zmi = MRX.ZoneMapIndex()
+        local idx = zmi.idx or {}
+        local out, seen = {}, {}
+        if want then
+            for areaID in pairs(idx) do
+                if MRX.GeoUiMap(areaID) == want then
+                    local lst = zmi.lists and zmi.lists[areaID]
+                    if type(lst) == "table" then
+                        for i = 1, #lst do
+                            local q = lst[i]
+                            if not seen[q] then
+                                seen[q] = true
+                                out[#out + 1] = q
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        table.sort(out)
+        return out
+    end
     return {}
 end
 
@@ -4169,6 +4806,58 @@ function PaintPlaceDetailStep()
         st.stage = 3
     end
     if st.stage == 3 then
+        if kind == "npc" and type(MRX.VendorItems) == "function" then
+            local items = MRX.VendorItems(id)
+            local total = type(items) == "table" and #items or 0
+            if total > 0 then
+                local tag = "sell:" .. id
+                local open = ALSO_OPEN[tag] == true
+                local foldable = total > 2
+                local cap = math.min(total, 160)
+                local list = {}
+                for i = 1, cap do
+                    local iid = items[i]
+                    local inm = NameOf(iid, "item")
+                    if type(inm) ~= "string" or inm == "" then inm = string.format(L["条目 #%d"], iid) end
+                    local kt = ItemKindText(iid)
+                    list[#list + 1] = { id = iid, name = inm, kindText = kt or L["物品"] }
+                end
+                table.sort(list, function(a, b)
+                    local ka, kb = tostring(a.kindText), tostring(b.kindText)
+                    if ka ~= kb then return ka < kb end
+                    return tostring(a.name) < tostring(b.name)
+                end)
+                local shown = cap
+                if foldable and not open then shown = math.min(2, cap) end
+                if foldable then
+                    local hint = open and L["点击收起"] or L["点击展开"]
+                    Head(L["出售物品"] .. string.format(L[" · %d 个"], total) .. " · " .. hint, function()
+                        ALSO_OPEN[tag] = not open
+                        QS.PaintDetail()
+                    end)
+                else
+                    Head(L["出售物品"] .. string.format(L[" · %d 个"], total))
+                end
+                local rows = {}
+                for i = 1, shown do
+                    local it = list[i]
+                    local iid, inm = it.id, it.name
+                    rows[#rows + 1] = {
+                        id = iid, name = inm, icon = MRX.ItemIcon and MRX.ItemIcon(iid) or nil,
+                        onClick = (function()
+                            if type(QS.OpenAt) == "function" then pcall(QS.OpenAt, iid, "item", inm) end
+                        end),
+                    }
+                end
+                TB.SoldItems(rows)
+                if total > cap then
+                    Line({ text = string.format(L["另有 %d 个"], total - cap), ink = C_SUB, indent = 16 })
+                end
+            end
+        end
+        st.stage = 4
+    end
+    if st.stage == 4 then
         local starts = QuestIdList(id, kind, "questStarts")
         local ends = QuestIdList(id, kind, "questEnds")
         if #starts > 0 then
@@ -4185,7 +4874,7 @@ function PaintPlaceDetailStep()
                 if __yield() then return end
             end
         end
-        st.stage = 4
+        st.stage = 5
     end
     End()
     DET.__pp = nil
@@ -4225,6 +4914,8 @@ local function ItemIcon(id)
     end
     return nil
 end
+
+MRX.ItemIcon = ItemIcon
 
 ItemTip = function(self, id)
     if not id then return end
@@ -5237,8 +5928,58 @@ function QS.Apply(force)
         local ok = pcall(QS.DoSearch, text)
         if not ok then ResetRes() end
     end
+    do
+        QS.__rowTag = nil
+        local info = QS.MaterialInfo()
+        local mq = strlower(QS.text or "")
+        local matKey = #mq > 0 and (strfind(mq, "施法材料", 1, true) or mq == "材料"
+            or strfind(mq, "法术材料", 1, true) or mq == "本职业材料")
+        if matKey and #info.rows > 0 then
+            local ids = {}
+            for i = 1, #info.ids do ids[i] = info.ids[i] end
+            RES.item = ids
+            COUNT.item = #ids
+        end
+        local mvKey = #mq > 0 and (strfind(mq, "材料商人", 1, true) or strfind(mq, "材料商", 1, true))
+        if mvKey and not matKey and #RES.npc == 0 then
+            local tall = QS.MatVendorRows()
+            local nids = {}
+            for i = 1, math.min(#tall, 80) do nids[i] = tall[i].id end
+            if #nids > 0 then
+                RES.npc = nids
+                COUNT.npc = #nids
+            end
+        end
+        local tcls = QS.TrainerQuery(QS.text)
+        if tcls then
+            local trows = QS.ClassTrainerRows(tcls)
+            local tids = {}
+            for i = 1, math.min(#trows, 80) do tids[i] = trows[i].id end
+            if #tids > 0 then
+                RES.npc = tids
+                COUNT.npc = #tids
+            end
+        end
+        local pslugs = QS.ProfTrainerQuery(QS.text)
+        if pslugs then
+            local prows = QS.ProfTrainerRows(pslugs)
+            local tids, tags = {}, {}
+            for i = 1, math.min(#prows, 80) do
+                local r = prows[i]
+                tids[i] = r.id
+                if type(r.tag) == "string" and r.tag ~= "" then tags[r.id] = r.tag end
+            end
+            if #tids > 0 then
+                RES.npc = tids
+                COUNT.npc = #tids
+                QS.__rowTag = tags
+            end
+        end
+    end
     QS.sel = nil
-    if QS.kind == "object" or COUNT[QS.kind] == 0 then
+    local matAvail = #QS.MaterialInfo().rows > 0
+    if QS.kind == "object" or (COUNT[QS.kind] == 0
+        and not (QS.kind == "item" and matAvail and #text == 0)) then
         QS.kind = "quest"
         for _, k in ipairs(TAB_KINDS) do
             if COUNT[k] > 0 then
@@ -5267,17 +6008,30 @@ function QS.PaintList()
     local kind = QS.kind or "quest"
     local total = COUNT[kind] or 0
     local text = QS.text or ""
+    local matInfo = QS.MaterialInfo()
+    local matMode = (kind == "item") and #text == 0 and #matInfo.rows > 0
     local ready = QS.SearchState() == "ready"
+    local ids = RES[kind] or {}
+    if matMode then ids = matInfo.ids end
+    local shown = math.min(#ids, MAX_ROWS)
 
-    if #text == 0 or not ready then
+    if matMode then
+        QS.listHead:SetText(L["本职业施法材料"] .. string.format(L[" · %d 个"], #matInfo.ids))
+    elseif #text == 0 or not ready then
         QS.listHead:SetText(L["搜索"])
     else
         QS.listHead:SetText(KindText(kind) .. " · " .. string.format(L["共 %d 条结果"], total))
     end
 
-    local ids = RES[kind] or {}
-    local shown = math.min(#ids, MAX_ROWS)
-    if #text == 0 or shown == 0 then
+    if QS.tabNote then
+        local want = L["任务数据含本地补录与客户端"]
+        if QS.__tabNote ~= want then
+            QS.__tabNote = want
+            QS.tabNote:SetText(want)
+        end
+    end
+
+    if (#text == 0 and not matMode) or shown == 0 then
         HiddenFrom(ROWS, 1)
         local note = QS.ListNote()
         if #text == 0 then
@@ -5303,6 +6057,8 @@ function QS.PaintList()
             ROWS[i] = r
         end
         local rec = { id = ids[i], kind = kind }
+        if kind == "item" then rec.mat = matInfo.byId[ids[i]] end
+        if QS.__rowTag then rec.tag = QS.__rowTag[ids[i]] end
         r:SetSize(rowW, ROW_H)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", QS.listChild, "TOPLEFT", 0, -((i - 1) * (ROW_H + ROW_GAP)))
@@ -5362,12 +6118,22 @@ function QS.Refresh(force)
         for i = 1, #ids do
             if ids[i] == keep.id then QS.sel = keep break end
         end
+        if not QS.sel and QS.kind == "item" and #(QS.text or "") == 0 then
+            local info = QS.MaterialInfo()
+            if info.byId[keep.id] then QS.sel = keep end
+        end
     end
     QS.PaintList()
     if QS.sel then QS.PaintDetail() end
 end
+function MRX.AreaName(area)
+    return ZoneName(area)
+end
+
 QS.ZoneAllKeys = MRX.ZoneAllKeys
 QS.ZoneName = MRX.ZoneName
 QS.ZoneLevelRange = MRX.ZoneLevelRange
 QS.ZoneSubText = MRX.ZoneSubText
 QS.ZoneInstTable = MRX.ZoneInstTable
+QS.AreaName = MRX.AreaName
+ns.DFGeo = MRX
