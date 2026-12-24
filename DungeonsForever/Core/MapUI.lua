@@ -83,6 +83,11 @@ function M.PinArt(bt, s)
 end
 
 function M.PinPoint(bt, p, cw, ch)
+    if not bt then return end
+    if type(cw) ~= "number" or type(ch) ~= "number" or cw <= 0 or ch <= 0 then
+        if bt.Hide then bt:Hide() end
+        return
+    end
     local s = M.PinScale()
     bt:SetScale(1)
     bt:SetSize((M.PIN_SIZE or 48) * s, (M.PIN_SIZE or 48) * s)
@@ -3808,6 +3813,10 @@ function M.SyncPins()
     local frame = M.frame
     if not frame then return end
     if not frame.__pinsReady then return end
+    local cw, ch = frame.pinW, frame.pinH
+    if type(cw) ~= "number" or type(ch) ~= "number" or cw <= 0 or ch <= 0 then
+        cw, ch = nil, nil
+    end
     local list, n = nil, 0
     local floor
     if M.curId and M.LayersFor(M.curId) then
@@ -3845,7 +3854,7 @@ function M.SyncPins()
         end
         list = keep
     end
-    if list and #list > 0 then
+    if list and #list > 0 and cw and ch then
         local lockedPre, preBlock = {}, {}
         if M.QuestPinsOn() then
             for i = 1, #list do
@@ -3865,7 +3874,6 @@ function M.SyncPins()
                 end
             end
         end
-        local cw, ch = frame.pinW, frame.pinH
         if frame.ensurePins then frame.ensurePins(math.min(#list, M.MAX_PINS)) end
         for i = 1, #list do
             if i > M.MAX_PINS then break end

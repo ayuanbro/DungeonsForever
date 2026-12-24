@@ -592,6 +592,32 @@ function QtyOf(d, e)
     if q ~= nil then return q end
     return DefQty(d, e)
 end
+R.QtyOf = QtyOf
+local function BuyNeeds(d, list)
+    local order, byId = {}, {}
+    for _, e in ipairs(list or {}) do
+        if e.id then
+            local q = QtyOf(d, e)
+            if q > 0 then
+                local it = byId[e.id]
+                if it then
+                    it.need = it.need + q
+                else
+                    it = { name = ItemName(e.id), id = e.id, need = q, price = e.price or AHPrice(e.id) }
+                    byId[e.id] = it
+                    order[#order + 1] = it
+                end
+            end
+        end
+    end
+    local out = {}
+    for _, it in ipairs(order) do
+        it.need = it.need - Owned(it.id)
+        if it.need > 0 then out[#out + 1] = it end
+    end
+    return out
+end
+R.BuyNeeds = BuyNeeds
 local function TotalCost(d)
     local t = 0
     for _, e in ipairs(BuyList(d)) do
@@ -1127,6 +1153,7 @@ local function Build()
     R.importBtn = NewButton(leftCard, L["一键导入拍卖行"], 140, 24, 14)
     R.importBtn:SetPoint("BOTTOMRIGHT", leftCard, "BOTTOMRIGHT", -PAD, 10)
     R.importBtn:SetScript("OnClick", function() R.ImportToAH() end)
+    if Host.SetTip then Host.SetTip(R.importBtn, L["只导入背包还缺的数量（需要 - 已有），同名清单会被覆盖"]) end
 
     local rightX = leftW + GAP
     local right = CreateFrame("Frame", nil, host)
@@ -1251,8 +1278,10 @@ local function RenderList()
                     local q = QtyOf(d, e)
                     local owned = 0
                     if e.id and type(Owned) == "function" then owned = Owned(e.id) end
-                    local cost = (e.price or AHPrice(e.id))
-                    cost = cost and Money(cost * q) or "—"
+                    local lack = q - owned
+                    if lack < 0 then lack = 0 end
+                    local price = e.price or AHPrice(e.id)
+                    local cost = (price and lack > 0) and Money(price * lack) or "—"
                     r2.qeb:Hide()
                     r2.qbtn:Show()
                     r2.hv:SetText(format("%d/%d", owned, q))
@@ -1282,9 +1311,8 @@ local function RenderList()
     end
     R.child:SetHeight(math.max(y, 1))
     local total = 0
-    for _, e in ipairs(list) do
-        local p = e.price or AHPrice(e.id)
-        if p then total = total + p * QtyOf(d, e) end
+    for _, it in ipairs(BuyNeeds(d, list)) do
+        if it.price then total = total + it.price * it.need end
     end
     if R.total then R.total:SetText(L["总计 "] .. Money(total)) end
     if R.UpdateBarL then R.UpdateBarL() end
@@ -1813,17 +1841,9 @@ function R.ImportToAH()
         if ns.Print then ns.Print(L["清单为空，先勾选物品。"]) end
         return
     end
-    local items = {}
-    for _, e in ipairs(list) do
-        if e.id then
-            local q = QtyOf(d, e)
-            if q > 0 then
-                items[#items + 1] = { name = ItemName(e.id), id = e.id, need = q }
-            end
-        end
-    end
+    local items = BuyNeeds(d, list)
     if #items == 0 then
-        if ns.Print then ns.Print(L["清单为空，先勾选物品。"]) end
+        if ns.Print then ns.Print(L["背包里已经备齐，不需要导入拍卖行。"]) end
         return
     end
     local listName = format(L["[DF] %s购物清单"], L["团本物资"])
