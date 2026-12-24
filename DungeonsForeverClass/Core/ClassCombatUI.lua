@@ -2131,7 +2131,8 @@ function CB.PaintOwnChip(bt, slot, curId)
     if bt.ownChip and ns.hui and ns.hui.PaintSolidChip then
         ns.hui.PaintSolidChip(bt.ownChip, label, ink, nil, 11)
         bt.ownChip:ClearAllPoints()
-        bt.ownChip:SetPoint("TOPRIGHT", bt, "TOPRIGHT", -6, (bt.__enchY or 0) + 6)
+        local chH = (bt.ownChip.GetHeight and bt.ownChip:GetHeight()) or 0
+        bt.ownChip:SetPoint("TOPRIGHT", bt, "TOPRIGHT", -6, (bt.__enchY or 0) - 7 + chH / 2)
         bt.ownChip:Show()
     elseif bt.ownTxt then
         bt.ownTxt:SetText(label)
