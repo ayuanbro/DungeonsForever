@@ -6,7 +6,7 @@ ns.ClassTier = {
     meta = {
         patch = "1.60.1",
         level = 60,
-        updated = "2026/11/03",
+        updated = "2026/12/20",
     },
 
     specs = {
@@ -63,10 +63,10 @@ ns.ClassTier = {
             key = "dps",
             intro = "This page ranks the DPS specializations in WoW: Forever by damage, buffs, and survivability.",
             tiers = {
-                { key = "S", specs = { { class = "HUNTER", spec = "surv" }, { class = "WARLOCK", spec = "demo" }, { class = "WARLOCK", spec = "destro" }, { class = "PALADIN", spec = "ret" }, { class = "WARRIOR", spec = "fury" } } },
-                { key = "A", specs = { { class = "HUNTER", spec = "mm" }, { class = "SHAMAN", spec = "enh" }, { class = "MAGE", spec = "fire" }, { class = "HUNTER", spec = "bm" }, { class = "MAGE", spec = "arcane" }, { class = "WARLOCK", spec = "affli" }, { class = "WARRIOR", spec = "arms" }, { class = "DRUID", spec = "feral" }, { class = "ROGUE", spec = "combat" } } },
-                { key = "B", specs = { { class = "PRIEST", spec = "shadow" }, { class = "ROGUE", spec = "sub" }, { class = "DRUID", spec = "balance" }, { class = "ROGUE", spec = "assa" }, { class = "MAGE", spec = "frost" } } },
-                { key = "C", specs = { { class = "SHAMAN", spec = "ele" } } },
+                { key = "S", specs = { { class = "ROGUE", spec = "sub" }, { class = "SHAMAN", spec = "enh" }, { class = "ROGUE", spec = "assa" } } },
+                { key = "A", specs = { { class = "WARLOCK", spec = "affli" }, { class = "WARRIOR", spec = "arms" }, { class = "PALADIN", spec = "ret" }, { class = "WARRIOR", spec = "fury" }, { class = "ROGUE", spec = "combat" }, { class = "HUNTER", spec = "surv" }, { class = "HUNTER", spec = "mm" }, { class = "DRUID", spec = "feral" }, { class = "PRIEST", spec = "shadow" } } },
+                { key = "B", specs = { { class = "SHAMAN", spec = "ele" }, { class = "HUNTER", spec = "bm" }, { class = "DRUID", spec = "balance" }, { class = "MAGE", spec = "arcane" }, { class = "WARLOCK", spec = "demo" }, { class = "MAGE", spec = "fire" }, { class = "WARLOCK", spec = "destro" } } },
+                { key = "C", specs = { { class = "MAGE", spec = "frost" } } },
                 { key = "D", specs = {} },
             },
             factors = {
@@ -77,7 +77,7 @@ ns.ClassTier = {
                 { "Defensive Utility", "A minor factor, but a dead DPS deals no damage." },
             },
             notes = {
-                "Based on theorycrafting and simulation; gear and spell coefficient data is still limited, so take it as a discussion, not a verdict.",
+                "An early prediction based on what we know of the specs, itemization, and estimated damage; it will likely be adjusted as the meta settles, so take it as a discussion.",
                 "Every DPS spec can clear all content; a lower tier only means it takes more effort.",
                 "S is worth stacking, A sees plenty of play, B is not a priority but is not bad, and C is the weakest yet still playable.",
                 "No spec is currently in D-tier.",
@@ -88,7 +88,7 @@ ns.ClassTier = {
             intro = "This page ranks the Tank specializations in WoW: Forever by survivability, utility, and damage.",
             tiers = {
                 { key = "S", specs = { { class = "DRUID", spec = "feral" } } },
-                { key = "A", specs = { { class = "WARRIOR", spec = "prot" }, { class = "PALADIN", spec = "prot" } } },
+                { key = "A", specs = { { class = "PALADIN", spec = "prot" }, { class = "WARRIOR", spec = "prot" } } },
                 { key = "B", specs = {} },
                 { key = "C", specs = {} },
                 { key = "D", specs = {} },
@@ -103,7 +103,7 @@ ns.ClassTier = {
             notes = {
                 "Any tank can clear all content; the ranking only says who has an easier time.",
                 "Feral Druid is the steadiest: highest armor and effective health, and it can shift to Cat while not tanking, making it the best off-tank.",
-                "Protection Warrior has the strongest defensive cooldowns and brings raid value through Sunder Armor and Thunder Clap, so it is nearly mandatory. Protection Paladin has the highest damage and threat, but needs gear and is vulnerable to spikes.",
+                "Protection Warrior is the main-tank pick: it has the strongest defensive cooldowns in the game, and Shield Block pushes Crushing Blows and Critical Strikes off the combat table. Protection Paladin has the highest damage and threat and handles Magic damage well, but it is a worse main tank than the Warrior and a worse off-tank than the Feral Druid.",
                 "Honorary mention: Enhancement Shaman works as a dungeon tank, but it lacks a full tank toolkit, so do not bring it to a raid.",
             },
         },
@@ -111,10 +111,10 @@ ns.ClassTier = {
             key = "healer",
             intro = "This page ranks the Healer specializations in WoW: Forever by healing and absorption, utility, and damage.",
             tiers = {
-                { key = "S", specs = { { class = "SHAMAN", spec = "resto" } } },
-                { key = "A", specs = { { class = "DRUID", spec = "resto" }, { class = "PRIEST", spec = "holy" } } },
-                { key = "B", specs = { { class = "PRIEST", spec = "disc" } } },
-                { key = "C", specs = { { class = "PALADIN", spec = "holy" } } },
+                { key = "S", specs = { { class = "DRUID", spec = "resto" }, { class = "PRIEST", spec = "holy" } } },
+                { key = "A", specs = { { class = "PRIEST", spec = "disc" }, { class = "SHAMAN", spec = "resto" } } },
+                { key = "B", specs = { { class = "PALADIN", spec = "holy" } } },
+                { key = "C", specs = {} },
                 { key = "D", specs = {} },
             },
             factors = {
@@ -127,9 +127,9 @@ ns.ClassTier = {
             notes = {
                 "Healers are very close and each excels somewhere; this list is only a baseline.",
                 "Every healer can clear all content.",
-                "Restoration Shaman is S: the best totem utility, with Chain Heal and Riptide covering the tank efficiently.",
-                "Restoration Druid is A: the highest raid healing throughput, and it shines in fights with rot damage.",
-                "Holy Priest is A with strong mana efficiency; Discipline is B and best when raid healing is light; Holy Paladin is C, steady on tank healing but weaker overall.",
+                "Restoration Druid is S: the highest raid healing throughput, and it shines in fights with rot damage.",
+                "Holy Priest is S with strong mana efficiency and raid healing; Discipline is A and best when raid healing is light and healing can focus on the tank.",
+                "Restoration Shaman is A and still valued for its totems and Chain Heal; Holy Paladin is B, steady on tank healing but weaker in throughput and utility than the Shaman.",
             },
         },
     },

@@ -3012,6 +3012,7 @@ P.enhance = function(pf, w)
         { kind = "toggle", label = "拍卖行扫描", get = function() return ns.AHScanOn and ns.AHScanOn() end, set = function(v) if ns.SetAHScan then ns.SetAHScan(v) end end },
         { kind = "toggle", label = "专业页·价格卡", help = "专业窗口左下角显示拍卖行价/成本/收益", inlineHelp = true, get = function() return ns.TradePriceOn and ns.TradePriceOn() end, set = function(v) if ns.SetTradePrice then ns.SetTradePrice(v) end end },
         { kind = "toggle", label = "专业页·材料单价", help = "材料行右侧显示 数量×单价=总价", inlineHelp = true, get = function() return ns.TradeMatPriceOn and ns.TradeMatPriceOn() end, set = function(v) if ns.SetTradeMatPrice then ns.SetTradeMatPrice(v) end end },
+        { kind = "toggle", label = "专业页·制作耗时", help = "全部制造按钮下方显示可造数量与总耗时", inlineHelp = true, get = function() return ns.CraftTimeOn and ns.CraftTimeOn() end, set = function(v) if ns.SetCraftTime then ns.SetCraftTime(v) end end },
     } })
     return -y + 6
 end

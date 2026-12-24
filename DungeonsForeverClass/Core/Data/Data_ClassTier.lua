@@ -4,7 +4,7 @@ ns.ClassTier = {
     meta = {
         patch = "1.60.1",
         level = 60,
-        updated = "2026/11/03",
+        updated = "2026/12/20",
     },
 
     specs = {
@@ -61,10 +61,10 @@ ns.ClassTier = {
             key = "dps",
             intro = "本页对无限服的输出专精排名，依据伤害、增益与生存价值。",
             tiers = {
-                { key = "S", specs = { { class = "HUNTER", spec = "surv" }, { class = "WARLOCK", spec = "demo" }, { class = "WARLOCK", spec = "destro" }, { class = "PALADIN", spec = "ret" }, { class = "WARRIOR", spec = "fury" } } },
-                { key = "A", specs = { { class = "HUNTER", spec = "mm" }, { class = "SHAMAN", spec = "enh" }, { class = "MAGE", spec = "fire" }, { class = "HUNTER", spec = "bm" }, { class = "MAGE", spec = "arcane" }, { class = "WARLOCK", spec = "affli" }, { class = "WARRIOR", spec = "arms" }, { class = "DRUID", spec = "feral" }, { class = "ROGUE", spec = "combat" } } },
-                { key = "B", specs = { { class = "PRIEST", spec = "shadow" }, { class = "ROGUE", spec = "sub" }, { class = "DRUID", spec = "balance" }, { class = "ROGUE", spec = "assa" }, { class = "MAGE", spec = "frost" } } },
-                { key = "C", specs = { { class = "SHAMAN", spec = "ele" } } },
+                { key = "S", specs = { { class = "ROGUE", spec = "sub" }, { class = "SHAMAN", spec = "enh" }, { class = "ROGUE", spec = "assa" } } },
+                { key = "A", specs = { { class = "WARLOCK", spec = "affli" }, { class = "WARRIOR", spec = "arms" }, { class = "PALADIN", spec = "ret" }, { class = "WARRIOR", spec = "fury" }, { class = "ROGUE", spec = "combat" }, { class = "HUNTER", spec = "surv" }, { class = "HUNTER", spec = "mm" }, { class = "DRUID", spec = "feral" }, { class = "PRIEST", spec = "shadow" } } },
+                { key = "B", specs = { { class = "SHAMAN", spec = "ele" }, { class = "HUNTER", spec = "bm" }, { class = "DRUID", spec = "balance" }, { class = "MAGE", spec = "arcane" }, { class = "WARLOCK", spec = "demo" }, { class = "MAGE", spec = "fire" }, { class = "WARLOCK", spec = "destro" } } },
+                { key = "C", specs = { { class = "MAGE", spec = "frost" } } },
                 { key = "D", specs = {} },
             },
             factors = {
@@ -75,7 +75,7 @@ ns.ClassTier = {
                 { "生存价值", "权重较小，但活着才有输出。" },
             },
             notes = {
-                "榜单来自推演与模拟，当前装备与法术系数信息有限，只作讨论，不必当真。",
+                "榜单是依据专精、装备与推测的伤害做出的早期判断，之后很可能继续调整，只作讨论。",
                 "所有输出专精都能打通全部内容，排在低档只是更吃力。",
                 "S 档值得堆叠，A 档出场率高，B 档不优先但不差，C 档最弱、照样能玩。",
                 "当前没有专精处于 D 档。",
@@ -86,7 +86,7 @@ ns.ClassTier = {
             intro = "本页对无限服的坦克专精排名，依据生存、功能性与输出。",
             tiers = {
                 { key = "S", specs = { { class = "DRUID", spec = "feral" } } },
-                { key = "A", specs = { { class = "WARRIOR", spec = "prot" }, { class = "PALADIN", spec = "prot" } } },
+                { key = "A", specs = { { class = "PALADIN", spec = "prot" }, { class = "WARRIOR", spec = "prot" } } },
                 { key = "B", specs = {} },
                 { key = "C", specs = {} },
                 { key = "D", specs = {} },
@@ -101,7 +101,7 @@ ns.ClassTier = {
             notes = {
                 "任何坦克都能打通全部内容，排名只说明谁更省力。",
                 "野性德最稳：护甲与有效生命值最高，不扛怪还能变豹输出，是最好的副坦。",
-                "防战有最强防御大招，靠破甲与雷霆提供团队价值，几乎必带；防骑伤害与仇恨最高，但更吃装备、怕尖刺。",
+                "防战是主坦首选：有全游戏最强的防御大招，还能把碾压与暴击挤出战斗表；防骑伤害与仇恨最高、擅长应对魔法伤害，但主坦不如防战、副坦不如野德。",
                 "荣誉提名：增强萨能当副本坦，但没有完整的坦克工具箱，别带去团本。",
             },
         },
@@ -109,10 +109,10 @@ ns.ClassTier = {
             key = "healer",
             intro = "本页对无限服的治疗专精排名，依据治疗与吸收、功能性与输出。",
             tiers = {
-                { key = "S", specs = { { class = "SHAMAN", spec = "resto" } } },
-                { key = "A", specs = { { class = "DRUID", spec = "resto" }, { class = "PRIEST", spec = "holy" } } },
-                { key = "B", specs = { { class = "PRIEST", spec = "disc" } } },
-                { key = "C", specs = { { class = "PALADIN", spec = "holy" } } },
+                { key = "S", specs = { { class = "DRUID", spec = "resto" }, { class = "PRIEST", spec = "holy" } } },
+                { key = "A", specs = { { class = "PRIEST", spec = "disc" }, { class = "SHAMAN", spec = "resto" } } },
+                { key = "B", specs = { { class = "PALADIN", spec = "holy" } } },
+                { key = "C", specs = {} },
                 { key = "D", specs = {} },
             },
             factors = {
@@ -125,9 +125,9 @@ ns.ClassTier = {
             notes = {
                 "治疗之间差距很小、各有所长，这份榜单只是个基准。",
                 "所有治疗都能打通全部内容。",
-                "恢复萨 S：图腾功能性最强，治疗链与激流既能照顾坦又省蓝。",
-                "恢复德 A：团刷产出最高，持续掉血的战斗最吃它。",
-                "神圣牧 A 法力效率高；戒律牧 B 适合团刷压力小的场合；神圣骑 C 坦刷很稳，但综合产出偏弱。",
+                "恢复德 S：团刷产出最高，持续掉血的战斗最依赖它。",
+                "神圣牧 S 法力效率高、团刷能力强；戒律牧 A 适合团刷压力小、专注照顾坦克的场合。",
+                "恢复萨 A 靠图腾与链刷依然抢手；神圣骑 B 坦刷很稳，但产出与功能不如萨满。",
             },
         },
     },

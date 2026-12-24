@@ -7,7 +7,7 @@ ns.ClassTier = {
     meta = {
         patch = "1.60.1",
         level = 60,
-        updated = "2026/11/03",
+        updated = "2026/12/20",
     },
 
     specs = {
@@ -64,10 +64,10 @@ ns.ClassTier = {
             key = "dps",
             intro = "本頁對無限服的輸出專精排名，依據傷害、增益與生存價值。",
             tiers = {
-                { key = "S", specs = { { class = "HUNTER", spec = "surv" }, { class = "WARLOCK", spec = "demo" }, { class = "WARLOCK", spec = "destro" }, { class = "PALADIN", spec = "ret" }, { class = "WARRIOR", spec = "fury" } } },
-                { key = "A", specs = { { class = "HUNTER", spec = "mm" }, { class = "SHAMAN", spec = "enh" }, { class = "MAGE", spec = "fire" }, { class = "HUNTER", spec = "bm" }, { class = "MAGE", spec = "arcane" }, { class = "WARLOCK", spec = "affli" }, { class = "WARRIOR", spec = "arms" }, { class = "DRUID", spec = "feral" }, { class = "ROGUE", spec = "combat" } } },
-                { key = "B", specs = { { class = "PRIEST", spec = "shadow" }, { class = "ROGUE", spec = "sub" }, { class = "DRUID", spec = "balance" }, { class = "ROGUE", spec = "assa" }, { class = "MAGE", spec = "frost" } } },
-                { key = "C", specs = { { class = "SHAMAN", spec = "ele" } } },
+                { key = "S", specs = { { class = "ROGUE", spec = "sub" }, { class = "SHAMAN", spec = "enh" }, { class = "ROGUE", spec = "assa" } } },
+                { key = "A", specs = { { class = "WARLOCK", spec = "affli" }, { class = "WARRIOR", spec = "arms" }, { class = "PALADIN", spec = "ret" }, { class = "WARRIOR", spec = "fury" }, { class = "ROGUE", spec = "combat" }, { class = "HUNTER", spec = "surv" }, { class = "HUNTER", spec = "mm" }, { class = "DRUID", spec = "feral" }, { class = "PRIEST", spec = "shadow" } } },
+                { key = "B", specs = { { class = "SHAMAN", spec = "ele" }, { class = "HUNTER", spec = "bm" }, { class = "DRUID", spec = "balance" }, { class = "MAGE", spec = "arcane" }, { class = "WARLOCK", spec = "demo" }, { class = "MAGE", spec = "fire" }, { class = "WARLOCK", spec = "destro" } } },
+                { key = "C", specs = { { class = "MAGE", spec = "frost" } } },
                 { key = "D", specs = {} },
             },
             factors = {
@@ -78,7 +78,7 @@ ns.ClassTier = {
                 { "生存價值", "權重較小，但活着纔有輸出。" },
             },
             notes = {
-                "榜單來自推演與模擬，當前裝備與法術係數資訊有限，只作討論，不必當真。",
+                "榜單是依據專精、裝備與推測的傷害做出的早期判斷，之後很可能繼續調整，只作討論。",
                 "所有輸出專精都能打通全部內容，排在低檔只是更喫力。",
                 "S 檔值得堆疊，A 檔出場率高，B 檔不優先但不差，C 檔最弱、照樣能玩。",
                 "當前沒有專精處於 D 檔。",
@@ -89,7 +89,7 @@ ns.ClassTier = {
             intro = "本頁對無限服的坦克專精排名，依據生存、功能性與輸出。",
             tiers = {
                 { key = "S", specs = { { class = "DRUID", spec = "feral" } } },
-                { key = "A", specs = { { class = "WARRIOR", spec = "prot" }, { class = "PALADIN", spec = "prot" } } },
+                { key = "A", specs = { { class = "PALADIN", spec = "prot" }, { class = "WARRIOR", spec = "prot" } } },
                 { key = "B", specs = {} },
                 { key = "C", specs = {} },
                 { key = "D", specs = {} },
@@ -104,7 +104,7 @@ ns.ClassTier = {
             notes = {
                 "任何坦克都能打通全部內容，排名只說明誰更省力。",
                 "野性德最穩：護甲與有效生命值最高，不扛怪還能變豹輸出，是最好的副坦。",
-                "防戰有最強防禦大招，靠破甲與雷霆提供團隊價值，幾乎必帶；防騎傷害與仇恨最高，但更喫裝備、怕尖刺。",
+                "防戰是主坦首選：有全遊戲最強的防禦大招，還能把碾壓與暴擊擠出戰鬥表；防騎傷害與仇恨最高、擅長應對魔法傷害，但主坦不如防戰、副坦不如野德。",
                 "榮譽提名：增強薩能當副本坦，但沒有完整的坦克工具箱，別帶去團本。",
             },
         },
@@ -112,10 +112,10 @@ ns.ClassTier = {
             key = "healer",
             intro = "本頁對無限服的治療專精排名，依據治療與吸收、功能性與輸出。",
             tiers = {
-                { key = "S", specs = { { class = "SHAMAN", spec = "resto" } } },
-                { key = "A", specs = { { class = "DRUID", spec = "resto" }, { class = "PRIEST", spec = "holy" } } },
-                { key = "B", specs = { { class = "PRIEST", spec = "disc" } } },
-                { key = "C", specs = { { class = "PALADIN", spec = "holy" } } },
+                { key = "S", specs = { { class = "DRUID", spec = "resto" }, { class = "PRIEST", spec = "holy" } } },
+                { key = "A", specs = { { class = "PRIEST", spec = "disc" }, { class = "SHAMAN", spec = "resto" } } },
+                { key = "B", specs = { { class = "PALADIN", spec = "holy" } } },
+                { key = "C", specs = {} },
                 { key = "D", specs = {} },
             },
             factors = {
@@ -128,9 +128,9 @@ ns.ClassTier = {
             notes = {
                 "治療之間差距很小、各有所長，這份榜單只是個基準。",
                 "所有治療都能打通全部內容。",
-                "恢復薩 S：圖騰功能性最強，治療鏈與激流既能照顧坦又省藍。",
-                "恢復德 A：團刷產出最高，持續掉血的戰鬥最喫它。",
-                "神聖牧 A 法力效率高；戒律牧 B 適合團刷壓力小的場合；神聖騎 C 坦刷很穩，但綜合產出偏弱。",
+                "恢復德 S：團刷產出最高，持續掉血的戰鬥最依賴它。",
+                "神聖牧 S 法力效率高、團刷能力強；戒律牧 A 適合團刷壓力小、專注照顧坦克的場合。",
+                "恢復薩 A 靠圖騰與鏈刷依然搶手；神聖騎 B 坦刷很穩，但產出與功能不如薩滿。",
             },
         },
     },

@@ -751,6 +751,7 @@ local PREP_MARK = {
 local PREP_GLOW = { 1.00, 0.72, 0.25, 1 }
 
 local PREP_STAGE_NAME = { "护腕", "腰带手套", "靴子腿甲肩甲", "头盔胸甲" }
+local PREP_STAGE_SHORT = { "护腕", "腰手", "靴腿肩", "头胸" }
 local PREP_T05_CLS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 local PREP_T05_CLS_CN = {
     WARRIOR = "战士", PALADIN = "圣骑士", HUNTER = "猎人", ROGUE = "潜行者",
@@ -1002,6 +1003,38 @@ function PREP.StateOf(d, side)
     if ready then return "ready" end
     if prog > 0 then return "active" end
     if rep > 0 and rep >= total then return "rep" end
+    return "todo"
+end
+
+local function PrepT05StageStates(side)
+    local t = PrepT05Data(side)
+    if not t then return nil, 0, 0, 0 end
+    local n = #t
+    local st = {}
+    local done, cur = 0, 0
+    for i = 1, n do
+        local s = (t[i] and PREP.StateOf(t[i], side)) or "todo"
+        st[i] = s
+        if s == "done" then
+            done = done + 1
+        elseif cur == 0 then
+            cur = i
+        end
+    end
+    return st, done, cur, n
+end
+
+local function PrepT05CardState(side)
+    local st, done, cur, n = PrepT05StageStates(side)
+    if not st or n == 0 then return "todo" end
+    if done >= n then return "done" end
+    local s = st[cur] or "todo"
+    local sh = PREP_STAGE_SHORT[cur] or ""
+    if s == "ready" then return "ready", format(L["%s可交付"], sh) end
+    if s == "active" or s == "rep" then return "active", format(L["%s进行中"], sh) end
+    if cur > 1 then
+        return "done", format(L["%s完成"], PREP_STAGE_SHORT[cur - 1] or "")
+    end
     return "todo"
 end
 
@@ -1304,8 +1337,13 @@ function PREP.PaintCards()
         c.nm:SetText("《" .. d.name .. "》")
         c.lv:SetText(format(L["%d 级起"], d.lv))
         c.zone:SetText(d.zone or "")
-        local st = PREP.StateOf(d, side)
-        c.st:SetText(PrepStateText(st))
+        local st, stTxt
+        if d.__t05 then
+            st, stTxt = PrepT05CardState(side)
+        else
+            st = PREP.StateOf(d, side)
+        end
+        c.st:SetText(stTxt or PrepStateText(st))
         c.st:SetTextColor(PrepStateColor(st))
         c:SetHeight(PREP_CARD_H)
         c:ClearAllPoints()
@@ -1843,6 +1881,10 @@ RenderPrep = function()
     if PREP.ls then PREP.ls:Show() end
     PREP.rs:Show()
     PREP.ResolveSide()
+    if PREP.t05Stage == nil then
+        local _, _, cur = PrepT05StageStates(PREP.side)
+        PREP.t05Stage = (cur and cur > 0) and cur or 1
+    end
     PREP.PaintCards()
     PREP.PaintRight()
     if PREP.SetV then PREP.SetV(PREP.v or 0) end

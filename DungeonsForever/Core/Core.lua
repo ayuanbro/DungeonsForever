@@ -448,6 +448,20 @@ function ns.SetTradeMatPrice(on)
     end
 end
 
+function ns.CraftTimeOn()
+    local v = DB().ui.craftTimeHint
+    if v == nil then return true end
+    return v == true
+end
+
+function ns.SetCraftTime(on)
+    DB().ui.craftTimeHint = on and true or false
+    local T = ns.ProfTradePrice
+    if type(T) == "table" and type(T.ApplyEnabled) == "function" then
+        pcall(T.ApplyEnabled)
+    end
+end
+
 local gpWarnFrame
 
 local function BuildGpWarn()

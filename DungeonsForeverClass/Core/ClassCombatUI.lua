@@ -2126,7 +2126,7 @@ function CB.PaintOwnChip(bt, slot, curId)
         CB.HideOwnChip(bt)
         return
     end
-    local label = (state == "own") and T("已拥有", "已拥有") or T("备选已拥有", "备选已拥有")
+    local label = (state == "own") and T("已拥有", "已拥有") or T("已有备选", "已有备选")
     local ink = (state == "own") and { 0.42, 0.94, 0.62 } or { 0.55, 0.78, 0.95 }
     if bt.ownChip and ns.hui and ns.hui.PaintSolidChip then
         ns.hui.PaintSolidChip(bt.ownChip, label, ink, nil, 11)
@@ -2679,7 +2679,7 @@ function CB.Paint()
     end
     local zh = CB.SLOT_ZH[key] or key
 
-    local list2 = {}
+    local list2, seen2 = {}, {}
     local pool = sp.slots and sp.slots[key]
     if (not pool or #pool == 0) and key == "main" and sp.slots then pool = sp.slots["two-hand"] end
     local byId = {}
@@ -2694,7 +2694,8 @@ function CB.Paint()
         for i = 1, #ranked do
             local r = ranked[i]
             local id = (type(r) == "table") and tonumber(r[1]) or nil
-            if id and CB.Resolvable(id) and CB.ClassUsable(id) then
+            if id and CB.Resolvable(id) and CB.ClassUsable(id) and not seen2[id] then
+                seen2[id] = true
                 local rec = nil
                 local row = byId[id]
                 if type(row) == "table" then
@@ -2719,7 +2720,8 @@ function CB.Paint()
         for i = 1, #pool do
             local row = pool[i]
             local id = (type(row) == "table") and tonumber(row[1]) or nil
-            if id and CB.Resolvable(id) and CB.ClassUsable(id) then
+            if id and CB.Resolvable(id) and CB.ClassUsable(id) and not seen2[id] then
+                seen2[id] = true
                 local rec = {}
                 for nn = 1, 7 do rec[nn] = row[nn] end
                 CB.FixRec(rec)
@@ -2733,7 +2735,8 @@ function CB.Paint()
         if type(pids) == "table" then
             for i = 1, #pids do
                 local id = pids[i]
-                if id ~= nil and CB.ClassUsable(id) then
+                if id ~= nil and CB.ClassUsable(id) and not seen2[id] then
+                    seen2[id] = true
                     local r = byId[id]
                     local rec
                     if type(r) == "table" then

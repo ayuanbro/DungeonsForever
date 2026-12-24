@@ -938,6 +938,6 @@ ns.ClassPrepT05Rewards = {
 }
 
 ns.ClassPrepT05Card = {
-    key = "t05", name = "T0.5 套装升级线", lv = 58, zone = "铁炉堡 / 加基森", __t05 = true,
+    key = "t05", name = "T0.5 升级线", lv = 58, zone = "铁炉堡 / 加基森", __t05 = true,
     note = "四条阶段线从护腕一路升到头盔胸甲；职业与阵营自动识别，右侧切换阶段即可查看对应环节。",
 }

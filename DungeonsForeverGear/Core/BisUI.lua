@@ -1804,6 +1804,17 @@ local function CatRowsFor(rkey)
             end
         end
     end
+    if #out > 1 then
+        local uniq, seen = {}, {}
+        for i = 1, #out do
+            local r = out[i]
+            if r and not seen[r.id] then
+                seen[r.id] = true
+                uniq[#uniq + 1] = r
+            end
+        end
+        out = uniq
+    end
     catItems, catKey = out, key
     return out
 end
@@ -4118,7 +4129,7 @@ end
 local AUTO_TOP_N = 40
 
 BG.AUTO_SRC = { dungeon = AUTO_SRC_DG, known = AUTO_SRC_KNOWN, dq = AUTO_SRC_DQ }
-BG.AUTO_GEN_REV = 35
+BG.AUTO_GEN_REV = 36
 
 local function ClampLv(lv)
     lv = math.floor(tonumber(lv) or 60)

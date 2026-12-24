@@ -73,6 +73,8 @@ PV.MARK_ARROW_DX = PV.MARK_IN_W + (PV.MARK_STEP_GAP - PV.MARK_ARROW) / 2
 PV.MARK_ARROW_DY = -(PV.MARK_IN_H / 2 - PV.MARK_ARROW / 2)
 PV.CARD_W = floor((PV.W - 24 - PV.CARD_GAP) / PV.CARD_COLS)
 PV.SET_SLOT_ORDER = { "head", "shoulder", "chest", "legs", "hands", "feet" }
+local SET_SLOT_INDEX = {}
+for _k = 1, #PV.SET_SLOT_ORDER do SET_SLOT_INDEX[PV.SET_SLOT_ORDER[_k]] = _k end
 PV.HONOR_ID = 1792
 PV.BLUE_COST = {
     head = { 9000, 20560, 15 },
@@ -493,7 +495,7 @@ function PV.NewChip(parent)
     f:SetScript("OnEnter", function(self)
         self.hover:Show()
         if self.__id and Host.DG and Host.DG.ShowItemTip then
-            Host.DG.ShowItemTip(self, { self.__id })
+            Host.DG.ShowItemTip(self, { self.__id }, self.__extra)
         end
     end)
     f:SetScript("OnLeave", function(self)
@@ -547,7 +549,7 @@ function PV.NewCard(parent)
     f:SetScript("OnEnter", function(self)
         self.hover:Show()
         if self.__id and Host.DG and Host.DG.ShowItemTip then
-            Host.DG.ShowItemTip(self, { self.__id })
+            Host.DG.ShowItemTip(self, { self.__id }, self.__extra)
         end
     end)
     f:SetScript("OnLeave", function(self)
@@ -665,6 +667,40 @@ function PV.MarkOfSlot(slot)
     return nil
 end
 
+function PV.RankCostLine(c, iconSz, names)
+    if type(c) ~= "table" then return nil end
+    local honorTxt, markTxt
+    if c.honor then
+        local hi = PV.CurIcon(PV.HONOR_ID)
+        honorTxt = (hi and (PV.CostIconTex(hi, iconSz) .. " ") or "") .. fmtN(c.honor) .. " " .. L["荣誉"]
+    end
+    if c.mark and c.markN then
+        if names then
+            markTxt = tostring(c.markN) .. " × " .. PV.ItemLabel(c.mark)
+        else
+            local mi = PV.ItemIconFile(c.mark)
+            markTxt = tostring(c.markN) .. " " .. (mi and PV.CostIconTex(mi, iconSz) or PV.ItemLabel(c.mark))
+        end
+    end
+    if honorTxt and markTxt then return honorTxt .. " + " .. markTxt end
+    return honorTxt or markTxt
+end
+
+function PV.RankCostSpec(id)
+    local c = RD.costs and RD.costs[id]
+    if type(c) ~= "table" then return nil end
+    return { kind = "rank", honor = c.honor, mark = c.mark, markN = c.markN }
+end
+
+function PV.RankTipLines(rank, id)
+    if not rank then return nil end
+    local head = format(L["军衔 %d"], rank)
+    local c = RD.costs and RD.costs[id]
+    local cost = c and PV.RankCostLine(c, 16, true)
+    if cost then head = head .. " · " .. cost end
+    return { { head, 1, 0.82, 0 } }
+end
+
 function PV.PaintCardCost(f)
     if not f.cost then return end
     local spec = f.__cost
@@ -675,6 +711,27 @@ function PV.PaintCardCost(f)
     end
     local txt
     local iconSz = 12
+    if spec.kind == "rank" then
+        txt = PV.RankCostLine(spec, iconSz, false)
+        if txt then f.meta:SetText(txt) end
+        f.cost:SetText("")
+        f.cost:Hide()
+        return
+    end
+    if spec.kind == "seal" then
+        local mi = PV.ItemIconFile(spec.mark)
+        local hi = PV.CurIcon(PV.HONOR_ID)
+        txt = format(L["军衔 %d"], spec.rank)
+        if mi then txt = txt .. " · " .. PV.CostIconTex(mi, iconSz) end
+        if spec.honor then
+            txt = txt .. " + " .. (hi and (PV.CostIconTex(hi, iconSz) .. " ") or "")
+                .. fmtN(spec.honor) .. " " .. L["荣誉"]
+        end
+        f.meta:SetText(txt)
+        f.cost:SetText("")
+        f.cost:Hide()
+        return
+    end
     if spec.kind == "blue" then
         local hi = PV.CurIcon(PV.HONOR_ID)
         local mi = PV.ItemIconFile(spec.mark)
@@ -937,6 +994,19 @@ function PV.OnItemData(itemID)
             if f and f.__id == itemID and f:IsShown() then PV.PaintCard(f, itemID) end
         end
     end
+    local sp = PV.sealPop
+    if sp then
+        for i = 1, (sp.nCard or 0) do
+            local f = sp.cards[i]
+            if f and f:IsShown() then
+                if f.__id == itemID then
+                    PV.PaintCard(f, itemID)
+                elseif type(f.__cost) == "table" and f.__cost.kind == "seal" and f.__cost.mark == itemID then
+                    PV.PaintCardCost(f)
+                end
+            end
+        end
+    end
 end
 
 function PV.Build(page)
@@ -1105,12 +1175,18 @@ function PV.Build(page)
         r.more = NewButton(r, "", PV.MORE_BTN_W, 24, 14)
         r.more:SetPoint("RIGHT", r, "RIGHT", 0, 0)
         r.more:SetScript("OnEnter", function(self)
-            if self.__rank and self.__total and self.__total > 3 and SetTip then
+            if self.__seal and SetTip then
+                SetTip(self, L["查看该军衔印记可兑换的套装"])
+            elseif self.__rank and self.__total and self.__total > 4 and SetTip then
                 SetTip(self, format(L["查看全部 %d 件奖励"], self.__total))
             end
         end)
         r.more:SetScript("OnClick", function(self)
-            if self.__total and self.__total > 3 then PV.OpenRankPop(self.__rank) end
+            if self.__seal then
+                PV.OpenSealPop(self.__rank)
+            elseif self.__total and self.__total > 4 then
+                PV.OpenRankPop(self.__rank)
+            end
         end)
         r.sep = r:CreateTexture(nil, "BACKGROUND")
         r.sep:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 0, 0)
@@ -1315,7 +1391,7 @@ function PV.Build(page)
                 self.bg:SetColorTexture(1, 1, 1, 0.10)
             end
             if Host.DG and Host.DG.ShowItemTip then
-                Host.DG.ShowItemTip(self, { self.__id })
+                Host.DG.ShowItemTip(self, { self.__id }, self.__extra)
             end
         end)
         bt:SetScript("OnLeave", function(self)
@@ -1366,6 +1442,7 @@ function PV.Build(page)
         bt:SetScript("OnClick", function(self)
             PV.faction = self.__fac
             PV.Render()
+            if PV.sealPop and PV.sealPop:IsShown() then PV.RenderSealPop() end
         end)
         PV["facBtn" .. i] = bt
     end
@@ -1615,6 +1692,73 @@ function PV.Build(page)
     pop:Hide()
     PV.rankPop = pop
 
+    local spop = CreateFrame("Frame", "DungeonsForeverPvPSealPop", page, "BackdropTemplate")
+    spop:SetSize(PV.W - 40, 190)
+    spop:SetPoint("CENTER", page, "CENTER", 0, 0)
+    spop:SetFrameStrata("DIALOG")
+    spop:SetFrameLevel(page:GetFrameLevel() + 30)
+    spop:EnableMouse(true)
+    if ns.hui and ns.huiTheme == "hui" and ns.hui.SkinPopup and ns.hui.layer then
+        ns.hui.SkinPopup(spop, 8, "both", ns.hui.layer.L1)
+        if ns.hui.SkinShadow then ns.hui.SkinShadow(spop, nil, nil, 8) end
+    elseif ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+        ns.hui.BuildRoundedBG(spop, 8, ns.hui.layer.L1, "both", true, 1)
+    else
+        local sb = spop:CreateTexture(nil, "BACKGROUND")
+        sb:SetAllPoints(spop)
+        sb:SetColorTexture(0x0A / 255, 0x0C / 255, 0x10 / 255, 0.97)
+    end
+    spop.title = MakeFS(spop, 16, C_GOLD, "LEFT")
+    spop.title:SetPoint("TOPLEFT", spop, "TOPLEFT", 12, -12)
+    spop.sub = MakeFS(spop, 14, C_GREY, "LEFT")
+    spop.sub:SetPoint("TOPLEFT", spop, "TOPLEFT", 12, -36)
+    local sclose = NewButton(spop, L["关闭"], 60, 24, 14)
+    sclose:SetPoint("TOPRIGHT", spop, "TOPRIGHT", -12, -8)
+    sclose:SetScript("OnClick", function() spop:Hide() end)
+    spop.classBtns = {}
+    local scx = 12
+    for di = 3, #ELITE_CLASS_DEFS do
+        local def = ELITE_CLASS_DEFS[di]
+        local bt = NewButton(spop, def.text, def.w, 24, 13)
+        bt:SetPoint("TOPLEFT", spop, "TOPLEFT", scx, -58)
+        bt.__cls = def.key
+        local sic = bt:CreateTexture(nil, "OVERLAY")
+        sic:SetTexture(CLASS_ICON_DIR .. CLASS_ICON_FILE[def.key])
+        sic:SetSize(16, 16)
+        sic:SetPoint("LEFT", bt, "LEFT", 6, 0)
+        if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(sic) end
+        local sbf = bt:GetFontString()
+        if sbf then
+            sbf:ClearAllPoints()
+            sbf:SetPoint("TOPLEFT", bt, "TOPLEFT", 26, 0)
+            sbf:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -2, 0)
+            sbf:SetJustifyH("CENTER")
+        end
+        bt:SetScript("OnClick", function(self)
+            PV.sealClass = self.__cls
+            PV.RenderSealPop()
+        end)
+        spop.classBtns[#spop.classBtns + 1] = bt
+        scx = scx + def.w + 6
+    end
+    spop.cards = {}
+    for i = 1, 6 do
+        local c = PV.NewCard(spop)
+        c:Hide()
+        spop.cards[i] = c
+    end
+    spop.nCard = 6
+    spop:Hide()
+    PV.sealPop = spop
+    page:HookScript("OnHide", function()
+        if spop:IsShown() then spop:Hide() end
+    end)
+    local sesc = false
+    for i = 1, #UISpecialFrames do
+        if UISpecialFrames[i] == "DungeonsForeverPvPSealPop" then sesc = true end
+    end
+    if not sesc then tinsert(UISpecialFrames, "DungeonsForeverPvPSealPop") end
+
     local eliteCard = NewRoundCard(PV.W, PV.VIEW_H)
     eliteCard:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)
     local eliteBar2 = CreateFrame("Frame", nil, eliteCard)
@@ -1745,7 +1889,8 @@ function PV.PopPage(page)
             card:SetWidth(cw)
             card.name:SetWidth(cw - PV.CARD_TX - 7)
             card.name.__pw = cw - PV.CARD_TX - 7
-            card.__cost = nil
+            card.__cost = PV.RankCostSpec(id)
+            card.__extra = PV.RankTipLines(PV.popRank, id)
             PV.PaintCard(card, id)
             local col = (i - 1) % PV.POP_COLS
             local rowi = floor((i - 1) / PV.POP_COLS)
@@ -1765,8 +1910,105 @@ function PV.OpenRankPop(rank)
     local items = PV.PopItems()
     local nm = RANK_NAMES[rank]
     pop.title:SetText(format(L["R%d · %s · 全部奖励"], rank, PV.faction == "H" and nm.h or nm.a))
-    pop.sub:SetText(format(L["该等级可兑换的全部装备 · 共 %d 件"], #items))
+    pop.sub:SetText(format(L["该等级可兑换的全部奖励 · 共 %d 件"], #items))
     PV.PopPage(1)
+    pop:Show()
+end
+
+function PV.SealPieces(rank, cls, side)
+    local out = {}
+    if type(rank) ~= "number" or not cls then return out end
+    local marks = {}
+    for _, m in ipairs(RD.marks or {}) do
+        if m.rank == rank then marks[#marks + 1] = m end
+    end
+    if #marks == 0 then return out end
+    local seen = {}
+    for i = 1, #SD.sets do
+        local rec = SD.sets[i]
+        if rec.class == cls then
+            for _, m in ipairs(marks) do
+                local id
+                if m.slot == "wrist" or m.slot == "waist" then
+                    local ex = rec.extra and rec.extra[side]
+                    id = ex and ex[m.slot]
+                else
+                    local k = SET_SLOT_INDEX[m.slot]
+                    local ep = k and rec.epic[side]
+                    id = ep and ep[k]
+                end
+                if id and not seen[id] then
+                    seen[id] = true
+                    local cost = RD.costs and RD.costs[m.id]
+                    out[#out + 1] = { id = id, rank = m.rank, seal = m.id,
+                        honor = cost and cost.honor, spec = rec.spec }
+                end
+            end
+        end
+    end
+    return out
+end
+
+function PV.RenderSealPop()
+    local pop = PV.sealPop
+    if not pop or not PV.sealRank then return end
+    local rank = PV.sealRank
+    local side = PV.faction
+    local cls = PV.sealClass or "WARRIOR"
+    local nm = RANK_NAMES[rank]
+    if not nm then return end
+    local pieces = PV.SealPieces(rank, cls, side)
+    pop.title:SetText(format(L["R%d · %s · 印记兑换"], rank, side == "H" and nm.h or nm.a))
+    pop.sub:SetText(L["选择职业查看该军衔印记可兑换的套装部件"])
+    for i = 1, #pop.classBtns do
+        local bt = pop.classBtns[i]
+        bt:Show()
+        SetButtonSelected(bt, bt.__cls == cls)
+    end
+    local cols = 3
+    local cardW = floor((PV.W - 40 - 24 - (cols - 1) * PV.CARD_GAP) / cols)
+    local top = 96
+    local markN, maxSets = 0, 0
+    local perClass = {}
+    for _, m in ipairs(RD.marks or {}) do
+        if m.rank == rank then markN = markN + 1 end
+    end
+    for i = 1, #SD.sets do
+        local c = SD.sets[i].class
+        perClass[c] = (perClass[c] or 0) + 1
+        if perClass[c] > maxSets then maxSets = perClass[c] end
+    end
+    local rows = math.max(1, ceil(markN * maxSets / cols))
+    pop:SetHeight(top + rows * (PV.CARD_H + 8) + 14)
+    for i = 1, pop.nCard do
+        local card = pop.cards[i]
+        if i <= #pieces then
+            local p = pieces[i]
+            card:SetWidth(cardW)
+            card.name:SetWidth(cardW - PV.CARD_TX - 7)
+            card.name.__pw = cardW - PV.CARD_TX - 7
+            card.__cost = { kind = "seal", rank = p.rank, mark = p.seal, honor = p.honor }
+            card.__extra = nil
+            PV.PaintCard(card, p.id)
+            local col = (i - 1) % cols
+            local rowi = floor((i - 1) / cols)
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", pop, "TOPLEFT",
+                12 + col * (cardW + PV.CARD_GAP), -(top + rowi * (PV.CARD_H + 8)))
+            card:Show()
+        else
+            card:Hide()
+        end
+    end
+end
+
+function PV.OpenSealPop(rank)
+    local pop = PV.sealPop
+    if not pop or not rank then return end
+    local _, cls = UnitClass("player")
+    PV.sealRank = rank
+    PV.sealClass = cls or "WARRIOR"
+    PV.RenderSealPop()
     pop:Show()
 end
 
@@ -1778,6 +2020,7 @@ function PV.SetTab(key)
     end
     if not ok then key = "ranks" end
     if PV.rankPop and PV.rankPop:IsShown() then PV.rankPop:Hide() end
+    if PV.sealPop and PV.sealPop:IsShown() then PV.sealPop:Hide() end
     PV.cur = key
     for _, def in ipairs(TAB_DEFS) do
         local bt = PV.tabs[def.key]
@@ -1926,11 +2169,12 @@ function PV.RenderRanks()
         local own = (PV.faction == "H") and rec.h or rec.a
         for _, id in ipairs(own) do all[#all + 1] = id end
         for _, id in ipairs(rec.s) do all[#all + 1] = id end
-        local shown = math.min(#all, 3)
+        local shown = (#all <= 4) and #all or 3
         for k = 1, shown do
             local chip = PV.TakeChip(cursor)
             cursor = cursor + 1
             chip.__id = all[k]
+            chip.__extra = PV.RankTipLines(i, all[k])
             chip.iconTex:SetTexture(ItemIcon(all[k]))
             if ns.hui and ns.hui.SetIconRing then
                 local rq = (Host.DG and Host.DG.QualOf) and Host.DG.QualOf(all[k]) or nil
@@ -1944,7 +2188,11 @@ function PV.RenderRanks()
         end
         row.more.__rank = i
         row.more.__total = #all
-        if #all > 3 then
+        row.more.__seal = (i == 8 or i == 9 or i == 10 or i == 12 or i == 13)
+        if row.more.__seal then
+            row.more:SetText(L["详情"])
+            row.more:Show()
+        elseif #all > 4 then
             row.more:SetText(format(L["详情(%d)"], #all - 3))
             row.more:Show()
         else
@@ -2068,6 +2316,8 @@ function PV.RenderSets()
     for i = 1, 8 do
         local m = RD.marks[i]
         local chip = PV.markChips[i]
+        chip.__id = m.id
+        chip.__extra = PV.RankTipLines(m.rank, m.id)
         chip.iconTex:SetTexture(ItemIcon(m.id))
         if ns.hui and ns.hui.SetIconRing then
             local mq = (Host.DG and Host.DG.QualOf) and Host.DG.QualOf(m.id) or nil

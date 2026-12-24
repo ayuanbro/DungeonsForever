@@ -29,6 +29,7 @@ TP.MAT_X = 50
 TP.MAT_RIGHT = 6
 TP.MAT_RIGHT_ABS = 15
 TP.MAT_OUT_GAP = 14
+TP.TIME_GAP = 4
 
 local DIFF_HEX = {
     [1] = "|cffff5040",
@@ -107,6 +108,10 @@ end
 
 local hideAll
 local hideAllMatPrices
+local craftTimeEnabled
+local timeFS
+local paintCraftTime
+local hideCraftTime
 
 local function isLive(frame)
     if type(frame) ~= "table" then return false end
@@ -136,9 +141,10 @@ end
 
 function TP.ApplyEnabled()
     local on, matOn = TP.Enabled(), TP.MatEnabled()
-    if not on and not matOn then
+    if not on and not matOn and not craftTimeEnabled() then
         if hideAll then hideAll() end
         if hideAllMatPrices then hideAllMatPrices() end
+        if hideCraftTime then hideCraftTime() end
         return
     end
     pcall(TP.Install)
@@ -566,6 +572,63 @@ local function findRecipe(sf)
     return nil
 end
 
+local function craftCastMS(recipeID)
+    if type(recipeID) ~= "number" or recipeID <= 0 then return nil end
+    local sp = _G.C_Spell
+    if type(sp) ~= "table" or type(sp.GetSpellInfo) ~= "function" then return nil end
+    local ok, si = pcall(sp.GetSpellInfo, recipeID)
+    if not ok or type(si) ~= "table" then return nil end
+    local ct = tonumber(si.castTime)
+    if not ct or ct <= 0 then return nil end
+    return ct
+end
+
+local function craftableCount(recipeID)
+    if type(recipeID) ~= "number" or recipeID <= 0 then return nil end
+    local ctui = _G.C_TradeSkillUI
+    if type(ctui) ~= "table" or type(ctui.GetCraftableCount) ~= "function" then return nil end
+    local ok, n = pcall(ctui.GetCraftableCount, recipeID)
+    if not ok then return nil end
+    n = tonumber(n)
+    if not n or n < 0 then return nil end
+    return n
+end
+
+function TP.DurationText(ms)
+    local n = tonumber(ms)
+    if type(n) ~= "number" or n <= 0 then return nil end
+    n = math.floor(n / 1000)
+    if n < 60 then return format("%d 秒", n) end
+    local m = math.floor(n / 60)
+    local s = n - m * 60
+    if m < 60 then
+        if s == 0 then return format("%d 分钟", m) end
+        return format("%d 分 %d 秒", m, s)
+    end
+    local h = math.floor(m / 60)
+    m = m - h * 60
+    if m == 0 and s == 0 then return format("%d 小时", h) end
+    if s == 0 then return format("%d 小时 %d 分", h, m) end
+    return format("%d 小时 %d 分 %d 秒", h, m, s)
+end
+
+function TP.Durations(recipeID)
+    local ms = craftCastMS(recipeID)
+    if not ms then return nil end
+    local count = craftableCount(recipeID)
+    if not count or count <= 0 then
+        return { per = ms, count = 0, total = nil, text = nil, perText = TP.DurationText(ms) }
+    end
+    local total = ms * count
+    return {
+        per = ms,
+        count = count,
+        total = total,
+        perText = TP.DurationText(ms),
+        totalText = TP.DurationText(total),
+    }
+end
+
 local function schematicOf(ri)
     if type(ri) ~= "table" then return nil end
     if type(ri.schematic) == "table" then return ri.schematic end
@@ -852,8 +915,10 @@ function TP.Refresh()
     if not sf or not sf:IsShown() then
         hideAll()
         hideAllMatPrices()
+        if hideCraftTime then hideCraftTime() end
         return
     end
+    pcall(paintCraftTime, sf)
     if matOn then
         pcall(paintMatPrices, sf)
     else
@@ -888,6 +953,116 @@ function TP.Rows()
         }
     end
     return out, card.holder:IsShown(), card.holder
+end
+
+local timeOwner = nil
+
+craftTimeEnabled = function()
+    local main = (type(gns) == "table" and type(gns.CraftTimeOn) == "function") and gns
+        or ((type(ns) == "table" and type(ns.CraftTimeOn) == "function") and ns or nil)
+    if main then
+        local ok, v = pcall(main.CraftTimeOn)
+        if ok then return v and true or false end
+    end
+    return false
+end
+
+hideCraftTime = function()
+    if isLive(timeFS) then
+        pcall(timeFS.Hide, timeFS)
+        pcall(timeFS.SetText, timeFS, "")
+    end    local sf = findSchematic()
+    if type(sf) ~= "table" then return end
+    local okr, regs = pcall(function() return { sf:GetRegions() } end)
+    if not okr then return end
+    for i = 1, #regs do
+        local r = regs[i]
+        if r and r.__dfTpTime then
+            pcall(r.Hide, r)
+            pcall(r.SetText, r, "")
+            r.__dfTpTime = nil
+        end
+    end
+end
+
+paintCraftTime = function(sf)
+    if not craftTimeEnabled() then
+        hideCraftTime()
+        return
+    end
+    if type(sf) ~= "table" then return end
+    local ri = findRecipe(sf)
+    local rid = type(ri) == "table" and ri.recipeID or nil
+    local d = TP.Durations(rid)
+    local txt
+    if not d then return end
+    if d.count and d.count > 0 and d.totalText then
+        txt = format("制作时间 %s · 可造 %d 件 · 共 %s", d.perText or "?", d.count, d.totalText)
+    else
+        txt = format("制作时间 %s · 材料不足", d.perText or "?")
+    end
+    local okr, regs = pcall(function() return { sf:GetRegions() } end)
+    if okr then
+        for i = 1, #regs do
+            local r = regs[i]
+            if r and not rawequal(r, timeFS) and type(r.GetText) == "function" then
+                local okt, t = pcall(r.GetText, r)
+                local drop = false
+                if r.__dfTpTime then
+                    drop = true
+                elseif okt and type(t) == "string" then
+                    if t:find("制作时间", 1, true) then
+                        drop = true
+                    elseif t:find("可造", 1, true) and (t:find("件", 1, true) or t:find("材料不足", 1, true)) then
+                        local el = r:GetLeft()
+                        local ot = isLive(sf.OutputText) and sf.OutputText:GetLeft() or nil
+                        if type(el) == "number" and type(ot) == "number" and math.abs(el - ot) < 1 then
+                            drop = true
+                        end
+                    end
+                end
+                if drop then
+                    pcall(r.Hide, r)
+                    pcall(r.SetText, r, "")
+                    r.__dfTpTime = nil
+                end
+            end
+        end
+    end
+    if not isLive(timeFS) or not rawequal(timeOwner, sf) then
+        local nfs = sf:CreateFontString(nil, "OVERLAY")
+        if not applyFont(nfs, { sf.OutputText, sf.OutputSubText, sf.Description }) then
+            if hideCraftTime then hideCraftTime() end
+            return
+        end
+        pcall(nfs.SetJustifyH, nfs, "LEFT")
+        pcall(nfs.SetWordWrap, nfs, false)
+        nfs.__dfTpTime = true
+        timeFS = nfs
+        timeOwner = sf
+    end
+    timeFS:ClearAllPoints()
+    if isLive(sf.OutputText) then
+        timeFS:SetPoint("TOPLEFT", sf.OutputText, "BOTTOMLEFT", 0, -TP.TIME_GAP)
+    else
+        timeFS:SetPoint("TOPLEFT", sf, "TOPLEFT", 28, -TP.TIME_GAP - 40)
+    end
+    timeFS:SetText(txt)
+    timeFS:SetTextColor(1, 1, 1, 1)
+    timeFS:Show()
+end
+
+function TP.CraftTimeText()
+    local sf = findSchematic()
+    if type(sf) ~= "table" then return nil end
+    local ri = findRecipe(sf)
+    local rid = type(ri) == "table" and ri.recipeID or nil
+    local d = TP.Durations(rid)
+    if not d then return nil end
+    if d.count and d.count > 0 and d.totalText then
+        return format("制作时间 %s · 可造 %d 件 · 共 %s", d.perText or "?", d.count, d.totalText)
+    end
+    return format("制作时间 %s · 材料不足", d.perText or "?")
 end
 
 function TP.Install()
