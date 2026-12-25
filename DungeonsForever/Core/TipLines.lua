@@ -28,9 +28,9 @@ local LOGO = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForeve
 local LOGO_GAP = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DF_Blank.tga:16:16:0:0:32:32:0:32:0:32|t "
 
 local TIP_VER = 6
-local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "bisScoreUsable", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "disenchantEnchOnly", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
+local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "bisScoreCurSpec", "bisScoreUsable", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "disenchantEnchOnly", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
 local TIP_DEF = {
-    src = true, bis = false, bisAllClass = false, bisScore = true, bisScoreUsable = true, wish = false,
+    src = true, bis = false, bisAllClass = false, bisScore = true, bisScoreCurSpec = false, bisScoreUsable = true, wish = false,
     quest = true, ilvl = true, need = true, price = true, matPrice = true,
     prodPrice = false, prodOwnOnly = true, vendorRec = true, disenchant = false,
     disenchantEnchOnly = false,
@@ -857,9 +857,28 @@ end
 local function ScoreRows(id, link)
     local BG = ns.BisModule
     if not (BG and BG.ScoreVsBisAll) then return nil end
-    if Cfg().bisScoreUsable and BG.CanEquip and not BG.CanEquip(id) then return nil end
+    local cfg = Cfg()
+    if cfg.bisScoreUsable and BG.CanEquip and not BG.CanEquip(id) then return nil end
     local all = BG.ScoreVsBisAll(id, link)
     if type(all) ~= "table" or #all == 0 then return nil end
+    local onlyCur = false
+    if cfg.bisScoreCurSpec then
+        local cur
+        if type(BG.DetectSpec) == "function" then
+            local ok, k = pcall(BG.DetectSpec)
+            if ok and type(k) == "string" and k ~= "" then cur = k end
+        end
+        if not cur and type(BG.tspec) == "string" and BG.tspec ~= "" then cur = BG.tspec end
+        if cur then
+            local only = {}
+            for i = 1, #all do
+                if all[i].key == cur then only[#only + 1] = all[i] end
+            end
+            if #only == 0 then return nil end
+            all = only
+            onlyCur = true
+        end
+    end
     local rows = {}
     for _, r in ipairs(all) do
         local p = r.pct
@@ -880,17 +899,19 @@ local function ScoreRows(id, link)
         local one = rows[1]
         local r = one.r
         local isPair = type(r.p2) == "number"
+        local lp1 = onlyCur and (tostring(r.label or "") .. " ") or ""
+        local lp2 = onlyCur and (tostring(r.label or "") .. "  ") or ""
         if one.low then
-            if isPair then return { { format("%s · %s", PairTxt(r)), C_SC_HEAD, true } } end
+            if isPair then return { { format("%s%s · %s", lp2, PairTxt(r)), C_SC_HEAD, true } } end
             local d = r.delta
             if math.abs(d) < 0.05 then return nil end
-            return { { format("%+.1f", d), d >= 0 and C_SC_UP or C_SC_DOWN, true } }
+            return { { format("%s%+.1f", lp1, d), d >= 0 and C_SC_UP or C_SC_DOWN, true } }
         end
         if one.p == 0 then return nil end
         if isPair then
-            return { { format("%s · %s", PairTxt(r)), C_SC_HEAD, true } }
+            return { { format("%s%s · %s", lp2, PairTxt(r)), C_SC_HEAD, true } }
         end
-        return { { format("%+d%%", one.p), one.p > 0 and C_SC_UP or C_SC_DOWN, true } }
+        return { { format("%s%+d%%", lp1, one.p), one.p > 0 and C_SC_UP or C_SC_DOWN, true } }
     end
     local out = {}
     for _, e in ipairs(rows) do

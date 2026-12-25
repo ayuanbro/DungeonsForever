@@ -113,6 +113,7 @@ local bigQueue = {}
 local bigQueued = {}
 local bigListeners = {}
 local bigDirty = false
+local bigNameDirty = false
 local bigPumpTime = 1.0
 local BIG_KEYS = {
     ["X-DFS-SearchIdx"] = true,
@@ -132,6 +133,7 @@ local function bigNotify(key, val)
 end
 
 local function bigLoaded(key, val, raw)
+    if key:sub(1, 8) == "X-DFS-N-" then bigNameDirty = true end
     if val == nil then
         lruPut(key, false, 64)
     else
@@ -175,12 +177,18 @@ end
 local function bigDone()
     if not bigDirty then return end
     bigDirty = false
+    local nameChanged = bigNameDirty
+    bigNameDirty = false
     ns.__SearchDataVer = (ns.__SearchDataVer or 0) + 1
     local LDB = ns.LocalQuestDB
     if LDB and LDB.OnDataDecoded then pcall(LDB.OnDataDecoded) end
     local QS = ns.QuestSearchModule
     if QS and QS.page and QS.page:IsShown() and QS.SearchState and QS.SearchState() == "ready" then
-        if QS.Refresh then pcall(QS.Refresh, true) end
+        if nameChanged then
+            if QS.Refresh then pcall(QS.Refresh, true) end
+        elseif QS.RefreshLight then
+            pcall(QS.RefreshLight)
+        end
     end
     if not doneScheduled then
         doneScheduled = true

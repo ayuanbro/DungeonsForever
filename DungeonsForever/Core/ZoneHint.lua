@@ -110,6 +110,11 @@ local function CFG()
     if c.mode == nil then c.mode = "auto" end
     if c.dur == nil then c.dur = 12 end
     if c.icon == nil then c.icon = 32 end
+    if c.badgeSizeOn == nil then c.badgeSizeOn = true end
+    if tonumber(c.badgeScale) == nil then c.badgeScale = 10 end
+    c.badgeScale = tonumber(c.badgeScale) or 10
+    if c.badgeScale < 8 then c.badgeScale = 8 end
+    if c.badgeScale > 20 then c.badgeScale = 20 end
     if type(c.blacklist) ~= "table" then c.blacklist = {} end
     if type(c.asked) ~= "table" then c.asked = {} end
     if type(c.ignore) ~= "table" then c.ignore = {} end

@@ -640,20 +640,36 @@ local function ResetRes()
 end
 
 local function SortIds(ids, kind, exactId)
+    local n = #ids
+    if n < 2 then return end
+    local names = {}
+    local levels, extras
+    if kind == "quest" then
+        levels, extras = {}, {}
+        for i = 1, n do
+            local id = ids[i]
+            names[id] = NameOf(id, kind) or ""
+            levels[id] = QuestLevelOf(id)
+            extras[id] = QS.ExtraName(id) and 1 or 0
+        end
+    else
+        for i = 1, n do
+            local id = ids[i]
+            names[id] = NameOf(id, kind) or ""
+        end
+    end
     table.sort(ids, function(a, b)
         if exactId then
             local ea, eb = a == exactId, b == exactId
             if ea ~= eb then return ea end
         end
         if kind == "quest" then
-            local ea = QS.ExtraName(a) and 1 or 0
-            local eb = QS.ExtraName(b) and 1 or 0
+            local ea, eb = extras[a], extras[b]
             if ea ~= eb then return ea > eb end
-            local la = QuestLevelOf(a)
-            local lb = QuestLevelOf(b)
+            local la, lb = levels[a], levels[b]
             if la ~= lb then return la < lb end
         end
-        local na, nb = NameOf(a, kind) or "", NameOf(b, kind) or ""
+        local na, nb = names[a], names[b]
         if na ~= nb then return na < nb end
         return a < b
     end)
@@ -5921,6 +5937,7 @@ function QS.Apply(force)
     NCACHE = {}
     TAG_CACHE = {}
     QREC_MEMO = {}
+    for k in pairs(ISRCACHE) do ISRCACHE[k] = nil end
     RefreshStatus()
     if #text == 0 then
         ResetRes()
@@ -6002,8 +6019,16 @@ function QS.ListNote()
     return note
 end
 
-function QS.PaintList()
+function QS.PaintList(resume)
     if not QS.listCard then return end
+    local gen
+    if resume then
+        gen = QS.__plGen or 0
+    else
+        gen = (QS.__plGen or 0) + 1
+        QS.__plGen = gen
+        QS.__plNext = nil
+    end
     local __pl0 = debugprofilestop and debugprofilestop() or 0
     local kind = QS.kind or "quest"
     local total = COUNT[kind] or 0
@@ -6032,6 +6057,7 @@ function QS.PaintList()
     end
 
     if (#text == 0 and not matMode) or shown == 0 then
+        QS.__plNext = nil
         HiddenFrom(ROWS, 1)
         local note = QS.ListNote()
         if #text == 0 then
@@ -6050,7 +6076,16 @@ function QS.PaintList()
 
     if QS.emptyNote then QS.emptyNote:Hide() end
     local rowW = QS.listScroll:GetWidth() or (LIST_W - 2 * PAD - 10)
-    for i = 1, shown do
+    HiddenFrom(ROWS, shown + 1)
+    QS.listChild:SetHeight(math.max(1, shown * (ROW_H + ROW_GAP) - ROW_GAP))
+    QS.SyncScrollBar()
+    local fromI = 1
+    if resume then
+        fromI = QS.__plNext or 1
+        if fromI < 1 then fromI = 1 end
+        if fromI > shown then fromI = shown end
+    end
+    for i = fromI, shown do
         local r = ROWS[i]
         if not r then
             r = MakeRow(QS.listChild)
@@ -6065,15 +6100,14 @@ function QS.PaintList()
         RowPaint(r, rec, QS.sel and QS.sel.id == rec.id and QS.sel.kind == rec.kind)
         r:Show()
         if debugprofilestop and (debugprofilestop() - __pl0) >= 1.5 and i < shown then
+            QS.__plNext = i + 1
             C_Timer.After(0, function()
-                if QS.page then pcall(QS.PaintList) end
+                if QS.page and QS.__plGen == gen then pcall(QS.PaintList, true) end
             end)
             return
         end
     end
-    HiddenFrom(ROWS, shown + 1)
-    QS.listChild:SetHeight(math.max(1, shown * (ROW_H + ROW_GAP) - ROW_GAP))
-    QS.SyncScrollBar()
+    QS.__plNext = nil
 end
 
 function QS.Build(parent)
@@ -6125,6 +6159,42 @@ function QS.Refresh(force)
     end
     QS.PaintList()
     if QS.sel then QS.PaintDetail() end
+end
+
+function QS.RefreshLight()
+    if not QS.page or not QS.page:IsShown() then return end
+    QS.__lightToken = (QS.__lightToken or 0) + 1
+    if QS.__lightPending then return end
+    QS.__lightPending = true
+    QS.__lightSeen = QS.__lightToken
+    local function run()
+        if not QS.page or not QS.page:IsShown() then
+            QS.__lightPending = false
+            return
+        end
+        if QS.__plNext ~= nil then
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0.2, run)
+                return
+            end
+        end
+        if QS.__lightSeen ~= QS.__lightToken then
+            QS.__lightSeen = QS.__lightToken
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0.25, run)
+                return
+            end
+        end
+        QS.__lightPending = false
+        for k in pairs(ISRCACHE) do ISRCACHE[k] = nil end
+        QS.PaintList()
+        if QS.sel then QS.PaintDetail() end
+    end
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0.3, run)
+    else
+        run()
+    end
 end
 function MRX.AreaName(area)
     return ZoneName(area)

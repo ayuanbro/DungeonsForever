@@ -1043,7 +1043,17 @@ paintCraftTime = function(sf)
     end
     timeFS:ClearAllPoints()
     if isLive(sf.OutputText) then
-        timeFS:SetPoint("TOPLEFT", sf.OutputText, "BOTTOMLEFT", 0, -TP.TIME_GAP)
+        local anchorBottom = sf.OutputText:GetBottom() or 0
+        if isLive(sf.RequiredTools) and sf.RequiredTools:IsShown() then
+            local t = sf.RequiredTools:GetBottom()
+            if type(t) == "number" and t < anchorBottom then anchorBottom = t end
+        end
+        if isLive(sf.OutputSubText) and sf.OutputSubText:IsShown() then
+            local b = sf.OutputSubText:GetBottom()
+            if type(b) == "number" and b < anchorBottom then anchorBottom = b end
+        end
+        local dy = anchorBottom - (sf.OutputText:GetBottom() or 0) - TP.TIME_GAP
+        timeFS:SetPoint("TOPLEFT", sf.OutputText, "BOTTOMLEFT", 0, dy)
     else
         timeFS:SetPoint("TOPLEFT", sf, "TOPLEFT", 28, -TP.TIME_GAP - 40)
     end

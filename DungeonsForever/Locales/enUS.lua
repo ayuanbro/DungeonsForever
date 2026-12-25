@@ -2618,6 +2618,16 @@ L["点不够"] = "Not enough points"
 L["点击切换地图"] = "Click to switch map"
 L["点击切换地图：%s"] = "Click to switch map: %s"
 L["点击切换待办圆球与条目的图标尺寸"] = "Click to cycle the orb and entry icon size"
+
+L["可调整徽章数字大小"] = "Resizable badge number"
+
+L["开启后可用下面的数值调整待办圆球右上角数字的大小"] = "When on, use the value below to resize the number on the orb's top-right badge"
+
+L["徽章数字大小"] = "Badge number size"
+
+L["点击切换待办圆球右上角数字的大小"] = "Click to cycle the size of the number in the orb's top-right badge"
+
+L["先开启「可调整徽章数字大小」"] = "Turn on Resizable badge number first"
 L["点击切换待办条目的图标尺寸"] = "Click to cycle the to-do icon size"
 L["点击切换：不准备余量 / 适量备用 / 充足备用。"] = "Click to cycle: No reserve / Standard reserve / Ample reserve."
 L["点击切换：流畅 / 快速（默认） / 极速。"] = "Click to cycle: Smooth / Fast (default) / Turbo."
@@ -3949,6 +3959,7 @@ L["招架%"] = "Parry %"
 L["格挡%"] = "Block %"
 L["精准"] = "Expertise"
 L["只显示可穿装备的评分"] = "Only score gear you can equip"
+L["仅显示当前专精评分"] = "Only show current spec score"
 L["详情"] = "Details"
 L["R%d · %s · 印记兑换"] = "R%d · %s · Seal exchanges"
 L["选择职业查看该军衔印记可兑换的套装部件"] = "Choose a class to see the set pieces these seals unlock"

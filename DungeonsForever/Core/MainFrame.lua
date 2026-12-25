@@ -1679,6 +1679,7 @@ function BuildTipCard()
         { key = "bis",      label = L["BIS 推荐"] },
         { key = "bisAllClass", label = L["显示全职业"], sub = true },
         { key = "bisScore", label = L["装备评分"] },
+        { key = "bisScoreCurSpec", label = L["仅显示当前专精评分"] },
         { key = "bisScoreUsable", label = L["只显示可穿装备的评分"] },
         { key = "wish",     label = L["心愿标记"] },
         { key = "quest",    label = L["任务来源"] },

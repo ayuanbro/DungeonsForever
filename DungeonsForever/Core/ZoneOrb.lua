@@ -321,10 +321,15 @@ local function ApplyOrbSize()
         return
     end
     orbSizeDirty = false
-    local sz = tonumber(Cfg().icon) or 32
+    local cfg = Cfg()
+    local sz = tonumber(cfg.icon) or 32
     if sz < 12 then sz = 12 end
     if sz > 44 then sz = 44 end
-    O.__orbSizeApplied = sz
+    local scal = 10
+    if cfg.badgeSizeOn ~= false then scal = tonumber(cfg.badgeScale) or 10 end
+    if scal < 8 then scal = 8 end
+    if scal > 20 then scal = 20 end
+    O.__orbSizeApplied = sz .. ":" .. scal
     local orbSz = sz + 16
     orb:SetSize(orbSz, orbSz)
     local shown = sz * 1.25
@@ -332,6 +337,18 @@ local function ApplyOrbSize()
     if icon then icon:SetSize(shown, shown) end
     if disc then disc:SetSize(ringSz * 0.80, ringSz * 0.80) end
     if ring then ring:SetSize(ringSz, ringSz) end
+    if badge then
+        local bs = math.floor(sz * 0.625 * scal / 10 + 0.5)
+        if bs < 12 then bs = 12 end
+        if bs > 36 then bs = 36 end
+        badge:SetSize(bs, bs)
+    end
+    if badgeText then
+        local fs = math.floor(sz * 0.34 * scal / 10 + 0.5)
+        if fs < 8 then fs = 8 end
+        if fs > 20 then fs = 20 end
+        badgeText:SetFont(ns.FONT, fs, "OUTLINE")
+    end
 end
 
 local function PaintRing(n)
@@ -4499,10 +4516,15 @@ function O.Update(res)
     end
     current = res
     do
-        local wantSz = tonumber(Cfg().icon) or 32
+        local zc = Cfg()
+        local wantSz = tonumber(zc.icon) or 32
         if wantSz < 12 then wantSz = 12 end
         if wantSz > 44 then wantSz = 44 end
-        if O.__orbSizeApplied ~= wantSz then ApplyOrbSize() end
+        local wantScal = 10
+        if zc.badgeSizeOn ~= false then wantScal = tonumber(zc.badgeScale) or 10 end
+        if wantScal < 8 then wantScal = 8 end
+        if wantScal > 20 then wantScal = 20 end
+        if O.__orbSizeApplied ~= (wantSz .. ":" .. wantScal) then ApplyOrbSize() end
     end
     if O.SyncPing then O.SyncPing() end
     if not badge then return end
@@ -5336,6 +5358,84 @@ function O.Init()
         Tip(szBtn, L["待办图标大小"], L["点击切换待办圆球与条目的图标尺寸"])
     end)
     szBtn:SetScript("OnLeave", HideTip)
+
+    local BSZ_VALS = { 8, 10, 12, 14, 16, 18, 20 }
+    local bszCb, bszLabel, bszBtn, bszText
+    local function SyncBadgeSize()
+        if bszLabel then bszLabel:SetAlpha(Cfg().badgeSizeOn == false and 0.40 or 1) end
+        if not bszText then return end
+        if Cfg().badgeSizeOn == false then
+            bszText:SetText(L["关"])
+            if bszBtn then bszBtn:SetAlpha(0.40) end
+        else
+            local v = tonumber(Cfg().badgeScale) or 10
+            if v < 8 then v = 8 end
+            if v > 20 then v = 20 end
+            bszText:SetText(tostring(v * 10) .. "%")
+            if bszBtn then bszBtn:SetAlpha(1) end
+        end
+    end
+    local function RefreshBadgeSize()
+        SyncBadgeSize()
+        ApplyOrbSize()
+        if current then O.Update(current) else O.Refresh() end
+    end
+
+    local bsy = ColNext(4)
+    local bsBlkY = bsy - 4
+    ColNext(4)
+    local bszBX = ColX(4)
+    bszCb = CreateFrame("CheckButton", nil, opts)
+    bszCb:SetSize(36, 20)
+    bszCb:SetPoint("TOPRIGHT", opts, "TOPRIGHT", -12, bsBlkY + 1)
+    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(bszCb) end
+    bszCb:SetChecked(Cfg().badgeSizeOn ~= false)
+    bszCb:SetScript("OnClick", function(self)
+        ns.PlaySound(1)
+        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+        if not c then return end
+        c.badgeSizeOn = not (c.badgeSizeOn ~= false)
+        if self.SetChecked then self:SetChecked(c.badgeSizeOn) end
+        RefreshBadgeSize()
+    end)
+    bszCb:SetScript("OnEnter", function()
+        Tip(bszCb, L["可调整徽章数字大小"], L["开启后可用下面的数值调整待办圆球右上角数字的大小"])
+    end)
+    bszCb:SetScript("OnLeave", HideTip)
+    bszLabel = opts:CreateFontString(nil, "OVERLAY")
+    bszLabel:SetFont(ns.FONT, 14, "")
+    bszLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", bszBX, bsBlkY)
+    bszLabel:SetText(L["可调整徽章数字大小"])
+    bszLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+
+    bszBtn = CreateFrame("Button", nil, opts, "BackdropTemplate")
+    bszBtn:SetSize(48, 20)
+    bszBtn:SetPoint("TOPRIGHT", opts, "TOPRIGHT", -12, bsBlkY - 22)
+    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+        ns.hui.BuildRoundedBG(bszBtn, 6, ns.hui.layer.L2, "both", true, 1)
+    end
+    bszText = bszBtn:CreateFontString(nil, "OVERLAY")
+    bszText:SetFont(ns.FONT, 12, "")
+    bszText:SetPoint("CENTER", bszBtn, "CENTER", 0, 0)
+    bszText:SetTextColor(ACC[1], ACC[2], ACC[3])
+    bszBtn:SetScript("OnClick", function()
+        ns.PlaySound(1)
+        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+        if not c then return end
+        if c.badgeSizeOn == false then return end
+        local cur = tonumber(c.badgeScale) or 10
+        local idx = 1
+        for i = 1, #BSZ_VALS do
+            if BSZ_VALS[i] == cur then idx = i end
+        end
+        c.badgeScale = BSZ_VALS[idx % #BSZ_VALS + 1]
+        RefreshBadgeSize()
+    end)
+    bszBtn:SetScript("OnEnter", function()
+        Tip(bszBtn, L["徽章数字大小"], Cfg().badgeSizeOn == false and L["先开启「可调整徽章数字大小」"] or L["点击切换待办圆球右上角数字的大小"])
+    end)
+    bszBtn:SetScript("OnLeave", HideTip)
+    SyncBadgeSize()
 
     ColHead(4, L["背包清理"])
     local bcy = ColNext(4)
@@ -6286,7 +6386,7 @@ regenWatch:SetScript("OnEvent", function(_, event)
         return
     end
     if orb and orb:GetNumPoints() == 0 then ApplyPos() end
-    if orbSizeDirty then ApplyOrbSize() end
+    if orbSizeDirty then orbSizeDirty = false; ApplyOrbSize() end
     for f in pairs(O.__pendShow) do
         O.__pendShow[f] = nil
         if not f:IsShown() then f:Show() end

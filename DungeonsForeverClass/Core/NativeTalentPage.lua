@@ -336,7 +336,7 @@ local function RestoreSim()
     end
     if idx == nil then
         for i = 1, #pl do
-            if SameAlloc(pts, pl[i].alloc or {}) then
+            if AllocSame(pts, pl[i].alloc or {}) then
                 DB().cur = i
                 NP.plan, NP.planIdx = pl[i], i
                 NP.curSeen = i

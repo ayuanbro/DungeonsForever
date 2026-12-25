@@ -1077,7 +1077,7 @@ ns.ClassGuide = {
                         { t = "p", v = "|s425464| lets you sacrifice one demon and summon another to deal damage. Stacked talents give about 30% bonus damage to one magic school, Shadow or Fire. Your raid Curse no longer costs you a Bane. In PvP, Demonology's mitigation makes the old SL/ SL build (|s18265| + |s19028|) a strong pick." },
                     } },
                     { key = "sw", flow = {
-                        { t = "good", v = { "Single Target: Stacked damage bonuses plus a buffed demon give strong single-target damage", "Execute Damage: |s440870| raises your damage once the target is below 35% health", "Survivability: |s19028| and |s18697| give about 64% more effective health than other casters" } },
+                        { t = "good", v = { "Single Target: Stacked damage bonuses plus a buffed demon give strong single-target damage", "Execute Damage: |s440870| makes |s17924| faster and free of Soul Shards once the target is below 35% health", "Survivability: |s19028| and |s18697| give about 64% more effective health than other casters" } },
                         { t = "bad", v = { "Pet Dependent: A large share of your damage comes from your demon. Demons take 50% less damage from boss AoE, but bad positioning can still kill them", "Shadow AoE: Your AoE spells are Fire, so the Shadow build should ideally swap its sacrifice for long AoE (see the Rotation guide)" } },
                     } },
                     { key = "beginner", flow = {

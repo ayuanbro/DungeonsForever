@@ -1040,11 +1040,6 @@ end
 
 
 function S.OnDataDecoded()
-    if QREQ_READY then
-        QREQ = nil
-        QREQ_READY = false
-    end
-    if ITEMQ_RESET then ITEMQ_RESET() end
 end
 
 return S
