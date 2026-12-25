@@ -16,7 +16,6 @@ local function lazyMap(tname)
     end })
     return t
 end
-ns.GearSrc = lazyMap("GearSrc")
 ns.GearSrcQ = lazyMap("GearSrcQ")
 ns.GearSrcQLv = lazyMap("GearSrcQLv")
 ns.GearWDLv = lazyMap("GearWDLv")
@@ -26,5 +25,4 @@ ns.GearQuestRace = lazyMap("GearQuestRace")
 ns.GearSlots = readKey(PRE .. "GearSlots")
 ns.GearData = readKey(PRE .. "GearData")
 ns.EnsureGearData = function() return ns.GearData end
-ns.EnsureGearSrc = function() return ns.GearSrc end
 return ns.GearData

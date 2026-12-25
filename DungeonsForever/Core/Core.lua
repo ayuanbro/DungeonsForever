@@ -183,7 +183,8 @@ ns.QUICK_VER = 1
 ns.QUICK_GROUPS = { "raid", "dungeon", "prof", "explore", "tier" }
 ns.QUICK_EXPLORE = { "books", "bag" }
 ns.QUICK_TIER = { "class", "bis", "prep", "look", "raidcons" }
-ns.QUICK_RAID = { "深穴", "海加尔峰", "奥妮克希亚的巢穴" }
+ns.QUICK_RAID = { 3052, 2981, 249 }
+local OLD_RAID_KEY = { ["深穴"] = 3052, ["海加尔峰"] = 2981, ["奥妮克希亚的巢穴"] = 249 }
 ns.QUICK_TABS = { "Dungeons", "Raids", "Professions", "Explore", "Collections", "Factions", "Bis", "Tier", "PvP", "Gear", "QuestSearch" }
 
 local QUICK_EXPLORE_SET = {}
@@ -231,6 +232,15 @@ function ns.QuickCfg()
         if q.tabs[k] == nil then q.tabs[k] = true end
     end
     if type(q.raid) ~= "table" then q.raid = {} end
+    for old, id in pairs(OLD_RAID_KEY) do
+        if q.raid[old] ~= nil then
+            if q.raid[id] == nil then q.raid[id] = q.raid[old] end
+            q.raid[old] = nil
+        end
+    end
+    if type(q.raidCustomList) == "table" then
+        for i, v in ipairs(q.raidCustomList) do q.raidCustomList[i] = OLD_RAID_KEY[v] or v end
+    end
     for _, k in ipairs(ns.QUICK_RAID) do
         if q.raid[k] == nil then q.raid[k] = true end
     end
@@ -246,12 +256,12 @@ function ns.RaidCustom()
     return q.raidCustomList
 end
 
-function ns.RaidCustomSet(name, on)
+function ns.RaidCustomSet(id, on)
     local list = ns.RaidCustom()
     for i = #list, 1, -1 do
-        if list[i] == name then table.remove(list, i) end
+        if list[i] == id then table.remove(list, i) end
     end
-    if on then list[#list + 1] = name end
+    if on then list[#list + 1] = id end
 end
 
 function ns.SpellTabsTaken()

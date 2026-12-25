@@ -694,13 +694,16 @@ local function SyncEdges()
     if not ok2 or type(ci) ~= 'table' or type(ci.treeIDs) ~= 'table' or not ci.treeIDs[1] then return end
     local ok3, list = pcall(Traits.GetTreeNodes, ci.treeIDs[1])
     if not ok3 or type(list) ~= 'table' then return end
-    local byName = {}
+    local byName, bySpell = {}, {}
     for t = 1, 3 do
         local nodeList = d.trees[t] and d.trees[t].nodes or {}
-        for i = 1, #nodeList do byName[nodeList[i].n] = { t = t, i = i } end
+        for i = 1, #nodeList do
+            byName[nodeList[i].n] = { t = t, i = i }
+            if nodeList[i].spid then bySpell[nodeList[i].spid] = byName[nodeList[i].n] end
+        end
     end
     local cache = {}
-    local function nameOf(nodeID)
+    local function posOf(nodeID)
         local hit = cache[nodeID]
         if hit ~= nil then return hit or nil end
         local out = false
@@ -710,8 +713,11 @@ local function SyncEdges()
             if oke and type(ent) == 'table' and ent.definitionID then
                 local okd, def = pcall(Traits.GetDefinitionInfo, ent.definitionID)
                 if okd and type(def) == 'table' and def.spellID then
-                    local oks, sp = pcall(C_Spell.GetSpellInfo, def.spellID)
-                    if oks and type(sp) == 'table' and sp.name then out = sp.name end
+                    out = bySpell[def.spellID] or false
+                    if not out then
+                        local oks, sp = pcall(C_Spell.GetSpellInfo, def.spellID)
+                        if oks and type(sp) == 'table' and sp.name then out = byName[sp.name] or false end
+                    end
                 end
             end
         end
@@ -721,10 +727,10 @@ local function SyncEdges()
     for _, nid in ipairs(list) do
         local okn, info = pcall(Traits.GetNodeInfo, cfg, nid)
         if okn and type(info) == 'table' and info.visibleEdges then
-            local a = byName[nameOf(nid) or '']
+            local a = posOf(nid)
             if a then
                 for _, e in ipairs(info.visibleEdges) do
-                    local b = byName[nameOf(e.targetNode) or '']
+                    local b = posOf(e.targetNode)
                     if b and b.t == a.t then
                         local na = d.trees[a.t] and d.trees[a.t].nodes[a.i]
                         local nb = d.trees[b.t] and d.trees[b.t].nodes[b.i]
@@ -1366,8 +1372,8 @@ local function NativeSpellName(btn)
     local ok, sid = pcall(btn.GetSpellID, btn)
     if not ok or not sid then return nil end
     local ok2, sp = pcall(C_Spell.GetSpellInfo, sid)
-    if ok2 and type(sp) == 'table' then return sp.name end
-    return nil
+    if ok2 and type(sp) == 'table' then return sp.name, sid end
+    return nil, sid
 end
 
 local function BuildSeqMap(pending)
@@ -1498,7 +1504,8 @@ local function RefreshNativeSeq()
         local fs, bg = SeqBadge(btn)
         local txt, list
         if nos and fs then
-            local pos = byName[NativeSpellName(btn) or '']
+            local nm, sid = NativeSpellName(btn)
+            local pos = (sid and NP.bySpell and NP.bySpell[sid]) or byName[nm or '']
             if pos then
                 list = nos[pos.t] and nos[pos.t][pos.i]
                 if list and #list > 0 then txt = SeqText(list) end
@@ -1572,7 +1579,7 @@ LiveBase = function(force)
     for t = 1, 3 do
         local list = d and d.trees[t] and d.trees[t].nodes or {}
         for i = 1, #list do
-            local live = read.byName[list[i].n]
+            local live = (read.bySpell[list[i].spid or 0] or read.byName[list[i].n])
             if live and (live.rank or 0) > 0 then
                 have[t][i] = live.rank
             end
@@ -1599,7 +1606,7 @@ local function OutOfPlan()
         local list = tree and tree.nodes or {}
         for i = 1, #list do
             local nd = list[i]
-            local live = read.byName[nd.n]
+            local live = (read.bySpell[nd.spid or 0] or read.byName[nd.n])
             local have = (live and live.rank) or 0
             local want = tonumber((alloc[t] or {})[i]) or 0
             if have > want then
@@ -1992,7 +1999,7 @@ local function LiveRead()
     if not ok2 or type(ci) ~= 'table' or not ci.treeIDs or not ci.treeIDs[1] then return nil end
     local ok3, list = pcall(Traits.GetTreeNodes, ci.treeIDs[1])
     if not ok3 or type(list) ~= 'table' or #list == 0 then return nil end
-    local byName, spent = {}, 0
+    local byName, bySpell, spent = {}, {}, 0
     for _, nodeID in ipairs(list) do
         local ok4, n = pcall(Traits.GetNodeInfo, configID, nodeID)
         if ok4 and type(n) == 'table' then
@@ -2008,15 +2015,15 @@ local function LiveRead()
                             local ok7, sp = pcall(C_Spell.GetSpellInfo, def.spellID)
                             if ok7 and type(sp) == 'table' then name = sp.name end
                         end
-                        if name and not byName[name] then
-                            byName[name] = { id = nodeID, rank = tonumber(n.ranksPurchased) or 0 }
-                        end
+                        local rec = { id = nodeID, rank = tonumber(n.ranksPurchased) or 0 }
+                        if def.spellID and not bySpell[def.spellID] then bySpell[def.spellID] = rec end
+                        if name and not byName[name] then byName[name] = rec end
                     end
                 end
             end
         end
     end
-    return { configID = configID, byName = byName, spent = spent }
+    return { configID = configID, byName = byName, bySpell = bySpell, spent = spent }
 end
 
 NP.LiveRead = LiveRead
@@ -2029,7 +2036,7 @@ local function SeedFromRead(read)
     for t = 1, 3 do
         local list = d.trees[t].nodes
         for i = 1, #list do
-            local live = read.byName[list[i].n]
+            local live = (read.bySpell[list[i].spid or 0] or read.byName[list[i].n])
             if live and live.rank > 0 then
                 NP.pts[t][i] = live.rank
             end
@@ -2059,7 +2066,7 @@ local function DoApply(read, queue, cap)
     local purchased, failed = 0, nil
     for _, it in ipairs(queue) do
         if purchased >= cap then break end
-        local live = read.byName[it.nd.n]
+        local live = (read.bySpell[it.nd.spid or 0] or read.byName[it.nd.n])
         if live then
             local left = it.want - live.rank
             for _ = 1, left do
@@ -2110,7 +2117,7 @@ function NP.ApplyLive()
             if nd and key and not seen[key] then
                 seen[key] = true
                 local want = (NP.pts[it[1]] or {})[it[2]] or 0
-                local live = read.byName[nd.n]
+                local live = (read.bySpell[nd.spid or 0] or read.byName[nd.n])
                 local have = live and live.rank or 0
                 if want > have then
                     queue[#queue + 1] = { nd = nd, want = want }
@@ -2127,7 +2134,7 @@ function NP.ApplyLive()
             if not seen[key] then
                 seen[key] = true
                 local want = (NP.pts[t] or {})[i] or 0
-                local live = read.byName[list[i].n]
+                local live = (read.bySpell[list[i].spid or 0] or read.byName[list[i].n])
                 local have = live and live.rank or 0
                 if want > have then
                     queue[#queue + 1] = { nd = list[i], want = want }
@@ -3028,11 +3035,13 @@ function NP.Build(T)
     end
 
     BuildNodes()
-    NP.byName = {}
+    NP.byName, NP.bySpell = {}, {}
     for t = 1, 3 do
         local list = d.trees[t] and d.trees[t].nodes or {}
         for i = 1, #list do
-            if list[i].n then NP.byName[list[i].n] = { t = t, i = i } end
+            local pos = { t = t, i = i }
+            if list[i].n then NP.byName[list[i].n] = pos end
+            if list[i].spid then NP.bySpell[list[i].spid] = pos end
         end
     end
     BuildLists()

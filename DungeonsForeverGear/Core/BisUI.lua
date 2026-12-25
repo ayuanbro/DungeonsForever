@@ -2015,11 +2015,6 @@ function BG.LootNameOf(id)
     return string.match(src[id] or "", "^(.-)|(.*)$")
 end
 
-function BG.LootPlace(id)
-    local _, place = BG.LootNameOf(id)
-    return place
-end
-
 function BG.LootWrite(def, map)
     local lo = ns.DungeonLoot
     local src = BG.LOOT_SRC
@@ -2031,7 +2026,7 @@ function BG.LootWrite(def, map)
         if e and e.group == "raid" and type(rows) == "table" then
             for bi = 1, #rows do
                 local row = rows[bi]
-                local items = type(row) == "table" and row[5]
+                local items = type(row) == "table" and row.items
                 if type(items) == "table" then
                 for ri = 1, #items do
                     local it = items[ri]
@@ -2039,9 +2034,6 @@ function BG.LootWrite(def, map)
                     if iid and not map[iid] and src[iid] then
                         done[iid] = true
                         map[iid] = key
-                        if ns.GearStore and ns.GearStore.WriteKey then
-                            pcall(ns.GearStore.WriteKey, "DungeonsForeverGear", "X-DFG-GEAR-GearSrc." .. tostring(iid), src[iid])
-                        end
                         local gc = ns.GearCatalog
                         if gc and gc.Insert then pcall(gc.Insert, iid) end
                         BG.LOOT_BY_SLOT = nil
@@ -2052,146 +2044,6 @@ function BG.LootWrite(def, map)
             end
         end
     end
-end
-
-local function CatSrcOf(id)
-    local own = BG.LootPlace(id)
-    if own then return (BG.LootNameOf(id) or "") .. "|" .. own end
-    local gm = ns.GearModule
-    local so = gm and gm.srcOf and gm.srcOf[id]
-    if so and so.inst then return nil, so end
-    local gs = ns.EnsureGearSrc and ns.EnsureGearSrc()
-    local src = gs and gs[id]
-    if type(src) == "string" and src ~= "" then return src end
-    return ""
-end
-
-BG.NAME_SEPS = { "：", ":", "（", "(", " - ", "·", "—" }
-
-function BG.NameCore(s)
-    local cut = #s + 1
-    local list = BG.NAME_SEPS
-    for i = 1, #list do
-        local p = string.find(s, list[i], 1, true)
-        if p and p < cut then cut = p end
-    end
-    local out = (cut > #s) and s or string.sub(s, 1, cut - 1)
-    out = string.gsub(out, "^%s+", "")
-    return (string.gsub(out, "%s+$", ""))
-end
-
-BG.INST_GROUP_SEP = ", "
-BG.INST_GROUP_MIN = 2
-
-BG.INST_ROWS = {
-    ["未明确归属"] = true, ["未明確歸屬"] = true, ["Unattributed"] = true,
-    ["小怪"] = true, ["Trash mobs"] = true,
-    ["图纸"] = true, ["圖紙"] = true, ["Plans"] = true,
-}
-
-function BG.InstRowOK(name)
-    if type(name) ~= "string" or name == "" then return false end
-    if BG.INST_ROWS[name] then return false end
-    if string.find(name, "\194\183", 1, true) then return false end
-    if string.find(name, "\227\128\144", 1, true) then return false end
-    return true
-end
-
-function BG.InstPlace(place)
-    local t = BG.__instNames
-    if not t then
-        t = {}
-        BG.__instSeen = {}
-        local seen = BG.__instSeen
-        local function add(s)
-            if type(s) == "string" and s ~= "" and not seen[s] then
-                seen[s] = true
-                t[#t + 1] = s
-            end
-        end
-        local d = ns.DungeonData and ns.DungeonData.dungeons
-        if type(d) == "table" then
-            for i = 1, #d do
-                local nm, en = d[i].name, d[i].nameEn
-                if type(nm) == "string" and nm ~= "" then
-                    add(nm)
-                    add(BG.NameCore(nm))
-                end
-                if type(en) == "string" and en ~= "" then
-                    add(en)
-                    add(BG.NameCore(en))
-                end
-            end
-        end
-        local lo = ns.DungeonLoot
-        if type(lo) == "table" then
-            local groups, gk = {}, {}
-            for key, v in pairs(lo) do
-                if type(key) == "string" and type(v) == "table" and #v > 0 then
-                    local gn, gseen = {}, {}
-                    for bi = 1, #v do
-                        local row = v[bi]
-                        local group = type(row) == "table" and row[4]
-                        local label = type(row) == "table" and row[2]
-                        if type(group) == "string" and group ~= "" and type(label) == "string" and label ~= "" then
-                            local g = gn[group]
-                            if not g then g = {}; gn[group] = g end
-                            if not gseen[group] then gseen[group] = true; g[#g + 1] = label end
-                        end
-                    end
-                    for group, names in pairs(gn) do
-                        if #names >= BG.INST_GROUP_MIN then
-                            local k2 = key .. "\1" .. group
-                            local g = gk[k2]
-                            if not g then g = { names = names }; gk[k2] = g; groups[#groups + 1] = g end
-                        end
-                    end
-                end
-            end
-            for i = 1, #groups do
-                local g = groups[i]
-                local n = #g.names
-                local sj = BG.INST_GROUP_SEP
-                local j = 1
-                while j <= n do
-                    local pre, k = nil, j
-                    while k <= n do
-                        local nm = g.names[k]
-                        local p = nil
-                        local a, b = string.find(nm, sj, 1, true)
-                        if a and b < #nm then p = string.sub(nm, 1, a - 1) end
-                        if not p then break end
-                        if pre == nil then pre = p elseif pre ~= p then break end
-                        k = k + 1
-                    end
-                    if pre ~= nil and (k - j) >= BG.INST_GROUP_MIN and BG.InstRowOK(pre) then
-                        add(pre)
-                        add(BG.NameCore(pre))
-                        j = k
-                    else
-                        local nm = g.names[j]
-                        if type(nm) == "string" then
-                            if BG.InstRowOK(nm) then add(nm) end
-                            local a = string.find(nm, sj, 1, true)
-                            if a then
-                                local p = string.sub(nm, 1, a - 1)
-                                if BG.InstRowOK(p) then add(p) end
-                            end
-                        end
-                        j = j + 1
-                    end
-                end
-            end
-        end
-        BG.__instNames = t
-    end
-    local core = BG.NameCore(place)
-    for i = 1, #t do
-        local nm = t[i]
-        if place == nm or core == nm then return true end
-        if #place > #nm and string.find(place, nm, 1, true) then return true end
-    end
-    return false
 end
 
 function BG.EnsurePvpIds()
@@ -2234,159 +2086,17 @@ function BG.EnsurePvpIds()
     return set
 end
 
-local function CatKind(id)
-    if BG.LootPlace(id) then return "boss" end
-    if BG.EnsurePvpIds()[id] then return "pvp" end
-    local _, so = CatSrcOf(id)
-    if so then return "boss" end
-    local src = CatSrcOf(id)
-    local kind, place = string.match(src, "^(.-)|(.*)$")
-    if not kind then kind = src end
-    if place and (place == "PvP 军需官" or place == "PvP 軍需官" or place == "PvP vendors"
-        or place == "阿拉希盆地" or place == "Arathi Basin"
-        or string.find(place, "奥特兰克山谷", 1, true)
-        or string.find(place, "奧特蘭克山谷", 1, true)
-        or string.find(place, "Alterac Valley", 1, true)) then
-        return "pvp"
-    end
-    if kind == "首领掉落" or kind == "首領掉落" or kind == "副本掉落"
-        or kind == "多个首领" or kind == "多個首領"
-        or kind == "Boss drop" or kind == "Dungeon drop" or kind == "Several bosses" then
-        return "boss"
-    end
-    if kind == "任务奖励" or kind == "任務獎勵" or string.find(kind, "任务：", 1, true)
-        or string.find(kind, "任務：", 1, true) then
-        return "quest"
-    end
-    if kind == "Quest reward" or string.find(kind, "Quest:", 1, true) then return "quest" end
-    if kind == "商人" then return "vendor" end
-    if kind == "Vendor" then return "vendor" end
-    if place == "专业制作" or place == "專業製作" or place == "Crafted" then return "craft" end
-    if kind == "制造" or kind == "製造" or kind == "Crafted" then return "craft" end
-    if string.find(kind, "制作", 1, true) or string.find(kind, "製造", 1, true)
-        or string.find(kind, "（", 1, true) or string.find(kind, "(", 1, true) then
-        return "craft"
-    end
-    if kind == "世界掉落" or kind == "怪物掉落" or kind == "任何敌人" or kind == "任何敵人"
-        or kind == "稀有掉落" or kind == "小怪掉落" or kind == "物件"
-        or kind == "World drop" or kind == "Mob drop" or kind == "Any enemy"
-        or kind == "Rare drop" or kind == "Rare spawn" or kind == "Trash drop"
-        or kind == "Object" then
-        return "rare"
-    end
-    if place and place ~= "" then
-        if string.find(place, "稀有", 1, true) or string.find(place, "Rare", 1, true) then
-            return "rare"
-        end
-        if BG.InstPlace(place) then return "boss" end
-        return "rare"
-    end
-    return "other"
+local function LootOf(id)
+    local gm = ns.GearModule
+    local so = gm and gm.srcOf and gm.srcOf[id]
+    return so and so.inst and so or nil
 end
 
-BG.INST_ALIAS = {
-    ["领主大厅"] = "hall_of_thanes",
-    ["怒焰裂谷"] = "ragefire_chasm",
-    ["洛丹伦废墟"] = "ruins_of_lordaeron",
-    ["哀嚎洞穴"] = "wailing_caverns",
-    ["死亡矿井"] = "the_deadmines",
-    ["影牙城堡"] = "shadowfang_keep",
-    ["影牙城堡·席瓦莱恩男爵"] = "shadowfang_keep",
-    ["黑暗深渊"] = "blackfathom_deeps",
-    ["监狱"] = "the_stockade",
-    ["暴风城监狱"] = "the_stockade",
-    ["挖掘场：湿地"] = "excavation_wetlands",
-    ["达拉然城"] = "city_of_dalaran",
-    ["诺莫瑞根"] = "gnomeregan",
-    ["剃刀沼泽"] = "razorfen_kraul",
-    ["血色修道院 - 墓地"] = "sm_graveyard",
-    ["血色修道院 - 图书馆"] = "sm_library",
-    ["血色修道院 - 军械库"] = "sm_armory",
-    ["血色修道院 - 大教堂"] = "sm_cathedral",
-    ["剃刀高地"] = "razorfen_downs",
-    ["奥达曼"] = "uldaman",
-    ["奥达曼·地占师弗林塔格"] = "uldaman",
-    ["祖尔法拉克"] = "zul_farrak",
-    ["玛拉顿"] = "maraudon",
-    ["沉没的神庙"] = "sunken_temple",
-    ["黑石深渊"] = "blackrock_depths",
-    ["厄运之槌 - 东"] = "dire_maul_east",
-    ["厄运之槌 - 西"] = "dire_maul_west",
-    ["厄运之槌 - 北"] = "dire_maul_north",
-    ["黑石塔下层"] = "lower_blackrock_spire",
-    ["黑石塔上层"] = "upper_blackrock_spire",
-    ["通灵学院"] = "scholomance",
-    ["斯坦索姆（主门）"] = "stratholme_main",
-    ["斯坦索姆（后门）"] = "stratholme_service",
-    ["熔火之心"] = "mc",
-    ["黑翼之巢"] = "bwl",
-    ["安其拉神殿"] = "aq40",
-    ["安其拉"] = "aq40",
-    ["安其拉废墟"] = "aq20",
-    ["祖尔格拉布"] = "zg",
-    ["纳克萨玛斯"] = "naxx",
-    ["奥妮克希亚"] = "ony",
-    ["奥妮克希亚的巢穴"] = "ony",
-    ["艾莫莉丝"] = "emerald",
-    ["伊森德雷"] = "emerald",
-    ["泰拉尔"] = "emerald",
-    ["莱索恩"] = "emerald",
-    ["艾萨拉·艾索雷葛斯"] = "azuregos",
-    ["腐烂之痕·卡扎克"] = "kazzak",
-    ["深穴"] = "barrow_deeps",
-    ["Barrow Deeps"] = "barrow_deeps",
-    ["寒嚎"] = "barrow_deeps",
-    ["长者纠爪"] = "barrow_deeps",
-    ["恐网者卡利斯"] = "barrow_deeps",
-    ["悲伤之井"] = "barrow_deeps",
-    ["阿梅斯拉克斯"] = "barrow_deeps",
-    ["德利纳尔·歌木"] = "barrow_deeps",
-    ["拉弗斯与达莉莎"] = "barrow_deeps",
-    ["索尼娅·暗影之谷"] = "barrow_deeps",
-    ["翁布里诺斯"] = "barrow_deeps",
-    ["海加尔峰"] = "hyjal_summit",
-    ["海加尔山"] = "hyjal_summit",
-    ["Hyjal Summit"] = "hyjal_summit",
-    ["希利苏斯·奥罗"] = "aq40",
-    ["东瘟疫之地·萨菲隆"] = "naxx",
-    ["荆棘谷·高阶祭司娅尔罗"] = "zg",
-    ["荆棘谷·加兹兰卡"] = "zg",
-    ["荆棘谷·乌苏雷"] = "zg",
-    ["甲虫之墙·拉贾克斯将军"] = "aq40",
-    ["希利苏斯·斯卡德诺克斯王子"] = "silithus",
-    ["希利苏斯·斯古恩男爵"] = "silithus",
-    ["希利苏斯·卡苏姆男爵"] = "silithus",
-    ["希利苏斯·大元帅维拉希斯"] = "silithus",
-    ["血色修道院"] = "sm_cathedral",
-    ["Scarlet Monastery"] = "sm_cathedral",
-    ["厄运之槌"] = "dire_maul_east",
-    ["Dire Maul"] = "dire_maul_east",
-    ["黑石塔"] = "lower_blackrock_spire",
-    ["Blackrock Spire"] = "lower_blackrock_spire",
-    ["斯坦索姆"] = "stratholme_main",
-    ["Stratholme"] = "stratholme_main",
-}
-
-BG.INST_BOSS = {
-    ["奈法利安"] = "bwl",
-    ["拉格纳罗斯"] = "mc",
-    ["Lord Valthalak"] = "upper_blackrock_spire",
-    ["瓦塔拉克公爵"] = "upper_blackrock_spire",
-    ["Kormok"] = "scholomance",
-    ["艾莫莉丝"] = "emerald",
-    ["伊森德雷"] = "emerald",
-    ["泰拉尔"] = "emerald",
-    ["莱索恩"] = "emerald",
-    ["奥妮克希亚"] = "ony",
-}
-
-BG.INST_BOSS_NAME = {
-    barrow_deeps = { "寒嚎", "长者纠爪", "恐网者卡利斯", "悲伤之井", "阿梅斯拉克斯",
-                     "德利纳尔·歌木", "拉弗斯与达莉莎", "索尼娅·暗影之谷", "翁布里诺斯" },
-    hyjal_summit = { "班达拉尔", "腐朽古树", "迷时军团", "希尔维斯翠丝·暮歌", "老暮暗潜伏者",
-                     "深渊者加拉里斯", "鬼影缠身的卡斯里斯", "阿娜拉·寒风", "长者敏德雷尔", "追踪者静风",
-                     "荆棘议会", "缚梦者尼苏斯", "荒野之王" },
-}
+local function CatKind(id)
+    if BG.EnsurePvpIds()[id] then return "pvp" end
+    if LootOf(id) then return "boss" end
+    return ns.GearSrc.Category(id) or "other"
+end
 
 BG.RAID_KEYS = { "mc", "bwl", "aq40", "aq20", "zg", "naxx", "ony", "barrow_deeps", "hyjal_summit", "unavail" }
 
@@ -2410,59 +2120,6 @@ BG.INST_EXTRA = {
 }
 
 BG.INST_FIX = { onyxias_lair = "ony" }
-
-BG.INST_DOT = "\194\183"
-
-function BG.InstKeyOf(place, kind)
-    if type(place) == "string" and place ~= "" then
-        local k = BG.INST_ALIAS[place]
-        if k then return k end
-        local pos = string.find(place, BG.INST_DOT, 1, true)
-        if pos and pos > 1 then
-            local head = string.sub(place, 1, pos - 1)
-            if BG.INST_ALIAS[head] then return BG.INST_ALIAS[head] end
-        end
-        if BG.INST_BOSS[place] then return BG.INST_BOSS[place] end
-    end
-    if type(kind) == "string" and kind ~= "" then
-        if BG.INST_BOSS[kind] then return BG.INST_BOSS[kind] end
-        if BG.INST_ALIAS[kind] then return BG.INST_ALIAS[kind] end
-    end
-    return nil
-end
-
-function BG.InstNameHit(place, core, ...)
-    local n = #place
-    local tail = string.find(place, "%a") ~= nil
-    for i = 1, select("#", ...) do
-        local s = select(i, ...)
-        if type(s) == "string" and s ~= "" then
-            if place == s or core == s then return true end
-            if string.find(place, s, 1, true) then return true end
-            if string.sub(s, 1, n) == place then return true end
-            if tail and string.sub(s, -n) == place then return true end
-        end
-    end
-    return false
-end
-
-function BG.InstAliasOf(place)
-    if type(place) ~= "string" or place == "" then return nil end
-    local k = BG.INST_ALIAS[place]
-    if k then return k end
-    local i = #place
-    while i > 1 do
-        local c = string.sub(place, i, i)
-        if c == "," or c == ";" or c == "，" or c == "；" or c == "、" then
-            local head = string.sub(place, 1, i - 1)
-            head = string.gsub(head, "%s+$", "")
-            local h = BG.INST_ALIAS[head]
-            if h then return h end
-        end
-        i = i - 1
-    end
-    return nil
-end
 
 BG.LOOT_SRC_DATE = 20261212
 BG.LOOT_SRC = {
@@ -2507,7 +2164,7 @@ BG.LOOT_SRC = {
     [278508] = "老暮暗潜伏者", [278509] = "班达拉尔", [278510] = "老暮暗潜伏者", [278511] = "腐朽古树",
     [278513] = "班达拉尔", [278514] = "老暮暗潜伏者", [278519] = "班达拉尔", [278520] = "迷时军团",
     [278524] = "阿娜拉·寒风", [278526] = "迷时军团", [278538] = "阿娜拉·寒风", [278539] = "迷时军团",
-    [278540] = "小怪", [278541] = "长者敏德雷尔", [278542] = "长者敏德雷尔", [278545] = "深渊者加拉里斯",
+    [278540] = "阿娜拉·寒风", [278541] = "长者敏德雷尔", [278542] = "长者敏德雷尔", [278545] = "深渊者加拉里斯",
     [278546] = "希尔维斯翠丝·暮歌", [278547] = "希尔维斯翠丝·暮歌", [278549] = "小怪", [278552] = "小怪",
     [278555] = "寒嚎", [278607] = "小怪", [278611] = "寒嚎", [278614] = "阿梅斯拉克斯",
     [278615] = "寒嚎", [278616] = "寒嚎", [278656] = "寒嚎", [278657] = "寒嚎",
@@ -2530,78 +2187,6 @@ BG.LOOT_SRC = {
     [279512] = "小怪", [279516] = "小怪", [280206] = "深渊者加拉里斯", [280213] = "荒野之王",
     [280544] = "小怪",
 }
-BG.INST_GROUP = {
-    ["安其拉"] = "aq40",
-    ["Ahn'Qiraj"] = "aq40",
-    ["黑石塔"] = "lower_blackrock_spire",
-    ["Blackrock Spire"] = "lower_blackrock_spire",
-    ["厄运之槌"] = "dire_maul_east",
-    ["Dire Maul"] = "dire_maul_east",
-    ["血色修道院"] = "sm_cathedral",
-    ["Scarlet Monastery"] = "sm_cathedral",
-    ["斯坦索姆"] = "stratholme_main",
-    ["Stratholme"] = "stratholme_main",
-    ["黑喉要塞"] = "blackmaw_hold",
-    ["塑造者平台"] = "shapers_terrace",
-    ["塑造者之台"] = "shapers_terrace",
-    ["Shaper's Terrace"] = "shapers_terrace",
-    ["达拉然城"] = "city_of_dalaran",
-    ["沉没之城"] = "the_drowned_city",
-    ["克罗多克要塞"] = "kroldok_stronghold",
-    ["奥卡兹监狱"] = "alcaz_prison",
-    ["领主大厅"] = "hall_of_thanes",
-    ["洛丹伦废墟"] = "ruins_of_lordaeron",
-    ["挖掘场：湿地"] = "excavation_wetlands",
-}
-
-function BG.InstKeysOf(place, kind, def)
-    local out, seen = {}, {}
-    local k0 = BG.InstKeyOf(place, kind)
-    if k0 and def[k0] then
-        out[1] = k0
-        return k0
-    end
-    local ka = BG.InstAliasOf(place)
-    if ka and def[ka] then
-        out[1] = ka
-        return ka
-    end
-    if type(place) == "string" and place ~= "" then
-        local core = BG.NameCore(place)
-        for k, e in pairs(def) do
-            if not seen[k] and e.group ~= "world"
-                and BG.InstNameHit(place, core, e.name, e.nameEn, e.nameTw) then
-                seen[k] = true
-                out[#out + 1] = k
-            end
-        end
-        local bm = BG.INST_BOSS_NAME
-        if type(bm) == "table" then
-            for bk, list in pairs(bm) do
-                if not seen[bk] and def[bk] and type(list) == "table" then
-                    for bi = 1, #list do
-                        if BG.InstNameHit(place, core, list[bi]) then
-                            seen[bk] = true
-                            out[#out + 1] = bk
-                            break
-                        end
-                    end
-                end
-            end
-        end
-    end
-    if #out == 0 then
-        local kg = BG.INST_GROUP[kind] or BG.InstAliasOf(place)
-        if kg and def[kg] then
-            out[1] = kg
-            return kg
-        end
-    end
-    if #out == 0 then return nil end
-    if #out == 1 then return out[1] end
-    return out
-end
-
 function BG.InstBuild()
     if BG.__instDefs then return BG.__instDefs, BG.__instDef end
     local defs, def = { dungeon = {}, raid = {}, world = {} }, {}
@@ -2649,7 +2234,7 @@ function BG.InstBuild()
             if e and e.group == "raid" and type(rows) == "table" then
                 for bi = 1, #rows do
                     local row = rows[bi]
-                    local items = type(row) == "table" and row[5]
+                    local items = type(row) == "table" and row.items
                     if type(items) == "table" then
                         for ri = 1, #items do
                             local it = items[ri]
@@ -2664,45 +2249,14 @@ function BG.InstBuild()
             end
         end
     end
-    local gs = ns.EnsureGearSrc and ns.EnsureGearSrc()
-    if type(gs) == "table" then
-        local ikey = {}
-        for id, src in pairs(gs) do
-            if type(src) == "string" and src ~= "" then
-                local ck = CatKind(id)
-                if ck == "boss" or ck == "quest" then
-                    local kind, place = string.match(src, "^(.-)|(.*)$")
-                    if not kind then kind, place = src, "" end
-                    local ck2 = kind .. "\1" .. place
-                    local k = ikey[ck2]
-                    if k == nil then k = BG.InstKeysOf(place, kind, def) or false; ikey[ck2] = k end
-                    if k == false then k = nil end
-                    if k then
-                        if type(k) == "table" then
-                            local ok = {}
-                            for i = 1, #k do
-                                if def[k[i]] then ok[#ok + 1] = k[i] end
-                            end
-                            if #ok == 0 then k = nil elseif #ok == 1 then k = ok[1] elseif #ok ~= #k then k = ok end
-                        elseif not def[k] then
-                            k = nil
-                        end
-                    end
-                    if k then
-                        map[id] = k
-                        if ck == "boss" then
-                            if type(k) == "table" then
-                                for i = 1, #k do
-                                    local e = def[k[i]]
-                                    if e and e.group ~= "world" then e.n = e.n + 1 end
-                                end
-                            else
-                                local e = def[k]
-                                if e and e.group ~= "world" then e.n = e.n + 1 end
-                            end
-                        end
-                    end
-                end
+    for id in pairs(ns.GearSrc.All()) do
+        local ck = CatKind(id)
+        if ck == "boss" or ck == "quest" then
+            local k = ns.GearSrc.Inst(id)
+            local e = k and def[k]
+            if e then
+                map[id] = k
+                if ck == "boss" and e.group ~= "world" then e.n = e.n + 1 end
             end
         end
     end
@@ -2722,36 +2276,6 @@ function BG.InstBuild()
         end
     end
     BG.LootWrite(def, map)
-    do
-        if type(BG.__instNames) ~= "table" then BG.__instNames = {} end
-        local names = BG.__instNames
-        local function addName(v)
-            if type(v) ~= "string" or v == "" then return end
-            for ci = 1, #names do
-                if names[ci] == v then return end
-            end
-            names[#names + 1] = v
-        end
-        local ent = def.ony
-        if ent then
-            addName(ent.name)
-            addName(ent.nameEn)
-        end
-        local rk = BG.RAID_KEYS
-        if type(rk) == "table" then
-            for i = 1, #rk do
-                local e = def[rk[i]]
-                if e and e.group == "raid" then
-                    addName(e.name)
-                    addName(e.nameEn)
-                    local bm = BG.INST_BOSS_NAME[rk[i]]
-                    if type(bm) == "table" then
-                        for bi = 1, #bm do addName(bm[bi]) end
-                    end
-                end
-            end
-        end
-    end
     BG.__instDefs, BG.__instDef, BG.__instItem = defs, def, map
     if def.unavail then
         local n = 0
@@ -2876,18 +2400,16 @@ function BG.InstCount()
 end
 
 local function CatSrcText(id)
-    local src, so = CatSrcOf(id)
+    local so = LootOf(id)
     if so then
-        local nm = so.inst and so.inst.name or ""
+        local nm = so.inst.name or ""
         if so.boss and so.boss ~= "" then return nm .. " · " .. so.boss end
         return nm
     end
-    local kind, place = string.match(src, "^(.-)|(.*)$")
-    if kind and place and place ~= "" and kind ~= "首领掉落" and kind ~= "副本掉落"
-        and CatKind(id) == "boss" then
-        return place .. " · " .. kind
-    end
-    return string.gsub(src, "|", " · ")
+    local kind, place = ns.GearSrc.Text(id)
+    if not (kind and place) then return kind or "" end
+    if ns.GearSrc.Rec(id).kind ~= "boss" and CatKind(id) == "boss" then return place .. " · " .. kind end
+    return kind .. " · " .. place
 end
 
 local ROW_H = 46
@@ -3187,7 +2709,6 @@ function BG.IsT05(id)
             end
         end
         if type(cat) == "table" and #pref > 0 then
-            local src = ns.GearSrc
             for i = 1, #cat do
                 ns.__yslice()
                 local r = cat[i]
@@ -3199,10 +2720,8 @@ function BG.IsT05(id)
                         if nm:sub(1, #pref[j]) == pref[j] then hit = true break end
                     end
                     if hit then
-                        local kind = type(src) == "table" and src[rid] or nil
-                        kind = type(kind) == "string" and (kind:match("^(.-)|") or kind) or ""
                         if (r.q or 0) >= 3 and (r.ilvl or 0) >= 55
-                            and (kind == "任务奖励" or kind == "任務獎勵" or kind == "Quest reward") then
+                            and ns.GearSrc.Category(rid) == "quest" then
                             t[rid] = true
                         end
                     end
@@ -3331,7 +2850,7 @@ end
 
 local function TSpecLabel()
     for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
-        if sr.key == BG.tspec then return L[sr.label] or sr.label end
+        if sr.key == BG.tspec then return ns.SpecName(BG.cls, sr.key) or L[sr.label] or sr.label end
     end
     return SpecLabel()
 end
@@ -3667,6 +3186,7 @@ end
 
 local function EnchToken(e)
     if e.__guide then return e.name end
+    if e.spell then return "spell:" .. e.spell end
     return e.item or e.eff
 end
 
@@ -3691,11 +3211,32 @@ local function EnchFind(sp, tok)
     if not idx then
         idx = {}
         for _, e in ipairs(db[key] or {}) do
-            if e.eff ~= nil and idx[e.eff] == nil then idx[e.eff] = e end
+            local t = EnchToken(e)
+            if t ~= nil and idx[t] == nil then idx[t] = e end
         end
-        BG.__enchIdx[key] = idx
+        if ENCH_DB then BG.__enchIdx[key] = idx end
     end
     return idx[tok]
+end
+
+function BG.EnchUpgrade(sp, dk, tok)
+    if tok == nil or (type(tok) == "string" and string.match(tok, "^spell:%d+$")) then return tok end
+    for _, r in ipairs(sp and sp.enchs or {}) do
+        if r.spell and r.eff == tok then
+            for _, k in ipairs(ENCH_SLOTS[r.slot] or {}) do
+                if k == dk then return EnchToken(r) end
+            end
+        end
+    end
+    for _, e in ipairs(EnchRowsFor(sp, dk)) do
+        if e.item == tok or (tok ~= "" and e.eff == tok) then return EnchToken(e) end
+    end
+    return tok
+end
+
+function BG.EnchItem(sp, tok)
+    local e = EnchFind(sp, tok)
+    return e and e.item or (type(tok) == "number" and tok) or nil
 end
 
 local function EnchText(sp, tok)
@@ -3705,9 +3246,16 @@ local function EnchText(sp, tok)
     if c and c[ck] ~= nil then return c[ck] end
     local e = EnchFind(sp, tok)
     local res
-    if e then
+    if e and e.item then
+        return EnchName(e) or ""
+    elseif e then
         res = e.name or EnchName(e) or e.eff or ""
     elseif type(tok) == "string" then
+        local id = tonumber(string.match(tok, "^spell:(%d+)$"))
+        if id then
+            local ok, nm = pcall(function() return C_Spell.GetSpellName(id) end)
+            return ok and type(nm) == "string" and nm or ""
+        end
         res = tok
     else
         res = DG.ItemName(tok)
@@ -3733,11 +3281,15 @@ local function CurEnch(sp, dk, lvOverride)
     local ap = BG.usingPlan
     if ap and ap.noEnch then return nil end
     local pl = BG.usingPlan
-    if pl and pl.enchs and pl.enchs[dk] then return pl.enchs[dk] end
+    if pl and pl.enchs and pl.enchs[dk] then
+        local tok = BG.EnchUpgrade(sp, dk, pl.enchs[dk])
+        pl.enchs[dk] = tok
+        return tok
+    end
     local ge = BG.MaxEnchFor and BG.MaxEnchFor(sp, dk)
     if ge then return ge.name end
     local pe = PlanEnch(sp, dk)
-    if pe then return pe.eff or EnchToken(pe) end
+    if pe then return EnchToken(pe) end
     local capSel = lvOverride and lvOverride * 5 or nil
     local cap = EnchCap(lvOverride)
     local ck = tostring(BG.cls) .. ":" .. tostring(sp and sp.id or BG.spec) .. ":" .. tostring(dk) .. ":" .. tostring(lvOverride)
@@ -3761,7 +3313,7 @@ local CLASS_CN = {
 }
 local function ClassName(slug)
     local file = CLASS_FILE[slug]
-    local T = type(LOCALIZED_CLASS_NAMES) == "table" and LOCALIZED_CLASS_NAMES
+    local T = type(LOCALIZED_CLASS_NAMES_MALE) == "table" and LOCALIZED_CLASS_NAMES_MALE
     local loc = T and file and T[file]
     return loc or CLASS_CN[slug] or file or slug
 end
@@ -3941,7 +3493,7 @@ local function PaintTopbar()
             local sr = dir[i]
             if sr then
                 bt:SetShown(true)
-                bt:SetText(L[sr.label] or sr.label)
+                bt:SetText(ns.SpecName(BG.cls, sr.key) or L[sr.label] or sr.label)
                 if bt.__icon then bt.__icon:SetTexture(sr.icon) end
                 local on = (sr.role == "tank" and BG.spec == "tank")
                     or (sr.role ~= "tank" and BG.spec ~= "tank" and BG.tspec == sr.key)
@@ -6428,7 +5980,7 @@ function BG.SweepNames()
                         DG.RequestItem(id)
                     end
                 end
-                local eid = CurEnch(sp, key)
+                local eid = BG.EnchItem(sp, CurEnch(sp, key))
                 if eid then
                     local _, ok = DG.ItemName(eid)
                     if not ok then
@@ -6820,6 +6372,9 @@ local function BuildSpecRow(parent, yt)
         bt.lbl = bt:GetFontString()
         bt.lbl:ClearAllPoints()
         bt.lbl:SetPoint("LEFT", bt, "LEFT", 19, 0)
+        bt.lbl:SetPoint("RIGHT", bt, "RIGHT", -2, 0)
+        bt.lbl:SetJustifyH("LEFT")
+        bt.lbl:SetWordWrap(false)
         bt.__icon = bt:CreateTexture(nil, "ARTWORK")
         bt.__icon:SetSize(14, 14)
         bt.__icon:SetPoint("LEFT", bt, "LEFT", 3, 0)
@@ -8813,7 +8368,7 @@ function BG.BuildWeightModal()
         local lab = MakeFS(paAlloc, 14, C_TEXT, "LEFT")
         lab:SetPoint("TOPLEFT", paAlloc, "TOPLEFT", 24, rowY)
         lab:SetWordWrap(false)
-        lab:SetText(L[sr.label] or sr.label)
+        lab:SetText(ns.SpecName(BG.cls, sr.key) or L[sr.label] or sr.label)
         local sel = MkBtn(paAlloc, L["默认（自动探测）"], 180)
         sel:SetPoint("TOPLEFT", paAlloc, "TOPLEFT", 180, rowY + 6)
         local key = sr.key
@@ -9528,7 +9083,7 @@ function BG.ScoreVsBisAll(id, link)
                         bi = 2
                     end
                 end
-                rows[#rows + 1] = { key = sr.key, label = L[sr.label] or sr.label, role = sr.role,
+                rows[#rows + 1] = { key = sr.key, label = ns.SpecName(BG.cls, sr.key) or L[sr.label] or sr.label, role = sr.role,
                                     pct = pcts[bi], delta = deltas[bi],
                                     p1 = pcts[1], d1 = deltas[1], b1 = names[1],
                                     p2 = pcts[2], d2 = deltas[2], b2 = names[2],
@@ -9631,7 +9186,7 @@ end
 
 function BG.SpecLabel(key)
     for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
-        if sr.key == key then return L[sr.label] or sr.label end
+        if sr.key == key then return ns.SpecName(BG.cls, sr.key) or L[sr.label] or sr.label end
     end
     return nil
 end

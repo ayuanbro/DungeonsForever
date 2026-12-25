@@ -1,45 +1,20 @@
 local _, ns = ...
 ns.DungeonLoot = {
     ["barrow_deeps"] = {
-        { "Chillhowl", "寒嚎", "", "", { { 18204, nil, true }, { 277172, nil, true }, { 278555, nil, true }, { 278611, nil, true }, { 278616, nil, true }, { 278657, nil, true }, { 279493, nil, true }, { 278607, nil, true }, { 278615, nil, true }, { 278656, nil, true }, { 278666, nil, true }, } },
-        { "Elder Tangleclaw", "长者纠爪", "", "", { { 278668, nil, true }, { 278669, nil, true }, { 278958, nil, true }, { 278960, nil, true }, { 278962, nil, true }, { 278963, nil, true }, { 277175, nil, true }, { 278947, nil, true }, { 278961, nil, true }, { 279497, nil, true }, { 278959, nil, true }, } },
-        { "Khalith the Dreadspinner", "恐网者卡利斯", "", "", { { 277174, nil, true }, { 278664, nil, true }, { 278934, nil, true }, { 278936, nil, true }, { 278938, nil, true }, { 278939, nil, true }, { 278942, nil, true }, { 278659, nil, true }, { 278660, nil, true }, { 278935, nil, true }, { 279496, nil, true }, } },
-        { "Well of Sorrow", "悲伤之井", "", "", { { 277178, nil, true }, { 278932, nil, true }, { 278661, nil, true }, { 278931, nil, true }, { 278933, nil, true }, { 278928, nil, true }, { 278929, nil, true }, { 278930, nil, true }, { 279495, nil, true }, { 278667, nil, true }, { 278927, nil, true }, } },
-        { "Amethrax", "阿梅斯拉克斯", "", "", { { 277179, nil, true }, { 278914, nil, true }, { 278918, nil, true }, { 278920, nil, true }, { 278921, nil, true }, { 278919, nil, true }, { 278614, nil, true }, { 278658, nil, true }, { 278662, nil, true }, { 279494, nil, true }, { 278663, nil, true }, } },
-        { "Del'lynar Songwood", "德利纳尔·歌木", "", "", { { 278937, nil, true }, { 278975, nil, true }, { 278941, nil, true }, { 278671, nil, true }, { 278940, nil, true }, { 278945, nil, true },  { 278665, nil, true },  { 279499, nil, true },  { 278971, nil, true }, { 278943, nil, true }, } },
-        { "Ravus and Darlissa", "拉弗斯与达莉莎", "", "", { { 278969, nil, true }, { 278670, nil, true }, { 278964, nil, true }, { 278916, nil, true }, { 278967, nil, true }, { 279034, nil, true }, { 279035, nil, true }, { 279036, nil, true }, { 279498, nil, true }, { 278965, nil, true }, { 278966, nil, true }, { 278968, nil, true },  { 278556, nil, true }, } },
-        { "Sonya Darkhallow", "索尼娅·暗影之谷", "", "", { { 278977, nil, true }, { 279037, nil, true }, { 279038, nil, true }, { 279039, nil, true }, { 278957, nil, true }, { 278981, nil, true }, { 269027, nil, true }, { 278944, nil, true },  { 278976, nil, true },  { 278978, nil, true },  { 278979, nil, true },  { 278980, nil, true },  { 279503, nil, true },  { 276786, nil, true }, } },
-        { "Umbrinoth", "翁布里诺斯", "", "", { { 278913, nil, true }, { 278946, nil, true }, { 278988, nil, true },  { 278951, nil, true },  { 278985, nil, true },  { 278923, nil, true },  { 278924, nil, true },  { 278925, nil, true },  { 278956, nil, true },  { 278608, nil, true },  { 278613, nil, true },  { 278678, nil, true },  { 278970, nil, true },  { 278655, nil, true },  { 278917, nil, true },  { 278922, nil, true },  { 278926, nil, true },  { 278986, nil, true },  { 278990, nil, true },  { 280573, nil, true },  { 278973, nil, true }, } },
-        { "Unattributed", "未明确归属", "两个团本共享掉落", "", {
-            { 278540, nil, true },
-        } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
-            { 279511, nil, true },
+        { npc = 259867, enc = 3491, en = "Chillhowl", zh = "寒嚎", items = { { 18204, nil, true }, { 277172, nil, true }, { 278555, nil, true }, { 278611, nil, true }, { 278616, nil, true }, { 278657, nil, true }, { 279493, nil, true }, { 278607, nil, true }, { 278615, nil, true }, { 278656, nil, true }, { 278666, nil, true }, } },
+        { npc = 259904, enc = 3486, en = "Elder Tangleclaw", zh = "长者纠爪", items = { { 278668, nil, true }, { 278669, nil, true }, { 278958, nil, true }, { 278960, nil, true }, { 278962, nil, true }, { 278963, nil, true }, { 277175, nil, true }, { 278947, nil, true }, { 278961, nil, true }, { 279497, nil, true }, { 278959, nil, true }, } },
+        { npc = 259902, enc = 3489, en = "Khalith the Dreadspinner", zh = "恐网者卡利斯", items = { { 277174, nil, true }, { 278664, nil, true }, { 278934, nil, true }, { 278936, nil, true }, { 278938, nil, true }, { 278939, nil, true }, { 278942, nil, true }, { 278659, nil, true }, { 278660, nil, true }, { 278935, nil, true }, { 279496, nil, true }, } },
+        { npc = 259866, enc = 3483, en = "Well of Sorrow", zh = "悲伤之井", items = { { 277178, nil, true }, { 278932, nil, true }, { 278661, nil, true }, { 278931, nil, true }, { 278933, nil, true }, { 278928, nil, true }, { 278929, nil, true }, { 278930, nil, true }, { 279495, nil, true }, { 278667, nil, true }, { 278927, nil, true }, } },
+        { npc = 259907, enc = 3484, en = "Amethrax", zh = "阿梅斯拉克斯", items = { { 277179, nil, true }, { 278914, nil, true }, { 278918, nil, true }, { 278920, nil, true }, { 278921, nil, true }, { 278919, nil, true }, { 278614, nil, true }, { 278658, nil, true }, { 278662, nil, true }, { 279494, nil, true }, { 278663, nil, true }, } },
+        { npc = 259911, enc = 3487, en = "Del'lynar Songwood", zh = "德利纳尔·歌木", items = { { 278937, nil, true }, { 278975, nil, true }, { 278941, nil, true }, { 278671, nil, true }, { 278940, nil, true }, { 278945, nil, true },  { 278665, nil, true },  { 279499, nil, true },  { 278971, nil, true }, { 278943, nil, true }, } },
+        { npc = 259905, with = { 259906 }, en = "Ravus and Darlissa", zh = "拉弗斯与达莉莎", items = { { 278969, nil, true }, { 278670, nil, true }, { 278964, nil, true }, { 278916, nil, true }, { 278967, nil, true }, { 279034, nil, true }, { 279035, nil, true }, { 279036, nil, true }, { 279498, nil, true }, { 278965, nil, true }, { 278966, nil, true }, { 278968, nil, true },  { 278556, nil, true }, } },
+        { npc = 259912, enc = 3490, en = "Sonya Darkhallow", zh = "索尼娅·暗影之谷", items = { { 278977, nil, true }, { 279037, nil, true }, { 279038, nil, true }, { 279039, nil, true }, { 278957, nil, true }, { 278981, nil, true }, { 269027, nil, true }, { 278944, nil, true },  { 278976, nil, true },  { 278978, nil, true },  { 278979, nil, true },  { 278980, nil, true },  { 279503, nil, true },  { 276786, nil, true }, } },
+        { npc = 259913, enc = 3488, en = "Umbrinoth", zh = "翁布里诺斯", items = { { 278913, nil, true }, { 278946, nil, true }, { 278988, nil, true },  { 278951, nil, true },  { 278985, nil, true },  { 278923, nil, true },  { 278924, nil, true },  { 278925, nil, true },  { 278956, nil, true },  { 278608, nil, true },  { 278613, nil, true },  { 278678, nil, true },  { 278970, nil, true },  { 278655, nil, true },  { 278917, nil, true },  { 278922, nil, true },  { 278926, nil, true },  { 278986, nil, true },  { 278990, nil, true },  { 280573, nil, true },  { 278973, nil, true }, } },
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = { { 279511, nil, true },
             { 279512, nil, true },
             { 275985, nil, true },
-            { 278992, nil, true },
-            { 18291, nil, true },
-            { 278991, nil, true },
-            { 279295, nil, true },
-            { 279297, nil, true },
-            { 279298, nil, true },
-            { 279300, nil, true },
-            { 279301, nil, true },
-            { 279303, nil, true },
-            { 279305, nil, true },
-            { 279307, nil, true },
-            { 279308, nil, true },
-            { 279309, nil, true },
-            { 279310, nil, true },
-            { 279311, nil, true },
-            { 279316, nil, true },
-            { 279317, nil, true },
-            { 279318, nil, true },
-            { 279319, nil, true },
-            { 279322, nil, true },
-            { 279314, nil, true },
-        } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+            { 278992, nil, true }, { 18291, nil, true }, { 278991, nil, true }, { 279295, nil, true }, { 279297, nil, true }, { 279298, nil, true }, { 279300, nil, true }, { 279301, nil, true }, { 279303, nil, true }, { 279305, nil, true }, { 279307, nil, true }, { 279308, nil, true }, { 279309, nil, true }, { 279310, nil, true }, { 279311, nil, true }, { 279316, nil, true }, { 279317, nil, true }, { 279318, nil, true }, { 279319, nil, true }, { 279322, nil, true }, { 279314, nil, true }, } },
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 279302, nil, true },
             { 279304, nil, true },
             { 279321, nil, true },
@@ -72,41 +47,21 @@ ns.DungeonLoot = {
         } },
     },
     ["hyjal_summit"] = {
-        { "Bandalar", "班达拉尔", "", "", { { 278202, nil, true }, { 278203, nil, true }, { 278204, nil, true }, { 278205, nil, true }, { 278206, nil, true }, { 278207, nil, true }, { 278208, nil, true }, { 278209, nil, true }, { 278210, nil, true }, { 278211, nil, true }, { 278212, nil, true }, { 278213, nil, true }, { 278215, nil, true }, { 278496, nil, true }, { 278509, nil, true }, { 278513, nil, true }, { 278519, nil, true }, { 18202, nil, true }, { 278214, nil, true }, } },
-        { "Ancient of Decay", "腐朽古树", "", "", { { 278216, nil, true }, { 278238, nil, true }, { 278240, nil, true }, { 278251, nil, true }, { 278253, nil, true }, { 278270, nil, true }, { 278271, nil, true }, { 278511, nil, true }, { 279485, nil, true }, { 279486, nil, true }, { 272403, nil, true }, { 278217, nil, true }, { 278236, nil, true }, { 278237, nil, true }, { 278239, nil, true }, { 278247, nil, true }, { 278248, nil, true }, { 278250, nil, true }, { 279484, nil, true }, { 278497, nil, true }, } },
-        { "Time-Lost Battalion", "迷时军团", "", "", { { 278259, nil, true }, { 278260, nil, true }, { 278264, nil, true }, { 278266, nil, true }, { 278267, nil, true }, { 278269, nil, true }, { 278526, nil, true }, { 278539, nil, true }, { 278254, nil, true }, { 278218, nil, true }, { 278256, nil, true }, { 278257, nil, true }, { 278520, nil, true }, { 279489, nil, true }, { 278263, nil, true }, { 278268, nil, true }, { 278255, nil, true }, { 278258, nil, true }, { 278498, nil, true }, } },
-        { "Sylvestris Dusksong", "希尔维斯翠丝·暮歌", "", "", { { 278219, nil, true }, { 278278, nil, true }, { 278280, nil, true }, { 18203, nil, true }, { 278220, nil, true }, { 278272, nil, true }, { 278273, nil, true }, { 278275, nil, true }, { 278294, nil, true }, { 278546, nil, true }, { 278277, nil, true }, { 278297, nil, true }, { 278274, nil, true }, { 278295, nil, true }, { 278296, nil, true }, { 278547, nil, true }, { 278298, nil, true }, { 278537, nil, true }, { 278499, nil, true }, } },
-        { "Old Gloomlurker", "老暮暗潜伏者", "", "", { { 278226, nil, true }, { 278227, nil, true }, { 278413, nil, true }, { 278414, nil, true }, { 278416, nil, true }, { 278417, nil, true }, { 278418, nil, true }, { 278419, nil, true }, { 278420, nil, true }, { 278421, nil, true }, { 278422, nil, true }, { 278424, nil, true }, { 278425, nil, true }, { 278426, nil, true }, { 278508, nil, true }, { 278514, nil, true }, { 278503, nil, true }, { 278510, nil, true }, } },
-        { "Gharalis the Abyssal", "深渊者加拉里斯", "", "", { { 278228, nil, true }, { 278428, nil, true }, { 278430, nil, true }, { 278431, nil, true }, { 278432, nil, true }, { 278434, nil, true }, { 278435, nil, true }, { 278436, nil, true }, { 278438, nil, true }, { 278439, nil, true }, { 278440, nil, true }, { 278442, nil, true }, { 278545, nil, true }, { 279491, nil, true }, { 280206, nil, true }, { 278504, nil, true }, { 279492, nil, true }, { 278433, nil, true }, { 278441, nil, true }, } },
-        { "Kathris the Haunted", "鬼影缠身的卡斯里斯", "", "", { { 278450, nil, true }, { 278463, nil, true }, { 278474, nil, true }, { 279028, nil, true }, { 279029, nil, true }, { 279030, nil, true }, { 278229, nil, true }, { 278445, nil, true }, { 278449, nil, true }, { 278453, nil, true }, { 278505, nil, true }, } },
-        { "Anara Chillwind", "阿娜拉·寒风", "", "", { { 278299, nil, true }, { 278300, nil, true }, { 278301, nil, true }, { 278302, nil, true }, { 278303, nil, true }, { 278304, nil, true }, { 278305, nil, true }, { 278306, nil, true }, { 278309, nil, true }, { 278538, nil, true }, { 278221, nil, true }, { 278307, nil, true }, { 278310, nil, true }, { 278311, nil, true }, { 278524, nil, true }, { 278500, nil, true }, { 278308, nil, true }, { 279487, nil, true }, } },
-        { "Elder Minderel", "长者敏德雷尔", "", "", { { 278313, nil, true }, { 278480, nil, true }, { 278312, nil, true }, { 278317, nil, true }, { 278318, nil, true }, { 278319, nil, true }, { 278320, nil, true }, { 278541, nil, true }, { 278542, nil, true }, { 278314, nil, true }, { 278315, nil, true }, { 278316, nil, true }, { 278222, nil, true }, { 278322, nil, true }, { 278501, nil, true }, { 278321, nil, true }, { 278323, nil, true }, { 278544, nil, true }, { 278223, nil, true }, } },
-        { "Tracker Stillwind", "追踪者静风", "", "", { { 278410, nil, true }, { 278451, nil, true }, { 279040, nil, true }, { 279041, nil, true }, { 279042, nil, true }, { 16665, nil, true }, { 278389, nil, true }, { 278412, nil, true }, { 278390, nil, true }, { 278224, nil, true }, { 278502, nil, true }, { 278411, nil, true }, { 278393, nil, true }, } },
-        { "Council of Thorns", "荆棘议会", "", "", { { 278269, nil, true }, { 278259, nil, true }, { 278443, nil, true }, { 278456, nil, true }, { 278455, nil, true }, { 278506, nil, true }, { 279488, nil, true }, { 279490, nil, true }, { 278408, nil, true }, { 278409, nil, true }, { 278447, nil, true }, { 278454, nil, true }, { 278457, nil, true }, { 278407, nil, true }, { 278458, nil, true }, { 278392, nil, true }, { 278446, nil, true }, { 278459, nil, true }, { 278460, nil, true }, { 278522, nil, true }, } },
-        { "Nythus the Dreambound", "缚梦者尼苏斯", "", "", { { 278394, nil, true }, { 278405, nil, true }, { 278429, nil, true }, { 278464, nil, true }, { 278473, nil, true }, { 278475, nil, true }, { 278395, nil, true }, { 278461, nil, true }, { 266151, nil, true }, { 278507, nil, true }, { 278448, nil, true }, { 278444, nil, true }, { 278476, nil, true }, { 266152, nil, true }, { 278441, nil, true }, } },
-        { "The Wild King", "荒野之王", "", "", { { 279024, nil, true }, { 279025, nil, true }, { 279026, nil, true }, { 278477, nil, true }, { 280213, nil, true }, { 278488, nil, true }, { 278427, nil, true }, { 278481, nil, true }, { 279482, nil, true }, { 280207, nil, true }, { 291869, nil, true }, { 278487, nil, true }, { 278486, nil, true }, { 280205, nil, true }, { 280209, nil, true }, { 280210, nil, true }, { 280211, nil, true }, { 278495, nil, true }, { 280208, nil, true }, { 278478, nil, true },  { 280212, nil, true },  { 280603, nil, true }, } },
-        { "Unattributed", "未明确归属", "两个团本共享掉落", "", {
-            { 278540, nil, true },
-        } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
-            { 279516, nil, true },
-            { 279297, nil, true },
-            { 279300, nil, true },
-            { 279305, nil, true },
-            { 279306, nil, true },
-            { 279315, nil, true },
-            { 279316, nil, true },
-            { 279317, nil, true },
-            { 279318, nil, true },
-            { 279513, nil, true },
-            { 279514, nil, true },
-            { 279515, nil, true },
-            { 279517, nil, true },
-            { 279518, nil, true },
-            { 279302, nil, true },
-            { 279519, nil, true },
-        } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { npc = 249790, en = "Bandalar", zh = "班达拉尔", items = { { 278202, nil, true }, { 278203, nil, true }, { 278204, nil, true }, { 278205, nil, true }, { 278206, nil, true }, { 278207, nil, true }, { 278208, nil, true }, { 278209, nil, true }, { 278210, nil, true }, { 278211, nil, true }, { 278212, nil, true }, { 278213, nil, true }, { 278215, nil, true }, { 278496, nil, true }, { 278509, nil, true }, { 278513, nil, true }, { 278519, nil, true }, { 18202, nil, true }, { 278214, nil, true }, } },
+        { npc = 250076, enc = 3344, en = "Ancient of Decay", zh = "腐朽古树", items = { { 278216, nil, true }, { 278238, nil, true }, { 278240, nil, true }, { 278251, nil, true }, { 278253, nil, true }, { 278270, nil, true }, { 278271, nil, true }, { 278511, nil, true }, { 279485, nil, true }, { 279486, nil, true }, { 272403, nil, true }, { 278217, nil, true }, { 278236, nil, true }, { 278237, nil, true }, { 278239, nil, true }, { 278247, nil, true }, { 278248, nil, true }, { 278250, nil, true }, { 279484, nil, true }, { 278497, nil, true }, } },
+        { key = "time_lost_battalion", enc = 3339, en = "Time-Lost Battalion", zh = "迷时军团", items = { { 278259, nil, true }, { 278260, nil, true }, { 278264, nil, true }, { 278266, nil, true }, { 278267, nil, true }, { 278269, nil, true }, { 278526, nil, true }, { 278539, nil, true }, { 278254, nil, true }, { 278218, nil, true }, { 278256, nil, true }, { 278257, nil, true }, { 278520, nil, true }, { 279489, nil, true }, { 278263, nil, true }, { 278268, nil, true }, { 278255, nil, true }, { 278258, nil, true }, { 278498, nil, true }, } },
+        { npc = 257638, en = "Sylvestris Dusksong", zh = "希尔维斯翠丝·暮歌", items = { { 278219, nil, true }, { 278278, nil, true }, { 278280, nil, true }, { 18203, nil, true }, { 278220, nil, true }, { 278272, nil, true }, { 278273, nil, true }, { 278275, nil, true }, { 278294, nil, true }, { 278546, nil, true }, { 278277, nil, true }, { 278297, nil, true }, { 278274, nil, true }, { 278295, nil, true }, { 278296, nil, true }, { 278547, nil, true }, { 278298, nil, true }, { 278537, nil, true }, { 278499, nil, true }, } },
+        { npc = 250070, enc = 3338, en = "Old Gloomlurker", zh = "老暮暗潜伏者", items = { { 278226, nil, true }, { 278227, nil, true }, { 278413, nil, true }, { 278414, nil, true }, { 278416, nil, true }, { 278417, nil, true }, { 278418, nil, true }, { 278419, nil, true }, { 278420, nil, true }, { 278421, nil, true }, { 278422, nil, true }, { 278424, nil, true }, { 278425, nil, true }, { 278426, nil, true }, { 278508, nil, true }, { 278514, nil, true }, { 278503, nil, true }, { 278510, nil, true }, } },
+        { npc = 250075, enc = 3345, en = "Gharalis the Abyssal", zh = "深渊者加拉里斯", items = { { 278228, nil, true }, { 278428, nil, true }, { 278430, nil, true }, { 278431, nil, true }, { 278432, nil, true }, { 278434, nil, true }, { 278435, nil, true }, { 278436, nil, true }, { 278438, nil, true }, { 278439, nil, true }, { 278440, nil, true }, { 278442, nil, true }, { 278545, nil, true }, { 279491, nil, true }, { 280206, nil, true }, { 278504, nil, true }, { 279492, nil, true }, { 278433, nil, true }, { 278441, nil, true }, } },
+        { npc = 250077, enc = 3346, en = "Kathris the Haunted", zh = "鬼影缠身的卡斯里斯", items = { { 278450, nil, true }, { 278463, nil, true }, { 278474, nil, true }, { 279028, nil, true }, { 279029, nil, true }, { 279030, nil, true }, { 278229, nil, true }, { 278445, nil, true }, { 278449, nil, true }, { 278453, nil, true }, { 278505, nil, true }, } },
+        { npc = 249787, en = "Anara Chillwind", zh = "阿娜拉·寒风", items = { { 278299, nil, true }, { 278300, nil, true }, { 278301, nil, true }, { 278302, nil, true }, { 278303, nil, true }, { 278304, nil, true }, { 278305, nil, true }, { 278306, nil, true }, { 278309, nil, true }, { 278538, nil, true }, { 278221, nil, true }, { 278307, nil, true }, { 278310, nil, true }, { 278311, nil, true }, { 278524, nil, true }, { 278500, nil, true }, { 278308, nil, true }, { 279487, nil, true }, { 278540, nil, true }, } },
+        { npc = 253861, en = "Elder Minderel", zh = "长者敏德雷尔", items = { { 278313, nil, true }, { 278480, nil, true }, { 278312, nil, true }, { 278317, nil, true }, { 278318, nil, true }, { 278319, nil, true }, { 278320, nil, true }, { 278541, nil, true }, { 278542, nil, true }, { 278314, nil, true }, { 278315, nil, true }, { 278316, nil, true }, { 278222, nil, true }, { 278322, nil, true }, { 278501, nil, true }, { 278321, nil, true }, { 278323, nil, true }, { 278544, nil, true }, { 278223, nil, true }, } },
+        { npc = 250074, enc = 3343, en = "Tracker Stillwind", zh = "追踪者静风", items = { { 278410, nil, true }, { 278451, nil, true }, { 279040, nil, true }, { 279041, nil, true }, { 279042, nil, true }, { 16665, nil, true }, { 278389, nil, true }, { 278412, nil, true }, { 278390, nil, true }, { 278224, nil, true }, { 278502, nil, true }, { 278411, nil, true }, { 278393, nil, true }, } },
+        { key = "council_of_thorns", enc = 3347, en = "Council of Thorns", zh = "荆棘议会", items = { { 278269, nil, true }, { 278259, nil, true }, { 278443, nil, true }, { 278456, nil, true }, { 278455, nil, true }, { 278506, nil, true }, { 279488, nil, true }, { 279490, nil, true }, { 278408, nil, true }, { 278409, nil, true }, { 278447, nil, true }, { 278454, nil, true }, { 278457, nil, true }, { 278407, nil, true }, { 278458, nil, true }, { 278392, nil, true }, { 278446, nil, true }, { 278459, nil, true }, { 278460, nil, true }, { 278522, nil, true }, } },
+        { npc = 250078, enc = 3348, en = "Nythus the Dreambound", zh = "缚梦者尼苏斯", items = { { 278394, nil, true }, { 278405, nil, true }, { 278429, nil, true }, { 278464, nil, true }, { 278473, nil, true }, { 278475, nil, true }, { 278395, nil, true }, { 278461, nil, true }, { 266151, nil, true }, { 278507, nil, true }, { 278448, nil, true }, { 278444, nil, true }, { 278476, nil, true }, { 266152, nil, true }, { 278441, nil, true }, } },
+        { npc = 256466, enc = 3349, en = "The Wild King", zh = "荒野之王", items = { { 279024, nil, true }, { 279025, nil, true }, { 279026, nil, true }, { 278477, nil, true }, { 280213, nil, true }, { 278488, nil, true }, { 278427, nil, true }, { 278481, nil, true }, { 279482, nil, true }, { 280207, nil, true }, { 291869, nil, true }, { 278487, nil, true }, { 278486, nil, true }, { 280205, nil, true }, { 280209, nil, true }, { 280210, nil, true }, { 280211, nil, true }, { 278495, nil, true }, { 280208, nil, true }, { 278478, nil, true },  { 280212, nil, true },  { 280603, nil, true }, } },
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = { { 279516, nil, true }, { 279297, nil, true }, { 279300, nil, true }, { 279305, nil, true }, { 279306, nil, true }, { 279315, nil, true }, { 279316, nil, true }, { 279317, nil, true }, { 279318, nil, true }, { 279513, nil, true }, { 279514, nil, true }, { 279515, nil, true }, { 279517, nil, true }, { 279518, nil, true }, { 279302, nil, true }, { 279519, nil, true }, } },
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 279295, nil, true },
             { 279296, nil, true },
             { 279298, nil, true },
@@ -125,25 +80,25 @@ ns.DungeonLoot = {
         } },
     },
     ["onyxias_lair"] = {
-        { "Onyxia", "奥妮克希亚", "63 级", "10184", { { 18423, 100, false }, { 17064, nil, false }, { 17067, nil, false }, { 17068, nil, false }, { 17075, nil, false }, { 17078, nil, false }, { 17966, nil, false }, { 18205, nil, false }, { 18813, nil, false }, { 228162, nil, false }, { 228165, nil, false }, { 228166, nil, false }, { 278548, nil, false }, { 278549, nil, false }, { 278550, nil, false }, { 278551, nil, false }, { 278552, nil, false }, { 278553, nil, false }, { 279031, nil, false }, { 279032, nil, false }, { 279033, nil, false }, { 279047, nil, false }, { 18705, nil, true }, { 21106, nil, true }, { 21108, nil, true }, } },
+        { npc = 10184, enc = 1084, lv = 63, en = "Onyxia", zh = "奥妮克希亚", items = { { 18423, 100, false }, { 17064, nil, false }, { 17067, nil, false }, { 17068, nil, false }, { 17075, nil, false }, { 17078, nil, false }, { 17966, nil, false }, { 18205, nil, false }, { 18813, nil, false }, { 228162, nil, false }, { 228165, nil, false }, { 228166, nil, false }, { 278548, nil, false }, { 278549, nil, false }, { 278550, nil, false }, { 278551, nil, false }, { 278552, nil, false }, { 278553, nil, false }, { 279031, nil, false }, { 279032, nil, false }, { 279033, nil, false }, { 279047, nil, false }, { 18705, nil, true }, { 21106, nil, true }, { 21108, nil, true }, } },
     },
     ["hall_of_thanes"] = {
-        { "Faldrim Anvilmar", "法德林·安威玛尔", "16 级", "261306", {
+        { npc = 261306, enc = 3493, lv = 16, en = "Faldrim Anvilmar", zh = "法德林·安威玛尔", items = {
             { 270227, 33.8, true },
             { 271096, 32.2, true },
             { 271097, 34, true },
         } },
-        { "Magmatus", "玛格马图斯", "16 级", "261316", {
+        { npc = 261316, lv = 16, en = "Magmatus", zh = "玛格马图斯", items = {
             { 270230, 31.5, true },
             { 270231, 32.9, true },
             { 271095, 35.6, true },
         } },
-        { "Plunder", "劫掠者", "16 级", "261311", {
+        { npc = 261311, enc = 3494, lv = 16, en = "Plunder", zh = "劫掠者", items = {
             { 270228, 34.8, true },
             { 271098, 31.9, true },
             { 270229, 33.3, true },
         } },
-        { "Durgen Dirgehammer", "杜根·挽锤", "16 级", "261319", {
+        { npc = 261319, enc = 3496, lv = 16, en = "Durgen Dirgehammer", zh = "杜根·挽锤", items = {
             { 270256, 28.7, true },
             { 270260, 27.3, true },
             { 270261, 24.7, true },
@@ -151,7 +106,7 @@ ns.DungeonLoot = {
         } },
     },
     ["ragefire_chasm"] = {
-        { "Oggleflint", "奥格弗林特", "16 级", "11517", {
+        { npc = 11517, enc = 2732, lv = 16, en = "Oggleflint", zh = "奥格弗林特", items = {
             { 272999, 30.8, true },
             { 272996, 31.8, true },
             { 272998, 33.8, true },
@@ -159,7 +114,7 @@ ns.DungeonLoot = {
             { 252782, nil, true },
             { 253912, nil, true },
         } },
-        { "Taragaman the Hungerer", "饥饿者塔拉加曼", "16 级", "7970", {
+        { npc = 11520, enc = 2733, lv = 16, en = "Taragaman the Hungerer", zh = "饥饿者塔拉加曼", items = {
             { 14149, 35, false },
             { 14148, 33, false },
             { 14145, 18, false },
@@ -169,7 +124,7 @@ ns.DungeonLoot = {
             { 252774, nil, true },
             { 252782, nil, true },
         } },
-        { "Jergosh the Invoker", "祈求者耶戈什", "16 级", "11429", {
+        { npc = 11518, enc = 2734, lv = 16, en = "Jergosh the Invoker", zh = "祈求者耶戈什", items = {
             { 14150, 36, false },
             { 14147, 37, false },
             { 14151, 18, false },
@@ -178,7 +133,7 @@ ns.DungeonLoot = {
             { 252773, nil, true },
             { 253904, nil, true },
         } },
-        { "Bazzalan", "巴扎兰", "16 级", "11519", {
+        { npc = 11519, enc = 2735, lv = 16, en = "Bazzalan", zh = "巴扎兰", items = {
             { 273003, 33.3, true },
             { 273007, 30.4, true },
             { 273005, 32.9, true },
@@ -189,7 +144,7 @@ ns.DungeonLoot = {
             { 253912, nil, true },
             { 252782, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 252781, nil, true },
             { 252782, nil, true },
             { 253912, nil, true },
@@ -208,39 +163,39 @@ ns.DungeonLoot = {
         } },
     },
     ["ruins_of_lordaeron"] = {
-        { "The Baron", "男爵", "17 级", "250660", {
+        { npc = 250660, lv = 17, en = "The Baron", zh = "男爵", items = {
             { 271204, 31.2, true },
             { 271205, 29.9, true },
             { 271206, 30.7, true },
             { 280438, nil, true },
         } },
-        { "Witherfang", "枯牙", "17 级", "250625", {
+        { npc = 250483, enc = 3353, lv = 17, en = "Witherfang", zh = "枯牙", items = {
             { 271201, 28.4, true },
             { 271202, 31.7, true },
             { 271203, 31.9, true },
         } },
-        { "The Abandoned", "被遗弃者", "18 级", "250631", {
+        { npc = 250631, enc = 3357, lv = 18, en = "The Abandoned", zh = "被遗弃者", items = {
             { 271207, 32.5, true },
             { 271208, 32.8, true },
             { 271216, 34.8, true },
         } },
-        { "Bjork", "比约克", "19 级", "256097", {
+        { npc = 256097, enc = 3412, lv = 19, en = "Bjork", zh = "比约克", items = {
             { 271209, 32.7, true },
             { 271210, 32.1, true },
             { 271217, 35.1, true },
         } },
-        { "Rath'mael", "拉斯玛尔", "20 级", "250657", {
+        { npc = 250657, enc = 3354, lv = 20, en = "Rath'mael", zh = "拉斯玛尔", items = {
             { 271213, 34, true },
             { 271214, 32.5, true },
             { 271215, 32.7, true },
             { 273085, 7, true },
         } },
-        { "Viktor the Vile", "邪恶的维克多", "19 级", "256035", {
+        { npc = 256035, enc = 3411, lv = 19, en = "Viktor the Vile", zh = "邪恶的维克多", items = {
             { 271211, 32.7, true },
             { 271212, 33.1, true },
             { 271218, 34.2, true },
         } },
-        { "Lordaeron Captain", "洛丹伦上尉", "稀有 · 19 级", "255699", {
+        { npc = 255699, enc = 3408, lv = 19, rare = true, en = "Lordaeron Captain", zh = "洛丹伦上尉", items = {
             { 6641, 47.2, false },
             { 6642, 47.2, false },
             { 251341, nil, true },
@@ -248,7 +203,7 @@ ns.DungeonLoot = {
             { 252771, nil, true },
             { 253908, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 286980, nil, true },
             { 286979, nil, true },
             { 286978, nil, true },
@@ -257,7 +212,7 @@ ns.DungeonLoot = {
             { 286977, nil, true },
             { 4410, nil, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 273085, nil, true },
             { 251341, nil, true },
             { 251344, nil, true },
@@ -267,7 +222,7 @@ ns.DungeonLoot = {
         } },
     },
     ["wailing_caverns"] = {
-        { "Lord Cobrahn", "考布莱恩", "20 级", "3669", {
+        { npc = 3669, enc = 586, lv = 20, en = "Lord Cobrahn", zh = "考布莱恩", items = {
             { 6460, 18, false },
             { 10410, 17, false },
             { 6465, 55, false },
@@ -276,7 +231,7 @@ ns.DungeonLoot = {
             { 9738, nil, false },
             { 252782, nil, true },
         } },
-        { "Lady Anacondra", "安娜科德拉", "20 级", "3671", {
+        { npc = 3671, enc = 585, lv = 20, en = "Lady Anacondra", zh = "安娜科德拉", items = {
             { 10412, 9.6, false },
 
             { 5404, 43, false },
@@ -287,13 +242,13 @@ ns.DungeonLoot = {
             { 273098, 5.8, true },
             { 9739, nil, false },
         } },
-        { "Kresh", "克雷什", "20 级", "3653", {
+        { npc = 3653, enc = 587, lv = 20, en = "Kresh", zh = "克雷什", items = {
             { 13245, 13, false },
             { 6447, 67, false },
             { 273084, 9.7, true },
             { 251343, nil, true },
         } },
-        { "Lord Pythas", "皮萨斯", "21 级", "3670", {
+        { npc = 3670, enc = 588, lv = 21, en = "Lord Pythas", zh = "皮萨斯", items = {
             { 6472, 30, false },
             { 6473, 55, false },
             { 273089, 28.7, true },
@@ -304,14 +259,14 @@ ns.DungeonLoot = {
             { 253940, 0.39, true },
             { 253946, 0.68, true },
         } },
-        { "Skum", "斯卡姆", "21 级", "3674", {
+        { npc = 3674, enc = 589, lv = 21, en = "Skum", zh = "斯卡姆", items = {
             { 6449, 45, false },
             { 6448, 47, false },
             { 273137, 30.7, true },
             { 253944, 0.5, true },
             { 252794, nil, true },
         } },
-        { "Lord Serpentis", "瑟芬迪斯", "21 级", "3673", {
+        { npc = 3673, enc = 590, lv = 21, en = "Lord Serpentis", zh = "瑟芬迪斯", items = {
             { 6469, 17, false },
 
             { 5970, 19, false },
@@ -323,7 +278,7 @@ ns.DungeonLoot = {
             { 9741, nil, false },
             { 253942, 0.35, true },
         } },
-        { "Verdan the Everliving", "永生者沃尔丹", "21 级", "5775", {
+        { npc = 5775, enc = 591, lv = 21, en = "Verdan the Everliving", zh = "永生者沃尔丹", items = {
             { 6630, 39, false },
             { 6631, 38, false },
             { 6629, 20, false },
@@ -332,14 +287,14 @@ ns.DungeonLoot = {
             { 252795, nil, true },
             { 253948, 0.41, true },
         } },
-        { "Mutanus the Devourer", "吞噬者穆坦努斯", "22 级", "3654", {
+        { npc = 3654, enc = 592, lv = 22, en = "Mutanus the Devourer", zh = "吞噬者穆坦努斯", items = {
             { 6461, 30, false },
             { 6627, 22, false },
             { 6463, 31, false },
             { 10441, 68, false },
             { 252798, nil, true },
         } },
-        { "Deviate Faerie Dragon", "变异精灵龙", "稀有 · 20 级", "5912", {
+        { npc = 5912, lv = 20, rare = true, en = "Deviate Faerie Dragon", zh = "变异精灵龙", items = {
             { 5243, 42, false },
             { 6632, 45, false },
             { 252781, nil, true },
@@ -348,10 +303,10 @@ ns.DungeonLoot = {
             { 253906, nil, true },
             { 253910, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 10413, 2.4, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 253908, nil, true },
             { 252778, nil, true },
             { 252782, nil, true },
@@ -378,7 +333,7 @@ ns.DungeonLoot = {
         } },
     },
     ["the_deadmines"] = {
-        { "Rhahk'Zor", "拉克佐", "19 级", "644", {
+        { npc = 644, enc = 2741, lv = 19, en = "Rhahk'Zor", zh = "拉克佐", items = {
             { 872, 3.9, false },
             { 5187, 73, false },
             { 273289, 32.2, true },
@@ -388,13 +343,13 @@ ns.DungeonLoot = {
             { 253906, 0.38, true },
             { 252774, 0.3, true },
         } },
-        { "Miner Johnson", "矿工约翰森", "稀有 · 19 级", "3586", {
+        { npc = 3586, enc = 3676, lv = 19, rare = true, en = "Miner Johnson", zh = "矿工约翰森", items = {
             { 5443, 40, false },
             { 5444, 56, false },
             { 251341, 0.62, true },
             { 253910, 0.26, true },
         } },
-        { "Sneed", "斯尼德", "20 级", "643", {
+        { npc = 643, enc = 2742, lv = 20, en = "Sneed", zh = "斯尼德", items = {
             { 5194, 28, false },
             { 5195, 67, false },
             { 273293, 30.9, true },
@@ -405,12 +360,12 @@ ns.DungeonLoot = {
             { 251364, nil, true },
             { 251361, nil, true },
         } },
-        { "Sneed's Shredder", "斯尼德的伐木机", "20 级", "642", {
+        { npc = 642, lv = 20, en = "Sneed's Shredder", zh = "斯尼德的伐木机", items = {
             { 1937, 9.5, false },
             { 2169, 52, false },
             { 285292, 28.2, true },
         } },
-        { "Gilnid", "基尔尼格", "20 级", "1763", {
+        { npc = 1763, enc = 2743, lv = 20, en = "Gilnid", zh = "基尔尼格", items = {
             { 1156, 37, false },
             { 5199, 57, false },
             { 273297, 31.7, true },
@@ -434,7 +389,7 @@ ns.DungeonLoot = {
             { 252775, nil, true },
             { 252776, 0.6, true },
         } },
-        { "Mr. Smite", "重拳先生", "20 级", "646", {
+        { npc = 646, enc = 2745, lv = 20, en = "Mr. Smite", zh = "重拳先生", items = {
             { 7230, 19, false },
             { 5192, 38, false },
             { 5196, 37, false },
@@ -447,7 +402,7 @@ ns.DungeonLoot = {
             { 252780, nil, true },
             { 252782, nil, true },
         } },
-        { "Captain Greenskin", "绿皮船长", "20 级", "647", {
+        { npc = 647, enc = 2744, lv = 20, en = "Captain Greenskin", zh = "绿皮船长", items = {
             { 5201, 38, false },
 
             { 10403, 27, false },
@@ -455,7 +410,7 @@ ns.DungeonLoot = {
             { 5200, 28, false },
 
         } },
-        { "Edwin VanCleef", "艾德温·范克里夫", "21 级", "639", {
+        { npc = 639, enc = 2747, lv = 21, en = "Edwin VanCleef", zh = "艾德温·范克里夫", items = {
             { 5193, 23, false },
             { 5202, 23, false },
             { 10399, 15, false },
@@ -484,7 +439,7 @@ ns.DungeonLoot = {
             { 252797, 0.66, true },
             { 252794, nil, true },
         } },
-        { "Cookie", "曲奇", "20 级", "645", {
+        { npc = 645, enc = 2746, lv = 20, en = "Cookie", zh = "曲奇", items = {
             { 5198, 33, false },
             { 5197, 55, false },
             { 8490, 10, false },
@@ -496,10 +451,10 @@ ns.DungeonLoot = {
             { 252778, nil, true },
             { 252779, nil, true },
         } },
-        { "Defias Gunpowder", "迪菲亚火药", "宝箱或物件", "", {
+        { key = "defias_gunpowder", kind = "object", en = "Defias Gunpowder", zh = "迪菲亚火药", items = {
             { 5397, nil, false },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 8492, nil, false },
             { 1934, 5.5, false },
             { 10402, 2.7, false },
@@ -514,7 +469,7 @@ ns.DungeonLoot = {
             { 1945, 6.5, false },
             { 1925, 6.6, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 251363, nil, true },
             { 251362, nil, true },
             { 251364, nil, true },
@@ -570,12 +525,12 @@ ns.DungeonLoot = {
         } },
     },
     ["shadowfang_keep"] = {
-        { "Rethilgore", "雷希戈尔", "20 级", "3914", {
+        { npc = 3914, enc = 2748, lv = 20, en = "Rethilgore", zh = "雷希戈尔", items = {
             { 5254, 90, false },
             { 273457, 30, true },
             { 273456, 29.2, true },
         } },
-        { "Fel Steed / Shadow Charger", "邪恶战马 / 暗影战马", "20 级", "3864", {
+        { npc = 3864, with = { 3865 }, lv = 20, en = "Fel Steed / Shadow Charger", zh = "邪恶战马 / 暗影战马", items = {
             { 6341, 6.2, false },
             { 932, 19, false },
             { 251341, 1.5, true },
@@ -609,7 +564,7 @@ ns.DungeonLoot = {
             { 252775, nil, true },
             { 252776, nil, true },
         } },
-        { "Razorclaw the Butcher", "屠夫拉佐克劳", "22 级", "3886", {
+        { npc = 3886, enc = 2749, lv = 22, en = "Razorclaw the Butcher", zh = "屠夫拉佐克劳", items = {
             { 1292, 9.8, false },
             { 6226, 44, false },
             { 6633, 42, false },
@@ -619,7 +574,7 @@ ns.DungeonLoot = {
             { 253938, 0.68, true },
             { 253942, 0.35, true },
         } },
-        { "Baron Silverlaine", "席瓦莱恩男爵", "24 级", "3887", {
+        { npc = 3887, enc = 2750, lv = 24, en = "Baron Silverlaine", zh = "席瓦莱恩男爵", items = {
             { 6321, 20, false },
             { 6323, 40, false },
             { 273637, 32, true },
@@ -629,7 +584,7 @@ ns.DungeonLoot = {
             { 252793, nil, true },
             { 252794, nil, true },
         } },
-        { "Commander Springvale", "指挥官斯普林瓦尔", "24 级", "4278", {
+        { npc = 4278, enc = 2751, lv = 24, en = "Commander Springvale", zh = "指挥官斯普林瓦尔", items = {
             { 6320, 29, false },
 
             { 3191, 35, false },
@@ -641,45 +596,45 @@ ns.DungeonLoot = {
             { 252796, nil, true },
             { 6341, 6.2, false },
         } },
-        { "Odo the Blindwatcher", "盲眼守卫奥杜", "24 级", "4279", {
+        { npc = 4279, enc = 2752, lv = 24, en = "Odo the Blindwatcher", zh = "盲眼守卫奥杜", items = {
             { 6318, 35, false },
             { 6319, 61, false },
             { 273645, 32.6, true },
             { 252795, nil, true },
             { 252797, nil, true },
         } },
-        { "Deathsworn Captain", "死亡之誓", "稀有 · 25 级", "3872", {
+        { npc = 3872, lv = 25, rare = true, en = "Deathsworn Captain", zh = "死亡之誓", items = {
             { 6642, 35, false },
             { 6641, 58, false },
             { 252793, nil, true },
         } },
-        { "Arugal's Voidwalker", "阿鲁高的虚空行者", "25 级", "4627", {
+        { npc = 4627, lv = 25, en = "Arugal's Voidwalker", zh = "阿鲁高的虚空行者", items = {
             { 5943, 2.5, false },
         } },
-        { "Fenrus the Devourer", "吞噬者芬鲁斯", "25 级", "4274", {
+        { npc = 4274, enc = 2753, lv = 25, en = "Fenrus the Devourer", zh = "吞噬者芬鲁斯", items = {
             { 6340, 74, false },
             { 3230, 17, false },
             { 273646, 30.4, true },
             { 251380, nil, true },
         } },
-        { "Wolf Master Nandos", "狼王南杜斯", "25 级", "3927", {
+        { npc = 3927, enc = 2754, lv = 25, en = "Wolf Master Nandos", zh = "狼王南杜斯", items = {
             { 3748, 57, false },
             { 6314, 39, false },
             { 273647, 27.8, true },
             { 2292, 0.02, false },
             { 1318, 0.02, false },
         } },
-        { "Archmage Arugal", "大法师阿鲁高", "26 级", "4275", {
+        { npc = 4275, enc = 2755, lv = 26, en = "Archmage Arugal", zh = "大法师阿鲁高", items = {
             { 6324, 35, false },
             { 6392, 34, false },
             { 6220, 18, false },
             { 251347, nil, true },
         } },
-        { "Sever", "塞沃尔", "稀有 · 25 级", "14682", {
+        { npc = 14682, lv = 25, rare = true, en = "Sever", zh = "塞沃尔", items = {
             { 23173, 51, false },
             { 23171, 30, false },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 2292, 0.02, false },
             { 1489, 0.02, false },
             { 1974, 0.03, false },
@@ -716,13 +671,13 @@ ns.DungeonLoot = {
             { 253906, 1.2, true },
             { 253908, 0.92, true },
         } },
-        { "Jordan's Smithing Hammer", "乔丹的铁锤", "宝箱或物件", "", {
+        { key = "jordans_smithing_hammer", kind = "object", en = "Jordan's Smithing Hammer", zh = "乔丹的铁锤", items = {
             { 6895, nil, false },
         } },
-        { "The Book of Ur", "乌尔之书", "宝箱或物件", "", {
+        { key = "the_book_of_ur", kind = "object", en = "The Book of Ur", zh = "乌尔之书", items = {
             { 6283, nil, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 251341, nil, true },
             { 251362, nil, true },
             { 251363, nil, true },
@@ -774,22 +729,22 @@ ns.DungeonLoot = {
         } },
     },
     ["excavation_wetlands"] = {
-        { "Saltspine", "盐脊", "28 级", "260322", {
+        { npc = 260322, enc = 3480, lv = 28, en = "Saltspine", zh = "盐脊", items = {
             { 273022, 33.9, true },
             { 273023, 29.3, true },
             { 273024, 31, true },
         } },
-        { "Shadetooth", "暗齿", "29 级", "260325", {
+        { npc = 260325, enc = 3481, lv = 29, en = "Shadetooth", zh = "暗齿", items = {
             { 273027, 29.2, true },
 
             { 273025, 28.9, true },
             { 273026, 30.9, true },
             { 273106, 7.1, true },
         } },
-        { "Highland Horror", "高地惊魂", "", "9010", {
+        { key = "highland_horror", enc = 3644, en = "Highland Horror", zh = "高地惊魂", items = {
             { 270180, nil, true },
         } },
-        { "Relic Guardian", "遗物守护者", "31 级", "260326", {
+        { npc = 260326, enc = 3482, lv = 31, en = "Relic Guardian", zh = "遗物守护者", items = {
             { 273029, 31.6, true },
 
             { 273028, 30.9, true },
@@ -800,7 +755,7 @@ ns.DungeonLoot = {
             { 273097, 6.5, true },
             { 270866, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 287068, nil, true },
             { 286983, nil, true },
             { 286982, nil, true },
@@ -811,13 +766,13 @@ ns.DungeonLoot = {
             { 14639, nil, false },
             { 264208, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 273106, nil, true },
             { 273097, nil, true },
         } },
     },
     ["blackfathom_deeps"] = {
-        { "Ghamoo-ra", "加摩拉", "25 级", "4887", {
+        { npc = 4887, enc = { 2697, 2761, 2916 }, lv = 25, en = "Ghamoo-ra", zh = "加摩拉", items = {
             { 6907, 37, false },
             { 6908, 56, false },
             { 273839, 32.3, true },
@@ -848,7 +803,7 @@ ns.DungeonLoot = {
             { 252796, nil, true },
             { 252798, nil, true },
         } },
-        { "Lady Sarevess", "萨利维丝", "25 级", "4831", {
+        { npc = 4831, enc = { 2699, 2762, 2915 }, lv = 25, en = "Lady Sarevess", zh = "萨利维丝", items = {
             { 888, 37, false },
 
             { 3078, 20, false },
@@ -883,7 +838,7 @@ ns.DungeonLoot = {
             { 253942, 0.35, true },
             { 252799, nil, true },
         } },
-        { "Gelihast", "格里哈斯特", "26 级", "6243", {
+        { npc = 6243, enc = 2704, lv = 26, en = "Gelihast", zh = "格里哈斯特", items = {
             { 273840, 31.9, true },
 
             { 6906, 44, false },
@@ -929,7 +884,7 @@ ns.DungeonLoot = {
             { 251378, nil, true },
             { 251379, nil, true },
         } },
-        { "Lorgus Jett", "洛古斯·杰特", "26 级", "12902", {
+        { npc = 12902, enc = { 2710, 2764, 2913 }, lv = 26, en = "Lorgus Jett", zh = "洛古斯·杰特", items = {
             { 273843, 32, true },
 
             { 273841, 34.4, true },
@@ -960,11 +915,11 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Baron Aquanis", "阿奎尼斯男爵", "28 级", "12876", {
+        { npc = 12876, enc = 2694, lv = 28, en = "Baron Aquanis", zh = "阿奎尼斯男爵", items = {
             { 16782, 93, false },
             { 252822, nil, true },
         } },
-        { "Twilight Lord Kelris", "梦游者克尔里斯", "27 级", "4832", {
+        { npc = 4832, enc = { 2766, 2825, 2911 }, lv = 27, en = "Twilight Lord Kelris", zh = "梦游者克尔里斯", items = {
             { 1155, 50, false },
 
             { 6903, 34, false },
@@ -1006,7 +961,7 @@ ns.DungeonLoot = {
             { 251354, 0.32, true },
             { 251379, nil, true },
         } },
-        { "Old Serra'kis", "瑟拉吉斯", "26 级", "4830", {
+        { npc = 4830, enc = { 2765, 2912 }, lv = 26, en = "Old Serra'kis", zh = "瑟拉吉斯", items = {
             { 6901, 39, false },
 
             { 6904, 21, false },
@@ -1044,7 +999,7 @@ ns.DungeonLoot = {
             { 251354, 0.32, true },
             { 251379, nil, true },
         } },
-        { "Aku'mai", "阿库麦尔", "28 级", "4829", {
+        { npc = 4829, enc = { 2767, 2891, 2910 }, lv = 28, en = "Aku'mai", zh = "阿库麦尔", items = {
             { 6911, 39, false },
 
             { 6910, 36, false },
@@ -1086,7 +1041,7 @@ ns.DungeonLoot = {
             { 251354, 0.32, true },
             { 251379, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 1486, 0.04, false },
             { 3416, 0.03, false },
             { 1491, 0.03, false },
@@ -1100,7 +1055,7 @@ ns.DungeonLoot = {
             { 2271, 0.05, false },
             { 2034, 1.8, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 251382, nil, true },
             { 252801, nil, true },
             { 253940, nil, true },
@@ -1161,7 +1116,7 @@ ns.DungeonLoot = {
         } },
     },
     ["the_stockade"] = {
-        { "Kam Deepfury", "卡姆·深怒", "27 级", "1666", {
+        { npc = 1666, enc = 2757, lv = 27, en = "Kam Deepfury", zh = "卡姆·深怒", items = {
             { 2280, 0.9, false },
 
             { 273808, 27.6, true },
@@ -1192,7 +1147,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Targorr the Dread", "可怕的塔格尔", "24 级", "1696", {
+        { npc = 1696, enc = 2756, lv = 24, en = "Targorr the Dread", zh = "可怕的塔格尔", items = {
             { 273804, 27.6, true },
 
             { 273805, 30.1, true },
@@ -1219,7 +1174,7 @@ ns.DungeonLoot = {
             { 252797, 0.66, true },
             { 252794, nil, true },
         } },
-        { "Hamhock", "哈姆霍克", "28 级", "1717", {
+        { npc = 1717, enc = 2758, lv = 28, en = "Hamhock", zh = "哈姆霍克", items = {
             { 273809, 34.3, true },
             { 273810, 26.7, true },
             { 273811, 31.5, true },
@@ -1244,7 +1199,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Bazil Thredd", "巴基尔·斯瑞德", "29 级", "1716", {
+        { npc = 1716, enc = 2760, lv = 29, en = "Bazil Thredd", zh = "巴基尔·斯瑞德", items = {
             { 273824, 20.1, true },
 
             { 273825, 21.1, true },
@@ -1276,7 +1231,7 @@ ns.DungeonLoot = {
             { 251354, 0.32, true },
             { 253984, 0.55, true },
         } },
-        { "Dextren Ward", "迪克斯特·瓦德", "26 级", "1663", {
+        { npc = 1663, enc = 2759, lv = 26, en = "Dextren Ward", zh = "迪克斯特·瓦德", items = {
             { 273817, 30.9, true },
 
             { 273819, 28, true },
@@ -1311,7 +1266,7 @@ ns.DungeonLoot = {
             { 253986, 0.46, true },
             { 251354, 0.32, true },
         } },
-        { "Bruegal Ironknuckle", "布鲁高·铁拳", "稀有 · 26 级", "1720", {
+        { npc = 1720, lv = 26, rare = true, en = "Bruegal Ironknuckle", zh = "布鲁高·铁拳", items = {
             { 3228, 56, false },
             { 2941, 19, false },
             { 2942, 18, false },
@@ -1331,11 +1286,11 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 1076, 0.97, false },
             { 274092, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 251379, nil, true },
             { 252825, nil, true },
             { 252815, nil, true },
@@ -1384,49 +1339,49 @@ ns.DungeonLoot = {
         } },
     },
     ["city_of_dalaran"] = {
-        { "Atrexis the Grave Knight", "墓穴骑士阿特雷克斯", "29 级", "247126", {
+        { npc = 247126, enc = 3311, lv = 29, en = "Atrexis the Grave Knight", zh = "墓穴骑士阿特雷克斯", items = {
             { 273036, 27, true },
             { 273032, 42, true },
             { 273033, 30, true },
         } },
-        { "Lyn the Ignored", "被无视的琳恩", "31 级", "247032", {
+        { npc = 247032, enc = 3310, lv = 31, en = "Lyn the Ignored", zh = "被无视的琳恩", items = {
             { 273054, 32, true },
             { 273055, 54, true },
             { 273053, 14, true },
         } },
-        { "Arcane Anomaly", "奥术畸体", "30 级", "245999", {
+        { npc = 245999, enc = 3298, lv = 30, en = "Arcane Anomaly", zh = "奥术畸体", items = {
             { 273034, 34, true },
             { 273031, 31, true },
             { 273035, 35, true },
         } },
-        { "Unstable Sentinel", "不稳定的哨兵", "31 级", "246017", {
+        { npc = 246017, enc = 3302, lv = 31, en = "Unstable Sentinel", zh = "不稳定的哨兵", items = {
             { 273046, 29, true },
             { 273047, 31, true },
             { 273048, 40, true },
             { 273099, 9.3, true },
         } },
-        { "Mana Devourer", "法力吞噬者", "31 级", "246008", {
+        { npc = 246008, enc = 3300, lv = 31, en = "Mana Devourer", zh = "法力吞噬者", items = {
             { 273041, 31, true },
             { 273042, 29, true },
             { 273040, 40, true },
         } },
-        { "Fel Ancient", "邪能古树", "32 级", "246003", {
+        { npc = 246003, enc = 3299, lv = 32, en = "Fel Ancient", zh = "邪能古树", items = {
             { 273037, 37, true },
             { 273038, 28, true },
             { 273039, 35, true },
         } },
-        { "Shade of the Archmage", "大法师之影", "33 级", "246020", {
+        { npc = 246020, enc = 3303, lv = 33, en = "Shade of the Archmage", zh = "大法师之影", items = {
             { 273049, 38, true },
             { 273051, 37, true },
             { 273052, 24, true },
             { 273103, 6.4, true },
         } },
-        { "Mana Elemental", "法力元素", "", "", {
+        { npc = 240352, enc = 3301, en = "Mana Elemental", zh = "法力元素", items = {
             { 273045, 35.6, true },
             { 273044, 33.8, true },
             { 273043, 30.6, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 276160, nil, true },
             { 276158, nil, true },
             { 286987, nil, true },
@@ -1440,16 +1395,16 @@ ns.DungeonLoot = {
             { 286993, nil, true },
             { 286996, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 273099, nil, true },
             { 273103, nil, true },
         } },
     },
     ["gnomeregan"] = {
-        { "Techbot", "科技机器人", "26 级", "6231", {
+        { npc = 6231, lv = 26, en = "Techbot", zh = "科技机器人", items = {
             { 9444, 48, false },
         } },
-        { "Grubbis", "格鲁比斯", "32 级", "6533", {
+        { npc = 7361, enc = { 2768, 2925 }, lv = 32, en = "Grubbis", zh = "格鲁比斯", items = {
             { 9445, 8.8, false },
             { 274043, 34, true },
             { 274042, 33, true },
@@ -1471,7 +1426,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Viscous Fallout", "粘性辐射尘", "30 级", "7079", {
+        { npc = 7079, enc = { 2769, 2928 }, lv = 30, en = "Viscous Fallout", zh = "粘性辐射尘", items = {
             { 9454, 61, false },
             { 9453, 18, false },
             { 9452, 19, false },
@@ -1494,7 +1449,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Electrocutioner 6000", "电刑器6000型", "32 级", "6915", {
+        { npc = 6235, enc = { 2770, 2927 }, lv = 32, en = "Electrocutioner 6000", zh = "电刑器6000型", items = {
             { 9447, 31, false },
 
             { 9446, 16, false },
@@ -1521,7 +1476,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Crowd Pummeler 9-60", "群体打击者9-60", "32 级", "6229", {
+        { npc = 6229, enc = { 2771, 2899 }, lv = 32, en = "Crowd Pummeler 9-60", zh = "群体打击者9-60", items = {
             { 9449, 33, false },
 
             { 9450, 65, false },
@@ -1546,7 +1501,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Dark Iron Ambassador", "黑铁大师", "稀有 · 33 级", "6228", {
+        { npc = 6228, lv = 33, rare = true, en = "Dark Iron Ambassador", zh = "黑铁大师", items = {
             { 9455, 43, false },
 
             { 9456, 32, false },
@@ -1564,7 +1519,7 @@ ns.DungeonLoot = {
             { 253976, 0.79, true },
             { 253980, 0.44, true },
         } },
-        { "Mekgineer Thermaplugg", "机械师瑟玛普拉格", "34 级", "7800", {
+        { npc = 7800, enc = { 2772, 2940 }, lv = 34, en = "Mekgineer Thermaplugg", zh = "机械师瑟玛普拉格", items = {
             { 9492, 9.5, false },
             { 9461, 32, false },
             { 9458, 32, false },
@@ -1603,7 +1558,7 @@ ns.DungeonLoot = {
             { 251353, 0.42, true },
             { 251354, 0.32, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 9508, 0.03, false },
             { 9491, 0.03, false },
             { 9509, 0.04, false },
@@ -1625,7 +1580,7 @@ ns.DungeonLoot = {
             { 9281, nil, false },
             { 9316, nil, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 252814, nil, true },
             { 252815, nil, true },
             { 252816, nil, true },
@@ -1665,7 +1620,7 @@ ns.DungeonLoot = {
         } },
     },
     ["razorfen_kraul"] = {
-        { "Aggem Thorncurse", "阿格姆", "30 级", "4424", {
+        { npc = 4424, enc = 2774, lv = 30, en = "Aggem Thorncurse", zh = "阿格姆", items = {
             { 6681, 48, false },
 
             { 274158, 32, true },
@@ -1696,7 +1651,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Death Speaker Jargba", "亡语者贾格巴", "30 级", "4428", {
+        { npc = 4428, enc = 2775, lv = 30, en = "Death Speaker Jargba", zh = "亡语者贾格巴", items = {
             { 2816, 10, false },
 
             { 6685, 44, false },
@@ -1724,7 +1679,7 @@ ns.DungeonLoot = {
             { 251354, 0.32, true },
             { 253986, 0.46, true },
         } },
-        { "Roogug", "鲁古格", "28 级", "6168", {
+        { npc = 6168, enc = 2773, lv = 28, en = "Roogug", zh = "鲁古格", items = {
             { 274155, 31.3, true },
 
             { 274152, 36, true },
@@ -1750,7 +1705,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Overlord Ramtusk", "主宰拉姆塔斯", "32 级", "4420", {
+        { npc = 4420, enc = 2776, lv = 32, en = "Overlord Ramtusk", zh = "主宰拉姆塔斯", items = {
             { 6687, 34, false },
 
             { 6686, 62, false },
@@ -1782,10 +1737,10 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Razorfen Spearhide", "剃刀沼泽刺鬃守卫", "稀有 · 30 级", "4438", {
+        { npc = 4438, lv = 30, rare = true, en = "Razorfen Spearhide", zh = "剃刀沼泽刺鬃守卫", items = {
             { 6679, 60, false },
         } },
-        { "Agathelos the Raging", "暴怒的阿迦赛罗斯", "33 级", "4422", {
+        { npc = 4422, enc = 2777, lv = 33, en = "Agathelos the Raging", zh = "暴怒的阿迦赛罗斯", items = {
             { 6691, 34, false },
 
             { 6690, 62, false },
@@ -1815,7 +1770,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Blind Hunter", "盲眼猎手", "稀有 · 32 级", "4425", {
+        { npc = 4425, lv = 32, rare = true, en = "Blind Hunter", zh = "盲眼猎手", items = {
             { 6695, 27, false },
             { 6697, 33, false },
             { 6696, 33, false },
@@ -1834,7 +1789,7 @@ ns.DungeonLoot = {
             { 253982, 0.3, true },
             { 253984, 0.55, true },
         } },
-        { "Charlga Razorflank", "卡尔加·刺肋", "33 级", "4421", {
+        { npc = 4421, enc = 2778, lv = 33, en = "Charlga Razorflank", zh = "卡尔加·刺肋", items = {
             { 6693, 36, false },
 
             { 6694, 33, false },
@@ -1867,7 +1822,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Earthcaller Halmgar", "唤地者哈穆加", "稀有 · 32 级", "4842", {
+        { npc = 4842, lv = 32, rare = true, en = "Earthcaller Halmgar", zh = "唤地者哈穆加", items = {
             { 6689, 49, false },
 
             { 6688, 45, false },
@@ -1884,7 +1839,7 @@ ns.DungeonLoot = {
             { 251353, 0.42, true },
             { 253980, 0.44, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 2264, 0.04, false },
             { 1488, 0.03, false },
             { 4438, 0.04, false },
@@ -1899,7 +1854,7 @@ ns.DungeonLoot = {
             { 6679, 61, false },
             { 6681, 53.3, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 252822, nil, true },
             { 252820, nil, true },
             { 252814, nil, true },
@@ -1926,7 +1881,7 @@ ns.DungeonLoot = {
         } },
     },
     ["sm_graveyard"] = {
-        { "Interrogator Vishas", "审讯员韦沙斯", "32 级", "3983", {
+        { npc = 3983, enc = 444, lv = 32, en = "Interrogator Vishas", zh = "审讯员韦沙斯", items = {
             { 7682, 6.1, false },
 
             { 7683, 52, false },
@@ -1955,7 +1910,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Azshir the Sleepless", "永醒的艾希尔", "稀有 · 33 级", "6490", {
+        { npc = 6490, lv = 33, rare = true, en = "Azshir the Sleepless", zh = "永醒的艾希尔", items = {
             { 7709, 31, false },
 
             { 7708, 32, false },
@@ -1979,7 +1934,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Fallen Champion", "死灵勇士", "稀有 · 33 级", "6488", {
+        { npc = 6488, lv = 33, rare = true, en = "Fallen Champion", zh = "死灵勇士", items = {
             { 7691, 39, false },
 
             { 7690, 39, false },
@@ -1997,7 +1952,7 @@ ns.DungeonLoot = {
             { 251354, 0.32, true },
             { 253982, 0.3, true },
         } },
-        { "Ironspine", "铁脊死灵", "稀有 · 33 级", "6489", {
+        { npc = 6489, lv = 33, rare = true, en = "Ironspine", zh = "铁脊死灵", items = {
             { 7688, 33, false },
 
             { 7687, 21, false },
@@ -2020,7 +1975,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Bloodmage Thalnos", "血法师萨尔诺斯", "34 级", "4543", {
+        { npc = 4543, enc = 2779, lv = 34, en = "Bloodmage Thalnos", zh = "血法师萨尔诺斯", items = {
             { 7685, 50, false },
 
             { 7684, 48, false },
@@ -2050,12 +2005,12 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Scorn", "瑟克恩", "稀有 · 34 级", "14693", {
+        { npc = 14693, lv = 34, rare = true, en = "Scorn", zh = "瑟克恩", items = {
             { 23169, 38, false },
             { 23170, 28, false },
             { 23168, 32, false },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 5819, 0.01, false },
             { 7727, 0.02, false },
             { 7728, 0.01, false },
@@ -2086,7 +2041,7 @@ ns.DungeonLoot = {
             { 10333, 2.3, false },
             { 255730, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 252822, nil, true },
             { 252814, nil, true },
             { 252815, nil, true },
@@ -2110,7 +2065,7 @@ ns.DungeonLoot = {
         } },
     },
     ["sm_library"] = {
-        { "Houndmaster Loksey", "驯犬者洛克希", "34 级", "3974", {
+        { npc = 3974, enc = 446, lv = 34, en = "Houndmaster Loksey", zh = "驯犬者洛克希", items = {
             { 7710, 14, false },
 
             { 7756, 56, false },
@@ -2137,7 +2092,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Arcanist Doan", "奥法师杜安", "37 级", "6487", {
+        { npc = 6487, enc = 447, lv = 37, en = "Arcanist Doan", zh = "奥法师杜安", items = {
             { 7714, 47, false },
 
             { 7713, 47, false },
@@ -2170,7 +2125,7 @@ ns.DungeonLoot = {
             { 252846, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 5819, 0.01, false },
             { 7755, 0.01, false },
             { 7727, 0.02, false },
@@ -2201,7 +2156,7 @@ ns.DungeonLoot = {
             { 10333, 2.3, false },
             { 255730, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 252814, nil, true },
             { 252815, nil, true },
             { 252816, nil, true },
@@ -2244,60 +2199,60 @@ ns.DungeonLoot = {
         } },
     },
     ["the_drowned_city"] = {
-        { "Zul'Alai", "祖拉莱", "37 级", "270882", {
+        { npc = 270882, enc = 3474, lv = 37, en = "Zul'Alai", zh = "祖拉莱", items = {
             { 274600, 67, true },
             { 274598, 17, true },
             { 274599, 17, true },
             { 271718, nil, true },
         } },
-        { "Var'Taka", "瓦尔塔卡", "38 级", "270883", {
+        { npc = 270883, enc = 3475, lv = 38, en = "Var'Taka", zh = "瓦尔塔卡", items = {
             { 274601, 50, true },
             { 274602, 50, true },
             { 274613, 33.1, true },
             { 271718, nil, true },
         } },
-        { "Captain Dreadrise", "德雷德莱斯船长", "38 级", "270884", {
+        { npc = 270884, enc = 3476, lv = 38, en = "Captain Dreadrise", zh = "德雷德莱斯船长", items = {
             { 274605, 60, true },
             { 274603, 20, true },
             { 274604, 20, true },
             { 271718, nil, true },
         } },
-        { "Deathless Marrow", "不死骨髓", "39 级", "270885", {} },
-        { "Primeval Elemental", "原始元素", "38 级", "270887", {
+        { npc = 270885, lv = 39, en = "Deathless Marrow", zh = "不死骨髓", items = {} },
+        { npc = 270887, enc = 3511, lv = 38, en = "Primeval Elemental", zh = "原始元素", items = {
             { 274615, 50, true },
             { 274612, 50, true },
             { 274611, 31.4, true },
             { 271718, nil, true },
         } },
-        { "Gill", "吉尔", "稀有 · 38 级", "270888", {
+        { npc = 270888, lv = 38, rare = true, en = "Gill", zh = "吉尔", items = {
             { 286649, 48.4, true },
             { 286646, 51.6, true },
             { 271718, nil, true },
         } },
-        { "Min'loth the Serpent", "毒蛇明洛斯", "40 级", "270886", {
+        { npc = 270886, enc = 3479, lv = 40, en = "Min'loth the Serpent", zh = "毒蛇明洛斯", items = {
             { 274608, 67, true },
             { 274609, 33, true },
             { 274610, 33.3, true },
             { 271718, nil, true },
         } },
-        { "Umbra", "乌姆布拉", "稀有 · 38 级", "264172", {
+        { npc = 264172, lv = 38, rare = true, en = "Umbra", zh = "乌姆布拉", items = {
             { 286662, 49.7, true },
             { 286658, 50.3, true },
             { 271718, nil, true },
         } },
-        { "Zin'aka", "辛阿卡", "", "263742", {} },
-        { "Pyromancer Braxton", "\"炎术师\"布拉克斯顿", "稀有 · 38 级", "260468", {
+        { npc = 263742, en = "Zin'aka", zh = "辛阿卡", items = {} },
+        { npc = 260468, lv = 38, rare = true, en = "Pyromancer Braxton", zh = "\"炎术师\"布拉克斯顿", items = {
             { 286651, 100, true },
             { 286650, 44.9, true },
             { 271718, nil, true },
         } },
-        { "Deathless Guardians", "不死守护者", "", "", {
+        { key = "deathless_guardians", enc = 3478, en = "Deathless Guardians", zh = "不死守护者", items = {
             { 274607, 27.9, true },
             { 274606, 28.2, true },
             { 274614, 33.1, true },
             { 271718, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 287002, nil, true },
             { 286997, nil, true },
             { 287005, nil, true },
@@ -2311,7 +2266,7 @@ ns.DungeonLoot = {
         } },
     },
     ["sm_armory"] = {
-        { "Herod", "赫洛德", "40 级", "3975", {
+        { npc = 3975, enc = 448, lv = 40, en = "Herod", zh = "赫洛德", items = {
             { 7719, 33, false },
             { 7718, 34, false },
             { 10330, 14, false },
@@ -2338,7 +2293,7 @@ ns.DungeonLoot = {
             { 252846, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 5819, 0.01, false },
             { 7755, 0.01, false },
             { 7727, 0.02, false },
@@ -2370,7 +2325,7 @@ ns.DungeonLoot = {
             { 10331, 2.1, false },
             { 255730, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 254044, nil, true },
             { 251398, nil, true },
             { 251399, nil, true },
@@ -2395,7 +2350,7 @@ ns.DungeonLoot = {
         } },
     },
     ["razorfen_downs"] = {
-        { "Tuten'kash", "图特卡什", "40 级", "7355", {
+        { npc = 7355, enc = 2780, lv = 40, en = "Tuten'kash", zh = "图特卡什", items = {
             { 10776, 34, false },
             { 10775, 32, false },
             { 10777, 30, false },
@@ -2417,7 +2372,7 @@ ns.DungeonLoot = {
             { 252846, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "Mordresh Fire Eye", "火眼莫德雷斯", "39 级", "7357", {
+        { npc = 7357, enc = 2782, lv = 39, en = "Mordresh Fire Eye", zh = "火眼莫德雷斯", items = {
             { 10769, 33, false },
             { 10771, 32, false },
             { 10770, 33, false },
@@ -2440,7 +2395,7 @@ ns.DungeonLoot = {
             { 252845, 0.46, true },
             { 252846, 0.46, true },
         } },
-        { "Glutton", "暴食者", "40 级", "8567", {
+        { npc = 8567, enc = 2784, lv = 40, en = "Glutton", zh = "暴食者", items = {
             { 274385, 32.7, true },
             { 10774, 48, false },
             { 10772, 50, false },
@@ -2462,7 +2417,7 @@ ns.DungeonLoot = {
             { 252846, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "Ragglesnout", "拉戈斯诺特", "稀有 · 40 级", "7354", {
+        { npc = 7354, enc = 2783, lv = 40, rare = true, en = "Ragglesnout", zh = "拉戈斯诺特", items = {
             { 10768, 39, false },
             { 10767, 39, false },
             { 10758, 20, false },
@@ -2476,7 +2431,7 @@ ns.DungeonLoot = {
             { 252845, 0.46, true },
             { 254038, 0.28, true },
         } },
-        { "Amnennar the Coldbringer", "寒冰之王亚门纳尔", "41 级", "7358", {
+        { npc = 7358, enc = 2785, lv = 41, en = "Amnennar the Coldbringer", zh = "寒冰之王亚门纳尔", items = {
             { 10763, 37, false },
             { 10762, 39, false },
             { 10764, 29, false },
@@ -2500,7 +2455,7 @@ ns.DungeonLoot = {
             { 252846, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "Plaguemaw the Rotting", "腐烂的普雷莫尔", "40 级", "7356", {
+        { npc = 7356, enc = 2781, lv = 40, en = "Plaguemaw the Rotting", zh = "腐烂的普雷莫尔", items = {
             { 274380, 34.2, true },
             { 10766, 33, false },
             { 10760, 63, false },
@@ -2522,7 +2477,7 @@ ns.DungeonLoot = {
             { 252845, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 10574, 0.02, false },
             { 10581, 0.03, false },
             { 10583, 0.05, false },
@@ -2535,11 +2490,11 @@ ns.DungeonLoot = {
             { 10570, 0.04, false },
             { 10573, nil, false },
         } },
-        { "Henry Stern", "亨利·斯特恩", "宝箱或物件", "8029", {
+        { npc = 8696, kind = "object", en = "Henry Stern", zh = "亨利·斯特恩", items = {
             { 3826, nil, false },
             { 10841, nil, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 252843, nil, true },
             { 252898, nil, true },
             { 254042, nil, true },
@@ -2563,7 +2518,7 @@ ns.DungeonLoot = {
         } },
     },
     ["sm_cathedral"] = {
-        { "High Inquisitor Fairbanks", "大检察官法尔班克斯", "40 级", "4542", {
+        { npc = 4542, enc = 449, lv = 40, en = "High Inquisitor Fairbanks", zh = "大检察官法尔班克斯", items = {
             { 19507, 34, false },
             { 19508, 32, false },
             { 19509, 32, false },
@@ -2588,7 +2543,7 @@ ns.DungeonLoot = {
             { 252846, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "Scarlet Commander Mograine", "血色十字军指挥官莫格莱尼", "42 级", "3976", {
+        { npc = 3976, lv = 42, en = "Scarlet Commander Mograine", zh = "血色十字军指挥官莫格莱尼", items = {
             { 7724, 20, false },
             { 10330, 15, false },
             { 7726, 43, false },
@@ -2614,7 +2569,7 @@ ns.DungeonLoot = {
             { 252846, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "High Inquisitor Whitemane", "大检察官怀特迈恩", "42 级", "3977", {
+        { npc = 3977, enc = 450, lv = 42, en = "High Inquisitor Whitemane", zh = "大检察官怀特迈恩", items = {
             { 7720, 38, false },
             { 7722, 37, false },
             { 7721, 19, false },
@@ -2641,7 +2596,7 @@ ns.DungeonLoot = {
             { 252845, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 5819, 0.01, false },
             { 7755, 0.01, false },
             { 7727, 0.02, false },
@@ -2672,7 +2627,7 @@ ns.DungeonLoot = {
             { 10333, 2.3, false },
             { 255730, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 254044, nil, true },
             { 251398, nil, true },
             { 251399, nil, true },
@@ -2697,47 +2652,47 @@ ns.DungeonLoot = {
         } },
     },
     ["kroldok_stronghold"] = {
-        { "Slavecrusher Grox", "碎奴者格罗克斯", "42 级", "258966", {
+        { npc = 258966, enc = 3450, lv = 42, en = "Slavecrusher Grox", zh = "碎奴者格罗克斯", items = {
             { 274996, 31.5, false },
             { 274997, 34, false },
             { 274995, 33.8, false },
             { 273101, 4.4, true },
         } },
-        { "Twilight Commander Zarmok", "暮光指挥官扎尔莫克", "43 级", "258972", {
+        { npc = 258972, enc = 3452, lv = 43, en = "Twilight Commander Zarmok", zh = "暮光指挥官扎尔莫克", items = {
             { 274999, 33.7, false },
             { 274998, 32.2, false },
             { 275000, 32.3, false },
             { 267091, nil, true },
             { 267234, nil, true },
         } },
-        { "War Handler Ashka", "驯兽师阿什卡", "43 级", "259281", {
+        { npc = 259281, lv = 43, en = "War Handler Ashka", zh = "驯兽师阿什卡", items = {
             { 275001, 37.2, false },
             { 275002, 33.9, false },
             { 275003, 29, false },
         } },
-        { "Nar'gurk", "纳古克", "44 级", "258964", {
+        { npc = 258964, enc = 3449, lv = 44, en = "Nar'gurk", zh = "纳古克", items = {
             { 275004, 36.1, false },
             { 275005, 25.4, false },
             { 275006, 29.6, false },
             { 267104, nil, true },
         } },
-        { "Bossman Toof", "头目图夫", "42 级", "264773", {
+        { npc = 264773, lv = 42, en = "Bossman Toof", zh = "头目图夫", items = {
             { 286429, 31.5, false },
             { 286428, 31.3, false },
             { 286430, 37.1, false },
         } },
-        { "Overlord Mugg", "霸主莫格", "45 级", "258968", {
+        { npc = 258968, lv = 45, en = "Overlord Mugg", zh = "霸主莫格", items = {
             { 275008, 21.2, false },
             { 275009, 21.1, false },
             { 275010, 25.3, false },
             { 275007, 24.7, false },
             { 267086, nil, true },
         } },
-        { "Kroog", "库鲁格", "41 级", "", {
+        { npc = 262716, lv = 41, en = "Kroog", zh = "库鲁格", items = {
             { 279863, 59.4, true },
             { 279857, 40.6, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 287008, nil, true },
             { 287012, nil, true },
             { 287013, nil, true },
@@ -2749,12 +2704,12 @@ ns.DungeonLoot = {
             { 287015, nil, true },
             { 287016, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 273101, nil, true },
         } },
     },
     ["uldaman"] = {
-        { "The Lost Dwarves", "失落的矮人", "41 级", "6906", {
+        { npc = 6906, with = { 6907, 6908 }, enc = 548, lv = 41, en = "The Lost Dwarves", zh = "失落的矮人", items = {
             { 9401, 9.3, false },
             { 9399, 88, false },
             { 9400, 40, false },
@@ -2771,7 +2726,7 @@ ns.DungeonLoot = {
             { 252896, 0.59, true },
             { 251400, 0.46, true },
         } },
-        { "Revelosh", "鲁维罗什", "40 级", "6910", {
+        { npc = 6910, enc = 547, lv = 40, en = "Revelosh", zh = "鲁维罗什", items = {
             { 9389, 23, false },
             { 9388, 21, false },
             { 9390, 21, false },
@@ -2781,14 +2736,14 @@ ns.DungeonLoot = {
             { 252846, nil, true },
             { 254038, nil, true },
         } },
-        { "Ironaya", "艾隆纳亚", "40 级", "7228", {
+        { npc = 7228, enc = 549, lv = 40, en = "Ironaya", zh = "艾隆纳亚", items = {
             { 9409, 38, false },
             { 9407, 38, false },
             { 9408, 21, false },
             { 274484, 11.4, true },
             { 251398, nil, true },
         } },
-        { "Obsidian Sentinel", "黑曜石哨兵", "42 级", "7023", {
+        { npc = 7023, enc = 1887, lv = 42, en = "Obsidian Sentinel", zh = "黑曜石哨兵", items = {
             { 8053, nil, false },
             { 251400, 0.29, true },
             { 251399, nil, true },
@@ -2798,13 +2753,13 @@ ns.DungeonLoot = {
             { 274428, nil, true },
             { 274430, nil, true },
         } },
-        { "Ancient Stone Keeper", "古代的石头看守者", "44 级", "7206", {
+        { npc = 7206, enc = 551, lv = 44, en = "Ancient Stone Keeper", zh = "古代的石头看守者", items = {
             { 9410, 48, false },
             { 9411, 47, false },
             { 274431, 32.9, true },
             { 252845, nil, true },
         } },
-        { "Galgann Firehammer", "加加恩·火锤", "45 级", "7291", {
+        { npc = 7291, enc = 552, lv = 45, en = "Galgann Firehammer", zh = "加加恩·火锤", items = {
             { 11310, 19, false },
             { 9412, 18, false },
             { 11311, 38, false },
@@ -2814,7 +2769,7 @@ ns.DungeonLoot = {
             { 254044, nil, true },
             { 251402, 0.25, true },
         } },
-        { "Grimlok", "格瑞姆洛克", "45 级", "4854", {
+        { npc = 4854, enc = 553, lv = 45, en = "Grimlok", zh = "格瑞姆洛克", items = {
             { 9415, 40, false },
             { 9416, 19, false },
             { 9414, 29, false },
@@ -2823,7 +2778,7 @@ ns.DungeonLoot = {
             { 251401, nil, true },
             { 254042, nil, true },
         } },
-        { "Archaedas", "阿扎达斯", "47 级", "2748", {
+        { npc = 2748, enc = 554, lv = 47, en = "Archaedas", zh = "阿扎达斯", items = {
             { 11118, 62, false },
             { 9413, 14, false },
             { 9418, 13, false },
@@ -2838,7 +2793,7 @@ ns.DungeonLoot = {
             { 252919, 0.25, true },
             { 254106, 0.59, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 9431, 0.02, false },
             { 9429, 0.01, false },
             { 9420, nil, false },
@@ -2866,19 +2821,19 @@ ns.DungeonLoot = {
             { 7990, nil, false },
             { 264213, nil, true },
         } },
-        { "Baelog's Chest", "巴尔洛戈的箱子", "宝箱或物件", "", {
+        { key = "baelogs_chest", kind = "object", en = "Baelog's Chest", zh = "巴尔洛戈的箱子", items = {
             { 7740, nil, false },
         } },
-        { "Conspicuous Urn", "显眼的骨灰罐", "宝箱或物件", "", {
+        { key = "conspicuous_urn", kind = "object", en = "Conspicuous Urn", zh = "显眼的骨灰罐", items = {
             { 7671, nil, false },
         } },
-        { "Shadowforge Cache", "暗炉宝箱", "宝箱或物件", "", {
+        { key = "shadowforge_cache", kind = "object", en = "Shadowforge Cache", zh = "暗炉宝箱", items = {
             { 7669, nil, false },
         } },
-        { "Tablet of Will", "意志石板", "宝箱或物件", "", {
+        { key = "tablet_of_will", kind = "object", en = "Tablet of Will", zh = "意志石板", items = {
             { 5824, nil, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 251401, nil, true },
             { 254048, nil, true },
             { 252843, nil, true },
@@ -2906,7 +2861,7 @@ ns.DungeonLoot = {
         } },
     },
     ["zul_farrak"] = {
-        { "Antu'sul", "安图苏尔", "48 级", "8156", {
+        { npc = 8127, enc = 595, lv = 48, en = "Antu'sul", zh = "安图苏尔", items = {
             { 9640, 32, false },
             { 9641, 35, false },
             { 9639, 18, false },
@@ -2920,7 +2875,7 @@ ns.DungeonLoot = {
             { 251405, 0.25, true },
             { 252920, 0.22, true },
         } },
-        { "Theka the Martyr", "殉教者塞卡", "任务召唤 · 46 级", "6696", {
+        { npc = 7272, enc = 596, lv = 46, summon = true, en = "Theka the Martyr", zh = "殉教者塞卡", items = {
             { 10660, 44, false },
             { 274641, 34.8, true },
             { 274639, 28.9, true },
@@ -2930,7 +2885,7 @@ ns.DungeonLoot = {
             { 252920, 0.22, true },
             { 251403, 0.34, true },
         } },
-        { "Sandarr Dunereaver", "杉达尔·沙掠者", "稀有 · 45 级", "10080", {
+        { npc = 10080, lv = 45, rare = true, en = "Sandarr Dunereaver", zh = "杉达尔·沙掠者", items = {
             { 9523, 4.9, false },
             { 274660, 43.8, true },
             { 274659, 51.6, true },
@@ -2943,7 +2898,7 @@ ns.DungeonLoot = {
             { 254040, nil, true },
             { 254048, nil, true },
         } },
-        { "Witch Doctor Zum'rah", "巫医祖穆拉恩", "46 级", "6434", {
+        { npc = 7271, enc = 597, lv = 46, en = "Witch Doctor Zum'rah", zh = "巫医祖穆拉恩", items = {
             { 18083, 35, false },
             { 18082, 15, false },
             { 274642, 25.6, true },
@@ -2957,7 +2912,7 @@ ns.DungeonLoot = {
             { 252918, 0.36, true },
             { 254106, 0.59, true },
         } },
-        { "Nekrum Gutchewer", "耐克鲁姆", "任务召唤 · 45 级", "6690", {
+        { npc = 7796, enc = 598, lv = 45, summon = true, en = "Nekrum Gutchewer", zh = "耐克鲁姆", items = {
             { 9471, 39, false },
             { 274644, 32.8, true },
             { 274645, 26.4, true },
@@ -2966,7 +2921,7 @@ ns.DungeonLoot = {
             { 252871, 0.17, true },
             { 251400, 0.46, true },
         } },
-        { "Shadowpriest Sezz'ziz", "暗影祭司塞瑟斯", "47 级", "6441", {
+        { npc = 7275, enc = 599, lv = 47, en = "Shadowpriest Sezz'ziz", zh = "暗影祭司塞瑟斯", items = {
             { 9470, 23, false },
             { 9473, 22, false },
             { 9474, 21, false },
@@ -2979,14 +2934,14 @@ ns.DungeonLoot = {
             { 252919, 0.25, true },
             { 252918, 0.36, true },
         } },
-        { "Dustwraith", "灰尘怨灵", "稀有 · 45 级", "10081", {
+        { npc = 10081, lv = 45, rare = true, en = "Dustwraith", zh = "灰尘怨灵", items = {
             { 12471, 22, false },
             { 12469, 53, false },
             { 254040, nil, true },
             { 251399, 0.22, true },
             { 5616, nil, true },
         } },
-        { "Sandfury Executioner", "沙怒刽子手", "46 级", "6440", {
+        { npc = 7274, lv = 46, en = "Sandfury Executioner", zh = "沙怒刽子手", items = {
             { 8444, 77, false },
             { 274654, 36.3, true },
             { 274655, 28.3, true },
@@ -3001,7 +2956,7 @@ ns.DungeonLoot = {
             { 252919, 0.25, true },
             { 252918, 0.36, true },
         } },
-        { "Sergeant Bly", "布莱中士", "任务召唤 · 45 级", "7604", {
+        { npc = 7604, lv = 45, summon = true, en = "Sergeant Bly", zh = "布莱中士", items = {
             { 8548, 67, false },
             { 274646, 32, true },
             { 274647, 30.7, true },
@@ -3013,14 +2968,14 @@ ns.DungeonLoot = {
             { 251400, 0.46, true },
             { 251402, 0.25, true },
         } },
-        { "Hydromancer Velratha", "水占师维蕾萨", "任务召唤 · 46 级", "6685", {
+        { npc = 7795, enc = 593, lv = 46, summon = true, en = "Hydromancer Velratha", zh = "水占师维蕾萨", items = {
             { 9234, 62, false },
             { 10661, 49, false },
             { 274653, 28.7, true },
             { 274651, 29.2, true },
             { 274652, 29.9, true },
         } },
-        { "Gahz'rilla", "加兹瑞拉", "46 级", "7273", {
+        { npc = 7273, enc = 594, lv = 46, en = "Gahz'rilla", zh = "加兹瑞拉", items = {
             { 9469, 45, false },
             { 9467, 46, false },
             { 274657, 29.7, true },
@@ -3032,7 +2987,7 @@ ns.DungeonLoot = {
             { 254096, 0.67, true },
             { 254106, 0.59, true },
         } },
-        { "Chief Ukorz Sandscalp", "乌克兹·沙顶", "48 级", "6439", {
+        { npc = 7267, enc = 600, lv = 48, en = "Chief Ukorz Sandscalp", zh = "乌克兹·沙顶", items = {
             { 9479, 9.4, false },
             { 9476, 33, false },
             { 9478, 23, false },
@@ -3050,7 +3005,7 @@ ns.DungeonLoot = {
             { 254102, 0.27, true },
             { 254106, 0.59, true },
         } },
-        { "Zerillis", "泽雷利斯", "稀有 · 45 级", "10082", {
+        { npc = 10082, lv = 45, rare = true, en = "Zerillis", zh = "泽雷利斯", items = {
             { 12470, 18, false },
             { 274658, 50.9, true },
             { 252844, nil, true },
@@ -3059,7 +3014,7 @@ ns.DungeonLoot = {
             { 254038, nil, true },
             { 251400, 0.46, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 9512, nil, false },
             { 9484, 0.11, false },
             { 862, nil, false },
@@ -3074,7 +3029,7 @@ ns.DungeonLoot = {
             { 9243, 1.4, false },
             { 3395, nil, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 251407, nil, true },
             { 252868, nil, true },
             { 252869, nil, true },
@@ -3108,10 +3063,10 @@ ns.DungeonLoot = {
         } },
     },
     ["maraudon"] = {
-        { "Veng", "温格", "任务召唤 · 47 级", "12243", {
+        { npc = 13738, lv = 47, summon = true, en = "Veng", zh = "温格", items = {
             { 17765, 92, false },
         } },
-        { "Noxxion", "诺克赛恩", "48 级", "11172", {
+        { npc = 13282, enc = 422, lv = 48, en = "Noxxion", zh = "诺克赛恩", items = {
             { 17746, 36, false },
             { 17744, 36, false },
             { 17745, 18, false },
@@ -3120,7 +3075,7 @@ ns.DungeonLoot = {
             { 252918, 0.36, true },
             { 251405, 0.25, true },
         } },
-        { "Razorlash", "锐刺鞭笞者", "48 级", "12389", {
+        { npc = 12258, enc = 423, lv = 48, en = "Razorlash", zh = "锐刺鞭笞者", items = {
             { 17749, 25, false },
             { 17748, 24, false },
             { 17750, 24, false },
@@ -3131,16 +3086,16 @@ ns.DungeonLoot = {
             { 254096, 0.67, true },
             { 254100, 0.67, true },
         } },
-        { "Maraudos", "玛拉多斯", "任务召唤 · 46 级", "13739", {
+        { npc = 13739, lv = 46, summon = true, en = "Maraudos", zh = "玛拉多斯", items = {
             { 17764, 90, false },
         } },
-        { "Lord Vyletongue", "维利塔恩", "47 级", "12334", {
+        { npc = 12236, enc = 424, lv = 47, en = "Lord Vyletongue", zh = "维利塔恩", items = {
             { 17755, 27, false },
             { 17754, 29, false },
             { 17752, 28, false },
             { 275864, 21.3, true },
         } },
-        { "Meshlok the Harvester", "收割者麦什洛克", "稀有 · 48 级", "12237", {
+        { npc = 12237, lv = 48, rare = true, en = "Meshlok the Harvester", zh = "收割者麦什洛克", items = {
             { 17767, 30, false },
             { 17741, 31, false },
             { 17742, 32, false },
@@ -3148,7 +3103,7 @@ ns.DungeonLoot = {
             { 254104, nil, true },
             { 251407, 1.1, true },
         } },
-        { "Celebras the Cursed", "被诅咒的塞雷布拉斯", "49 级", "12225", {
+        { npc = 12225, enc = 425, lv = 49, en = "Celebras the Cursed", zh = "被诅咒的塞雷布拉斯", items = {
             { 17740, 30, false },
             { 17739, 32, false },
             { 17738, 33, false },
@@ -3157,7 +3112,7 @@ ns.DungeonLoot = {
             { 252920, 0.22, true },
             { 251405, 0.25, true },
         } },
-        { "Landslide", "兰斯利德", "50 级", "12293", {
+        { npc = 12203, enc = 426, lv = 50, en = "Landslide", zh = "兰斯利德", items = {
             { 17734, 22, false },
             { 17736, 24, false },
             { 17737, 25, false },
@@ -3173,7 +3128,7 @@ ns.DungeonLoot = {
             { 252920, 0.22, true },
             { 254106, 0.59, true },
         } },
-        { "Tinkerer Gizlock", "工匠吉兹洛克", "50 级", "13601", {
+        { npc = 13601, enc = 427, lv = 50, en = "Tinkerer Gizlock", zh = "工匠吉兹洛克", items = {
             { 17718, 33, false },
             { 17717, 33, false },
             { 17719, 33, false },
@@ -3184,7 +3139,7 @@ ns.DungeonLoot = {
             { 252920, 0.22, true },
             { 254106, 0.59, true },
         } },
-        { "Rotgrip", "洛特格里普", "50 级", "13589", {
+        { npc = 13596, enc = 428, lv = 50, en = "Rotgrip", zh = "洛特格里普", items = {
             { 17732, 36, false },
             { 17728, 35, false },
             { 17730, 24, false },
@@ -3195,7 +3150,7 @@ ns.DungeonLoot = {
             { 252919, 0.25, true },
             { 252918, 0.36, true },
         } },
-        { "Princess Theradras", "瑟莱德丝公主", "51 级", "12292", {
+        { npc = 12201, enc = 429, lv = 51, en = "Princess Theradras", zh = "瑟莱德丝公主", items = {
             { 17780, 0.26, false },
             { 17715, 19, false },
             { 17707, 20, false },
@@ -3210,19 +3165,19 @@ ns.DungeonLoot = {
             { 251407, 1.1, true },
             { 254100, 0.67, true },
         } },
-        { "The Nameless Prophet", "无名先知", "宝箱或物件", "9426", {
+        { npc = 13718, kind = "object", en = "The Nameless Prophet", zh = "无名先知", items = {
             { 17757, 49, false },
         } },
-        { "Kolk", "库尔克", "宝箱或物件", "", {
+        { npc = 13742, kind = "object", en = "Kolk", zh = "库尔克", items = {
             { 17761, 86, false },
         } },
-        { "Gelk", "盖尔克", "宝箱或物件", "9427", {
+        { npc = 13741, kind = "object", en = "Gelk", zh = "盖尔克", items = {
             { 17762, 94, false },
         } },
-        { "Magra", "玛格拉", "宝箱或物件", "9433", {
+        { npc = 13740, kind = "object", en = "Magra", zh = "玛格拉", items = {
             { 17763, 92, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 254096, nil, true },
             { 254100, nil, true },
             { 252918, nil, true },
@@ -3242,35 +3197,35 @@ ns.DungeonLoot = {
         } },
     },
     ["alcaz_prison"] = {
-        { "Overseer Wrex", "监工雷克斯", "50 级", "255391", {
+        { npc = 255391, enc = 3403, lv = 50, en = "Overseer Wrex", zh = "监工雷克斯", items = {
             { 276734, 32.9, true },
             { 276733, 31.8, true },
             { 276732, 33.7, true },
         } },
-        { "Tidemistress Ca'zass", "海潮主母卡扎斯", "49 级", "255997", {
+        { npc = 255997, enc = 3410, lv = 49, en = "Tidemistress Ca'zass", zh = "海潮主母卡扎斯", items = {
             { 273883, nil, true },
             { 276736, 31.8, true },
             { 276735, 30.5, true },
             { 276737, 31.6, true },
         } },
-        { "Katerina the Cleaner", "清道夫卡特琳娜", "52 级", "257016", {
+        { npc = 257016, enc = 3418, lv = 52, en = "Katerina the Cleaner", zh = "清道夫卡特琳娜", items = {
             { 276739, 30.7, true },
             { 276738, 33.5, true },
             { 276740, 35.3, true },
         } },
-        { "The Questioner", "质问者", "51 级", "256236", {
+        { npc = 256236, enc = 3415, lv = 51, en = "The Questioner", zh = "质问者", items = {
             { 274029, nil, true },
             { 276742, 30.5, true },
             { 276743, 36.1, true },
             { 276741, 31.9, true },
         } },
-        { "Blazeroar", "烈焰咆哮者", "53 级", "255702", {
+        { npc = 255702, enc = 3409, lv = 53, en = "Blazeroar", zh = "烈焰咆哮者", items = {
             { 276890, nil, true },
             { 276744, 35.1, true },
             { 276745, 28.6, true },
             { 276746, 33.8, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 287021, nil, true },
             { 287019, nil, true },
             { 287018, nil, true },
@@ -3284,7 +3239,7 @@ ns.DungeonLoot = {
         } },
     },
     ["sunken_temple"] = {
-        { "Loro", "洛若尔", "51 级", "5714", {
+        { npc = 5714, lv = 51, en = "Loro", zh = "洛若尔", items = {
             { 10784, 2.6, false },
             { 10786, 9.5, true },
             { 10785, 7.4, true },
@@ -3292,7 +3247,7 @@ ns.DungeonLoot = {
             { 10787, 7.4, true },
             { 10783, 5.8, true },
         } },
-        { "Gasher", "加什尔", "51 级", "5713", {
+        { npc = 5713, lv = 51, en = "Gasher", zh = "加什尔", items = {
             { 10786, 8.3, false },
             { 10784, 2.6, false },
             { 10785, 7.4, true },
@@ -3300,7 +3255,7 @@ ns.DungeonLoot = {
             { 10788, 14.3, true },
             { 10783, 5.8, true },
         } },
-        { "Mijan", "米杉", "52 级", "5717", {
+        { npc = 5717, lv = 52, en = "Mijan", zh = "米杉", items = {
             { 10785, 5.7, false },
             { 10788, 10, false },
             { 10784, 2.6, false },
@@ -3308,7 +3263,7 @@ ns.DungeonLoot = {
             { 10787, 7.4, true },
             { 10783, 5.8, true },
         } },
-        { "Zolo", "祖罗", "51 级", "5712", {
+        { npc = 5712, lv = 51, en = "Zolo", zh = "祖罗", items = {
             { 10787, 7, false },
             { 10784, 2.6, false },
             { 10785, 7.4, true },
@@ -3316,7 +3271,7 @@ ns.DungeonLoot = {
             { 10788, 14.3, true },
             { 10783, 5.8, true },
         } },
-        { "Zul'Lor", "祖罗尔", "52 级", "5716", {
+        { npc = 5716, lv = 52, en = "Zul'Lor", zh = "祖罗尔", items = {
             { 10786, 8.3, false },
             { 10787, 7, false },
             { 10784, 2.6, false },
@@ -3324,7 +3279,7 @@ ns.DungeonLoot = {
             { 10788, 14.3, true },
             { 10783, 5.8, true },
         } },
-        { "Hukku", "胡库", "52 级", "5715", {
+        { npc = 5715, lv = 52, en = "Hukku", zh = "胡库", items = {
             { 10783, 5, false },
             { 10785, 5.7, false },
             { 251404, nil, true },
@@ -3341,21 +3296,21 @@ ns.DungeonLoot = {
             { 10787, 7.4, true },
             { 10788, 14.3, true },
         } },
-        { "Balcony Minibosses", "阳台的小头目", "", "", {
+        { key = "balcony_minibosses", en = "Balcony Minibosses", zh = "阳台的小头目", items = {
             { 20606, 20, false },
             { 20607, 24, false },
             { 20608, 22, false },
         } },
-        { "Atal'alarion", "阿塔拉利恩", "50 级", "8580", {
+        { npc = 8580, enc = { 2814, 2952, 3582 }, lv = 50, en = "Atal'alarion", zh = "阿塔拉利恩", items = {
             { 10800, 38, false },
             { 10798, 37, false },
             { 10799, 18, false },
         } },
-        { "Spawn of Hakkar", "哈卡的后代", "51 级", "5708", {
+        { npc = 5708, lv = 51, en = "Spawn of Hakkar", zh = "哈卡的后代", items = {
             { 10801, 47, false },
             { 10802, 24, false },
         } },
-        { "Avatar of Hakkar", "哈卡的化身", "48 级", "8053", {
+        { npc = 8443, enc = { 492, 2956, 3583 }, lv = 48, en = "Avatar of Hakkar", zh = "哈卡的化身", items = {
             { 12462, 0.15, false },
             { 10843, 29, false },
             { 10845, 27, false },
@@ -3366,7 +3321,7 @@ ns.DungeonLoot = {
             { 10663, nil, false },
             { 252871, 0.17, true },
         } },
-        { "Jammal'an the Prophet", "预言者迦玛兰", "54 级", "6708", {
+        { npc = 5710, enc = { 488, 3589 }, lv = 54, en = "Jammal'an the Prophet", zh = "预言者迦玛兰", items = {
             { 10806, 27, false },
             { 10808, 30, false },
             { 10807, 27, false },
@@ -3378,12 +3333,12 @@ ns.DungeonLoot = {
             { 252918, 0.36, true },
             { 273119, 2.7, true },
         } },
-        { "Ogom the Wretched", "可悲的奥戈姆", "53 级", "6709", {
+        { npc = 5711, lv = 53, en = "Ogom the Wretched", zh = "可悲的奥戈姆", items = {
             { 10805, 30, false },
             { 10803, 30, false },
             { 10804, 31, false },
         } },
-        { "Dreamscythe", "德姆塞卡尔", "53 级", "5721", {
+        { npc = 5721, enc = { 486, 3588 }, lv = 53, en = "Dreamscythe", zh = "德姆塞卡尔", items = {
             { 12465, 9.5, false },
             { 12466, 9.7, false },
             { 12464, 8.5, false },
@@ -3399,7 +3354,7 @@ ns.DungeonLoot = {
             { 254102, 0.19, true },
             { 254104, nil, true },
         } },
-        { "Weaver", "德拉维沃尔", "51 级", "5720", {
+        { npc = 5720, enc = { 487, 3587 }, lv = 51, en = "Weaver", zh = "德拉维沃尔", items = {
             { 12465, 8.6, false },
             { 12466, 9.2, false },
             { 12464, 7.5, false },
@@ -3409,7 +3364,7 @@ ns.DungeonLoot = {
             { 10795, 10, false },
             { 10796, 9.3, false },
         } },
-        { "Hazzas", "哈扎斯", "53 级", "5722", {
+        { npc = 5722, enc = { 491, 3585 }, lv = 53, en = "Hazzas", zh = "哈扎斯", items = {
             { 12465, 8.1, false },
             { 12466, 8.5, false },
             { 12464, 8.2, false },
@@ -3419,7 +3374,7 @@ ns.DungeonLoot = {
             { 10795, 9.6, false },
             { 10796, 8.8, false },
         } },
-        { "Morphaz", "摩弗拉斯", "52 级", "5719", {
+        { npc = 5719, enc = { 490, 3586 }, lv = 52, en = "Morphaz", zh = "摩弗拉斯", items = {
             { 12465, 7.9, false },
             { 12466, 8.2, false },
             { 12464, 6.9, false },
@@ -3439,7 +3394,7 @@ ns.DungeonLoot = {
             { 254096, nil, true },
             { 254098, nil, true },
         } },
-        { "Shade of Eranikus", "伊兰尼库斯的阴影", "55 级", "5709", {
+        { npc = 5709, enc = { 493, 2959, 3584 }, lv = 55, en = "Shade of Eranikus", zh = "伊兰尼库斯的阴影", items = {
             { 10847, 0.19, false },
             { 10833, 31, false },
             { 10829, 32, false },
@@ -3453,7 +3408,7 @@ ns.DungeonLoot = {
             { 252919, 0.25, true },
             { 254106, 0.59, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 10630, 0.06, false },
             { 10632, 0.04, false },
             { 10631, 0.04, false },
@@ -3493,7 +3448,7 @@ ns.DungeonLoot = {
             { 12466, 8.8, false },
             { 3395, nil, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 251404, nil, true },
             { 251407, nil, true },
             { 252867, nil, true },
@@ -3517,7 +3472,7 @@ ns.DungeonLoot = {
         } },
     },
     ["blackrock_depths"] = {
-        { "Lord Roccor", "洛考尔", "51 级", "9025", {
+        { npc = 9025, enc = 228, lv = 51, en = "Lord Roccor", zh = "洛考尔", items = {
             { 22234, 23, false },
             { 11632, 24, false },
             { 11631, 24, false },
@@ -3525,14 +3480,14 @@ ns.DungeonLoot = {
             { 11630, 18, false },
             { 11813, 18, false },
         } },
-        { "High Interrogator Gerstahn", "审讯官格斯塔恩", "52 级", "9018", {
+        { npc = 9018, enc = 227, lv = 52, en = "High Interrogator Gerstahn", zh = "审讯官格斯塔恩", items = {
             { 11626, 9.2, false },
             { 11624, 28, false },
             { 22240, 12, false },
             { 11625, 14, false },
             { 11140, 53, false },
         } },
-        { "Houndmaster Grebmar", "驯犬者格雷布玛尔", "52 级", "9212", {
+        { npc = 9319, enc = 229, lv = 52, en = "Houndmaster Grebmar", zh = "驯犬者格雷布玛尔", items = {
             { 11623, 19, false },
             { 11627, 43, false },
             { 11628, 9.5, false },
@@ -3541,13 +3496,13 @@ ns.DungeonLoot = {
             { 254102, nil, true },
             { 254104, nil, true },
         } },
-        { "Ring of Law: Gorosh the Dervish", "竞技场：修行者高罗什", "56 级", "9027", {
+        { npc = 9027, lv = 56, en = "Ring of Law: Gorosh the Dervish", zh = "竞技场：修行者高罗什", items = {
             { 11726, 14, false },
             { 22271, 19, false },
             { 22257, 16, false },
             { 22266, 13, false },
         } },
-        { "Ring of Law: Grizzle", "竞技场：格里兹尔", "54 级", "9028", {
+        { npc = 9028, lv = 54, en = "Ring of Law: Grizzle", zh = "竞技场：格里兹尔", items = {
             { 11722, 23, false },
             { 11703, 31, false },
             { 22270, 13, false },
@@ -3555,31 +3510,31 @@ ns.DungeonLoot = {
             { 11610, 93, false },
             { 277117, 19, true },
         } },
-        { "Ring of Law: Eviscerator", "竞技场：腕眼者", "54 级", "9029", {
+        { npc = 9029, lv = 54, en = "Ring of Law: Eviscerator", zh = "竞技场：腕眼者", items = {
             { 11685, 32, false },
             { 11679, 35, false },
             { 11686, 18, false },
             { 11730, 12, false },
         } },
-        { "Ring of Law: Ok'thor the Breaker", "竞技场：破坏者奥科索尔", "53 级", "9030", {
+        { npc = 9030, lv = 53, en = "Ring of Law: Ok'thor the Breaker", zh = "竞技场：破坏者奥科索尔", items = {
             { 11665, 28, false },
             { 11662, 30, false },
             { 11728, 17, false },
             { 11824, 21, false },
         } },
-        { "Ring of Law: Anub'shiah", "竞技场：阿努希尔", "54 级", "9031", {
+        { npc = 9031, lv = 54, en = "Ring of Law: Anub'shiah", zh = "竞技场：阿努希尔", items = {
             { 11678, 22, false },
             { 11677, 32, false },
             { 11675, 35, false },
             { 11731, 7.9, false },
         } },
-        { "Ring of Law: Hedrum the Creeper", "竞技场：爬行者赫杜姆", "53 级", "8271", {
+        { npc = 9032, lv = 53, en = "Ring of Law: Hedrum the Creeper", zh = "竞技场：爬行者赫杜姆", items = {
             { 11633, 33, false },
             { 11634, 29, false },
             { 11635, 22, false },
             { 11729, 9.6, false },
         } },
-        { "Pyromancer Loregrain", "控火师罗格雷恩", "稀有 · 52 级", "9024", {
+        { npc = 9024, enc = 231, lv = 52, rare = true, en = "Pyromancer Loregrain", zh = "控火师罗格雷恩", items = {
             { 11747, 24, false },
             { 11749, 24, false },
             { 11748, 28, false },
@@ -3588,7 +3543,7 @@ ns.DungeonLoot = {
             { 251404, nil, true },
             { 252918, nil, true },
         } },
-        { "Dark Coffer", "黑暗宝箱", "", "8592", {
+        { key = "dark_coffer", kind = "object", en = "Dark Coffer", zh = "黑暗宝箱", items = {
             { 11197, 83, false },
             { 22256, nil, false },
             { 22205, nil, false },
@@ -3600,7 +3555,7 @@ ns.DungeonLoot = {
             { 11751, nil, false },
             { 11753, nil, false },
         } },
-        { "Warder Stilgiss", "典狱官斯迪尔基斯", "56 级", "9089", {
+        { npc = 9041, enc = 233, lv = 56, en = "Warder Stilgiss", zh = "典狱官斯迪尔基斯", items = {
             { 11782, 27, false },
             { 22241, 17, false },
             { 11783, 28, false },
@@ -3608,16 +3563,16 @@ ns.DungeonLoot = {
             { 11755, nil, true },
             { 22242, nil, true },
         } },
-        { "Verek", "维雷克", "55 级", "9042", {
+        { npc = 9042, lv = 55, en = "Verek", zh = "维雷克", items = {
             { 276884, nil, false },
         } },
-        { "Watchman Doomgrip", "卫兵杜格瑞普", "", "8655", {
+        { npc = 9476, en = "Watchman Doomgrip", zh = "卫兵杜格瑞普", items = {
             { 22205, nil, false },
             { 22255, nil, false },
             { 22256, nil, false },
             { 22254, nil, false },
         } },
-        { "Fineous Darkvire", "弗诺斯·达克维尔", "54 级", "8704", {
+        { npc = 9056, enc = 234, lv = 54, en = "Fineous Darkvire", zh = "弗诺斯·达克维尔", items = {
             { 11839, 17, false },
             { 22223, 13, false },
             { 11842, 26, false },
@@ -3625,7 +3580,7 @@ ns.DungeonLoot = {
             { 11840, 2.8, false },
             { 254096, nil, true },
         } },
-        { "Lord Incendius", "伊森迪奥斯", "55 级", "9017", {
+        { npc = 9017, enc = 232, lv = 55, en = "Lord Incendius", zh = "伊森迪奥斯", items = {
             { 11766, 12, false },
             { 11764, 13, false },
             { 11765, 12, false },
@@ -3633,20 +3588,20 @@ ns.DungeonLoot = {
             { 19268, 0.56, false },
             { 11768, 47, false },
         } },
-        { "Bael'Gar", "贝尔加", "54 级", "12162", {
+        { npc = 9016, enc = 235, lv = 54, en = "Bael'Gar", zh = "贝尔加", items = {
             { 11807, 19, false },
             { 11802, 36, false },
             { 11805, 4.8, false },
             { 11803, 34, false },
         } },
-        { "General Angerforge", "安格弗将军", "57 级", "9033", {
+        { npc = 9033, enc = 236, lv = 57, en = "General Angerforge", zh = "安格弗将军", items = {
             { 11820, 29, false },
             { 11821, 11, false },
             { 11810, 5.6, false },
             { 11817, 8.3, false },
             { 11816, 29, false },
         } },
-        { "Golem Lord Argelmach", "傀儡统帅阿格曼奇", "57 级", "8983", {
+        { npc = 8983, enc = 237, lv = 57, en = "Golem Lord Argelmach", zh = "傀儡统帅阿格曼奇", items = {
             { 11823, 37, false },
             { 11822, 37, false },
             { 11669, 9.5, false },
@@ -3654,7 +3609,7 @@ ns.DungeonLoot = {
             { 273127, nil, true },
             { 273113, 6.2, true },
         } },
-        { "Guzzler", "黑铁酒吧", "55 级", "", {
+        { key = "guzzler", lv = 55, en = "Guzzler", zh = "黑铁酒吧", items = {
             { 18592, nil, false },
             { 11612, 12, false },
             { 18653, 17, false },
@@ -3663,7 +3618,7 @@ ns.DungeonLoot = {
             { 11325, 1.6, false },
             { 11602, 0.16, false },
         } },
-        { "Phalanx", "法拉克斯", "55 级", "9502", {
+        { npc = 9502, enc = 239, lv = 55, en = "Phalanx", zh = "法拉克斯", items = {
             { 22212, 25, false },
             { 11745, 31, false },
             { 11744, 25, false },
@@ -3671,7 +3626,7 @@ ns.DungeonLoot = {
             { 276879, 23.5, true },
             { 252918, nil, true },
         } },
-        { "Ambassador Flamelash", "弗莱拉斯大使", "57 级", "8329", {
+        { npc = 9156, enc = 242, lv = 57, en = "Ambassador Flamelash", zh = "弗莱拉斯大使", items = {
             { 11808, 0.28, false },
             { 11812, 40, false },
             { 11814, 38, false },
@@ -3680,13 +3635,13 @@ ns.DungeonLoot = {
             { 23320, nil, false },
             { 273122, 3.9, true },
         } },
-        { "Panzor the Invincible", "无敌的潘佐尔", "稀有 · 57 级", "8923", {
+        { npc = 8923, lv = 57, rare = true, en = "Panzor the Invincible", zh = "无敌的潘佐尔", items = {
             { 22245, 22, false },
             { 11787, 22, false },
             { 11785, 22, false },
             { 11786, 31, false },
         } },
-        { "Chest of The Seven", "七贤之箱", "", "8690", {
+        { key = "chest_of_the_seven", kind = "object", en = "Chest of The Seven", zh = "七贤之箱", items = {
             { 11925, 25, false },
             { 11926, 27, false },
             { 11929, 50, false },
@@ -3696,7 +3651,7 @@ ns.DungeonLoot = {
             { 11922, 25, false },
             { 11921, 25, false },
         } },
-        { "Magmus", "玛格姆斯", "57 级", "12162", {
+        { npc = 9938, enc = 244, lv = 57, en = "Magmus", zh = "玛格姆斯", items = {
             { 11746, 20, false },
             { 11935, 18, false },
             { 22395, 12, false },
@@ -3704,13 +3659,13 @@ ns.DungeonLoot = {
             { 22208, 23, false },
             { 277129, nil, true },
         } },
-        { "Princess Moira Bronzebeard", "铁炉堡公主茉艾拉·铜须", "58 级", "8705", {
+        { npc = 8929, enc = 2789, lv = 58, en = "Princess Moira Bronzebeard", zh = "铁炉堡公主茉艾拉·铜须", items = {
             { 12557, 23, false },
             { 12554, 23, false },
             { 12556, 22, false },
             { 12553, 23, false },
         } },
-        { "Emperor Dagran Thaurissan", "达格兰·索瑞森大帝", "59 级", "8807", {
+        { npc = 9019, enc = 2790, lv = 59, en = "Emperor Dagran Thaurissan", zh = "达格兰·索瑞森大帝", items = {
             { 11684, 0.59, false },
             { 11933, 14, false },
             { 11930, 20, false },
@@ -3724,21 +3679,21 @@ ns.DungeonLoot = {
             { 11932, 16, false },
             { 12033, 3.2, false },
         } },
-        { "Hurley Blackbreath", "霍尔雷·黑须", "55 级", "9537", {
+        { npc = 9537, enc = 238, lv = 55, en = "Hurley Blackbreath", zh = "霍尔雷·黑须", items = {
             { 18044, 24.5, false },
             { 18043, 22.3, false },
             { 22275, 20.2, false },
             { 11735, 23.4, false },
             { 252868, nil, true },
         } },
-        { "Ribbly Screwspigot", "雷布里·斯库比格特", "53 级", "9543", {
+        { npc = 9543, enc = 240, lv = 53, en = "Ribbly Screwspigot", zh = "雷布里·斯库比格特", items = {
             { 11612, 23.5, false },
             { 11742, 20.6, false },
             { 2662, 17.5, false },
             { 2663, 21, false },
             { 254106, nil, true },
         } },
-        { "Plugger Spazzring", "普拉格", "55 级", "9499", {
+        { npc = 9499, enc = 241, lv = 55, en = "Plugger Spazzring", zh = "普拉格", items = {
             { 12793, 22.2, false },
             { 12791, 31.9, false },
             { 276877, 19.3, true },
@@ -3746,13 +3701,13 @@ ns.DungeonLoot = {
             { 254102, nil, true },
             { 18653, 17, false },
         } },
-        { "Theldren", "塞尔德伦", "60 级", "16059", {
+        { npc = 16059, enc = 3758, lv = 60, en = "Theldren", zh = "塞尔德伦", items = {
             { 22305, nil, false },
             { 22330, nil, false },
             { 22317, nil, false },
             { 22318, nil, false },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 12549, 0.03, false },
             { 12552, 0.02, false },
             { 12551, 0.01, false },
@@ -3784,11 +3739,11 @@ ns.DungeonLoot = {
             { 16215, nil, false },
             { 251467, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 11614, nil, false },
             { 11615, nil, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 11813, nil, true },
             { 252920, nil, true },
             { 254102, nil, true },
@@ -3815,20 +3770,20 @@ ns.DungeonLoot = {
         } },
     },
     ["dire_maul_east"] = {
-        { "Pusillin", "普希林", "57 级", "14354", {
+        { npc = 14354, enc = 2792, lv = 57, en = "Pusillin", zh = "普希林", items = {
             { 18267, 83, false },
             { 18249, 100, false },
             { 18316, 24.4, false },
             { 18320, nil, true },
         } },
-        { "Zevrim Thornhoof", "瑟雷姆·刺蹄", "57 级", "11490", {
+        { npc = 11490, enc = 343, lv = 57, en = "Zevrim Thornhoof", zh = "瑟雷姆·刺蹄", items = {
             { 18319, 10, false },
             { 18313, 19, false },
             { 18323, 19, false },
             { 18308, 25, false },
             { 18306, 25, false },
         } },
-        { "Hydrospawn", "海多斯博恩", "57 级", "13280", {
+        { npc = 13280, enc = 344, lv = 57, en = "Hydrospawn", zh = "海多斯博恩", items = {
             { 18317, 19, false },
             { 18322, 20, false },
             { 18324, 9.7, false },
@@ -3837,14 +3792,14 @@ ns.DungeonLoot = {
             { 18307, 24, false },
             { 7091, 1.1, false },
         } },
-        { "Lethtendris", "蕾瑟塔蒂丝", "57 级", "14327", {
+        { npc = 14327, enc = 345, lv = 57, en = "Lethtendris", zh = "蕾瑟塔蒂丝", items = {
             { 18325, 29, false },
             { 18311, 9.4, false },
             { 18301, 28, false },
             { 18302, 29, false },
             { 18354, 24, false },
         } },
-        { "Alzzin the Wildshaper", "奥兹恩", "58 级", "11492", {
+        { npc = 11492, enc = 346, lv = 58, en = "Alzzin the Wildshaper", zh = "奥兹恩", items = {
             { 18328, 19, false },
             { 18312, 19, false },
             { 18309, 19, false },
@@ -3856,7 +3811,7 @@ ns.DungeonLoot = {
             { 18314, 19, false },
             { 18315, 19, false },
         } },
-        { "Isalien", "伊萨莉恩", "稀有", "16097", {
+        { npc = 16097, enc = 3759, rare = true, en = "Isalien", zh = "伊萨莉恩", items = {
             { 22314, nil, true },
             { 22472, nil, true },
             { 22315, nil, true },
@@ -3864,7 +3819,7 @@ ns.DungeonLoot = {
             { 22401, nil, true },
             { 22345, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 18289, 1.7, false },
             { 18296, 0.62, false },
             { 18298, 0.73, false },
@@ -3900,76 +3855,76 @@ ns.DungeonLoot = {
             { 252891, nil, true },
             { 252894, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 18267, nil, true },
             { 7091, nil, true },
             { 251452, nil, true },
         } },
     },
     ["blackmaw_hold"] = {
-        { "Withermaw", "枯颌", "58 级", "247195", {
+        { npc = 247195, enc = 3315, lv = 58, en = "Withermaw", zh = "枯颌", items = {
             { 249697, nil, true },
             { 280062, 30.8, true },
             { 280063, 27.8, true },
             { 280064, 32.8, true },
         } },
-        { "Impaan the Imprisoner", "狱牢头鬼", "57 级", "247206", {
+        { npc = 247206, enc = 3316, lv = 57, en = "Impaan the Imprisoner", zh = "狱牢头鬼", items = {
             { 280056, 34.7, true },
             { 280057, 31.5, true },
             { 280058, 29.1, true },
         } },
-        { "Elder Shaman Bloodmane", "长者萨满血鬃", "59 级", "247209", {
+        { npc = 247209, enc = 3327, lv = 59, en = "Elder Shaman Bloodmane", zh = "长者萨满血鬃", items = {
             { 276893, nil, true },
             { 286415, nil, true },
             { 280068, 37.3, true },
             { 280069, 20.4, true },
             { 280070, 23.9, true },
         } },
-        { "Bonesnout the Unbroken", "不屈的白骨之吻", "58 级", "247198", {
+        { npc = 247198, enc = 3322, lv = 58, en = "Bonesnout the Unbroken", zh = "不屈的白骨之吻", items = {
             { 249696, nil, true },
             { 280059, 35.3, true },
             { 280060, 34.8, true },
             { 280061, 27.1, true },
         } },
-        { "Varrox Bleakhoof", "瓦罗克斯·暗蹄", "60 级", "247234", {
+        { npc = 247234, enc = 3334, lv = 60, en = "Varrox Bleakhoof", zh = "瓦罗克斯·暗蹄", items = {
             { 272027, nil, true },
             { 249692, nil, true },
             { 280074, 35.2, true },
             { 280075, 29.2, true },
             { 280076, 31.4, true },
         } },
-        { "Clawbert", "克劳伯特", "", "247996", {} },
-        { "Blackmaw Behemoth", "黑喉巨兽", "59 级", "247207", {
+        { npc = 247996, en = "Clawbert", zh = "克劳伯特", items = {} },
+        { npc = 247207, enc = 3323, lv = 59, en = "Blackmaw Behemoth", zh = "黑喉巨兽", items = {
             { 280065, 34.9, true },
             { 280066, 36.6, true },
             { 280067, 25.5, true },
         } },
-        { "Unbound Spirit", "不羁之魂", "59 级", "247231", {
+        { npc = 247231, enc = 3336, lv = 59, en = "Unbound Spirit", zh = "不羁之魂", items = {
             { 280071, 32.7, true },
             { 280072, 28.2, true },
             { 280073, 36.1, true },
         } },
-        { "Moontouched Wanderer", "月光漫步者", "稀有 · 55 级", "269104", {
+        { npc = 269104, lv = 55, rare = true, en = "Moontouched Wanderer", zh = "月光漫步者", items = {
             { 280080, 61.8, true },
             { 280079, 36.8, true },
         } },
-        { "Gortek the Apprentice", "学徒戈泰克", "稀有 · 55 级", "269111", {
+        { npc = 269111, lv = 55, rare = true, en = "Gortek the Apprentice", zh = "学徒戈泰克", items = {
             { 280077, nil, true },
             { 280078, nil, true },
         } },
-        { "Mopes", "莫普斯", "稀有 · 55 级", "247412", {
+        { npc = 247412, lv = 55, rare = true, en = "Mopes", zh = "莫普斯", items = {
             { 280081, 40.9, true },
             { 280082, 59.1, true },
         } },
-        { "Tunnelweb Matriarch", "洞网蜘蛛母", "稀有 · 55 级", "250034", {
+        { npc = 250034, lv = 55, rare = true, en = "Tunnelweb Matriarch", zh = "洞网蜘蛛母", items = {
             { 280085, 42.9, true },
             { 280086, 54.3, true },
         } },
-        { "Sabella No-Eyes", "无眼萨贝拉", "稀有 · 55 级", "269151", {
+        { npc = 269151, lv = 55, rare = true, en = "Sabella No-Eyes", zh = "无眼萨贝拉", items = {
             { 280084, 42.9, true },
             { 280083, 57.1, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 287032, nil, true },
             { 251453, nil, true },
             { 287034, nil, true },
@@ -3981,24 +3936,24 @@ ns.DungeonLoot = {
             { 287031, nil, true },
             { 287035, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 252893, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 251453, nil, true },
             { 252893, nil, true },
         } },
     },
     ["lower_blackrock_spire"] = {
-        { "Burning Felguard", "燃烧地狱卫士", "稀有 · 57 级", "10263", {
+        { npc = 10263, lv = 57, rare = true, en = "Burning Felguard", zh = "燃烧地狱卫士", items = {
             { 13181, 31, false },
             { 13182, 32, false },
         } },
-        { "Spirestone Butcher", "尖石屠夫", "稀有 · 57 级", "9219", {
+        { npc = 9219, lv = 57, rare = true, en = "Spirestone Butcher", zh = "尖石屠夫", items = {
             { 12608, 59, false },
             { 13286, 37, false },
         } },
-        { "Highlord Omokk", "欧莫克大王", "59 级", "11565", {
+        { npc = 9196, enc = 267, lv = 59, en = "Highlord Omokk", zh = "欧莫克大王", items = {
             { 16670, 13, false },
             { 13166, 14, false },
             { 13168, 11, false },
@@ -4008,16 +3963,16 @@ ns.DungeonLoot = {
             { 12336, 27, false },
             { 12534, 90, false },
         } },
-        { "Spirestone Battle Lord", "尖石统帅", "稀有 · 58 级", "9218", {
+        { npc = 9218, lv = 58, rare = true, en = "Spirestone Battle Lord", zh = "尖石统帅", items = {
             { 13284, 56, false },
             { 13285, 38, false },
         } },
-        { "Spirestone Lord Magus", "尖石首席法师", "稀有 · 58 级", "9217", {
+        { npc = 9217, lv = 58, rare = true, en = "Spirestone Lord Magus", zh = "尖石首席法师", items = {
             { 13282, 25, false },
             { 13283, 48, false },
             { 13261, 21, false },
         } },
-        { "Shadow Hunter Vosh'gajin", "暗影猎手沃什加斯", "58 级", "9732", {
+        { npc = 9236, enc = 268, lv = 58, en = "Shadow Hunter Vosh'gajin", zh = "暗影猎手沃什加斯", items = {
             { 16712, 18, false },
             { 13257, 6.9, false },
             { 12626, 19, false },
@@ -4026,7 +3981,7 @@ ns.DungeonLoot = {
             { 12651, 7, false },
             { 12654, 28, false },
         } },
-        { "War Master Voone", "指挥官沃恩", "59 级", "9733", {
+        { npc = 9237, enc = 269, lv = 59, en = "War Master Voone", zh = "指挥官沃恩", items = {
             { 16676, 19, false },
             { 13177, 18, false },
             { 13179, 18, false },
@@ -4036,25 +3991,25 @@ ns.DungeonLoot = {
             { 12335, 35, false },
             { 13175, 0.92, false },
         } },
-        { "Bannok Grimaxe", "班诺克·巨斧", "稀有 · 59 级", "9596", {
+        { npc = 9596, lv = 59, rare = true, en = "Bannok Grimaxe", zh = "班诺克·巨斧", items = {
             { 12637, 33, false },
             { 12634, 30, false },
             { 12621, 30, false },
             { 12838, 7.8, false },
         } },
-        { "Mother Smolderweb", "烟网蛛后", "59 级", "10596", {
+        { npc = 10596, enc = 270, lv = 59, en = "Mother Smolderweb", zh = "烟网蛛后", items = {
             { 249521, 15.4, true },
             { 16715, 15, false },
             { 13244, 27, false },
             { 13213, 12, false },
             { 13183, 1.4, false },
         } },
-        { "Crystal Fang", "水晶之牙", "稀有 · 60 级", "10376", {
+        { npc = 10376, lv = 60, rare = true, en = "Crystal Fang", zh = "水晶之牙", items = {
             { 13185, 35, false },
             { 13184, 32, false },
             { 13218, 15, false },
         } },
-        { "Urok Doomhowl", "乌洛克", "60 级", "10584", {
+        { npc = 10584, enc = 271, lv = 60, en = "Urok Doomhowl", zh = "乌洛克", items = {
             { 13258, 22, false },
             { 22232, 17, false },
             { 13259, 17, false },
@@ -4062,7 +4017,7 @@ ns.DungeonLoot = {
             { 18784, 13, false },
             { 13053, nil, false },
         } },
-        { "Quartermaster Zigris", "军需官兹格雷斯", "59 级", "9738", {
+        { npc = 9736, enc = 272, lv = 59, en = "Quartermaster Zigris", zh = "军需官兹格雷斯", items = {
             { 13247, 26, false },
             { 13253, 14, false },
             { 13252, 18, false },
@@ -4077,24 +4032,24 @@ ns.DungeonLoot = {
             { 16696, 2.9, false },
             { 16703, 3, false },
         } },
-        { "Halycon", "哈雷肯", "59 级", "10220", {
+        { npc = 10220, enc = 274, lv = 59, en = "Halycon", zh = "哈雷肯", items = {
             { 13212, 28, false },
             { 22313, 17, false },
             { 13211, 28, false },
             { 13210, 17, false },
         } },
-        { "Gizrul the Slavener", "奴役者基兹鲁尔", "60 级", "10268", {
+        { npc = 10268, enc = 273, lv = 60, en = "Gizrul the Slavener", zh = "奴役者基兹鲁尔", items = {
             { 16718, 18, false },
             { 13208, 24, false },
             { 13206, 26, false },
             { 13205, 25, false },
         } },
-        { "Ghok Bashguud", "霍克·巴什古德", "稀有 · 59 级", "9718", {
+        { npc = 9718, lv = 59, rare = true, en = "Ghok Bashguud", zh = "霍克·巴什古德", items = {
             { 13203, 39, false },
             { 13198, 22, false },
             { 13204, 34, false },
         } },
-        { "Overlord Wyrmthalak", "维姆萨拉克", "60 级", "8711", {
+        { npc = 9568, enc = 275, lv = 60, en = "Overlord Wyrmthalak", zh = "维姆萨拉克", items = {
             { 13143, 0.96, false },
             { 16679, 16, false },
             { 13162, 17, false },
@@ -4106,7 +4061,7 @@ ns.DungeonLoot = {
             { 12337, 41, false },
             { 12780, 27, false },
         } },
-        { "Mor Grayhoof", "莫尔·灰蹄", "60 级", "16080", {
+        { npc = 16080, enc = 3761, lv = 60, en = "Mor Grayhoof", zh = "莫尔·灰蹄", items = {
             { 22306, nil, true },
             { 22319, nil, true },
             { 22322, nil, true },
@@ -4114,7 +4069,7 @@ ns.DungeonLoot = {
             { 22398, nil, true },
             { 249519, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 14513, nil, false },
             { 16696, 2.9, false },
             { 16685, nil, false },
@@ -4142,9 +4097,9 @@ ns.DungeonLoot = {
             { 252895, nil, true },
             { 252939, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 12838, nil, true },
             { 249521, nil, true },
             { 12835, nil, true },
@@ -4158,7 +4113,7 @@ ns.DungeonLoot = {
         } },
     },
     ["dire_maul_north"] = {
-        { "Guard Mol'dar", "卫兵摩尔达", "59 级", "14326", {
+        { npc = 14326, enc = 362, lv = 59, en = "Guard Mol'dar", zh = "卫兵摩尔达", items = {
             { 18494, 6.7, false },
             { 18493, 6.5, false },
             { 18496, 6.4, false },
@@ -4175,7 +4130,7 @@ ns.DungeonLoot = {
             { 18250, 14, false },
             { 18268, 48, false },
         } },
-        { "Stomper Kreeg", "践踏者克雷格", "59 级", "14322", {
+        { npc = 14322, enc = 363, lv = 59, en = "Stomper Kreeg", zh = "践踏者克雷格", items = {
             { 18425, 57, false },
             { 18269, nil, false },
             { 18284, nil, false },
@@ -4183,7 +4138,7 @@ ns.DungeonLoot = {
             { 18288, nil, false },
             { 9260, nil, false },
         } },
-        { "Guard Fengus", "卫兵芬古斯", "59 级", "14321", {
+        { npc = 14321, enc = 364, lv = 59, en = "Guard Fengus", zh = "卫兵芬古斯", items = {
             { 18450, 13, false },
             { 18458, 10, false },
             { 18459, 13, false },
@@ -4200,7 +4155,7 @@ ns.DungeonLoot = {
             { 18493, 6, false },
             { 18494, 6.8, false },
         } },
-        { "Guard Slip'kik", "卫兵斯里基克", "59 级", "14323", {
+        { npc = 14323, enc = 365, lv = 59, en = "Guard Slip'kik", zh = "卫兵斯里基克", items = {
             { 18494, 7, false },
             { 18493, 5.5, false },
             { 18496, 6.7, false },
@@ -4216,7 +4171,7 @@ ns.DungeonLoot = {
             { 18460, 7.8, false },
             { 18250, 14, false },
         } },
-        { "Knot Thimblejack's Cache", "诺特·希姆加克的储物箱", "宝箱或物件", "", {
+        { key = "knot_thimblejacks_cache", kind = "object", en = "Knot Thimblejack's Cache", zh = "诺特·希姆加克的储物箱", items = {
             { 18414, 1.7, false },
             { 18517, 1.6, false },
             { 18518, 1.3, false },
@@ -4231,19 +4186,19 @@ ns.DungeonLoot = {
             { 18258, nil, false },
             { 18240, 34, false },
         } },
-        { "Captain Kromcrush", "克罗卡斯", "61 级", "14325", {
+        { npc = 14325, enc = 366, lv = 61, en = "Captain Kromcrush", zh = "克罗卡斯", items = {
             { 18503, 23, false },
             { 18505, 21, false },
             { 18507, 23, false },
             { 18502, 22, false },
         } },
-        { "Cho'Rush the Observer", "观察者克鲁什", "60 级", "14324", {
+        { npc = 14324, enc = 367, lv = 60, en = "Cho'Rush the Observer", zh = "观察者克鲁什", items = {
             { 18490, 7.9, false },
             { 18483, 7.9, false },
             { 18485, 7.9, false },
             { 18484, 8.2, false },
         } },
-        { "King Gordok", "戈多克大王", "62 级", "11501", {
+        { npc = 11501, enc = 368, lv = 62, en = "King Gordok", zh = "戈多克大王", items = {
             { 18526, 24, false },
             { 18525, 24, false },
             { 18527, 24, false },
@@ -4255,7 +4210,7 @@ ns.DungeonLoot = {
             { 19258, 2.5, false },
             { 18780, 9, false },
         } },
-        { "Tribute", "贡品", "宝箱或物件", "", {
+        { key = "tribute", kind = "object", en = "Tribute", zh = "贡品", items = {
             { 18538, 0.38, false },
             { 18528, 18, false },
             { 18495, 9.2, false },
@@ -4282,7 +4237,7 @@ ns.DungeonLoot = {
             { 8766, nil, true },
             { 8952, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 18250, nil, false },
             { 18333, nil, false },
             { 18334, nil, false },
@@ -4318,7 +4273,7 @@ ns.DungeonLoot = {
             { 252891, nil, true },
             { 252894, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 18414, nil, true },
             { 18517, nil, true },
             { 18518, nil, true },
@@ -4335,20 +4290,20 @@ ns.DungeonLoot = {
         } },
     },
     ["dire_maul_west"] = {
-        { "Tendris Warpwood", "特迪斯·扭木", "60 级", "11489", {
+        { npc = 11489, enc = 350, lv = 60, en = "Tendris Warpwood", zh = "特迪斯·扭木", items = {
             { 18393, 24, false },
             { 18390, 25, false },
             { 18352, 24, false },
             { 18353, 24, false },
             { 273120, 9.2, true },
         } },
-        { "Illyanna Ravenoak", "伊琳娜·暗木", "60 级", "11270", {
+        { npc = 11488, enc = 347, lv = 60, en = "Illyanna Ravenoak", zh = "伊琳娜·暗木", items = {
             { 18383, 24, false },
             { 18386, 22, false },
             { 18349, 24, false },
             { 18347, 24, false },
         } },
-        { "Magister Kalendris", "卡雷迪斯镇长", "60 级", "14384", {
+        { npc = 11487, enc = 348, lv = 60, en = "Magister Kalendris", zh = "卡雷迪斯镇长", items = {
             { 18374, 20, false },
             { 18397, 19, false },
             { 18371, 8.7, false },
@@ -4356,12 +4311,12 @@ ns.DungeonLoot = {
             { 18351, 23, false },
             { 22309, 0.4, false },
         } },
-        { "Tsu'zee", "苏斯", "稀有 · 60 级", "11467", {
+        { npc = 11467, enc = 2794, lv = 60, rare = true, en = "Tsu'zee", zh = "苏斯", items = {
             { 18387, 30, false },
             { 18346, 29, false },
             { 18345, 33, false },
         } },
-        { "Immol'thar", "伊莫塔尔", "61 级", "14173", {
+        { npc = 11496, enc = 349, lv = 61, en = "Immol'thar", zh = "伊莫塔尔", items = {
             { 18381, 23, false },
             { 18384, 20, false },
             { 18389, 20, false },
@@ -4373,7 +4328,7 @@ ns.DungeonLoot = {
             { 18370, 8.7, false },
             { 18372, 9.5, false },
         } },
-        { "Prince Tortheldrin", "托塞德林王子", "61 级", "11486", {
+        { npc = 11486, enc = 361, lv = 61, en = "Prince Tortheldrin", zh = "托塞德林王子", items = {
             { 18382, 24, false },
             { 18373, 9.5, false },
             { 18375, 17, false },
@@ -4385,7 +4340,7 @@ ns.DungeonLoot = {
             { 18376, 18, false },
             { 18392, 19, false },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 18340, 1.2, false },
             { 18344, 0.9, false },
             { 18338, 0.86, false },
@@ -4419,27 +4374,27 @@ ns.DungeonLoot = {
             { 252891, nil, true },
             { 252894, nil, true },
         } },
-        { "Shen'dralar Provisioner", "辛德拉圣职者", "52 级", "14371", {
+        { npc = 14371, lv = 52, en = "Shen'dralar Provisioner", zh = "辛德拉圣职者", items = {
             { 18487, nil, false },
         } },
-        { "Lord Hel'nurath", "赫尔努拉斯", "62 级", "14506", {
+        { npc = 14506, enc = 2793, lv = 62, en = "Lord Hel'nurath", zh = "赫尔努拉斯", items = {
             { 18757, 22, false },
             { 18754, 24, false },
             { 18755, 26, false },
             { 18756, 25, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 273120, nil, true },
             { 22309, nil, true },
             { 251452, nil, true },
         } },
     },
     ["scholomance"] = {
-        { "Blood Steward of Kirtonos", "基尔图诺斯的卫士", "61 级", "14861", {
+        { npc = 14861, lv = 61, en = "Blood Steward of Kirtonos", zh = "基尔图诺斯的卫士", items = {
             { 13523, 59, false },
             { 12713, nil, false },
         } },
-        { "Kirtonos the Herald", "传令官基尔图诺斯", "60 级", "10506", {
+        { npc = 10506, lv = 60, en = "Kirtonos the Herald", zh = "传令官基尔图诺斯", items = {
             { 16734, 19, false },
             { 13960, 19, false },
             { 13955, 18, false },
@@ -4450,7 +4405,7 @@ ns.DungeonLoot = {
             { 14024, 18, false },
             { 13983, 14, false },
         } },
-        { "Jandice Barov", "詹迪斯·巴罗夫", "61 级", "10503", {
+        { npc = 10503, enc = 2804, lv = 61, en = "Jandice Barov", zh = "詹迪斯·巴罗夫", items = {
             { 16701, 17, false },
             { 14548, 10, false },
             { 18689, 9.4, false },
@@ -4461,7 +4416,7 @@ ns.DungeonLoot = {
             { 22394, 8, false },
             { 13523, 20, false },
         } },
-        { "Rattlegore", "血骨傀儡", "61 级", "11622", {
+        { npc = 11622, enc = 2811, lv = 61, en = "Rattlegore", zh = "血骨傀儡", items = {
             { 16711, 19, false },
             { 14539, 12, false },
             { 14538, 12, false },
@@ -4472,7 +4427,7 @@ ns.DungeonLoot = {
             { 18782, 8.4, false },
             { 13873, 100, false },
         } },
-        { "Death Knight Darkreaver", "死亡骑士达克雷尔", "61 级", "14516", {
+        { npc = 14516, lv = 61, en = "Death Knight Darkreaver", zh = "死亡骑士达克雷尔", items = {
             { 18760, 26, false },
             { 18761, 23, false },
             { 18758, 25, false },
@@ -4480,7 +4435,7 @@ ns.DungeonLoot = {
             { 18880, nil, true },
             { 18749, nil, true },
         } },
-        { "Kormok", "库尔莫克", "60 级", "16118", {
+        { npc = 16118, enc = 3055, lv = 60, en = "Kormok", zh = "库尔莫克", items = {
             { 22332, nil, false },
             { 22303, nil, false },
             { 22326, nil, false },
@@ -4489,20 +4444,20 @@ ns.DungeonLoot = {
             { 22331, nil, false },
             { 22333, nil, false },
         } },
-        { "Marduk Blackpool", "马杜克·布莱克波尔", "58 级", "10433", {
+        { npc = 10433, enc = 2809, lv = 58, en = "Marduk Blackpool", zh = "马杜克·布莱克波尔", items = {
             { 18692, 7, false },
             { 14576, 6.5, false },
             { 276069, nil, true },
             { 276071, nil, true },
         } },
-        { "Vectus", "维克图斯", "60 级", "10432", {
+        { npc = 10432, enc = 2813, lv = 60, en = "Vectus", zh = "维克图斯", items = {
             { 18691, 6.8, false },
             { 14577, 7.5, false },
             { 273121, 5.4, true },
             { 276073, nil, true },
             { 276072, nil, true },
         } },
-        { "Ras Frostwhisper", "莱斯·霜语", "62 级", "10508", {
+        { npc = 10508, lv = 62, en = "Ras Frostwhisper", zh = "莱斯·霜语", items = {
             { 13314, 0.38, false },
             { 16689, 19, false },
             { 14503, 14, false },
@@ -4519,7 +4474,7 @@ ns.DungeonLoot = {
             { 13521, 4.5, false },
             { 273112, 2.5, true },
         } },
-        { "Instructor Malicia", "讲师玛丽希亚", "60 级", "10505", {
+        { npc = 10505, enc = 2803, lv = 60, en = "Instructor Malicia", zh = "讲师玛丽希亚", items = {
             { 16710, 4.5, false },
             { 18681, 1.5, false },
             { 14633, 4.6, false },
@@ -4549,7 +4504,7 @@ ns.DungeonLoot = {
             { 18680, 1.4, false },
             { 18683, 1.6, false },
         } },
-        { "Doctor Theolen Krastinov", "瑟尔林·卡斯迪诺夫教授", "60 级", "11261", {
+        { npc = 11261, enc = 2802, lv = 60, en = "Doctor Theolen Krastinov", zh = "瑟尔林·卡斯迪诺夫教授", items = {
             { 16684, 5.2, false },
             { 14617, 1.4, false },
             { 18681, 1.6, false },
@@ -4581,7 +4536,7 @@ ns.DungeonLoot = {
             { 18683, 1.4, false },
             { 273118, 2.5, true },
         } },
-        { "Lorekeeper Polkelt", "博学者普克尔特", "60 级", "10901", {
+        { npc = 10901, enc = 2808, lv = 60, en = "Lorekeeper Polkelt", zh = "博学者普克尔特", items = {
             { 16705, 5.2, false },
             { 18681, 1.5, false },
             { 14633, 4.5, false },
@@ -4611,7 +4566,7 @@ ns.DungeonLoot = {
             { 18680, 1.5, false },
             { 18683, 1.3, false },
         } },
-        { "The Ravenian", "拉文尼亚", "60 级", "10507", {
+        { npc = 10507, enc = 2812, lv = 60, en = "The Ravenian", zh = "拉文尼亚", items = {
             { 16716, 4.6, false },
             { 18681, 1.4, false },
             { 14633, 4.5, false },
@@ -4641,7 +4596,7 @@ ns.DungeonLoot = {
             { 18680, 1.4, false },
             { 18683, 1.4, false },
         } },
-        { "Lord Alexei Barov", "阿雷克斯·巴罗夫", "60 级", "10504", {
+        { npc = 10504, enc = 2807, lv = 60, en = "Lord Alexei Barov", zh = "阿雷克斯·巴罗夫", items = {
             { 16722, 4.3, false },
             { 18681, 9.1, false },
             { 14633, 0.25, false },
@@ -4671,7 +4626,7 @@ ns.DungeonLoot = {
             { 18680, 9.4, false },
             { 18683, 9.7, false },
         } },
-        { "Lady Illucia Barov", "伊露希亚·巴罗夫", "60 级", "10502", {
+        { npc = 10502, enc = 2806, lv = 60, en = "Lady Illucia Barov", zh = "伊露希亚·巴罗夫", items = {
             { 18681, 1.7, false },
             { 14633, 4.5, false },
             { 14626, 1.4, false },
@@ -4700,7 +4655,7 @@ ns.DungeonLoot = {
             { 18680, 1.6, false },
             { 18683, 1.5, false },
         } },
-        { "Darkmaster Gandling", "黑暗院长加丁", "61 级", "1853", {
+        { npc = 1853, enc = 2801, lv = 61, en = "Darkmaster Gandling", zh = "黑暗院长加丁", items = {
             { 13937, 1.7, false },
             { 14514, 8.7, false },
             { 16693, 11, false },
@@ -4723,7 +4678,7 @@ ns.DungeonLoot = {
             { 19276, 4.3, false },
             { 13501, 7.5, false },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 16685, nil, false },
             { 16702, nil, false },
             { 16710, 4, false },
@@ -4780,10 +4735,10 @@ ns.DungeonLoot = {
             { 249523, nil, true },
             { 264229, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 252940, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 273121, nil, true },
             { 13521, nil, true },
             { 273112, nil, true },
@@ -4798,45 +4753,45 @@ ns.DungeonLoot = {
         } },
     },
     ["shapers_terrace"] = {
-        { "Titanosaur", "泰坦巨龙", "61 级", "253201", {
+        { npc = 253201, enc = 3498, lv = 61, en = "Titanosaur", zh = "泰坦巨龙", items = {
             { 280010, 50.9, true },
             { 280009, 62.3, true },
             { 280011, 45.3, true },
         } },
-        { "Izha'Rel", "伊扎雷尔", "", "253218", {} },
-        { "Thunderhoof", "雷蹄", "61 级", "261812", {
+        { npc = 253218, en = "Izha'Rel", zh = "伊扎雷尔", items = {} },
+        { npc = 261812, enc = 3500, lv = 61, en = "Thunderhoof", zh = "雷蹄", items = {
             { 280018, 25.9, true },
             { 280020, 35.3, true },
             { 280019, 32.8, true },
         } },
-        { "Venomridge", "毒脊", "61 级", "261813", {
+        { npc = 261813, enc = 3501, lv = 61, en = "Venomridge", zh = "毒脊", items = {
             { 280016, 33.1, true },
             { 280017, 29.4, true },
             { 280015, 33.1, true },
         } },
-        { "Direhorn Matriarch", "恐角龙母", "61 级", "262127", {
+        { npc = 262127, enc = 3507, lv = 61, en = "Direhorn Matriarch", zh = "恐角龙母", items = {
             { 280022, 39.1, true },
             { 280021, 33.6, true },
             { 280045, 27.3, true },
             { 285951, nil, true },
         } },
-        { "Cinder", "烈火", "61 级", "261974", {
+        { npc = 261974, enc = 3503, lv = 61, en = "Cinder", zh = "烈火", items = {
             { 280028, 57.8, true },
             { 280029, 40.7, true },
         } },
-        { "King Op", "奥普国王", "稀有", "261993", {
+        { npc = 261993, enc = 3504, rare = true, en = "King Op", zh = "奥普国王", items = {
             { 280026, 45.5, true },
             { 280027, 54.5, true },
         } },
-        { "Snowtalon", "雪爪", "62 级", "262297", {
+        { npc = 262297, enc = 3597, lv = 62, en = "Snowtalon", zh = "雪爪", items = {
             { 280027, 54.5, true },
             { 280026, 45.5, true },
         } },
-        { "Bolt", "霹雳", "62 级", "262081", {
+        { npc = 262081, enc = 3505, lv = 62, en = "Bolt", zh = "霹雳", items = {
             { 280031, 49.2, true },
             { 280032, 50, true },
         } },
-        { "Vitrix", "翠鳞", "62 级", "272561", {
+        { npc = 272561, enc = 3600, lv = 62, en = "Vitrix", zh = "翠鳞", items = {
             { 280026, 45.5, true },
             { 280027, 54.5, true },
             { 280032, 50, true },
@@ -4844,7 +4799,7 @@ ns.DungeonLoot = {
             { 280029, 40.7, true },
             { 280031, 49.2, true },
         } },
-        { "Nanaya", "娜娜亚", "62 级", "261809", {
+        { npc = 261809, enc = 3502, lv = 62, en = "Nanaya", zh = "娜娜亚", items = {
             { 273128, 94.6, true },
             { 280023, 37.7, true },
             { 280024, 26.9, true },
@@ -4853,12 +4808,12 @@ ns.DungeonLoot = {
             { 285952, nil, true },
             { 273116, 5.4, true },
         } },
-        { "Ravasaur Hunters", "暴掠龙猎手", "", "", {
+        { key = "ravasaur_hunters", enc = 3499, en = "Ravasaur Hunters", zh = "暴掠龙猎手", items = {
             { 280014, nil, true },
             { 280013, nil, true },
             { 280012, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 287037, nil, true },
             { 287044, nil, true },
             { 287045, nil, true },
@@ -4872,21 +4827,21 @@ ns.DungeonLoot = {
             { 287043, nil, true },
             { 287046, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 252938, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 273116, nil, true },
             { 252938, nil, true },
         } },
     },
     ["stratholme_main"] = {
-        { "Skul", "斯库尔", "稀有 · 58 级", "10393", {
+        { npc = 10393, enc = 2799, lv = 58, rare = true, en = "Skul", zh = "斯库尔", items = {
             { 13395, 30, false },
             { 13394, 30, false },
             { 13396, 30, false },
         } },
-        { "Stratholme Courier", "斯坦索姆信使", "57 级", "10547", {
+        { npc = 11082, lv = 57, en = "Stratholme Courier", zh = "斯坦索姆信使", items = {
             { 13303, 40, false },
             { 13305, 39, false },
             { 13304, 40, false },
@@ -4894,21 +4849,21 @@ ns.DungeonLoot = {
             { 13306, 40, false },
             { 13302, 39, false },
         } },
-        { "Hearthsinger Forresten", "弗雷斯特恩", "稀有 · 57 级", "10558", {
+        { npc = 10558, enc = 473, lv = 57, rare = true, en = "Hearthsinger Forresten", zh = "弗雷斯特恩", items = {
             { 16682, 13, false },
             { 13378, 29, false },
             { 13384, 18, false },
             { 13383, 20, false },
             { 13379, 16, false },
         } },
-        { "The Unforgiven", "不可宽恕者", "57 级", "10771", {
+        { npc = 10516, enc = 472, lv = 57, en = "The Unforgiven", zh = "不可宽恕者", items = {
             { 16717, 13, false },
             { 13404, 20, false },
             { 13405, 23, false },
             { 13409, 18, false },
             { 13408, 19, false },
         } },
-        { "Postmaster Malown", "邮差马龙", "60 级", "10669", {
+        { npc = 11143, enc = 2798, lv = 60, en = "Postmaster Malown", zh = "邮差马龙", items = {
             { 13390, 5, false },
             { 13388, 5, false },
             { 13389, 10, false },
@@ -4916,27 +4871,27 @@ ns.DungeonLoot = {
             { 13392, 15, false },
             { 13393, 5, false },
         } },
-        { "Timmy the Cruel", "悲惨的提米", "58 级", "571", {
+        { npc = 10808, enc = 474, lv = 58, en = "Timmy the Cruel", zh = "悲惨的提米", items = {
             { 16724, 12, false },
             { 13400, 22, false },
             { 13403, 18, false },
             { 13402, 22, false },
             { 13401, 20, false },
         } },
-        { "Malor the Zealous", "狂热的玛洛尔", "60 级", "10458", {
+        { npc = 11032, enc = 476, lv = 60, en = "Malor the Zealous", zh = "狂热的玛洛尔", items = {
             { 12845, 100, false },
             { 276398, 29.8, true },
             { 276399, 28.6, true },
             { 276397, 37.5, true },
         } },
-        { "Crimson Hammersmith", "红衣铸锤师", "60 级", "11120", {
+        { npc = 11120, enc = 2796, lv = 60, en = "Crimson Hammersmith", zh = "红衣铸锤师", items = {
             { 18781, 63, false },
             { 276419, nil, true },
             { 13351, nil, true },
             { 276403, nil, true },
             { 276404, nil, true },
         } },
-        { "Ezra Grimm", "艾兹拉·格里姆", "61 级", "11058", {
+        { npc = 11058, enc = 2797, lv = 61, en = "Ezra Grimm", zh = "艾兹拉·格里姆", items = {
             { 276396, 30.1, true },
             { 276395, 30.1, true },
             { 276394, 28.2, true },
@@ -4944,7 +4899,7 @@ ns.DungeonLoot = {
             { 273129, 91.4, true },
             { 273117, 6.1, true },
         } },
-        { "Cannon Master Willey", "炮手威利", "60 级", "10674", {
+        { npc = 10997, enc = 475, lv = 60, en = "Cannon Master Willey", zh = "炮手威利", items = {
             { 16708, 14, false },
             { 22407, 18, false },
             { 22403, 23, false },
@@ -4958,7 +4913,7 @@ ns.DungeonLoot = {
             { 22406, 7.1, false },
             { 12839, 11, false },
         } },
-        { "Archivist Galford", "档案管理员加尔福特", "60 级", "10544", {
+        { npc = 10811, enc = 477, lv = 60, en = "Archivist Galford", zh = "档案管理员加尔福特", items = {
             { 16692, 18, false },
             { 13386, 21, false },
             { 13387, 21, false },
@@ -4967,7 +4922,7 @@ ns.DungeonLoot = {
             { 12811, 4.3, false },
             { 22897, 3.3, false },
         } },
-        { "Balnazzar", "巴纳扎尔", "999 级", "10545", {
+        { npc = 10813, enc = 478, lv = 999, en = "Balnazzar", zh = "巴纳扎尔", items = {
             { 13353, 2.1, false },
             { 14512, 6.9, false },
             { 16725, 17, false },
@@ -4983,14 +4938,14 @@ ns.DungeonLoot = {
             { 13520, 4.8, false },
             { 13250, 12, false },
         } },
-        { "Jarien and Sothos", "亚雷恩与索托斯", "60 级", "16101", {
+        { npc = 16101, with = { 16102 }, enc = 3760, lv = 60, en = "Jarien and Sothos", zh = "亚雷恩与索托斯", items = {
             { 22301, nil, true },
             { 22327, nil, true },
             { 22328, nil, true },
             { 22329, nil, true },
             { 22334, nil, true },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 16697, 1.3, false },
             { 16685, nil, false },
             { 16702, nil, false },
@@ -5030,13 +4985,13 @@ ns.DungeonLoot = {
             { 18718, 12, false },
             { 18720, 12, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 12827, nil, false },
             { 12830, nil, false },
             { 12833, 8.5, true },
             { 273124, 8.1, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 273117, nil, true },
             { 12839, nil, true },
             { 14512, nil, true },
@@ -5056,7 +5011,7 @@ ns.DungeonLoot = {
         } },
     },
     ["stratholme_service"] = {
-        { "Magistrate Barthilas", "巴瑟拉斯镇长", "58 级", "10435", {
+        { npc = 10435, enc = 482, lv = 58, en = "Magistrate Barthilas", zh = "巴瑟拉斯镇长", items = {
             { 18727, 16, false },
             { 13376, 15, false },
             { 18726, 15, false },
@@ -5065,12 +5020,12 @@ ns.DungeonLoot = {
             { 18725, 16, false },
             { 12382, 100, false },
         } },
-        { "Stonespine", "石脊", "稀有 · 60 级", "10809", {
+        { npc = 10809, enc = 2800, lv = 60, rare = true, en = "Stonespine", zh = "石脊", items = {
             { 13397, 31, false },
             { 13954, 30, false },
             { 13399, 34, false },
         } },
-        { "Baroness Anastari", "安娜丝塔丽男爵夫人", "59 级", "10436", {
+        { npc = 10436, enc = 479, lv = 59, en = "Baroness Anastari", zh = "安娜丝塔丽男爵夫人", items = {
             { 16704, 18, false },
             { 18728, 18, false },
             { 18730, 19, false },
@@ -5083,14 +5038,14 @@ ns.DungeonLoot = {
             { 13514, 8.9, false },
             { 273124, 8.1, true },
         } },
-        { "Black Guard Swordsmith", "黑衣守卫铸剑师", "62 级", "11121", {
+        { npc = 11121, enc = 2795, lv = 62, en = "Black Guard Swordsmith", zh = "黑衣守卫铸剑师", items = {
             { 18783, 42, false },
             { 13350, nil, true },
             { 276455, nil, true },
             { 276456, nil, true },
             { 276434, nil, true },
         } },
-        { "Nerub'enkan", "奈鲁布恩坎", "60 级", "9793", {
+        { npc = 10437, enc = 480, lv = 60, en = "Nerub'enkan", zh = "奈鲁布恩坎", items = {
             { 16675, 18, false },
             { 18740, 18, false },
             { 18739, 18, false },
@@ -5102,7 +5057,7 @@ ns.DungeonLoot = {
             { 13530, 11, false },
             { 13508, 9, false },
         } },
-        { "Maleki the Pallid", "苍白的玛勒基", "61 级", "10546", {
+        { npc = 10438, enc = 481, lv = 61, en = "Maleki the Pallid", zh = "苍白的玛勒基", items = {
             { 16691, 18, false },
             { 18734, 18, false },
             { 18735, 18, false },
@@ -5115,7 +5070,7 @@ ns.DungeonLoot = {
             { 13509, 8.7, false },
             { 12833, 8, false },
         } },
-        { "Ramstein the Gorger", "吞咽者拉姆斯登", "61 级", "10439", {
+        { npc = 10439, enc = 483, lv = 61, en = "Ramstein the Gorger", zh = "吞咽者拉姆斯登", items = {
             { 16737, 18, false },
             { 18723, 12, false },
             { 13374, 12, false },
@@ -5124,7 +5079,7 @@ ns.DungeonLoot = {
             { 13375, 12, false },
             { 13372, 12, false },
         } },
-        { "Baron Rivendare", "瑞文戴尔男爵", "62 级", "10440", {
+        { npc = 10440, enc = 484, lv = 62, en = "Baron Rivendare", zh = "瑞文戴尔男爵", items = {
             { 13335, nil, false },
             { 13505, 0.05, false },
             { 22411, 12, false },
@@ -5150,7 +5105,7 @@ ns.DungeonLoot = {
             { 16732, 8.7, false },
             { 13251, nil, false },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 16697, 1.3, false },
             { 16685, nil, false },
             { 16702, nil, false },
@@ -5194,7 +5149,7 @@ ns.DungeonLoot = {
             { 254140, nil, true },
             { 264230, nil, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 12827, nil, false },
             { 12830, nil, false },
             { 12839, 1.3, true },
@@ -5202,7 +5157,7 @@ ns.DungeonLoot = {
             { 14512, nil, true },
             { 273117, 6.1, true },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 273124, nil, true },
             { 12833, nil, true },
             { 16249, nil, true },
@@ -5221,7 +5176,7 @@ ns.DungeonLoot = {
         } },
     },
     ["upper_blackrock_spire"] = {
-        { "Pyroguard Emberseer", "烈焰卫士艾博希尔", "60 级", "9816", {
+        { npc = 9816, enc = 3062, lv = 60, en = "Pyroguard Emberseer", zh = "烈焰卫士艾博希尔", items = {
             { 16672, 18, false },
             { 12929, 12, false },
             { 12927, 11, false },
@@ -5230,7 +5185,7 @@ ns.DungeonLoot = {
             { 23320, 1.1, false },
             { 249520, 14.3, false },
         } },
-        { "Solakar Flamewreath", "索拉卡·火冠", "60 级", "10264", {
+        { npc = 10264, lv = 60, en = "Solakar Flamewreath", zh = "索拉卡·火冠", items = {
             { 16695, 18, false },
             { 12609, 18, false },
             { 12603, 18, false },
@@ -5238,12 +5193,12 @@ ns.DungeonLoot = {
             { 12606, 17, false },
             { 18657, 8.1, false },
         } },
-        { "Jed Runewatcher", "杰德", "稀有 · 59 级", "10509", {
+        { npc = 10509, lv = 59, rare = true, en = "Jed Runewatcher", zh = "杰德", items = {
             { 12604, 33, false },
             { 12930, 30, false },
             { 12605, 33, false },
         } },
-        { "Goraluk Anvilcrack", "古拉鲁克", "61 级", "10899", {
+        { npc = 10899, lv = 61, en = "Goraluk Anvilcrack", zh = "古拉鲁克", items = {
             { 13502, 6.3, false },
             { 13498, 29, false },
             { 18047, 17, false },
@@ -5255,7 +5210,7 @@ ns.DungeonLoot = {
             { 12696, nil, false },
             { 12728, 1.2, false },
         } },
-        { "Gyth", "盖斯", "62 级", "10339", {
+        { npc = 10339, lv = 62, en = "Gyth", zh = "盖斯", items = {
             { 12871, 4.5, false },
             { 16669, 20, false },
             { 22225, 13, false },
@@ -5264,7 +5219,7 @@ ns.DungeonLoot = {
             { 12952, 21, false },
             { 13522, 3.3, false },
         } },
-        { "Warchief Rend Blackhand", "大酋长雷德·黑手", "62 级", "10429", {
+        { npc = 10429, enc = 3063, lv = 62, en = "Warchief Rend Blackhand", zh = "大酋长雷德·黑手", items = {
             { 12590, 1.9, false },
             { 16733, 18, false },
             { 12587, 21, false },
@@ -5280,7 +5235,7 @@ ns.DungeonLoot = {
             { 12583, 8.8, false },
             { 16669, 20, false },
         } },
-        { "The Beast", "比斯巨兽", "62 级", "10193", {
+        { npc = 10430, enc = 3068, lv = 62, en = "The Beast", zh = "比斯巨兽", items = {
             { 12731, nil, false },
             { 16729, 17, false },
             { 12967, 24, false },
@@ -5296,7 +5251,7 @@ ns.DungeonLoot = {
             { 19227, 6.6, false },
             { 273109, 7.3, true },
         } },
-        { "General Drakkisath", "达基萨斯将军", "62 级", "10115", {
+        { npc = 10363, enc = 3069, lv = 62, en = "General Drakkisath", zh = "达基萨斯将军", items = {
             { 12592, 1.1, false },
             { 22267, 21, false },
             { 13141, 26, false },
@@ -5318,7 +5273,7 @@ ns.DungeonLoot = {
             { 16726, 7.4, false },
             { 16730, 14, false },
         } },
-        { "Lord Valthalak", "瓦塔拉克公爵", "62 级", "16042", {
+        { npc = 16042, enc = 3070, lv = 62, en = "Lord Valthalak", zh = "瓦塔拉克公爵", items = {
             { 22335, nil, false },
             { 22336, nil, false },
             { 22337, nil, false },
@@ -5328,7 +5283,7 @@ ns.DungeonLoot = {
             { 22343, nil, false },
             { 22302, nil, false },
         } },
-        { "Trash mobs", "小怪", "副本内任意敌人", "", {
+        { kind = "trash", en = "Trash mobs", zh = "小怪", items = {
             { 24102, nil, false },
             { 13260, 0.02, false },
             { 16696, 2.9, false },
@@ -5357,10 +5312,10 @@ ns.DungeonLoot = {
             { 252895, nil, true },
             { 252939, nil, true },
         } },
-        { "Darkstone Tablet", "黑暗石板", "宝箱或物件", "", {
+        { key = "darkstone_tablet", kind = "object", en = "Darkstone Tablet", zh = "黑暗石板", items = {
             { 12358, nil, false },
         } },
-        { "Plans", "图纸", "宝箱或物件", "", {
+        { kind = "plans", en = "Plans", zh = "图纸", items = {
             { 249520, nil, true },
             { 18657, nil, true },
             { 12834, nil, true },

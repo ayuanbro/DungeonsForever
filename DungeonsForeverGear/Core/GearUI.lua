@@ -96,9 +96,6 @@ local SET_CLS_ZH = {
     WARRIOR = "战士", PALADIN = "圣骑士", HUNTER = "猎人", ROGUE = "盗贼",
     PRIEST = "牧师", SHAMAN = "萨满", MAGE = "法师", WARLOCK = "术士", DRUID = "德鲁伊",
 }
-local WISH_WORLD_KINDS = {
-    ["世界掉落"] = true, ["怪物掉落"] = true, ["任何敌人"] = true,
-}
 local SRC_ORDER = {
     "vendor", "mob", "world", "dungeon", "raid", "quest", "craft", "unknown",
 }
@@ -113,11 +110,6 @@ local SRC_LABEL = {
     unknown = L["来源：不明"],
 }
 local RAID_INST_IDS = { ["onyxias_lair"] = true }
-local RAID_PLACE = {
-    "熔火之心", "黑翼之巢", "安其拉神殿", "安其拉废墟",
-    "纳克萨玛斯", "祖尔格拉布", "奥妮克希亚的巢穴",
-}
-local WBOSS_PLACE = { "艾莫莉丝", "伊森德雷", "泰拉尔", "莱索恩" }
 
 local SLOT_LABEL = {
     Head = L["头部"], Neck = L["颈部"], Shoulder = L["肩部"], Back = L["背部"],
@@ -132,7 +124,7 @@ local SLOT_LABEL = {
 
 local CLS_LABEL, SUB_LABEL, SUB_OF = {}, {}, {}
 
-local GD, GD_ITEMS, GD_SRC, GD_SRC_Q, GD_WDLV, GD_SRC_LV, GD_QMAP, GD_SRC_RACE, INST_MIN, GD_SLOTS
+local GD, GD_ITEMS, GD_SRC_Q, GD_WDLV, GD_SRC_LV, GD_QMAP, GD_SRC_RACE, INST_MIN, GD_SLOTS
 local GD_QLOC2, GD_CHAIN
 local __pfac = nil
 local function PlayerFac()
@@ -170,8 +162,6 @@ local function EnsureGDCache()
     local fn = ns.EnsureGearData
     GD = type(fn) == "function" and fn() or nil
     GD_ITEMS = GD and GD.items or {}
-    local fsrc = ns.EnsureGearSrc
-    GD_SRC = (type(fsrc) == "function" and fsrc()) or (GD and GD.src) or nil
     GD_SRC_Q = type(ns.GearSrcQ) == "table" and ns.GearSrcQ or nil
     GD_WDLV = type(ns.GearWDLv) == "table" and ns.GearWDLv or nil
     GD_SRC_LV = type(ns.GearSrcQLv) == "table" and ns.GearSrcQLv or nil
@@ -180,6 +170,16 @@ local function EnsureGDCache()
     GD_CHAIN = type(ns.GearQuestChain) == "table" and ns.GearQuestChain or nil
     GD_SRC_RACE = type(ns.GearQuestRace) == "table" and ns.GearQuestRace or nil
     GD_SLOTS = type(ns.GearSlots) == "table" and ns.GearSlots or nil
+    if GD and DF_Locale() ~= "zhCN" and DF_Locale() == GetLocale() and C_Item then
+        for _, pair in ipairs(GD.cls or {}) do
+            local nm = C_Item.GetItemClassInfo and C_Item.GetItemClassInfo(pair[1])
+            if type(nm) == "string" and nm ~= "" then pair[2] = nm end
+            for _, sp in ipairs(GD.sub and GD.sub[pair[1]] or {}) do
+                nm = C_Item.GetItemSubClassInfo and C_Item.GetItemSubClassInfo(pair[1], sp[1])
+                if type(nm) == "string" and nm ~= "" then sp[2] = nm end
+            end
+        end
+    end
     for _, pair in ipairs(GD and GD.cls or {}) do
         CLS_LABEL[pair[1]] = pair[2]
         local arr
@@ -558,45 +558,14 @@ local function UsetypePass(r)
 end
 
 local function SrcKindOf(id)
-    local src = GD_SRC and GD_SRC[id]
-    local kind, place
-    if type(src) == "string" and src ~= "" then
-        kind, place = src:match("^(.-)|(.*)$")
-        if not kind then kind = src end
-    end
-    if kind then
-        if kind == "商人" then return "vendor" end
-        if kind == "任务奖励" then return "quest" end
-        if kind == "世界掉落" then return "world" end
-        if kind == "a" or kind == "h" then return "unknown" end
-        if kind == "物件" then return "world" end
-        if kind:find("制作", 1, true) or kind:find("（", 1, true) then
-            return "craft"
-        end
-    end
-    if place == "专业制作" then return "craft" end
+    local f, sure = ns.GearSrc.Filter(id)
+    if sure then return f end
     local so = G.srcOf and G.srcOf[id]
     if so and so.inst then
         if so.inst.raid or RAID_INST_IDS[so.inst.id] then return "raid" end
         return "dungeon"
     end
-    if kind == "怪物掉落" or kind == "任何敌人" or kind == "稀有掉落"
-        or kind == "小怪掉落" then
-        return "mob"
-    end
-    if kind and kind ~= "" then
-        if place and place ~= "" then
-            for i = 1, #RAID_PLACE do
-                if place:find(RAID_PLACE[i], 1, true) then return "raid" end
-            end
-            for i = 1, #WBOSS_PLACE do
-                if place:find(WBOSS_PLACE[i], 1, true) then return "mob" end
-            end
-            if place:find("稀有", 1, true) then return "mob" end
-        end
-        return "dungeon"
-    end
-    return "unknown"
+    return f or "unknown"
 end
 
 local function SrcPass(id)
@@ -664,24 +633,12 @@ local function WishBucketOf(id, e)
         local idx = G.instOrder and G.instOrder[e.inst.id] or 9999
         return "d:" .. tostring(e.inst.id or e.instName), e.instName, 100000 + idx
     end
-    local kind, place
-    local src = GD_SRC and GD_SRC[id]
-    if type(src) == "string" then kind, place = src:match("^(.-)|(.*)$") end
-    if WISH_WORLD_KINDS[kind] then
-        return "world", L["开放世界"], 200001
-    end
-    if kind == "任务奖励" then
-        return "quest", L["任务奖励"], 200004
-    end
-    if kind == "商人" then
-        return "vendor", L["商人"], 200002
-    end
-    if place == "专业制作" or (kind and (kind:find("制作", 1, true) or kind:find("（%d+）"))) then
-        return "craft", L["专业制作"], 200003
-    end
-    if place and place ~= "" then
-        return "p:" .. place, place, 300000
-    end
+    local g, ref, label = ns.GearSrc.WishGroup(id)
+    if g == "world" then return g, L["开放世界"], 200001 end
+    if g == "vendor" then return g, L["商人"], 200002 end
+    if g == "craft" then return g, L["专业制作"], 200003 end
+    if g == "quest" then return g, L["任务奖励"], 200004 end
+    if g == "place" then return "p:" .. ref, label or "", 300000 end
     return "misc", L["其他来源"], 400000
 end
 
@@ -1429,11 +1386,10 @@ local function SrcLines(e)
         end
         return r.srcText, ""
     end
-    if GD_SRC then
-        local s = GD_SRC[e.id]
-        if type(s) == "string" and s ~= "" then
-            local kind, place = s:match("^(.-)|(.*)$")
-            if kind then
+    do
+        local kind, place = ns.GearSrc.Text(e.id)
+        if kind then
+            if place then
                 local qlv = GD_SRC_LV and GD_SRC_LV[e.id]
                 local locked = false
                 if qlv and qlv > 0 then
@@ -1450,7 +1406,7 @@ local function SrcLines(e)
                 if kind == place or place == "" then return kind, "", locked end
                 return kind, place, locked
             end
-            return s, ""
+            return kind, ""
         end
     end
     return "", ""
@@ -2511,7 +2467,8 @@ local function GearVendorEnts(id)
                     loc = { nil, sp[1][1], sp[1][3], sp[1][4] }
                 end
             end
-            out[#out + 1] = { name = r[5] or name, zone = zone, loc = loc }
+            if DF_Locale() ~= "enUS" then name = r[5] or name end
+            out[#out + 1] = { name = name or ("NPC #" .. tostring(nid)), zone = zone, loc = loc }
         end
     end
     return out
@@ -4142,6 +4099,12 @@ function G.EnsureListener()
             flush()
         end
     end)
+    local waiting = false
+    ns.GearSrc.OnNames(function()
+        if waiting then return end
+        waiting = true
+        C_Timer.After(0.5, function() waiting = false pendQ = true flush() end)
+    end)
     ns.EvtPool.gearItem = ev
 end
 
@@ -4339,8 +4302,8 @@ function G.BuildCatalog()
         local loot = (ns.DungeonLoot or {})[d.id]
         if loot then
             for _, s in ipairs(loot) do
-                local its = s[5]
-                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], d, s[2] or "") end
+                local its, boss = s.items, ns.LootBossName(s)
+                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], d, boss) end
             end
         end
     end
@@ -4349,8 +4312,8 @@ function G.BuildCatalog()
         for _, d in ipairs(order) do if d.id == instKey then known = true break end end
         if not known then
             for _, s in ipairs(loot) do
-                local its = s[5]
-                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], nil, s[2] or "") end
+                local its, boss = s.items, ns.LootBossName(s)
+                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], nil, boss) end
             end
         end
     end

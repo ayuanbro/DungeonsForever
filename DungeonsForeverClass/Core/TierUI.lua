@@ -419,7 +419,7 @@ local function CellTip(cell)
     GameTooltip:AddLine(format(L["%s 档"], cell.tierKey), tc[1], tc[2], tc[3])
     local cr, cg, cb = ClassColor(cls)
     GameTooltip:AddLine(ClassName(cls) .. " · " .. rec.name, cr, cg, cb)
-    if rec.nameEn and rec.nameEn ~= "" then
+    if ns.NameWithEn(rec.name, rec.nameEn) ~= rec.name then
         GameTooltip:AddLine(rec.nameEn, 0.6, 0.6, 0.6)
     end
     if cls == cell.own then
@@ -3637,163 +3637,6 @@ function TT.OnThemeChange()
 end
 
 do
-local ns = _G.DF_NS or ns
-ns.ClassLegendary = {
-    meta = { author = "Serenal", source = "wowhead", updated = "2026-12-18" },
-
-    qual = {
-        [266151] = 5,
-        [266152] = 5,
-        [266153] = 5,
-    },
-
-    names = {
-        [266132] = "祝福的月亮井水配方",
-        [266133] = "黑铁火盆配方",
-        [266134] = "鬼火灯笼配方",
-        [266135] = "逐月者之镜配方",
-        [266136] = "荣耀之鼓配方",
-        [266137] = "星辰之幕配方",
-        [266138] = "奇异的真菌",
-        [266139] = "焚化者的怒火",
-        [266140] = "通灵学院仪式蜡烛",
-        [266141] = "光辉能量水晶",
-        [266142] = "野兽的闷燃之皮",
-        [266143] = "妖术之布",
-        [266144] = "祝福的月亮井水",
-        [266145] = "黑铁火盆",
-        [266146] = "鬼火灯笼",
-        [266147] = "逐月者之镜",
-        [266149] = "荣耀之鼓",
-        [266150] = "星辰之幕",
-        [266151] = "泰达希尔，低语的森林",
-        [266152] = "泰达希尔，低语的森林",
-        [266153] = "泰达希尔，低语的森林",
-        [266217] = "世界之树的种子",
-        [267246] = "仪式之瓶",
-        [267247] = "火焰之心",
-        [267360] = "纯净的月井水",
-        [268189] = "月光井之水",
-        [268269] = "黑铁锭样本",
-        [268299] = "锻炉之火",
-        [268313] = "焚化者的余烬",
-        [268515] = "鬼火之烛",
-        [268517] = "幽魂之尘",
-        [268525] = "逐月者镜片",
-        [268538] = "月能核心",
-        [268546] = "月之水晶",
-        [268605] = "炼金推荐信",
-        [268606] = "锻造推荐信",
-        [268607] = "附魔推荐信",
-        [268608] = "工程推荐信",
-        [268609] = "制皮推荐信",
-        [268610] = "裁缝推荐信",
-        [268828] = "战鼓骨架",
-        [268870] = "兽筋绳",
-        [268872] = "鼓钉",
-        [268874] = "荣耀之鼓皮",
-        [268927] = "星尘",
-        [268928] = "星之碎片",
-        [268980] = "星辰纺线",
-        [268984] = "星辰之幕布",
-        [268985] = "月蛛丝",
-        [268986] = "星纱",
-        [268987] = "月布线",
-        [268988] = "星之绣线",
-        [268989] = "星尘纺",
-        [271789] = "诺达希尔的希望",
-    },
-    pages = {
-        {
-            key = "overview", title = "泰达希尔，低语的森林", badge = "mined", sub = "传说 · 治疗 · 法杖",
-            kvs = { {"物品", "泰达希尔，低语的森林", "266153 · 传说品质"}, {"类型", "法杖（双手）", "牧师 / 萨满 / 德鲁伊"}, {"等级", "需要等级 60 · 物品等级 65", "团本：海加尔峰"} },
-            note = "《魔兽世界：无限》第一把传说级武器，面向治疗职业。整条任务线既有单人大战，也有全团合作。",
-            steps = {
-            { title = "三阶成长", state = "mined", rows = { {"起始", "第一阶段", "首领 250078 掉落"}, {"结束", "第三阶段", "任务待定"}, {"第一阶段", "法杖·一阶 [266151]", "首领 250078 掉落"}, {"第二阶段", "法杖·二阶 [266152]", "阶段待定"}, {"第三阶段", "法杖·三阶 [266153]", "任务待定"} }, go = "目前只有法杖这一种形态，圣骑士无法装备；只有牧师 / 萨满 / 德鲁伊可以获取。" },
-            { title = "流程 8 步", state = "todo", rows = { {"起始", "海加尔峰", "第一步"}, {"结束", "海加尔峰", "最终步"}, {"1-2", "一阶法杖 → 海加尔峰旅店 诺鲁 → 永恒之井取种子", "Part 1"}, {"3", "怒风兽穴：交流 / 偷书 / 仪式笔记", "Part 2"}, {"4", "单人大战 阿克蒙德之陨", "Part 3"} }, go = "5 · 六专业 300 做六件容器（Part 4）→ 6 · 兽穴仪式（Part 5）→ 7 · 海加尔峰 20 人击败荒野之王（Part 6）。" },
-            },
-        },
-        {
-            key = "p1", title = "世界之树的种子", badge = "ok", sub = "海加尔峰 · 永恒之井",
-            kvs = { {"起始", "诺鲁", "海加尔峰旅店外", 258908}, {"结束", "诺鲁", "海加尔峰旅店外", 258908}, {"等级", "60 级起", "主线第 1 段"} },
-            note = "要开始任务线，必须先拾取并装备一阶法杖，掉落自首领 250078。",
-            steps = {
-            { title = "饱和的能量", qid = 94859, lvl = 60, state = "glow", rows = { {"起始", "诺鲁", "海加尔峰旅店外", 258908}, {"结束", "诺鲁", "海加尔峰旅店外", 258908} }, go = "装备好新法杖，前往海加尔峰的旅店；诺鲁在旅店外等着你。种子在永恒之井的湖底，即海加尔峰诺达希尔下方的湖里。", note = "物品：世界之树的种子 · /way #2482 74.4, 36.4 · 提示：带上水下呼吸手段。" },
-            },
-        },
-        {
-            key = "p2", title = "怒风兽穴", badge = "ok", sub = "月光林地 · 怒风兽穴",
-            kvs = { {"起始", "埃拉伦·星林", "怒风兽穴 · 月光林地", 258912}, {"结束", "扎维拉克", "兽穴南侧", 259021}, {"等级", "60 级起", "3 步 · 主线第 2 段"} },
-            note = "这里的部分步骤可能顺序有误或缺少信息；顺序可能调整。",
-            steps = {
-            { title = "与梦境交流", qid = 94874, lvl = 60, state = "glow", rows = { {"起始", "埃拉伦·星林", "怒风兽穴", 258912}, {"结束", "埃拉伦·星林", "怒风兽穴", 258912} }, go = "任务从埃拉伦·星林开始；法杖自带「与沉睡的德鲁伊交流」使用效果，目标：沉睡的德鲁伊，地点 /way 66.8 59.6。" },
-            { title = "窃书贼", qid = 95013, lvl = 60, state = "todo", rows = { {"起始", "埃拉伦·星林", "怒风兽穴", 258912}, {"结束", "埃拉伦·星林", "怒风兽穴", 258912} }, go = "从孢子间乱跑的恶魔身上拾取：恶魔在驱散部分孢子前无法点击——绿色驱毒、橙色驱疾病、紫色驱诅咒。不必驱散全部孢子，它被晕住后即可拾取。" },
-            { title = "仪式笔记", qid = 95249, lvl = 60, state = "todo", rows = { {"起始", "埃拉伦·星林", "怒风兽穴", 258912}, {"结束", "埃拉伦·星林", "怒风兽穴", 258912} }, go = "一份极详细的「购物清单」。完成后可前往 Part 5；另外会卡在任务「不朽之叶」94915：从海加尔峰收集 25 片不朽之叶交给扎维拉克。" },
-            },
-        },
-        {
-            key = "p3", title = "阿克蒙德之陨", badge = "unk", sub = "海加尔山之战 · 单人",
-            kvs = { {"起始", "阿克蒙德之陨", "海加尔山之战（1 人副本）"}, {"结束", "阿克蒙德", "击败即传送下一阶段", 259590}, {"等级", "60 级起", "单人大战 · 主线第 3 段"} },
-            note = "这一阶段迎战阿克蒙德，据信需要鬼火与生命之树的协助。",
-            steps = {
-            { title = "进入阿克蒙德之陨", state = "glow", rows = { {"起始", "阿克蒙德之陨", "海加尔山之战（1 人副本）"}, {"结束", "阿克蒙德之陨", "海加尔山之战（1 人副本）"} }, go = "入口法术 1282595；地点：海加尔山之战（1 人副本）；完成：任务待定。" },
-            { title = "击败阿克蒙德", state = "todo", rows = { {"起始", "阿克蒙德", "海加尔山之战（1 人副本）", 259590}, {"结束", "阿克蒙德", "击败即传送下一阶段", 259590}, {"首领", "阿克蒙德", "259590"}, {"盟友", "生命之树 259614 / 鬼火 259593", ""} }, go = "生命之树开场处于瘫痪，需要把它治疗起来才能参战，治得越多越强。目前只知道技能，尚无打法。", skills = { mine = { {1283387, "召唤小精灵", 1100178, "召唤小精灵协助你。生命值每高于一定比例，便额外召唤一只小精灵，最多召唤数只。"}, {1283418, "法力灌注的小精灵", 132849, "为小精灵灌注过剩的法力，使英雄在接触时可一次性恢复最大法力值。"}, {1280359, "精灵轻翔", 135864, "接触小精灵即可获得赐福，移动速度提高，并免疫坠落伤害。"}, {1280290, "引爆", 136115, "牺牲自己，对阿克蒙德造成等同于你当前生命值的伤害。"} }, tree = { {1280442, "生命之树", 136243, ""}, {1280443, "焦枯树皮", 5351060, "生命值降至一定比例时将恢复活力，并开始召唤小精灵。生命值越高，每次施法召唤的数量就越多。"} }, boss = { {1280555, "末日之手", 136151, "对所有敌人造成火焰伤害，并使其受到此效果的伤害提高。永久持续。"}, {1283582, "末日之火", 135822, "向海加尔山投掷烈焰陨石，令目标区域永久陷入火海。"}, {1280639, "军团之握", 0, "以军团之拳死死攥住敌人，持续造成暗影伤害。"}, {1280601, "空气爆裂", 136116, "造成自然伤害，并将敌人高高击飞。"}, {1283557, "碾压践踏", 1508512, "碾碎可悲的凡人，将其瞬间击杀。"}, {1283567, "死亡之指", 136157, "以死亡之指痛击敌方小精灵，将其无情抹杀。"} } } },
-            },
-        },
-        {
-            key = "p4", title = "埃拉伦的六件容器", badge = "ok", sub = "各专业地点 · 六专业",
-            kvs = { {"起始", "阵营营地", "艾泽拉斯商业管理局 / 杜隆塔尔补给与后勤"}, {"结束", "六件容器", "六专业 300 制作"}, {"等级", "60 级起", "主线第 4 段"} },
-            note = "从这里开始变贵：每件容器 = 专业 300 + 专属地点 + 任务/谜题 + 副本里的稀有材料。",
-            steps = {
-            { title = "推荐信", state = "glow", rows = { {"起始", "阵营营地", "艾泽拉斯商业管理局 / 杜隆塔尔补给与后勤"}, {"结束", "六专业商人", "推荐信"}, {"联盟", "赤脊山 · 艾泽拉斯商业管理局", ""}, {"部落", "十字路口外 · 杜隆塔尔补给与后勤", ""}, {"推荐信", "炼金 [268605]", ""}, {"推荐信", "锻造 [268606]", ""}, {"推荐信", "附魔 [268607]", ""}, {"推荐信", "工程 [268608]", ""}, {"推荐信", "制皮 [268609]", ""}, {"推荐信", "裁缝 [268610]", ""} }, go = "领到六封推荐信（炼金 / 锻造 / 附魔 / 工程 / 制皮 / 裁缝）。自己有对应专业可做两件，否则需要技能 300 的工匠。" },
-            { title = "六件容器", state = "todo", rows = { {"起始", "六专业 300", "专属制作地"}, {"结束", "六件容器", "埃拉伦·星林"}, {"炼金", "祝福的月亮井水", "奇异的真菌 · 加德纳尔腐蚀的月亮井 · 黑喉要塞"}, {"锻造", "黑铁火盆", "焚化者的怒火 · 铁砧 · 黑石深渊"}, {"附魔", "鬼火灯笼", "通灵学院仪式蜡烛 · 神圣的月石 · 通灵学院"}, {"工程", "逐月者之镜", "光辉能量水晶 · 任意 · 塑造者平台"}, {"制皮", "荣耀之鼓", "野兽的闷燃之皮 · 任意 · 黑石塔上层"}, {"裁缝", "星辰之幕", "妖术之布 · 任意 · 阿塔哈卡神庙"} }, go = "专业各自的任务/谜题拿稀有材料（见「容器材料」页）：炼金 奇异的真菌 · 锻造 焚化者的怒火 · 附魔 通灵学院仪式蜡烛 · 工程 光辉能量水晶 · 制皮 野兽的闷燃之皮 · 裁缝 妖术之布。" },
-            },
-        },
-        {
-            key = "vessels", title = "六件仪式容器", badge = "ok", sub = "六专业 300 · 稀有材料",
-            kvs = { {"范围", "6 专业 · 技能 300", "Part 4"}, {"产出", "六件容器", "各 1 件"}, {"等级", "60 级起", ""} },
-            note = "六件容器各自由一个专业制作：先在专属地点完成任务/谜题拿稀有材料，再在指定地点制作。",
-            cards = {
-                { title = "炼金 · 祝福的月亮井水", prof = "炼金", mats = { {13468, 12}, {13463, 32} }, rare = "稀有：奇异的真菌", place = "加德纳尔腐蚀的月亮井 · 黑喉要塞", rid = 266138, cin = 266144 , rareid = 266138, npc = { "菌类学大师舒罗姆", 259585, "费伍德 · 加德纳尔" }, quest = { {268189, 0}, {267360, 0}, {267246, 0} }, extra = { "谜题：按特定顺序点亮蘑菇可获得奇异的真菌。" } },
-                { title = "锻造 · 黑铁火盆", prof = "锻造", mats = { {12360, 12}, {11371, 8} }, rare = "稀有：焚化者的怒火", place = "铁砧 · 黑石深渊", rid = 266139, cin = 266145 , rareid = 266139, npc = { "伊格萨尔·铸怒", 259901, "黑石山 · 灼热峡谷 · 燃烧平原" }, quest = { {268269, 0}, {11371, 20}, {268313, 0}, {268299, 0}, {267247, 0} } },
-                { title = "附魔 · 鬼火灯笼", prof = "附魔", mats = { {20725, 12}, {16203, 8} }, rare = "稀有：通灵学院仪式蜡烛", place = "神圣的月石 · 通灵学院", rid = 266140, cin = 266146 , rareid = 266140, npc = { "奈娅·月歌", 259908, "冬泉谷 · 隐秘之林" }, quest = { {268515, 0}, {268517, 4}, {16204, 4} } },
-                { title = "工程 · 逐月者之镜", prof = "工程", mats = { {16006, 12}, {16000, 4}, {7191, 5} }, rare = "稀有：光辉能量水晶", place = "任意 · 塑造者平台", rid = 266141, cin = 266147 , rareid = 266141, npc = { "凯莱娜·春语", 249235, "海加尔峰 · 安格洛环形山" }, quest = { {268525, 0}, {268546, 0}, {268927, 0}, {268928, 0}, {268538, 0} }, extra = { "炸弹材料：3 保险丝、1 瑟银管、6 致密炸药粉。", "塔谜题：蓝色能量水晶、绿宝石、红宝石、黄水晶。" } },
-                { title = "制皮 · 荣耀之鼓", prof = "制皮", mats = { {15407, 12}, {8170, 48} }, rare = "稀有：野兽的闷燃之皮", place = "任意 · 黑石塔上层", rid = 266142, cin = 266149 , rareid = 266142, npc = { "奥尔库格", 259909, "奥格瑞玛 · 黑石塔上层" }, quest = { {268874, 0}, {268828, 0}, {268872, 5}, {268870, 0} } },
-                { title = "裁缝 · 星辰之幕", prof = "裁缝", mats = { {14342, 12}, {14048, 32} }, rare = "稀有：妖术之布", place = "任意 · 阿塔哈卡神庙", rid = 266143, cin = 266150 , rareid = 266143, npc = { "", 0, "任意月光井" }, quest = { {268980, 0}, {268985, 5}, {268986, 5}, {268987, 5}, {268988, 5}, {268989, 5} }, extra = { "产出：星辰之幕布（268984）。" } },
-            },
-            foot = "配方：件 266144/266132 · 266145/266133 · 266146/266134 · 266147/266135 · 266149/266136 · 266150/266137。材料数量可能不是最终数值。",
-        },
-        {
-            key = "p5", title = "兽穴中的仪式", badge = "unk", sub = "月光林地 · 怒风兽穴",
-            kvs = { {"起始", "埃拉伦·星林", "怒风兽穴 · 月光林地", 258912}, {"结束", "诺达希尔的希望", "271789"}, {"等级", "60 级起", "3 步 · 主线第 5 段"} },
-            note = "拿到六件容器后，完成仪式与传奇的最后阶段。",
-            steps = {
-            { title = "放置六件容器", state = "glow", rows = { {"起始", "埃拉伦·星林", "怒风兽穴 · 月光林地", 258912}, {"结束", "埃拉伦·星林", "怒风兽穴 · 月光林地", 258912}, {"NPC", "埃拉伦·星林", "怒风兽穴 · 月光林地"} }, go = "任务待定。拿到容器后，回到怒风兽穴完成仪式。" },
-            { title = "唤醒鬼火", state = "todo", rows = { {"起始", "怒风兽穴", "月光林地"}, {"结束", "怒风兽穴", "月光林地"} }, go = "步骤法术 1296149；所需物品：世界之树的树枝。" },
-            { title = "诺达希尔的希望", state = "todo", rows = { {"起始", "埃拉伦·星林", "怒风兽穴", 258912}, {"结束", "埃拉伦·星林", "诺达希尔的希望", 258912}, {"奖励", "诺达希尔的希望", "271789"} }, go = "技能 1296356；奖励物品 诺达希尔的希望。" },
-            },
-        },
-        {
-            key = "p6", title = "荒野之王", badge = "unk", sub = "海加尔峰 · 20 人团本",
-            kvs = { {"起始", "荒野之王", "海加尔峰 · 20 人团本", 256409}, {"结束", "泰达希尔，低语的森林", "传说法杖 266153"}, {"等级", "60 级起", "主线第 6 段"} },
-            note = "海加尔峰 20 人团本，击败最终首领取回传说武器。",
-            steps = {
-            { title = "击败荒野之王", state = "glow", rows = { {"起始", "荒野之王", "海加尔峰 · 20 人团本", 256409}, {"结束", "荒野之王", "海加尔峰", 256409}, {"首领", "荒野之王", "256409"}, {"团本", "海加尔峰（最终首领）", "20 人"} }, go = "所需物品：诺达希尔的希望。" },
-            { title = "唤醒泰达希尔", state = "todo", rows = { {"起始", "荒野之王", "海加尔峰", 256409}, {"结束", "泰达希尔，低语的森林", "奖励"}, {"奖励", "泰达希尔，低语的森林", "266153"} }, go = "任务待定。恭喜拿到传说武器！" },
-            },
-        },
-        {
-            key = "effect", title = "装备效果", badge = "mined", sub = "关联法术 · 物品",
-            kvs = { {"物品", "泰达希尔，低语的森林", "266153 · 传说品质"}, {"类型", "法杖（双手）", "牧师 / 萨满 / 德鲁伊"}, {"等级", "需要等级 60 · 物品等级 65", ""} },
-            note = "目前还没有人实际使用过这把传说武器，以下为关联法术。",
-            steps = {
-            { title = "装备效果", state = "glow", rows = { {"起始", "泰达希尔，低语的森林", "物品等级 65"}, {"结束", "泰达希尔，低语的森林", "传说品质"}, {"装备", "1277872", "低语森林"}, {"持续治疗", "1278877", ""}, {"紧急治疗", "1278906", "生命值低于 20%"} }, go = "内置冷却 10 秒。+38 智力 · +15 精神 · +10 耐力；使所有法术和魔法效果造成的治疗效果提高最多 176 点，伤害提高最多 58 点。" },
-            },
-        },
-    },
-}
-end
-do
 (function()
 local ns = _G.DF_NS or {}
 
@@ -5189,7 +5032,6 @@ ns.ClassBiome = {
     biomes = {
         {
             key = "forest", cn = "森林与草原", en = "Forest and Grassland",
-             tips = { "森林", "草地" },
             areas = "50", items = "22",
             areasBy = { ek = { "阿拉希高地", "藏宝海湾（荆棘谷）", "丹莫罗", "暮色森林", "东瘟疫之地", "艾尔文森林", "希尔斯布莱德丘陵", "辛特兰", "洛克莫丹", "赤脊山", "河林", "银松森林", "暴风城", "荆棘谷", "悲伤沼泽", "提瑞斯法林地", "西瘟疫之地", "西部荒野", "湿地" }, kali = { "灰谷", "艾萨拉", "黑海岸", "达纳苏斯", "尘泥沼泽", "费伍德森林", "菲拉斯", "月光林地", "海加尔山", "莫高雷", "辛德拉", "石爪山脉", "泰达希尔", "萨兰纳尔（菲拉斯）", "安戈洛环形山", "冬泉谷" }, dun = { "奥特兰克山谷", "阿拉希盆地", "黑喉要塞", "暗矛群岛", "厄运之槌", "挖掘场：湿地", "克罗多克要塞", "影牙城堡", "塑造者平台", "瓦拉纳尔（泽弗拉斯岛）", "战歌峡谷", "泽风岛", "祖尔格拉布" } },
             list = {
@@ -5219,7 +5061,6 @@ ns.ClassBiome = {
         },
         {
             key = "marsh", cn = "泥沼与沼泽", en = "Marsh and Swamp",
-             tips = { "泥沼", "沼泽" },
             areas = "13", items = "1",
             areasBy = { ek = { "河林", "悲伤沼泽", "湿地" }, kali = { "黑海岸", "尘泥沼泽", "菲拉斯", "安戈洛环形山" }, dun = { "沉没之城", "挖掘场：湿地", "玛拉顿", "塑造者平台", "阿塔哈卡神庙", "哀嚎洞穴" } },
             list = {
@@ -5228,7 +5069,6 @@ ns.ClassBiome = {
         },
         {
             key = "wasteland", cn = "废土", en = "Wasteland",
-             tips = { "废土" },
             areas = "24", items = "3",
             areasBy = { ek = { "荒芜之地", "诅咒之地", "燃烧平原", "逆风小径", "东瘟疫之地", "灼热峡谷", "银松森林", "提瑞斯法林地", "幽暗城", "西瘟疫之地", "西部荒野" }, kali = { "贫瘠之地", "凄凉之地", "杜隆塔尔", "费伍德森林", "奥格瑞玛", "辛德拉", "希利苏斯", "塔纳利斯" }, dun = { "剃刀高地", "剃刀沼泽", "洛丹伦废墟", "斯坦索姆", "祖尔法拉克" } },
             list = {
@@ -5239,7 +5079,6 @@ ns.ClassBiome = {
         },
         {
             key = "desert", cn = "沙漠", en = "Desert",
-             tips = { "沙漠" },
             areas = "15", items = "3",
             areasBy = { ek = { "荒芜之地", "诅咒之地" }, kali = { "贫瘠之地", "凄凉之地", "杜隆塔尔", "安其拉大门", "奥格瑞玛", "希利苏斯", "塔纳利斯", "千针石林" }, dun = { "安其拉", "安其拉废墟", "安其拉神殿", "奥达曼", "祖尔法拉克" } },
             list = {
@@ -5250,7 +5089,6 @@ ns.ClassBiome = {
         },
         {
             key = "snowy", cn = "雪地", en = "Snowy",
-             tips = { "雪地", "冰雪" },
             areas = "4", items = "2",
             areasBy = { ek = { "奥特兰克山脉", "丹莫罗" }, kali = { "冬泉谷" }, dun = { "奥特兰克山谷" } },
             list = {
@@ -5260,7 +5098,6 @@ ns.ClassBiome = {
         },
         {
             key = "mountainous", cn = "山地", en = "Mountainous",
-             tips = { "山地" },
             areas = "26", items = "1",
             areasBy = { ek = { "奥特兰克山脉", "阿拉希高地", "荒芜之地", "黑石山", "燃烧平原", "逆风小径", "丹莫罗", "希尔斯布莱德丘陵", "辛特兰", "洛克莫丹", "赤脊山", "灼热峡谷", "荆棘谷" }, kali = { "艾萨拉", "贫瘠之地", "海加尔山", "莫高雷", "石爪山脉", "千针石林", "雷霆崖", "冬泉谷" }, dun = { "奥特兰克山谷", "阿拉希盆地", "黑喉要塞", "克罗多克要塞", "泽风岛" } },
             list = {
@@ -5269,7 +5106,6 @@ ns.ClassBiome = {
         },
         {
             key = "haunted", cn = "魂萦", en = "Haunted",
-             tips = { "魂萦" },
             areas = "27", items = "3",
             areasBy = { ek = { "逆风小径", "暮色森林", "东瘟疫之地", "银松森林", "悲伤沼泽", "提瑞斯法林地", "幽暗城", "西瘟疫之地" }, kali = { "费伍德森林", "辛德拉" }, dun = { "厄运之槌", "沉没之城", "领主大厅", "玛拉顿", "纳克萨玛斯", "剃刀高地", "洛丹伦废墟", "血色修道院", "通灵学院", "影牙城堡", "斯坦索姆", "阿塔哈卡神庙", "祖尔法拉克", "祖尔格拉布" } },
             list = {
@@ -5280,7 +5116,6 @@ ns.ClassBiome = {
         },
         {
             key = "underground", cn = "地下", en = "Cavernous or Underground",
-             tips = { "地下", "洞穴" },
             areas = "17", items = "1",
             areasBy = { ek = { "铁炉堡", "幽暗城" }, kali = { "-" }, dun = { "奥卡兹监狱", "黑喉要塞", "黑石深渊", "黑石塔", "黑翼之巢", "死亡矿井", "诺莫瑞根", "领主大厅", "玛拉顿", "熔火之心", "奥妮克希亚的巢穴", "怒焰裂谷", "监狱", "奥达曼", "哀嚎洞穴" } },
             list = {
@@ -5289,7 +5124,6 @@ ns.ClassBiome = {
         },
         {
             key = "stronghold", cn = "要塞与城市", en = "Stronghold or City",
-             tips = { "要塞", "城市" },
             areas = "46", items = "1",
             areasBy = { ek = { "黑石山", "藏宝海湾（荆棘谷）", "铁炉堡", "暴风城", "幽暗城" }, kali = { "达纳苏斯", "永望镇（冬泉谷）", "加基森（塔纳利斯）", "安其拉大门", "奥格瑞玛", "雷霆崖" }, dun = { "安其拉", "奥卡兹监狱", "黑暗深渊", "黑喉要塞", "黑石深渊", "黑石塔", "黑翼之巢", "达拉然城", "达拉然（达拉然城）", "死亡矿井", "厄运之槌", "沉没之城", "诺莫瑞根", "领主大厅", "克罗多克要塞", "纳克萨玛斯", "剃刀高地", "剃刀沼泽", "安其拉废墟", "洛丹伦废墟", "血色修道院", "通灵学院", "影牙城堡", "监狱", "斯坦索姆", "安其拉神殿", "阿塔哈卡神庙", "奥达曼", "瓦拉纳尔（泽弗拉斯岛）", "战歌峡谷", "祖尔法拉克", "祖尔格拉布" } },
             list = {
@@ -5299,7 +5133,6 @@ ns.ClassBiome = {
         },
         {
             key = "volcanic", cn = "火山", en = "Volcanic",
-             tips = { "火山" },
             areas = "-", items = "1",
             areasBy = { ek = {  }, kali = {  }, dun = {  } },
             list = {
@@ -5426,30 +5259,30 @@ ns.ClassBiome = {
         { "腐根者礼装", "魂萦 + 废土", "-" },
     },
     creatures = {
-        { key = "beast", cn = "野兽", tip = "野兽", ink = { 0.8, 0.55, 0.25 }, items = {
+        { key = "beast", cn = "野兽", ctype = 1, ink = { 0.8, 0.55, 0.25 }, items = {
             1465, 3566, 4771, 6314, 7756, 8180, 10727, 11906, 11907, 15782, 15783, 16658,
             19991, 217314, 219345, 272998, 274292, 274609, 275296, 276338, 278278, 284573, 285100, 286534,
             286568,
         } },
-        { key = "dragonkin", cn = "龙类", tip = "龙类", ink = { 0.9, 0.38, 0.22 }, items = {
+        { key = "dragonkin", cn = "龙类", ctype = 2, ink = { 0.9, 0.38, 0.22 }, items = {
             12463, 18348, 22268, 278461, 282778, 289302,
         } },
-        { key = "demon", cn = "恶魔", tip = "恶魔", ink = { 0.68, 0.45, 0.9 }, items = {
+        { key = "demon", cn = "恶魔", ctype = 3, ink = { 0.68, 0.45, 0.9 }, items = {
             10659, 10696, 10697, 10698, 13044, 18467, 18471, 18715, 23206, 23207, 219345, 275742,
             276337, 276786, 278990, 280206, 280573,
         } },
-        { key = "undead", cn = "亡灵", tip = "亡灵", ink = { 0.55, 0.78, 0.95 }, items = {
+        { key = "undead", cn = "亡灵", ctype = 6, ink = { 0.55, 0.78, 0.95 }, items = {
             867, 6695, 7731, 10573, 10758, 10805, 11920, 13017, 13209, 13246, 13382, 13544,
             19812, 23078, 23081, 23082, 23084, 23206, 23207, 249397, 273817, 275347, 276419, 278229,
             278440, 279864, 279888, 280206,
         } },
-        { key = "elemental", cn = "元素", tip = "元素生物", ink = { 0.25, 0.62, 0.6 }, items = {
+        { key = "elemental", cn = "元素", ctype = 4, ink = { 0.25, 0.62, 0.6 }, items = {
             2169, 5444, 6953, 8708, 9391, 9418, 17733, 17943, 18388, 279835, 279836,
         } },
-        { key = "humanoid", cn = "人形生物", tip = "人形生物", ink = { 0.6, 0.6, 0.66 }, items = {
+        { key = "humanoid", cn = "人形生物", ctype = 7, ink = { 0.6, 0.6, 0.66 }, items = {
             7683, 10726, 11702, 13019, 273456, 273809, 279899, 284231, 284702, 285095, 285328, 286568,
         } },
-        { key = "mechanical", cn = "机械", tip = "机械", ink = { 0.35, 0.42, 0.85 }, items = {
+        { key = "mechanical", cn = "机械", ctype = 9, ink = { 0.35, 0.42, 0.85 }, items = {
             7506, 9418, 9446, 17733, 18388, 18537, 275700,
         } },
     },
@@ -5771,6 +5604,7 @@ local PaintItems, PaintZones, PaintZoneitems, PaintCreatures
 Paint = function(keep, again)
     local db = DB()
     local sv = keep and BI.sc and BI.sc:GetVerticalScroll() or 0
+    BI.effCount = {}
     HideAll()
     if db.biomeSub == 1 then PaintItems(db)
     elseif db.biomeSub == 2 then PaintZones(db)
@@ -5891,24 +5725,99 @@ local function SetItemTip(btn)
     end)
 end
 
-local function TipLines(id, maxN)
-    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
-    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
-    if not ok or type(t) ~= "table" then return nil end
+local USE, EQUIP, PROC = 1, 2, 3
+local LINE_TYPE = Enum and Enum.TooltipDataLineType or {}
+local KIND_BY_TYPE = {}
+if LINE_TYPE.ItemSpellTriggerOnUse then KIND_BY_TYPE[LINE_TYPE.ItemSpellTriggerOnUse] = USE end
+if LINE_TYPE.ItemSpellTriggerOnEquip then KIND_BY_TYPE[LINE_TYPE.ItemSpellTriggerOnEquip] = EQUIP end
+if LINE_TYPE.ItemSpellTriggerOnProc then KIND_BY_TYPE[LINE_TYPE.ItemSpellTriggerOnProc] = PROC end
+
+function BI.HasLabel(s, label, atStart)
+    if type(label) ~= "string" or label == "" then return false end
+    local p = string.find(string.lower(s), string.lower(label), 1, true)
+    if atStart then return p == 1 end
+    return p ~= nil
+end
+
+function BI.LineKind(ln)
+    local s = ln.leftText
+    if type(s) ~= "string" or s == "" then return nil end
+    if KIND_BY_TYPE[ln.type] then return KIND_BY_TYPE[ln.type] end
+    if BI.HasLabel(s, ITEM_SPELL_TRIGGER_ONUSE, true) then return USE end
+    if BI.HasLabel(s, ITEM_SPELL_TRIGGER_ONEQUIP, true) then return EQUIP end
+    if BI.HasLabel(s, ITEM_SPELL_TRIGGER_ONPROC, true) then return PROC end
+    return nil
+end
+
+function BI.ReadEffects(id)
     local out = {}
-    local lim = maxN or 6
+    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return out end
+    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
+    if not ok or type(t) ~= "table" then return out end
     for _, ln in ipairs(t.lines or {}) do
-        local s = ln and ln.leftText or ""
-        if s ~= "" and not string.find(s, "正在获取", 1, true) then
-            if string.find(s, "装备：", 1, true)
-                or string.find(s, "使用：", 1, true)
-                or string.find(s, "击中时可能", 1, true) then
-                out[#out + 1] = s
-                if #out >= lim then break end
-            end
+        local kind = BI.LineKind(ln)
+        if kind then out[#out + 1] = { text = ln.leftText, kind = kind } end
+    end
+    return out
+end
+
+BI.effCount = {}
+BI.effAsked = {}
+
+function BI.CheckEffects()
+    if not (BI.shown and BI.built) then return end
+    for id, n in pairs(BI.effCount) do
+        if #BI.ReadEffects(id) ~= n then
+            BI.OnItemData(id)
+            return
         end
     end
-    if #out == 0 then return nil end
+end
+
+function BI.EffectTick()
+    BI.CheckEffects()
+    BI.effTicks = BI.effTicks - 1
+    if BI.effTicks > 0 then
+        C_Timer.After(1, BI.EffectTick)
+    else
+        BI.effTicks = nil
+    end
+end
+
+function BI.AskEffects(id)
+    if BI.effAsked[id] then return end
+    BI.effAsked[id] = true
+    if not BI.scan then
+        BI.scan = CreateFrame("GameTooltip", "DFBiomeScanTip", UIParent, "GameTooltipTemplate")
+        local ev = CreateFrame("Frame")
+        pcall(ev.RegisterEvent, ev, "TOOLTIP_DATA_UPDATE")
+        ev:SetScript("OnEvent", function()
+            if BI.effPending or not BI.shown then return end
+            BI.effPending = true
+            C_Timer.After(0.2, function()
+                BI.effPending = nil
+                BI.CheckEffects()
+            end)
+        end)
+    end
+    BI.scan:SetOwner(UIParent, "ANCHOR_NONE")
+    pcall(BI.scan.SetItemByID, BI.scan, id)
+    if not BI.effTicks then C_Timer.After(0.5, BI.EffectTick) end
+    BI.effTicks = 5
+end
+
+function BI.Effects(id)
+    local out = BI.ReadEffects(id)
+    BI.effCount[id] = #out
+    BI.AskEffects(id)
+    return out
+end
+
+local function TipLines(id, maxN)
+    local eff = BI.Effects(id)
+    if #eff == 0 then return nil end
+    local out = {}
+    for i = 1, math.min(#eff, maxN or 6) do out[i] = eff[i].text end
     return out
 end
 
@@ -5967,26 +5876,13 @@ PaintItems = function(db)
     local TW = CW - PADX - 10
     local LH = 18
     local TDY = 6
-    local words = b.tips
 
     local hs = {}
     local tips = {}
     for i = 1, #list do
         local it = list[i]
         local lines = TipLines(it[1], 6)
-        local picked = {}
-        if lines and type(words) == "table" then
-            for j = 1, #lines do
-                local txt = lines[j]
-                for w = 1, #words do
-                    if string.find(txt, words[w], 1, true) then
-                        picked[#picked + 1] = txt
-                        break
-                    end
-                end
-            end
-        end
-        if #picked == 0 then picked = lines or {} end
+        local picked = lines or {}
         if #picked == 0 then picked = { "查看客户端物品详情" } end
         tips[i] = picked
         local h = TDY + LH + LH + 4 + 2
@@ -6546,22 +6442,15 @@ PaintZoneitems = function(db)
     if BI.sc then BI.sc:SetVerticalScroll(0) end
 end
 
-local function TipEffect(id, tipword)
-    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
-    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
-    if not ok or type(t) ~= "table" then return nil end
-    local lines = t.lines or {}
-    local fallback = nil
-    for i = 1, #lines do
-        local s = lines[i] and lines[i].leftText or ""
-        if s ~= "" and not string.find(s, "正在获取", 1, true) then
-            if string.find(s, "装备：", 1, true) or string.find(s, "使用：", 1, true) or string.find(s, "击中时可能", 1, true) then
-                if not fallback then fallback = s end
-                if tipword and string.find(s, tipword, 1, true) then return s end
-            end
+local function TipEffect(id, ctype)
+    local eff = BI.Effects(id)
+    local info = ctype and C_CreatureInfo and C_CreatureInfo.GetCreatureTypeInfo and C_CreatureInfo.GetCreatureTypeInfo(ctype)
+    if info then
+        for i = 1, #eff do
+            if BI.HasLabel(eff[i].text, info.name) then return eff[i].text end
         end
     end
-    return fallback
+    return eff[1] and eff[1].text
 end
 
 local function CreatureSorted(ids)
@@ -6594,20 +6483,28 @@ local function SlotGroup(id)
     return head
 end
 
-local function EffGroup(id)
-    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return 0 end
-    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
-    if not ok or type(t) ~= "table" then return 0 end
-    local hasUse, hasProc, hasAP, hasSD = false, false, false, false
-    for _, ln in ipairs(t.lines or {}) do
-        local s = ln and ln.leftText or ""
-        if s ~= "" then
-            if string.find(s, "使用：", 1, true) then hasUse = true end
-            if string.find(s, "击中时可能", 1, true) then hasProc = true end
-            if string.find(s, "对", 1, true) and string.find(s, "攻击强度", 1, true) then hasAP = true end
-            if string.find(s, "法术和魔法效果", 1, true) and string.find(s, "伤害", 1, true) then hasSD = true end
+local AP_ITEMS, SD_ITEMS = { [13209] = true }, { [19812] = true }
+
+function BI.PowerStats(id)
+    local fn = C_Item and C_Item.GetItemStats or GetItemStats
+    local ok, st = pcall(fn, "item:" .. id)
+    local ap, sd = AP_ITEMS[id] == true, SD_ITEMS[id] == true
+    if ok and type(st) == "table" then
+        for key in pairs(st) do
+            if string.find(key, "^ITEM_MOD_ATTACK_POWER_") then ap = true end
+            if string.find(key, "^ITEM_MOD_SPELL_POWER_") or string.find(key, "^ITEM_MOD_SPELL_DAMAGE_") then sd = true end
         end
     end
+    return ap, sd
+end
+
+local function EffGroup(id)
+    local hasUse, hasProc = false, false
+    for _, e in ipairs(BI.Effects(id)) do
+        if e.kind == USE then hasUse = true end
+        if e.kind == PROC then hasProc = true end
+    end
+    local hasAP, hasSD = BI.PowerStats(id)
     if hasUse then return 4 end
     if hasProc then return 5 end
     if hasSD then return 3 end
@@ -6739,7 +6636,7 @@ PaintCreatures = function(db)
     local effs = {}
     for i = 1, #sorted do
         local id = sorted[i][1]
-        local eff = TipEffect(id, c.tip) or "查看客户端物品详情"
+        local eff = TipEffect(id, c.ctype) or "查看客户端物品详情"
         effs[i] = eff
         hs[i] = TDY + LH + LH + 4 + TextH(eff, TW) + 2
     end

@@ -122,6 +122,34 @@ local function SpellName(id)
     return nil
 end
 
+local function NpcName(id, fallback)
+    id = tonumber(id)
+    local v = id and id > 0 and ns.NpcName and ns.NpcName(id)
+    return v or fallback
+end
+
+local function QuestTitle(qid, fallback)
+    if qid and C_QuestLog and C_QuestLog.GetTitleForQuestID then
+        local ok, v = pcall(C_QuestLog.GetTitleForQuestID, qid)
+        if ok and type(v) == "string" and v ~= "" then return v end
+    end
+    return fallback
+end
+
+local function SpellDesc(id, fallback)
+    if id and C_Spell and C_Spell.GetSpellDescription then
+        local ok, v = pcall(C_Spell.GetSpellDescription, id)
+        if ok and type(v) == "string" and v ~= "" then return v end
+    end
+    return fallback
+end
+
+local Expand = ns.ExpandNames
+
+local function PageTitle(p)
+    return Expand(p.title or "")
+end
+
 local function IdKind(id)
     if type(id) ~= "number" then return nil end
     local n = GetInfo(id)
@@ -691,8 +719,8 @@ local function PaintLeft(idx)
             c:ClearAllPoints()
             c:SetPoint("TOPLEFT", LG.host, "TOPLEFT", 0, -(BODY - HDR_Y) - (i - 1) * (CARD_H + CARD_GAP))
             c.no:SetText(format("%02d", i))
-            c.nm:SetText("《" .. (p.title or "") .. "》")
-            c.zn:SetText(p.sub or "")
+            c.nm:SetText("《" .. PageTitle(p) .. "》")
+            c.zn:SetText(Expand(p.sub or ""))
             c:Show()
             CardState(c, i == idx)
         end
@@ -704,8 +732,8 @@ local function PaintRight(p)
     if not p then return end
     LG.__glowDone = nil
     local w = LG.innerW or 472
-    LG.rTitle:SetText("《" .. (p.title or "") .. "》")
-    LG.rSub:SetText(p.sub or "")
+    LG.rTitle:SetText("《" .. PageTitle(p) .. "》")
+    LG.rSub:SetText(Expand(p.sub or ""))
     local y = 4 + 4 + 24 + 6
     local kvs = p.kvs or {}
     for i = 1, #LG.rows do
@@ -718,10 +746,10 @@ local function PaintRight(p)
             r.val:SetPoint("LEFT", r.lab, "RIGHT", 8, 0)
             r.dot:ClearAllPoints()
             r.dot:SetPoint("LEFT", r.val, "RIGHT", 8, 0)
-            r.lab:SetText(kv[1] or "")
+            r.lab:SetText(L[kv[1] or ""])
             local kdot = kv[3] or ""
             local kid = tonumber(kdot:match("^(%d+)%s*$")) or tonumber(kdot:match("^(%d+)%s*·"))
-            local kvd = kv[2] or ""
+            local kvd = NpcName(kv[4], kv[2] or "")
             local kvpure = tonumber(kvd:match("^%s*(%d+)%s*$"))
             local kUse = nil
             if kid and IdKind(kid) == "item" then kUse = kid end
@@ -747,7 +775,7 @@ local function PaintRight(p)
                 if kdot ~= "" then rest = kdot:gsub("^" .. tostring(kUse) .. "%s*", "") end
                 if rest then rest = rest:gsub("^%s*·%s*", "") end
                 if rest and rest ~= "" then
-                    r.dot:SetText("· " .. rest)
+                    r.dot:SetText("· " .. Expand(rest))
                 else
                     r.dot:SetText("")
                 end
@@ -757,11 +785,11 @@ local function PaintRight(p)
                 if r.nhb then r.nhb:Hide() end
                 r.val:ClearAllPoints()
                 r.val:SetPoint("LEFT", r.lab, "RIGHT", 8, 0)
-                r.val:SetText(kvd)
+                r.val:SetText(Expand(kvd))
                 r.val:Show()
                 r.dot:ClearAllPoints()
                 r.dot:SetPoint("LEFT", r.val, "RIGHT", 8, 0)
-                r.dot:SetText(kdot ~= "" and ("· " .. kdot) or "")
+                r.dot:SetText(kdot ~= "" and ("· " .. Expand(kdot)) or "")
             end
             r.lab:Show()
             r.dot:Show()
@@ -778,7 +806,7 @@ local function PaintRight(p)
         LG.note:ClearAllPoints()
         LG.note:SetPoint("TOPLEFT", LG.ch, "TOPLEFT", 0, -y)
         LG.note:SetWidth(w)
-        LG.note:SetText(p.note)
+        LG.note:SetText(Expand(p.note))
         LG.note:Show()
         local nh = LG.note.GetStringHeight and LG.note:GetStringHeight() or 18
         y = y + math.max(18, nh) + 6
@@ -796,9 +824,10 @@ local function PaintRight(p)
             f:SetSize(STEP_W, STEP_H)
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT", LG.ch, "TOPLEFT", STEP_INSET, -y)
-            f.stTitle:SetText("《" .. (st.title or "") .. "》")
+            local stTitle = QuestTitle(st.qid, Expand(st.title or ""))
+            f.stTitle:SetText("《" .. stTitle .. "》")
             local titleW = f.stTitle.GetStringWidth and (f.stTitle:GetStringWidth() or 0) or 0
-            if type(titleW) ~= "number" or titleW < 10 then titleW = #(st.title or "") * 14 end
+            if type(titleW) ~= "number" or titleW < 10 then titleW = #stTitle * 14 end
             local x = 34 + titleW + 8
             if st.qid then
                 f.qid:SetText("#" .. tostring(st.qid))
@@ -841,8 +870,8 @@ local function PaintRight(p)
             end
             local function paintFromTo(fs, rv)
                 if not rv then fs:Hide() return end
-                local nm, loc = rv[2] or "", rv[3] or ""
-                local lab = rv[1] or ""
+                local nm, loc = Expand(NpcName(rv[4], rv[2] or "")), Expand(rv[3] or "")
+                local lab = L[rv[1] or ""]
                 fs:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", lab, nm, loc))
                 fs:Show()
             end
@@ -862,7 +891,7 @@ local function PaintRight(p)
                     rf.frame:SetSize(STEP_W - 34 - 12, 18)
                     rf.lab:ClearAllPoints()
                     rf.lab:SetPoint("LEFT", rf.frame, "LEFT", 0, 0)
-                    rf.lab:SetText(rv[1] or "")
+                    rf.lab:SetText(L[rv[1] or ""])
                     rf.lab:Show()
                     local vtxt = rv[2] or ""
                     local vid, vpre = LGItemToken(vtxt)
@@ -881,7 +910,7 @@ local function PaintRight(p)
                     if showItem then
                         rf.val:ClearAllPoints()
                         rf.val:SetPoint("LEFT", rf.lab, "RIGHT", 8, 0)
-                        rf.val:SetText(prefix)
+                        rf.val:SetText(Expand(prefix))
                         rf.val:Show()
                         rf.itBtn:ClearAllPoints()
                         if prefix ~= "" then
@@ -908,7 +937,7 @@ local function PaintRight(p)
                         if rf.nhb then rf.nhb:Hide() end
                         rf.val:ClearAllPoints()
                         rf.val:SetPoint("LEFT", rf.lab, "RIGHT", 8, 0)
-                        rf.val:SetText(vtxt)
+                        rf.val:SetText(Expand(vtxt))
                         rf.val:Show()
                         rf.dot:ClearAllPoints()
                         rf.dot:SetPoint("LEFT", rf.val, "RIGHT", 8, 0)
@@ -934,8 +963,11 @@ local function PaintRight(p)
                             rf.dot:ClearAllPoints()
                             rf.dot:SetPoint("LEFT", rf.itName, "RIGHT", 8, 0)
                             dotTxt = ""
+                        elseif dnum and not showItem and NpcName(dnum) then
+                            rf.val:SetText(NpcName(dnum))
+                            dotTxt = ""
                         else
-                            dotTxt = "· " .. tostring(rv[3])
+                            dotTxt = "· " .. Expand(tostring(rv[3]))
                         end
                     end
                     if not rf.itName:IsShown() then
@@ -961,7 +993,7 @@ local function PaintRight(p)
                 f.go:ClearAllPoints()
                 f.go:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -gy)
                 f.go:SetWidth(STEP_W - 34 - 12)
-                f.go:SetText(st.go)
+                f.go:SetText(Expand(st.go))
                 f.go:Show()
                 goH = f.go.GetStringHeight and (f.go:GetStringHeight() or 18) or 18
                 if type(goH) ~= "number" or goH < 14 then goH = 18 end
@@ -973,7 +1005,7 @@ local function PaintRight(p)
                 f.fn:ClearAllPoints()
                 f.fn:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -gy)
                 f.fn:SetWidth(STEP_W - 34 - 12)
-                f.fn:SetText(st.note)
+                f.fn:SetText(Expand(st.note))
                 f.fn:Show()
                 local nh = f.fn.GetStringHeight and (f.fn:GetStringHeight() or 18) or 18
                 if type(nh) ~= "number" or nh < 14 then nh = 18 end
@@ -995,7 +1027,7 @@ local function PaintRight(p)
                     end
                     return l
                 end
-                local titles = { "我的技能", "阿克蒙德的技能" }
+                local titles = { L["我的技能"], L["阿克蒙德的技能"] }
                 local maxRows = 0
                 for col = 1, 2 do
                     local h = f.sk.hdr[col]
@@ -1017,7 +1049,7 @@ local function PaintRight(p)
                             r.nm:ClearAllPoints()
                             r.nm:SetPoint("LEFT", r.btn, "RIGHT", 5, 0)
                             r.nm:SetWidth(colW - 21)
-                            r.nm:SetText(skd2[2] or "")
+                            r.nm:SetText(SpellName(skd2[1]) or skd2[2] or "")
                             r.nm:SetTextColor(1, 0.82, 0)
                             r.nm:Show()
                             if r.hb then
@@ -1030,11 +1062,12 @@ local function PaintRight(p)
                                     if GameTooltip then
                                         GameTooltip:SetOwner(bb, "ANCHOR_RIGHT")
                                         GameTooltip:ClearLines()
-                                        GameTooltip:AddLine(skd2[2] or "", 1, 1, 1)
-                                        if skd2[4] and skd2[4] ~= "" then
-                                            GameTooltip:AddLine(skd2[4], 0.85, 0.85, 0.85, true)
+                                        GameTooltip:AddLine(SpellName(skd2[1]) or skd2[2] or "", 1, 1, 1)
+                                        local desc = SpellDesc(skd2[1], skd2[4])
+                                        if desc and desc ~= "" then
+                                            GameTooltip:AddLine(desc, 0.85, 0.85, 0.85, true)
                                         end
-                                        GameTooltip:AddLine("技能 #" .. tostring(skd2[1]), 0.55, 0.55, 0.55)
+                                        GameTooltip:AddLine(L["技能 #"] .. tostring(skd2[1]), 0.55, 0.55, 0.55)
                                         GameTooltip:Show()
                                     end
                                 end)
@@ -1097,7 +1130,7 @@ local function PaintRight(p)
                 c.cbtn:Hide()
                 c.vt:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -7)
             end
-            c.vt:SetText(cd.title or "")
+            c.vt:SetText(cin and (L[cd.prof or ""] .. " · " .. ItemName(cin)) or Expand(cd.title or ""))
             if cin then
                 PlaceHover(c.thb, c.vt, cin)
             else
@@ -1106,7 +1139,7 @@ local function PaintRight(p)
             if c.vchip then
                 c.vchip:ClearAllPoints()
                 c.vchip:SetPoint("TOPRIGHT", c, "TOPRIGHT", -10, -8)
-                SetChip(c.vchip, cd.prof or "", hui and hui.ChipColors and hui.ChipColors.info or INK_MINE)
+                SetChip(c.vchip, L[cd.prof or ""], hui and hui.ChipColors and hui.ChipColors.info or INK_MINE)
             end
             local my = 8 + 18 + 4
             local k = 1
@@ -1153,7 +1186,7 @@ local function PaintRight(p)
                 c.npcFS:ClearAllPoints()
                 c.npcFS:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
                 c.npcFS:SetWidth(cardW - 20)
-                c.npcFS:SetText("NPC " .. cd.npc[1] .. (cd.npc[3] and (" · " .. cd.npc[3]) or ""))
+                c.npcFS:SetText("NPC " .. Expand(NpcName(cd.npc[2], cd.npc[1])) .. (cd.npc[3] and (" · " .. Expand(cd.npc[3])) or ""))
                 c.npcFS:Show()
                 local nh = c.npcFS.GetStringHeight and (c.npcFS:GetStringHeight() or 18) or 18
                 if type(nh) ~= "number" or nh < 14 then nh = 18 end
@@ -1165,7 +1198,7 @@ local function PaintRight(p)
             if type(cd.quest) == "table" and #cd.quest > 0 then
                 c.qlab:ClearAllPoints()
                 c.qlab:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
-                c.qlab:SetText("任务物品")
+                c.qlab:SetText(L["任务物品"])
                 c.qlab:Show()
                 my = my + 20
                 for j = 1, #cd.quest do
@@ -1218,7 +1251,7 @@ local function PaintRight(p)
                         xf:ClearAllPoints()
                         xf:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
                         xf:SetWidth(cardW - 20)
-                        xf:SetText(cd.extra[j] or "")
+                        xf:SetText(Expand(cd.extra[j] or ""))
                         xf:Show()
                         local xh = xf.GetStringHeight and (xf:GetStringHeight() or 18) or 18
                         if type(xh) ~= "number" or xh < 14 then xh = 18 end
@@ -1231,7 +1264,7 @@ local function PaintRight(p)
             c.vr:ClearAllPoints()
             c.vr:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
             c.vr:SetWidth(cardW - 20)
-            c.vr:SetText(cd.rare or "")
+            c.vr:SetText(Expand(cd.rare or ""))
             if cd.rareid then
                 c.vr:Hide()
                 c.rbtn:ClearAllPoints()
@@ -1259,7 +1292,7 @@ local function PaintRight(p)
             c.vs:ClearAllPoints()
             c.vs:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -my)
             c.vs:SetWidth(cardW - 20)
-            c.vs:SetText(cd.place or "")
+            c.vs:SetText(Expand(cd.place or ""))
             local sh = c.vs.GetStringHeight and (c.vs:GetStringHeight() or 18) or 18
             if type(sh) ~= "number" or sh < 14 then sh = 18 end
             my = my + sh + 8
@@ -1280,7 +1313,7 @@ local function PaintRight(p)
         LG.foot:ClearAllPoints()
         LG.foot:SetPoint("TOPLEFT", LG.ch, "TOPLEFT", 0, -y)
         LG.foot:SetWidth(w)
-        LG.foot:SetText(p.foot)
+        LG.foot:SetText(Expand(p.foot))
         LG.foot:Show()
         local fh = LG.foot.GetStringHeight and (LG.foot:GetStringHeight() or 18) or 18
         if type(fh) ~= "number" or fh < 14 then fh = 18 end

@@ -477,16 +477,16 @@ local CLASS_ALIAS = {
     ["恶魔猎手"] = "DEMONHUNTER", ["唤魔师"] = "EVOKER",
 }
 
+local CLASS_BY_NAME
 local function ClassTokenOf(name)
     if type(name) ~= "string" or name == "" then return nil end
-    local t = CLASS_ALIAS[name]
-    if t then return t end
-    local TOK = DG and DG.QCLASS_TOKEN
-    if type(TOK) == "table" then
-        t = TOK[name]
-        if t then return t end
+    if not CLASS_BY_NAME then
+        CLASS_BY_NAME = {}
+        for _, names in ipairs({ _G.LOCALIZED_CLASS_NAMES_MALE or {}, _G.LOCALIZED_CLASS_NAMES_FEMALE or {} }) do
+            for token, nm in pairs(names) do CLASS_BY_NAME[nm] = token end
+        end
     end
-    return nil
+    return CLASS_BY_NAME[name] or CLASS_ALIAS[name]
 end
 
 local function ClassIconPath(token)
@@ -519,13 +519,14 @@ local function TipReady(tt)
     for i = 1, (tt:NumLines() or 0) do
         local fs = _G[tt:GetName() .. "TextLeft" .. i]
         local txt = fs and fs:GetText()
-        if type(txt) == "string" and (txt:find("正在获取物品信息", 1, true)
-            or txt:find("retrieving item information", 1, true)) then
+        if type(txt) == "string" and RETRIEVING_ITEM_INFO and txt:find(RETRIEVING_ITEM_INFO, 1, true) then
             return false
         end
     end
     return true
 end
+
+local CLASS_LINE = "^" .. (ITEM_CLASSES_ALLOWED or "Classes: %s"):gsub("[%^%$%(%)%.%[%]%*%+%-%?]", "%%%0"):gsub("%%s", "(.+)") .. "$"
 
 local function TipClassScan(id, tt)
     if type(id) ~= "number" then return nil end
@@ -539,8 +540,8 @@ local function TipClassScan(id, tt)
         local fs = _G[tt:GetName() .. "TextLeft" .. i]
         local txt = fs and fs:GetText()
         if type(txt) == "string" then
-            local name = txt:match("^职业：%s*(.+)$") or txt:match("^职业:%s*(.+)$")
-            if name then found = name break end
+            local name = txt:match(CLASS_LINE)
+            if name then found = ClassTokenOf(name) break end
         end
     end
     CLS_CACHE[id] = found or false
@@ -559,7 +560,7 @@ local function ClassOfItem(id)
     if type(id) ~= "number" then return nil end
     if type(RC) == "table" then
         local row = RC[id]
-        if row then return row[2], row[1] end
+        if row then return ClassTokenOf(row[2]) end
     end
     local hit = CLS_CACHE[id]
     if hit ~= nil then return hit or nil end
@@ -574,9 +575,9 @@ local function ClassOfItem(id)
         local link = DG and DG.ItemLink and DG.ItemLink(id)
         if link then pcall(clsScan.SetHyperlink, clsScan, link) end
     end
-    local name = TipClassScan(id, clsScan)
+    local token = TipClassScan(id, clsScan)
     clsScan:Hide()
-    return name
+    return token
 end
 
 local CLASS_ORDER = {
@@ -586,8 +587,7 @@ local CLASS_ORDER = {
 }
 
 local function ClassSortKey(id)
-    local name = ClassOfItem(id)
-    local token = name and ClassTokenOf(name) or nil
+    local token = ClassOfItem(id)
     if not token then return 99, "" end
     return CLASS_ORDER[token] or 98, token
 end
@@ -604,10 +604,9 @@ end
 
 function FV:PaintClassTag(f, id)
     local t = EnsureClassIcon(f)
-    local name = ClassOfItem(id)
-    local token = name and ClassTokenOf(name) or nil
+    local token = ClassOfItem(id)
     local path = ClassIconPath(token)
-    f.__cls = path and name or nil
+    f.__cls = path and (_G.LOCALIZED_CLASS_NAMES_MALE and _G.LOCALIZED_CLASS_NAMES_MALE[token] or token) or nil
     if not path then
         t:Hide()
         if type(id) == "number" and not ClassSettled(id) then

@@ -792,11 +792,22 @@ function SL.PaintQuest(rec, A)
     local q, qid = A.questOfSlot(slot, group)
     local npc = A.npc
 
-    local SLOT_CN = { head = "头部", shoulder = "肩部", chest = "胸甲",
-                      hand = "手部", legs = "腿部", feet = "靴子" }
+    local SLOT_CN = { head = _G.INVTYPE_HEAD or "头部", shoulder = _G.INVTYPE_SHOULDER or "肩部", chest = _G.INVTYPE_CHEST or "胸甲",
+                      hand = _G.INVTYPE_HAND or "手部", legs = _G.INVTYPE_LEGS or "腿部", feet = _G.INVTYPE_FEET or "靴子" }
+    local qtitle = nil
+    if C_QuestLog and C_QuestLog.GetTitleForQuestID and q and qid then
+        local ok, t = pcall(C_QuestLog.GetTitleForQuestID, qid)
+        if ok and type(t) == "string" and t ~= "" then qtitle = t end
+    end
+    local npcName = npc and ((ns.NpcName and ns.NpcName(npc.id)) or npc.name) or nil
+    local npcZone = npc and npc.zoneName or ""
+    if npc and npc.uiMapId and C_Map and C_Map.GetMapInfo then
+        local ok, mi = pcall(C_Map.GetMapInfo, npc.uiMapId)
+        if ok and type(mi) == "table" and type(mi.name) == "string" and mi.name ~= "" then npcZone = mi.name end
+    end
 
     if q then
-        SL.qt:SetText(q.name or L["未知"])
+        SL.qt:SetText(qtitle or q.name or L["未知"])
         SL.qm:SetText(format("#%d · %s", qid, q.dungeon or ""))
     else
         SL.qt:SetText(format("%s · %s", SLOT_CN[slot] or slot, L["获取方式未知"]))
@@ -804,9 +815,9 @@ function SL.PaintQuest(rec, A)
     end
 
     if npc then
-        SL.npcName:SetText(npc.name or "")
+        SL.npcName:SetText(npcName or "")
         local ax = npc.anchor or {}
-        SL.npcLoc:SetText(format("%s %.1f, %.1f", npc.zoneName or "", ax[1] or 0, ax[2] or 0))
+        SL.npcLoc:SetText(format("%s %.1f, %.1f", npcZone, ax[1] or 0, ax[2] or 0))
         SL.__npc = npc
     else
         SL.npcName:SetText(L["未知"])
@@ -855,19 +866,14 @@ function SL.PaintQuest(rec, A)
 
     SL.rewCard:Hide()
     if itemID then
-        local slotName = SL.SLOT_CN and SL.SLOT_CN[slot] or ""
+        local slotName = SLOT_CN[slot] or ""
         fillCard(SL.rewCard, itemID, L["奖励"], slotName)
     end
 
-    local qtitle = nil
-    if C_QuestLog and C_QuestLog.GetTitleForQuestID and q then
-        local ok, t = pcall(C_QuestLog.GetTitleForQuestID, q.id)
-        if ok and type(t) == "string" and t ~= "" then qtitle = t end
-    end
     local descTxt = q and q.desc
     if not descTxt then
         descTxt = format("%s：前往 %s 收集目标物品，交予海加尔山的 %s。",
-            qtitle or (q and q.name) or "", (q and q.dungeon) or "", npc and npc.name or "")
+            qtitle or (q and q.name) or "", (q and q.dungeon) or "", npcName or "")
     end
     SL.desc:SetText(descTxt)
 

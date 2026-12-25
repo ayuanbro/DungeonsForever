@@ -179,41 +179,21 @@ T.RegisterProvider({
     open = function() end,
 })
 
-local BOSS_ZH = nil
-local function bossZhMap()
-    if BOSS_ZH then return BOSS_ZH end
-    local m = {}
-    local loot = ns.DungeonLoot
-    if type(loot) == "table" then
-        for slug, list in pairs(loot) do
-            if type(list) == "table" then
-                local t = {}
-                for i = 1, #list do
-                    local row = list[i]
-                    if type(row) == "table" and type(row[1]) == "string" and type(row[2]) == "string" and row[2] ~= "" then
-                        t[row[1]] = row[2]
-                    end
-                end
-                m[slug] = t
-            end
-        end
+local function guideIndexOf(slug, key)
+    local g = ns.DungeonGuide and ns.DungeonGuide[slug]
+    for i, b in ipairs(key and g and g.bosses or {}) do
+        if ns.LootKey(b) == key then return i end
     end
-    BOSS_ZH = m
-    return m
 end
 
-local RAID_NAME = nil
+local function raidIdOf(slug)
+    local RU = ns.RaidModule
+    return RU and RU.IdOf and RU.IdOf(slug)
+end
+
 local function raidNameOf(slug)
-    if RAID_NAME == nil then
-        RAID_NAME = {}
-        local RU = ns.RaidModule
-        if RU and type(RU.DETAILS) == "table" then
-            for name, d in pairs(RU.DETAILS) do
-                if type(d) == "table" and type(d.id) == "string" then RAID_NAME[d.id] = name end
-            end
-        end
-    end
-    return RAID_NAME[slug]
+    local id = raidIdOf(slug)
+    return id and ns.RaidModule.NameOf(id)
 end
 
 local DUNGEON_NAME = nil
@@ -231,18 +211,18 @@ local function dungeonNameOf(slug)
     return DUNGEON_NAME[slug]
 end
 
-local function openBossSkill(slug, enBoss, zhBoss)
-    local raidName = raidNameOf(slug)
+local function openBossSkill(slug, key)
+    local raidId = raidIdOf(slug)
     local __MU = ns.ProfHost and ns.ProfHost.U
     local __same = __MU and __MU.curSub == "Dungeons" and __MU.dungeonDetailCur
         and __MU.dungeonDetailCur.id == slug and __MU.dungeonDetail and __MU.dungeonDetail:IsShown()
     if __same then
         if __MU.SetSubCapsule then pcall(__MU.SetSubCapsule, __MU, "Raids") end
-    elseif raidName then
+    elseif raidId then
         local U = ns.ProfHost and ns.ProfHost.U
         if U and type(U.SwitchSub) == "function" then pcall(U.SwitchSub, U, "Raids") end
         local RU = ns.RaidModule
-        if RU and type(RU.OpenDetail) == "function" then pcall(RU.OpenDetail, raidName) end
+        if RU and type(RU.OpenDetail) == "function" then pcall(RU.OpenDetail, raidId) end
     elseif type(ns.ShowDungeonDetail) == "function" then
         pcall(ns.ShowDungeonDetail, slug)
     end
@@ -256,16 +236,7 @@ local function openBossSkill(slug, enBoss, zhBoss)
             return
         end
         pcall(U.SetDungeonTab, U, "guide")
-        local idx
-        local g = ns.DungeonGuide and ns.DungeonGuide[slug]
-        if g and type(g.bosses) == "table" then
-            for i = 1, #g.bosses do
-                local b = g.bosses[i]
-                if type(b) == "table" then
-                    if (enBoss and b.en == enBoss) or (zhBoss and b.name == zhBoss) then idx = i break end
-                end
-            end
-        end
+        local idx = guideIndexOf(slug, key)
         local DG = ns.ProfHost and ns.ProfHost.DG
         if DG then
             DG.__navKey = "skills"
@@ -290,17 +261,17 @@ T.RegisterProvider({
         if ql == "" then return {} end
         local skills = ns.BossSkills
         if type(skills) ~= "table" then return {} end
-        local zhMap = bossZhMap()
         local out = {}
         for slug, bosses in pairs(skills) do
             local slugL = slug
             if type(bosses) == "table" then
                 local dn = dungeonNameOf(slug) or raidNameOf(slug) or slug
-                for enBoss, list in pairs(bosses) do
-                    local enB = enBoss
+                for bossKey, list in pairs(bosses) do
+                    local key = bossKey
                     if type(list) == "table" then
-                        local zhB = (zhMap[slugL] and zhMap[slugL][enB]) or enBoss
-                        local bossHit = strfind(strlower(zhB), ql, 1, true) or strfind(strlower(tostr(enBoss)), ql, 1, true)
+                        local zhB = ns.BossName(slugL, key)
+                        local row = ns.BossRow(slugL, key)
+                        local bossHit = strfind(strlower(zhB), ql, 1, true) or strfind(strlower(row and row.en or ""), ql, 1, true)
                         for i = 1, #list do
                             local sk = list[i]
                             if type(sk) == "table" then
@@ -317,7 +288,7 @@ T.RegisterProvider({
                                         id = "bs:" .. tostr(slug) .. ":" .. tostr(sp or i),
                                         name = nm, score = sc,
                                         target = tostr(dn),
-                                        open = function() openBossSkill(slugL, enB, zhB) end,
+                                        open = function() openBossSkill(slugL, key) end,
                                     }
                                     if #out >= (cap or 8) * 4 then break end
                                 end
@@ -664,8 +635,12 @@ local function nlNameIndex()
     end
     local RU = ns.RaidModule
     if RU and type(RU.DETAILS) == "table" then
-        for name, d in pairs(RU.DETAILS) do
-            if type(d) == "table" and type(d.id) == "string" then idx[name] = d.id end
+        for id, d in pairs(RU.DETAILS) do
+            if type(d) == "table" and type(d.id) == "string" then
+                idx[RU.NameOf(id)] = d.id
+                idx[d.name] = d.id
+                idx[d.nameEn] = d.id
+            end
         end
     end
     NL_NAMES = idx
@@ -673,12 +648,8 @@ local function nlNameIndex()
 end
 
 local function nlDungeonName(slug)
-    local RU = ns.RaidModule
-    if RU and type(RU.DETAILS) == "table" then
-        for name, d in pairs(RU.DETAILS) do
-            if type(d) == "table" and d.id == slug then return name end
-        end
-    end
+    local raid = raidNameOf(slug)
+    if raid then return raid end
     local dgs = ns.DungeonData and ns.DungeonData.dungeons
     if type(dgs) == "table" then
         for i = 1, #dgs do
@@ -696,34 +667,25 @@ local function nlBossList(slug)
 end
 
 local NL_LASTBOSS = {
-    hyjal_summit = L["荒野之王"],
+    hyjal_summit = 256466,
 }
 
 local function nlBossNames(slug)
     local out = {}
-    local g = ns.DungeonGuide and ns.DungeonGuide[slug]
-    if g and type(g.bosses) == "table" then
-        for i = 1, #g.bosses do
-            local b = g.bosses[i]
-            if type(b) == "table" then
-                local zh = b.name or b.zh
-                if type(zh) == "string" and zh ~= "" then
-                    out[#out + 1] = { idx = i, zh = zh, en = b.en }
-                end
-            end
-        end
-        if #out > 0 then return out end
+    local g = raidIdOf(slug) and ns.DungeonGuide and ns.DungeonGuide[slug]
+    for _, b in ipairs(g and g.bosses or {}) do
+        local key = ns.LootKey(b)
+        local row = ns.BossRow(slug, key)
+        out[#out + 1] = { key = key, zh = ns.BossName(slug, key), en = row and row.en }
     end
+    if #out > 0 then return out end
     local list = nlBossList(slug)
     if not list then return nil end
     out = {}
     for i = 1, #list do
         local row = list[i]
-        if type(row) == "table" and type(row[2]) == "string" and row[2] ~= "" then
-            local zh = row[2]
-            if zh ~= L["未明确归属"] and zh ~= L["小怪"] then
-                out[#out + 1] = { idx = i, zh = zh, en = row[1] }
-            end
+        if row.kind ~= "shared" and row.kind ~= "trash" then
+            out[#out + 1] = { key = ns.LootKey(row), zh = ns.LootBossName(row), en = row.en }
         end
     end
     if #out == 0 then return nil end
@@ -758,7 +720,7 @@ local function nlResolve(q)
     end
     if not action then action, actionLabel = "loot", L["掉落"] end
 
-    local bossIdx, bossZh, bossHit
+    local boss, bossHit
     local ordKey, ordVal, ordLen
     for k, v in pairs(NL_ORDINAL) do
         local pos = strfind(ql, strlower(k), 1, true)
@@ -770,41 +732,39 @@ local function nlResolve(q)
             local n = names[i]
             if (type(n.zh) == "string" and strfind(ql, strlower(n.zh), 1, true))
                 or (type(n.en) == "string" and n.en ~= "" and strfind(ql, strlower(n.en), 1, true)) then
-                bossIdx, bossZh, bossHit = n.idx, n.zh, true
+                boss, bossHit = n, true
                 break
             end
         end
         if not bossHit and ordVal then
             if ordVal < 0 then
-                local lastName = NL_LASTBOSS[slug]
-                if lastName then
-                    for i = 1, #names do
-                        if names[i].zh == lastName then bossIdx = i break end
-                    end
+                local last = NL_LASTBOSS[slug]
+                for i = 1, #names do
+                    if last and names[i].key == last then boss = names[i] break end
                 end
-                if not bossIdx then bossIdx = #names end
+                boss = boss or names[#names]
             elseif ordVal <= #names then
-                bossIdx = ordVal
+                boss = names[ordVal]
             end
-            if bossIdx and names[bossIdx] then bossZh = names[bossIdx].zh end
         end
     end
 
-    return slug, bossIdx, bossZh, action, actionLabel, ordKey
+    return slug, boss, action, actionLabel, ordKey
 end
 
-local function nlOpen(slug, bossIdx, bossZh, action)
-    local raidName = raidNameOf(slug)
+local function nlOpen(slug, key, action)
+    local bossIdx = guideIndexOf(slug, key)
+    local raidId = raidIdOf(slug)
     local __MU = ns.ProfHost and ns.ProfHost.U
     local __same = __MU and __MU.curSub == "Dungeons" and __MU.dungeonDetailCur
         and __MU.dungeonDetailCur.id == slug and __MU.dungeonDetail and __MU.dungeonDetail:IsShown()
     if __same then
         if __MU.SetSubCapsule then pcall(__MU.SetSubCapsule, __MU, "Raids") end
-    elseif raidName then
+    elseif raidId then
         local U = ns.ProfHost and ns.ProfHost.U
         if U and type(U.SwitchSub) == "function" then pcall(U.SwitchSub, U, "Raids") end
         local RU = ns.RaidModule
-        if RU and type(RU.OpenDetail) == "function" then pcall(RU.OpenDetail, raidName) end
+        if RU and type(RU.OpenDetail) == "function" then pcall(RU.OpenDetail, raidId) end
     elseif type(ns.ShowDungeonDetail) == "function" then
         pcall(ns.ShowDungeonDetail, slug)
     end
@@ -838,11 +798,11 @@ local function nlOpen(slug, bossIdx, bossZh, action)
                 DG.__bossPick[slug] = bossIdx
             end
             if type(U.RenderDungeonGuide) == "function" then pcall(U.RenderDungeonGuide, U) end
-        elseif action == "loot" and bossZh and type(U.SetLootBoss) == "function" then
+        elseif action == "loot" and key and type(U.SetLootBoss) == "function" then
             local n = 0
             local function apply()
                 n = n + 1
-                pcall(U.SetLootBoss, U, bossZh, true)
+                pcall(U.SetLootBoss, U, key, true)
                 if n < 6 and C_Timer and C_Timer.After then C_Timer.After(0.25, apply) end
             end
             apply()
@@ -958,7 +918,7 @@ nlLootNext = function()
             end
         end
         if nm then
-            st.out[#st.out + 1] = { iid = iid, name = nm, slug = e.slug, dn = e.dn, boss = e.boss }
+            st.out[#st.out + 1] = { iid = iid, name = nm, slug = e.slug, dn = e.dn, boss = e.boss, key = e.key }
         end
     end
     if st.pos > st.total then
@@ -981,12 +941,13 @@ local function nlLootBuild()
             local dn = nlDungeonName(slug)
             for bi = 1, #list do
                 local row = list[bi]
-                if type(row) == "table" and type(row[2]) == "string" and type(row[5]) == "table" then
-                    for ii = 1, #row[5] do
-                        local it = row[5][ii]
+                if type(row) == "table" then
+                    local boss = ns.LootBossName(row)
+                    for ii = 1, #row.items do
+                        local it = row.items[ii]
                         local iid = type(it) == "table" and tonumber(it[1]) or tonumber(it)
                         if iid then
-                            items[#items + 1] = { iid = iid, slug = slug, dn = dn, boss = row[2] }
+                            items[#items + 1] = { iid = iid, slug = slug, dn = dn, boss = boss, key = ns.LootKey(row) }
                         end
                     end
                 end
@@ -1044,7 +1005,7 @@ local function nlItemLoot(text, cap)
                 name = e.name .. " · " .. e.dn .. " " .. e.boss,
                 score = 128,
                 target = kindWord .. "·" .. L["掉落"],
-                open = function() nlOpen(e.slug, nil, e.boss, "loot") end,
+                open = function() nlOpen(e.slug, e.key, "loot") end,
             }
             if #out >= (cap or 3) then break end
         end
@@ -1061,7 +1022,7 @@ T.RegisterProvider({
     search = function(q, cap)
         local text = tostr(q or "")
         if text == "" then return {} end
-        local slug, bossIdx, bossZh, action, actionLabel = nlResolve(text)
+        local slug, boss, action, actionLabel = nlResolve(text)
         if not slug then
             if nlHasLootWord(text) then
                 local items = nlItemLoot(text, cap)
@@ -1072,14 +1033,14 @@ T.RegisterProvider({
         local dn = nlDungeonName(slug)
         local kindWord = raidNameOf(slug) and L["团本"] or L["副本"]
         local nm = dn
-        if bossZh then nm = dn .. " · " .. bossZh end
+        if boss then nm = dn .. " · " .. boss.zh end
         local target = kindWord .. "·" .. tostr(actionLabel)
         local e = {
-            id = "nl:" .. tostr(slug) .. ":" .. tostr(bossIdx or 0) .. ":" .. tostr(action),
+            id = "nl:" .. tostr(slug) .. ":" .. tostr(boss and boss.key or 0) .. ":" .. tostr(action),
             name = nm,
             score = 130,
             target = target,
-            open = function() nlOpen(slug, bossIdx, bossZh, action) end,
+            open = function() nlOpen(slug, boss and boss.key, action) end,
         }
         return { e }
     end,

@@ -309,7 +309,7 @@ function Store.SpellBook()
 end
 
 function Store.SpellExtra()
-    return read("SPELLEXTRA-" .. localeCode())
+    return read("SPELLEXTRA-CN")
 end
 
 function Store.WeaponTraining()

@@ -126,10 +126,18 @@ end
 function G.Name(id)
     local c = nameCache[id]
     if c ~= nil then return c end
+    local v
+    if C_Item and C_Item.GetItemNameByID then
+        local ok, nm = pcall(C_Item.GetItemNameByID, id)
+        if ok and type(nm) == "string" and nm ~= "" then v = nm end
+    end
+    if not v and ns.GearSrc then v = ns.GearSrc.Name("item", id) end
+    if v then
+        nameCache[id] = v
+        return v
+    end
     local rec = G.Get(id)
-    local n = rec and rec.name or ""
-    nameCache[id] = n
-    return n
+    return rec and rec.name or ""
 end
 
 function G.Icon(id)

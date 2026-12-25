@@ -40,9 +40,9 @@ RU.DATA = {
     unlockAt = 1796850000,
     firstOpen = { y = 2026, m = 12, d = 9 },
     raids = {
-        { name = "深穴", size = 10, first = true },
-        { name = "海加尔峰", size = 20, zone = "海加尔山", first = true },
-        { name = "奥妮克希亚的巢穴", size = 40, zone = "尘泥沼泽", first = true, entry = true },
+        { inst = 3052, size = 10, first = true },
+        { inst = 2981, size = 20, first = true },
+        { inst = 249, size = 40, first = true, entry = true },
         { size = 10, date = "2027 春季" },
         { size = 20, date = "2027 春季" },
         { name = "经典团本重制", date = "2027 夏季" },
@@ -59,15 +59,18 @@ RU.DATA = {
 }
 
 RU.DETAILS = {
-    ["奥妮克希亚的巢穴"] = {
+    [249] = {
+        name = "奥妮克希亚的巢穴",
         id = "onyxias_lair",
         nameEn = "Onyxia's Lair",
         levelMin = 60,
         levelMax = 60,
         zone = "尘泥沼泽",
+        uiMapId = 1445,
         bosses = { "奥妮克希亚" },
     },
-    ["深穴"] = {
+    [3052] = {
+        name = "深穴",
         id = "barrow_deeps",
         nameEn = "Barrow Deeps",
         levelMin = 60,
@@ -75,15 +78,37 @@ RU.DETAILS = {
         zone = "",
         bosses = { "寒嚎", "恐网者卡利斯", "阿梅斯拉克斯", "拉弗斯与达莉莎", "长者纠爪", "悲伤之井", "德利纳尔·歌木", "索尼娅·暗影之谷", "翁布里诺斯" },
     },
-    ["海加尔峰"] = {
+    [2981] = {
+        name = "海加尔峰",
         id = "hyjal_summit",
         nameEn = "Hyjal Summit",
         levelMin = 60,
         levelMax = 60,
         zone = "海加尔山",
+        uiMapId = 2482,
         bosses = { "班达拉尔", "迷时军团", "老暮暗潜伏者", "鬼影缠身的卡斯里斯", "长者敏德雷尔", "荆棘议会", "荒野之王", "腐朽古树", "希尔维斯翠丝·暮歌", "深渊者加拉里斯", "阿娜拉·寒风", "追踪者静风", "缚梦者尼苏斯" },
     },
 }
+
+function RU.NameOf(id)
+    local d = RU.DETAILS[id]
+    if not d then return nil end
+    local v = ns.InstName(id)
+    if v then return v end
+    local loc = type(DF_Locale) == "function" and DF_Locale() or "zhCN"
+    return (loc == "zhCN" or loc == "zhTW") and d.name or d.nameEn
+end
+
+function RU.ZoneOf(id)
+    local d = RU.DETAILS[id]
+    return d and (ns.MapName(d.uiMapId) or d.zone)
+end
+
+function RU.IdOf(slug)
+    for id, d in pairs(RU.DETAILS) do
+        if d.id == slug then return id end
+    end
+end
 
 local function DB()
     local db = ns.DB()
@@ -232,7 +257,7 @@ function RU.NewCard(page)
     c:SetScript("OnEnter", function(self)
         self.__hovOn = true
         CardEdge(self, 1, 1, 1, 0.9)
-        if self.rec and RU.DETAILS[self.rec.name] then
+        if self.rec and RU.DETAILS[self.rec.inst] then
             GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
             GameTooltip:ClearLines()
             GameTooltip:SetText(L["点击查看详情"])
@@ -246,15 +271,15 @@ function RU.NewCard(page)
         GameTooltip:Hide()
     end)
     c:SetScript("OnClick", function(self)
-        if self.rec and RU.DETAILS[self.rec.name] then RU.OpenDetail(self.rec.name) end
+        if self.rec and RU.DETAILS[self.rec.inst] then RU.OpenDetail(self.rec.inst) end
     end)
     return c
 end
 
 function RU.PaintCard(c, rec, ec, ea)
     c.rec = rec
-    local det = RU.DETAILS[rec.name]
-    c.name:SetText(rec.name or L["未定名团本"])
+    local det = RU.DETAILS[rec.inst]
+    c.name:SetText(RU.NameOf(rec.inst) or rec.name or L["未定名团本"])
     c.name:SetTextColor(Unpack(rec.first and C_WHITE or C_DIM))
     c.size:SetText(SizeText(rec.size))
     local cr, cg, cb = SizeColor(rec.size)
@@ -994,28 +1019,28 @@ local function CullAdd(f, yTop, yBot, card)
     RU.cullables[#RU.cullables + 1] = { f = f, yTop = yTop, yBot = yBot, card = card }
 end
 
-function RU.DungeonRec(name)
-    local d = name and RU.DETAILS[name]
+function RU.DungeonRec(id)
+    local d = id and RU.DETAILS[id]
     if not d then return nil end
     return {
         id = d.id,
-        name = name,
-        nameEn = d.nameEn,
+        name = RU.NameOf(id),
+        nameEn = ns.InstName(id) or d.nameEn,
         levelMin = d.levelMin,
         levelMax = d.levelMax or d.levelMin,
-        zone = d.zone,
+        zone = RU.ZoneOf(id),
         bossCount = d.bosses and #d.bosses or nil,
         raid = true,
     }
 end
 
-function RU.RaidRowOk(name)
-    local d = type(name) == "string" and RU.DETAILS[name] or nil
+function RU.RaidRowOk(id)
+    local d = type(id) == "number" and RU.DETAILS[id] or nil
     return (d and d.id) and true or false
 end
 
-function RU.OpenDetail(name)
-    local rec = RU.DungeonRec(name)
+function RU.OpenDetail(id)
+    local rec = RU.DungeonRec(id)
     local MJ = ns.DungeonUI
     if not (rec and MJ and MJ.SwitchSub and MJ.ShowDungeonDetail) then return end
     if MJ.curSub == "Dungeons" and MJ.dungeonDetailCur and MJ.dungeonDetailCur.id == rec.id

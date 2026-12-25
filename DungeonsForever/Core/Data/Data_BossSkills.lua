@@ -2,7 +2,7 @@ local _, ns = ...
 
 ns.BossSkills = {
     onyxias_lair = {
-        ["Onyxia"] = {
+        [10184] = {
             { "", "火息术", 18435, "spell_fire_fire" },
             { "", "龙翼攻击", 18500, "inv_misc_monsterscales_14" },
             { "", "龙尾扫击", 15847, "inv_misc_monsterscales_05" },
@@ -14,7 +14,7 @@ ns.BossSkills = {
         },
     },
     barrow_deeps = {
-        ["Chillhowl"] = {
+        [259867] = {
             { "", "石笋爆发", 1302987, "spell_frost_iceshard" },
             { "", "严寒狂风", 1302882, "spell_shadow_soulleech_2" },
             { "", "狂怒重击", 1304936, "ability_deathknight_pillaroffrost" },
@@ -23,7 +23,7 @@ ns.BossSkills = {
             { "", "霜寒重击", 1302623, "spell_frost_iceclaw" },
             { "", "严寒", 1302609, "ability_mage_freeze" },
         },
-        ["Elder Tangleclaw"] = {
+        [259904] = {
             { "", "召唤图腾", 1298801, "trade_engineering" },
             { "", "烈焰新星", 1298920, "spell_shaman_improvedfirenova" },
             { "", "图腾复苏", 1302496, "ability_shaman_totemrelocation" },
@@ -32,14 +32,14 @@ ns.BossSkills = {
             { "", "狂怒突袭", 1299004, "ability_skyreach_four_wind" },
             { "", "大地召唤", 1299020, "spell_nature_earthelemental_totem" },
         },
-        ["Khalith the Dreadspinner"] = {
+        [259902] = {
             { "", "生命伴侣", 1308290, "inv_minespider2_blood" },
             { "", "毁灭凋零", 1292328, "inv_ability_poison_orb" },
             { "", "恐惧穿刺", 1292327, "inv_minespider2_blood" },
             { "", "锁定", 1308207, "ability_fixated_state_red" },
             { "", "盘绕绞架", 1308194, "inv_misc_web_01" },
         },
-        ["Well of Sorrow"] = {
+        [259866] = {
             { "", "力压全场", 1311134, "inv_artifact_powerofthedarkside" },
             { "", "剧烈狂涌", 1293604, "ability_shawaterelemental_split" },
             { "", "无情洪流", 1293569, "shaman_pvp_ripplingwaters" },
@@ -47,7 +47,7 @@ ns.BossSkills = {
             { "", "召唤腐化之泪", 1293401, "inv_maldraxxusslime_green" },
             { "", "邪能浸透", 1293383, "spell_fel_elementaldevastation" },
         },
-        ["Amethrax"] = {
+        [259907] = {
             { "", "晶簇脉冲", 1305867, "inv_datacrystal07" },
             { "", "碎晶打击", 1322304, "inv_weapon_hand_08" },
             { "", "紫水晶喷发", 1305127, "inv_ore_eternium" },
@@ -55,7 +55,7 @@ ns.BossSkills = {
             { "", "紫水晶调谐", 1304518, "inv_jewelcrafting_nightseye_02" },
             { "", "冰霜光环", 1334683, "spell_frost_arcticwinds" },
         },
-        ["Del'lynar Songwood"] = {
+        [259911] = {
             { "", "奥术法球", 1295764, "spell_mage_arcaneorb" },
             { "", "符文风暴", 1295651, "spell_mage_nethertempest" },
             { "", "异星临在", 1297898, "ability_mage_massinvisibility" },
@@ -63,14 +63,14 @@ ns.BossSkills = {
             { "", "时间停止", 1297966, "spell_mage_altertime_active" },
             { "", "星界庇佑", 1297871, "spell_arcane_arcaneresilience" },
         },
-        ["Ravus and Darlissa"] = {
+        [259905] = {
             { "", "原始引力", 1292375, "inv_valentinescardtornleft" },
             { "", "眷属", 1293030, "achievement_character_human_female" },
             { "", "拉弗斯的倾慕者，达莉莎的信徒", 1292369, "ability_warlock_incubus" },
             { "", "爱之狂乱", 1292383, "spell_brokenheart" },
             { "", "永恒束缚", 1292353, "ability_warlock_randomizesuccubusincubus" },
         },
-        ["Sonya Darkhallow"] = {
+        [259912] = {
             { "", "暗影弹幕", 1305053, "spell_holy_circleofrenewal_shadow" },
             { "", "暗影波", 1293251, "spell_holy_circleofrenewal_shadow" },
             { "", "刀扇", 1292395, "ability_rogue_fanofknives" },
@@ -78,7 +78,7 @@ ns.BossSkills = {
             { "", "暗影步", 1271753, "ability_rogue_shadowstep" },
             { "", "包覆之影", 1292989, "spell_shadow_auraofdarkness" },
         },
-        ["Umbrinoth"] = {
+        [259913] = {
             { "", "军团印记", 1296016, "ability_demonhunter_empowerwards" },
             { "", "毁灭印记", 1295704, "spell_warlock_demonbolt" },
             { "", "混乱印记", 1295767, "spell_fel_incinerate" },
@@ -88,7 +88,7 @@ ns.BossSkills = {
         },
     },
     hyjal_summit = {
-        ["Bandalar"] = {
+        [249790] = {
             { "", "荆棘光环", 1250462, "creatureportrait_infernal_ball_02" },
             { "", "野性斩击", 1250494, "inv_sword_1h_nature_d_01" },
             { "", "天堂之怒", 1250387, "ability_vehicle_electrocharge" },
@@ -96,14 +96,14 @@ ns.BossSkills = {
             { "", "纠缠根须", 1250381, "spell_nature_stranglevines" },
             { "", "宁静", 1250468, "spell_nature_tranquility" },
         },
-        ["Ancient of Decay"] = {
+        [250076] = {
             { "", "霉菌感染", 1258971, "inv_mushroom_09" },
             { "", "孢子爆炸", 1315458, "inv_helm_armor_fungarian_d_01_red" },
             { "", "腐烂吐息", 1258572, "spell_deathknight_necroticplague" },
             { "", "腐臭打击", 1258277, "ability_smash" },
             { "", "孢子蚀痕", 1258753, "spell_nature_corrosivebreath" },
         },
-        ["Time-Lost Battalion"] = {
+        time_lost_battalion = {
             { "", "混乱攻击", 1294592, "creatureportrait_infernal_ball_02" },
             { "", "混乱烙印", 1290793, "creatureportrait_infernal_ball_02" },
             { "", "邪能火焰", 1313148, "spell_fire_felimmolation" },
@@ -119,7 +119,7 @@ ns.BossSkills = {
             { "", "剧毒长矛", 1294189, "ability_creature_poison_01" },
             { "", "召唤部队", 1291629, "creatureportrait_infernal_ball_02" },
         },
-        ["Sylvestris Dusksong"] = {
+        [257638] = {
             { "", "永恒羁绊", 0, "inv_misc_questionmark" },
             { "", "艾露恩的赐福", 1272794, "spell_holy_elunesgrace" },
             { "", "弹射", 1272758, "inv_ability_darkrangerhunter_blackarrow" },
@@ -132,14 +132,14 @@ ns.BossSkills = {
             { "", "闪电光环", 1307007, "spell_frost_arcticwinds" },
             { "", "雷能灌注", 1299303, "spell_arcane_arcanetorrent" },
         },
-        ["Old Gloomlurker"] = {
+        [250070] = {
             { "", "祈求迷雾", 1315307, "ability_vanish" },
             { "", "扭曲折磨", 1271867, "spell_warlock_soulburn" },
             { "", "复苏之雾", 1289927, "ability_monk_renewingmists" },
             { "", "阴森哀嚎", 1271848, "spell_shadow_deathscream" },
             { "", "悲哀之击", 1306438, "ability_kick" },
         },
-        ["Gharalis the Abyssal"] = {
+        [250075] = {
             { "", "沸腾尖啸", 1263086, "ability_ironmaidens_corruptedblood" },
             { "", "恶臭瘴气", 1298627, "ability_creature_poison_01" },
             { "", "沸水", 1328846, "spell_yorsahj_bloodboil_blue" },
@@ -147,7 +147,7 @@ ns.BossSkills = {
             { "", "恶毒之咬", 1263129, "ability_racial_cannibalize" },
             { "", "穿透哀嚎", 1287735, "spell_shadow_psychicscream" },
         },
-        ["Kathris the Haunted"] = {
+        [250077] = {
             { "", "夺魂", 0, "inv_misc_questionmark" },
             { "", "碎裂之魂", 0, "inv_misc_questionmark" },
             { "", "尖啸", 0, "inv_misc_questionmark" },
@@ -159,7 +159,7 @@ ns.BossSkills = {
             { "", "碎裂之魂", 1269557, "spell_shadow_soulleech_2" },
             { "", "暗影喷发", 1289433, "spell_shadow_shadowbolt" },
         },
-        ["Anara Chillwind"] = {
+        [249787] = {
             { "", "月光印记", 1271351, "spell_nature_moonglow" },
             { "", "晦暗印记", 1271352, "artifactability_balancedruid_newmoon" },
             { "", "晦暗喷发", 1271047, "ability_warlock_shadowfurytga" },
@@ -168,7 +168,7 @@ ns.BossSkills = {
             { "", "月光之火", 1270650, "spell_nature_starfall" },
             { "", "奇点", 1293989, "ability_priest_cascade_shadow" },
         },
-        ["Elder Minderel"] = {
+        [253861] = {
             { "", "月火术", 1280468, "spell_nature_starfall" },
             { "", "晶化", 1293889, "spell_frost_ice-shards" },
             { "", "月神之怒", 1306794, "inv_ability_eluneschosendruid_boundlessmoonlight" },
@@ -180,7 +180,7 @@ ns.BossSkills = {
             { "", "衰弱", 1293874, "spell_shadow_psychicscream" },
             { "", "月光之力", 1307848, "spell_arcane_starfire" },
         },
-        ["Tracker Stillwind"] = {
+        [250074] = {
             { "", "酷寒", 1289375, "spell_frost_arcticwinds" },
             { "", "毒蛇钉刺", 1287976, "ability_hunter_barbedshot" },
             { "", "多重射击", 1288961, "inv_111_hunter_ability_doubleknock" },
@@ -191,7 +191,7 @@ ns.BossSkills = {
             { "", "寒霜武装", 1294274, "spell_frost_frostbolt02" },
             { "", "呼嚎之风", 1285990, "spell_nature_cyclone" },
         },
-        ["Council of Thorns"] = {
+        council_of_thorns = {
             { "", "树皮术", 1289128, "spell_nature_stoneclawtotem" },
             { "", "重殴", 1289144, "ability_druid_maul" },
             { "", "撕扯/割裂/凶猛撕咬", 1289140, "ability_ironmaidens_corruptedblood" },
@@ -209,7 +209,7 @@ ns.BossSkills = {
             { "", "宁静", 1280634, "spell_nature_tranquility" },
             { "", "回春术", 1280564, "spell_nature_rejuvenation" },
         },
-        ["Nythus the Dreambound"] = {
+        [250078] = {
             { "", "根须折磨", 1270257, "inv_misc_root_02" },
             { "", "凋零吐息", 1315237, "spell_deathknight_necroticplague" },
             { "", "碎骨拥抱", 1334278, "inv_misc_web_01" },
@@ -219,7 +219,7 @@ ns.BossSkills = {
             { "", "无梦苏醒", 1270648, "inv_legion_faction_dreamweavers" },
             { "", "翡翠凝滞", 1319611, "ability_druid_cyclone" },
         },
-        ["The Wild King"] = {
+        [256466] = {
             { "", "梦境陨落", 1269045, "spell_druid_sunfall" },
             { "", "恶性", 1269624, "spell_nature_corrosivebreath" },
             { "", "丝质坟墓", 0, "inv_misc_questionmark" },
@@ -235,173 +235,173 @@ ns.BossSkills = {
         },
     },
     hall_of_thanes = {
-        ["Faldrim Anvilmar"] = {
+        [261306] = {
             { "", "", 26048, "spell_shadow_unholyfrenzy" },
             { "", "", 1292602, "achievement_bg_killingblow_startingrock" },
         },
-        ["Magmatus"] = {
+        [261316] = {
             { "", "", 1293228, "spell_fire_incinerate" },
         },
-        ["Plunder"] = {
+        [261311] = {
             { "", "", 10101, "inv_gauntlets_05" },
         },
-        ["Durgen Dirgehammer"] = {
+        [261319] = {
             { "", "", 26070, "spell_shadow_possession" },
             { "", "", 12054, "ability_gouge" },
         },
     },
     ragefire_chasm = {
-        ["Oggleflint"] = {
+        [11517] = {
             { "", "", 15496, "ability_warrior_cleave" },
         },
-        ["Taragaman the Hungerer"] = {
+        [11520] = {
             { "", "", 11970, "spell_fire_sealoffire" },
             { "", "", 18072, "inv_gauntlets_05" },
         },
-        ["Jergosh the Invoker"] = {
+        [11518] = {
             { "", "", 18267, "spell_shadow_curseofmannoroth" },
             { "", "", 20800, "spell_fire_immolation" },
         },
-        ["Bazzalan"] = {
+        [11519] = {
             { "", "", 14873, "spell_shadow_ritualofsacrifice" },
             { "", "", 2818, "ability_rogue_dualweild" },
         },
     },
     ruins_of_lordaeron = {
-        ["The Baron"] = {
+        [250660] = {
             { "", "", 17307, "inv_gauntlets_05" },
         },
-        ["Witherfang"] = {
+        [250483] = {
             { "", "", 3358, "spell_nature_nullifypoison" },
         },
-        ["The Abandoned"] = {
+        [250631] = {
             { "", "", 1220855, "spell_frost_frostnova" },
             { "", "", 1266011, "spell_shadow_lifedrain02" },
         },
-        ["Bjork"] = {
+        [256097] = {
             { "", "", 1301635, "spell_shadow_antimagicshell" },
         },
-        ["Rath'mael"] = {
+        [250657] = {
             { "", "", 1279983, "spell_fire_selfdestruct" },
         },
-        ["Viktor the Vile"] = {
+        [256035] = {
             { "", "", 3358, "spell_nature_nullifypoison" },
         },
     },
     wailing_caverns = {
-        ["Lord Cobrahn"] = {
+        [3669] = {
             { "", "", 5187, "spell_nature_healingtouch" },
             { "", "", 9532, "spell_nature_lightning" },
             { "", "", 8040, "spell_nature_sleep" },
             { "", "", 7965, "spell_nature_guardianward" },
         },
-        ["Lady Anacondra"] = {
+        [3671] = {
             { "", "", 5187, "spell_nature_healingtouch" },
             { "", "", 9532, "spell_nature_lightning" },
             { "", "", 700, "spell_nature_sleep" },
             { "", "", 8148, "spell_nature_thorns" },
         },
-        ["Kresh"] = {
+        [3653] = {
             { "", "", 13496, "spell_frost_stun" },
         },
-        ["Lord Pythas"] = {
+        [3670] = {
             { "", "", 5187, "spell_nature_healingtouch" },
             { "", "", 9532, "spell_nature_lightning" },
             { "", "", 700, "spell_nature_sleep" },
             { "", "", 8147, "spell_nature_thunderclap" },
         },
-        ["Skum"] = {
+        [3674] = {
             { "", "", 6254, "spell_nature_chainlightning" },
         },
-        ["Lord Serpentis"] = {
+        [3673] = {
             { "", "", 5187, "spell_nature_healingtouch" },
             { "", "", 9532, "spell_nature_lightning" },
             { "", "", 700, "spell_nature_sleep" },
         },
-        ["Verdan the Everliving"] = {
+        [5775] = {
             { "", "", 8142, "spell_nature_earthquake" },
         },
-        ["Mutanus the Devourer"] = {
+        [3654] = {
             { "", "", 8150, "spell_nature_thunderclap" },
             { "", "", 7399, "ability_physical_taunt" },
             { "", "", 7967, "spell_nature_sleep" },
         },
     },
     the_deadmines = {
-        ["Rhahk'Zor"] = {
+        [644] = {
             { "", "", 6304, "inv_gauntlets_05" },
         },
-        ["Miner Johnson"] = {
+        [3586] = {
             { "", "", 12097, "spell_shadow_vampiricaura" },
         },
-        ["Sneed"] = {
+        [643] = {
             { "", "", 3603, "ability_racial_cannibalize" },
             { "", "", 7399, "ability_physical_taunt" },
             { "", "", 6713, "ability_warrior_disarm" },
         },
-        ["Sneed's Shredder"] = {
+        [642] = {
             { "", "", 3603, "ability_racial_cannibalize" },
             { "", "", 7399, "ability_physical_taunt" },
             { "", "", 6713, "ability_warrior_disarm" },
         },
-        ["Gilnid"] = {
+        [1763] = {
             { "", "", 3605, "ability_repair" },
             { "", "", 5213, "spell_fire_fireball" },
         },
-        ["Mr. Smite"] = {
+        [646] = {
             { "", "", 674, "ability_dualwield" },
             { "", "", 6264, "ability_meleedamage" },
             { "", "", 6435, "inv_gauntlets_05" },
             { "", "", 6432, "ability_warstomp" },
             { "", "", 3391, "ability_ghoulfrenzy" },
         },
-        ["Captain Greenskin"] = {
+        [647] = {
             { "", "", 15496, "ability_warrior_cleave" },
             { "", "", 5208, "ability_poisons" },
         },
-        ["Edwin VanCleef"] = {
+        [639] = {
             { "", "", 674, "ability_dualwield" },
             { "", "", 853, "spell_holy_sealofmight" },
             { "", "", 3391, "ability_ghoulfrenzy" },
         },
-        ["Cookie"] = {
+        [645] = {
             { "", "", 6306, "inv_drink_06" },
             { "", "", 5174, "spell_holy_heal" },
         },
     },
     shadowfang_keep = {
-        ["Rethilgore"] = {
+        [3914] = {
             { "", "", 7295, "spell_shadow_lifedrain02" },
         },
-        ["Fel Steed / Shadow Charger"] = {
+        [3864] = {
             { "", "", 7139, "ability_warstomp" },
         },
-        ["Razorclaw the Butcher"] = {
+        [3886] = {
             { "", "", 7485, "spell_shadow_siphonmana" },
         },
-        ["Baron Silverlaine"] = {
+        [3887] = {
             { "", "", 7068, "spell_shadow_gathershadows" },
         },
-        ["Commander Springvale"] = {
+        [4278] = {
             { "", "", 5588, "spell_holy_sealofmight" },
             { "", "", 1026, "spell_holy_holybolt" },
         },
-        ["Odo the Blindwatcher"] = {
+        [4279] = {
             { "", "", 7481, "ability_bullrush" },
         },
-        ["Deathsworn Captain"] = {
+        [3872] = {
             { "", "", 15496, "ability_warrior_cleave" },
             { "", "", 9080, "ability_shockwave" },
         },
-        ["Fenrus the Devourer"] = {
+        [4274] = {
             { "", "", 7125, "spell_nature_corrosivebreath" },
         },
-        ["Wolf Master Nandos"] = {
+        [3927] = {
             { "", "", 7487, "spell_shadow_chilltouch" },
             { "", "", 7489, "spell_shadow_chilltouch" },
             { "", "", 7488, "spell_shadow_chilltouch" },
         },
-        ["Archmage Arugal"] = {
+        [4275] = {
             { "", "", 7621, "spell_shadow_gathershadows" },
             { "", "", 7587, "spell_shadow_antishadow" },
             { "", "", 7803, "spell_lightning_lightningbolt01" },
@@ -409,37 +409,37 @@ ns.BossSkills = {
         },
     },
     excavation_wetlands = {
-        ["Saltspine"] = {
+        [260322] = {
             { "", "", 3604, "ability_criticalstrike" },
             { "", "", 1316382, "spell_shadow_mindsteal" },
         },
-        ["Shadetooth"] = {
+        [260325] = {
             { "", "", 12054, "ability_gouge" },
             { "", "", 14100, "ability_devour" },
             { "", "", 18501, "spell_shadow_unholyfrenzy" },
         },
-        ["Relic Guardian"] = {
+        [260326] = {
             { "", "", 15588, "spell_nature_thunderclap" },
         },
     },
     blackfathom_deeps = {
-        ["Ghamoo-ra"] = {
+        [4887] = {
             { "", "", 5568, "spell_nature_natureswrath" },
         },
-        ["Lady Sarevess"] = {
+        [4831] = {
             { "", "", 8435, "spell_nature_chainlightning" },
             { "", "", 865, "spell_frost_frostnova" },
             { "", "", 6660, "ability_marksmanship" },
             { "", "", 246, "spell_nature_slow" },
         },
-        ["Gelihast"] = {
+        [6243] = {
             { "", "", 6533, "ability_ensnare" },
         },
-        ["Twilight Lord Kelris"] = {
+        [4832] = {
             { "", "", 15587, "spell_shadow_unholyfrenzy" },
             { "", "", 8399, "spell_nature_sleep" },
         },
-        ["Aku'mai"] = {
+        [4829] = {
             { "", "", 1715 },
             { "", "", 2974 },
             { "", "", 3490, "spell_shadow_unholyfrenzy" },
@@ -447,68 +447,68 @@ ns.BossSkills = {
         },
     },
     the_stockade = {
-        ["Kam Deepfury"] = {
+        [1666] = {
             { "", "", 7164, "ability_warrior_defensivestance" },
             { "", "", 3419, "spell_fire_firearmor" },
             { "", "", 8242, "ability_warrior_shieldbash" },
         },
-        ["Targorr the Dread"] = {
+        [1696] = {
             { "", "", 674, "ability_dualwield" },
             { "", "", 8599, "spell_shadow_unholyfrenzy" },
             { "", "", 3391, "ability_ghoulfrenzy" },
         },
-        ["Hamhock"] = {
+        [1717] = {
             { "", "", 6742, "spell_nature_bloodlust" },
             { "", "", 421, "spell_nature_chainlightning" },
         },
-        ["Bazil Thredd"] = {
+        [1716] = {
             { "", "", 9128, "ability_warrior_battleshout" },
             { "", "", 674, "ability_dualwield" },
             { "", "", 7964, "ability_hibernation" },
         },
-        ["Dextren Ward"] = {
+        [1663] = {
             { "", "", 7165, "ability_warrior_offensivestance" },
             { "", "", 5246, "ability_golemthunderclap" },
             { "", "", 11976, "ability_rogue_ambush" },
         },
-        ["Bruegal Ironknuckle"] = {
+        [1720] = {
             { "", "", 13496, "spell_frost_stun" },
         },
     },
     city_of_dalaran = {
-        ["Atrexis the Grave Knight"] = {
+        [247126] = {
             { "", "", 6713, "ability_warrior_disarm" },
             { "", "", 1303266, "spell_shadow_raisedead" },
             { "", "", 1303264, "spell_shadow_unholyfrenzy" },
             { "", "", 3391, "ability_ghoulfrenzy" },
             { "", "", 12057, "ability_rogue_ambush" },
         },
-        ["Lyn the Ignored"] = {
+        [247032] = {
             { "", "", 17228, "spell_shadow_shadowbolt" },
             { "", "", 1304473, "spell_shadow_antishadow" },
             { "", "", 1303266, "spell_shadow_raisedead" },
         },
-        ["Arcane Anomaly"] = {
+        [245999] = {
             { "", "", 1241501, "ability_mage_arcanesurge" },
             { "", "", 15230, "spell_arcane_starfire" },
         },
-        ["Arcanic Enigma"] = {
+        arcanic_enigma = {
             { "", "", 1240869, "spell_nature_wispsplode" },
             { "", "", 1224125, "spell_holy_silence" },
             { "", "", 1304455, "spell_holy_mindsooth" },
         },
-        ["Unstable Sentinel"] = {
+        [246017] = {
             { "", "", 1241329, "spell_arcane_blast" },
         },
-        ["Mana Devourer"] = {
+        [246008] = {
             { "", "", 1240738, "ability_druid_twilightswrath" },
             { "", "", 1240750, "spell_shadow_chilltouch" },
         },
-        ["Fel Ancient"] = {
+        [246003] = {
             { "", "", 22994, "spell_nature_stranglevines" },
             { "", "", 1240706, "spell_fire_felflamering" },
         },
-        ["Shade of the Archmage"] = {
+        [246020] = {
             { "", "", 1303598, "spell_nature_doublepolymorph2" },
             { "", "", 1303599, "spell_nature_purge" },
             { "", "", 15230, "spell_arcane_starfire" },
@@ -517,93 +517,93 @@ ns.BossSkills = {
         },
     },
     gnomeregan = {
-        ["Electrocutioner 6000"] = {
+        [6235] = {
             { "", "", 11085, "spell_nature_chainlightning" },
             { "", "", 11082, "spell_nature_chainlightning" },
             { "", "", 11084, "spell_nature_wispheal" },
         },
-        ["Crowd Pummeler 9-60"] = {
+        [6229] = {
             { "", "", 8374, "ability_warrior_cleave" },
             { "", "", 10887, "inv_gauntlets_04" },
             { "", "", 5568, "spell_nature_natureswrath" },
         },
-        ["Dark Iron Ambassador"] = {
+        [6228] = {
             { "", "", 184, "spell_fire_immolation" },
             { "", "", 9053, "spell_fire_flamebolt" },
             { "", "", 10870, "spell_fire_fire" },
         },
-        ["Mekgineer Thermaplugg"] = {
+        [7800] = {
             { "", "", 7915, "inv_misc_foot_kodo" },
             { "", "", 11130, "inv_gauntlets_05" },
         },
     },
     razorfen_kraul = {
-        ["Aggem Thorncurse"] = {
+        [4424] = {
             { "", "", 8286, "spell_magic_polymorphpig" },
         },
-        ["Death Speaker Jargba"] = {
+        [4428] = {
             { "", "", 14515, "spell_shadow_shadowworddominate" },
             { "", "", 9613, "spell_shadow_shadowbolt" },
         },
-        ["Roogug"] = {
+        [6168] = {
             { "", "", 9532, "spell_nature_lightning" },
             { "", "", 8270, "spell_nature_earthquake" },
         },
-        ["Overlord Ramtusk"] = {
+        [4420] = {
             { "", "", 8259, "inv_spear_05" },
             { "", "", 15548, "spell_nature_thunderclap" },
         },
-        ["Agathelos the Raging"] = {
+        [4422] = {
             { "", "", 8260, "ability_warstomp" },
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
         },
-        ["Blind Hunter"] = {
+        [4425] = {
             { "", "", 8281, "spell_shadow_teleport" },
             { "", "", 3242, "ability_ghoulfrenzy" },
         },
-        ["Charlga Razorflank"] = {
+        [4421] = {
             { "", "", 8292, "spell_nature_chainlightning" },
             { "", "", 8361, "spell_holy_holybolt" },
             { "", "", 6077, "spell_holy_renew" },
         },
-        ["Earthcaller Halmgar"] = {
+        [4842] = {
             { "", "", 2484, "spell_nature_strengthofearthtotem02" },
             { "", "", 9532, "spell_nature_lightning" },
             { "", "", 8270, "spell_nature_earthquake" },
         },
     },
     sm_graveyard = {
-        ["Interrogator Vishas"] = {
+        [3983] = {
             { "", "", 9034, "spell_fire_immolation" },
         },
-        ["Azshir the Sleepless"] = {
+        [6490] = {
             { "", "", 5137, "spell_shadow_chilltouch" },
             { "", "", 9373, "spell_shadow_lifedrain02" },
             { "", "", 7399, "ability_physical_taunt" },
         },
-        ["Fallen Champion"] = {
+        [6488] = {
             { "", "", 7369, "ability_warrior_cleave" },
             { "", "", 7366, "ability_racial_avatar" },
             { "", "", 15496, "ability_warrior_cleave" },
         },
-        ["Ironspine"] = {
+        [6489] = {
             { "", "", 3815, "spell_nature_regenerate" },
             { "", "", 21007, "spell_shadow_curseofmannoroth" },
         },
-        ["Bloodmage Thalnos"] = {
+        [4543] = {
             { "", "", 9613, "spell_shadow_shadowbolt" },
             { "", "", 8814, "spell_fire_selfdestruct" },
             { "", "", 12470, "spell_fire_sealoffire" },
         },
     },
     sm_library = {
-        ["Houndmaster Loksey"] = {
+        [3974] = {
             { "", "", 12824, "spell_nature_polymorph" },
             { "", "", 6742, "spell_nature_bloodlust" },
             { "", "", 4304, "ability_meleedamage" },
             { "", "", 11549, "ability_warrior_battleshout" },
         },
-        ["Arcanist Doan"] = {
+        [6487] = {
             { "", "", 9435, "spell_fire_selfdestruct" },
             { "", "", 1449, "spell_nature_wispsplode" },
             { "", "", 30225, "spell_holy_silence" },
@@ -614,42 +614,42 @@ ns.BossSkills = {
         },
     },
     the_drowned_city = {
-        ["Zul'Alai"] = {
+        [270882] = {
             { "", "", 1282504 },
             { "", "", 1282517 },
             { "", "", 1282511 },
         },
-        ["Var'Taka"] = {
+        [270883] = {
             { "", "", 1282615 },
             { "", "", 1283413 },
         },
-        ["Captain Dreadrise"] = {
+        [270884] = {
             { "", "", 1282842 },
             { "", "", 1282860 },
         },
-        ["Deathless Marrow"] = {
+        [270885] = {
             { "", "", 1283034 },
             { "", "", 1283081 },
         },
-        ["Primeval Elemental"] = {
+        [270887] = {
             { "", "", 1290978 },
             { "", "", 1290980 },
         },
-        ["Gill"] = {
+        [270888] = {
             { "", "", 1291692 },
         },
-        ["Min'loth the Serpent"] = {
+        [270886] = {
             { "", "", 1283250 },
             { "", "", 1283233 },
             { "", "", 1283313 },
             { "", "", 1283347 },
         },
-        ["Umbra"] = {
+        [264172] = {
             { "", "", 1290240 },
         },
     },
     sm_armory = {
-        ["Herod"] = {
+        [3975] = {
             { "", "", 1680, "ability_whirlwind" },
             { "", "", 22540, "ability_warrior_cleave" },
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
@@ -658,38 +658,38 @@ ns.BossSkills = {
         },
     },
     razorfen_downs = {
-        ["Tuten'kash"] = {
+        [7355] = {
             { "", "", 12255, "spell_nature_drowsy" },
             { "", "", 12254, "spell_shadow_requiem" },
             { "", "", 12252, "ability_ensnare" },
         },
-        ["Mordresh Fire Eye"] = {
+        [7357] = {
             { "", "", 12470, "spell_fire_sealoffire" },
             { "", "", 12466, "spell_fire_flamebolt" },
         },
-        ["Glutton"] = {
+        [8567] = {
             { "", "", 12627, "spell_nature_abolishmagic" },
             { "", "", 12795, "spell_shadow_unholyfrenzy" },
         },
-        ["Ragglesnout"] = {
+        [7354] = {
             { "", "", 7645, "spell_shadow_shadowworddominate" },
             { "", "", 10892, "spell_shadow_shadowwordpain" },
             { "", "", 11659, "spell_shadow_shadowbolt" },
             { "", "", 12039, "spell_holy_heal" },
         },
-        ["Amnennar the Coldbringer"] = {
+        [7358] = {
             { "", "", 13009, "ability_kick" },
             { "", "", 15531, "spell_frost_frostnova" },
             { "", "", 15530, "spell_frost_frostbolt02" },
             { "", "", 12642, "spell_shadow_summonvoidwalker" },
         },
-        ["Plaguemaw the Rotting"] = {
+        [7356] = {
             { "", "", 12946, "spell_shadow_callofbone" },
             { "", "", 12947, "spell_shadow_requiem" },
         },
     },
     sm_cathedral = {
-        ["High Inquisitor Fairbanks"] = {
+        [4542] = {
             { "", "", 16098, "spell_shadow_ritualofsacrifice" },
             { "", "", 6213, "spell_shadow_possession" },
             { "", "", 700, "spell_nature_sleep" },
@@ -700,14 +700,14 @@ ns.BossSkills = {
             { "", "", 11647, "spell_holy_powerwordshield" },
             { "", "", 8399, "spell_nature_sleep" },
         },
-        ["Scarlet Commander Mograine"] = {
+        [3976] = {
             { "", "", 853, "spell_holy_sealofmight" },
             { "", "", 642, "spell_holy_divineintervention" },
             { "", "", 8990, "spell_holy_auraoflight" },
             { "", "", 14518, "spell_holy_holysmite" },
             { "", "", 9257, "spell_holy_layonhands" },
         },
-        ["High Inquisitor Whitemane"] = {
+        [3977] = {
             { "", "", 25054, "spell_holy_holysmite" },
             { "", "", 700, "spell_nature_sleep" },
             { "", "", 9232, "spell_holy_resurrection" },
@@ -719,161 +719,161 @@ ns.BossSkills = {
         },
     },
     kroldok_stronghold = {
-        ["Slavecrusher Grox"] = {
+        [258966] = {
             { "", "", 1245940 },
         },
-        ["Twilight Commander Zarmok"] = {
+        [258972] = {
             { "", "", 1296130 },
         },
-        ["War Handler Ashka"] = {
+        [259281] = {
             { "", "", 1282076 },
         },
-        ["Nar'gurk"] = {
+        [258964] = {
             { "", "", 1314274 },
         },
-        ["Bossman Toof"] = {
+        [264773] = {
             { "", "", 1328019 },
             { "", "", 1213464 },
             { "", "", 1310515 },
         },
-        ["Overlord Mugg"] = {
+        [258968] = {
             { "", "", 1282396 },
             { "", "", 1282386 },
         },
     },
     uldaman = {
-        ["Baelog"] = {
+        [6906] = {
             { "", "", 20252, "ability_rogue_sprint" },
             { "", "", 8242, "ability_warrior_shieldbash" },
         },
-        ["Revelosh"] = {
+        [6910] = {
             { "", "", 16033, "spell_nature_chainlightning" },
             { "", "", 9532, "spell_nature_lightning" },
         },
-        ["Ironaya"] = {
+        [7228] = {
             { "", "", 8374, "ability_warrior_cleave" },
             { "", "", 45, "ability_bullrush" },
             { "", "", 18670, "inv_gauntlets_05" },
         },
-        ["Obsidian Sentinel"] = {
+        [7023] = {
             { "", "", 10072, "spell_shadow_burningspirit" },
             { "", "", 10061, "spell_shadow_teleport" },
         },
-        ["Ancient Stone Keeper"] = {
+        [7206] = {
             { "", "", 10094, "spell_nature_earthbind" },
         },
-        ["Galgann Firehammer"] = {
+        [7291] = {
             { "", "", 15039, "spell_fire_flameshock" },
             { "", "", 9482, "spell_fire_fireball" },
             { "", "", 3356, "spell_fire_fireball" },
             { "", "", 11970, "spell_fire_sealoffire" },
         },
-        ["Grimlok"] = {
+        [4854] = {
             { "", "", 7289, "spell_shadow_antishadow" },
             { "", "", 9532, "spell_nature_lightning" },
             { "", "", 8292, "spell_nature_chainlightning" },
             { "", "", 6742, "spell_nature_bloodlust" },
         },
-        ["Archaedas"] = {
+        [2748] = {
             { "", "", 6524, "spell_nature_earthquake" },
             { "", "", 10252, "spell_nature_earthquake" },
             { "", "", 10258, "spell_nature_earthquake" },
         },
     },
     zul_farrak = {
-        ["Antu'sul"] = {
+        [8127] = {
             { "", "", 8376, "spell_nature_naturetouchdecay" },
             { "", "", 11899, "spell_holy_layonhands" },
             { "", "", 11894, "classic_temp" },
             { "", "", 11895, "spell_holy_heal02" },
         },
-        ["Theka the Martyr"] = {
+        [7272] = {
             { "", "", 8600, "spell_nature_nullifydisease" },
             { "", "", 11089, "spell_shadow_antishadow" },
         },
-        ["Witch Doctor Zum'rah"] = {
+        [7271] = {
             { "", "", 12491, "spell_nature_magicimmunity" },
             { "", "", 12739, "spell_shadow_shadowbolt" },
             { "", "", 15245, "spell_shadow_shadowbolt" },
             { "", "", 11086, "spell_totem_wardofdraining" },
         },
-        ["Nekrum Gutchewer"] = {
+        [7796] = {
             { "", "", 12039, "spell_holy_heal" },
             { "", "", 13704, "spell_shadow_psychicscream" },
             { "", "", 8362, "spell_holy_renew" },
             { "", "", 15537, "spell_shadow_shadowbolt" },
         },
-        ["Shadowpriest Sezz'ziz"] = {
+        [7275] = {
             { "", "", 12039, "spell_holy_heal" },
             { "", "", 13704, "spell_shadow_psychicscream" },
             { "", "", 8362, "spell_holy_renew" },
             { "", "", 15537, "spell_shadow_shadowbolt" },
         },
-        ["Sergeant Bly"] = {
+        [7604] = {
             { "", "", 12170, "ability_warrior_revenge" },
             { "", "", 11972, "ability_warrior_shieldbash" },
         },
-        ["Hydromancer Velratha"] = {
+        [7795] = {
             { "", "", 12491, "spell_nature_magicimmunity" },
             { "", "", 12739, "spell_shadow_shadowbolt" },
             { "", "", 15245, "spell_shadow_shadowbolt" },
             { "", "", 11086, "spell_totem_wardofdraining" },
         },
-        ["Gahz'rilla"] = {
+        [7273] = {
             { "", "", 11836, "spell_frost_glacier" },
             { "", "", 11902, "ability_devour" },
             { "", "", 11131, "spell_frost_frostbolt02" },
         },
-        ["Chief Ukorz Sandscalp"] = {
+        [7267] = {
             { "", "", 11837, "ability_warrior_cleave" },
             { "", "", 15496, "ability_warrior_cleave" },
             { "", "", 7366, "ability_racial_avatar" },
         },
-        ["Zerillis"] = {
+        [10082] = {
             { "", "", 12551, "spell_ice_magicdamage" },
             { "", "", 6533, "ability_ensnare" },
             { "", "", 15547, "ability_marksmanship" },
         },
     },
     maraudon = {
-        ["Noxxion"] = {
+        [13282] = {
             { "", "", 21687, "spell_nature_corrosivebreath" },
             { "", "", 18072, "inv_gauntlets_05" },
         },
-        ["Razorlash"] = {
+        [12258] = {
             { "", "", 15284, "ability_warrior_cleave" },
             { "", "", 15976, "ability_gouge" },
         },
-        ["Lord Vyletongue"] = {
+        [12236] = {
             { "", "", 14443, "ability_upgrademoonglaive" },
             { "", "", 7964, "ability_hibernation" },
             { "", "", 1953, "spell_arcane_blink" },
         },
-        ["Meshlok the Harvester"] = {
+        [12237] = {
             { "", "", 11876, "ability_bullrush" },
             { "", "", 15501, "spell_nature_earthshock" },
             { "", "", 13446, "ability_rogue_ambush" },
         },
-        ["Celebras the Cursed"] = {
+        [12225] = {
             { "", "", 9739, "spell_nature_lightning" },
             { "", "", 6913, "spell_nature_forceofnature" },
             { "", "", 12747, "spell_nature_stranglevines" },
             { "", "", 21793, "spell_nature_tranquility" },
         },
-        ["Landslide"] = {
+        [12203] = {
             { "", "", 5568, "spell_nature_natureswrath" },
             { "", "", 10101, "inv_gauntlets_05" },
         },
-        ["Tinkerer Gizlock"] = {
+        [13601] = {
             { "", "", 13183, "spell_fire_incinerate" },
             { "", "", 6660, "ability_marksmanship" },
             { "", "", 8858, "spell_fire_selfdestruct" },
         },
-        ["Rotgrip"] = {
+        [13596] = {
             { "", "", 15976, "ability_gouge" },
             { "", "", 16495, "ability_backstab" },
         },
-        ["Princess Theradras"] = {
+        [12201] = {
             { "", "", 21868, "spell_nature_cyclone" },
             { "", "", 21869, "ability_golemthunderclap" },
             { "", "", 9483, "ability_throw" },
@@ -883,29 +883,29 @@ ns.BossSkills = {
         },
     },
     sunken_temple = {
-        ["Avatar of Hakkar"] = {
+        [8443] = {
             { "", "", 12888, "spell_shadow_shadowworddominate" },
             { "", "", 12889, "spell_shadow_curseoftounges" },
             { "", "", 25852, "ability_criticalstrike" },
             { "", "", 10896, "spell_shadow_shadowwordpain" },
         },
-        ["Dreamscythe"] = {
+        [5721] = {
             { "", "", 12533, "spell_nature_acid_01" },
             { "", "", 12882, "spell_nature_earthbind" },
         },
-        ["Weaver"] = {
+        [5720] = {
             { "", "", 12533, "spell_nature_acid_01" },
             { "", "", 12882, "spell_nature_earthbind" },
         },
-        ["Hazzas"] = {
+        [5722] = {
             { "", "", 12533, "spell_nature_acid_01" },
             { "", "", 12882, "spell_nature_earthbind" },
         },
-        ["Morphaz"] = {
+        [5719] = {
             { "", "", 12533, "spell_nature_acid_01" },
             { "", "", 12882, "spell_nature_earthbind" },
         },
-        ["Shade of Eranikus"] = {
+        [5709] = {
             { "", "", 16740, "ability_bullrush" },
             { "", "", 12890, "spell_shadow_cripple" },
             { "", "", 3391, "ability_ghoulfrenzy" },
@@ -916,123 +916,123 @@ ns.BossSkills = {
         },
     },
     blackrock_depths = {
-        ["Lord Roccor"] = {
+        [9025] = {
             { "", "", 13728, "spell_nature_earthshock" },
             { "", "", 13729, "spell_fire_flameshock" },
         },
-        ["High Interrogator Gerstahn"] = {
+        [9018] = {
             { "", "", 13704, "spell_shadow_psychicscream" },
             { "", "", 18499, "spell_nature_ancestralguardian" },
             { "", "", 14032, "spell_shadow_shadowwordpain" },
             { "", "", 14033, "spell_shadow_manaburn" },
             { "", "", 12040, "spell_shadow_antishadow" },
         },
-        ["Houndmaster Grebmar"] = {
+        [9319] = {
             { "", "", 21049, "spell_nature_bloodlust" },
             { "", "", 13730, "ability_warrior_warcry" },
             { "", "", 15615, "inv_gauntlets_04" },
         },
-        ["Ring of Law: Gorosh the Dervish"] = {
+        [9027] = {
             { "", "", 15589, "ability_whirlwind" },
             { "", "", 15708, "ability_warrior_savageblow" },
             { "", "", 21049, "spell_nature_bloodlust" },
         },
-        ["Ring of Law: Grizzle"] = {
+        [9028] = {
             { "", "", 13728, "spell_nature_earthshock" },
             { "", "", 6524, "spell_nature_earthquake" },
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
         },
-        ["Ring of Law: Eviscerator"] = {
+        [9029] = {
             { "", "", 28599, "spell_shadow_shadowbolt" },
             { "", "", 16874, "spell_shadow_antishadow" },
             { "", "", 7121, "spell_shadow_antimagicshell" },
             { "", "", 16095, "ability_gouge" },
         },
-        ["Ring of Law: Ok'thor the Breaker"] = {
+        [9030] = {
             { "", "", 14621, "spell_nature_polymorph" },
             { "", "", 26192, "spell_nature_wispsplode" },
             { "", "", 25055, "spell_arcane_starfire" },
             { "", "", 13747, "spell_nature_slow" },
         },
-        ["Ring of Law: Anub'shiah"] = {
+        [9031] = {
             { "", "", 15470, "spell_shadow_curseoftounges" },
             { "", "", 15471, "spell_nature_earthbind" },
             { "", "", 15472, "spell_shadow_shadowbolt" },
             { "", "", 12493, "spell_shadow_curseofmannoroth" },
             { "", "", 13787, "spell_shadow_ragingscream" },
         },
-        ["Ring of Law: Hedrum the Creeper"] = {
+        [9032] = {
             { "", "", 15475, "spell_nature_corrosivebreath" },
             { "", "", 3609, "ability_poisonsting" },
             { "", "", 15474, "ability_ensnare" },
         },
-        ["Pyromancer Loregrain"] = {
+        [9024] = {
             { "", "", 15038, "spell_fire_searingtotem" },
             { "", "", 15095, "spell_fire_fire" },
             { "", "", 15616, "spell_fire_flameshock" },
             { "", "", 15041, "spell_fire_firearmor" },
         },
-        ["Warder Stilgiss"] = {
+        [9041] = {
             { "", "", 12675, "spell_frost_frostbolt02" },
             { "", "", 15044, "spell_frost_frostward" },
             { "", "", 12674, "spell_frost_frostnova" },
             { "", "", 12556, "spell_frost_frostarmor02" },
         },
-        ["Verek"] = {
+        [9042] = {
             { "", "", 12675, "spell_frost_frostbolt02" },
             { "", "", 15044, "spell_frost_frostward" },
             { "", "", 12674, "spell_frost_frostnova" },
             { "", "", 12556, "spell_frost_frostarmor02" },
         },
-        ["Fineous Darkvire"] = {
+        [9056] = {
             { "", "", 8258, "spell_holy_devotionaura" },
             { "", "", 15493, "spell_holy_holybolt" },
             { "", "", 13953, "ability_thunderbolt" },
             { "", "", 11978, "ability_kick" },
             { "", "", 15346, "spell_holy_sealofwrath" },
         },
-        ["Lord Incendius"] = {
+        [9017] = {
             { "", "", 26977, "spell_fire_lavaspawn" },
             { "", "", 13900, "spell_fire_firebolt" },
             { "", "", 13899, "spell_fire_selfdestruct" },
             { "", "", 14099, "inv_gauntlets_05" },
         },
-        ["Bael'Gar"] = {
+        [9016] = {
             { "", "", 13880, "spell_fire_immolation" },
             { "", "", 13895, "spell_fire_lavaspawn" },
         },
-        ["General Angerforge"] = {
+        [9033] = {
             { "", "", 15572, "ability_warrior_sunder" },
         },
-        ["Golem Lord Argelmach"] = {
+        [8983] = {
             { "", "", 15305, "spell_nature_chainlightning" },
             { "", "", 15507, "spell_nature_lightningshield" },
             { "", "", 15605, "spell_nature_wispheal" },
         },
-        ["Phalanx"] = {
+        [9502] = {
             { "", "", 14099, "inv_gauntlets_05" },
             { "", "", 15588, "spell_nature_thunderclap" },
             { "", "", 15285, "spell_fire_flamebolt" },
         },
-        ["Ambassador Flamelash"] = {
+        [9156] = {
             { "", "", 13489, "spell_fire_fire" },
             { "", "", 14744, "spell_fire_fire" },
         },
-        ["Panzor the Invincible"] = {
+        [8923] = {
             { "", "", 9941, "spell_shadow_teleport" },
         },
-        ["Magmus"] = {
+        [9938] = {
             { "", "", 13900, "spell_fire_firebolt" },
             { "", "", 24375, "ability_bullrush" },
         },
-        ["Emperor Dagran Thaurissan"] = {
+        [9019] = {
             { "", "", 17492, "spell_fire_fireball" },
             { "", "", 15636, "spell_fire_incinerate" },
             { "", "", 15642, "spell_holy_auraoflight" },
         },
     },
     dire_maul_east = {
-        ["Pusillin"] = {
+        [14354] = {
             { "", "", 17145, "spell_holy_excorcism_02" },
             { "", "", 14145, "spell_fire_fireball" },
             { "", "", 15242, "spell_fire_flamebolt" },
@@ -1040,19 +1040,19 @@ ns.BossSkills = {
             { "", "", 1769, "ability_kick" },
             { "", "", 2139, "spell_frost_iceshock" },
         },
-        ["Zevrim Thornhoof"] = {
+        [11490] = {
             { "", "", 22478, "spell_shadow_shadowwordpain" },
             { "", "", 22651, "spell_shadow_antimagicshell" },
             { "", "", 10894, "spell_shadow_shadowwordpain" },
         },
-        ["Hydrospawn"] = {
+        [13280] = {
             { "", "", 22419, "ability_warrior_disarm" },
             { "", "", 22420, "spell_shadow_demonbreath" },
             { "", "", 22421, "spell_frost_summonwaterelemental" },
             { "", "", 22714, "spell_frost_chillingblast" },
             { "", "", 22715, "spell_frost_chillingblast" },
         },
-        ["Lethtendris"] = {
+        [14327] = {
             { "", "", 22709, "spell_shadow_shadowbolt" },
             { "", "", 14887, "spell_shadow_shadowbolt" },
             { "", "", 20787, "spell_fire_immolation" },
@@ -1060,7 +1060,7 @@ ns.BossSkills = {
             { "", "", 16247, "spell_shadow_antishadow" },
             { "", "", 22710, "spell_nature_strength" },
         },
-        ["Alzzin the Wildshaper"] = {
+        [11492] = {
             { "", "", 22661, "ability_creature_poison_03" },
             { "", "", 22662, "spell_nature_nullifydisease" },
             { "", "", 22128, "spell_nature_thorns" },
@@ -1076,85 +1076,85 @@ ns.BossSkills = {
         },
     },
     lower_blackrock_spire = {
-        ["Highlord Omokk"] = {
+        [9196] = {
             { "", "", 5532, "ability_warrior_cleave" },
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
             { "", "", 18945, "inv_gauntlets_05" },
         },
-        ["Shadow Hunter Vosh'gajin"] = {
+        [9236] = {
             { "", "", 8282, "spell_shadow_ritualofsacrifice" },
             { "", "", 22566, "spell_nature_polymorph" },
         },
-        ["War Master Voone"] = {
+        [9237] = {
             { "", "", 5532, "ability_warrior_cleave" },
         },
-        ["Mother Smolderweb"] = {
+        [10596] = {
             { "", "", 16104, "spell_shadow_teleport" },
             { "", "", 16468, "ability_creature_poison_02" },
         },
-        ["Urok Doomhowl"] = {
+        [10584] = {
             { "", "", 16508, "ability_golemthunderclap" },
             { "", "", 13443, "ability_gouge" },
             { "", "", 13446, "ability_rogue_ambush" },
         },
-        ["Halycon"] = {
+        [10220] = {
             { "", "", 13443, "ability_gouge" },
             { "", "", 3391, "ability_ghoulfrenzy" },
         },
-        ["Gizrul the Slavener"] = {
+        [10268] = {
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
             { "", "", 20539, "ability_backstab" },
             { "", "", 16128, "spell_shadow_callofbone" },
         },
-        ["Overlord Wyrmthalak"] = {
+        [9568] = {
             { "", "", 19983, "ability_warrior_cleave" },
             { "", "", 23511, "ability_warrior_warcry" },
             { "", "", 25322, "ability_devour" },
         },
     },
     dire_maul_north = {
-        ["Guard Mol'dar"] = {
+        [14326] = {
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
             { "", "", 10101, "inv_gauntlets_05" },
             { "", "", 11972, "ability_warrior_shieldbash" },
             { "", "", 15749, "ability_warrior_charge" },
             { "", "", 15580, "ability_rogue_ambush" },
         },
-        ["Stomper Kreeg"] = {
+        [14322] = {
             { "", "", 22833, "inv_drink_05" },
             { "", "", 22835, "spell_shadow_sacrificialshield" },
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
             { "", "", 16740, "ability_bullrush" },
             { "", "", 15577, "ability_whirlwind" },
         },
-        ["Guard Fengus"] = {
+        [14321] = {
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
             { "", "", 10101, "inv_gauntlets_05" },
             { "", "", 11972, "ability_warrior_shieldbash" },
             { "", "", 15749, "ability_warrior_charge" },
             { "", "", 15580, "ability_rogue_ambush" },
         },
-        ["Guard Slip'kik"] = {
+        [14323] = {
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
             { "", "", 10101, "inv_gauntlets_05" },
             { "", "", 11972, "ability_warrior_shieldbash" },
             { "", "", 15749, "ability_warrior_charge" },
             { "", "", 15580, "ability_rogue_ambush" },
         },
-        ["Captain Kromcrush"] = {
+        [14325] = {
             { "", "", 22860, "ability_bullrush" },
             { "", "", 8599, "spell_shadow_unholyfrenzy" },
             { "", "", 19134, "ability_golemthunderclap" },
             { "", "", 22859, "ability_warrior_savageblow" },
             { "", "", 22857, "ability_warrior_challange" },
         },
-        ["Cho'Rush the Observer"] = {
+        [14324] = {
             { "", "", 17194, "spell_shadow_unholyfrenzy" },
             { "", "", 22884, "spell_shadow_psychicscream" },
             { "", "", 17139, "spell_holy_powerwordshield" },
             { "", "", 11642, "spell_holy_heal" },
         },
-        ["King Gordok"] = {
+        [11501] = {
             { "", "", 22886, "ability_warrior_charge" },
             { "", "", 15708, "ability_warrior_savageblow" },
             { "", "", 15572, "ability_warrior_sunder" },
@@ -1162,124 +1162,124 @@ ns.BossSkills = {
         },
     },
     dire_maul_west = {
-        ["Tendris Warpwood"] = {
+        [11489] = {
             { "", "", 22994, "spell_nature_stranglevines" },
             { "", "", 22924, "spell_nature_earthquake" },
             { "", "", 5568, "spell_nature_natureswrath" },
             { "", "", 22916, "inv_gauntlets_05" },
         },
-        ["Illyanna Ravenoak"] = {
+        [11488] = {
             { "", "", 20904, "inv_spear_07" },
             { "", "", 22914, "spell_frost_stun" },
             { "", "", 22910, "spell_fire_flameshock" },
             { "", "", 22908, "ability_marksmanship" },
         },
-        ["Magister Kalendris"] = {
+        [11487] = {
             { "", "", 7645, "spell_shadow_shadowworddominate" },
             { "", "", 15587, "spell_shadow_unholyfrenzy" },
             { "", "", 22919, "spell_shadow_siphonmana" },
             { "", "", 15654, "spell_shadow_shadowwordpain" },
             { "", "", 22917, "spell_shadow_summonvoidwalker" },
         },
-        ["Tsu'zee"] = {
+        [11467] = {
             { "", "", 15657, "ability_backstab" },
             { "", "", 21060, "spell_shadow_mindsteal" },
             { "", "", 12540, "ability_gouge" },
             { "", "", 15667, "spell_shadow_ritualofsacrifice" },
         },
-        ["Immol'thar"] = {
+        [11496] = {
             { "", "", 8269, "spell_shadow_unholyfrenzy" },
             { "", "", 22899, "spell_shadow_detectinvisibility" },
             { "", "", 16128, "spell_shadow_callofbone" },
             { "", "", 22950, "spell_arcane_portalironforge" },
             { "", "", 5568, "spell_nature_natureswrath" },
         },
-        ["Prince Tortheldrin"] = {
+        [11486] = {
             { "", "", 22920, "spell_shadow_deathpact" },
             { "", "", 20537, "spell_frost_iceshock" },
             { "", "", 22995, "spell_arcane_portalironforge" },
             { "", "", 15589, "ability_whirlwind" },
         },
-        ["Lord Hel'nurath"] = {
+        [14506] = {
             { "", "", 20812, "spell_shadow_cripple" },
             { "", "", 22665, "spell_shadow_shadowbolt" },
         },
     },
     scholomance = {
-        ["Blood Steward of Kirtonos"] = {
+        [14861] = {
             { "", "", 22371, "spell_nature_drowsy" },
             { "", "", 11708, "spell_shadow_curseofmannoroth" },
             { "", "", 3609, "ability_poisonsting" },
         },
-        ["Kirtonos the Herald"] = {
+        [10506] = {
             { "", "", 22371, "spell_nature_drowsy" },
             { "", "", 11708, "spell_shadow_curseofmannoroth" },
             { "", "", 3609, "ability_poisonsting" },
         },
-        ["Jandice Barov"] = {
+        [10503] = {
             { "", "", 8282, "spell_shadow_ritualofsacrifice" },
             { "", "", 18647, "spell_shadow_cripple" },
         },
-        ["Rattlegore"] = {
+        [11622] = {
             { "", "", 18945, "inv_gauntlets_05" },
             { "", "", 15580, "ability_rogue_ambush" },
             { "", "", 11876, "ability_bullrush" },
             { "", "", 11597, "ability_warrior_sunder" },
             { "", "", 11198, "ability_warrior_riposte" },
         },
-        ["Marduk Blackpool"] = {
+        [10433] = {
             { "", "", 11609, "ability_warrior_cleave" },
             { "", "", 17695, "spell_shadow_unholystrength" },
             { "", "", 12040, "spell_shadow_antishadow" },
         },
-        ["Vectus"] = {
+        [10432] = {
             { "", "", 13021, "spell_holy_excorcism_02" },
             { "", "", 10216, "spell_fire_selfdestruct" },
         },
-        ["Ras Frostwhisper"] = {
+        [10508] = {
             { "", "", 18099, "spell_frost_frostnova" },
             { "", "", 18100, "spell_frost_frostarmor02" },
             { "", "", 6215, "spell_shadow_possession" },
             { "", "", 16350, "spell_frost_glacier" },
             { "", "", 8398, "spell_frost_frostbolt02" },
         },
-        ["Instructor Malicia"] = {
+        [10505] = {
             { "", "", 5137, "spell_shadow_chilltouch" },
             { "", "", 25311, "spell_shadow_abominationexplosion" },
             { "", "", 6064, "spell_holy_heal02" },
             { "", "", 25315, "spell_holy_renew" },
             { "", "", 6146, "spell_nature_slow" },
         },
-        ["Doctor Theolen Krastinov"] = {
+        [11261] = {
             { "", "", 11130, "inv_gauntlets_05" },
             { "", "", 11574, "ability_gouge" },
         },
-        ["Lorekeeper Polkelt"] = {
+        [10901] = {
             { "", "", 8245, "spell_nature_acid_01" },
             { "", "", 5413, "spell_holy_harmundeadaura" },
             { "", "", 3586, "spell_holy_harmundeadaura" },
         },
-        ["The Ravenian"] = {
+        [10507] = {
             { "", "", 20569, "ability_warrior_cleave" },
             { "", "", 11130, "inv_gauntlets_05" },
             { "", "", 25174, "ability_warrior_sunder" },
             { "", "", 5568, "spell_nature_natureswrath" },
         },
-        ["Lord Alexei Barov"] = {
+        [10504] = {
             { "", "", 25309, "spell_fire_immolation" },
             { "", "", 28340, "spell_shadow_unholystrength" },
             { "", "", 17820, "spell_shadow_gathershadows" },
             { "", "", 10955, "spell_nature_slow" },
             { "", "", 10326, "spell_holy_turnundead" },
         },
-        ["Lady Illucia Barov"] = {
+        [10502] = {
             { "", "", 11713, "spell_shadow_curseofsargeras" },
             { "", "", 14515, "spell_shadow_shadowworddominate" },
             { "", "", 6215, "spell_shadow_possession" },
             { "", "", 12528, "spell_holy_silence" },
             { "", "", 17289, "spell_shadow_shadowbolt" },
         },
-        ["Darkmaster Gandling"] = {
+        [1853] = {
             { "", "", 25346, "spell_nature_starfall" },
             { "", "", 18702, "spell_shadow_antishadow" },
             { "", "", 12040, "spell_shadow_antishadow" },
@@ -1287,34 +1287,34 @@ ns.BossSkills = {
         },
     },
     stratholme_main = {
-        ["Skul"] = {
+        [10393] = {
             { "", "", 15230, "spell_arcane_starfire" },
             { "", "", 15499, "spell_frost_frostshock" },
             { "", "", 16799, "spell_frost_frostbolt02" },
         },
-        ["Hearthsinger Forresten"] = {
+        [10558] = {
             { "", "", 16798, "spell_shadow_soothingkiss" },
             { "", "", 14443, "ability_upgrademoonglaive" },
         },
-        ["Postmaster Malown"] = {
+        [11143] = {
             { "", "", 7713, "spell_shadow_possession" },
             { "", "", 6253, "inv_gauntlets_05" },
             { "", "", 13338, "spell_shadow_curseoftounges" },
             { "", "", 12741, "spell_shadow_curseofmannoroth" },
             { "", "", 12542, "spell_shadow_possession" },
         },
-        ["Timmy the Cruel"] = {
+        [10808] = {
             { "", "", 17470, "ability_ghoulfrenzy" },
             { "", "", 8599, "spell_shadow_unholyfrenzy" },
         },
-        ["Malor the Zealous"] = {
+        [11032] = {
             { "", "", 17233, "spell_holy_layonhands" },
         },
-        ["Archivist Galford"] = {
+        [10811] = {
             { "", "", 17293, "spell_nature_cyclone" },
             { "", "", 17366, "spell_fire_sealoffire" },
         },
-        ["Balnazzar"] = {
+        [10813] = {
             { "", "", 17405, "spell_shadow_shadowworddominate" },
             { "", "", 13704, "spell_shadow_psychicscream" },
             { "", "", 15587, "spell_shadow_unholyfrenzy" },
@@ -1323,38 +1323,38 @@ ns.BossSkills = {
         },
     },
     stratholme_service = {
-        ["Magistrate Barthilas"] = {
+        [10435] = {
             { "", "", 16793, "spell_shadow_chilltouch" },
             { "", "", 10887, "inv_gauntlets_04" },
             { "", "", 16791, "spell_shadow_unholyfrenzy" },
             { "", "", 14099, "inv_gauntlets_05" },
         },
-        ["Stonespine"] = {
+        [10809] = {
             { "", "", 14331, "ability_gouge" },
         },
-        ["Baroness Anastari"] = {
+        [10436] = {
             { "", "", 16867, "spell_nature_drowsy" },
             { "", "", 16868, "spell_shadow_shadowbolt" },
             { "", "", 17244, "spell_shadow_charm" },
             { "", "", 18327, "spell_holy_silence" },
         },
-        ["Nerub'enkan"] = {
+        [10437] = {
             { "", "", 16418, "spell_shadow_carrionswarm" },
             { "", "", 4962, "spell_nature_earthbind" },
             { "", "", 6016, "spell_shadow_vampiricaura" },
             { "", "", 17235, "spell_shadow_contagion" },
         },
-        ["Maleki the Pallid"] = {
+        [10438] = {
             { "", "", 17620, "spell_shadow_lifedrain02" },
             { "", "", 13322, "spell_frost_frostbolt02" },
             { "", "", 16869, "spell_frost_glacier" },
         },
-        ["Ramstein the Gorger"] = {
+        [10439] = {
             { "", "", 17687, "ability_ghoulfrenzy" },
             { "", "", 17307, "inv_gauntlets_05" },
             { "", "", 5568, "spell_nature_natureswrath" },
         },
-        ["Baron Rivendare"] = {
+        [10440] = {
             { "", "", 15496, "ability_warrior_cleave" },
             { "", "", 16856, "ability_warrior_savageblow" },
             { "", "", 17393, "spell_shadow_shadowbolt" },
