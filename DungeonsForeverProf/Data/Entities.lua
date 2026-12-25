@@ -24467,7 +24467,7 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1423,
       },
-      [94330] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94330, startNpcIDs = _E },
+      [94330] = { areaID = 618, endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94330, startNpcIDs = _E, uiMapID = 1452 },
       [94331] = {
         areaID = 1377,
         endNpcIDs = { 261998 },
@@ -24578,7 +24578,7 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1422,
       },
-      [94342] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94342, startNpcIDs = _E },
+      [94342] = { areaID = 618, endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94342, startNpcIDs = _E, uiMapID = 1452 },
       [94343] = {
         areaID = 16,
         endNpcIDs = { 257425 },
@@ -24599,7 +24599,7 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1419,
       },
-      [94345] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94345, startNpcIDs = _E },
+      [94345] = { areaID = 46, endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94345, startNpcIDs = _E, uiMapID = 1428 },
       [94346] = {
         areaID = 41,
         endNpcIDs = { 257743 },
@@ -24710,7 +24710,7 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1423,
       },
-      [94357] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94357, startNpcIDs = _E },
+      [94357] = { areaID = 616, endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94357, startNpcIDs = _E, uiMapID = 2482 },
       [94358] = {
         areaID = 1377,
         endNpcIDs = { 15194 },
@@ -24721,7 +24721,7 @@ ns.Data._loaders["entities"] = function()
         startNpcIDs = _E,
         uiMapID = 1451,
       },
-      [94359] = { endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94359, startNpcIDs = _E },
+      [94359] = { areaID = 28, endNpcIDs = _E, faction = "N", isRepeatable = false, minLevel = 1, questID = 94359, startNpcIDs = _E, uiMapID = 1422 },
       [94360] = {
         areaID = 618,
         endNpcIDs = { 262044 },
