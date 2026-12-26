@@ -1,0 +1,608 @@
+{
+  "commit": "676b5cbe4905d839678806c79d87349a14389d90",
+  "r2_match": true,
+  "links": {
+    "NPCSTART": {
+      "forward": 5414,
+      "reverse": 5414,
+      "same": 5414,
+      "reverseOnly": [],
+      "forwardOnly": []
+    },
+    "NPCEND": {
+      "forward": 5791,
+      "reverse": 5791,
+      "same": 5791,
+      "reverseOnly": [],
+      "forwardOnly": []
+    },
+    "OBJSTART": {
+      "forward": 392,
+      "reverse": 392,
+      "same": 392,
+      "reverseOnly": [],
+      "forwardOnly": []
+    },
+    "OBJEND": {
+      "forward": 264,
+      "reverse": 264,
+      "same": 264,
+      "reverseOnly": [],
+      "forwardOnly": []
+    },
+    "ITEMSTART": {
+      "forward": 4,
+      "reverse": 4,
+      "same": 4,
+      "reverseOnly": [],
+      "forwardOnly": []
+    }
+  },
+  "nonNPC": {
+    "start": 360,
+    "finish": 260,
+    "both": 127,
+    "either": 493,
+    "named": 493,
+    "bothNoNPC": 126,
+    "startObject": 358,
+    "startItem": 4
+  },
+  "examples": {
+    "33": {
+      "name": "林中的群狼",
+      "start": "196",
+      "finish": "196",
+      "level": "2",
+      "spawns": "s:196;e:196"
+    },
+    "94": {
+      "name": "法师的眼线",
+      "start": "313",
+      "finish": "/31",
+      "level": "21",
+      "spawns": "s:313;e:"
+    },
+    "248": {
+      "name": "监视",
+      "start": "/31",
+      "finish": "/76",
+      "level": "22",
+      "spawns": null
+    },
+    "4903": {
+      "name": "高图斯的命令",
+      "start": "9077//12563",
+      "finish": "9077",
+      "level": "60",
+      "spawns": "s:9077;e:9077"
+    }
+  },
+  "lookup": {
+    "objName": {
+      "31": "石狮子",
+      "76": "空瓶子"
+    },
+    "npcName": {
+      "196": "伊根·派特斯金纳",
+      "313": "塞欧克瑞图斯",
+      "9077": "军官高图斯"
+    },
+    "itemName": {
+      "12563": "高图斯的命令"
+    }
+  },
+  "level": {
+    "qreqPositive": 6105,
+    "namedPositive": 6090
+  },
+  "reward": {
+    "meta": 2190,
+    "literal": 2208,
+    "same": 2190,
+    "same_every_key": false,
+    "literalOnly": {
+      "6984": {
+        "name": "烟林牧场的感谢",
+        "value": [
+          0,
+          17726
+        ]
+      },
+      "7045": {
+        "name": "烟林牧场的感谢",
+        "value": [
+          0,
+          17726
+        ]
+      },
+      "7491": {
+        "name": "万众敬仰",
+        "value": [
+          3,
+          18406,
+          18403,
+          18404
+        ]
+      },
+      "7496": {
+        "name": "英雄庆典",
+        "value": [
+          3,
+          18406,
+          18403,
+          18404
+        ]
+      },
+      "8115": {
+        "name": "控制五座基地",
+        "value": [
+          0,
+          20132
+        ]
+      },
+      "8763": {
+        "name": "大英雄！",
+        "value": [
+          0,
+          21213
+        ]
+      },
+      "8799": {
+        "name": "大英雄！",
+        "value": [
+          0,
+          21213
+        ]
+      },
+      "9002": {
+        "name": "最后的奖赏",
+        "value": [
+          0,
+          22091,
+          22089
+        ]
+      },
+      "9005": {
+        "name": "最后的奖赏",
+        "value": [
+          0,
+          22074,
+          22075
+        ]
+      },
+      "9013": {
+        "name": "最后的奖赏",
+        "value": [
+          0,
+          21999,
+          21997
+        ]
+      },
+      "80241": {
+        "name": "锻造的本源",
+        "value": [
+          0,
+          217274
+        ]
+      },
+      "82656": {
+        "name": "蛮皮外衣",
+        "value": [
+          0,
+          8404
+        ]
+      },
+      "96344": {
+        "name": "善意的忠告",
+        "value": [
+          0,
+          274020
+        ]
+      },
+      "96385": {
+        "name": null,
+        "value": [
+          0,
+          277718
+        ]
+      },
+      "97235": {
+        "name": "宝石之戒",
+        "value": [
+          4,
+          275968,
+          275969,
+          275970,
+          275971
+        ]
+      },
+      "98916": {
+        "name": "全盘掌控",
+        "value": [
+          0,
+          276502
+        ]
+      },
+      "98917": {
+        "name": "制霸暗矛群岛",
+        "value": [
+          0,
+          276504
+        ]
+      },
+      "99602": {
+        "name": "荒野之王必须死",
+        "value": [
+          0,
+          294110
+        ]
+      }
+    }
+  },
+  "zone": {
+    "primary": 6111,
+    "qreq": 6111,
+    "overlap": 6096,
+    "positive": 4723,
+    "areas": 119
+  },
+  "textSize": {
+    "QREQ": 350765,
+    "NPCSTART": 38808,
+    "NPCEND": 40894,
+    "OBJSTART": 4057,
+    "OBJEND": 2702,
+    "ITEMSTART": 45,
+    "ITEMQ": 112565
+  },
+  "namePages": {
+    "itemName": 589906,
+    "npcName": 352796,
+    "objName": 149833,
+    "questName": 141669
+  },
+  "questNameMissing": [
+    5669,
+    5670,
+    5671,
+    5686,
+    5687,
+    5691,
+    5692,
+    5693,
+    5704,
+    5705,
+    5706,
+    5707,
+    5708,
+    5709,
+    9378
+  ],
+  "questRequirementsMissing": [
+    93314,
+    96265,
+    96266,
+    96344,
+    96351,
+    96404,
+    96414,
+    96422,
+    96917,
+    97235,
+    97267,
+    98916,
+    98917,
+    99600,
+    99602
+  ],
+  "space": {
+    "itemName": {
+      "internalSpaceAndNonAscii": 366,
+      "exampleId": 1477,
+      "literal": "敏捷卷轴 II",
+      "queryAfterSpaceStrip": "敏捷卷轴ii",
+      "exactSelfHit": false,
+      "rawSubstringHits": 0
+    },
+    "npcName": {
+      "internalSpaceAndNonAscii": 123,
+      "exampleId": 2992,
+      "literal": "治疗结界 V",
+      "queryAfterSpaceStrip": "治疗结界v",
+      "exactSelfHit": false,
+      "rawSubstringHits": 0
+    },
+    "objName": {
+      "internalSpaceAndNonAscii": 1,
+      "exampleId": 175736,
+      "literal": "铁炉堡 - 矮人的觉醒",
+      "queryAfterSpaceStrip": "铁炉堡-矮人的觉醒",
+      "exactSelfHit": false,
+      "rawSubstringHits": 0
+    },
+    "questName": {
+      "internalSpaceAndNonAscii": 72,
+      "exampleId": 339,
+      "literal": "荆棘谷的青山 - 第一章",
+      "queryAfterSpaceStrip": "荆棘谷的青山-第一章",
+      "exactSelfHit": false,
+      "rawSubstringHits": 0
+    }
+  },
+  "objectRows": [
+    [
+      26,
+      92415
+    ],
+    [
+      29,
+      95189
+    ],
+    [
+      30,
+      95195
+    ],
+    [
+      31,
+      95204
+    ],
+    [
+      34,
+      97288
+    ],
+    [
+      136,
+      6522
+    ],
+    [
+      330,
+      4264
+    ],
+    [
+      372,
+      7508
+    ],
+    [
+      420,
+      7508
+    ],
+    [
+      446,
+      7508
+    ],
+    [
+      547,
+      94980
+    ],
+    [
+      552,
+      94973
+    ],
+    [
+      565,
+      92070
+    ]
+  ],
+  "searchExamplesFromR2": {
+    "衬衣": {
+      "count": 73,
+      "cap": 16,
+      "exact": [
+        [
+          62,
+          223323
+        ]
+      ],
+      "first": [
+        [
+          38,
+          "新兵衬衣"
+        ],
+        [
+          45,
+          "侍从衬衣"
+        ],
+        [
+          49,
+          "潜行者衬衣"
+        ]
+      ]
+    },
+    "召唤": {
+      "count": 97,
+      "cap": 16,
+      "exact": [
+        [
+          32,
+          1713
+        ],
+        [
+          58,
+          8315
+        ]
+      ],
+      "first": [
+        [
+          63,
+          "水之召唤"
+        ],
+        [
+          96,
+          "水之召唤"
+        ],
+        [
+          100,
+          "水之召唤"
+        ]
+      ]
+    },
+    "月亮井": {
+      "count": 20,
+      "cap": 8,
+      "exact": [
+        [
+          9,
+          177232
+        ],
+        [
+          10,
+          177272
+        ],
+        [
+          11,
+          177273
+        ],
+        [
+          12,
+          177274
+        ],
+        [
+          13,
+          177275
+        ],
+        [
+          14,
+          177276
+        ],
+        [
+          15,
+          177277
+        ],
+        [
+          16,
+          177278
+        ],
+        [
+          17,
+          177279
+        ],
+        [
+          18,
+          177280
+        ],
+        [
+          19,
+          177281
+        ],
+        [
+          20,
+          400010
+        ]
+      ],
+      "first": [
+        [
+          19549,
+          "幽影谷月亮井"
+        ],
+        [
+          19550,
+          "星风村月亮井"
+        ],
+        [
+          19551,
+          "阿里斯瑞恩月亮井"
+        ]
+      ]
+    },
+    "196": {
+      "count": 0,
+      "cap": 12,
+      "exact": [],
+      "first": []
+    },
+    "伊根·派特斯金纳": {
+      "count": 1,
+      "cap": 12,
+      "exact": [
+        [
+          1,
+          196
+        ]
+      ],
+      "first": [
+        [
+          196,
+          "伊根·派特斯金纳"
+        ]
+      ]
+    },
+    "重拳先生的大锤": {
+      "count": 1,
+      "cap": 16,
+      "exact": [
+        [
+          1,
+          7230
+        ]
+      ],
+      "first": [
+        [
+          7230,
+          "重拳先生的大锤"
+        ]
+      ]
+    },
+    "石狮子": {
+      "count": 1,
+      "cap": 8,
+      "exact": [
+        [
+          1,
+          31
+        ]
+      ],
+      "first": [
+        [
+          31,
+          "石狮子"
+        ]
+      ]
+    }
+  },
+  "itemq": {
+    "records": 6842,
+    "6076": "6:w"
+  },
+  "loadOrder": {
+    "DungeonsForever": [
+      "21 Core\\Core.lua",
+      "81 Core\\DungeonUI.lua"
+    ],
+    "DungeonsForeverClass": [
+      "19 Core\\ModuleInit.lua",
+      "42 Core\\TierUI.lua",
+      "50 Core\\TalentTabUI.lua",
+      "51 Core\\NativeTalentPage.lua"
+    ],
+    "DungeonsForeverSearch": [
+      "4889 Core\\SearchStore.lua",
+      "4892 Core\\Data_QuestRewards.lua",
+      "4893 Core\\Data_QuestExtra.lua",
+      "4894 Core\\Data_QuestChain.lua",
+      "4899 Core\\LocalQuestDB.lua",
+      "4900 Core\\QuestSearchUI.lua",
+      "4902 Core\\Data_SearchIndex.lua",
+      "4903 Core\\TopSearch.lua",
+      "4904 Core\\ModuleSearch.lua"
+    ],
+    "DungeonsForeverSpell": [
+      "684 Core\\ModuleInit.lua",
+      "692 Core\\SpellRank.lua",
+      "693 Core\\SpellRankUI.lua"
+    ]
+  },
+  "lineNumbers": {
+    "SearchIdx": 18,
+    "QuestRew": 383,
+    "QuestExt": 426,
+    "QREQ": 4317,
+    "NPCSTART": 4490,
+    "NPCEND": 4541,
+    "OBJSTART": 4595,
+    "OBJEND": 4601,
+    "ITEMSTART": 4606,
+    "ITEMQ": 4608,
+    "NM": 4887
+  }
+}
