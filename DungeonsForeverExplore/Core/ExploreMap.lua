@@ -436,9 +436,9 @@ local function drawLine(canvas, x1, y1, x2, y2, thick, col)
         if not ok or not l then return end
         ln = l
     end
-    pcall(ln.SetColorTexture, ln,
+    pcall(ln.SetColorTexture, ln,_G.DF_NS.VisualComp.RGB(
         col and col[1] or 0.3, col and col[2] or 0.8,
-        col and col[3] or 1, col and col[4] or 0.8)
+        col and col[3] or 1, col and col[4] or 0.8))
     pcall(ln.SetThickness, ln, thick or 2)
     pcall(ln.SetStartPoint, ln, "TOPLEFT", canvas, x1, -y1)
     pcall(ln.SetEndPoint, ln, "TOPLEFT", canvas, x2, -y2)
@@ -504,21 +504,21 @@ local function pinTip(pin)
     GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
     local rec = pin.rec
     local nm = DG and DG.ItemName and DG.ItemName(rec[1]) or rec[1]
-    GameTooltip:AddLine(tostring(nm), 1, 0.82, 0.24)
+    GameTooltip:AddLine(tostring(nm),_G.DF_NS.VisualComp.RGB( 1, 0.82, 0.24))
     GameTooltip:AddLine(format("%s  (%.1f, %.1f)",
         tostring(EG.ZoneName(rec[2], rec[2])), rec[3] or 0, rec[4] or 0), 1, 1, 1)
     if UNVER[rec[1]] then
-        GameTooltip:AddLine(L["待确认"], 0.9, 0.6, 0.3)
+        GameTooltip:AddLine(L["待确认"],_G.DF_NS.VisualComp.RGB( 0.9, 0.6, 0.3))
     end
     local step = pin.step
     if step then
-        GameTooltip:AddLine(format(L["路线第%d站"], step), 0.4, 0.8, 1)
+        GameTooltip:AddLine(format(L["路线第%d站"], step),_G.DF_NS.VisualComp.RGB( 0.4, 0.8, 1))
     end
-    GameTooltip:AddLine(format(L["收集 %d/%d"], countDone(), #(BOOKS or {})), 0.7, 0.7, 0.7)
+    GameTooltip:AddLine(format(L["收集 %d/%d"], countDone(), #(BOOKS or {})),_G.DF_NS.VisualComp.RGB( 0.7, 0.7, 0.7))
     if (cfg().bookMode or "manual") == "manual" then
-        GameTooltip:AddLine(L["点击追踪此书"], 0.5, 1, 0.5)
+        GameTooltip:AddLine(L["点击追踪此书"],_G.DF_NS.VisualComp.RGB( 0.5, 1, 0.5))
     end
-    GameTooltip:AddLine(L["Shift+点击打卡"], 0.5, 1, 0.5)
+    GameTooltip:AddLine(L["Shift+点击打卡"],_G.DF_NS.VisualComp.RGB( 0.5, 1, 0.5))
     GameTooltip:Show()
 end
 
@@ -591,12 +591,12 @@ end
 local function graveTip(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(L["灵魂医者"], 0.72, 0.92, 1)
+    GameTooltip:SetText(L["灵魂医者"],_G.DF_NS.VisualComp.RGB( 0.72, 0.92, 1))
     if self.gzone and self.gzone ~= "" then
-        GameTooltip:AddLine(self.gzone, 0.7, 0.7, 0.7)
+        GameTooltip:AddLine(self.gzone,_G.DF_NS.VisualComp.RGB( 0.7, 0.7, 0.7))
     end
     local col = SIDE_COL[self.gside or 0] or SIDE_COL[0]
-    GameTooltip:AddLine(L[SIDE_TXT[self.gside or 0]], col[1], col[2], col[3])
+    GameTooltip:AddLine(L[SIDE_TXT[self.gside or 0]],_G.DF_NS.VisualComp.RGB( col[1], col[2], col[3]))
     GameTooltip:Show()
 end
 
@@ -609,13 +609,13 @@ local function graveAcquire(canvas)
         p.disc:SetDrawLayer("OVERLAY", -2)
         p.disc:SetAllPoints()
         p.disc:SetTexture(GRAVE_DISC_TEX)
-        p.disc:SetVertexColor(0.05, 0.05, 0.06, 0.88)
+        p.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.05, 0.05, 0.06, 0.88))
         p.disc:Hide()
         p.ring = p:CreateTexture(nil, "OVERLAY")
         p.ring:SetDrawLayer("OVERLAY", -1)
         p.ring:SetAllPoints()
         p.ring:SetTexture(GRAVE_RING_TEX)
-        p.ring:SetVertexColor(0.78, 0.74, 0.62, 0.9)
+        p.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.78, 0.74, 0.62, 0.9))
         p.ring:Hide()
         p.tex = p:CreateTexture(nil, "OVERLAY")
         p.tex:SetDrawLayer("OVERLAY", 0)
@@ -625,7 +625,7 @@ local function graveAcquire(canvas)
         p.dotEdge = p:CreateTexture(nil, "OVERLAY")
         p.dotEdge:SetDrawLayer("OVERLAY", 1)
         p.dotEdge:SetTexture(GRAVE_DISC_TEX)
-        p.dotEdge:SetVertexColor(0.03, 0.03, 0.04, 0.92)
+        p.dotEdge:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.03, 0.03, 0.04, 0.92))
         p.dot = p:CreateTexture(nil, "OVERLAY")
         p.dot:SetDrawLayer("OVERLAY", 2)
         p.dot:SetTexture(GRAVE_DISC_TEX)
@@ -1232,7 +1232,7 @@ function ns.ExploreMapRefresh()
                 local col = SIDE_COL[side] or SIDE_COL[0]
                 local ds = gsize * GRAVE_DOT
                 local di = ds * GRAVE_DOT_IN
-                p.dot:SetVertexColor(col[1], col[2], col[3], 1)
+                p.dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 1))
                 p.dot:SetSize(ds, ds)
                 p.dot:ClearAllPoints()
                 p.dot:SetPoint("CENTER", p, "TOPRIGHT", -di, -di)
@@ -1429,7 +1429,7 @@ local function setFs(parent, size, col)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     local flags = (ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE")) or "OUTLINE"
     fs:SetFont(ns.FONT, size, flags)
-    fs:SetTextColor(col[1], col[2], col[3])
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
     return fs
 end
 
@@ -1780,7 +1780,7 @@ local function createSettings()
             ns.hui.BuildRoundBorder(eb, 8, { 0.40, 0.43, 0.50 })
         end
         if eb.SetFont then pcall(eb.SetFont, eb, ns.FONT, 13, "OUTLINE") end
-        eb:SetTextColor(0.90, 0.90, 0.90)
+        eb:SetTextColor(_G.DF_NS.VisualComp.RGB(0.90, 0.90, 0.90))
         eb:SetJustifyH("LEFT")
         eb:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
         eb:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
@@ -1870,7 +1870,7 @@ local function createTracker()
         ns.hui.SkinPopup(f, 8, "both", nil, nil, nil, nil, nil, nil, true)
     else
         f:SetBackdropColor(0, 0, 0, 0.78)
-        f:SetBackdropBorderColor(0.94, 0.71, 0.24, 0.35)
+        f:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.94, 0.71, 0.24, 0.35))
         if ns.hui and ns.hui.RoundCorner then pcall(ns.hui.RoundCorner, f, 8) end
     end
     f:SetMovable(cfg().lockPos ~= true)
@@ -1907,7 +1907,7 @@ local function createTracker()
     f.prog = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.prog:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -11)
     f.prog:SetJustifyH("RIGHT")
-    f.prog:SetTextColor(0.94, 0.71, 0.24, 1)
+    f.prog:SetTextColor(_G.DF_NS.VisualComp.RGB(0.94, 0.71, 0.24, 1))
 
     f.where = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.where:SetPoint("TOPLEFT", f.dial, "TOPRIGHT", 8, -16)
@@ -1923,18 +1923,18 @@ local function createTracker()
     f.barBG:SetPoint("BOTTOMLEFT", 72, 6)
     f.barBG:SetPoint("RIGHT", f, "RIGHT", -10, 0)
     f.barBG:SetHeight(7)
-    f.barBG:SetColorTexture(0.086, 0.086, 0.086, 1)
+    f.barBG:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.086, 0.086, 0.086, 1))
     if ns.hui and ns.hui.AddRepaint and ns.huiTheme == "hui" then
         ns.hui.AddRepaint(f, function()
             local L0 = ns.hui.layer and ns.hui.layer.L0
-            if L0 then f.barBG:SetColorTexture(L0[1], L0[2], L0[3], 1) end
+            if L0 then f.barBG:SetColorTexture(_G.DF_NS.VisualComp.RGB(L0[1], L0[2], L0[3], 1)) end
         end)
     end
     f.fill = f:CreateTexture(nil, "OVERLAY")
     f.fill:SetPoint("LEFT", f.barBG, "LEFT", 0, 0)
     f.fill:SetHeight(7)
     f.fill:SetWidth(0.001)
-    f.fill:SetColorTexture(0.94, 0.71, 0.24, 1)
+    f.fill:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.94, 0.71, 0.24, 1))
 
     local hover = CreateFrame("Frame", nil, f, "BackdropTemplate")
     hover:SetSize(52, 82)
@@ -1950,7 +1950,7 @@ local function createTracker()
         ns.hui.SkinPopup(hover, 8, "both", nil, nil, nil, nil, nil, nil, true)
     else
         hover:SetBackdropColor(0, 0, 0, 0.78)
-        hover:SetBackdropBorderColor(0.94, 0.71, 0.24, 0.25)
+        hover:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.94, 0.71, 0.24, 0.25))
         if ns.hui and ns.hui.RoundCorner then pcall(ns.hui.RoundCorner, hover, 8) end
     end
     hover:Hide()

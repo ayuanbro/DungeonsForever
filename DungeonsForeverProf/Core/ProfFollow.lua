@@ -131,7 +131,7 @@ end
 local function RoundBG(fr, radius, col)
     local hui = getHui()
     if not (hui and hui.BuildRoundedBG) then
-        fr:SetBackdropColor(col[1], col[2], col[3], col[4])
+        fr:SetBackdropColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], col[4]))
         return nil
     end
     fr:SetBackdropColor(0, 0, 0, 0)
@@ -271,7 +271,7 @@ end
 local function chatNotify(msg)
     local cf = _G.DEFAULT_CHAT_FRAME
     if cf and cf.AddMessage then
-        cf:AddMessage("|cff33ff99无限副本手册:|r " .. tostring(msg), 1, 1, 1)
+        cf:AddMessage((_G.DF_NS.VisualComp.Code("33ff99") .. "无限副本手册:|r ") .. tostring(msg), 1, 1, 1)
     end
 end
 
@@ -1419,7 +1419,7 @@ local function BuildStep(n)
             buildingFrame.zone:SetPoint("TOPLEFT", buildingFrame.barBG, "TOPLEFT", 0, 0)
             buildingFrame.zone:SetWidth(max(1, floor((W - 20) * frac + 0.5)))
             local ac = Accent()
-            buildingFrame.zone:SetVertexColor(ac[1], ac[2], ac[3], 0.9)
+            buildingFrame.zone:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 0.9))
             buildingFrame.zone:Show()
         end
     end
@@ -1471,7 +1471,7 @@ local function BuildBody()
         bgCol = { l0[1], l0[2], l0[3], 0.95 }
         f:SetBackdropBorderColor(1, 1, 1, 0.10)
     else
-        f:SetBackdropBorderColor(0.30, 0.30, 0.30, 1)
+        f:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.30, 0.30, 0.30, 1))
     end
     RoundBG(f, 6, bgCol)
     if hui and hui.SkinShadow then
@@ -1506,7 +1506,7 @@ local function BuildBody()
     f.noLearn:SetHeight(22)
     f.noLearn:SetBackdrop({ bgFile = "Interface\\ChatFrame\\ChatFrameBackground" })
     RoundBG(f.noLearn, 5, { 0.42, 0.09, 0.09, 0.92 })
-    f.noLearn:SetBackdropBorderColor(0.93, 0.32, 0.32, 1)
+    f.noLearn:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.93, 0.32, 0.32, 1))
     f.noLearn.__round = RoundFrame(f.noLearn, 5, { 0.93, 0.32, 0.32, 1 })
     if f.noLearn.__round then f.noLearn:SetBackdropBorderColor(0, 0, 0, 0) end
     f.noLearnTxt = MakeFS(f.noLearn, 12, { 1, 0.86, 0.86 }, "CENTER")
@@ -1866,9 +1866,9 @@ function PF.PaintMute(btn)
     if bt.__hover then
         bt.tex:SetVertexColor(1, 1, 1, 1)
     elseif muted then
-        bt.tex:SetVertexColor(0.95, 0.32, 0.32, 0.98)
+        bt.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.32, 0.32, 0.98))
     else
-        local r, g, b = 0.78, 0.78, 0.78
+        local r, g, b = _G.DF_NS.VisualComp.RGB(0.78, 0.78, 0.78)
         local xb = PF.f and PF.f.xBtn
         if xb and xb.GetFontString then
             local fs = xb:GetFontString()
@@ -2011,7 +2011,7 @@ local function paintMats(card, seg, rm, soldMemo, w, remaining, resR)
                 pending = true
             end
             local line = rowsMat[i]
-            line:SetTextColor(Unpack(ok and C_OK or C_BAD))
+            line:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ok and C_OK or C_BAD)))
             local txt = format("%s %d/%d", nm, have, need)
             if pend > 0 then
                 txt = txt .. " · " .. L["已竞拍"]
@@ -2043,7 +2043,7 @@ local function paintMats(card, seg, rm, soldMemo, w, remaining, resR)
         end
         if #mats > MAT_MAX then
             local more = rowsMat[MAT_MAX + 1]
-            more:SetTextColor(Unpack(C_DIM))
+            more:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
             more:SetText(format(L["…共 %d 种材料，进购物清单看合计"], #mats))
             more:ClearAllPoints()
             more:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -(56 + n * 26))
@@ -2084,7 +2084,7 @@ local function paintTrackingStatus(f, title, detail)
     local C_TEXT = Color("C_TEXT", { 0.88, 0.88, 0.88 })
     f.skill:SetText(title)
     f.skill:SetWidth(W_BASE - 20)
-    f.skill:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
+    f.skill:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1], C_TEXT[2], C_TEXT[3]))
     f.skill:SetWordWrap(false)
     f.skill:Show()
     f.noLearn:Hide()
@@ -2117,10 +2117,10 @@ local function paintCards(f, s, slug, steps, cur, accent, viewing, vi, vRun, vPr
 
         if card.__round then
             for _, tex in ipairs(card.__round) do
-                tex:SetVertexColor(accent[1], accent[2], accent[3], isCur and 0.9 or 0.35)
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(accent[1], accent[2], accent[3], isCur and 0.9 or 0.35))
             end
         else
-            card:SetBackdropBorderColor(accent[1], accent[2], accent[3], isCur and 0.9 or 0.35)
+            card:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(accent[1], accent[2], accent[3], isCur and 0.9 or 0.35))
         end
 
         local prodItem = eng.RecItem(rec)
@@ -2219,8 +2219,7 @@ local function paintCards(f, s, slug, steps, cur, accent, viewing, vi, vRun, vPr
 
         local rangeText = format(L["%d – %d"], seg[1], seg[2])
         card.range:SetText(rangeText)
-        local numCol = format("|cff%02x%02x%02x", floor(accent[1] * 255 + 0.5),
-            floor(accent[2] * 255 + 0.5), floor(accent[3] * 255 + 0.5))
+        local numCol = _G.DF_NS.VisualComp.CodeRGB(accent[1], accent[2], accent[3])
         local exactQty = (tonumber(seg[4]) or 0) <= max(1, seg[2] - seg[1])
         if exactQty and _G.C_TradeSkillUI and _G.C_TradeSkillUI.GetRecipeInfo then
             local okInfo, ri = pcall(_G.C_TradeSkillUI.GetRecipeInfo, seg[3])
@@ -2247,8 +2246,7 @@ local function paintCards(f, s, slug, steps, cur, accent, viewing, vi, vRun, vPr
             local stChip = stKey and pd.StepStationChip(stKey, seg.profession or slug) or nil
             if stChip then
                 local sc = stChip.tipColor or { 0.78, 0.80, 0.84 }
-                local stHex = format("|cff%02x%02x%02x", floor(sc[1] * 255 + 0.5),
-                    floor(sc[2] * 255 + 0.5), floor(sc[3] * 255 + 0.5))
+                local stHex = _G.DF_NS.VisualComp.CodeRGB(sc[1], sc[2], sc[3])
                 craftText = craftText .. " · " .. stHex .. tostring(stChip.text) .. "|r"
                 if type(card.__guide) == "table" and type(card.__guide.lines) == "table" then
                     card.__guide.lines[#card.__guide.lines + 1] = stChip.tipLine
@@ -2448,12 +2446,12 @@ local function paintShop(f, s, y)
             if p.__chipFill and hui and hui.PaintSolidFill then
                 hui.PaintSolidFill(p.__chipFill, hui.ChipSolidBase({ cr, cg, cb }))
                 if p.__border then
-                    for _, t in ipairs(p.__border) do t:SetVertexColor(cr, cg, cb, 1) end
+                    for _, t in ipairs(p.__border) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb, 1)) end
                 end
                 p.fs:SetTextColor(1, 1, 1)
             else
                 local a2 = ca or 0.99
-                for _, t in ipairs(p.__cols) do t:SetVertexColor(cr, cg, cb, a2) end
+                for _, t in ipairs(p.__cols) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb, a2)) end
             end
             p.fs:SetText(txt)
             p:Show()
@@ -2461,7 +2459,7 @@ local function paintShop(f, s, y)
         if row.head then
             nmFS:SetText(row.nm)
             nmFS:SetWidth(innerW - 2 * xName)
-            nmFS:SetTextColor(Unpack(C_HEAD))
+            nmFS:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_HEAD)))
             nmFS:ClearAllPoints()
             nmFS:SetPoint("TOPLEFT", f.shop, "TOPLEFT", xName, ry)
             nmFS:Show()
@@ -2472,7 +2470,7 @@ local function paintShop(f, s, y)
             tp:Hide()
             n = n + 1
         else
-            nmFS:SetTextColor(Unpack(C_TEXT))
+            nmFS:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             nmFS:SetText((tw(row.nm) > nameW) and clipText(row.nm, nameW) or row.nm)
             nmFS:SetWidth(nameW)
             num:SetWidth(numW)
@@ -2517,11 +2515,11 @@ local function paintShop(f, s, y)
             if tp.__chipFill and hui and hui.PaintSolidFill then
                 hui.PaintSolidFill(tp.__chipFill, hui.ChipSolidBase({ 0.55, 0.55, 0.55 }))
                 if tp.__border then
-                    for _, t in ipairs(tp.__border) do t:SetVertexColor(0.55, 0.55, 0.55, 1) end
+                    for _, t in ipairs(tp.__border) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55, 1)) end
                 end
                 tp.fs:SetTextColor(1, 1, 1)
             else
-                for _, t in ipairs(tp.__cols) do t:SetVertexColor(0.55, 0.55, 0.55, 0.22) end
+                for _, t in ipairs(tp.__cols) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55, 0.22)) end
             end
             tp.fs:SetText(row.gate and L["全程"] or format("%d+", row.at))
             tp:Show()
@@ -2657,9 +2655,9 @@ local function paintImpl()
         if f.noLearn then f.noLearn:Show() end
     end
     if atCap then
-        f.skill:SetTextColor(0.95, 0.32, 0.32)
+        f.skill:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.32, 0.32))
     else
-        f.skill:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
+        f.skill:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1], C_TEXT[2], C_TEXT[3]))
     end
     if f.capWarn then
         local capAvail = max(0, (titleMaxW or 180) - (titleW or 100) - 8)
@@ -2674,17 +2672,17 @@ local function paintImpl()
     if f.__round then
         local br, bgc, bb, ba = 1, 1, 1, 0.25
         if atCap then br, bgc, bb, ba = 0.93, 0.32, 0.32, 0.95 end
-        for _, tex in ipairs(f.__round) do tex:SetVertexColor(br, bgc, bb, ba) end
+        for _, tex in ipairs(f.__round) do tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(br, bgc, bb, ba)) end
     elseif atCap then
-        f:SetBackdropBorderColor(0.93, 0.32, 0.32, 0.95)
+        f:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.93, 0.32, 0.32, 0.95))
     elseif b and b.HuiTheme and b.HuiTheme() == "hui" then
         f:SetBackdropBorderColor(1, 1, 1, 0.10)
     else
-        f:SetBackdropBorderColor(0.30, 0.30, 0.30, 1)
+        f:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.30, 0.30, 0.30, 1))
     end
     local ratio = cur and min(1, cur / 300) or 0
     f.bar:SetWidth(max(2, floor((W - 20) * ratio + 0.5)))
-    f.bar:SetVertexColor(accent[1], accent[2], accent[3], 0.95)
+    f.bar:SetVertexColor(_G.DF_NS.VisualComp.RGB(accent[1], accent[2], accent[3], 0.95))
 
     local finished = (state.step or 1) > #steps
     local vi = #steps > 0 and max(1, min(#steps, (state.step or 1) + (PF.view or 0))) or 0
@@ -2704,7 +2702,7 @@ local function paintImpl()
         f.zone:ClearAllPoints()
         f.zone:SetPoint("TOPLEFT", f.barBG, "TOPLEFT", x0, 0)
         f.zone:SetWidth(max(1, x1 - x0))
-        f.zone:SetVertexColor(C_HEAD[1], C_HEAD[2], C_HEAD[3], 0.9)
+        f.zone:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_HEAD[1], C_HEAD[2], C_HEAD[3], 0.9))
         f.zone:Show()
     else
         f.zone:Hide()
@@ -2763,7 +2761,7 @@ local function paintImpl()
     scanText = bindText or scanText or scanWarning
     if scanText and not (finished and f.finish:GetText() == scanText) then
         f.scanStatus:SetText(scanText)
-        f.scanStatus:SetTextColor(scanBlocked and 0.98 or 0.55, scanBlocked and 0.55 or 0.85, scanBlocked and 0.4 or 0.6)
+        f.scanStatus:SetTextColor(_G.DF_NS.VisualComp.RGB(scanBlocked and 0.98 or 0.55, scanBlocked and 0.55 or 0.85, scanBlocked and 0.4 or 0.6))
         f.scanStatus:SetWidth(W - 20)
         f.scanStatus:ClearAllPoints()
         f.scanStatus:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y)
@@ -2831,7 +2829,7 @@ function PF.PaintButton(bt, slug)
         fs:ClearAllPoints()
         fs:SetPoint("CENTER", 0, -1)
         fs:SetJustifyH("CENTER")
-        fs:SetTextColor(Unpack(active and C_WHITE or C_GREY))
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(active and C_WHITE or C_GREY)))
     end
     bt:SetShown(true)
 end
@@ -2861,7 +2859,7 @@ function PF.PaintImportBtn(bt, slug)
         ifs:ClearAllPoints()
         ifs:SetPoint("CENTER", 0, -1)
         ifs:SetJustifyH("CENTER")
-        ifs:SetTextColor(Unpack(C_GREY))
+        ifs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
     end
     bt:SetShown(true)
 end

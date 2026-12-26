@@ -133,7 +133,7 @@ local function SpellIcon(id)
 end
 
 local function Notify(msg)
-    print("|cffffd100" .. L["宏命令"] .. "|r · " .. msg)
+    print((_G.DF_NS.VisualComp.Code("ffd100")) .. L["宏命令"] .. "|r · " .. msg)
 end
 
 local function ResolveBody(d, cls, body)
@@ -268,7 +268,7 @@ local function BuildCopy()
     elseif f.SetBackdrop then
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8",
                         edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.086, 0.102, 0.133, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.086, 0.102, 0.133, 1))
         f:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
     local title = MakeFS(f, 16, C_GREY, "LEFT")
@@ -318,13 +318,13 @@ local function ShowExplain(owner, name, body, explain)
     if type(explain) ~= "table" or #explain == 0 then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:ClearLines()
-    GameTooltip:AddLine(name or "", 1, 0.82, 0)
-    GameTooltip:AddLine(L["宏命令详解"], 0.55, 0.62, 0.70)
+    GameTooltip:AddLine(name or "",_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
+    GameTooltip:AddLine(L["宏命令详解"],_G.DF_NS.VisualComp.RGB( 0.55, 0.62, 0.70))
     local lines = BodyLines(body)
     for i, cmd in ipairs(lines) do
-        GameTooltip:AddLine("|cff9fe0b4" .. cmd .. "|r", 1, 1, 1, true)
+        GameTooltip:AddLine((_G.DF_NS.VisualComp.Code("9fe0b4")) .. cmd .. "|r", 1, 1, 1, true)
         if explain[i] then
-            GameTooltip:AddLine("    " .. explain[i], 0.92, 0.92, 0.92, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, "    " .. explain[i], 0.92, 0.92, 0.92, true)
         end
     end
     GameTooltip:Show()
@@ -385,7 +385,7 @@ local function Ensure()
                 GameTooltip:ClearLines()
                 GameTooltip:AddLine(self.__tipText, 1, 1, 1, true)
                 if self.__tipSub then
-                    GameTooltip:AddLine(self.__tipSub, 0.7, 0.7, 0.7, true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__tipSub, 0.7, 0.7, 0.7, true)
                 end
                 GameTooltip:Show()
             end
@@ -432,7 +432,7 @@ local function Ensure()
             if not self.__tip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(self.__tip, 0.90, 0.62, 0.28, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__tip, 0.90, 0.62, 0.28, true)
             GameTooltip:Show()
         end)
         chip:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -518,7 +518,7 @@ local function PutLabel(text, color, y, x, w)
     if fs.SetFont then fs:SetFont(a, b, c) end
     if w then fs:SetWidth(w) end
     fs:SetText(text)
-    fs:SetTextColor(color[1], color[2], color[3])
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
     fs:ClearAllPoints()
     fs:SetPoint("TOPLEFT", TT.child, "TOPLEFT", x or CU.PAD, -y)
     fs:Show()
@@ -539,14 +539,14 @@ local function PutRow(item, x, w, y)
     fr:ClearAllPoints()
     fr:SetPoint("TOPLEFT", TT.child, "TOPLEFT", x or 0, -y)
     fr.__a:SetText(item.a)
-    fr.__a:SetTextColor(item.ac[1], item.ac[2], item.ac[3])
+    fr.__a:SetTextColor(_G.DF_NS.VisualComp.RGB(item.ac[1], item.ac[2], item.ac[3]))
     fr.__b:SetText(item.b or "")
-    fr.__b:SetTextColor(item.bc[1], item.bc[2], item.bc[3])
+    fr.__b:SetTextColor(_G.DF_NS.VisualComp.RGB(item.bc[1], item.bc[2], item.bc[3]))
     if fr.__tex.SetTexture then fr.__tex:SetTexture(item.icon or FALLBACK_ICON) end
     fr.__c:SetText(item.c or "")
-    fr.__c:SetTextColor(item.cc[1], item.cc[2], item.cc[3])
+    fr.__c:SetTextColor(_G.DF_NS.VisualComp.RGB(item.cc[1], item.cc[2], item.cc[3]))
     fr.__d:SetText(item.d or "")
-    fr.__d:SetTextColor((item.dc or C_DIM)[1], (item.dc or C_DIM)[2], (item.dc or C_DIM)[3])
+    fr.__d:SetTextColor(_G.DF_NS.VisualComp.RGB((item.dc or C_DIM)[1], (item.dc or C_DIM)[2], (item.dc or C_DIM)[3]))
     fr.__showD = (item.d ~= nil and item.d ~= "")
     fr.__tipText = item.tip
     fr.__tipSub = item.tipSub
@@ -674,7 +674,7 @@ local function LayoutCard(fr, card, y)
     fr:SetWidth(CARD_W)
     fr.__tex:SetTexture(card.icon or FALLBACK_ICON)
     fr.__name:SetText(card.name)
-    fr.__name:SetTextColor(card.color[1], card.color[2], card.color[3])
+    fr.__name:SetTextColor(_G.DF_NS.VisualComp.RGB(card.color[1], card.color[2], card.color[3]))
     fr.__name:SetWidth(CARD_IN - CU.CARD_ICON - 8 - CU.DET_W - 8)
     if card.state then
         fr.__chipFS:SetText(card.state)
@@ -690,7 +690,7 @@ local function LayoutCard(fr, card, y)
         fr.__chip.__tip = nil
         fr.__chip:Hide()
     end
-    fr.__what:SetText("|cffffd100" .. L["用途"] .. "|r " .. (card.what or ""))
+    fr.__what:SetText((_G.DF_NS.VisualComp.Code("ffd100")) .. L["用途"] .. "|r " .. (card.what or ""))
     fr.__what:ClearAllPoints()
     fr.__what:SetPoint("TOPLEFT", fr, "TOPLEFT", CU.CARD_PAD, -(CU.WHAT_Y))
     fr.__what:Show()
@@ -1177,7 +1177,7 @@ local function PaintSrcTag(bt, k, place)
         if bt.tagTxt then bt.tagTxt:Hide() end
     elseif bt.tagTxt then
         bt.tagTxt:SetText(txt)
-        bt.tagTxt:SetTextColor(ink[1], ink[2], ink[3])
+        bt.tagTxt:SetTextColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
         bt.tagTxt:ClearAllPoints()
         bt.tagTxt:SetPoint("TOPRIGHT", bt, "TOPRIGHT", -10, -8)
         bt.tagTxt:Show()
@@ -1259,7 +1259,7 @@ local function Ensure()
             end
             if shown then
                 if e.effect and type(GT.AddLine) == "function" then
-                    pcall(GT.AddLine, GT, "", 0.6, 0.75, 1)
+                    pcall(GT.AddLine, GT, "",_G.DF_NS.VisualComp.RGB( 0.6, 0.75, 1))
                     pcall(GT.AddLine, GT, tostring(e.effect), 1, 1, 1)
                 end
                 GT:Show()
@@ -1515,16 +1515,16 @@ local function Ensure()
         if self.__dz then CB.JumpBoss(self.__dz, self.__boss) end
     end)
     bob:SetScript("OnEnter", function(self)
-        if self.__txt then self.__txt:SetTextColor(1.00, 0.72, 0.24) end
+        if self.__txt then self.__txt:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.72, 0.24)) end
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
         GameTooltip:AddLine(self.__boss or "", 1, 1, 1, true)
-        GameTooltip:AddLine(T("点击在地图上查看该首领", "点击在地图上查看该首领"), 0.7, 0.7, 0.7, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, T("点击在地图上查看该首领", "点击在地图上查看该首领"), 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
     bob:SetScript("OnLeave", function(self)
-        if self.__txt then self.__txt:SetTextColor(1.00, 0.86, 0.40) end
+        if self.__txt then self.__txt:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.86, 0.40)) end
         if GameTooltip then GameTooltip:Hide() end
     end)
     CB.bossHit = bob
@@ -1606,14 +1606,14 @@ local function Ensure()
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(T("点击：在地图上标记商人位置", "点击：在地图上标记商人位置"), 1, 0.82, 0)
+        GameTooltip:AddLine(T("点击：在地图上标记商人位置", "点击：在地图上标记商人位置"),_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
         if self.__map then
             local zn = ""
             if C_Map and C_Map.GetMapInfo then
                 local ok, mi = pcall(C_Map.GetMapInfo, self.__map)
                 if ok and type(mi) == "table" then zn = tostring(mi.name or "") end
             end
-            GameTooltip:AddLine(string.format("%s %.2f, %.2f", zn, self.__vx or 0, self.__vy or 0), 0.75, 0.75, 0.75)
+            GameTooltip:AddLine(string.format("%s %.2f, %.2f", zn, self.__vx or 0, self.__vy or 0),_G.DF_NS.VisualComp.RGB( 0.75, 0.75, 0.75))
         end
         GameTooltip:Show()
     end)
@@ -2136,7 +2136,7 @@ function CB.PaintOwnChip(bt, slot, curId)
         bt.ownChip:Show()
     elseif bt.ownTxt then
         bt.ownTxt:SetText(label)
-        bt.ownTxt:SetTextColor(ink[1], ink[2], ink[3])
+        bt.ownTxt:SetTextColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
         bt.ownTxt:ClearAllPoints()
         bt.ownTxt:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -6, 6)
         bt.ownTxt:Show()
@@ -2199,7 +2199,7 @@ end
 
 function CB.PriceNote(missingCount)
     local api = GetProfAPI()
-    local function grey(s) return "|cff8a94a2" .. s .. "|r" end
+    local function grey(s) return (_G.DF_NS.VisualComp.Code("8a94a2")) .. s .. "|r" end
     if not (api and type(api.AHAvailable) == "function" and api.AHAvailable()) then
         return grey(T("没有拍卖行数据", "没有拍卖行数据"))
     end
@@ -2584,7 +2584,7 @@ function CB.Paint()
                 bt.nm:SetPoint("TOPLEFT", bt, "TOPLEFT", txtX, -iconTop)
                 bt.nm:SetWidth(txtW)
                 bt.nm:SetText(nm)
-                bt.nm:SetTextColor(cr, cg, cb)
+                bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
                 bt.ic:SetTexture(ItemIcon(it[1]))
                 bt.ic:SetAlpha(1)
                 bt.__idx = i
@@ -2596,7 +2596,7 @@ function CB.Paint()
                 bt.nm:SetPoint("TOPLEFT", bt, "TOPLEFT", txtX, -iconTop)
                 bt.nm:SetWidth(txtW)
                 bt.nm:SetText(T("未收录", "未收录"))
-                bt.nm:SetTextColor(GREY[1], GREY[2], GREY[3])
+                bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(GREY[1], GREY[2], GREY[3]))
                 bt.ic:SetTexture(FALLBACK_ICON)
                 bt.ic:SetAlpha(0.25)
                 bt.__idx = nil
@@ -2839,11 +2839,11 @@ function CB.Paint()
             local tier = tonumber(it[CB.TIER_F]) or 5
             bt.rk:SetText(CB.TIER_ZH[tier] or CB.TIER_ZH[5])
             local ink = CB.TIER_INK[tier] or CB.TIER_INK[5]
-            bt.rk:SetTextColor(ink[1], ink[2], ink[3])
+            bt.rk:SetTextColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
             bt.nm:ClearAllPoints()
             bt.nm:SetPoint("TOPLEFT", bt, "TOPLEFT", 84, -optTop2)
             bt.nm:SetText(nm)
-            bt.nm:SetTextColor(cr, cg, cb)
+            bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
             bt.src:ClearAllPoints()
             bt.src:SetPoint("TOPLEFT", bt, "TOPLEFT", 84, -(optTop2 + 20))
             bt.ic:SetTexture(ItemIcon(it[1]))
@@ -2851,10 +2851,10 @@ function CB.Paint()
             local owned = CB.Owned(it[1])
             if owned then
                 bt.iv:SetText(T("已拥有", "已拥有"))
-                bt.iv:SetTextColor(0.42, 0.94, 0.62)
+                bt.iv:SetTextColor(_G.DF_NS.VisualComp.RGB(0.42, 0.94, 0.62))
             else
                 bt.iv:SetText(T("未拥有", "未拥有"))
-                bt.iv:SetTextColor(GREY[1], GREY[2], GREY[3])
+                bt.iv:SetTextColor(_G.DF_NS.VisualComp.RGB(GREY[1], GREY[2], GREY[3]))
             end
             bt.iv:Show()
             local room = listW - 84 - 6
@@ -3212,7 +3212,7 @@ function CB.PaintSrc(it, zh)
         local kv = CB.kv[i]
         kv.k:SetText(" ")
         kv.v:SetText(" ")
-        kv.v:SetTextColor(TXT[1], TXT[2], TXT[3])
+        kv.v:SetTextColor(_G.DF_NS.VisualComp.RGB(TXT[1], TXT[2], TXT[3]))
         kv.k:Hide()
         kv.v:Hide()
     end
@@ -3320,9 +3320,9 @@ function CB.PaintSrc(it, zh)
             if ah and total and total > 0 and (unpriced or 0) == 0 then
                 local diff = ah - total
                 if diff >= 0 then
-                    KV(T("差价", "差价"), "|cff40d959" .. T("省", "省") .. "|r " .. tostring(Money(diff) or ""))
+                    KV(T("差价", "差价"), (_G.DF_NS.VisualComp.Code("40d959")) .. T("省", "省") .. "|r " .. tostring(Money(diff) or ""))
                 else
-                    KV(T("差价", "差价"), "|cffe0685a" .. T("贵", "贵") .. "|r " .. tostring(Money(-diff) or ""))
+                    KV(T("差价", "差价"), (_G.DF_NS.VisualComp.Code("e0685a")) .. T("贵", "贵") .. "|r " .. tostring(Money(-diff) or ""))
                 end
             end
         end
@@ -3336,12 +3336,12 @@ function CB.PaintSrc(it, zh)
         local qid = q[1]
         local function Row(i, lb, nm, loc, isStart)
             local fs = CB.qrow[i]
-            local txt = "|cff8a94a2" .. lb .. "：|r"
+            local txt = (_G.DF_NS.VisualComp.Code("8a94a2")) .. lb .. "：|r"
             if nm and nm ~= "" then
-                txt = txt .. "|cffffd479" .. nm .. "|r"
-                if loc and loc ~= "" then txt = txt .. "|cff5a6472 · |r|cff8a94a2" .. loc .. "|r" end
+                txt = txt .. (_G.DF_NS.VisualComp.Code("ffd479")) .. nm .. "|r"
+                if loc and loc ~= "" then txt = txt .. (_G.DF_NS.VisualComp.Code("5a6472") .. " · |r" .. _G.DF_NS.VisualComp.Code("8a94a2")) .. loc .. "|r" end
             else
-                txt = txt .. "|cff5c6675" .. T("未记录", "未记录") .. "|r"
+                txt = txt .. (_G.DF_NS.VisualComp.Code("5c6675")) .. T("未记录", "未记录") .. "|r"
             end
             fs:SetText(txt)
             fs:ClearAllPoints()
@@ -3409,7 +3409,7 @@ function CB.PaintSrc(it, zh)
                     tg:ClearAllPoints()
                     tg:SetPoint("LEFT", CB.matLb, "RIGHT", 5, 0)
                     tg.txt:SetText(CB.matOpen and T("收起", "收起") or T("展开", "展开"))
-                    tg.txt:SetTextColor(GREY[1], GREY[2], GREY[3])
+                    tg.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(GREY[1], GREY[2], GREY[3]))
                     tg:Show()
                 else
                     CB.matToggle:Hide()
@@ -3474,7 +3474,7 @@ function CB.PaintSrc(it, zh)
                     if r.boss then
                         local slug, en = CB.BossMapOf(place, r.boss)
                         if slug and en then
-                            kv.v:SetTextColor(1.00, 0.86, 0.40)
+                            kv.v:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.86, 0.40))
                             local bob = CB.bossHit
                             bob.__dz = place
                             bob.__boss = r.boss
@@ -3705,8 +3705,8 @@ function CB.__BuildRouteBody(fr)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(T("展开", "展开"), 1, 0.82, 0)
-            GameTooltip:AddLine(format(T("还有 %d 件同部位装备，点击展开", "还有 %d 件同部位装备，点击展开"), self.__n or 0), 0.88, 0.88, 0.88)
+            GameTooltip:AddLine(T("展开", "展开"),_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
+            GameTooltip:AddLine(format(T("还有 %d 件同部位装备，点击展开", "还有 %d 件同部位装备，点击展开"), self.__n or 0),_G.DF_NS.VisualComp.RGB( 0.88, 0.88, 0.88))
             GameTooltip:Show()
         end)
         mb:SetScript("OnLeave", function()
@@ -3791,19 +3791,19 @@ function CB.PaintRouteChip(bt, rec, idx)
     local cr, cg, cb = QColor(rec[6])
     local owned = CB.Owned(rec[1])
     if owned then
-        bt.nm:SetTextColor(cr * 0.6 + 0.15, cg * 0.6 + 0.15, cb * 0.6 + 0.15)
+        bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr * 0.6 + 0.15, cg * 0.6 + 0.15, cb * 0.6 + 0.15))
     else
-        bt.nm:SetTextColor(cr, cg, cb)
+        bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     end
     if CB.routeGroup == "tier" then
         local ink = RT.SRC_NEUTRAL[k] or RT.SRC_NEUTRAL.n
         bt.rk:SetText(RT.SRC_SHORT[k] or "未知")
-        bt.rk:SetTextColor(ink[1], ink[2], ink[3])
+        bt.rk:SetTextColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
         if bt.__rfont then bt.rk:SetFont(bt.__rfont, 11, "OUTLINE") end
     else
         local ink = CB.TIER_INK[tier] or CB.TIER_INK[5]
         bt.rk:SetText(RT.RANK[tier] or "")
-        bt.rk:SetTextColor(ink[1], ink[2], ink[3])
+        bt.rk:SetTextColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
         if bt.__rfont then bt.rk:SetFont(bt.__rfont, 20, "OUTLINE") end
     end
     if tier <= 1 then
@@ -3814,7 +3814,7 @@ function CB.PaintRouteChip(bt, rec, idx)
         if type(bt.__glowPieces) == "table" then
             for gi = 1, #bt.__glowPieces do
                 local t = bt.__glowPieces[gi]
-                pcall(t.SetVertexColor, t, 1.0, 0.82, 0.0)
+                pcall(t.SetVertexColor, t,_G.DF_NS.VisualComp.RGB( 1.0, 0.82, 0.0))
                 if t.SetAlpha then t:SetAlpha(0.85) end
                 t:Show()
             end

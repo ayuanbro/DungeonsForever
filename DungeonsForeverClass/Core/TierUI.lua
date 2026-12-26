@@ -348,7 +348,7 @@ local function Spellify(text)
         local nm = SpellName(sid)
         local tex = SpellTex(sid)
         local icon = tex and format("|T%s:16:16:0:0:16:16|t ", tex) or ""
-        return format("|cff71d5ff|Hspell:%s|h%s[%s]|h|r", id, icon, nm)
+        return format((_G.DF_NS.VisualComp.Code("71d5ff") .. "|Hspell:%s|h%s[%s]|h|r"), id, icon, nm)
     end)
 end
 
@@ -364,7 +364,7 @@ local function HyperTip(frame, link)
     GameTooltip:ClearLines()
     local ok = pcall(GameTooltip.SetHyperlink, GameTooltip, link)
     if not ok or (GameTooltip.NumLines and (GameTooltip:NumLines() or 0) == 0) then
-        GameTooltip:AddLine(link, 0.8, 0.8, 0.8, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, link, 0.8, 0.8, 0.8, true)
     end
     GameTooltip:Show()
 end
@@ -416,14 +416,14 @@ local function CellTip(cell)
     GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
     GameTooltip:ClearLines()
     local tc = TT.COLOR[cell.tierKey] or TT.COLOR.D
-    GameTooltip:AddLine(format(L["%s 档"], cell.tierKey), tc[1], tc[2], tc[3])
+    GameTooltip:AddLine(format(L["%s 档"], cell.tierKey),_G.DF_NS.VisualComp.RGB( tc[1], tc[2], tc[3]))
     local cr, cg, cb = ClassColor(cls)
-    GameTooltip:AddLine(ClassName(cls) .. " · " .. rec.name, cr, cg, cb)
+    GameTooltip:AddLine(ClassName(cls) .. " · " .. rec.name,_G.DF_NS.VisualComp.RGB( cr, cg, cb))
     if rec.nameEn and rec.nameEn ~= "" then
-        GameTooltip:AddLine(rec.nameEn, 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(rec.nameEn,_G.DF_NS.VisualComp.RGB( 0.6, 0.6, 0.6))
     end
     if cls == cell.own then
-        GameTooltip:AddLine(L["你的职业"], 0.47, 0.75, 0.45)
+        GameTooltip:AddLine(L["你的职业"],_G.DF_NS.VisualComp.RGB( 0.47, 0.75, 0.45))
     end
     GameTooltip:Show()
 end
@@ -832,7 +832,7 @@ local function SetStepGlow(f, on)
     for i = 1, #pieces do
         local t = pieces[i]
         if on then
-            pcall(t.SetVertexColor, t, PREP_GLOW[1], PREP_GLOW[2], PREP_GLOW[3])
+            pcall(t.SetVertexColor, t,_G.DF_NS.VisualComp.RGB( PREP_GLOW[1], PREP_GLOW[2], PREP_GLOW[3]))
             if t.SetAlpha then t:SetAlpha(0.85) end
             t:Show()
         else
@@ -937,7 +937,7 @@ local function PrepPlaceItem(b, id, host)
     PrepTip(b, id, host)
     local r, g, bb = PrepItemColor(id)
     b.nm:SetText(DG.ItemName(id))
-    b.nm:SetTextColor(r, g, bb)
+    b.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
     local tw = b.nm:GetStringWidth()
     if type(tw) ~= "number" or tw < 10 then tw = #(DG.ItemName(id)) * 12 end
     b:SetWidth(b.__sz + 6 + tw)
@@ -1092,7 +1092,7 @@ function PREP.BuildHeader()
         fs:SetPoint("LEFT", bt, "LEFT", 7 + 16 + 5, 0)
         fs:SetJustifyH("LEFT")
         local c = PREP_FAC_TXT[key]
-        fs:SetTextColor(c[1], c[2], c[3])
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
         bt:SetScript("OnClick", function(self)
             PREP.side = self.__fac
             DB().prepSide = self.__fac
@@ -1118,7 +1118,7 @@ function PREP.PaintHeader(side, both)
         SetButtonSelected(bt, side == bt.__fac)
         local c = PREP_FAC_TXT[bt.__fac]
         local fs = bt:GetFontString()
-        if fs then fs:SetTextColor(c[1], c[2], c[3]) end
+        if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
     end
 end
 
@@ -1344,7 +1344,7 @@ function PREP.PaintCards()
             st = PREP.StateOf(d, side)
         end
         c.st:SetText(stTxt or PrepStateText(st))
-        c.st:SetTextColor(PrepStateColor(st))
+        c.st:SetTextColor(_G.DF_NS.VisualComp.RGB(PrepStateColor(st)))
         c:SetHeight(PREP_CARD_H)
         c:ClearAllPoints()
         c:SetPoint("TOPLEFT", PREP.lc, "TOPLEFT", 0, -y)
@@ -1686,13 +1686,13 @@ function PREP.PaintRight()
     local kv = ch.kv
     kv[1]:ClearAllPoints()
     kv[1]:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, y)
-    kv[1]:SetText(format("|cff8a93a6%s|r  |cffc8a95b%s|r |cff6b7484· %s|r", L["起始"], first.f or "", first.fl or ""))
+    kv[1]:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r  " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), L["起始"], first.f or "", first.fl or ""))
     kv[2]:ClearAllPoints()
     kv[2]:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, y - 22)
-    kv[2]:SetText(format("|cff8a93a6%s|r  |cffc8a95b%s|r |cff6b7484· %s|r", L["结束"], last.t or "", last.tl or ""))
+    kv[2]:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r  " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), L["结束"], last.t or "", last.tl or ""))
     kv[3]:ClearAllPoints()
     kv[3]:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, y - 44)
-    kv[3]:SetText(format("|cff8a93a6%s|r  |cffd8dce4%s · %s|r", L["等级"], format(L["%d 级起"], d.lv), fac))
+    kv[3]:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r  " .. _G.DF_NS.VisualComp.Code("d8dce4") .. "%s · %s|r"), L["等级"], format(L["%d 级起"], d.lv), fac))
     y = y - 72
 
     for i = 1, 4 do
@@ -1728,9 +1728,9 @@ function PREP.PaintRight()
             local fill = PREP_FILL[mk] or PREP_FILL.todo
             local ink = PREP_MARK_INK[mk] or PREP_MARK_INK.todo
             f.disc:SetTexture(PREP_DISC)
-            f.disc:SetVertexColor(fill[1], fill[2], fill[3], 1)
+            f.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(fill[1], fill[2], fill[3], 1))
             f.mark:SetTexture(PREP_MARK[mk])
-            f.mark:SetVertexColor(ink[1], ink[2], ink[3], 1)
+            f.mark:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
             local qt = "《" .. (s.q or "") .. "》"
             f.q:SetText(qt)
             local qw = f.q:GetStringWidth()
@@ -1753,8 +1753,8 @@ function PREP.PaintRight()
             else
                 f.lvl:Hide()
             end
-            f.from:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", L["起始"], s.f or "", s.fl or ""))
-            f.to:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", L["结束"], s.t or "", s.tl or ""))
+            f.from:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), L["起始"], s.f or "", s.fl or ""))
+            f.to:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), L["结束"], s.t or "", s.tl or ""))
             f.go:SetText(s.go or "")
             local chars = TextChars(s.go or "")
             local per = math.max(8, math.floor((cw - 48) / 14))
@@ -2028,7 +2028,7 @@ local function BuildSpecHero(page)
             edgeFile = "Interface\\Buttons\\WHITE8x8",
             edgeSize = 1,
         })
-        topCard:SetBackdropColor(0.086, 0.102, 0.133, 1)
+        topCard:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.086, 0.102, 0.133, 1))
         topCard:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     topCard:SetPoint("TOPLEFT", page, "TOPLEFT", TT.RIGHT_X, -TT.TOPCARD_TOP)
@@ -2305,7 +2305,7 @@ local function RichFlow(text, size, color, x, y, w)
                     SetFont(fs, size)
                     fs:SetWidth((FlowMeasure(sg.text, size)) + 4)
                     fs:SetText(sg.text)
-                    fs:SetTextColor(color[1], color[2], color[3])
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
                     fs:Show()
                     fs:ClearAllPoints()
                     fs:SetPoint("TOPLEFT", card.frame, "TOPLEFT", lx, cy)
@@ -2318,7 +2318,7 @@ local function RichFlow(text, size, color, x, y, w)
                     SetFont(fs, size)
                     fs:SetWidth(nameW + 4)
                     fs:SetText(sg.name)
-                    fs:SetTextColor(0.44, 0.72, 1)
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.44, 0.72, 1))
                     fs:Show()
                     fs:ClearAllPoints()
                     fs:SetPoint("TOPLEFT", card.frame, "TOPLEFT", lx + ICON + GAP, cy)
@@ -2407,7 +2407,7 @@ local function PutRow(text, size, color, x, y, w)
     SetFont(fs, size)
     fs:SetWidth(w)
     fs:SetText(Prep(text))
-    fs:SetTextColor(color[1], color[2], color[3])
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
     fs:Show()
     local h = FSHeight(fs)
     fs:ClearAllPoints()
@@ -2490,7 +2490,7 @@ local function AddRaces(items, innerW)
         SetFont(lfs, 14)
         lfs:SetWidth(innerW)
         lfs:SetText(label)
-        lfs:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+        lfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
         local lw = tonumber(lfs:GetStringWidth()) or 30
         lfs:ClearAllPoints()
         lfs:SetPoint("TOPLEFT", card.frame, "TOPLEFT", TT.CARD_PAD, rowY)
@@ -2745,7 +2745,7 @@ TT.PaintHeader = function()
 
     local cr, cg, cb = ClassColor(cls)
     TT.specTitle:SetText(ClassName(cls) .. " · " .. (spRec and spRec.name or spec))
-    TT.specTitle:SetTextColor(cr, cg, cb)
+    TT.specTitle:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     TT.specMeta:SetText("")
     TT.specMeta:Hide()
     SetIcon(TT.heroIcon, spRec and spRec.icon)
@@ -3132,7 +3132,7 @@ function TT.Build(page)
                 TT.Build(TT.__buildPage)
             end)
         else
-            print("|cffff5040[无限副本手册] 职业指南界面构建失败：|r" .. tostring(msg))
+            print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 职业指南界面构建失败：|r") .. tostring(msg))
         end
     end)
 end
@@ -3159,7 +3159,7 @@ function TT.PaintNav()
             local sel = specMode and (cls == db.cls)
             SetButtonSelected(cb, sel, "tab")
             local cr, cg, cbc = ClassColor(cls)
-            cb.__txt:SetTextColor(cr, cg, cbc)
+            cb.__txt:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cbc))
             cb.__txt:SetAlpha(sel and 1 or 0.82)
         end
     end
@@ -3501,10 +3501,10 @@ function TT.RenderRank()
             if ui.badgeRepaint then
                 ui.badgeRepaint()
             elseif ui.badge.SetBackdropColor then
-                ui.badge:SetBackdropColor(col[1], col[2], col[3], 1)
+                ui.badge:SetBackdropColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 1))
             end
             ui.letter:SetText(key)
-            ui.letter:SetTextColor(TT.BADGE_TEXT[1], TT.BADGE_TEXT[2], TT.BADGE_TEXT[3])
+            ui.letter:SetTextColor(_G.DF_NS.VisualComp.RGB(TT.BADGE_TEXT[1], TT.BADGE_TEXT[2], TT.BADGE_TEXT[3]))
             local rows = math.ceil(#specs / TT.GRID_COLS)
             local h = math.max(TT.EMPTY_H, rows * TT.CELL_H + 2 * TT.LIST_PAD)
             ui.frame:SetHeight(h)
@@ -3539,7 +3539,7 @@ function TT.RenderRank()
                     SetIcon(cell.icon, rec and rec.icon)
                     cell.name:SetText(rec and rec.name or "?")
                     local cr2, cg2, cb2 = ClassColor(e.class)
-                    cell.name:SetTextColor(cr2, cg2, cb2)
+                    cell.name:SetTextColor(_G.DF_NS.VisualComp.RGB(cr2, cg2, cb2))
                     cell:Show()
                     PaintCell(cell, cell.own, false)
                 else
@@ -3572,7 +3572,7 @@ function TT.RenderRank()
         local f = factors[i]
         if f then
             row:SetWidth(TT.CARD_W)
-            row:SetText(format("|cffffd100%s|r  %s", f[1] or "", f[2] or ""))
+            row:SetText(format((_G.DF_NS.VisualComp.Code("ffd100") .. "%s|r  %s"), f[1] or "", f[2] or ""))
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", TT.child, "TOPLEFT", 0, -y)
             row:Show()
@@ -3988,7 +3988,7 @@ local function RoundBG(f, lv)
     end
     if f.SetBackdrop then
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.086, 0.102, 0.133, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.086, 0.102, 0.133, 1))
         f:SetBackdropBorderColor(1, 1, 1, 0.10)
     end
 end
@@ -4294,9 +4294,9 @@ local function Build()
                     GameTooltip:ClearLines()
                     GameTooltip:AddLine(d[2] or "", 1, 1, 1)
                     if d[4] and d[4] ~= "" then
-                        GameTooltip:AddLine(d[4], 0.85, 0.85, 0.85, true)
+                        _G.DF_NS.VisualComp.AddLine(GameTooltip, d[4], 0.85, 0.85, 0.85, true)
                     end
-                    GameTooltip:AddLine("技能 #" .. tostring(d[1]), 0.55, 0.55, 0.55)
+                    GameTooltip:AddLine("技能 #" .. tostring(d[1]),_G.DF_NS.VisualComp.RGB( 0.55, 0.55, 0.55))
                     GameTooltip:Show()
                 end
             end)
@@ -4534,7 +4534,7 @@ local function PaintRight(p)
                 r.itName:ClearAllPoints()
                 r.itName:SetPoint("LEFT", r.itBtn, "RIGHT", 4, 0)
                 r.itName:SetText(ItemName(kUse))
-                r.itName:SetTextColor(ir, ig, ib)
+                r.itName:SetTextColor(_G.DF_NS.VisualComp.RGB(ir, ig, ib))
                 r.itBtn:Show()
                 r.itName:Show()
                 PlaceHover(r.nhb, r.itName, kUse)
@@ -4624,9 +4624,9 @@ local function PaintRight(p)
             local fill = LG_STATE_FILL[mk] or LG_STATE_FILL.todo
             local ink = LG_STATE_MARK_INK[mk] or LG_STATE_MARK_INK.todo
             f.disc:SetTexture(LG_STATE_DISC)
-            if f.disc.SetVertexColor then f.disc:SetVertexColor(fill[1], fill[2], fill[3], 1) end
+            if f.disc.SetVertexColor then f.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(fill[1], fill[2], fill[3], 1)) end
             f.mark:SetTexture(LG_STATE_MARK[mk] or LG_STATE_MARK.todo)
-            if f.mark.SetVertexColor then f.mark:SetVertexColor(ink[1], ink[2], ink[3], 1) end
+            if f.mark.SetVertexColor then f.mark:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1)) end
             local fromRow, toRow = nil, nil
             local rest = {}
             for k = 1, #(st.rows or {}) do
@@ -4640,7 +4640,7 @@ local function PaintRight(p)
                 if not rv then fs:Hide() return end
                 local nm, loc = rv[2] or "", rv[3] or ""
                 local lab = rv[1] or ""
-                fs:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", lab, nm, loc))
+                fs:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), lab, nm, loc))
                 fs:Show()
             end
             paintFromTo(f.fromFS, fromRow)
@@ -4693,7 +4693,7 @@ local function PaintRight(p)
                         rf.itName:ClearAllPoints()
                         rf.itName:SetPoint("LEFT", rf.itBtn, "RIGHT", 4, 0)
                         rf.itName:SetText(ItemName(showItem))
-                        rf.itName:SetTextColor(ir, ig, ib)
+                        rf.itName:SetTextColor(_G.DF_NS.VisualComp.RGB(ir, ig, ib))
                         rf.itBtn:Show()
                         rf.itName:Show()
                         PlaceHover(rf.nhb, rf.itName, showItem)
@@ -4724,7 +4724,7 @@ local function PaintRight(p)
                             rf.itName:ClearAllPoints()
                             rf.itName:SetPoint("LEFT", rf.itBtn, "RIGHT", 4, 0)
                             rf.itName:SetText(ItemName(dnum))
-                            rf.itName:SetTextColor(dr, dg, db)
+                            rf.itName:SetTextColor(_G.DF_NS.VisualComp.RGB(dr, dg, db))
                             rf.itBtn:Show()
                             rf.itName:Show()
                             PlaceHover(rf.nhb, rf.itName, dnum)
@@ -4815,7 +4815,7 @@ local function PaintRight(p)
                             r.nm:SetPoint("LEFT", r.btn, "RIGHT", 5, 0)
                             r.nm:SetWidth(colW - 21)
                             r.nm:SetText(skd2[2] or "")
-                            r.nm:SetTextColor(1, 0.82, 0)
+                            r.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
                             r.nm:Show()
                             if r.hb then
                                 local hw = r.nm.GetStringWidth and (r.nm:GetStringWidth() or 0) or 0
@@ -4829,9 +4829,9 @@ local function PaintRight(p)
                                         GameTooltip:ClearLines()
                                         GameTooltip:AddLine(skd2[2] or "", 1, 1, 1)
                                         if skd2[4] and skd2[4] ~= "" then
-                                            GameTooltip:AddLine(skd2[4], 0.85, 0.85, 0.85, true)
+                                            _G.DF_NS.VisualComp.AddLine(GameTooltip, skd2[4], 0.85, 0.85, 0.85, true)
                                         end
-                                        GameTooltip:AddLine("技能 #" .. tostring(skd2[1]), 0.55, 0.55, 0.55)
+                                        GameTooltip:AddLine("技能 #" .. tostring(skd2[1]),_G.DF_NS.VisualComp.RGB( 0.55, 0.55, 0.55))
                                         GameTooltip:Show()
                                     end
                                 end)
@@ -4925,7 +4925,7 @@ local function PaintRight(p)
                             m.nm:ClearAllPoints()
                             m.nm:SetPoint("LEFT", m.btn, "RIGHT", 4, 0)
                             m.nm:SetText(ItemName(mid))
-                            m.nm:SetTextColor(mr, mg, mb)
+                            m.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(mr, mg, mb))
                             m.nm:Show()
                             PlaceHover(m.hb, m.nm, mid)
                             m.cnt:ClearAllPoints()
@@ -4981,7 +4981,7 @@ local function PaintRight(p)
                             q.nm:ClearAllPoints()
                             q.nm:SetPoint("LEFT", q.btn, "RIGHT", 4, 0)
                             q.nm:SetText(ItemName(qid))
-                            q.nm:SetTextColor(qr, qg, qb)
+                            q.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb))
                             q.nm:Show()
                             PlaceHover(q.hb, q.nm, qid)
                             if qcnt and qcnt > 0 then
@@ -5040,7 +5040,7 @@ local function PaintRight(p)
                 c.rnm:ClearAllPoints()
                 c.rnm:SetPoint("LEFT", c.rbtn, "RIGHT", 4, 0)
                 c.rnm:SetText(ItemName(cd.rareid))
-                c.rnm:SetTextColor(rr2, rg2, rb2)
+                c.rnm:SetTextColor(_G.DF_NS.VisualComp.RGB(rr2, rg2, rb2))
                 c.rbtn:Show()
                 c.rnm:Show()
                 PlaceHover(c.rhb, c.rnm, cd.rareid)
@@ -5835,7 +5835,7 @@ local function TextAt(x, y, w, size, col, txt, justify)
             if ok and type(f) == "string" then flags = f end
         end
         fs:SetFont(face, size or 12, flags)
-        fs:SetTextColor(col and col[1] or 1, col and col[2] or 1, col and col[3] or 1)
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(col and col[1] or 1, col and col[2] or 1, col and col[3] or 1))
         fs:SetJustifyH(justify or "LEFT")
     end
     o.frame:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", x, -y)
@@ -6030,14 +6030,14 @@ PaintItems = function(db)
                     meta = (meta ~= "" and (meta .. " · ") or "") .. "装等 " .. tostring(ilvl)
                 end
                 s.meta = s.meta or MakeFS(btn, 12, C_DIM, "LEFT")
-                s.meta:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                s.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
                 s.meta:ClearAllPoints()
                 s.meta:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -(TDY + LH))
                 s.meta:SetWordWrap(false)
                 s.meta:SetJustifyH("LEFT")
                 s.meta:Show(); s.meta:SetText(meta)
                 s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
-                s.nm:SetTextColor(r, g, bb)
+                s.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
                 s.nm:ClearAllPoints()
                 s.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -TDY)
                 s.nm:SetWidth(CW - PADX - 8)
@@ -6056,7 +6056,7 @@ PaintItems = function(db)
                         fs = MakeFS(btn, 14, C_GREEN, "LEFT")
                         s.effs[j] = fs
                     end
-                    fs:SetTextColor(C_GREEN[1], C_GREEN[2], C_GREEN[3])
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREEN[1], C_GREEN[2], C_GREEN[3]))
                     fs:SetWidth(TW)
                     fs:SetWordWrap(true)
                     fs:ClearAllPoints()
@@ -6419,9 +6419,9 @@ PaintZones = function(db)
         s.lv:SetJustifyH("RIGHT")
         s.lv:Show(); s.lv:SetText(r[3] or "—")
         if r[3] then
-            s.lv:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
+            s.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3]))
         else
-            s.lv:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+            s.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
         end
         local parts = {}
         for t in string.gmatch(r[2] or "", "[^,]+") do
@@ -6510,7 +6510,7 @@ PaintZoneitems = function(db)
         local q = ItemQual(z[1]) or 1
         local r, g, b = QualColor(q)
         s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
-        s.nm:SetTextColor(r, g, b)
+        s.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b))
         s.nm:ClearAllPoints()
         s.nm:SetPoint("LEFT", btn, "LEFT", 44, 0)
         s.nm:SetWidth(150)
@@ -6786,14 +6786,14 @@ PaintCreatures = function(db)
                 s.sl:SetJustifyH("LEFT")
                 s.sl:Show(); s.sl:SetText(meta)
                 s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
-                s.nm:SetTextColor(r, g, bb)
+                s.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
                 s.nm:ClearAllPoints()
                 s.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -TDY)
                 s.nm:SetWidth(CW - 54)
                 s.nm:SetWordWrap(false)
                 s.nm:Show(); s.nm:SetText(ItemName(id))
                 s.ef = s.ef or MakeFS(btn, 14, C_GREEN, "LEFT")
-                s.ef:SetTextColor(C_GREEN[1], C_GREEN[2], C_GREEN[3])
+                s.ef:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREEN[1], C_GREEN[2], C_GREEN[3]))
                 s.ef:ClearAllPoints()
                 s.ef:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH + LH + 4))
                 s.ef:SetWidth(TW)

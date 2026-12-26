@@ -324,7 +324,7 @@ local function hit(name)
     if mark(slug, en) then
         refresh()
         if not M.quiet then
-            print("|cff46bf72DungeonsForever|r bossKill: " .. en)
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r bossKill: ") .. en)
         end
     end
     return en
@@ -440,7 +440,7 @@ M.buf = buf
 function M.Dump()
     local s = store()
     local ix = index or build()
-    print("|cff46bf72bossKill|r slug=" .. tostring(M.slug) .. " seq=" .. tostring(seq))
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. "bossKill|r slug=") .. tostring(M.slug) .. " seq=" .. tostring(seq))
     print(string.format("  events: START=%d END=%d KILL=%d",
         seen.start, seen.enc, seen.kill))
     if type(s) ~= "table" then return end
@@ -469,7 +469,7 @@ function M.DumpLog(n)
     table.sort(out, function(a, b)
         return (tonumber(a:match("^(%d+)")) or 0) < (tonumber(b:match("^(%d+)")) or 0)
     end)
-    print("|cff46bf72bossKill|r log " .. #out .. " 条")
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. "bossKill|r log ") .. #out .. " 条")
     local from = math.max(1, #out - n + 1)
     for i = from, #out do print("  " .. out[i]) end
 end
@@ -479,12 +479,12 @@ SlashCmdList["DUNGEONSFOREVERBOSSKILL"] = function(msg)
     msg = tostring(msg or ""):lower()
     if msg == "clear" then
         M.Clear()
-        print("|cff46bf72bossKill|r cleared")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "bossKill|r cleared"))
         return
     end
     if msg == "rebuild" then
         M.Rebuild()
-        print("|cff46bf72bossKill|r index rebuilt")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "bossKill|r index rebuilt"))
         return
     end
     if msg == "log" then
@@ -493,7 +493,7 @@ SlashCmdList["DUNGEONSFOREVERBOSSKILL"] = function(msg)
     end
     if msg == "quiet" then
         M.quiet = not M.quiet
-        print("|cff46bf72bossKill|r quiet=" .. tostring(M.quiet))
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "bossKill|r quiet=") .. tostring(M.quiet))
         return
     end
     M.Dump()

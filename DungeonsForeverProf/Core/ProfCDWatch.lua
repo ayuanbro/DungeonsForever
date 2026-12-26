@@ -765,11 +765,12 @@ function W.RemoveChar(spell, key)
         by[key] = nil
         changed = true
     end
-    if changed then
+    if changed or key == W.CharKey() then
         markRemoved(spell, key)
         notifyChanged()
+        return true
     end
-    return changed
+    return false
 end
 
 function W.RemoveEntry(spell, key)
@@ -1143,7 +1144,7 @@ function W.Observe(spell, slug)
         slug = ic.slug
         local left, dur, handled = liveCD(spell)
         if not left then
-            if handled and playerHasItem(ic.useItemID) == true then
+            if handled and (ic.slug == LEGACY_SLUG or playerHasItem(ic.useItemID) == true) then
                 return clearStaleRecord(spell, W.CharKey())
             end
             return false
@@ -1268,7 +1269,7 @@ local function scanItemCooldowns(slug, ranksBySlug, profsLoaded)
             if W.MarkChar(ic.spell, key, nm) then hit = hit + 1 end
             if left then
                 if W.Record(ic.spell, ic.slug, left, dur) then hit = hit + 1 end
-            elseif handled and playerHasItem(ic.useItemID) == true then
+            elseif handled and (ic.slug == LEGACY_SLUG or playerHasItem(ic.useItemID) == true) then
                 if clearStaleRecord(ic.spell, key) then hit = hit + 1 end
             end
         elseif profsLoaded then
@@ -2119,6 +2120,34 @@ function W.ManageList(entrySpell, slugHint)
         if left < 0 then left = 0 end
     end
     local shown, free, best, count = buildCharStatus(entrySpell, slug or "", db, k, cur, t)
+    if entrySpell == LEGACY_CD_SPELL then
+        local hasCur = false
+        for i = 1, #shown do
+            if shown[i].key == cur then hasCur = true break end
+        end
+        if not hasCur and legacyLearned() and not isRemoved(LEGACY_CD_SPELL, cur) then
+            local curReady = true
+            local curText = tr("可再做")
+            if left ~= nil and left > 0 then
+                curReady = false
+                curText = fmtLeft(left)
+            end
+            table.insert(shown, 1, {
+                key = cur,
+                name = charName(),
+                text = curText,
+                free = curReady,
+                cur = true,
+                cls = charClass() or clsOf(cur, type(rec) == "table" and rec or nil),
+            })
+            count = count + 1
+            if curReady then
+                free = free + 1
+            elseif best == nil or left < best then
+                best = left
+            end
+        end
+    end
     local todo = W.TodoOn(entrySpell)
     return {
         spell = entrySpell,
@@ -2217,8 +2246,33 @@ end
 local function ensureDelegate()
     local api = getAPI()
     if api and type(api.RegisterDelegate) == "function" then
-        api.RegisterDelegate("cdwatch", { TodoList = W.TodoList, LegacyAlert = function(w) return W.LegacyAlert(w) end })
+        api.RegisterDelegate("cdwatch", {
+            TodoList = W.TodoList,
+            LegacyAlert = function(w) return W.LegacyAlert(w) end,
+            LegacyChars = function()
+                local m = W.ManageList(LEGACY_CD_SPELL, LEGACY_SLUG)
+                return type(m) == "table" and type(m.rows) == "table" and m.rows or {}
+            end,
+            RemoveChar = function(spell, key)
+                if type(spell) ~= "number" or type(key) ~= "string" or key == "" then return false end
+                return W.RemoveEntry(spell, key)
+            end,
+        })
     end
+end
+
+local function legacyWho(rec, key, marksName)
+    local nm = (type(rec) == "table" and rec.n) or nil
+    if type(nm) ~= "string" or nm == "" then nm = marksName end
+    local cls = (type(rec) == "table" and rec.cls) or clsOf(key, type(rec) == "table" and rec or nil)
+    if (type(nm) ~= "string" or nm == "") and type(key) == "string" then
+        local db2 = getRootDB()
+        local chars = type(db2) == "table" and type(db2.chars) == "table" and db2.chars[key]
+        if type(chars) == "table" and type(chars.name) == "string" and chars.name ~= "" then nm = chars.name end
+        if type(chars) == "table" and type(chars.class) == "string" and chars.class ~= "" and not cls then cls = chars.class end
+    end
+    if type(nm) ~= "string" or nm == "" then nm = tostring(key or "?") end
+    return nm, cls
 end
 
 function W.LegacyAlert(warnMin)
@@ -2226,76 +2280,67 @@ function W.LegacyAlert(warnMin)
     if warnSec == nil or warnSec < 0 then warnSec = 30 end
     warnSec = warnSec * 60
     local db = store()
-    local l = list()
     local k = know()
     local t = now()
     local spell = LEGACY_CD_SPELL
-    local function hasLearnedMark()
-        if legacyLearned() then return true end
-        for _, marks in pairs(k) do
-            if type(marks) == "table" and marks[spell] ~= nil then return true end
-        end
-        return false
-    end
-    if not hasLearnedMark() then return nil, "unknown" end
     local by = type(db[spell]) == "table" and db[spell] or {}
-    local nearest = nil
-    local nearestRec = nil
-    local nearestKey = nil
+    local curKey = W.CharKey()
+    local curLearned = legacyLearned() and not isRemoved(spell, curKey)
+    local curName = curLearned and charName() or nil
+    local curCls = curLearned and charClass() or nil
+    local hasMark = curLearned
+    local cands, seen = {}, {}
+    local function addCand(key, marked, marksName)
+        if type(key) ~= "string" or key == "" or seen[key] then return end
+        local rec = type(by[key]) == "table" and by[key] or nil
+        if rec and rec.prof ~= nil and rec.prof ~= LEGACY_SLUG then rec = nil end
+        local pending = rec ~= nil and type(rec.u) == "number" and rec.u > t
+        if not marked and not pending then return end
+        seen[key] = true
+        local left
+        if pending then left = rec.u - t elseif marked then left = 0 end
+        local nm, cls = legacyWho(rec, key, marked and marksName or nil)
+        if key == curKey and curLearned then
+            nm = curName or nm
+            cls = curCls or cls
+        end
+        cands[#cands + 1] = { key = key, name = nm, cls = cls, left = left, cur = (key == curKey) }
+    end
+    for key, marks in pairs(k) do
+        if type(marks) == "table" and marks[spell] ~= nil then
+            hasMark = true
+            addCand(key, true, marks[spell])
+        end
+    end
     for key, rec in pairs(by) do
-        if type(rec) == "table" and (rec.prof == nil or rec.prof == LEGACY_SLUG)
-            and type(rec.u) == "number" and rec.u > t then
-            if nearest == nil or rec.u < nearest then
-                nearest = rec.u
-                nearestRec = rec
-                nearestKey = key
+        if type(rec) == "table" and (rec.prof == nil or rec.prof == LEGACY_SLUG) then
+            addCand(key, false, nil)
+        end
+    end
+    if curLearned and not seen[curKey] then
+        seen[curKey] = true
+        cands[#cands + 1] = { key = curKey, name = curName or curKey, cls = curCls, left = 0, cur = true }
+    end
+    if not hasMark or #cands == 0 then return nil, "unknown" end
+    local ready, best = nil, nil
+    for i = 1, #cands do
+        local c = cands[i]
+        if c.left == nil or c.left <= 0 then
+            if ready == nil or (c.cur and not ready.cur)
+                or (c.cur == ready.cur and tostring(c.name or "") < tostring(ready.name or "")) then
+                ready = c
             end
+        elseif best == nil or c.left < best.left
+            or (c.left == best.left and ((c.cur and not best.cur)
+                or (c.cur == best.cur and tostring(c.name or "") < tostring(best.name or "")))) then
+            best = c
         end
     end
-    local function recWho(rec, key, marksName)
-        local nm = (type(rec) == "table" and rec.n) or nil
-        if type(nm) ~= "string" or nm == "" then nm = marksName end
-        if type(nm) ~= "string" or nm == "" then nm = key end
-        local cls = (type(rec) == "table" and rec.cls) or clsOf(key, type(rec) == "table" and rec or nil)
-        if (type(nm) ~= "string" or nm == "") and type(key) == "string" then
-            local db2 = getRootDB()
-            local chars = type(db2) == "table" and type(db2.chars) == "table" and db2.chars[key]
-            if type(chars) == "table" and type(chars.name) == "string" and chars.name ~= "" then nm = chars.name end
-            if type(chars) == "table" and type(chars.class) == "string" and chars.class ~= "" and not cls then cls = chars.class end
-        end
-        return nm, cls
-    end
-    if nearest == nil then
-        local readyKey = nil
-        local readyMarksName = nil
-        for key, marks in pairs(k) do
-            if type(marks) == "table" and marks[spell] ~= nil then
-                readyKey = key
-                readyMarksName = marks[spell]
-                break
-            end
-        end
-        local readyRec = type(readyKey) == "string" and type(by[readyKey]) == "table" and by[readyKey] or nil
-        local nm, cls = recWho(readyRec, readyKey, readyMarksName)
-        if legacyLearned() and type(nm) ~= "string" then nm = charName() end
-        if type(nm) ~= "string" or nm == "" then
-            if legacyLearned() then nm = charName() end
-        end
-        return nil, "ready", nm, cls
-    end
-    local left = nearest - t
-    local nearestMarksName = nil
-    do
-        local mk = type(k) == "table" and type(k[nearestKey]) == "table" and k[nearestKey] or nil
-        if mk then nearestMarksName = mk[spell] end
-    end
-    if left <= 0 then
-        local nm, cls = recWho(nearestRec, nearestKey, nearestMarksName)
-        return nil, "ready", nm, cls
-    end
-    local whoName, whoCls = recWho(nearestRec, nearestKey, nearestMarksName)
-    if left <= warnSec then return left, "soon", whoName, whoCls end
-    return left, "cooling", whoName, whoCls
+    if ready then return nil, "ready", ready.name, ready.cls, ready.cur == true end
+    if not best then return nil, "unknown" end
+    local left = best.left
+    if left <= warnSec then return left, "soon", best.name, best.cls, best.cur == true end
+    return left, "cooling", best.name, best.cls, best.cur == true
 end
 
 W.RegisterDelegate = ensureDelegate

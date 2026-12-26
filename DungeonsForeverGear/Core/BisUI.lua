@@ -96,24 +96,24 @@ function BG.EnsureProg()
     f:SetFrameStrata("DIALOG")
     if f.SetBackdrop then
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.05, 0.06, 0.09, 0.96)
-        f:SetBackdropBorderColor(0.25, 0.6, 0.95, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.05, 0.06, 0.09, 0.96))
+        f:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.25, 0.6, 0.95, 1))
     end
     local bar = CreateFrame("Frame", nil, f)
     bar:SetSize(340, 14)
     bar:SetPoint("TOP", f, "TOP", 0, -26)
     local bgtex = bar:CreateTexture(nil, "BACKGROUND")
     bgtex:SetAllPoints()
-    bgtex:SetColorTexture(0.13, 0.14, 0.17, 1)
+    bgtex:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.13, 0.14, 0.17, 1))
     local fill = bar:CreateTexture(nil, "ARTWORK")
     fill:SetPoint("LEFT")
     fill:SetHeight(14)
     fill:SetWidth(1)
-    fill:SetColorTexture(0.25, 0.65, 1, 1)
+    fill:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.25, 0.65, 1, 1))
     local txt = f:CreateFontString(nil, "OVERLAY")
     txt:SetPoint("TOP", f, "TOP", 0, -8)
     if ns.FONT then txt:SetFont(ns.FONT, 13, "") elseif txt.SetFontObject then txt:SetFontObject(GameFontNormal) end
-    txt:SetTextColor(0.9, 0.9, 0.92)
+    txt:SetTextColor(_G.DF_NS.VisualComp.RGB(0.9, 0.9, 0.92))
     BG.__prog = { f = f, fill = fill, txt = txt, w = 340 }
     f:Hide()
     return BG.__prog
@@ -3807,11 +3807,11 @@ local function ItemTip(owner, itemID, extra)
             and (GameTooltip:NumLines() or 0) > 0
     end
     if not ok then
-        GameTooltip:AddLine(DG.ItemName(itemID), 0.8, 0.8, 0.8, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, DG.ItemName(itemID), 0.8, 0.8, 0.8, true)
     end
     if extra then
         for _, ln in ipairs(extra) do
-            GameTooltip:AddLine(ln, 0.55, 0.75, 0.55, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, ln, 0.55, 0.75, 0.55, true)
         end
     end
     GameTooltip:Show()
@@ -3825,19 +3825,19 @@ local function EnchTip(owner, e)
     if not GameTooltip or not e then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:ClearLines()
-    GameTooltip:AddLine(EnchName(e), 1, 0.82, 0.4, true)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, EnchName(e), 1, 0.82, 0.4, true)
     if e.eff and e.eff ~= "" then
-        GameTooltip:AddLine(e.eff, 0.9, 0.9, 0.9, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, e.eff, 0.9, 0.9, 0.9, true)
     end
     if e.lvl then
-        GameTooltip:AddLine(format(L["附魔 %d"], e.lvl), 0.6, 0.65, 0.7, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, format(L["附魔 %d"], e.lvl), 0.6, 0.65, 0.7, true)
     end
     if type(e.mats) == "table" and #e.mats > 0 then
         local parts = {}
         for _, m in ipairs(e.mats) do
             parts[#parts + 1] = (DG.ItemName(m[1]) or tostring(m[1])) .. " x" .. tostring(m[2] or 1)
         end
-        GameTooltip:AddLine(format(L["材料：%s"], table.concat(parts, "、")), 0.7, 0.7, 0.7, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, format(L["材料：%s"], table.concat(parts, "、")), 0.7, 0.7, 0.7, true)
     end
     GameTooltip:Show()
 end
@@ -3954,7 +3954,7 @@ local function PaintTopbar()
     if BG.ddBtn then
         BG.ddBtn:SetText(ClassName(BG.cls))
         local rc = RAID_CLASS_COLORS and RAID_CLASS_COLORS[CLASS_FILE[BG.cls] or ""]
-        if rc and rc.r then BG.ddBtn.lbl:SetTextColor(rc.r, rc.g, rc.b) end
+        if rc and rc.r then BG.ddBtn.lbl:SetTextColor(_G.DF_NS.VisualComp.RGB(rc.r, rc.g, rc.b)) end
         if BG.ddBtn.__icon then BG.ddBtn.__icon:SetTexture(ClassIconPath(BG.cls)) end
     end
     BG.head:SetText(format("%s · %s", ClassName(BG.cls), TSpecLabel()))
@@ -3989,7 +3989,7 @@ local function PaintDoll()
             if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(cell.icon, nil) end
             cell.name:SetText(key == "off" and mk == "two-hand"
                 and L["被双手武器占用"] or cell.slotLabel)
-            cell.name:SetTextColor(Unpack(C_DIM))
+            cell.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
         else
             cell.icon:SetTexture(ItemIcon(id))
             cell.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -4003,7 +4003,7 @@ local function PaintDoll()
                 if DG.RequestItem then DG.RequestItem(id) end
             end
             ns.__yslice()
-            cell.name:SetTextColor(Unpack(QColor(ItemQuality(sp, id, q))))
+            cell.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(QColor(ItemQuality(sp, id, q)))))
         end
         if _G.DF_PROBE and __ic0 then local __d = debugprofilestop() - __ic0; if __d > (_G.DF_PROBE.iconNameMax or 0) then _G.DF_PROBE.iconNameMax = __d end end
         ns.__yslice()
@@ -4071,7 +4071,7 @@ local function PaintStats()
         row.val:ClearAllPoints()
         row.val:SetPoint("TOPRIGHT", BG.statParent, "TOPLEFT", vx, -ry)
         row.val:SetText(tostring(v))
-        row.val:SetTextColor(Unpack(C_GREEN))
+        row.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREEN)))
         row.lab:Show()
         row.val:Show()
         n = n + 1
@@ -4335,7 +4335,7 @@ function BG.PaintAutoProg(frac)
         else
             local ft = fill:CreateTexture(nil, "ARTWORK")
             ft:SetAllPoints()
-            ft:SetColorTexture(0.93, 0.76, 0.32, 1)
+            ft:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.93, 0.76, 0.32, 1))
         end
         h.track, h.fill = tr, fill
         BG.autoProg = h
@@ -4344,7 +4344,7 @@ function BG.PaintAutoProg(frac)
     if BG.resetBtn then BG.resetBtn:Hide() end
     h:Show()
     if h.track then h.track:SetAlpha(1) end
-    h.fs:SetTextColor(Unpack(C_GOLD))
+    h.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
     if frac < 0 then frac = 0 elseif frac > 1 then frac = 1 end
     local pct = math.floor(frac * 100 + 0.5)
     if h.pct ~= pct then
@@ -4366,7 +4366,7 @@ function BG.WarnEmpty()
     local src = (#names > 0) and table.concat(names, " · ") or L["未选来源"]
     local msg = format(L["%d级 · "], BG.GenLevel()) .. src .. " · " .. L["筛选范围内没有可用装备"]
     if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
-        pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, "|cffff7a66" .. msg .. "|r")
+        pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, (_G.DF_NS.VisualComp.Code("ff7a66")) .. msg .. "|r")
     end
     local host = BG.panels and BG.panels[2]
     if not host then return end
@@ -4374,7 +4374,7 @@ function BG.WarnEmpty()
     local h = BG.autoProg
     if not h then return end
     h.pct = nil
-    h.fs:SetTextColor(0.95, 0.45, 0.40)
+    h.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.45, 0.40))
     h.fs:SetText(L["没有可用装备"])
     if h.track then h.track:SetAlpha(0) end
     BG.emptySeq = (BG.emptySeq or 0) + 1
@@ -4382,7 +4382,7 @@ function BG.WarnEmpty()
     C_Timer.After(4, function()
         if BG.emptySeq ~= seq then return end
         if h.track then h.track:SetAlpha(1) end
-        h.fs:SetTextColor(Unpack(C_GOLD))
+        h.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         BG.PaintAutoProg(nil)
     end)
 end
@@ -4392,7 +4392,7 @@ function BG.JumpSearch(id, kind)
     if ns.ModuleOn and not ns.ModuleOn("QuestSearch") then
         local msg = ns.NotifySearchDown()
         if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
-            pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, "|cffff7a66" .. msg .. "|r")
+            pcall(DEFAULT_CHAT_FRAME.AddMessage, DEFAULT_CHAT_FRAME, (_G.DF_NS.VisualComp.Code("ff7a66")) .. msg .. "|r")
         end
         return
     end
@@ -5195,7 +5195,7 @@ local function PaintPlans()
             if r.__huiCard then
                 ns.hui.HuiCardState(r, (active or r:IsMouseOver()) and "hover" or "norm")
             end
-            r.title:SetTextColor(Unpack(active and C_GOLD or C_TEXT))
+            r.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(active and C_GOLD or C_TEXT)))
             r.__on = true
             r.__top = y
             r.__fillH = rh
@@ -5228,7 +5228,7 @@ local function PaintPlans()
             if r.__huiCard then
                 ns.hui.HuiCardState(r, (active or r:IsMouseOver()) and "hover" or "norm")
             end
-            r.title:SetTextColor(Unpack(active and C_GOLD or C_TEXT))
+            r.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(active and C_GOLD or C_TEXT)))
             r.__plan = p
             r.__vol = nil
             r.__key = nil
@@ -5260,7 +5260,7 @@ local function PaintPlans()
     if br.__huiCard then
         ns.hui.HuiCardState(br, (bact or br:IsMouseOver()) and "hover" or "norm")
     end
-    br.title:SetTextColor(Unpack(bact and C_GOLD or C_TEXT))
+    br.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(bact and C_GOLD or C_TEXT)))
     br.__plan = nil
     br.__vol = nil
     br.__key = nil
@@ -5275,8 +5275,8 @@ local function PaintPlans()
     local hasDel = BG.usingPlan ~= nil and BG.usingPlan.blank ~= true and BG.usingPlan.fixed == nil
     BG.renameBtn:SetEnabled(hasRen)
     BG.deleteBtn:SetEnabled(hasDel)
-    BG.renameBtn.lbl:SetTextColor(Unpack(hasRen and C_TEXT or C_DIM))
-    BG.deleteBtn.lbl:SetTextColor(Unpack(hasDel and C_TEXT or C_DIM))
+    BG.renameBtn.lbl:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(hasRen and C_TEXT or C_DIM)))
+    BG.deleteBtn.lbl:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(hasDel and C_TEXT or C_DIM)))
     BG.planChild:SetHeight(y + 6)
     if BG.planScroll and BG.planScroll.GetVerticalScroll then
         local mx = math.max(0, y + 6 - (BG.planScroll:GetHeight() or 0))
@@ -5465,13 +5465,13 @@ function BG.BindEnchWindow(first)
                 r.lvl:SetText(e.lvl and format(L["附魔 %d"], e.lvl) or "")
             end
             r.note:SetText(e.eff or "")
-            r.note:SetTextColor(Unpack(over and C_DIM or C_TEXT))
+            r.note:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(over and C_DIM or C_TEXT)))
             local sel = CurEnch(sp, dk, capLv) == EnchToken(e)
             r.__sel = sel
             if r.__huiCard then
                 ns.hui.HuiCardState(r, (sel or r:IsMouseOver()) and "hover" or "norm")
             end
-            r.name:SetTextColor(Unpack(over and not sel and C_DIM or (sel and C_GOLD or C_TEXT)))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(over and not sel and C_DIM or (sel and C_GOLD or C_TEXT))))
             r:SetPoint("TOPLEFT", BG.enchChild, "TOPLEFT", 0, -absY)
             r:SetPoint("RIGHT", BG.enchChild, "RIGHT", 0, 0)
             r:Show()
@@ -5611,7 +5611,7 @@ function FillBwRow(r)
             r.name:SetText(L["这个筛选下没有条目"])
             r.src:SetText("")
         end
-        r.name:SetTextColor(Unpack(C_DIM))
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
         r.eqTag:SetShown(false)
         r.ownTag:SetShown(false)
         r.sideTag:Hide()
@@ -5639,7 +5639,7 @@ function FillBwRow(r)
     end
     r.__nmMiss = (not okn) or nil
     r.name:SetText(nm)
-    r.name:SetTextColor(Unpack(QColor(ItemQuality(sp, row.item, row.q))))
+    r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(QColor(ItemQuality(sp, row.item, row.q)))))
     local st = row.cat and CatSrcText(row.item) or SrcText(row.src)
     r.__detQid = nil
     local qid = nil
@@ -5656,7 +5656,7 @@ function FillBwRow(r)
     end
     r.detBt:Hide()
     r.src:SetText(st)
-    r.src:SetTextColor(Unpack(C_GREY))
+    r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
     r.eqTag:SetShown(false)
     r.ownTag:Hide()
     r.sideTag:Hide()
@@ -5722,9 +5722,9 @@ function FillBwRow(r)
         local on = gm.WishIs(row.item)
         r.wishBt.star:SetText(on and "★" or "☆")
         if on then
-            r.wishBt.star:SetTextColor(1, 0.82, 0, 1)
+            r.wishBt.star:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0, 1))
         else
-            r.wishBt.star:SetTextColor(Unpack(C_GREY))
+            r.wishBt.star:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         end
         r.wishBt:Show()
     else
@@ -6010,7 +6010,7 @@ local function PaintEnchs()
         r.__vtop = 0
         r.__vh = 36
         r.name:SetText(BG.sel and L["该部位没有附魔推荐"] or L["点左侧部位查看该部位的附魔"])
-        r.name:SetTextColor(Unpack(C_DIM))
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
         r.lvl:SetText("")
         r.note:SetText("")
         if r.__huiCard then ns.hui.HuiCardState(r, "norm") end
@@ -6181,12 +6181,12 @@ function BG.SyncFilterPop()
         bt.disc:SetShown(on)
         bt.tick:SetShown(on)
         if on then
-            bt.disc:SetVertexColor(0.91, 0.78, 0.42)
+            bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
             bt.tick:SetVertexColor(1, 1, 1, 1)
-            bt.label:SetTextColor(Unpack(C_TEXT))
+            bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         else
-            bt.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
-            bt.label:SetTextColor(0.55, 0.58, 0.65, 1)
+            bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+            bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
         end
     end
 end
@@ -6598,7 +6598,7 @@ local function MakeCell(parent, w, slotLabel, mirror)
     c.ench:SetWordWrap(false)
     c.dot = c:CreateTexture(nil, "OVERLAY")
     c.dot:SetSize(5, 5)
-    c.dot:SetColorTexture(0.94, 0.71, 0.24, 1)
+    c.dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.94, 0.71, 0.24, 1))
     c.dot:SetShown(false)
     if not mirror then
         c.icon:SetPoint("LEFT", c, "LEFT", 6, 0)
@@ -6733,7 +6733,7 @@ local function BuildVBar(scroll, child, extra)
     thumb:SetScript("OnEnter", function()
         if tp then
             local L5 = ns.hui.layer.L5
-            for _, t in ipairs(tp) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.45)
         end
@@ -6741,7 +6741,7 @@ local function BuildVBar(scroll, child, extra)
     thumb:SetScript("OnLeave", function()
         if tp then
             local L4 = ns.hui.layer.L4
-            for _, t in ipairs(tp) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L4[1], L4[2], L4[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.30)
         end
@@ -6804,7 +6804,7 @@ local function BuildSpecRow(parent, yt)
     dd.lbl:ClearAllPoints()
     dd.lbl:SetPoint("LEFT", dd, "LEFT", 27, 0)
     local rc0 = RAID_CLASS_COLORS and RAID_CLASS_COLORS[CLASS_FILE[BG.cls] or ""]
-    if rc0 and rc0.r then dd.lbl:SetTextColor(rc0.r, rc0.g, rc0.b) end
+    if rc0 and rc0.r then dd.lbl:SetTextColor(_G.DF_NS.VisualComp.RGB(rc0.r, rc0.g, rc0.b)) end
     local ic = dd:CreateTexture(nil, "ARTWORK")
     ic:SetSize(16, 16)
     ic:SetPoint("LEFT", dd, "LEFT", 6, 0)
@@ -6975,7 +6975,7 @@ local function MakePlanRow(parent)
     r.dot.disc = r.dot:CreateTexture(nil, "BORDER")
     r.dot.disc:SetAllPoints()
     r.dot.disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    r.dot.disc:SetVertexColor(C_GREEN[1], C_GREEN[2], C_GREEN[3])
+    r.dot.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_GREEN[1], C_GREEN[2], C_GREEN[3]))
     r.dot.mark = r.dot:CreateTexture(nil, "OVERLAY")
     r.dot.mark:SetAllPoints()
     r.dot.mark:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark")
@@ -7715,12 +7715,12 @@ function BG.BuildGenPop()
         if bt.disc then bt.disc:SetShown(on) end
         if bt.tick then bt.tick:SetShown(on) end
         if on then
-            bt.disc:SetVertexColor(0.91, 0.78, 0.42)
+            bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
             bt.tick:SetVertexColor(1, 1, 1, 1)
-            bt.label:SetTextColor(Unpack(C_TEXT))
+            bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         else
-            bt.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
-            bt.label:SetTextColor(0.55, 0.58, 0.65, 1)
+            bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+            bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
         end
     end
 
@@ -8033,9 +8033,9 @@ function BG.BuildGenPop()
         for k, bt in pairs(BG.genSpeedBtns or {}) do
             if bt and bt.label then
                 if k == cur then
-                    bt.label:SetTextColor(0.91, 0.78, 0.42)
+                    bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
                 else
-                    bt.label:SetTextColor(0.62, 0.64, 0.70)
+                    bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.62, 0.64, 0.70))
                 end
             end
         end
@@ -8053,8 +8053,8 @@ function BG.BuildGenPop()
         bt:SetScript("OnEnter", function(self)
             if GameTooltip then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:AddLine(lv.label, 1, 0.82, 0)
-                GameTooltip:AddLine(lv.desc, 0.8, 0.8, 0.8)
+                GameTooltip:AddLine(lv.label,_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
+                GameTooltip:AddLine(lv.desc,_G.DF_NS.VisualComp.RGB( 0.8, 0.8, 0.8))
                 GameTooltip:Show()
             end
         end)
@@ -8285,12 +8285,12 @@ function BG.BuildBwFilter()
             bt.disc:SetShown(on)
             bt.tick:SetShown(on)
             if on then
-                bt.disc:SetVertexColor(0.91, 0.78, 0.42)
+                bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
                 bt.tick:SetVertexColor(1, 1, 1, 1)
-                bt.label:SetTextColor(Unpack(C_TEXT))
+                bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             else
-                bt.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
-                bt.label:SetTextColor(0.55, 0.58, 0.65, 1)
+                bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+                bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
             end
         end
         bt.SetChk = paint
@@ -8331,12 +8331,12 @@ function BG.BuildBwFilter()
         pvpChk.disc:SetShown(on)
         pvpChk.tick:SetShown(on)
         if on then
-            pvpChk.disc:SetVertexColor(0.91, 0.78, 0.42)
+            pvpChk.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
             pvpChk.tick:SetVertexColor(1, 1, 1, 1)
-            pvpChk.label:SetTextColor(Unpack(C_TEXT))
+            pvpChk.label:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         else
-            pvpChk.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
-            pvpChk.label:SetTextColor(0.55, 0.58, 0.65, 1)
+            pvpChk.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+            pvpChk.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
         end
     end
     pvpChk.SetChk = paintPvp
@@ -8362,14 +8362,14 @@ function BG.BuildBwFilter()
     local innerCols, colW = 4, 180
     BG.bwFilterChecks = {}
     local function LevelHex(lo, hi, gkey)
-        if gkey == "raid" or gkey == "world" then return "ffffff" end
+        if gkey == "raid" or gkey == "world" then return _G.DF_NS.VisualComp.HexFromHex("ffffff") end
         lo = tonumber(lo)
         hi = tonumber(hi)
-        if not lo or not hi then return "ffffff" end
+        if not lo or not hi then return _G.DF_NS.VisualComp.HexFromHex("ffffff") end
         local plv = tonumber((UnitLevel and UnitLevel("player")) or (PlayerLevel and PlayerLevel()) or 60) or 60
-        if hi < plv then return "9a9a9a" end
-        if lo > plv then return "ff4040" end
-        return "ffffff"
+        if hi < plv then return _G.DF_NS.VisualComp.HexFromHex("9a9a9a") end
+        if lo > plv then return _G.DF_NS.VisualComp.HexFromHex("ff4040") end
+        return _G.DF_NS.VisualComp.HexFromHex("ffffff")
     end
     local function MkChk(parent, w, txt, key)
         local bt = CreateFrame("Button", nil, parent)
@@ -8397,10 +8397,10 @@ function BG.BuildBwFilter()
             bt.disc:SetShown(on)
             bt.tick:SetShown(on)
             if on then
-                bt.disc:SetVertexColor(0.91, 0.78, 0.42)
+                bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
                 bt.tick:SetVertexColor(1, 1, 1, 1)
             else
-                bt.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
+                bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
             end
         end
         bt.SetChk = paint
@@ -8427,7 +8427,7 @@ function BG.BuildBwFilter()
         local arrow = head:CreateTexture(nil, "ARTWORK")
         arrow:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\arrow.tga")
         arrow:SetSize(13, 13)
-        arrow:SetVertexColor(Unpack(C_GOLD))
+        arrow:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         arrow:SetPoint("LEFT", head, "LEFT", 0, 0)
         local hf = MakeFS(head, 14, C_GOLD, "LEFT")
         hf:SetPoint("LEFT", arrow, "RIGHT", 4, 0)
@@ -8862,12 +8862,12 @@ function BG.BuildWeightModal()
                 if row.eb then row.eb:SetShown(true) end
                 row.ro:SetShown(false)
                 if row.eb then row.eb:SetText(txt) end
-                row.lab:SetTextColor(Unpack(C_TEXT))
+                row.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             else
                 if row.eb then row.eb:SetShown(false) end
                 row.ro:SetShown(true)
                 row.ro:SetText(txt)
-                row.lab:SetTextColor(0.55, 0.58, 0.65, 1)
+                row.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
             end
         end
         if BG.wHint then BG.wHint:SetShown(not sch) end

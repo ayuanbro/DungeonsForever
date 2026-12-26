@@ -531,7 +531,7 @@ RefreshWorldPins = function()
                     if pin.SetAtlas then pcall(pin.SetAtlas, pin, "Waypoint-MapPin-Tracked") end
                     if not pin:GetTexture() then
                         pin:SetTexture(PIN_TEX)
-                        pin:SetVertexColor(1, 0.4, 0.3)
+                        pin:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.4, 0.3))
                     end
                     pin:SetSize(16, 16)
                     E.worldPins[n] = pin
@@ -589,7 +589,7 @@ local function SpotBtn(rec, k)
         if tex.SetAtlas then pcall(tex.SetAtlas, tex, "Waypoint-MapPin-Tracked") end
         if not tex:GetTexture() then
             tex:SetTexture(PIN_TEX)
-            tex:SetVertexColor(1, 0.82, 0.2)
+            tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.2))
         end
         bt.tex = tex
         bt:SetScript("OnClick", function(self)
@@ -601,8 +601,8 @@ local function SpotBtn(rec, k)
             if not sp then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(sp.zone or "", 1, 0.82, 0, true)
-            GameTooltip:AddLine(format("%.1f, %.1f", sp.x, sp.y), 0.72, 0.76, 0.85, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, sp.zone or "", 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, format("%.1f, %.1f", sp.x, sp.y), 0.72, 0.76, 0.85, true)
             GameTooltip:Show()
         end)
         bt:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -716,7 +716,7 @@ local function PaintMap(rec, spawnMap, zones, selZone, availW, availH)
             b:SetText(z.zoneName or ("区域 " .. zi))
             local fs = b.GetFontString and b:GetFontString() or nil
             if fs then
-                if zi == selZone then fs:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3]) else fs:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3]) end
+                if zi == selZone then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3])) else fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREY[1], C_GREY[2], C_GREY[3])) end
             end
             b:Show()
             zx = zx + 104
@@ -930,7 +930,7 @@ local function Build()
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(self.__tip or L["兑换NPC"], 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__tip or L["兑换NPC"], 1, 0.82, 0, true)
             GameTooltip:Show()
         end
     end)
@@ -1050,11 +1050,11 @@ local function Build()
             GameTooltip:ClearLines()
             if self.__item then
                 local ok = pcall(GameTooltip.SetItemByID, GameTooltip, self.__item)
-                if not ok then GameTooltip:AddLine(self.__title or "", 1, 0.82, 0, true) end
+                if not ok then _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__title or "", 1, 0.82, 0, true) end
             else
-                GameTooltip:AddLine(self.__title or "", 1, 0.82, 0, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__title or "", 1, 0.82, 0, true)
             end
-            if self.__mobs then GameTooltip:AddLine(L["掉落："] .. self.__mobs, 0.72, 0.76, 0.85, true) end
+            if self.__mobs then _G.DF_NS.VisualComp.AddLine(GameTooltip, L["掉落："] .. self.__mobs, 0.72, 0.76, 0.85, true) end
             GameTooltip:Show()
         end)
         c:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -1085,10 +1085,10 @@ local function Build()
             GameTooltip:ClearLines()
             if self.__item then
                 local ok = pcall(GameTooltip.SetItemByID, GameTooltip, self.__item)
-                if not ok then GameTooltip:AddLine(self.__title or "", 1, 0.82, 0, true) end
+                if not ok then _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__title or "", 1, 0.82, 0, true) end
             else
-                GameTooltip:AddLine(self.__title or "", 1, 0.82, 0, true)
-                GameTooltip:AddLine(L["任务奖励技能"], 0.72, 0.76, 0.85, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__title or "", 1, 0.82, 0, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["任务奖励技能"], 0.72, 0.76, 0.85, true)
             end
             GameTooltip:Show()
         end)
@@ -1177,7 +1177,7 @@ local function PaintDunMap(c, id, bossSet, selectedEn, layerOverride, hMax)
                     local fpath = bt.nm:GetFont()
                     if type(fpath) ~= "string" then fpath = ns.FONT or "Fonts\\FRIZQT__.TTF" end
                     bt.nm:SetFont(fpath, math.floor(14 * ps + 0.5), "OUTLINE")
-                    bt.nm:SetTextColor(cr, cg, cb)
+                    bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
                     bt.nm:Show()
                 else
                     bt.nm:SetText("")
@@ -1187,7 +1187,7 @@ local function PaintDunMap(c, id, bossSet, selectedEn, layerOverride, hMax)
             if bt.__glow then
                 if selectedEn and en == selectedEn then
                     local g = M.PIN_GLOW_GAIN or 0.85
-                    bt.__glow:SetVertexColor(cr * g, cg * g, cb * g)
+                    bt.__glow:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr * g, cg * g, cb * g))
                     bt.__glow:Show()
                 else
                     bt.__glow:Hide()

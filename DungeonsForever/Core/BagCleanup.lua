@@ -226,8 +226,8 @@ local function TooltipFor(row, it)
         GameTooltip:AddLine(it.name, 1, 1, 1, true)
     end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(string.format(L["按住 Shift 点击摧毁：%d %s，价值 %s"], it.count, it.name, BC.MoneyText(it.value)), 0.62, 0.62, 0.62, true)
-    GameTooltip:AddLine(L["右键点击跳过此物品"], 0.62, 0.62, 0.62, true)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, string.format(L["按住 Shift 点击摧毁：%d %s，价值 %s"], it.count, it.name, BC.MoneyText(it.value)), 0.62, 0.62, 0.62, true)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, L["右键点击跳过此物品"], 0.62, 0.62, 0.62, true)
     GameTooltip:Show()
 end
 

@@ -32,11 +32,15 @@ TP.MAT_OUT_GAP = 14
 TP.TIME_GAP = 4
 
 local DIFF_HEX = {
-    [1] = "|cffff5040",
-    [2] = "|cffffd100",
-    [3] = "|cff40d940",
-    [4] = "|cff9d9d9d",
+    [1] = (_G.DF_NS.VisualComp.Code("ff5040")),
+    [2] = (_G.DF_NS.VisualComp.Code("ffd100")),
+    [3] = (_G.DF_NS.VisualComp.Code("40d940")),
+    [4] = (_G.DF_NS.VisualComp.Code("9d9d9d")),
 }
+_G.DF_NS.VisualComp.OnRefresh(function()
+    local VC = _G.DF_NS.VisualComp
+    for i = 1, #DIFF_HEX do DIFF_HEX[i] = VC.Text(DIFF_HEX[i]) end
+end)
 
 function TP.DifficultyOf(recipe)
     if type(recipe) ~= "table" then return nil end
@@ -70,7 +74,7 @@ function TP.DifficultyText(...)
     if not (learn or yellow or green or grey) then return nil end
     local function seg(hex, v)
         if v then return hex .. tostring(v) .. "|r" end
-        return "|cff666666—|r"
+        return (_G.DF_NS.VisualComp.Code("666666") .. "—|r")
     end
     return seg(DIFF_HEX[1], learn) .. " " .. seg(DIFF_HEX[2], yellow)
         .. " " .. seg(DIFF_HEX[3], green) .. " " .. seg(DIFF_HEX[4], grey)
@@ -225,12 +229,12 @@ end
 local function costText(res)
     if res.costKnown and res.cost then
         if res.missing and res.missing > 0 then
-            return ("~%s (|cffff7f7f%d|r)"):format(money(res.cost), res.missing), COST_C
+            return (("~%s (" .. _G.DF_NS.VisualComp.Code("ff7f7f") .. "%d|r)")):format(money(res.cost), res.missing), COST_C
         end
         return money(res.cost), COST_C
     end
     if res.total and res.total > 0 and res.missing > 0 then
-        return format("%s (|cffff7f7f%d/%d|r)", DASH, res.missing, res.total), NONE_C
+        return format(("%s (" .. _G.DF_NS.VisualComp.Code("ff7f7f") .. "%d/%d|r)"), DASH, res.missing, res.total), NONE_C
     end
     return DASH, NONE_C
 end
@@ -298,7 +302,7 @@ function TP.BuildLines(recipe)
     lines[2] = { label = "制造总成本：", labelColor = ROW_C, value = ct, valueColor = cc }
     local ahText = res.ah and money(res.ah) or DASH
     if res.ah and res.ahQty then
-        ahText = ahText .. format(" |cff8c8c8c(%d 件)|r", res.ahQty)
+        ahText = ahText .. format((" " .. _G.DF_NS.VisualComp.Code("8c8c8c") .. "(%d 件)|r"), res.ahQty)
     end
     lines[3] = {
         label = "拍卖行价格：",
@@ -702,10 +706,10 @@ local function paintLines(lines)
         if r and ln then
             r.base:SetText(ln.label or "")
             local lc = ln.labelColor or ln.color or ROW_C
-            r.base:SetTextColor(lc[1], lc[2], lc[3], 1)
+            r.base:SetTextColor(_G.DF_NS.VisualComp.RGB(lc[1], lc[2], lc[3], 1))
             r.val:SetText(ln.value or "")
             local vc = ln.valueColor or lc
-            r.val:SetTextColor(vc[1], vc[2], vc[3], 1)
+            r.val:SetTextColor(_G.DF_NS.VisualComp.RGB(vc[1], vc[2], vc[3], 1))
         end
     end
     for i = 1, TP.LINE_COUNT do

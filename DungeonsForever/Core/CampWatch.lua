@@ -363,7 +363,7 @@ function C.Card()
         icon = TentIcon(),
         title = L["蹭帐篷"],
         name = tname,
-        text = string.format(L["由 %s 放置"], "|cffffffff" .. owner .. "|r"),
+        text = string.format(L["由 %s 放置"], (_G.DF_NS.VisualComp.Code("ffffff")) .. owner .. "|r"),
         btn = L["私聊"],
         onClick = function() C.Ask(owner) end,
         btn2 = L["附近喊话"],

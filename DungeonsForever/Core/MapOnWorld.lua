@@ -83,7 +83,7 @@ local PIN_FLAGS = "THICKOUTLINE"
 local function makeFS(parent, size, color, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(fontPath(), size, FLAGS)
-    if color then fs:SetTextColor(Unpack(color)) end
+    if color then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(color))) end
     if justify then fs:SetJustifyH(justify) end
     return fs
 end
@@ -143,14 +143,14 @@ local function leaSkin(bt, flat)
         end
     end
     local fs = bt.GetFontString and bt:GetFontString()
-    if fs then fs:SetTextColor(1, 0.82, 0) end
+    if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end
     if flat then return bt end
     local bg = bt:CreateTexture(nil, "BACKGROUND")
-    bg:SetColorTexture(0.05, 0.05, 0.05, 0.92)
+    bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.05, 0.05, 0.05, 0.92))
     bg:SetAllPoints()
     local function edge(p1, r1, p2, r2, horiz)
         local e = bt:CreateTexture(nil, "BORDER")
-        e:SetColorTexture(0.3, 0.3, 0.3, 0.9)
+        e:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.3, 0.3, 0.3, 0.9))
         e:SetPoint(p1, bt, r1, 0, 0)
         e:SetPoint(p2, bt, r2, 0, 0)
         if horiz then
@@ -273,9 +273,9 @@ local function setPicked(bt, on)
     local fs = bt:GetFontString()
     if not fs then return end
     if on then
-        fs:SetTextColor(0.62, 0.62, 0.62)
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.62, 0.62, 0.62))
     else
-        fs:SetTextColor(1, 0.82, 0)
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
     end
 end
 
@@ -901,12 +901,12 @@ local function routeDot(view, x, y, cr, cg, cb, si)
     e.o:SetSize(edge, edge)
     e.o:ClearAllPoints()
     e.o:SetPoint("CENTER", view.route, "TOPLEFT", x, -y)
-    e.o:SetVertexColor(0.05, 0.04, 0.03, 1)
+    e.o:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.03, 1))
     e.o:Show()
     e.c:SetSize(core, core)
     e.c:ClearAllPoints()
     e.c:SetPoint("CENTER", view.route, "TOPLEFT", x, -y)
-    e.c:SetVertexColor(cr, cg, cb)
+    e.c:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     e.c:SetAlpha(1)
     e.c:Show()
 end
@@ -923,13 +923,13 @@ local function paintSegWorld(view, si, on)
             if on then
                 e.o:SetSize(e.bedge * 1.5, e.bedge * 1.5)
                 e.c:SetSize(e.bcore * 1.6, e.bcore * 1.6)
-                e.c:SetVertexColor(math.min(1, e.br * 1.28 + 0.16),
+                e.c:SetVertexColor(_G.DF_NS.VisualComp.RGB(math.min(1, e.br * 1.28 + 0.16),
                                    math.min(1, e.bg * 1.28 + 0.16),
-                                   math.min(1, e.bb * 1.28 + 0.16))
+                                   math.min(1, e.bb * 1.28 + 0.16)))
             else
                 e.o:SetSize(e.bedge, e.bedge)
                 e.c:SetSize(e.bcore, e.bcore)
-                e.c:SetVertexColor(e.br, e.bg, e.bb)
+                e.c:SetVertexColor(_G.DF_NS.VisualComp.RGB(e.br, e.bg, e.bb))
             end
         end
     end
@@ -1200,7 +1200,7 @@ local function syncPins(view, id, floor, cw, ch)
             elseif kind == "rare" then
                 bt.dot:SetShown(true)
                 bt.dot:SetTexture(M.PIN_BOSS_TEX)
-                bt.dot:SetVertexColor(cr, cg, cb)
+                bt.dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
                 bt.__av:Hide()
             elseif kind == "note" then
                 bt.dot:SetShown(true)
@@ -1226,13 +1226,13 @@ local function syncPins(view, id, floor, cw, ch)
             bt.nm:SetText(nm or "")
             if bt.__glow then
                 local g = M.PIN_GLOW_GAIN
-                bt.__glow:SetVertexColor(cr * g, cg * g, cb * g)
+                bt.__glow:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr * g, cg * g, cb * g))
                 bt.__glow:SetShown(sel)
             end
             if bt.__ring then
                 if M.hoverQuestId and kind == "quest" and p.id == M.hoverQuestId then
                     local c = M.PIN_HL_RING_RGB
-                    bt.__ring:SetVertexColor(c[1], c[2], c[3])
+                    bt.__ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                     bt.__ring:Show()
                 elseif bt == M.pulseBtn and (M.pulseUntil or 0) > GetTime() then
                     bt.__ring:Show()
@@ -1246,7 +1246,7 @@ local function syncPins(view, id, floor, cw, ch)
             local fpath = bt.nm:GetFont()
             if type(fpath) ~= "string" then fpath = ns.FONT or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF" end
             bt.nm:SetFont(fpath, math.floor(((sel and 14 or 12) * ps) + 0.5), PIN_FLAGS)
-            bt.nm:SetTextColor(cr, cg, cb)
+            bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
             bt.dot:ClearAllPoints()
             bt.dot:SetPoint("CENTER", bt, "CENTER", 0, 0)
             local dsz
@@ -1434,8 +1434,8 @@ local function ensureAreaBtn()
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         local tex = M.LOGO_TEX
             or "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp"
-        GameTooltip:AddLine("|T" .. tex .. ":18|t " .. L["复活区域"], 1, 0.82, 0, true)
-        GameTooltip:AddLine(L["在世界地图上显示各复活点的覆盖范围。"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, "|T" .. tex .. ":18|t " .. L["复活区域"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["在世界地图上显示各复活点的覆盖范围。"], 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     areaBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1494,8 +1494,8 @@ local function ensureOpenWinBtn()
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         local tex = M.LOGO_TEX
             or "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp"
-        GameTooltip:AddLine("|T" .. tex .. ":18|t " .. L["副本地图"], 1, 0.82, 0, true)
-        GameTooltip:AddLine(L["点击查看副本地图"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, "|T" .. tex .. ":18|t " .. L["副本地图"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击查看副本地图"], 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     bt:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1623,7 +1623,7 @@ local function pinLogoArt(bt)
         if bt.dim:IsShown() then bt.dim:Hide() end
     else
         bt.icon:SetDesaturated(true)
-        bt.icon:SetVertexColor(0.55, 0.55, 0.55, 1)
+        bt.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55, 1))
         if not bt.dim:IsShown() then bt.dim:Show() end
     end
 end
@@ -1674,10 +1674,10 @@ local function ensurePinLogo()
     bt:SetScript("OnEnter", function(self)
         GameTooltip:ClearLines()
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine("|T" .. PINLOGO_TEX .. ":18|t " .. L["无限副本手册"], 1, 0.82, 0, true)
-        GameTooltip:AddLine(L[pinLogoOn() and "左键：隐藏地图图例" or "左键：显示地图图例"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, "|T" .. PINLOGO_TEX .. ":18|t " .. L["无限副本手册"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L[pinLogoOn() and "左键：隐藏地图图例" or "左键：显示地图图例"], 0.75, 0.75, 0.75, true)
         local lay = (ns.MapModule and ns.MapModule.PinsLayer and ns.MapModule.PinsLayer()) or "above"
-        GameTooltip:AddLine(L["右键：切换图例层级（当前：%s）"]:format(L[lay == "above" and "Questie 之上" or "Questie 之下"]), 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["右键：切换图例层级（当前：%s）"]:format(L[lay == "above" and "Questie 之上" or "Questie 之下"]), 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     bt:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -2591,10 +2591,7 @@ function W.EntriesIn(mapID)
 end
 
 local function dropHex(c)
-    return string.format("%02x%02x%02x",
-        math.floor(c[1] * 255 + 0.5),
-        math.floor(c[2] * 255 + 0.5),
-        math.floor(c[3] * 255 + 0.5))
+    return _G.DF_NS.VisualComp.Hex6(c[1], c[2], c[3])
 end
 
 local function dropName(d)
@@ -2912,7 +2909,7 @@ local function entryPin(i, canvas)
     pin.hl:SetSize(sz + 10, sz + 10)
     pin.hl:SetTexture(M.PIN_GLOW_TEX)
     pin.hl:SetBlendMode("ADD")
-    pin.hl:SetVertexColor(1, 0.82, 0.2, 0.9)
+    pin.hl:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.2, 0.9))
     pin.hl:Hide()
     pin:SetScript("OnEnter", function(self)
         pin.hl:Show()
@@ -2926,15 +2923,15 @@ local function entryPin(i, canvas)
             names[#names + 1] = (d and d.name) or ids[i]
         end
         if #names == 1 then
-            GameTooltip:AddLine(names[1], 1, 0.82, 0)
+            GameTooltip:AddLine(names[1],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
         else
             for i = 1, #names do
-                GameTooltip:AddLine(names[i], 1, 0.82, 0)
+                GameTooltip:AddLine(names[i],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
             end
         end
         local d1 = detailOf(ids[1])
-        if d1 and d1.zone then GameTooltip:AddLine(d1.zone, 0.7, 0.7, 0.7) end
-        GameTooltip:AddLine(#ids > 1 and L["点击选择副本"] or L["点击查看副本地图"], 0.6, 0.6, 0.6)
+        if d1 and d1.zone then GameTooltip:AddLine(d1.zone,_G.DF_NS.VisualComp.RGB( 0.7, 0.7, 0.7)) end
+        GameTooltip:AddLine(#ids > 1 and L["点击选择副本"] or L["点击查看副本地图"],_G.DF_NS.VisualComp.RGB( 0.6, 0.6, 0.6))
         GameTooltip:Show()
     end)
     pin:SetScript("OnLeave", function(self)
@@ -3331,12 +3328,12 @@ local function buildPinPool(view)
         bt.dot:SetPoint("CENTER", bt, "CENTER", 0, 0)
         bt.dot:SetSize(M.PIN_SIZE, M.PIN_SIZE)
         bt.dot:SetTexture(M.PIN_BOSS_TEX)
-        bt.dot:SetVertexColor(1, 0.82, 0)
+        bt.dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
         if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(bt.dot) end
         bt.rim = bt:CreateTexture(nil, "OVERLAY", nil, 1)
         bt.rim:SetAllPoints(bt.dot)
         bt.rim:SetTexture(M.PIN_QUEST_RIM_TEX)
-        bt.rim:SetVertexColor(M.PIN_QUEST_RIM_RGB[1], M.PIN_QUEST_RIM_RGB[2], M.PIN_QUEST_RIM_RGB[3])
+        bt.rim:SetVertexColor(_G.DF_NS.VisualComp.RGB(M.PIN_QUEST_RIM_RGB[1], M.PIN_QUEST_RIM_RGB[2], M.PIN_QUEST_RIM_RGB[3]))
         bt.rim:Hide()
         bt.sym = bt:CreateTexture(nil, "OVERLAY", nil, 2)
         bt.sym:SetAllPoints(bt.dot)
@@ -3356,7 +3353,7 @@ local function buildPinPool(view)
         bt.__ring = bt:CreateTexture(nil, "BACKGROUND", nil, -2)
         bt.__ring:SetTexture(M.PIN_RING_TEX)
         bt.__ring:SetBlendMode("ADD")
-        bt.__ring:SetVertexColor(M.PIN_RING_RGB[1], M.PIN_RING_RGB[2], M.PIN_RING_RGB[3])
+        bt.__ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(M.PIN_RING_RGB[1], M.PIN_RING_RGB[2], M.PIN_RING_RGB[3]))
         bt.__ring:SetSize(M.PIN_SIZE * M.PIN_RING_K, M.PIN_SIZE * M.PIN_RING_K)
         bt.__ring:SetPoint("CENTER", bt, "CENTER", 0, 0)
         bt.__ring:Hide()
@@ -3493,7 +3490,7 @@ function W.Build()
 
     view.bg = view:CreateTexture(nil, "BACKGROUND")
     view.bg:SetAllPoints()
-    view.bg:SetColorTexture(0.05, 0.045, 0.03, 1)
+    view.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.05, 0.045, 0.03, 1))
 
     local stage = CreateFrame("Frame", nil, view)
     stage:SetSize(1, 1)
@@ -3570,7 +3567,7 @@ function W.Build()
             edgeSize = 1,
         })
         panel:SetBackdropColor(0, 0, 0, 0.6)
-        panel:SetBackdropBorderColor(0.34, 0.28, 0.15, 0.85)
+        panel:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.34, 0.28, 0.15, 0.85))
     end
     panel:Hide()
     view.floorPanel = panel
@@ -3592,12 +3589,12 @@ function W.Build()
             edgeFile = "Interface\\Buttons\\WHITE8X8",
             edgeSize = 1,
         })
-        taskBtn:SetBackdropColor(0.35, 0.05, 0.05, 1)
-        taskBtn:SetBackdropBorderColor(0.55, 0.45, 0.2, 1)
+        taskBtn:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.35, 0.05, 0.05, 1))
+        taskBtn:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.55, 0.45, 0.2, 1))
     end
     local tfs = taskBtn:CreateFontString(nil, "OVERLAY")
     tfs:SetFont(fontPath(), 13, curFlags)
-    tfs:SetTextColor(1, 0.82, 0)
+    tfs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
     tfs:SetPoint("CENTER", taskBtn, "CENTER", 0, 0)
     taskBtn:SetFontString(tfs)
     taskBtn:SetText(L["任务"])
@@ -3605,8 +3602,8 @@ function W.Build()
     taskBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         local on = M.sideTask
-        GameTooltip:AddLine(L[on and "首领" or "任务"], 1, 0.82, 0, true)
-        GameTooltip:AddLine(L[on and "回到首领名单" or "显示任务日志"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L[on and "首领" or "任务"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L[on and "回到首领名单" or "显示任务日志"], 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     taskBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -3732,10 +3729,10 @@ function W.Dump()
         "curLayer = " .. tostring(M.curLayer),
         "active = " .. tostring(W.Active()),
     }
-    print("|cffe0c060DungeonsForever|r /dfmapdbg")
+    print((_G.DF_NS.VisualComp.Code("e0c060") .. "DungeonsForever|r /dfmapdbg"))
     for i = 1, #lines do print("  " .. lines[i]) end
     if info and info.instID and id then
-        print("  |cff7fd0ff建议数据行|r:")
+        print(("  " .. _G.DF_NS.VisualComp.Code("7fd0ff") .. "建议数据行|r:"))
         print(string.format('    [%d] = "%s",', info.instID, id))
     end
     if mapID and id then
@@ -3877,21 +3874,21 @@ local function markerFor(view)
     local glow = f:CreateTexture(nil, "BACKGROUND")
     glow:SetTexture(M.PIN_GLOW_TEX)
     glow:SetBlendMode("ADD")
-    glow:SetVertexColor(cr, cg, cb)
+    glow:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     glow:SetAlpha(0.35)
     glow:SetAllPoints()
     f.glow = glow
     local ring = f:CreateTexture(nil, "OVERLAY")
     ring:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
     ring:SetBlendMode("BLEND")
-    ring:SetVertexColor(0.02, 0.02, 0.03)
+    ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.02, 0.02, 0.03))
     ring:SetAllPoints()
     f.ring = ring
     local dot = f:CreateTexture(nil, "OVERLAY", nil, 1)
     dot:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
     dot:SetSize(s0 * 0.74, s0 * 0.74)
     dot:SetPoint("CENTER")
-    dot:SetVertexColor(cr, cg, cb)
+    dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     f.dot = dot
     f:Hide()
     view.__mpMark = f
@@ -3918,7 +3915,6 @@ function MP.Attach(view)
                 if MC.__calibOn then
                     keep = true
                 elseif av and (not MC.InInstance or MC.InInstance())
-                    and (not MC.LocationEnabled or MC.LocationEnabled())
                     and not (ns.MapModule and ns.MapModule.hideSelf) then
                     local cal = MC.Get(av.__mpId, av.__mpFloor)
                     if cal then

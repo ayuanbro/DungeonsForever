@@ -77,7 +77,7 @@ local function FS(parent, size, color, font)
     local f = parent:CreateFontString(nil, 'OVERLAY')
     local ok = pcall(f.SetFont, f, font or FH, size, '')
     if not ok and ns.FONT then pcall(f.SetFont, f, ns.FONT, size, '') end
-    f:SetTextColor(color[1], color[2], color[3])
+    f:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
     return f
 end
 
@@ -397,11 +397,11 @@ function CustomClick(b, button)
     if target >= nd.max then return end
     local req = nd.req or 0
     if req > 0 and TreePreviewSpent(m, nd.t, nd) < req then
-        print('|cff46bf72[传承]|r ' .. string.format(L['需本树先投入 %d 点'], req))
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. string.format(L['需本树先投入 %d 点'], req))
         return
     end
     if SimTotal(m) >= SEASON_CAP then
-        print('|cff46bf72[传承]|r ' .. string.format(L['模拟点数已达上限 %d 点'], SEASON_CAP))
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. string.format(L['模拟点数已达上限 %d 点'], SEASON_CAP))
         return
     end
     target = target + 1
@@ -451,16 +451,16 @@ local function DoApplyCustom(m, cap)
         if purchased >= cap or not moved then break end
     end
     if purchased <= 0 then
-        print('|cff46bf72[传承]|r ' .. L['没有可以投入的点数'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. L['没有可以投入的点数'])
         return 0
     end
     local okc, r = pcall(Traits.CommitConfig, m.cid)
     if not okc or r == false then
         pcall(Traits.RollbackConfig, m.cid)
-        print('|cffff5040[传承]|r ' .. L['提交失败，已回滚'])
+        print((_G.DF_NS.VisualComp.Code("ff5040") .. '[传承]|r ') .. L['提交失败，已回滚'])
         return 0
     end
-    print('|cff46bf72[传承]|r ' .. string.format(L['已按自定义投入 %d 点'], purchased))
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. string.format(L['已按自定义投入 %d 点'], purchased))
     Refresh()
     return purchased
 end
@@ -468,7 +468,7 @@ end
 ApplyCustom = function()
     local m = BuildModel()
     if not m then
-        print('|cff46bf72[传承]|r ' .. L['读不到传承配置'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. L['读不到传承配置'])
         return
     end
     Model = m
@@ -476,9 +476,9 @@ ApplyCustom = function()
     local cut = RemovedTotal(m)
     if extra <= 0 then
         if cut > 0 then
-            print('|cff46bf72[传承]|r ' .. L['模拟减少的点不会真实退还，没有需要增加的传承点'])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. L['模拟减少的点不会真实退还，没有需要增加的传承点'])
         else
-            print('|cff46bf72[传承]|r ' .. L['当前方案已经达成'])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. L['当前方案已经达成'])
         end
         return
     end
@@ -486,7 +486,7 @@ ApplyCustom = function()
     local left = math.max(0, SEASON_CAP - spent)
     local spend = math.min(extra, left)
     if spend <= 0 then
-        print('|cff46bf72[传承]|r ' .. L['本赛季点数已经用满'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. L['本赛季点数已经用满'])
         return
     end
     local msg = string.format(L['将按自定义计划投入 %d 点（本赛季上限 %d 点，已投 %d 点，本次计划共需 %d 点）。'], spend, SEASON_CAP, spent, extra)
@@ -556,7 +556,7 @@ end
 ShowTip = function(b)
     local nd = b.nd
     GameTooltip:SetOwner(b, 'ANCHOR_RIGHT')
-    GameTooltip:SetText(nd.name, 1, 0.82, 0)
+    GameTooltip:SetText(nd.name,_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
     local shownRank = b.shownRank
     if type(shownRank) ~= 'number' then shownRank = b.rec or nd.cur or 0 end
     local maxRank = nd.max or 0
@@ -567,51 +567,51 @@ ShowTip = function(b)
         local d = TraitDescAt(nd, 1)
         if d then GameTooltip:AddLine(d, 1, 1, 1, true) end
     else
-        GameTooltip:AddLine(L['当前'], 1, 0.82, 0)
+        GameTooltip:AddLine(L['当前'],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
         if curR >= 1 then
             local d = TraitDescAt(nd, curR)
             GameTooltip:AddLine(d or L['无'], 1, 1, 1, true)
         else
-            GameTooltip:AddLine(L['未学习'], 0.7, 0.7, 0.7)
+            GameTooltip:AddLine(L['未学习'],_G.DF_NS.VisualComp.RGB( 0.7, 0.7, 0.7))
         end
-        GameTooltip:AddLine(L['下一级'], 0.65, 0.85, 1)
+        GameTooltip:AddLine(L['下一级'],_G.DF_NS.VisualComp.RGB( 0.65, 0.85, 1))
         if curR < maxRank then
             local d = TraitDescAt(nd, curR + 1)
             GameTooltip:AddLine(d or L['无'], 1, 1, 1, true)
         else
-            GameTooltip:AddLine(L['已满'], 0.7, 0.7, 0.7)
+            GameTooltip:AddLine(L['已满'],_G.DF_NS.VisualComp.RGB( 0.7, 0.7, 0.7))
         end
     end
     local rec = b.rec or 0
     GameTooltip:AddLine(' ')
     if IsCustom() then
         if rec > nd.cur then
-            GameTooltip:AddLine(string.format(L['计划 %d/%d'], rec, nd.max) .. '   ' .. string.format(L['本次将加 %d 点'], rec - nd.cur), GREEN[1], GREEN[2], GREEN[3])
+            GameTooltip:AddLine(string.format(L['计划 %d/%d'], rec, nd.max) .. '   ' .. string.format(L['本次将加 %d 点'], rec - nd.cur),_G.DF_NS.VisualComp.RGB( GREEN[1], GREEN[2], GREEN[3]))
         elseif rec < nd.cur then
-            GameTooltip:AddLine(string.format(L['计划 %d/%d'], rec, nd.max) .. '   ' .. string.format(L['本次将取消 %d 点'], nd.cur - rec), RED[1], RED[2], RED[3])
+            GameTooltip:AddLine(string.format(L['计划 %d/%d'], rec, nd.max) .. '   ' .. string.format(L['本次将取消 %d 点'], nd.cur - rec),_G.DF_NS.VisualComp.RGB( RED[1], RED[2], RED[3]))
         elseif rec > 0 then
-            GameTooltip:AddLine(string.format(L['计划 %d/%d'], rec, nd.max), GOLD[1], GOLD[2], GOLD[3])
+            GameTooltip:AddLine(string.format(L['计划 %d/%d'], rec, nd.max),_G.DF_NS.VisualComp.RGB( GOLD[1], GOLD[2], GOLD[3]))
         else
-            GameTooltip:AddLine(L['未选节点'], GREY[1], GREY[2], GREY[3])
+            GameTooltip:AddLine(L['未选节点'],_G.DF_NS.VisualComp.RGB( GREY[1], GREY[2], GREY[3]))
         end
     elseif rec > 0 then
         local color = (b.state == 'done') and GOLD or GREEN
-        GameTooltip:AddLine(string.format(L['推荐 %d/%d'], rec, nd.max), color[1], color[2], color[3])
+        GameTooltip:AddLine(string.format(L['推荐 %d/%d'], rec, nd.max),_G.DF_NS.VisualComp.RGB( color[1], color[2], color[3]))
         if b.order then
-            GameTooltip:AddLine(string.format(L['推荐顺位 第%d位'], b.order), 0.65, 0.70, 0.78)
+            GameTooltip:AddLine(string.format(L['推荐顺位 第%d位'], b.order),_G.DF_NS.VisualComp.RGB( 0.65, 0.70, 0.78))
         end
     else
-        GameTooltip:AddLine(L['非推荐节点'], GREY[1], GREY[2], GREY[3])
+        GameTooltip:AddLine(L['非推荐节点'],_G.DF_NS.VisualComp.RGB( GREY[1], GREY[2], GREY[3]))
     end
-    GameTooltip:AddLine(string.format(L['已投 %d/%d'], nd.cur, nd.max), 0.75, 0.78, 0.84)
+    GameTooltip:AddLine(string.format(L['已投 %d/%d'], nd.cur, nd.max),_G.DF_NS.VisualComp.RGB( 0.75, 0.78, 0.84))
     if b.gate then
-        GameTooltip:AddLine(string.format(L['需本树先投入 %d 点'], b.gate), RED[1], RED[2], RED[3], true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, string.format(L['需本树先投入 %d 点'], b.gate), RED[1], RED[2], RED[3], true)
     end
     if b.over then
-        GameTooltip:AddLine(string.format(L['点数不足，还需 %d 点'], b.over), RED[1], RED[2], RED[3], true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, string.format(L['点数不足，还需 %d 点'], b.over), RED[1], RED[2], RED[3], true)
     end
     if nd.name == L['未知'] then
-        GameTooltip:AddLine(L['该节点尚未开放'], GREY[1], GREY[2], GREY[3], true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L['该节点尚未开放'], GREY[1], GREY[2], GREY[3], true)
     end
     GameTooltip:Show()
 end
@@ -638,13 +638,13 @@ local function BuildNode(parent, nd)
 
     b.plate = Tex(b, 'OVERLAY', nil, NODE * 0.86 + 2, NODE * 0.40 + 2)
     b.plate:SetTexture(PLATE_TEX)
-    b.plate:SetVertexColor(PLATE_EDGE[1], PLATE_EDGE[2], PLATE_EDGE[3], PLATE_EDGE[4])
+    b.plate:SetVertexColor(_G.DF_NS.VisualComp.RGB(PLATE_EDGE[1], PLATE_EDGE[2], PLATE_EDGE[3], PLATE_EDGE[4]))
     b.plate:SetPoint('BOTTOMRIGHT', b, 'BOTTOMRIGHT', NODE * 0.10, -NODE * 0.10)
     b.plate:SetDrawLayer('OVERLAY', 1)
 
     b.plateIn = Tex(b, 'OVERLAY', nil, NODE * 0.86, NODE * 0.40)
     b.plateIn:SetTexture(WHITE)
-    b.plateIn:SetVertexColor(0.05, 0.04, 0.04, 0.97)
+    b.plateIn:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.04, 0.97))
     b.plateIn:SetPoint('CENTER', b.plate, 'CENTER', 0, 0)
     b.plateIn:SetDrawLayer('OVERLAY', 2)
 
@@ -689,7 +689,7 @@ local function BuildColumn(t)
 
     c.disc = c.badge:CreateTexture(nil, 'ARTWORK')
     c.disc:SetTexture(130924)
-    c.disc:SetVertexColor(0.05, 0.04, 0.03, 0.96)
+    c.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.03, 0.96))
     c.disc:SetAllPoints()
 
     c.badgeRing = c.badge:CreateTexture(nil, 'OVERLAY')
@@ -710,20 +710,20 @@ local function BuildColumn(t)
 
     c.line = c.root:CreateTexture(nil, 'ARTWORK', nil, 1)
     c.line:SetTexture(WHITE)
-    c.line:SetVertexColor(0.79, 0.64, 0.29, 0.32)
+    c.line:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.79, 0.64, 0.29, 0.32))
     c.line:SetSize(COLW - 20, 1)
     c.line:SetPoint('TOPLEFT', c.root, 'TOPLEFT', 10, -HEAD_LINE)
 
     if t < 3 then
         local dg = c.root:CreateTexture(nil, 'ARTWORK', nil, 1)
         dg:SetTexture(WHITE)
-        dg:SetVertexColor(0.79, 0.64, 0.29, 0.09)
+        dg:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.79, 0.64, 0.29, 0.09))
         dg:SetSize(7, DIV_H)
         dg:SetPoint('TOPLEFT', c.root, 'TOPLEFT', COLW + CGAP / 2 - 3.5, -HEAD_LINE)
 
         local dv = c.root:CreateTexture(nil, 'ARTWORK', nil, 2)
         dv:SetTexture(WHITE)
-        dv:SetVertexColor(0.86, 0.70, 0.36, 0.55)
+        dv:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.86, 0.70, 0.36, 0.55))
         dv:SetSize(1, DIV_H)
         dv:SetPoint('TOPLEFT', c.root, 'TOPLEFT', COLW + CGAP / 2 - 0.5, -HEAD_LINE)
     end
@@ -742,7 +742,7 @@ local function BuildPage()
 
     local under = page:CreateTexture(nil, 'BACKGROUND', nil, -8)
     under:SetTexture(WHITE)
-    under:SetVertexColor(0.115, 0.092, 0.075, 1)
+    under:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.115, 0.092, 0.075, 1))
     under:SetSize(PAGE_W, PAGE_H)
     under:SetPoint('TOPLEFT', page, 'TOPLEFT', 0, 0)
 
@@ -751,11 +751,11 @@ local function BuildPage()
     base:SetPoint('TOPLEFT', page, 'TOPLEFT', 0, 0)
     base:SetTexture('Interface\\FrameGeneral\\UI-Background-Rock')
     base:SetTexCoord(0.05, 0.95, 0.05, 0.95)
-    base:SetVertexColor(0.50, 0.43, 0.35, 0.50)
+    base:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.50, 0.43, 0.35, 0.50))
 
     local edge = page:CreateTexture(nil, 'BORDER')
     edge:SetTexture(WHITE)
-    edge:SetVertexColor(0.79, 0.64, 0.29, 0.22)
+    edge:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.79, 0.64, 0.29, 0.22))
     edge:SetSize(PAGE_W, 1)
     edge:SetPoint('TOPLEFT', page, 'TOPLEFT', 0, 0)
 
@@ -840,9 +840,9 @@ local function PaintLinks()
             stem, head, tint = LINE_ON, HEAD_ON, 1
         end
         pcall(o.line.SetAtlas, o.line, stem)
-        pcall(o.line.SetVertexColor, o.line, tint, tint, tint, 1)
+        pcall(o.line.SetVertexColor, o.line,_G.DF_NS.VisualComp.RGB( tint, tint, tint, 1))
         pcall(o.head.SetAtlas, o.head, head)
-        pcall(o.head.SetVertexColor, o.head, tint, tint, tint, 1)
+        pcall(o.head.SetVertexColor, o.head,_G.DF_NS.VisualComp.RGB( tint, tint, tint, 1))
     end
 end
 
@@ -1000,40 +1000,40 @@ Refresh = function()
 
             if st == 'todo' then
                 if b.over then
-                    b.rank:SetTextColor(0.98, 0.62, 0.32)
+                    b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(0.98, 0.62, 0.32))
                 else
-                    b.rank:SetTextColor(WHITE_TXT[1], WHITE_TXT[2], WHITE_TXT[3])
+                    b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(WHITE_TXT[1], WHITE_TXT[2], WHITE_TXT[3]))
                 end
                 b.bg:SetAtlas(ART_OPEN)
                 b.ring:SetAtlas(ART_OPEN)
                 b.icon:SetDesaturated(b.gate ~= nil)
                 b.icon:SetAlpha(b.gate and 0.55 or 1)
             elseif st == 'done' then
-                b.rank:SetTextColor(GREEN[1], GREEN[2], GREEN[3])
+                b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(GREEN[1], GREEN[2], GREEN[3]))
                 b.bg:SetAtlas(ART_FULL)
                 b.ring:SetAtlas(ART_FULL)
                 b.icon:SetDesaturated(false)
                 b.icon:SetAlpha(1)
             elseif st == 'over' then
-                b.rank:SetTextColor(WHITE_TXT[1], WHITE_TXT[2], WHITE_TXT[3])
+                b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(WHITE_TXT[1], WHITE_TXT[2], WHITE_TXT[3]))
                 b.bg:SetAtlas(ART_FULL)
                 b.ring:SetAtlas(ART_FULL)
                 b.icon:SetDesaturated(false)
                 b.icon:SetAlpha(1)
             elseif st == 'have' then
-                b.rank:SetTextColor(WHITE_TXT[1], WHITE_TXT[2], WHITE_TXT[3])
+                b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(WHITE_TXT[1], WHITE_TXT[2], WHITE_TXT[3]))
                 b.bg:SetAtlas(ART_FULL)
                 b.ring:SetAtlas(ART_FULL)
                 b.icon:SetDesaturated(false)
                 b.icon:SetAlpha(1)
             elseif st == 'cut' then
-                b.rank:SetTextColor(RED[1], RED[2], RED[3])
+                b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(RED[1], RED[2], RED[3]))
                 b.bg:SetAtlas(ART_NONE)
                 b.ring:SetAtlas(ART_LOCK)
                 b.icon:SetDesaturated(true)
                 b.icon:SetAlpha(0.38)
             else
-                b.rank:SetTextColor(0.72, 0.72, 0.72)
+                b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(0.72, 0.72, 0.72))
                 b.bg:SetAtlas(ART_NONE)
                 b.ring:SetAtlas(ART_LOCK)
                 b.icon:SetDesaturated(true)
@@ -1070,9 +1070,9 @@ Refresh = function()
         local fs = b.GetFontString and b:GetFontString()
         if fs and fs.SetTextColor then
             if on then
-                fs:SetTextColor(1, 0.88, 0.42)
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.88, 0.42))
             else
-                fs:SetTextColor(0.60, 0.58, 0.54)
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.60, 0.58, 0.54))
             end
         end
         b:SetAlpha(on and 1 or 0.45)
@@ -1206,8 +1206,8 @@ local function BuildCard()
     card:SetScript('OnClick', function() LP.Toggle() end)
     card:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
-        GameTooltip:SetText(L['传承推荐加点'], 1, 0.82, 0)
-        GameTooltip:AddLine(L['三棵树并排展示推荐方案，点开后再点一次收起'], 0.9, 0.9, 0.9, true)
+        GameTooltip:SetText(L['传承推荐加点'],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L['三棵树并排展示推荐方案，点开后再点一次收起'], 0.9, 0.9, 0.9, true)
             GameTooltip:Show()
     end)
     card:SetScript('OnLeave', function()
@@ -1247,16 +1247,16 @@ local function DoApply(m, p, cap)
         if purchased >= cap or not moved then break end
     end
     if purchased <= 0 then
-        print('|cff46bf72[传承]|r ' .. L['没有可以投入的点数'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. L['没有可以投入的点数'])
         return 0
     end
     local okc, r = pcall(Traits.CommitConfig, m.cid)
     if not okc or r == false then
         pcall(Traits.RollbackConfig, m.cid)
-        print('|cffff5040[传承]|r ' .. L['提交失败，已回滚'])
+        print((_G.DF_NS.VisualComp.Code("ff5040") .. '[传承]|r ') .. L['提交失败，已回滚'])
         return 0
     end
-    print('|cff46bf72[传承]|r ' .. string.format(L['已按推荐投入 %d 点'], purchased))
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. string.format(L['已按推荐投入 %d 点'], purchased))
     Refresh()
     return purchased
 end
@@ -1265,14 +1265,14 @@ function LP.Apply()
     if IsCustom() then return ApplyCustom() end
     local m = BuildModel()
     if not m then
-        print('|cff46bf72[传承]|r ' .. L['读不到传承配置'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. L['读不到传承配置'])
         return
     end
     local p = Preset()
     if not p then return end
     local _, _, total = MapPreset(m, p)
     if total <= 0 then
-        print('|cff46bf72[传承]|r ' .. L['当前方案已经达成'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. L['当前方案已经达成'])
         return
     end
     local spent = 0
@@ -1282,7 +1282,7 @@ function LP.Apply()
     local left = math.max(0, SEASON_CAP - spent)
     local spend = math.min(total, left)
     if spend <= 0 then
-        print('|cff46bf72[传承]|r ' .. L['本赛季点数已经用满'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[传承]|r ') .. L['本赛季点数已经用满'])
         return
     end
     local msg = string.format(L['将按推荐顺序投入 %d 点（本赛季上限 %d 点，已投 %d 点，方案共需 %d 点）。'], spend, SEASON_CAP, spent, total)

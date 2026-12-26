@@ -39,9 +39,14 @@ local LINE_C = 0.58
 
 local RANK_H, RANK_PAD, RANK_R = 14, 3, 4
 local SEQ_MAX_W = 62
-local SEQ_GREY = "|cff999999"
-local SEQ_GREEN = "|cff4dff73"
-local SEQ_SEP = "|cff808080, |r"
+local SEQ_GREY = (_G.DF_NS.VisualComp.Code("999999"))
+local SEQ_GREEN = (_G.DF_NS.VisualComp.Code("4dff73"))
+local SEQ_SEP = (_G.DF_NS.VisualComp.Code("808080") .. ", |r")
+_G.DF_NS.VisualComp.OnRefresh(function()
+    SEQ_GREY = _G.DF_NS.VisualComp.Text(SEQ_GREY)
+    SEQ_GREEN = _G.DF_NS.VisualComp.Text(SEQ_GREEN)
+    SEQ_SEP = _G.DF_NS.VisualComp.Text(SEQ_SEP)
+end)
 local BORDER_FULL = { 1.00, 0.82, 0.25 }
 local BORDER_OPEN = { 0.62, 0.62, 0.62 }
 local BORDER_LOCK = { 0.42, 0.42, 0.42 }
@@ -167,7 +172,7 @@ local function BindResetBtn(rb)
     rb:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["重置本系天赋点"], 1, 0.82, 0)
+        GameTooltip:AddLine(L["重置本系天赋点"],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
         GameTooltip:Show()
     end)
     rb:SetScript("OnLeave", HideTip)
@@ -223,7 +228,7 @@ local function SetRankCard(card, txt, color)
     if type(w) ~= "number" or w <= 0 then w = #txt * 7 end
     card:SetSize(math.floor(w + RANK_PAD * 2 + 0.5), RANK_H)
     if color then
-        card.fs:SetTextColor(Unpack(color))
+        card.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(color)))
     else
         card.fs:SetTextColor(1, 1, 1, 1)
     end
@@ -536,9 +541,9 @@ Refresh = function()
     if UI.limitFs then
         UI.limitFs:SetText(format(L["等级 %d · 天赋点 %d/%d"], total + 9, total, MAX_PT))
         if total > MAX_PT then
-            UI.limitFs:SetTextColor(1, 0.4, 0.35, 1)
+            UI.limitFs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.4, 0.35, 1))
         else
-            UI.limitFs:SetTextColor(Unpack(C_DIM))
+            UI.limitFs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
         end
     end
     for t = 1, 3 do
@@ -575,7 +580,7 @@ Refresh = function()
                     btn:SetAlpha(locked and 0.55 or 1)
                     local border = locked and BORDER_LOCK or (p > 0 and BORDER_FULL or BORDER_OPEN)
                     if btn.borderTex then
-                        btn.borderTex:SetVertexColor(border[1], border[2], border[3], 1)
+                        btn.borderTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(border[1], border[2], border[3], 1))
                     end
                     SetRankCard(btn.rankCard, format("%d/%d", p, nd.max), locked and C_DIM or C_WHITE)
                     local seqs = maps and maps[t] and maps[t][i]
@@ -771,7 +776,7 @@ OpenPlanPop = function()
             del:SetPoint("TOPLEFT", bt, "TOPLEFT", 98, -3)
             del:SetText("X")
             del:GetFontString():SetFont(ns.FONT, 11, "")
-            del:GetFontString():SetTextColor(1, 0.4, 0.35, 1)
+            del:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.4, 0.35, 1))
             del:SetScript("OnClick", function()
                 StaticPopupDialogs["DF_TALENT_BUILD_DEL"] = {
                     text = format(L["删除方案「%s」？"], r.label),
@@ -797,7 +802,7 @@ OpenPlanPop = function()
             ren:SetPoint("TOPLEFT", bt, "TOPLEFT", 80, -3)
             ren:SetText("改")
             ren:GetFontString():SetFont(ns.FONT, 11, "")
-            ren:GetFontString():SetTextColor(0.6, 0.8, 1, 1)
+            ren:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(0.6, 0.8, 1, 1))
             ren:SetScript("OnClick", function()
                 StaticPopupDialogs["DF_TALENT_BUILD_REN"] = {
                     text = L["输入新的方案名"],
@@ -952,7 +957,7 @@ end
 
 function UI.LiveApplyPlan()
     if not LAvailable() then
-        print("|cff46bf72[天赋]|r " .. L["客户端天赋接口不可用"])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[天赋]|r ") .. L["客户端天赋接口不可用"])
         return
     end
     if not UI.liveBase then
@@ -960,7 +965,7 @@ function UI.LiveApplyPlan()
     end
     local read = UI.liveBase
     if not read then
-        print("|cff46bf72[天赋]|r " .. L["拿不到天赋配置（先打开一次游戏内天赋界面）"])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[天赋]|r ") .. L["拿不到天赋配置（先打开一次游戏内天赋界面）"])
         return
     end
     local savedView = UI.planViewMode
@@ -969,14 +974,14 @@ function UI.LiveApplyPlan()
     UI.planViewMode = savedView
     local remain = UI.liveMode and UI.remainSeq or nil
     if not remain or #remain <= 0 then
-        print("|cff46bf72[天赋]|r " .. L["没有待学习的点（方案与当前天赋一致）"])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[天赋]|r ") .. L["没有待学习的点（方案与当前天赋一致）"])
         return
     end
     local planned = #remain
     local lv = (UnitLevel and UnitLevel("player")) or 0
     local keep = math.min(planned, 51 - read.spent, lv - 9 - read.spent)
     if keep <= 0 then
-        print("|cff46bf72[天赋]|r " .. L["没有可应用的点（当前没有可用的天赋点）"])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[天赋]|r ") .. L["没有可应用的点（当前没有可用的天赋点）"])
         return
     end
     local lines, shown = {}, 0
@@ -1023,7 +1028,7 @@ function UI.LiveDoApply(read, remain, keep, planned)
         if type(Traits.RollbackConfig) == "function" then
             SafeCall(Traits.RollbackConfig, read.configID)
         end
-        print("|cffff5040[天赋]|r " .. msg .. L["（已回滚）"])
+        print((_G.DF_NS.VisualComp.Code("ff5040") .. "[天赋]|r ") .. msg .. L["（已回滚）"])
     end
     for _, it in ipairs(remain) do
         if done >= keep then break end
@@ -1043,9 +1048,9 @@ function UI.LiveDoApply(read, remain, keep, planned)
         return
     end
     if done < planned then
-        print(format("|cff46bf72[天赋]|r " .. L["已应用（本次 %d / %d 点，其余需升级后再点）"], done, planned))
+        print(format((_G.DF_NS.VisualComp.Code("46bf72") .. "[天赋]|r ") .. L["已应用（本次 %d / %d 点，其余需升级后再点）"], done, planned))
     else
-        print("|cff46bf72[天赋]|r " .. L["已应用"])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[天赋]|r ") .. L["已应用"])
     end
     UI.liveBase = ReadLiveTalents()
     UpdatePlanRows()
@@ -1176,9 +1181,9 @@ local function BuildPlanRows(parent, w)
             bt.bg:SetAllPoints()
             bt.bg:SetColorTexture(1, 1, 1, 0.03)
             bt.bg:Show()
-            bt.nm:SetTextColor(0.55, 0.55, 0.55, 1)
+            bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55, 1))
             bt.vv:SetText(format(L["方案外 ×%d"], op.rem))
-            bt.vv:SetTextColor(0.55, 0.55, 0.55, 1)
+            bt.vv:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55, 1))
             if (bt.vv:GetStringWidth() or 0) > w - 52 - 60 then
                 bt.vv:SetText(format("×%d", op.rem))
             end
@@ -1202,22 +1207,22 @@ local function BuildPlanRows(parent, w)
             if bt.bg then bt.bg:Hide() end
             bt.ic:SetDesaturated(false)
             bt.ic:SetTexture("Interface\\Icons\\" .. nd.icon)
-            bt.nm:SetTextColor(unpack(C_TEXT))
+            bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(unpack(C_TEXT)))
             if it.over then
                 bt.vv:SetText(L["点不够"])
-                bt.vv:SetTextColor(1, 0.45, 0.4, 1)
+                bt.vv:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.45, 0.4, 1))
             else
                 bt.vv:SetText(it.rank .. "/" .. nd.max)
-                bt.vv:SetTextColor(unpack(C_WHITE))
+                bt.vv:SetTextColor(_G.DF_NS.VisualComp.RGB(unpack(C_WHITE)))
             end
             FitPlanName(bt.nm, nd.n, bt.vv, w)
             bt:SetScript("OnEnter", function()
-                bt.vv:SetTextColor(Unpack(C_GOLD))
+                bt.vv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
                 local node = UI.nodeOf[it.t] and UI.nodeOf[it.t][it.ni]
                 if node then SetOutline(node, true, 1, 0.82, 0) end
             end)
             bt:SetScript("OnLeave", function()
-                bt.vv:SetTextColor(Unpack(C_WHITE))
+                bt.vv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
                 Refresh()
             end)
             bt:SetScript("OnClick", function()
@@ -1278,12 +1283,12 @@ local function BuildPlanRows(parent, w)
                     vv:SetText(k .. "/" .. nd.max)
                     FitPlanName(nm, nd.n, vv, w)
                     bt:SetScript("OnEnter", function()
-                        vv:SetTextColor(Unpack(C_GOLD))
+                        vv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
                         local node = UI.nodeOf[t] and UI.nodeOf[t][ni]
                         if node then SetOutline(node, true, 1, 0.82, 0) end
                     end)
                     bt:SetScript("OnLeave", function()
-                        vv:SetTextColor(Unpack(C_WHITE))
+                        vv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
                         Refresh()
                     end)
                     bt:SetScript("OnClick", function()
@@ -1473,7 +1478,7 @@ local function Ensure()
     thumb:SetScript("OnEnter", function()
         if tp then
             local L5 = ns.hui.layer.L5
-            for _, t in ipairs(tp) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.45)
         end
@@ -1481,7 +1486,7 @@ local function Ensure()
     thumb:SetScript("OnLeave", function()
         if tp then
             local L4 = ns.hui.layer.L4
-            for _, t in ipairs(tp) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L4[1], L4[2], L4[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.30)
         end
@@ -1669,7 +1674,7 @@ local function RenderNodes()
                             local midY = math.floor((topY + botY) / 2)
                             local function bar(cx, cy, w, h)
                                 local tex = TakeLine(layer)
-                                tex:SetVertexColor(LINE_C, LINE_C, LINE_C, 0.9)
+                                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(LINE_C, LINE_C, LINE_C, 0.9))
                                 tex:ClearAllPoints()
                                 tex:SetPoint("TOPLEFT", layer, "TOPLEFT", cx - w / 2, -cy)
                                 tex:SetWidth(w)
@@ -1683,7 +1688,7 @@ local function RenderNodes()
                                 bar(tcx, midY, 2, botY - midY)
                             end
                             local dot = TakeLine(layer)
-                            dot:SetVertexColor(LINE_C + 0.06, LINE_C + 0.06, LINE_C + 0.06, 0.95)
+                            dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(LINE_C + 0.06, LINE_C + 0.06, LINE_C + 0.06, 0.95))
                             dot:ClearAllPoints()
                             dot:SetPoint("TOPLEFT", layer, "TOPLEFT", tcx - 3, -(botY - 1))
                             dot:SetWidth(6)
@@ -1735,7 +1740,7 @@ Rebuild = function()
         SetButtonSelected(UI.seqBtn, SeqOn())
         local sf = UI.seqBtn:GetFontString()
         if sf then
-            if SeqOn() then sf:SetTextColor(1, 1, 1, 1) else sf:SetTextColor(Unpack(C_GREY)) end
+            if SeqOn() then sf:SetTextColor(1, 1, 1, 1) else sf:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY))) end
         end
     end
     if UI.viewBtn then
@@ -1743,7 +1748,7 @@ Rebuild = function()
         SetButtonSelected(UI.viewBtn, UI.planViewMode == "plan")
         local vf = UI.viewBtn:GetFontString()
         if vf then
-            if UI.planViewMode == "plan" then vf:SetTextColor(1, 1, 1, 1) else vf:SetTextColor(Unpack(C_GREY)) end
+            if UI.planViewMode == "plan" then vf:SetTextColor(1, 1, 1, 1) else vf:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY))) end
         end
     end
     local myCls = (UnitClass and select(2, UnitClass("player"))) or nil
@@ -1791,14 +1796,14 @@ Rebuild = function()
         SetButtonSelected(UI.seqBtn, SeqOn())
         local sfs = UI.seqBtn:GetFontString()
         if sfs then
-            if SeqOn() then sfs:SetTextColor(1, 1, 1, 1) else sfs:SetTextColor(Unpack(C_GREY)) end
+            if SeqOn() then sfs:SetTextColor(1, 1, 1, 1) else sfs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY))) end
         end
     end
     if UI.viewBtn then
         SetButtonSelected(UI.viewBtn, UI.planViewMode == "plan")
         local vfs = UI.viewBtn:GetFontString()
         if vfs then
-            if UI.planViewMode == "plan" then vfs:SetTextColor(1, 1, 1, 1) else vfs:SetTextColor(Unpack(C_GREY)) end
+            if UI.planViewMode == "plan" then vfs:SetTextColor(1, 1, 1, 1) else vfs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY))) end
         end
     end
     RenderNodes()

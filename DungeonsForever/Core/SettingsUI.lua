@@ -74,13 +74,13 @@ end
 function H.fs(parent, size, color, flags)
     local t = parent:CreateFontString(nil, "OVERLAY")
     t:SetFont(FONT, size, flags or "")
-    if color then t:SetTextColor(color[1], color[2], color[3]) end
+    if color then t:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end
     return t
 end
 
 function H.divc(t)
     local d = ns.hui and ns.hui.layer and ns.hui.layer.DIV
-    if d then t:SetColorTexture(d[1], d[2], d[3], d[4]) else t:SetColorTexture(0.106, 0.125, 0.161, 1) end
+    if d then t:SetColorTexture(_G.DF_NS.VisualComp.RGB(d[1], d[2], d[3], d[4])) else t:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.106, 0.125, 0.161, 1)) end
 end
 
 function H.card(parent, x, y, w)
@@ -92,7 +92,7 @@ function H.card(parent, x, y, w)
         ns.hui.BuildRoundedBG(f, 8, ns.hui.layer.L2, "both", true, 1)
     else
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        f:SetBackdropColor(0.10, 0.11, 0.13, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 1))
     end
     return f
 end
@@ -352,7 +352,7 @@ function H.stepper(card, spec, w)
     edit:SetMaxLetters(6)
     edit:SetTextInsets(0, 0, 0, 0)
     edit:SetJustifyH("CENTER")
-    edit:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+    edit:SetTextColor(_G.DF_NS.VisualComp.RGB(C.txt[1], C.txt[2], C.txt[3]))
     edit:EnableMouse(true)
     edit:Hide()
     if ns.hui and ns.hui.BuildRoundedBG then
@@ -360,10 +360,10 @@ function H.stepper(card, spec, w)
     end
     valFS:EnableMouse(true)
     valFS:SetScript("OnEnter", function()
-        valFS:SetTextColor(C.hdr[1], C.hdr[2], C.hdr[3])
+        valFS:SetTextColor(_G.DF_NS.VisualComp.RGB(C.hdr[1], C.hdr[2], C.hdr[3]))
     end)
     valFS:SetScript("OnLeave", function()
-        valFS:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+        valFS:SetTextColor(_G.DF_NS.VisualComp.RGB(C.txt[1], C.txt[2], C.txt[3]))
     end)
     local function setText(bt, s)
         local fs = bt:GetFontString()
@@ -509,7 +509,7 @@ function H.swatch(card, spec, w)
         bt:SetPoint("TOPLEFT", r, "TOPLEFT", x, y)
         local dot = bt:CreateTexture(nil, "ARTWORK")
         dot:SetAllPoints()
-        dot:SetColorTexture(o[3][1], o[3][2], o[3][3])
+        dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(o[3][1], o[3][2], o[3][3]))
         local ring = bt:CreateTexture(nil, "OVERLAY")
         ring:SetPoint("TOPLEFT", bt, "TOPLEFT", -2, 2)
         ring:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", 2, -2)
@@ -835,7 +835,7 @@ function H.markText(text, toks)
             j = j + 1
         end
         if s > pos then parts[#parts + 1] = string.sub(text, pos, s - 1) end
-        parts[#parts + 1] = "|cffffd100" .. string.sub(text, s, e) .. "|r"
+        parts[#parts + 1] = (_G.DF_NS.VisualComp.Code("ffd100")) .. string.sub(text, s, e) .. "|r"
         pos = e + 1
         i = j
     end
@@ -1027,7 +1027,7 @@ function H.flash(row)
     if not t then
         t = row:CreateTexture(nil, "OVERLAY")
         t:SetAllPoints()
-        t:SetColorTexture(0.95, 0.78, 0.35, 0.30)
+        t:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.95, 0.78, 0.35, 0.30))
         t:SetDrawLayer("OVERLAY", 7)
         row.__flash = t
     end
@@ -1123,7 +1123,7 @@ function H.seeGetRow(i)
     row:SetHeight(34)
     local hl = row:CreateTexture(nil, "BACKGROUND")
     hl:SetAllPoints()
-    hl:SetColorTexture(0.83, 0.66, 0.33, 0.12)
+    hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.83, 0.66, 0.33, 0.12))
     hl:Hide()
     row.hl = hl
     local lab = H.fs(row, 14, { 0.93, 0.94, 0.96 })
@@ -1168,7 +1168,7 @@ function H.buildSeeAll()
         ns.hui.SkinPopup(f, 8, "both", ns.hui.layer and ns.hui.layer.L1 or nil)
     else
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.08, 0.09, 0.11, 0.99)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.99))
         f:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
     H.seeFrame = f
@@ -1256,7 +1256,7 @@ function H.openSeeAll()
         if e.header then
             row:SetHeight(26)
             row.labelFS:SetFont(FONT, 12, "")
-            row.labelFS:SetTextColor(0.88, 0.77, 0.52)
+            row.labelFS:SetTextColor(_G.DF_NS.VisualComp.RGB(0.88, 0.77, 0.52))
             row.labelFS:SetText(e.title)
             row.crumbFS:SetText("")
             row.valFS:SetText("")
@@ -1265,7 +1265,7 @@ function H.openSeeAll()
         else
             row:SetHeight(34)
             row.labelFS:SetFont(FONT, 14, "")
-            row.labelFS:SetTextColor(0.93, 0.94, 0.96)
+            row.labelFS:SetTextColor(_G.DF_NS.VisualComp.RGB(0.93, 0.94, 0.96))
             row.labelFS:SetText(H.markText(e.rec.label, toks))
             row.crumbFS:SetText(e.rec.section or "")
             row.valFS:SetText(H.valueText(e.rec))
@@ -1298,7 +1298,7 @@ function H.buildSearchUI()
         ns.hui.SkinPopup(df, 8, "both", ns.hui.layer and ns.hui.layer.L1 or nil)
     else
         df:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        df:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        df:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         df:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
     H.dropFrame = df
@@ -1311,7 +1311,7 @@ function H.buildSearchUI()
         row:SetPoint("TOPLEFT", df, "TOPLEFT", 6, -6 - (i - 1) * rowh)
         local hl = row:CreateTexture(nil, "BACKGROUND")
         hl:SetAllPoints()
-        hl:SetColorTexture(0.83, 0.66, 0.33, 0.18)
+        hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.83, 0.66, 0.33, 0.18))
         hl:Hide()
         row.hl = hl
         local lab = H.fs(row, 14, { 0.93, 0.94, 0.96 })
@@ -1477,8 +1477,8 @@ function H.makeLootCard(parent, id, x, y, mode, modeLabel)
         if nm then nameFS:SetText(nm) end
         local r, g, b = 1, 1, 1
         if ns.hui and ns.hui.QColor then r, g, b = ns.hui.QColor(q or 3) end
-        nameFS:SetTextColor(r, g, b)
-        if ring then ring:SetVertexColor(r, g, b) end
+        nameFS:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b))
+        if ring then ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b)) end
         if ilvl and ilvl > 0 then ilvlFS:SetText("物品等级 " .. ilvl) else ilvlFS:SetText("") end
     end
     paint()
@@ -1901,7 +1901,7 @@ function H.previewReminders(pf, y, w)
     orb:SetPoint("TOPLEFT", card, "TOPLEFT", 30, -36)
     local oc = orb:CreateTexture(nil, "ARTWORK")
     oc:SetAllPoints()
-    oc:SetColorTexture(0.78, 0.62, 0.26, 0.95)
+    oc:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.78, 0.62, 0.26, 0.95))
     local on = H.fs(orb, 18, { 0, 0, 0 })
     on:SetPoint("CENTER")
     on:SetText("3")
@@ -1915,7 +1915,7 @@ function H.previewReminders(pf, y, w)
         ns.hui.BuildRoundedBG(box, 6, ns.hui.layer.L3, "both", true, 1)
     else
         box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        box:SetBackdropColor(0.09, 0.10, 0.12, 1)
+        box:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.09, 0.10, 0.12, 1))
     end
     local lines = {
         { "书籍提醒 · 本图还有 2 本未收集", { 0.43, 0.78, 0.43 } },
@@ -2066,7 +2066,7 @@ function H.quickPreview(pf, x, y, w)
         ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        panel:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
     end
     local t = H.fs(panel, 14, C.hdr)
     t:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -9)
@@ -2130,15 +2130,15 @@ function H.showToast(text)
             ns.hui.BuildRoundedBG(toast, 8, amber, "both", true)
         else
             toast:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-            toast:SetBackdropColor(amber[1], amber[2], amber[3], amber[4])
-            toast:SetBackdropBorderColor(1, 0.82, 0.35, 0.9)
+            toast:SetBackdropColor(_G.DF_NS.VisualComp.RGB(amber[1], amber[2], amber[3], amber[4]))
+            toast:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.35, 0.9))
         end
         local toastText = toast:CreateFontString(nil, "OVERLAY")
         toastText:SetFont(ns.FONT, 13, "")
         toastText:SetPoint("LEFT", toast, "LEFT", 16, 0)
         toastText:SetPoint("RIGHT", toast, "RIGHT", -16, 0)
         toastText:SetJustifyH("CENTER")
-        toastText:SetTextColor(1, 0.90, 0.62)
+        toastText:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.90, 0.62))
         toast:SetScript("OnUpdate", function(self, elapsed)
             local target = (self.__fadingOut and 0) or 1
             local a = self:GetAlpha() or 0
@@ -2189,6 +2189,11 @@ function H.resetTab(pageKey, ti)
         elseif ti == 3 then
             if ns.ChipCalib and ns.ChipCalib.reset then pcall(ns.ChipCalib.reset) end
             if ns.hui and ns.hui.SetChipK then pcall(ns.hui.SetChipK, nil) end
+            return true
+        elseif ti == 4 then
+            local was = db.libHUI and db.libHUI.colorComp == true
+            if db.libHUI then db.libHUI.colorComp = nil end
+            if was and ns.ConfirmReload then ns.ConfirmReload("「画面补偿」已关闭，重载界面后生效") end
             return true
         end
     elseif pageKey == "maps" then
@@ -2397,7 +2402,7 @@ function H.drawSelf(inner, w, h)
         fill:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
         local _, cls = UnitClass("player")
         local cc = RAID_CLASS_COLORS and cls and RAID_CLASS_COLORS[cls]
-        if cc then fill:SetVertexColor(cc.r, cc.g, cc.b, 1) else fill:SetVertexColor(0.2, 0.85, 1, 1) end
+        if cc then fill:SetVertexColor(_G.DF_NS.VisualComp.RGB(cc.r, cc.g, cc.b, 1)) else fill:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.2, 0.85, 1, 1)) end
         bt.ring, bt.fill = ring, fill
         SW.selfMark = bt
     end
@@ -2508,7 +2513,7 @@ function H.mapBandDungeon(pf, y, w, id)
         ns.hui.SkinPopup(card, 8, "both", ns.hui.layer.L2)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        card:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
     end
     local zn = (GetRealZoneText and GetRealZoneText()) or "副本地图"
     local t = H.fs(card, 12, C.hdr)
@@ -2579,7 +2584,7 @@ function H.mapBandDungeon(pf, y, w, id)
                     local bg = bt:CreateTexture(nil, "BACKGROUND")
                     bg:SetAllPoints()
                     bg:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-                    bg:SetVertexColor(0.08, 0.09, 0.12, 1)
+                    bg:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.12, 1))
                     local av = bt:CreateTexture(nil, "ARTWORK")
                     av:SetPoint("TOPLEFT", bt, "TOPLEFT", 2, -2)
                     av:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -2, 2)
@@ -2608,7 +2613,7 @@ function H.mapBandDungeon(pf, y, w, id)
                         local d = bt:CreateTexture(nil, "OVERLAY")
                         d:SetAllPoints()
                         d:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-                        d:SetVertexColor(0.95, 0.75, 0.30, 1)
+                        d:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.75, 0.30, 1))
                         local s = bt:CreateTexture(nil, "OVERLAY")
                         s:SetPoint("TOPLEFT", bt, "TOPLEFT", 3, -3)
                         s:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -3, 3)
@@ -2628,7 +2633,7 @@ function H.mapBandDungeon(pf, y, w, id)
                         local d = bt:CreateTexture(nil, "OVERLAY")
                         d:SetAllPoints()
                         d:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-                        d:SetVertexColor(0.40, 0.85, 0.90, 1)
+                        d:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.40, 0.85, 0.90, 1))
                     end
                 end
             end
@@ -2647,7 +2652,7 @@ function H.mapBandDungeon(pf, y, w, id)
                             for s = 1, steps do
                                 local u = s / steps
                                 local dot = canvas:CreateTexture(nil, "ARTWORK")
-                                dot:SetColorTexture(0.95, 0.70, 0.20, 0.9)
+                                dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.95, 0.70, 0.20, 0.9))
                                 dot:SetSize(3, 3)
                                 dot:SetPoint("CENTER", canvas, "TOPLEFT", ax * cw2 + dx * u, -(ay * ch2 + dy * u))
                             end
@@ -2669,7 +2674,7 @@ function H.mapBand(pf, y, w, pins, forceMapID)
         ns.hui.SkinPopup(card, 8, "both", ns.hui.layer.L2)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        card:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
     end
     local t = H.fs(card, 12, C.hdr)
     t:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -9)
@@ -2725,9 +2730,9 @@ function H.mapBand(pf, y, w, pins, forceMapID)
                 dot:SetAllPoints()
                 dot:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
                 if p[3] == "ask" then
-                    dot:SetVertexColor(1, 0.82, 0, 1)
+                    dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0, 1))
                 else
-                    dot:SetVertexColor(0.15, 0.82, 0.78, 1)
+                    dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.15, 0.82, 0.78, 1))
                 end
                 local sym = bt:CreateTexture(nil, "OVERLAY")
                 sym:SetAllPoints()
@@ -2755,10 +2760,10 @@ function H.showQuickDunPopup(anchorBtn)
     local function applyCheck(cell, on)
         if on then
             if cell.ring then cell.ring:Hide() end
-            if cell.disc then cell.disc:Show(); cell.disc:SetVertexColor(AC[1], AC[2], AC[3]) end
+            if cell.disc then cell.disc:Show(); cell.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(AC[1], AC[2], AC[3])) end
             if cell.tick then cell.tick:Show(); cell.tick:SetVertexColor(1, 1, 1, 1) end
         else
-            if cell.ring then cell.ring:Show(); cell.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9) end
+            if cell.ring then cell.ring:Show(); cell.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9)) end
             if cell.disc then cell.disc:Hide() end
             if cell.tick then cell.tick:Hide() end
         end
@@ -2772,7 +2777,7 @@ function H.showQuickDunPopup(anchorBtn)
             ns.hui.SkinPopup(pop, 8, "both", ns.hui.layer.L1)
         else
             pop:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-            pop:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+            pop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
             pop:SetBackdropBorderColor(1, 1, 1, 0.15)
         end
         pop:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -2981,6 +2986,27 @@ P.appearanceRing = function(pf, w)
     return -y + 6
 end
 
+P.appearanceComp = function(pf, w)
+    local y = -2
+    y = H.section(pf, y, w, { title = "画面补偿", rows = {
+        { kind = "toggle", label = "跟随游戏画面设置补偿颜色",
+          help = "开启后，本插件会抵消游戏画面（伽马、亮度、对比度）对界面颜色的影响，让界面显示回设计原色。默认关闭；修改后需重载界面生效。",
+          get = function() return (ns.VisualComp and ns.VisualComp.SettingOn and ns.VisualComp.SettingOn()) and true or false end,
+          set = function(v)
+              local db = ns.DB()
+              db.libHUI = db.libHUI or {}
+              db.libHUI.colorComp = v and true or false
+              if ns.ConfirmReload then
+                  ns.ConfirmReload(v and "「画面补偿」已开启，重载界面后生效" or "「画面补偿」已关闭，重载界面后生效")
+              end
+          end },
+    } })
+    y = H.section(pf, y, w, { title = "说明", rows = {
+        { kind = "note", full = true, text = "只改本插件自己的颜色，不会修改游戏画面设置，也不影响其它插件和游戏原生界面；图标与贴图不参与补偿，纯白与纯黑无法完全还原。" },
+    } })
+    return -y + 6
+end
+
 P.appearanceCalib = function(pf, w)
     local y = -2
     local card = H.card(pf, 0, y, w)
@@ -3047,15 +3073,19 @@ P.appearanceCalib = function(pf, w)
     return -y + 6
 end
 
-local ENH_NOW = "|cff6fd98a即时生效|r"
-local ENH_RELOAD = "|cffd4b25a重载生效|r"
+local ENH_NOW = (_G.DF_NS.VisualComp.Code("6fd98a") .. "即时生效|r")
+local ENH_RELOAD = (_G.DF_NS.VisualComp.Code("d4b25a") .. "重载生效|r")
+_G.DF_NS.VisualComp.OnRefresh(function()
+    ENH_NOW = _G.DF_NS.VisualComp.Text(ENH_NOW)
+    ENH_RELOAD = _G.DF_NS.VisualComp.Text(ENH_RELOAD)
+end)
 
 local function EnhBG(f, cr, col)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
         ns.hui.BuildRoundedBG(f, cr or 6, col or ns.hui.layer.L1, "both", true, 1)
     else
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.06, 0.07, 0.09, 0.96)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.06, 0.07, 0.09, 0.96))
         f:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
 end
@@ -3099,8 +3129,8 @@ local function EnhTabBar(parent, x, y, tabs)
             ns.hui.BuildRoundedBG(b, 4, sp.on and ns.hui.layer.L4 or ns.hui.layer.L2, "both", true, 1)
         else
             b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-            b:SetBackdropColor(sp.on and 0.20 or 0.09, sp.on and 0.22 or 0.10, sp.on and 0.28 or 0.13, 1)
-            b:SetBackdropBorderColor(sp.on and 0.85 or 0.30, sp.on and 0.70 or 0.30, sp.on and 0.30 or 0.30, 1)
+            b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(sp.on and 0.20 or 0.09, sp.on and 0.22 or 0.10, sp.on and 0.28 or 0.13, 1))
+            b:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(sp.on and 0.85 or 0.30, sp.on and 0.70 or 0.30, sp.on and 0.30 or 0.30, 1))
         end
         local fs = H.fs(b, 11, sp.added and { 1, 0.84, 0.35 } or { 0.86, 0.88, 0.92 })
         fs:SetPoint("CENTER", b, "CENTER", 0, 0)
@@ -3109,7 +3139,7 @@ local function EnhTabBar(parent, x, y, tabs)
             local dot = b:CreateTexture(nil, "OVERLAY")
             dot:SetSize(4, 4)
             dot:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
-            dot:SetColorTexture(0.25, 0.85, 0.35, 1)
+            dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.25, 0.85, 0.35, 1))
         end
         out[#out + 1] = b
         tx = tx + w + 4
@@ -3135,7 +3165,7 @@ local function EnhBadge(parent, relTo, x, y, num)
     local g = b:CreateTexture(nil, "ARTWORK")
     g:SetAllPoints()
     g:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    g:SetVertexColor(0.64, 0.26, 0.18, 1)
+    g:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.64, 0.26, 0.18, 1))
     local t = H.fs(b, 10, { 1, 0.92, 0.82 }, "OUTLINE")
     t:SetPoint("CENTER", b, "CENTER", 0, 0)
     t:SetText(tostring(num))
@@ -3151,8 +3181,8 @@ local function EnhBtn(parent, x, y, w, h, text, gold)
         ns.hui.BuildRoundedBG(b, 4, col, "both", true, 1)
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        b:SetBackdropColor(0.13, 0.14, 0.17, 1)
-        b:SetBackdropBorderColor(gold and 0.80 or 0.35, gold and 0.62 or 0.35, gold and 0.20 or 0.35, 1)
+        b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.13, 0.14, 0.17, 1))
+        b:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(gold and 0.80 or 0.35, gold and 0.62 or 0.35, gold and 0.20 or 0.35, 1))
     end
     local fs = H.fs(b, 11, gold and { 1, 0.85, 0.35 } or { 0.90, 0.90, 0.90 })
     fs:SetPoint("CENTER", b, "CENTER", 0, 0)
@@ -3318,22 +3348,22 @@ local function EnhBronzeFrame(b)
     else
         local br, bg, bb = 0.62, 0.45, 0.22
         local top = b:CreateTexture(nil, "BORDER")
-        top:SetColorTexture(br, bg, bb, 0.95)
+        top:SetColorTexture(_G.DF_NS.VisualComp.RGB(br, bg, bb, 0.95))
         top:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
         top:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
         top:SetHeight(2)
         local bot = b:CreateTexture(nil, "BORDER")
-        bot:SetColorTexture(br, bg, bb, 0.95)
+        bot:SetColorTexture(_G.DF_NS.VisualComp.RGB(br, bg, bb, 0.95))
         bot:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
         bot:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
         bot:SetHeight(2)
         local lef = b:CreateTexture(nil, "BORDER")
-        lef:SetColorTexture(br, bg, bb, 0.95)
+        lef:SetColorTexture(_G.DF_NS.VisualComp.RGB(br, bg, bb, 0.95))
         lef:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
         lef:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
         lef:SetWidth(2)
         local rig = b:CreateTexture(nil, "BORDER")
-        rig:SetColorTexture(br, bg, bb, 0.95)
+        rig:SetColorTexture(_G.DF_NS.VisualComp.RGB(br, bg, bb, 0.95))
         rig:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
         rig:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
         rig:SetWidth(2)
@@ -4017,12 +4047,12 @@ function H.enhLegacyPreview(body, x, y, w)
     local function ndCy(nd) return SnapV(((tonumber(nd.posY) or 850) - 850) / 900) end
     local function legBuild()
         local pgUnder = pageF:CreateTexture(nil, "BACKGROUND", nil, -8)
-        pgUnder:SetColorTexture(0.115, 0.092, 0.075, 1)
+        pgUnder:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.115, 0.092, 0.075, 1))
         pgUnder:SetAllPoints()
         local pgBase = pageF:CreateTexture(nil, "BACKGROUND")
         pgBase:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock")
         pgBase:SetTexCoord(0.05, 0.95, 0.05, 0.95)
-        pgBase:SetVertexColor(0.50, 0.43, 0.35, 0.50)
+        pgBase:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.50, 0.43, 0.35, 0.50))
         pgBase:SetAllPoints()
         local function drawCol(t)
             local tree = legTrees[t]
@@ -4043,7 +4073,7 @@ function H.enhLegacyPreview(body, x, y, w)
             ring:SetPoint("TOP", pageF, "TOPLEFT", cx, -30)
             local disc = pageF:CreateTexture(nil, "OVERLAY")
             disc:SetTexture(130924)
-            disc:SetVertexColor(0.05, 0.04, 0.03, 0.96)
+            disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.03, 0.96))
             disc:SetSize(36, 36)
             disc:SetPoint("TOP", pageF, "TOPLEFT", cx, -94)
             local bring = pageF:CreateTexture(nil, "OVERLAY")
@@ -4057,16 +4087,16 @@ function H.enhLegacyPreview(body, x, y, w)
             tot:SetShadowOffset(1, -1)
             tot:SetText(tostring(tree.spent or 0))
             local ln = pageF:CreateTexture(nil, "ARTWORK", nil, 1)
-            ln:SetColorTexture(0.79, 0.64, 0.29, 0.32)
+            ln:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.79, 0.64, 0.29, 0.32))
             ln:SetSize(math.min(LCOLW - 20, 438 - rx - 10), 1)
             ln:SetPoint("TOPLEFT", pageF, "TOPLEFT", rx + 10, -134)
             if t < 3 and rx + LCOLW + LCGAP / 2 < 438 then
                 local dg = pageF:CreateTexture(nil, "ARTWORK", nil, 1)
-                dg:SetColorTexture(0.79, 0.64, 0.29, 0.09)
+                dg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.79, 0.64, 0.29, 0.09))
                 dg:SetSize(7, 284)
                 dg:SetPoint("TOPLEFT", pageF, "TOPLEFT", rx + LCOLW + LCGAP / 2 - 3.5, -134)
                 local dv = pageF:CreateTexture(nil, "ARTWORK", nil, 2)
-                dv:SetColorTexture(0.86, 0.70, 0.36, 0.55)
+                dv:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.86, 0.70, 0.36, 0.55))
                 dv:SetSize(1, 284)
                 dv:SetPoint("TOPLEFT", pageF, "TOPLEFT", rx + LCOLW + LCGAP / 2 - 0.5, -134)
             end
@@ -4093,11 +4123,11 @@ function H.enhLegacyPreview(body, x, y, w)
                     rng:SetPoint("TOPLEFT", pageF, "TOPLEFT", nx, ny)
                     local plate = pageF:CreateTexture(nil, "OVERLAY", nil, 1)
                     plate:SetTexture(130871)
-                    plate:SetVertexColor(0.42, 0.34, 0.20, 0.85)
+                    plate:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.34, 0.20, 0.85))
                     plate:SetSize(LNODE * 0.86 + 2, LNODE * 0.40 + 2)
                     plate:SetPoint("BOTTOMRIGHT", pageF, "TOPLEFT", nx + LNODE + LNODE * 0.10, ny - LNODE - LNODE * 0.10)
                     local plateIn = pageF:CreateTexture(nil, "OVERLAY", nil, 2)
-                    plateIn:SetColorTexture(0.05, 0.04, 0.04, 0.97)
+                    plateIn:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.04, 0.97))
                     plateIn:SetSize(LNODE * 0.86, LNODE * 0.40)
                     plateIn:SetPoint("CENTER", plate, "CENTER", 0, 0)
                     local rk = H.fs(pageF, 13, cur > 0 and { 1, 1, 1 } or { 0.72, 0.72, 0.72 })
@@ -4209,7 +4239,7 @@ function H.enhMapPreview(body, x, y, w)
     canvas:SetPoint("TOPLEFT", win1, "TOPLEFT", 12, -42)
     canvas:SetFrameLevel(mbase1 + 25)
     local mapBg = canvas:CreateTexture(nil, "BACKGROUND")
-    mapBg:SetColorTexture(0.035, 0.05, 0.075, 1)
+    mapBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.035, 0.05, 0.075, 1))
     mapBg:SetAllPoints()
     local tiles
     local artMap = mapID or bestMap
@@ -4250,22 +4280,22 @@ function H.enhMapPreview(body, x, y, w)
     else
         for i = 1, 7 do
             local g = canvas:CreateTexture(nil, "ARTWORK")
-            g:SetColorTexture(0.35, 0.48, 0.66, 0.07)
+            g:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.35, 0.48, 0.66, 0.07))
             g:SetPoint("TOPLEFT", canvas, "TOPLEFT", i * 62, 0)
             g:SetSize(1, mh)
         end
         for i = 1, 3 do
             local g = canvas:CreateTexture(nil, "ARTWORK")
-            g:SetColorTexture(0.35, 0.48, 0.66, 0.07)
+            g:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.35, 0.48, 0.66, 0.07))
             g:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -60 * i)
             g:SetSize(cwid, 1)
         end
         local land1 = canvas:CreateTexture(nil, "ARTWORK")
-        land1:SetColorTexture(0.13, 0.19, 0.14, 0.75)
+        land1:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.13, 0.19, 0.14, 0.75))
         land1:SetSize(160, 80)
         land1:SetPoint("TOPLEFT", canvas, "TOPLEFT", 40, -20)
         local land2 = canvas:CreateTexture(nil, "ARTWORK")
-        land2:SetColorTexture(0.13, 0.19, 0.14, 0.75)
+        land2:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.13, 0.19, 0.14, 0.75))
         land2:SetSize(140, 62)
         land2:SetPoint("TOPLEFT", canvas, "TOPLEFT", 270, -60)
     end
@@ -4593,7 +4623,7 @@ function H.enhAHPreview(body, x, y, w)
         track:SetPoint("BOTTOMRIGHT", ban, "BOTTOMRIGHT", -6, 4)
         track:SetHeight(4)
         local fill = ban:CreateTexture(nil, "OVERLAY")
-        fill:SetColorTexture(ahAccent[1], ahAccent[2], ahAccent[3], 0.95)
+        fill:SetColorTexture(_G.DF_NS.VisualComp.RGB(ahAccent[1], ahAccent[2], ahAccent[3], 0.95))
         fill:SetPoint("LEFT", track, "LEFT", 200, 0)
         fill:SetSize(124, 4)
         scanBan = ban
@@ -4762,15 +4792,15 @@ function H.enhAHPreview(body, x, y, w)
         fb:SetSize(108, 20)
         fb:SetFrameLevel(cLvl + 1)
         local fpl = fb:CreateTexture(nil, "ARTWORK")
-        fpl:SetColorTexture(0.40, 0.32, 0.15, 0.96)
+        fpl:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.40, 0.32, 0.15, 0.96))
         fpl:SetPoint("TOPLEFT", fb, "TOPLEFT", 0, 0)
         fpl:SetSize(96, 20)
         local fpt = fb:CreateTexture(nil, "ARTWORK", nil, 1)
-        fpt:SetColorTexture(0.60, 0.48, 0.23, 0.85)
+        fpt:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.60, 0.48, 0.23, 0.85))
         fpt:SetPoint("TOPLEFT", fb, "TOPLEFT", 0, 0)
         fpt:SetSize(96, 1.5)
         local fpb = fb:CreateTexture(nil, "ARTWORK", nil, 1)
-        fpb:SetColorTexture(0.18, 0.14, 0.06, 0.9)
+        fpb:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.18, 0.14, 0.06, 0.9))
         fpb:SetPoint("TOPLEFT", fb, "TOPLEFT", 0, -18.5)
         fpb:SetSize(96, 1.5)
         local fT = H.fs(fb, 13, { 1, 0.86, 0.36 })
@@ -4800,7 +4830,7 @@ function H.enhAHPreview(body, x, y, w)
         sCapB:SetSize(8, 8)
         sCapB:SetPoint("BOTTOM", sTrack, "BOTTOM", 0, 0)
         local sThumb = rl:CreateTexture(nil, "OVERLAY")
-        sThumb:SetColorTexture(0.48, 0.42, 0.32, 0.95)
+        sThumb:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.48, 0.42, 0.32, 0.95))
         sThumb:SetSize(8, 110)
         sThumb:SetPoint("TOP", sTrack, "TOP", 0, -38)
         local groups = EnhProfGroups(prof)
@@ -4810,15 +4840,15 @@ function H.enhAHPreview(body, x, y, w)
             local g = groups[gi]
             if ry < -470 then break end
             local gT = rl:CreateTexture(nil, "ARTWORK")
-            gT:SetColorTexture(0.33, 0.25, 0.13, 0.92)
+            gT:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.33, 0.25, 0.13, 0.92))
             gT:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry)
             gT:SetSize(rowW, 23)
             local gL = rl:CreateTexture(nil, "ARTWORK", nil, 1)
-            gL:SetColorTexture(0.56, 0.45, 0.22, 0.6)
+            gL:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.56, 0.45, 0.22, 0.6))
             gL:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry)
             gL:SetSize(rowW, 1)
             local gB = rl:CreateTexture(nil, "ARTWORK", nil, 1)
-            gB:SetColorTexture(0.15, 0.11, 0.05, 0.9)
+            gB:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.15, 0.11, 0.05, 0.9))
             gB:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry - 22)
             gB:SetSize(rowW, 1)
             local gF = H.fs(rl, 13, { 0.99, 0.85, 0.42 })
@@ -4835,15 +4865,15 @@ function H.enhAHPreview(body, x, y, w)
                 if ry < -495 then break end
                 if r.sel then
                     local sB = rl:CreateTexture(nil, "ARTWORK", nil, 2)
-                    sB:SetColorTexture(0.52, 0.41, 0.12, 0.92)
+                    sB:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.52, 0.41, 0.12, 0.92))
                     sB:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry)
                     sB:SetSize(rowW, 21)
                     local sL2 = rl:CreateTexture(nil, "ARTWORK", nil, 3)
-                    sL2:SetColorTexture(1, 0.88, 0.38, 0.95)
+                    sL2:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 0.88, 0.38, 0.95))
                     sL2:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry)
                     sL2:SetSize(rowW, 1.5)
                     local sB2 = rl:CreateTexture(nil, "ARTWORK", nil, 3)
-                    sB2:SetColorTexture(1, 0.88, 0.38, 0.95)
+                    sB2:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 0.88, 0.38, 0.95))
                     sB2:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry - 20)
                     sB2:SetSize(rowW, 1)
                 end
@@ -4922,7 +4952,7 @@ function H.enhAHPreview(body, x, y, w)
             local m = pmats[i]
             local my = -132 - (i - 1) * 64
             local mBG = sf:CreateTexture(nil, "BACKGROUND")
-            mBG:SetColorTexture(0.08, 0.07, 0.06, 0.9)
+            mBG:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.08, 0.07, 0.06, 0.9))
             mBG:SetSize(40, 40)
             mBG:SetPoint("TOPLEFT", sf, "TOPLEFT", 22, my)
             local mIC = sf:CreateTexture(nil, "ARTWORK")
@@ -5016,10 +5046,10 @@ function H.enhAHPreview(body, x, y, w)
         ib:SetSize(31, 20)
         ib:SetFrameLevel(cLvl + 3)
         local ibB = ib:CreateTexture(nil, "BACKGROUND")
-        ibB:SetColorTexture(0.42, 0.35, 0.22, 0.9)
+        ibB:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.42, 0.35, 0.22, 0.9))
         ibB:SetAllPoints(ib)
         local ibG = ib:CreateTexture(nil, "BACKGROUND", nil, 1)
-        ibG:SetColorTexture(0.10, 0.09, 0.07, 0.95)
+        ibG:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.10, 0.09, 0.07, 0.95))
         ibG:SetPoint("TOPLEFT", ib, "TOPLEFT", 1, -1)
         ibG:SetPoint("BOTTOMRIGHT", ib, "BOTTOMRIGHT", -1, 1)
         local ibF = H.fs(ib, 12, { 1, 1, 1 })
@@ -5100,7 +5130,7 @@ function H.enhBagPreview(body, x, y, w)
         qbg:SetSize(36, 36)
         qbg:SetPoint("CENTER", cell, "CENTER", 0, 0)
         qbg:SetTexture("Interface\\Buttons\\WHITE8x8")
-        qbg:SetVertexColor(qr, qg, qb)
+        qbg:SetVertexColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb))
         local ic = cell:CreateTexture(nil, "ARTWORK")
         ic:SetSize(34, 34)
         ic:SetPoint("CENTER", cell, "CENTER", 0, 0)
@@ -5857,7 +5887,7 @@ function H.bagCardPreview(pf, x, y, w)
         ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L1, "both", true, 1)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        card:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         card:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
     if not BC then
@@ -5886,7 +5916,7 @@ function H.bagCardPreview(pf, x, y, w)
         ns.hui.BuildRoundedBG(chip, 10, { 0.16, 0.42, 0.24, 1 }, "both", true, 1)
     else
         chip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        chip:SetBackdropColor(0.16, 0.42, 0.24, 1)
+        chip:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.16, 0.42, 0.24, 1))
     end
     local ct = H.fs(chip, 12, { 1, 1, 1 })
     ct:SetPoint("CENTER")
@@ -5933,7 +5963,7 @@ P.bagCleanup = function(pf, w)
     local disc = orb:CreateTexture(nil, "BACKGROUND")
     disc:SetAllPoints()
     disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    disc:SetVertexColor(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+    disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     local ring = orb:CreateTexture(nil, "BORDER")
     ring:SetPoint("CENTER", orb, "CENTER", 0, 0)
     ring:SetSize(52, 52)
@@ -5948,7 +5978,7 @@ P.bagCleanup = function(pf, w)
     local bd = badge:CreateTexture(nil, "BACKGROUND")
     bd:SetAllPoints()
     bd:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    bd:SetVertexColor(0x7F / 255, 0x1F / 255, 0x1F / 255, 1)
+    bd:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x7F / 255, 0x1F / 255, 0x1F / 255, 1))
     local num = H.fs(badge, 12, { 1, 1, 1 })
     num:SetPoint("CENTER")
     num:SetFont(ns.FONT or FONT, 11, "OUTLINE")
@@ -6070,7 +6100,7 @@ function H.remCard(parent, it, w, y, x)
         ns.hui.BuildRoundedBG(c, 8, ns.hui.layer.L1, "both", true, 1)
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        c:SetBackdropColor(0.10, 0.11, 0.13, 1)
+        c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 1))
     end
     local ic = CreateFrame("Frame", nil, c)
     ic:SetSize(32, 32)
@@ -6078,7 +6108,7 @@ function H.remCard(parent, it, w, y, x)
     local bg = ic:CreateTexture(nil, "ARTWORK")
     bg:SetAllPoints()
     local col = it.color or { 0.8, 0.65, 0.3 }
-    bg:SetColorTexture(col[1], col[2], col[3], 0.95)
+    bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 0.95))
     if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(bg) end
     local ch = H.fs(ic, 15, { 0, 0, 0 })
     ch:SetPoint("CENTER")
@@ -6105,10 +6135,10 @@ function H.remAlpha(c, on)
     if c.__st then
         if on then
             c.__st:SetText("已开启")
-            c.__st:SetTextColor(0.55, 0.80, 0.55)
+            c.__st:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.80, 0.55))
         else
             c.__st:SetText("已关闭")
-            c.__st:SetTextColor(0.90, 0.55, 0.50)
+            c.__st:SetTextColor(_G.DF_NS.VisualComp.RGB(0.90, 0.55, 0.50))
         end
     end
 end
@@ -6124,7 +6154,7 @@ function H.remPanel(pf, x, y, w, title, items, cards)
         ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L2)
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        panel:SetBackdropColor(0.09, 0.10, 0.12, 0.98)
+        panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.09, 0.10, 0.12, 0.98))
         panel:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     local t = H.fs(panel, 14, { 0.95, 0.96, 0.98 })
@@ -6152,7 +6182,7 @@ function H.remPanel(pf, x, y, w, title, items, cards)
         local bg = ic:CreateTexture(nil, "ARTWORK")
         bg:SetAllPoints()
         local col = it.color or { 0.8, 0.65, 0.3 }
-        bg:SetColorTexture(col[1], col[2], col[3], 0.95)
+        bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 0.95))
         if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(bg) end
         local ch = H.fs(ic, 14, { 0, 0, 0 })
         ch:SetPoint("CENTER")
@@ -6246,7 +6276,7 @@ function H.remItemInline(parent, it, w, y)
         ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        c:SetBackdropColor(0.11, 0.12, 0.14, 1)
+        c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
     end
     local ibg = c:CreateTexture(nil, "ARTWORK")
     ibg:SetSize(iconSz, iconSz)
@@ -6269,14 +6299,14 @@ function H.remItemInline(parent, it, w, y)
         ibg:SetTexture(it.discTex)
         ibg:SetTexCoord(0, 1, 0, 1)
         local dc = it.discCol
-        if dc then ibg:SetVertexColor(dc[1], dc[2], dc[3], dc[4] or 1) end
+        if dc then ibg:SetVertexColor(_G.DF_NS.VisualComp.RGB(dc[1], dc[2], dc[3], dc[4] or 1)) end
         if it.sym then
             local sym = c:CreateTexture(nil, "OVERLAY")
             sym:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -6)
             sym:SetSize(iconSz, iconSz)
             sym:SetTexture(it.sym)
             local sc = it.symCol
-            if sc then sym:SetVertexColor(sc[1], sc[2], sc[3]) end
+            if sc then sym:SetVertexColor(_G.DF_NS.VisualComp.RGB(sc[1], sc[2], sc[3])) end
         end
     elseif iconTex then
         ibg:SetTexture(iconTex)
@@ -6288,7 +6318,7 @@ function H.remItemInline(parent, it, w, y)
             ibg:SetTexCoord(0.07, 0.93, 0.07, 0.93)
         else
             local col = it.color or { 0.8, 0.65, 0.3 }
-            ibg:SetColorTexture(col[1], col[2], col[3], 0.95)
+            ibg:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 0.95))
             local ch = H.fs(c, 14, { 0, 0, 0 })
             ch:SetPoint("CENTER", c, "TOPLEFT", 8 + iconSz / 2, -6 - iconSz / 2)
             ch:SetText(it.short or "")
@@ -6315,7 +6345,7 @@ function H.remItemInline(parent, it, w, y)
             bt:SetSize(54, 22)
             bt:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", bx, 6)
             local f = bt:GetFontString()
-            if f then f:SetFont(FONT, 12, ""); f:SetText(label); f:SetTextColor(0.85, 0.85, 0.85) end
+            if f then f:SetFont(FONT, 12, ""); f:SetText(label); f:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.85, 0.85)) end
             bx = bx - 58
         end
     end
@@ -6330,7 +6360,7 @@ function H.instCard(parent, w, y, withBoss)
         ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        c:SetBackdropColor(0.11, 0.12, 0.14, 1)
+        c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
     end
     local snap
     if ns.InstanceTrack and ns.InstanceTrack.Snapshot then
@@ -6399,11 +6429,11 @@ function H.instCard(parent, w, y, withBoss)
     rBig:SetPoint("TOPLEFT", rLab, "BOTTOMLEFT", 0, -1)
     rBig:SetText(tostring(hc) .. "/" .. tostring(hl))
     if hc > hl then
-        rBig:SetTextColor(0.90, 0.32, 0.30)
+        rBig:SetTextColor(_G.DF_NS.VisualComp.RGB(0.90, 0.32, 0.30))
     elseif hc == hl then
-        rBig:SetTextColor(1.00, 0.62, 0.20)
+        rBig:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.62, 0.20))
     else
-        rBig:SetTextColor(0.85, 0.72, 0.36)
+        rBig:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.72, 0.36))
     end
     local rCd = H.fs(c, 12, C.dim)
     rCd:SetPoint("TOPLEFT", rBig, "BOTTOMLEFT", 0, -3)
@@ -6425,14 +6455,14 @@ function H.targetCard(parent, w, y)
         ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        c:SetBackdropColor(0.11, 0.12, 0.14, 1)
+        c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
     end
     local por = CreateFrame("Frame", nil, c)
     por:SetSize(32, 32)
     por:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -10)
     local pbg = por:CreateTexture(nil, "BACKGROUND")
     pbg:SetAllPoints()
-    pbg:SetColorTexture(0.05, 0.06, 0.08, 1)
+    pbg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.05, 0.06, 0.08, 1))
     local ptex = por:CreateTexture(nil, "ARTWORK")
     ptex:SetPoint("TOPLEFT", por, "TOPLEFT", 2, -2)
     ptex:SetPoint("BOTTOMRIGHT", por, "BOTTOMRIGHT", -2, 2)
@@ -6458,7 +6488,7 @@ function H.targetCard(parent, w, y)
         ns.hui.BuildRoundedBG(box, 6, ns.hui.layer.L3, "both", true, 1)
     else
         box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        box:SetBackdropColor(0.06, 0.07, 0.09, 1)
+        box:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.06, 0.07, 0.09, 1))
     end
     local bt = H.fs(box, 12, { 0.85, 0.85, 0.85 })
     bt:SetPoint("LEFT", box, "LEFT", 8, 0)
@@ -6478,7 +6508,7 @@ function H.newInstBox(parent, x, y, w)
         ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        b:SetBackdropColor(0.10, 0.11, 0.13, 0.98)
+        b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 0.98))
     end
     local zone = (GetRealZoneText and GetRealZoneText()) or "当前副本"
     local icon = b:CreateTexture(nil, "ARTWORK")
@@ -6497,7 +6527,7 @@ function H.newInstBox(parent, x, y, w)
         bt:SetSize(l[2], 22)
         bt:SetPoint("TOPLEFT", b, "TOPLEFT", bx, -30)
         local f = bt:GetFontString()
-        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(0.85, 0.75, 0.45) end
+        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.75, 0.45)) end
         bx = bx + l[2] + 6
     end
     return b, 64
@@ -6511,7 +6541,7 @@ function H.realBox(parent, x, y, w)
         ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        b:SetBackdropColor(0.10, 0.11, 0.13, 0.98)
+        b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 0.98))
     end
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(36, 36)
@@ -6529,7 +6559,7 @@ function H.realBox(parent, x, y, w)
         bt:SetSize(76, 22)
         bt:SetPoint("TOPLEFT", b, "TOPLEFT", l[2], -30)
         local f = bt:GetFontString()
-        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(0.80, 0.80, 0.80) end
+        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(_G.DF_NS.VisualComp.RGB(0.80, 0.80, 0.80)) end
     end
     return b, 64
 end
@@ -6542,7 +6572,7 @@ function H.toastBar(parent, x, y, text, on)
         ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        b:SetBackdropColor(0.12, 0.10, 0.06, 0.95)
+        b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.12, 0.10, 0.06, 0.95))
     end
     local acc = { 0.85, 0.72, 0.36 }
     if ns.hui and ns.hui.ACCENT then acc = ns.hui.ACCENT end
@@ -6576,7 +6606,7 @@ function H.renderLiveTodo(pf, x, y, w)
     local disc = orb:CreateTexture(nil, "BACKGROUND")
     disc:SetAllPoints()
     disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    disc:SetVertexColor(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+    disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     local ring = orb:CreateTexture(nil, "BORDER")
     ring:SetPoint("CENTER", orb, "CENTER", 0, 0)
     ring:SetSize(orbW + 8, orbW + 8)
@@ -6591,7 +6621,7 @@ function H.renderLiveTodo(pf, x, y, w)
     local bd = badge:CreateTexture(nil, "BACKGROUND")
     bd:SetAllPoints()
     bd:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    bd:SetVertexColor(0x7F / 255, 0x1F / 255, 0x1F / 255, 1)
+    bd:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x7F / 255, 0x1F / 255, 0x1F / 255, 1))
     local num = H.fs(badge, 12, { 1, 1, 1 })
     num:SetPoint("CENTER")
     num:SetFont(ns.FONT or FONT, 11, "OUTLINE")
@@ -6603,7 +6633,7 @@ function H.renderLiveTodo(pf, x, y, w)
         ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        panel:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
     end
     local zone = (GetZoneText and GetZoneText()) or "当前地图"
     if zone == "" then zone = "当前地图" end
@@ -6641,7 +6671,7 @@ function H.renderLiveTodo(pf, x, y, w)
                     ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
                 else
                     c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-                    c:SetBackdropColor(0.11, 0.12, 0.14, 1)
+                    c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
                 end
                 local ibg = c:CreateTexture(nil, "ARTWORK")
                 ibg:SetSize(iconSz, iconSz)
@@ -6730,7 +6760,7 @@ function H.bossEmbed(host, w, icon, yBase)
         av:SetPoint("TOPLEFT", host, "TOPLEFT", startX + col * (cell + gap), avY - row * rowStep)
         local ring = av:CreateTexture(nil, "BACKGROUND")
         ring:SetAllPoints()
-        ring:SetColorTexture(0x46 / 255, 0xbf / 255, 0x72 / 255, 0.5)
+        ring:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x46 / 255, 0xbf / 255, 0x72 / 255, 0.5))
         if ns.ZoneOrb and ns.ZoneOrb.BossRoundMask then pcall(ns.ZoneOrb.BossRoundMask, ring)
         elseif ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(ring) end
         local face = av:CreateTexture(nil, "ARTWORK")
@@ -6752,7 +6782,7 @@ function H.bossEmbed(host, w, icon, yBase)
             x:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CrossMark")
             x:SetPoint("CENTER", av, "CENTER", 0, 0)
             x:SetSize(math.max(cell - 4, 12), math.max(cell - 4, 12))
-            x:SetVertexColor(0.95, 0.15, 0.15)
+            x:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.15, 0.15))
         end
     end
     local gridH = rows * rowStep - gap
@@ -6782,7 +6812,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
     local disc = orb:CreateTexture(nil, "BACKGROUND")
     disc:SetAllPoints()
     disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    disc:SetVertexColor(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+    disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     local ring = orb:CreateTexture(nil, "BORDER")
     ring:SetPoint("CENTER", orb, "CENTER", 0, 0)
     ring:SetSize(orbW + 8, orbW + 8)
@@ -6797,7 +6827,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
     local bd = badge:CreateTexture(nil, "BACKGROUND")
     bd:SetAllPoints()
     bd:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    bd:SetVertexColor(0x7F / 255, 0x1F / 255, 0x1F / 255, 1)
+    bd:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x7F / 255, 0x1F / 255, 0x1F / 255, 1))
     local num = H.fs(badge, 12, { 1, 1, 1 })
     num:SetPoint("CENTER")
     num:SetFont(ns.FONT or FONT, 11, "OUTLINE")
@@ -6810,7 +6840,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
         ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        panel:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         panel:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     local zone = (GetZoneText and GetZoneText()) or ""
@@ -6823,14 +6853,14 @@ function H.remDrawer(pf, x, y, w, items, cards)
         tx:SetTexture(path)
         tx:SetSize(sz, sz)
         tx:SetPoint("TOPRIGHT", panel, "TOPRIGHT", xoff, -8)
-        tx:SetVertexColor(0.72, 0.74, 0.78)
+        tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78))
     end
     hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close", -10, 18)
     hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\textures\\DF_Settings", -48, 16)
     hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_voice_on.tga", -66, 16)
     for i = 1, 3 do
         local bar = panel:CreateTexture(nil, "ARTWORK")
-        bar:SetColorTexture(0.72, 0.74, 0.78, 1)
+        bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78, 1))
         bar:SetSize(11, 1.6)
         bar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -28, -7 - (i - 1) * 4)
     end
@@ -6873,7 +6903,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
         b:SetSize(76, 24)
         b:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", bx, 8)
         local f = b:GetFontString()
-        if f then f:SetFont(FONT, 12, ""); f:SetTextColor(0.8, 0.8, 0.8); f:SetText(lb) end
+        if f then f:SetFont(FONT, 12, ""); f:SetTextColor(_G.DF_NS.VisualComp.RGB(0.8, 0.8, 0.8)); f:SetText(lb) end
         bx = bx + 82
     end
     return total
@@ -6940,10 +6970,11 @@ H.addPage("常规", "general", "常规", "界面缩放、快捷按钮栏与入�
 H.addPage("常规", "quickbar", "快捷栏", "快捷按钮栏与主界面入口标签页。", {
     { name = "快捷栏", build = P.generalQuick },
 })
-H.addPage("常规", "appearance", "外观", "主界面共用的主题色与图标描边。", {
+H.addPage("常规", "appearance", "外观", "主界面共用的主题色、图标描边与画面补偿。", {
     { name = "主题", build = P.appearanceTheme, preview = "theme" },
     { name = "图标描边", build = P.appearanceRing, preview = "ring" },
     { name = "卡片对齐", build = P.appearanceCalib },
+    { name = "画面补偿", build = P.appearanceComp },
 })
 H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "职业", build = P.enhanceBook }, { name = "传承", build = P.enhanceLegacy }, { name = "拍卖·专业", build = P.enhanceAH }, { name = "背包", build = P.enhanceBag } })
 H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther }, { name = "任务", build = P.tooltipQuest }, { name = "拍卖行", build = P.tooltipAH } })
@@ -7116,7 +7147,7 @@ local navSel
 local function setActiveNav(key)
     for k, b in pairs(navButtons) do
         if b.fs then
-            if k == key then b.fs:SetTextColor(1, 1, 1) else b.fs:SetTextColor(C.nav[1], C.nav[2], C.nav[3]) end
+            if k == key then b.fs:SetTextColor(1, 1, 1) else b.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C.nav[1], C.nav[2], C.nav[3])) end
         end
     end
     local sel = navButtons[key]
@@ -7215,7 +7246,7 @@ local function buildWindow()
         if ns.hui.SkinShadow then ns.hui.SkinShadow(win) end
     else
         win:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        win:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        win:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         win:SetBackdropBorderColor(1, 1, 1, 0.10)
     end
 
@@ -7273,7 +7304,7 @@ local function buildWindow()
     searchBox:SetAutoFocus(false)
     searchBox:SetFont(FONT, 14, "")
     searchBox:SetTextInsets(11, 10, 0, 0)
-    searchBox:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+    searchBox:SetTextColor(_G.DF_NS.VisualComp.RGB(C.txt[1], C.txt[2], C.txt[3]))
     if ns.hui and ns.hui.BuildRoundedBG then
         ns.hui.BuildRoundedBG(searchBox, 8, (ns.hui.layer and ns.hui.layer.L2) or { 0.10, 0.12, 0.15, 0.95 }, "both", false)
     end
@@ -7365,11 +7396,11 @@ local function buildWindow()
         bt:SetSize(w, 24)
         bt:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", x, 14)
         local fs = bt:GetFontString()
-        if fs then fs:SetFont(FONT, 14, ""); fs:SetText(text); if color then fs:SetTextColor(color[1], color[2], color[3]) end end
+        if fs then fs:SetFont(FONT, 14, ""); fs:SetText(text); if color then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end end
         if color then
             bt.__huiKeepTextColor = true
-            bt:HookScript("OnEnter", function() if fs then fs:SetTextColor(color[1], color[2], color[3]) end end)
-            bt:HookScript("OnLeave", function() if fs then fs:SetTextColor(color[1], color[2], color[3]) end end)
+            bt:HookScript("OnEnter", function() if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end end)
+            bt:HookScript("OnLeave", function() if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end end)
         end
         bt:SetScript("OnClick", function() ping(); onClick() end)
         return bt

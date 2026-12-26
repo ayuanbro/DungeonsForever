@@ -20,7 +20,7 @@ local function MakeFS(parent, size, color, justify)
         if ok and type(f) == "string" then flags = f end
     end
     fs:SetFont(path, size or 12, flags)
-    if color then fs:SetTextColor(color[1], color[2], color[3], color[4] or 1) end
+    if color then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3], color[4] or 1)) end
     if justify then fs:SetJustifyH(justify) end
     return fs
 end
@@ -448,10 +448,10 @@ local function bpPaint(host, disp, cr, cg, cb, size)
     local b = size >= 36 and 2 or 1
     local bc = bpBaseColor()
     host:SetSize(size, size)
-    host.avRing:SetColorTexture(cr, cg, cb, 1)
+    host.avRing:SetColorTexture(_G.DF_NS.VisualComp.RGB(cr, cg, cb, 1))
     host.avRing:ClearAllPoints()
     host.avRing:SetAllPoints(host)
-    host.avBase:SetColorTexture(bc[1], bc[2], bc[3], bc[4] or 1)
+    host.avBase:SetColorTexture(_G.DF_NS.VisualComp.RGB(bc[1], bc[2], bc[3], bc[4] or 1))
     host.avBase:ClearAllPoints()
     host.avBase:SetPoint("TOPLEFT", host, "TOPLEFT", b, -b)
     host.avBase:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -b, b)
@@ -461,7 +461,7 @@ local function bpPaint(host, disp, cr, cg, cb, size)
     host.avFace:SetVertexColor(1, 1, 1)
     if not bpFace(host.avFace, disp) then
         host.avFace:SetTexture(M.PIN_BOSS_TEX)
-        host.avFace:SetVertexColor(cr, cg, cb)
+        host.avFace:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
         pcall(host.avFace.SetTexCoord, host.avFace, 0.08, 0.92, 0.08, 0.92)
     end
 end
@@ -492,10 +492,10 @@ local function bpDead(host, dead, size, mini)
         rim:SetVertexColor(0, 0, 0, 0.55)
         disc = host:CreateTexture(nil, "OVERLAY", nil, 5)
         disc:SetTexture(DEAD_DISC_TEX)
-        disc:SetVertexColor(DEAD_DISC_RGB[1], DEAD_DISC_RGB[2], DEAD_DISC_RGB[3], DEAD_DISC_RGB[4])
+        disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(DEAD_DISC_RGB[1], DEAD_DISC_RGB[2], DEAD_DISC_RGB[3], DEAD_DISC_RGB[4]))
         mark = host:CreateTexture(nil, "OVERLAY", nil, 6)
         mark:SetTexture(DEAD_X_TEX)
-        mark:SetVertexColor(DEAD_X_RGB[1], DEAD_X_RGB[2], DEAD_X_RGB[3])
+        mark:SetVertexColor(_G.DF_NS.VisualComp.RGB(DEAD_X_RGB[1], DEAD_X_RGB[2], DEAD_X_RGB[3]))
         host.avDeadRim, host.avDead, host.avDeadX = rim, disc, mark
         host.__deadBuilt = true
     end
@@ -1732,12 +1732,12 @@ function M.PaintQuestPin(bt, key, a, style)
     a = a or 1
     bt.dot:SetShown(true)
     bt.dot:SetTexture(M.PIN_QUEST_DISC_TEX)
-    bt.dot:SetVertexColor(col[1], col[2], col[3], a)
+    bt.dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], a))
     bt.rim:SetShown(true)
     bt.rim:SetTexture(M.PIN_QUEST_RIM_TEX)
-    bt.rim:SetVertexColor(rim[1], rim[2], rim[3], 1)
+    bt.rim:SetVertexColor(_G.DF_NS.VisualComp.RGB(rim[1], rim[2], rim[3], 1))
     bt.sym:SetTexture(sym)
-    bt.sym:SetVertexColor(ink[1], ink[2], ink[3], a)
+    bt.sym:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], a))
     bt.sym:SetShown(true)
 end
 
@@ -1763,12 +1763,12 @@ local function BuildPins()
         bt.dot:SetPoint("CENTER", bt, "CENTER", 0, 0)
         bt.dot:SetSize(M.PIN_SIZE, M.PIN_SIZE)
         bt.dot:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Pins\\BossSkull")
-        bt.dot:SetVertexColor(1, 0.82, 0)
+        bt.dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
         if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(bt.dot) end
         bt.rim = bt:CreateTexture(nil, "OVERLAY", nil, 1)
         bt.rim:SetAllPoints(bt.dot)
         bt.rim:SetTexture(M.PIN_QUEST_RIM_TEX)
-        bt.rim:SetVertexColor(M.PIN_QUEST_RIM_RGB[1], M.PIN_QUEST_RIM_RGB[2], M.PIN_QUEST_RIM_RGB[3])
+        bt.rim:SetVertexColor(_G.DF_NS.VisualComp.RGB(M.PIN_QUEST_RIM_RGB[1], M.PIN_QUEST_RIM_RGB[2], M.PIN_QUEST_RIM_RGB[3]))
         bt.rim:Hide()
         bt.sym = bt:CreateTexture(nil, "OVERLAY", nil, 2)
         bt.sym:SetAllPoints(bt.dot)
@@ -1788,7 +1788,7 @@ local function BuildPins()
         bt.__ring = bt:CreateTexture(nil, "BACKGROUND", nil, -2)
         bt.__ring:SetTexture(M.PIN_RING_TEX)
         bt.__ring:SetBlendMode("ADD")
-        bt.__ring:SetVertexColor(M.PIN_RING_RGB[1], M.PIN_RING_RGB[2], M.PIN_RING_RGB[3])
+        bt.__ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(M.PIN_RING_RGB[1], M.PIN_RING_RGB[2], M.PIN_RING_RGB[3]))
         bt.__ring:SetSize(M.PIN_SIZE * M.PIN_RING_K, M.PIN_SIZE * M.PIN_RING_K)
         bt.__ring:SetPoint("CENTER", bt, "CENTER", 0, 0)
         bt.__ring:Hide()
@@ -1934,7 +1934,7 @@ local function BuildBlocks(host)
         b.arrU:SetSize(M.BLK_ARROW, M.BLK_ARROW)
         b.arrU:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\arrow.tga")
         for _, at in ipairs({ b.arrD, b.arrU }) do
-            at:SetVertexColor(Unpack(C_GOLD))
+            at:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
             at:SetPoint("TOPLEFT", b, "TOPLEFT", M.BLK_PAD, -(M.BLK_TITLE_TOP + 4))
         end
         b.hit:SetScript("OnClick", function(self)
@@ -2125,7 +2125,7 @@ local function BuildQuestRows(host)
         r.nameSk:SetTexture("Interface\\Buttons\\WHITE8X8")
         r.nameSk:SetHeight(1)
         r.nameSk:SetPoint("LEFT", r.name, "LEFT", 0, 0)
-        r.nameSk:SetVertexColor(0.62, 0.62, 0.62, 0.9)
+        r.nameSk:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.62, 0.62, 0.62, 0.9))
         r.nameSk:Hide()
         r.objs = {}
         r.objSk = {}
@@ -2138,7 +2138,7 @@ local function BuildQuestRows(host)
             local sk = r:CreateTexture(nil, "OVERLAY")
             sk:SetTexture("Interface\\Buttons\\WHITE8X8")
             sk:SetHeight(1)
-            sk:SetVertexColor(0.62, 0.62, 0.62, 0.9)
+            sk:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.62, 0.62, 0.62, 0.9))
             sk:Hide()
             r.objSk[j] = sk
         end
@@ -2152,7 +2152,7 @@ local function BuildQuestRows(host)
             M.QuestPinHint(self.__qid, true)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(L["点击查看任务详情"], 0.7, 0.7, 0.7, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击查看任务详情"], 0.7, 0.7, 0.7, true)
             GameTooltip:Show()
         end)
         r:SetScript("OnLeave", function(self)
@@ -2218,7 +2218,7 @@ local function MakeSideBar(side, scroll, child)
     local thumb = bar:GetThumbTexture()
     if thumb then
         thumb:SetTexture("Interface\\Buttons\\WHITE8X8")
-        thumb:SetVertexColor(0.62, 0.51, 0.24, 1)
+        thumb:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.62, 0.51, 0.24, 1))
         thumb:SetSize(10, 36)
     end
     bar:SetMinMaxValues(0, 1)
@@ -3130,12 +3130,12 @@ local function routeDot(e, host, x, y, cr, cg, cb, si)
     e.o:SetSize(edge, edge)
     e.o:ClearAllPoints()
     e.o:SetPoint("CENTER", host, "TOPLEFT", x, -y)
-    e.o:SetVertexColor(0.05, 0.04, 0.03, 1)
+    e.o:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.03, 1))
     e.o:Show()
     e.c:SetSize(core, core)
     e.c:ClearAllPoints()
     e.c:SetPoint("CENTER", host, "TOPLEFT", x, -y)
-    e.c:SetVertexColor(cr, cg, cb)
+    e.c:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     e.c:SetAlpha(1)
     e.c:Show()
 end
@@ -3157,13 +3157,13 @@ local function paintSeg(si, on)
             if on then
                 e.o:SetSize(e.bedge * 1.5, e.bedge * 1.5)
                 e.c:SetSize(e.bcore * 1.6, e.bcore * 1.6)
-                e.c:SetVertexColor(math.min(1, e.br * 1.28 + 0.16),
+                e.c:SetVertexColor(_G.DF_NS.VisualComp.RGB(math.min(1, e.br * 1.28 + 0.16),
                                    math.min(1, e.bg * 1.28 + 0.16),
-                                   math.min(1, e.bb * 1.28 + 0.16))
+                                   math.min(1, e.bb * 1.28 + 0.16)))
             else
                 e.o:SetSize(e.bedge, e.bedge)
                 e.c:SetSize(e.bcore, e.bcore)
-                e.c:SetVertexColor(e.br, e.bg, e.bb)
+                e.c:SetVertexColor(_G.DF_NS.VisualComp.RGB(e.br, e.bg, e.bb))
             end
         end
     end
@@ -3377,7 +3377,7 @@ function M.QuestPinHint(qid, on)
                     and bt:IsShown()
                 if hit then
                     local c = M.PIN_HL_RING_RGB
-                    bt.__ring:SetVertexColor(c[1], c[2], c[3])
+                    bt.__ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                     bt.__ring:Show()
                 else
                     bt.__ring:Hide()
@@ -3480,7 +3480,7 @@ local function noBadge(p)
     e.rim:SetTexture(M.ROUTE_DOT_TEX)
     e.inner = p.host:CreateTexture(nil, "ARTWORK", nil, 7)
     e.inner:SetTexture(M.ROUTE_DOT_TEX)
-    e.inner:SetVertexColor(0.06, 0.05, 0.04, 0.92)
+    e.inner:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.06, 0.05, 0.04, 0.92))
     e.txt = p.host:CreateFontString(nil, "OVERLAY")
     e.txt:SetFont("Fonts\\ARHei.ttf", 12, "OUTLINE")
     e.txt:SetTextColor(1, 1, 1)
@@ -3503,7 +3503,7 @@ function M.SyncNoBadges(host, tag, cw, ch, items, uk)
             local it = items[k]
             local e = noBadge(p)
             local x, y = it[5], -it[6] + dy
-            e.rim:SetVertexColor(it[1], it[2], it[3], 1)
+            e.rim:SetVertexColor(_G.DF_NS.VisualComp.RGB(it[1], it[2], it[3], 1))
             e.rim:ClearAllPoints()
             e.rim:SetPoint("CENTER", host, "TOPLEFT", x, y)
             e.rim:SetSize(d, d)
@@ -3610,7 +3610,7 @@ function M.ShowRouteMenu(owner)
     items[#items + 1] = {
         text = format(L["路线显示：%s"], M.routeOff and L["关"] or L["开"]),
         checked = not M.routeOff,
-        color = M.routeOff and "|cff7a6a52" or nil,
+        color = M.routeOff and ("|cff7a6a52") or nil,
         func = function()
             M.SetRouteOff(not M.routeOff)
             M.SyncRoute(id, floor, M.frame and M.frame.pinW, M.frame and M.frame.pinH)
@@ -3653,7 +3653,7 @@ function M.ShowRouteMenu(owner)
         items[#items + 1] = {
             text = FloorWord(segs[i].from) .. " → " .. FloorWord(segs[i].to),
             checked = not hid,
-            color = hid and "|cff7a6a52" or nil,
+            color = hid and ("|cff7a6a52") or nil,
             func = function()
                 if M.routeOff then
                     M.routeHidden[k] = nil
@@ -3672,7 +3672,7 @@ function M.ShowRouteMenu(owner)
     end
     items[#items + 1] = {
         text = format(L["配色：%s"], M.ROUTE_PAL_NAMES[M.routePalette] or M.routePalette),
-        color = "|cffe0c060",
+        color = ("|cffe0c060"),
         func = function()
             M.CycleRoutePalette()
             M.SaveMapFlags()
@@ -3682,7 +3682,7 @@ function M.ShowRouteMenu(owner)
     }
     items[#items + 1] = {
         text = format(L["路线样式：%s"], M.ROUTE_STYLE_NAMES[M.RouteStyle()] or M.RouteStyle()),
-        color = "|cffe0c060",
+        color = ("|cffe0c060"),
         func = function()
             local order = M.ROUTE_STYLE_ORDER
             local cur = M.RouteStyle()
@@ -3698,7 +3698,7 @@ function M.ShowRouteMenu(owner)
     }
     items[#items + 1] = {
         text = M.routeThin and L["路线改为粗线"] or L["路线改为细线"],
-        color = "|cffe0c060",
+        color = ("|cffe0c060"),
         func = function()
             M.routeThin = not M.routeThin
             M.SaveMapFlags()
@@ -3730,7 +3730,7 @@ function M.RouteSetItems(rebuild)
     local items = {}
     items[#items + 1] = {
         text = format(L["配色：%s"], M.ROUTE_PAL_NAMES[M.routePalette] or M.routePalette),
-        color = "|cffe0c060",
+        color = ("|cffe0c060"),
         func = function()
             M.CycleRoutePalette()
             M.SaveMapFlags()
@@ -3740,7 +3740,7 @@ function M.RouteSetItems(rebuild)
     }
     items[#items + 1] = {
         text = M.routeThin and L["路线改为粗线"] or L["路线改为细线"],
-        color = "|cffe0c060",
+        color = ("|cffe0c060"),
         func = function()
             M.routeThin = not M.routeThin
             M.SaveMapFlags()
@@ -3750,7 +3750,7 @@ function M.RouteSetItems(rebuild)
     }
     items[#items + 1] = {
         text = format(L["路线序号大小：%d"], cur),
-        color = "|cffe0c060",
+        color = ("|cffe0c060"),
         func = function()
             local nxt = ROUTE_NO_SIZES[1]
             for i = 1, #ROUTE_NO_SIZES do
@@ -3802,7 +3802,7 @@ function M.ResetSideAfterSwitch(frame, id, detailEn)
     M.SyncPins()
     M.SyncSide(frame, true)
     if not (frame.__listReady and frame.__blocksReady and frame.__rowsReady) then
-        print("|cffff8080[DF]|r 侧栏行池未就绪 list=" .. tostring(frame.__listReady) .. " blocks=" .. tostring(frame.__blocksReady) .. " rows=" .. tostring(frame.__rowsReady)
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 侧栏行池未就绪 list=") .. tostring(frame.__listReady) .. " blocks=" .. tostring(frame.__blocksReady) .. " rows=" .. tostring(frame.__rowsReady)
             .. " frame=" .. tostring(frame) .. " curId=" .. tostring(M.curId))
         if M.EnsureSideReady then M.EnsureSideReady(frame) end
         M.SyncSide(frame, true)
@@ -3983,7 +3983,7 @@ function M.SyncPins()
             elseif kind == "rare" then
                 bt.dot:SetShown(true)
                 bt.dot:SetTexture(M.PIN_BOSS_TEX)
-                bt.dot:SetVertexColor(cr, cg, cb)
+                bt.dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
                 bt.__av:Hide()
             elseif kind == "note" then
                 bt.dot:SetShown(true)
@@ -4004,13 +4004,13 @@ function M.SyncPins()
             bt.nm:SetText(nm or "")
             if bt.__glow then
                 local g = M.PIN_GLOW_GAIN
-                bt.__glow:SetVertexColor(cr * g, cg * g, cb * g)
+                bt.__glow:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr * g, cg * g, cb * g))
                 bt.__glow:SetShown(sel)
             end
             if bt.__ring then
                 if M.hoverQuestId and kind == "quest" and p and p.id == M.hoverQuestId then
                     local c = M.PIN_HL_RING_RGB
-                    bt.__ring:SetVertexColor(c[1], c[2], c[3])
+                    bt.__ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                     bt.__ring:Show()
                 elseif bt == M.pulseBtn and (M.pulseUntil or 0) > GetTime() then
                     bt.__ring:Show()
@@ -4023,7 +4023,7 @@ function M.SyncPins()
             bt.nm:SetJustifyH("CENTER")
             local fpath, fflags = FPath(bt.nm), FFlags(bt.nm, "OUTLINE")
             bt.nm:SetFont(fpath, sel and 14 or 12, fflags)
-            bt.nm:SetTextColor(cr, cg, cb)
+            bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
             bt.dot:ClearAllPoints()
             bt.dot:SetPoint("CENTER", bt, "CENTER", 0, 0)
             local dsz
@@ -4198,8 +4198,8 @@ function M.PinOnEnter(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
         local cr, cg, cb = M.BossColor(M.curId, p.en)
-        GameTooltip:AddLine(p.zh or p.en or "", cr, cg, cb, true)
-        GameTooltip:AddLine(L["点击查看首领详情"], 0.7, 0.7, 0.7, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, p.zh or p.en or "", cr, cg, cb, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击查看首领详情"], 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
         return
     end
@@ -4259,93 +4259,93 @@ function M.PinOnEnter(self)
             probe(1)
         end
         if st == "lv" then
-            GameTooltip:AddLine(nm or L["任务"], 0.72, 0.76, 0.85, true)
-            GameTooltip:AddLine(format(L["等级未达到：需要角色等级 %d"], self.__qNeedLv or 0), 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, nm or L["任务"], 0.72, 0.76, 0.85, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, format(L["等级未达到：需要角色等级 %d"], self.__qNeedLv or 0), 1, 0.82, 0, true)
         elseif st == "locked" then
             local preNm, preOk = DG.QuestName(self.__qPre)
             if not preOk and self.__qPre then DG.RequestQuest(self.__qPre) end
-            GameTooltip:AddLine(nm or L["任务"], 0.72, 0.76, 0.85, true)
-            GameTooltip:AddLine(format(L["需先完成：%s"], preNm or L["前置任务"]), 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, nm or L["任务"], 0.72, 0.76, 0.85, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, format(L["需先完成：%s"], preNm or L["前置任务"]), 1, 0.82, 0, true)
         elseif st == "pre" then
             local blkNm, blkOk = DG.QuestName(self.__qPreOf)
             if not blkOk and self.__qPreOf then DG.RequestQuest(self.__qPreOf) end
-            GameTooltip:AddLine(nm or L["任务"], 0.42, 0.62, 0.95, true)
-            GameTooltip:AddLine(format(L["完成本任务后解锁：%s"], blkNm or ""), 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, nm or L["任务"], 0.42, 0.62, 0.95, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, format(L["完成本任务后解锁：%s"], blkNm or ""), 1, 0.82, 0, true)
         elseif st == "done" then
-            GameTooltip:AddLine(nm or L["任务"], 0.42, 0.72, 0.45, true)
-            GameTooltip:AddLine(L["已完成"], 0.25, 0.85, 0.35, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, nm or L["任务"], 0.42, 0.72, 0.45, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["已完成"], 0.25, 0.85, 0.35, true)
         elseif st == "avail" then
-            GameTooltip:AddLine(nm or L["任务"], 0.78, 0.78, 0.78, true)
-            GameTooltip:AddLine(L["未接取"], 0.55, 0.55, 0.55, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, nm or L["任务"], 0.78, 0.78, 0.78, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["未接取"], 0.55, 0.55, 0.55, true)
         elseif st == "ready" then
-            GameTooltip:AddLine(nm or L["任务"], 0.15, 0.72, 0.7, true)
-            GameTooltip:AddLine(L["完成未上交"], 0.15, 0.82, 0.78, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, nm or L["任务"], 0.15, 0.72, 0.7, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["完成未上交"], 0.15, 0.82, 0.78, true)
         elseif st == "active" then
-            GameTooltip:AddLine(nm or L["任务"], 1, 0.82, 0, true)
-            GameTooltip:AddLine(L["进行中"], 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, nm or L["任务"], 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["进行中"], 1, 0.82, 0, true)
         else
-            GameTooltip:AddLine(nm or L["任务"], 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, nm or L["任务"], 1, 0.82, 0, true)
         end
         if p.text and p.text ~= "" then
-            GameTooltip:AddLine(p.text, 0.88, 0.85, 0.78, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, p.text, 0.88, 0.85, 0.78, true)
         end
-        GameTooltip:AddLine(L["点击查看任务详情"], 0.7, 0.7, 0.7, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击查看任务详情"], 0.7, 0.7, 0.7, true)
     elseif self.__kind == "dungeon" then
         if p.id then
-            GameTooltip:AddLine(M.DungeonPinName(p.id), 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, M.DungeonPinName(p.id), 1, 0.82, 0, true)
         else
-            GameTooltip:AddLine(L["副本入口"], 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["副本入口"], 1, 0.82, 0, true)
         end
         if p.text and p.text ~= "" then
             GameTooltip:AddLine(p.text, 1, 1, 1, true)
         end
         if p.id then
-            GameTooltip:AddLine(L["点击切换地图"], 0.7, 0.7, 0.7, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击切换地图"], 0.7, 0.7, 0.7, true)
         end
     elseif self.__kind == "entrance" then
-        GameTooltip:AddLine(L["副本入口"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["副本入口"], 1, 0.82, 0, true)
         if p.text and p.text ~= "" then
             GameTooltip:AddLine(p.text, 1, 1, 1, true)
         end
         local tip = PinLinkTip(p, nil)
         if tip then
-            GameTooltip:AddLine(tip, 0.7, 0.9, 0.7, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, tip, 0.7, 0.9, 0.7, true)
         end
     elseif self.__kind == "icon" then
-        GameTooltip:AddLine(L["任务"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["任务"], 1, 0.82, 0, true)
         if p.text and p.text ~= "" then
             GameTooltip:AddLine(p.text, 1, 1, 1, true)
         end
     elseif self.__kind == "prev" then
-        GameTooltip:AddLine(L["上楼"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["上楼"], 1, 0.82, 0, true)
         if p.text and p.text ~= "" then
             GameTooltip:AddLine(p.text, 1, 1, 1, true)
         end
         local tip = PinLinkTip(p, -1)
         if tip then
             if p.text and p.text ~= "" and p.to ~= M.CurFloorNum() then
-                GameTooltip:AddLine(L["点击切换地图"], 0.7, 0.9, 0.7, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击切换地图"], 0.7, 0.9, 0.7, true)
             else
-                GameTooltip:AddLine(tip, 0.7, 0.9, 0.7, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, tip, 0.7, 0.9, 0.7, true)
             end
         end
     elseif self.__kind == "next" then
-        GameTooltip:AddLine(L["下楼"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["下楼"], 1, 0.82, 0, true)
         if p.text and p.text ~= "" then
             GameTooltip:AddLine(p.text, 1, 1, 1, true)
         end
         local tip = PinLinkTip(p, 1)
         if tip then
             if p.text and p.text ~= "" and p.to ~= M.CurFloorNum() then
-                GameTooltip:AddLine(L["点击切换地图"], 0.7, 0.9, 0.7, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击切换地图"], 0.7, 0.9, 0.7, true)
             else
-                GameTooltip:AddLine(tip, 0.7, 0.9, 0.7, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, tip, 0.7, 0.9, 0.7, true)
             end
         end
     elseif self.__kind == "rare" then
-        GameTooltip:AddLine(L["稀有"] .. L["："] .. (p.name or ""), 0.72, 0.76, 0.85, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["稀有"] .. L["："] .. (p.name or ""), 0.72, 0.76, 0.85, true)
     elseif self.__kind == "note" then
-        GameTooltip:AddLine(L["注释"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["注释"], 1, 0.82, 0, true)
         if p.text and p.text ~= "" then
             GameTooltip:AddLine(p.text, 1, 1, 1, true)
         end
@@ -4489,7 +4489,7 @@ function M.ShowPinMenu(owner)
         items[#items + 1] = {
             text = kd.label,
             checked = has and not kd.off,
-            color = (not has or kd.off) and "|cff7a6a52" or nil,
+            color = (not has or kd.off) and ("|cff7a6a52") or nil,
             func = function()
                 if kd.key == "boss" then
                     M.ToggleBossPins()
@@ -4508,7 +4508,7 @@ function M.ShowPinMenu(owner)
         items[#items + 1] = {
             text = kd.label,
             checked = not kd.off,
-            color = kd.off and "|cff7a6a52" or nil,
+            color = kd.off and ("|cff7a6a52") or nil,
             func = function()
                 M.ToggleOtherPins()
                 M.SyncPinBtns()
@@ -4520,7 +4520,7 @@ function M.ShowPinMenu(owner)
         items[#items + 1] = {
             text = L["自身位置"],
             checked = not M.hideSelf,
-            color = M.hideSelf and "|cff7a6a52" or nil,
+            color = M.hideSelf and ("|cff7a6a52") or nil,
             func = function()
                 M.ToggleSelf()
                 M.ShowPinMenu(owner)
@@ -4539,9 +4539,9 @@ local function layoutLootRow(r, it, y, rowW)
     local nm, hasName = DG.ItemName(id)
     r.name:SetText(nm)
     if hasName then
-        r.name:SetTextColor(DG.QColor(DG.QualOf(id)))
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(DG.QColor(DG.QualOf(id))))
     else
-        r.name:SetTextColor(Unpack(C_GREY))
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
     end
     r.tp:SetText(DG.ItemMeta(id))
     r.ch:SetText(DG.Pct(it[2]) or "")
@@ -4761,14 +4761,14 @@ function M.SyncSide(forceFrame, force)
                     local mk = QMARK_STATE[st]
                     if mk then
                         r.ic:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-                        r.ic:SetVertexColor(mk[2][1], mk[2][2], mk[2][3], 1)
+                        r.ic:SetVertexColor(_G.DF_NS.VisualComp.RGB(mk[2][1], mk[2][2], mk[2][3], 1))
                         r.icg:SetTexture(mk[1])
                         local ink = QMARK_INK[st]
-                        r.icg:SetVertexColor(ink[1], ink[2], ink[3], 1)
+                        r.icg:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
                         r.ic:Show()
                         r.icg:Show()
                         r.st:SetText(mk[3])
-                        r.st:SetTextColor(mk[2][1], mk[2][2], mk[2][3], 1)
+                        r.st:SetTextColor(_G.DF_NS.VisualComp.RGB(mk[2][1], mk[2][2], mk[2][3], 1))
                         r.st:Show()
                     end
                     local okOb, ob = pcall(DG.QuestObjectives, qid)
@@ -4804,7 +4804,7 @@ function M.SyncSide(forceFrame, force)
                         local sk = r.objSk[j]
                         local ln = obLines[j]
                         if ln then
-                            fs:SetText(ln:gsub("(%d+/%d+)", "|cffffffff%1|r"))
+                            fs:SetText(ln:gsub("(%d+/%d+)", (_G.DF_NS.VisualComp.Code("ffffff") .. "%1|r")))
                             fs:ClearAllPoints()
                             if prevFS then
                                 fs:SetPoint("TOPLEFT", prevFS, "BOTTOMLEFT", 0, -3)
@@ -5104,9 +5104,9 @@ function M.SyncSide(forceFrame, force)
         bpDead(r.__av, bossKilled(id, bosses[i].en), 32)
         if r.__card then PiecesSetShown(r.__card, nativeRow) end
         if nativeRow then
-            for _, t in ipairs(r.__borderPieces or {}) do t:SetVertexColor(0.42, 0.32, 0.20) end
+            for _, t in ipairs(r.__borderPieces or {}) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.32, 0.20)) end
         else
-            for _, t in ipairs(r.__borderPieces or {}) do t:SetVertexColor(cr, cg, cb) end
+            for _, t in ipairs(r.__borderPieces or {}) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb)) end
         end
         PiecesSetShown(r.__hl, false)
         r:ClearAllPoints()
@@ -5622,29 +5622,29 @@ local function wpPinAcquire(canvas)
                 nm = nm or tostring(it.qid)
                 local tag, sub
                 if it.lvLow then
-                    tag = "|cffc8c8c8[" .. L["未解锁"] .. "]|r"
+                    tag = (_G.DF_NS.VisualComp.Code("c8c8c8") .. "[") .. L["未解锁"] .. "]|r"
                     sub = format(L["等级未达到：需要角色等级 %d"], it.needLv)
                 elseif it.blocked then
-                    tag = "|cffc8c8c8[" .. L["未解锁"] .. "]|r"
+                    tag = (_G.DF_NS.VisualComp.Code("c8c8c8") .. "[") .. L["未解锁"] .. "]|r"
                     DG.RequestQuest(it.pre)
                     sub = format(L["需先完成：%s"], tostring(DG.QuestName and DG.QuestName(it.pre) or it.pre))
                 elseif it.blocking then
-                    tag = it.opt and ("|cff7fd287[" .. L["可选"] .. "]|r") or ("|cff8ca6ff[" .. L["前置"] .. "]|r")
+                    tag = it.opt and ((_G.DF_NS.VisualComp.Code("7fd287") .. "[") .. L["可选"] .. "]|r") or ((_G.DF_NS.VisualComp.Code("8ca6ff") .. "[") .. L["前置"] .. "]|r")
                     DG.RequestQuest(it.blocking)
                     sub = format(L["完成后解锁：%s"], tostring(DG.QuestName and DG.QuestName(it.blocking) or it.blocking))
                 else
-                    tag = "|cffffd100[" .. L["可接"] .. "]|r"
+                    tag = (_G.DF_NS.VisualComp.Code("ffd100") .. "[") .. L["可接"] .. "]|r"
                 end
-                GameTooltip:AddLine(tag .. " " .. nm, 0.94, 0.94, 0.94, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, tag .. " " .. nm, 0.94, 0.94, 0.94, true)
                 if sub then
-                    GameTooltip:AddLine(sub, 0.91, 0.71, 0.35, true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, sub, 0.91, 0.71, 0.35, true)
                 end
                 local dn = wpDName(st.qdk[it.qid])
                 if dn then
-                    GameTooltip:AddLine(dn .. " " .. L["副本任务"], 0.66, 0.66, 0.66, true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, dn .. " " .. L["副本任务"], 0.66, 0.66, 0.66, true)
                 end
             end
-            GameTooltip:AddLine((L["点击进入[无限副本手册]任务详情"] or ""):gsub("%[(.-)%]", "|cffffd100[%1]|r"), 0.62, 0.62, 0.62, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, (L["点击进入[无限副本手册]任务详情"] or ""):gsub("%[(.-)%]", (_G.DF_NS.VisualComp.Code("ffd100") .. "[%1]|r")), 0.62, 0.62, 0.62, true)
             GameTooltip:Show()
         end)
         p:SetScript("OnLeave", function()
@@ -6105,7 +6105,7 @@ local function wpSetFs(parent, size, col)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     local flags = (ns.hui and ns.hui.FontFlags and ns.hui.FontFlags("OUTLINE")) or "OUTLINE"
     fs:SetFont(ns.FONT, size, flags)
-    fs:SetTextColor(col[1], col[2], col[3])
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
     return fs
 end
 
@@ -6500,8 +6500,7 @@ function MC.InInstance()
 end
 
 function MC.LocationEnabled()
-    local db = DungeonsForeverDB
-    return type(db) == "table" and db.mapLocOn ~= false
+    return not (ns.MapModule and ns.MapModule.hideSelf)
 end
 
 MC.NoLocate = { [3039] = true, [2959] = true, [3001] = true }
@@ -6561,7 +6560,7 @@ function MC.TrySolve()
     if #cpts < 3 then return end
     local aff = MC.Solve(cpts)
     if not aff then
-        print("|cffff8080[DF]|r 三点太接近/共线，解不出，请换更分散的点再 add")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 三点太接近/共线，解不出，请换更分散的点再 add"))
         return
     end
     local minx, maxx, miny, maxy = 1, 0, 1, 0
@@ -6575,7 +6574,7 @@ function MC.TrySolve()
     local w, h = maxx - minx, maxy - miny
     local mc = math.max(math.abs(aff.a), math.abs(aff.b), math.abs(aff.d), math.abs(aff.e))
     if w < 0.15 or h < 0.15 or mc > 0.02 then
-        print(string.format("|cffff8080[DF]|r 这些点太集中/共线（横跨 %.0f%%、纵跨 %.0f%%），解出来会偏，先不保存。请走到横向和纵向都更远的位置继续 /dfpos add。", w * 100, h * 100))
+        print(string.format((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 这些点太集中/共线（横跨 %.0f%%、纵跨 %.0f%%），解出来会偏，先不保存。请走到横向和纵向都更远的位置继续 /dfpos add。"), w * 100, h * 100))
         return
     end
     if MC.__calibRegion then
@@ -6601,13 +6600,13 @@ function MC.TrySolve()
             MC.__calibOn = false
             MC.__calibRegion = false
             MC.__calibSlot = nil
-            print(string.format("|cff46bf72[DF]|r 第 %d 区标定已保存（%d 点）。按所在区域自动选标定。", slot, #cpts))
+            print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 第 %d 区标定已保存（%d 点）。按所在区域自动选标定。"), slot, #cpts))
             return true
         end
     end
     MC.Save(MC.__calibId, MC.__calibFloor, aff)
     MC.__calibOn = false
-    print(string.format("|cff46bf72[DF]|r 标定完成并已保存（%d 点，横跨 %.0f%% 纵跨 %.0f%%）。/dfpos on 显示绿点。", #cpts, w * 100, h * 100))
+    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 标定完成并已保存（%d 点，横跨 %.0f%% 纵跨 %.0f%%）。/dfpos on 显示绿点。"), #cpts, w * 100, h * 100))
     return true
 end
 
@@ -6615,16 +6614,16 @@ function MC.Begin()
     local MP = ns.MapPlayer
     local v = MP and MP.ActiveView and MP.ActiveView()
     if not v then
-        print("|cffff8080[DF]|r 先打开副本地图（在副本内）再标定")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 先打开副本地图（在副本内）再标定"))
         return
     end
     if not MC.InInstance() then
-        print("|cffff8080[DF]|r 你当前不在副本内，无法标定")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 你当前不在副本内，无法标定"))
         return
     end
     local cur = MC.CurrentSlug()
     if cur and v.__mpId ~= cur then
-        print("|cffff8080[DF]|r 当前显示的不是你所在副本的图（应为本图：" .. tostring(cur) .. "）")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 当前显示的不是你所在副本的图（应为本图：") .. tostring(cur) .. "）")
         return
     end
     cpts = {}
@@ -6632,13 +6631,13 @@ function MC.Begin()
     MC.__calibRegion = false
     MC.__calibId, MC.__calibFloor = v.__mpId, v.__mpFloor
     MC.Keep(true)
-    print("|cff46bf72[DF]|r 标定开始：" .. tostring(v.__mpId) .. " 第 " .. tostring(v.__mpFloor) .. " 层")
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 标定开始：") .. tostring(v.__mpId) .. " 第 " .. tostring(v.__mpFloor) .. " 层")
     print("走到 Boss 附近，在地图上点选该 Boss 图标（选中会变大），再输入 /dfpos add；换 3 个分散的 Boss（横向、纵向都要拉开，别排成一条线）。点太挤会提示不保存。")
 end
 
 function MC.Add()
     if not MC.__calibOn then
-        print("|cffff8080[DF]|r 先 /dfpos cal 开始标定")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 先 /dfpos cal 开始标定"))
         return
     end
     local MP = ns.MapPlayer
@@ -6646,11 +6645,11 @@ function MC.Add()
     local id = (v and v.__mpId) or MC.__calibId
     local floor = (v and v.__mpFloor) or MC.__calibFloor
     if id ~= MC.__calibId then
-        print("|cffff8080[DF]|r 当前显示的不是标定开始的图，请 /dfpos cal 重新开始")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 当前显示的不是标定开始的图，请 /dfpos cal 重新开始"))
         return
     end
     if #cpts > 0 and floor ~= MC.__calibFloor then
-        print("|cffff8080[DF]|r 点数要标在同一层：当前第 " .. tostring(floor) .. " 层，已记录第 " .. tostring(MC.__calibFloor) .. " 层，请切回该层再 add")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 点数要标在同一层：当前第 ") .. tostring(floor) .. " 层，已记录第 " .. tostring(MC.__calibFloor) .. " 层，请切回该层再 add")
         return
     end
     local px, py, pname
@@ -6693,17 +6692,17 @@ function MC.Add()
         end
     end
     if not px then
-        print("|cffff8080[DF]|r 先在地图上点选一个 Boss 图标（让它变大/选中），再 /dfpos add")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 先在地图上点选一个 Boss 图标（让它变大/选中），再 /dfpos add"))
         return
     end
     MC.__calibFloor = floor
     local wx, wy = MC.World()
     if not wx then
-        print("|cffff8080[DF]|r 世界定位还没就绪，稍等 1-2 秒再 /dfpos add")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 世界定位还没就绪，稍等 1-2 秒再 /dfpos add"))
         return
     end
     cpts[#cpts + 1] = { px = px, py = py, wx = wx, wy = wy }
-    print(string.format("|cff46bf72[DF]|r 记录 %d/3：%s  图 %.1f%%,%.1f%%  世界 %.1f,%.1f", #cpts, tostring(pname or "?"), px * 100, py * 100, wx, wy))
+    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 记录 %d/3：%s  图 %.1f%%,%.1f%%  世界 %.1f,%.1f"), #cpts, tostring(pname or "?"), px * 100, py * 100, wx, wy))
     MC.TrySolve()
 end
 
@@ -6736,21 +6735,21 @@ local function overlayClick()
     if py < 0 then py = 0 elseif py > 1 then py = 1 end
     local wx, wy = MC.World()
     if not wx then
-        print("|cffff8080[DF]|r 世界定位还没就绪，稍等一下再点")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 世界定位还没就绪，稍等一下再点"))
         return
     end
     cpts[#cpts + 1] = { px = px, py = py, wx = wx, wy = wy }
-    print(string.format("|cff46bf72[DF]|r 记录 %d/3：图 %.1f%%,%.1f%%  世界 %.1f,%.1f", #cpts, px * 100, py * 100, wx, wy))
+    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 记录 %d/3：图 %.1f%%,%.1f%%  世界 %.1f,%.1f"), #cpts, px * 100, py * 100, wx, wy))
     if #cpts >= 3 and MC.TrySolve() then destroyOverlay() end
 end
 
 function MC.ClickStart()
     local MP = ns.MapPlayer
     local v = MP and MP.ActiveView and MP.ActiveView()
-    if not v then print("|cffff8080[DF]|r 先打开副本地图再点标定") return end
-    if not MC.InInstance() then print("|cffff8080[DF]|r 你当前不在副本内，无法标定") return end
+    if not v then print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 先打开副本地图再点标定")) return end
+    if not MC.InInstance() then print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 你当前不在副本内，无法标定")) return end
     local cur = MC.CurrentSlug()
-    if cur and v.__mpId ~= cur then print("|cffff8080[DF]|r 当前显示的不是你所在副本的图（应为本图：" .. tostring(cur) .. "）") return end
+    if cur and v.__mpId ~= cur then print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 当前显示的不是你所在副本的图（应为本图：") .. tostring(cur) .. "）") return end
     cpts = {}
     MC.__calibOn = true
     MC.__calibRegion = false
@@ -6767,7 +6766,7 @@ function MC.ClickStart()
     ov:SetScript("OnClick", overlayClick)
     ov:Show()
     calibOverlay = ov
-    print("|cff46bf72[DF]|r 点击标定：" .. tostring(v.__mpId) .. " 第 " .. tostring(v.__mpFloor) .. " 层")
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 点击标定：") .. tostring(v.__mpId) .. " 第 " .. tostring(v.__mpFloor) .. " 层")
     print("站到一个你能在图上认出的位置，在地图上点一下；换 3 个不同位置各点一次。")
 end
 
@@ -6777,27 +6776,27 @@ function MC.Stop()
     cpts = {}
     destroyOverlay()
     MC.Keep(false)
-    print("|cff46bf72[DF]|r 标定已停止")
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 标定已停止"))
 end
 
 function MC.Info()
     local MP = ns.MapPlayer
     local v = MP and MP.ActiveView and MP.ActiveView()
-    if not v then print("|cff46bf72[DF]|r 没有打开的副本图") return end
+    if not v then print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 没有打开的副本图")) return end
     local aff = MC.Get(v.__mpId, v.__mpFloor)
     local wx, wy = MC.World()
-    print(string.format("|cff46bf72[DF]|r 图=%s 层=%s 已标定=%s 开关=%s 世界=%s,%s", tostring(v.__mpId), tostring(v.__mpFloor), tostring(aff ~= nil), tostring(MC.LocationEnabled()), tostring(wx), tostring(wy)))
+    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 图=%s 层=%s 已标定=%s 开关=%s 世界=%s,%s"), tostring(v.__mpId), tostring(v.__mpFloor), tostring(aff ~= nil), tostring(MC.LocationEnabled()), tostring(wx), tostring(wy)))
     local DNz = ns.PathLocator
     if DNz and DNz.IsRunning and DNz.IsRunning() then
         local zx, zy, zz = DNz.Get()
-        print(string.format("|cff46bf72[DF]|r 定位z=%s", tostring(zz)))
+        print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 定位z=%s"), tostring(zz)))
     end
 end
 
 SLASH_DFPOS1 = "/dfpos"
 SlashCmdList["DFPOS"] = function(msg)
     if not (ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled()) then
-        print("|cffff8080[DF]|r 副本内定位已停用")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 副本内定位已停用"))
         return
     end
     msg = (msg or ""):lower():gsub("%s+", "")
@@ -6810,7 +6809,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if MC.__calibOn then
             MC.__calibRegion = true
             MC.__calibSlot = slot
-            print("|cff46bf72[DF]|r 分区点击标定" .. (slot and ("（第" .. slot .. "区）") or "") .. "：站到目标区域，在这张图上点 3 个不同位置。")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 分区点击标定") .. (slot and ("（第" .. slot .. "区）") or "") .. "：站到目标区域，在这张图上点 3 个不同位置。")
         end
     elseif msg == "cal2" or msg == "region" or msg:match("^cal2%d$") or msg:match("^region%d$") then
         local slot = tonumber(msg:match("(%d)$"))
@@ -6818,7 +6817,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if MC.__calibOn then
             MC.__calibRegion = true
             MC.__calibSlot = slot
-            print("|cff46bf72[DF]|r 分区标定" .. (slot and ("（第" .. slot .. "区）") or "") .. "：站到目标区域，点选 3 个分散 Boss 各 /dfpos add。")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 分区标定") .. (slot and ("（第" .. slot .. "区）") or "") .. "：站到目标区域，点选 3 个分散 Boss 各 /dfpos add。")
         end
     elseif msg == "rgnauto" then
         local MP = ns.MapPlayer
@@ -6827,7 +6826,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if v and type(db) == "table" then
             db.mapRegionForce = db.mapRegionForce or {}
             db.mapRegionForce[tostring(v.__mpId) .. "|" .. tostring(v.__mpFloor)] = nil
-            print("|cff46bf72[DF]|r 分区：自动(按位置)")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 分区：自动(按位置)"))
         end
     elseif msg:match("^rgn%d+$") then
         local n = tonumber(msg:match("(%d+)$"))
@@ -6837,7 +6836,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if v and n and type(db) == "table" then
             db.mapRegionForce = db.mapRegionForce or {}
             db.mapRegionForce[tostring(v.__mpId) .. "|" .. tostring(v.__mpFloor)] = n
-            print("|cff46bf72[DF]|r 已强制使用第 " .. n .. " 区标定（/dfpos rgnauto 恢复自动）")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已强制使用第 ") .. n .. " 区标定（/dfpos rgnauto 恢复自动）")
         end
     elseif msg:match("^area%d+$") then
         local n = tonumber(msg:match("(%d+)$"))
@@ -6854,28 +6853,25 @@ SlashCmdList["DFPOS"] = function(msg)
             local DN = ns.PathLocator
             if DN and DN.IsRunning and DN.IsRunning() then local _, _, z0 = DN.Get(); zz = z0 end
             t[#t + 1] = { x = wx, y = wy, z = zz, n = n }
-            print("|cff46bf72[DF]|r 已标记此处用第 " .. n .. " 区坐标（本图共 " .. #t .. " 处标记）")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已标记此处用第 ") .. n .. " 区坐标（本图共 " .. #t .. " 处标记）")
         else
-            print("|cffffff80[DF]|r 需要副本内、地图已打开、定位就绪")
+            print((_G.DF_NS.VisualComp.Code("ffff80") .. "[DF]|r 需要副本内、地图已打开、定位就绪"))
         end
     elseif msg == "stop" then MC.Stop()
     elseif msg == "on" then
-        local db = DungeonsForeverDB
-        if type(db) == "table" then db.mapLocOn = true end
+        if M.hideSelf then M.ToggleSelf() end
         local MP = ns.MapPlayer
         local v = MP and MP.ActiveView and MP.ActiveView()
         if v and not MC.Get(v.__mpId, v.__mpFloor) then
-            print("|cffffb84d[DF]|r 当前图还没标定，绿点不会显示。先 /dfpos cal，走到 Boss 附近点选其图标再 /dfpos add，共 3 个。")
+            print((_G.DF_NS.VisualComp.Code("ffb84d") .. "[DF]|r 当前图还没标定，绿点不会显示。先 /dfpos cal，走到 Boss 附近点选其图标再 /dfpos add，共 3 个。"))
         else
-            print("|cff46bf72[DF]|r 副本地图定位：开（会占用导航箭头）")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 副本地图定位：开（地图与标记 → 自身位置）"))
         end
     elseif msg == "off" then
-        local db = DungeonsForeverDB
-        if type(db) == "table" then db.mapLocOn = false end
-        MC.Keep(false)
-        print("|cff46bf72[DF]|r 副本地图定位：关")
+        if not M.hideSelf then M.ToggleSelf() end
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 副本地图定位：关（地图与标记 → 自身位置）"))
     elseif msg == "help" then
-        print("|cff46bf72[DF]|r 副本地图定位命令：")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 副本地图定位命令："))
         print("  /dfpos cal  开始标定（副本内，用当前这张图）")
         print("  走到 Boss 附近 -> 点地图上的 Boss 图标选中 -> /dfpos add ，换 3 个分散 Boss")
         print("  /dfpos click  备用：直接在地图上点你所在位置 3 次")
@@ -6885,7 +6881,7 @@ SlashCmdList["DFPOS"] = function(msg)
         local MP = ns.MapPlayer
         local v = MP and MP.ActiveView and MP.ActiveView()
         if v then MC.Clear(v.__mpId, v.__mpFloor) end
-        print("|cff46bf72[DF]|r 已清除当前图标定")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已清除当前图标定"))
     else MC.Info() end
 end
 

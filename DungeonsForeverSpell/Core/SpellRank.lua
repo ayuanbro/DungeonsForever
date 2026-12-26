@@ -9,7 +9,7 @@ local MAX_SLOT = 180
 
 local function Say(msg)
     if DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("|cff46bf72DungeonsForever|r " .. msg)
+        DEFAULT_CHAT_FRAME:AddMessage((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r ") .. msg)
     end
 end
 SR.Say = Say

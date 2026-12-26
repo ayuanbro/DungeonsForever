@@ -257,8 +257,8 @@ function SL.Left(page)
             if self.__sel then return end
             local c = self.__ink
             if not c then return end
-            if self.nm then self.nm:SetTextColor(c[1], c[2], c[3]) end
-            if self.sp then self.sp:SetTextColor(c[1], c[2], c[3]) end
+            if self.nm then self.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
+            if self.sp then self.sp:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
         end)
         SL.rows[i] = r
     end
@@ -492,13 +492,13 @@ function SL.SyncHover()
                 if over or r.__sel then
                     r.nm:SetTextColor(1, 1, 1)
                 else
-                    r.nm:SetTextColor(c[1], c[2], c[3])
+                    r.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                 end
                 if not r.__sel then
                     if over then
                         r.sp:SetTextColor(1, 1, 1)
                     else
-                        r.sp:SetTextColor(c[1], c[2], c[3])
+                        r.sp:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                     end
                 end
             end
@@ -554,11 +554,11 @@ function SL.PaintList()
             r.__ink = { cr, cg, cb }
             if on then
                 SL.PlaceSel(r)
-                r.nm:SetTextColor(cr, cg, cb)
+                r.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
                 r.sp:SetTextColor(1, 1, 1)
             else
-                r.nm:SetTextColor(cr, cg, cb)
-                r.sp:SetTextColor(cr, cg, cb)
+                r.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
+                r.sp:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
             end
             SetTexture(r.tex, ClassIconPath(rec.class))
             r.nm:SetText(SL.SetName(rec))

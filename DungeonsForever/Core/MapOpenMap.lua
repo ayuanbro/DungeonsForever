@@ -163,7 +163,7 @@ local function wrap(pin)
             if en then en(target) end
             local ids = on() and B.IdsAt(target.u, target.v) or nil
             if ids and #ids > 0 then
-                GameTooltip:AddLine(#ids > 1 and L["点击选择副本"] or L["点击查看副本地图"], 0.55, 0.75, 0.55)
+                GameTooltip:AddLine(#ids > 1 and L["点击选择副本"] or L["点击查看副本地图"],_G.DF_NS.VisualComp.RGB( 0.55, 0.75, 0.55))
                 GameTooltip:Show()
             end
         end

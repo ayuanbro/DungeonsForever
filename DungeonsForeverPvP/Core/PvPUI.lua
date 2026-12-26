@@ -524,7 +524,7 @@ function PV.NewCard(parent)
         f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
         f.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
         f.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-        f.bg:SetColorTexture(0x16 / 255, 0x1A / 255, 0x22 / 255, 1)
+        f.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
     end
     local it = f:CreateTexture(nil, "ARTWORK")
     it:SetSize(PV.CARD_ICON, PV.CARD_ICON)
@@ -589,7 +589,7 @@ function PV.PaintCard(f, id, showLvl)
     if ok then
         if Host.DG.QColor and Host.DG.QualOf then
             local qr, qg, qb = Host.DG.QColor(Host.DG.QualOf(id))
-            if qr then f.name:SetTextColor(qr, qg, qb) end
+            if qr then f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
         if Host.DG and Host.DG.ItemMeta then
             local meta = Host.DG.ItemMeta(id)
@@ -608,7 +608,7 @@ function PV.PaintCard(f, id, showLvl)
             end
         end
     else
-        f.name:SetTextColor(Unpack(C_GREY))
+        f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         if Host.DG and Host.DG.RequestItem then Host.DG.RequestItem(id) end
     end
     f.iconTex:SetTexture(ItemIcon(id))
@@ -828,12 +828,12 @@ local function MakeScrollBar(sc, ch, host)
     thumb:SetScript("OnEnter", function()
         local c5 = HUI and HUI.layer and HUI.layer.L5
         if not (tpr and c5) then return end
-        for _, t in ipairs(tpr) do t:SetVertexColor(c5[1], c5[2], c5[3]) end
+        for _, t in ipairs(tpr) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c5[1], c5[2], c5[3])) end
     end)
     thumb:SetScript("OnLeave", function()
         local c4 = HUI and HUI.layer and HUI.layer.L4
         if not (tpr and c4) then return end
-        for _, t in ipairs(tpr) do t:SetVertexColor(c4[1], c4[2], c4[3]) end
+        for _, t in ipairs(tpr) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c4[1], c4[2], c4[3])) end
     end)
     thumb:SetPoint("TOP", bar, "TOP", 0, -1)
     local function Update()
@@ -1061,7 +1061,7 @@ function PV.Build(page)
         headCard.bg = headCard:CreateTexture(nil, "BACKGROUND", nil, 1)
         headCard.bg:SetPoint("TOPLEFT", headCard, "TOPLEFT", 1, -1)
         headCard.bg:SetPoint("BOTTOMRIGHT", headCard, "BOTTOMRIGHT", -1, 1)
-        headCard.bg:SetColorTexture(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+        headCard.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     end
     headCard.art = headCard:CreateTexture(nil, "BACKGROUND")
     headCard.art:SetDrawLayer("BACKGROUND", 2)
@@ -1125,7 +1125,7 @@ function PV.Build(page)
             f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
             f.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
             f.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-            f.bg:SetColorTexture(r1 / 255, g1 / 255, b1 / 255, 1)
+            f.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(r1 / 255, g1 / 255, b1 / 255, 1))
         end
         return f
     end
@@ -1230,7 +1230,7 @@ function PV.Build(page)
         r.bar:SetPoint("TOPLEFT", r.barBG, "TOPLEFT", 0, 0)
         r.bar:SetHeight(10)
         local acb = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
-        r.bar:SetColorTexture(acb[1], acb[2], acb[3], 0.85)
+        r.bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(acb[1], acb[2], acb[3], 0.85))
         r.cum = MakeFS(r, 14, C_TEXT, "RIGHT")
         r.cum:SetPoint("TOPRIGHT", r, "TOPLEFT", capColW - 56, -7)
         r.inc = MakeFS(r, 14, C_GREY, "RIGHT")
@@ -1265,7 +1265,7 @@ function PV.Build(page)
         r.cum:SetPoint("TOPRIGHT", r, "TOPLEFT", 292, -13)
         r.inc = MakeFS(r, 14, C_GREY, "RIGHT")
         r.inc:SetPoint("TOPRIGHT", r, "TOPLEFT", 368, -13)
-        r.inc:SetTextColor(0.27, 0.75, 0.45, 1)
+        r.inc:SetTextColor(_G.DF_NS.VisualComp.RGB(0.27, 0.75, 0.45, 1))
         r.sep = r:CreateTexture(nil, "BACKGROUND")
         r.sep:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 0, 0)
         r.sep:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 0, 0)
@@ -1412,7 +1412,7 @@ function PV.Build(page)
         local ar = arHost:CreateTexture(nil, "ARTWORK")
         ar:SetSize(PV.MARK_ARROW, PV.MARK_ARROW)
         ar:SetTexture(PV.MARK_ARROW_TEX)
-        ar:SetVertexColor(Unpack(C_GOLD))
+        ar:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         ar:Hide()
         PV.markArrows[i] = ar
     end
@@ -1423,9 +1423,9 @@ function PV.Build(page)
         local bfs = bt:GetFontString()
         if bfs then
             if i == 1 then
-                bfs:SetTextColor(0.40, 0.62, 1.00, 1)
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.40, 0.62, 1.00, 1))
             else
-                bfs:SetTextColor(1.00, 0.36, 0.26, 1)
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.36, 0.26, 1))
             end
             bfs:ClearAllPoints()
             bfs:SetPoint("TOPLEFT", bt, "TOPLEFT", 7 + 16 + 3, 0)
@@ -1455,9 +1455,9 @@ function PV.Build(page)
                 local fs = bt:GetFontString()
                 if fs then
                     if i == 1 then
-                        fs:SetTextColor(0.40, 0.62, 1.00)
+                        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.40, 0.62, 1.00))
                     else
-                        fs:SetTextColor(1.00, 0.36, 0.26)
+                        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.36, 0.26))
                     end
                 end
             end
@@ -1582,9 +1582,9 @@ function PV.Build(page)
     PV.mileBG = child:CreateTexture(nil, "BACKGROUND")
     PV.mileBG:SetColorTexture(1, 1, 1, 0.08)
     PV.mileRed = child:CreateTexture(nil, "ARTWORK")
-    PV.mileRed:SetColorTexture(0.85, 0.3, 0.25, 0.5)
+    PV.mileRed:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.85, 0.3, 0.25, 0.5))
     PV.mileMark = child:CreateTexture(nil, "OVERLAY")
-    PV.mileMark:SetColorTexture(1, 0.82, 0, 0.95)
+    PV.mileMark:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 0.82, 0, 0.95))
     coroutine.yield()
     for i = 1, 4 do
         PV.mileTicks[i] = child:CreateTexture(nil, "OVERLAY")
@@ -1655,7 +1655,7 @@ function PV.Build(page)
     else
         local b = pop:CreateTexture(nil, "BACKGROUND")
         b:SetAllPoints(pop)
-        b:SetColorTexture(0x0A/255, 0x0C/255, 0x10/255, 0.97)
+        b:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x0A/255, 0x0C/255, 0x10/255, 0.97))
     end
     pop.title = MakeFS(pop, 16, C_GOLD, "LEFT")
     pop.title:SetPoint("TOPLEFT", pop, "TOPLEFT", 12, -12)
@@ -1706,7 +1706,7 @@ function PV.Build(page)
     else
         local sb = spop:CreateTexture(nil, "BACKGROUND")
         sb:SetAllPoints(spop)
-        sb:SetColorTexture(0x0A / 255, 0x0C / 255, 0x10 / 255, 0.97)
+        sb:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 0.97))
     end
     spop.title = MakeFS(spop, 16, C_GOLD, "LEFT")
     spop.title:SetPoint("TOPLEFT", spop, "TOPLEFT", 12, -12)
@@ -2156,9 +2156,9 @@ function PV.RenderRanks()
         row.badge:SetTexture(format("Interface\\PvPRankBadges\\PvPRank%02d", i))
         row.name:SetText(PV.faction == "H" and nm.h or nm.a)
         if i == 14 then
-            row.name:SetTextColor(1, 0.5, 0, 1)
+            row.name:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.5, 0, 1))
         else
-            row.name:SetTextColor(Unpack(C_GOLD))
+            row.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         end
         row.pts:SetText(format("%d", rec.pts))
         row.cum:SetText(format("%d", rec.cum))
@@ -2295,7 +2295,7 @@ function PV.RenderSets()
         row.count:SetText(format("%d", #(rec.blue.A) + #(rec.epic.A)))
         row:SetPoint("TOPLEFT", PV.child, "TOPLEFT", 12,
             -(y + (i - 1) * (PV.ROW_H + PV.ROW_GAP)))
-        row.name:SetTextColor(Unpack((PV.selSet == i) and C_WHITE or C_TEXT))
+        row.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack((PV.selSet == i) and C_WHITE or C_TEXT)))
         row.__sel = (PV.selSet == i)
         PaintSetRow(row)
         if ns.hui and ns.hui.PaintRowSelect then
@@ -2881,7 +2881,7 @@ if ns.hui and ns.hui.OnThemeChange then
     ns.hui.OnThemeChange(function()
         local ac = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
         for _, r in ipairs(PV.capRows or {}) do
-            if r and r.bar then r.bar:SetColorTexture(ac[1], ac[2], ac[3], 0.85) end
+            if r and r.bar then r.bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 0.85)) end
         end
     end)
 end

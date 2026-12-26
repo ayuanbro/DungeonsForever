@@ -105,7 +105,7 @@ function ns.TalentBuildStore()
         end
         ts.v = STORE_VER
         if dropped > 0 and ns.L then
-            print('|cff46bf72[职业]|r ' .. string.format(ns.L['已清理 %d 条重复的天赋方案'], dropped))
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. '[职业]|r ') .. string.format(ns.L['已清理 %d 条重复的天赋方案'], dropped))
         end
     end
     local stale
@@ -136,8 +136,12 @@ end
 
 ns.TalentBuildStore()
 
-local TIP_WHITE = "|cffffffff"
-local TIP_RED = "|cffff2020"
+local TIP_WHITE = (_G.DF_NS.VisualComp.Code("ffffff"))
+local TIP_RED = (_G.DF_NS.VisualComp.Code("ff2020"))
+_G.DF_NS.VisualComp.OnRefresh(function()
+    TIP_WHITE = _G.DF_NS.VisualComp.Text(TIP_WHITE)
+    TIP_RED = _G.DF_NS.VisualComp.Text(TIP_RED)
+end)
 local TIP_NOISE = { ["法术 ID"] = true, ["图标 ID"] = true, ["Spell ID"] = true, ["Icon ID"] = true }
 
 local function TipSpell(spid)

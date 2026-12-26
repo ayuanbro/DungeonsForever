@@ -49,7 +49,7 @@ end
 
 local function rect(t, host, x, y, w, h, r, g, b, a, sub)
     t:SetTexture(WHITE)
-    t:SetVertexColor(r, g, b, a)
+    t:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a))
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", host, "TOPLEFT", x, -y)
     t:SetSize(w, h)
@@ -59,7 +59,7 @@ end
 
 local function disc(t, host, x, y, d, r, g, b, a, sub)
     t:SetTexture(DOT)
-    t:SetVertexColor(r, g, b, a)
+    t:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a))
     t:ClearAllPoints()
     t:SetPoint("CENTER", host, "TOPLEFT", x, -y)
     t:SetSize(d, d)
@@ -75,7 +75,7 @@ local function bar(t, host, x1, y1, x2, y2, w, r, g, b, a, sub)
         return
     end
     t:SetTexture(WHITE)
-    t:SetVertexColor(r, g, b, a)
+    t:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a))
     t:ClearAllPoints()
     t:SetPoint("CENTER", host, "TOPLEFT", (x1 + x2) * 0.5, -(y1 + y2) * 0.5)
     t:SetSize(len, w)

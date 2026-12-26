@@ -333,6 +333,9 @@ for kind, fields in pairs(SPEC) do
 end
 
 local QCv
+local QREQ
+local QREQ_READY = false
+local REQUPDATE
 
 function S.ReleaseCaches()
     for i = 1, #LAZY do
@@ -450,6 +453,10 @@ local function fieldOf(kind, id, field)
             if #out == 0 then return nil end
             return out
         end
+        if field == "questStarts" then
+            if type(S.GetItemQuestStarts) == "function" then return S.GetItemQuestStarts(id) end
+            return nil
+        end
     elseif kind == "quest" then
         if field == "startedBy" then local s = startEndOf(p.startEnd, id); return s and { [1] = s } or nil end
         if field == "finishedBy" then local _, e = startEndOf(p.startEnd, id); return e and { [1] = e } or nil end
@@ -545,10 +552,6 @@ local function buildNextIndex()
     end
 end
 
-local QREQ
-local QREQ_READY = false
-local REQUPDATE
-
 local function loadReqData()
     if QREQ_READY then return end
     local T2 = ns.__SearchStoreText
@@ -621,13 +624,23 @@ function S.ClassesOf(mask)
     return namesFromMask(mask, CLASS_BITS)
 end
 
-function S.RepeatableOf(flags, special)
+function S.RepeatableKind(flags, special)
     local f = tonumber(flags) or 0
     local sp = tonumber(special) or 0
-    if f % 1048576 >= 524288 then return "每日" end
-    if sp % 512 >= 256 then return "每周" end
-    if sp % 256 >= 128 then return "每月" end
-    if f % 2 >= 1 then return "可重复" end
+    if f % 1048576 >= 524288 then return "daily" end
+    if sp % 512 >= 256 then return "weekly" end
+    if sp % 256 >= 128 then return "monthly" end
+    if sp % 2 >= 1 then return "repeatable" end
+    if f % 2 >= 1 then return "repeatable" end
+    return nil
+end
+
+function S.RepeatableOf(flags, special)
+    local kind = S.RepeatableKind(flags, special)
+    if kind == "daily" then return "每日" end
+    if kind == "weekly" then return "每周" end
+    if kind == "monthly" then return "每月" end
+    if kind == "repeatable" then return "可重复" end
     return nil
 end
 
@@ -684,39 +697,58 @@ end
 
 local NPC_S, NPC_E, OBJ_S, OBJ_E, ITEM_S
 local IDX_READY = false
+local IDX_QUEUE = nil
+local IDX_PENDING = false
+local IDX_TRIES = 0
 
 REQUPDATE = function()
     QREQ = nil
     QREQ_READY = false
     NPC_S, NPC_E, OBJ_S, OBJ_E, ITEM_S = nil, nil, nil, nil, nil
     IDX_READY = false
-    if ITEMQ_RESET then ITEMQ_RESET() end
+    IDX_QUEUE = nil
+    IDX_PENDING = false
+    IDX_TRIES = 0
 end
 
-local IDX_QUEUE = nil
-local IDX_PENDING = false
+local function idxSet(key, v)
+    if key == "X-DFS-NPCSTART" then NPC_S = v
+    elseif key == "X-DFS-NPCEND" then NPC_E = v
+    elseif key == "X-DFS-OBJSTART" then OBJ_S = v
+    elseif key == "X-DFS-OBJEND" then OBJ_E = v
+    elseif key == "X-DFS-ITEMSTART" then ITEM_S = v end
+end
 
 local function idxStep()
     if IDX_READY then IDX_PENDING = false return end
     local q = IDX_QUEUE
     if not q then IDX_PENDING = false return end
     local t0 = debugprofilestop and debugprofilestop() or 0
+    local retry
     while #q > 0 do
         local item = table.remove(q, 1)
-        local key, slot = item[1], item[2]
-        if not slot then
-            local v = loadIdx(key)
-            if key == "X-DFS-NPCSTART" then NPC_S = v
-            elseif key == "X-DFS-NPCEND" then NPC_E = v
-            elseif key == "X-DFS-OBJSTART" then OBJ_S = v
-            elseif key == "X-DFS-OBJEND" then OBJ_E = v
-            elseif key == "X-DFS-ITEMSTART" then ITEM_S = v end
+        local v = loadIdx(item[1])
+        if v ~= nil then
+            idxSet(item[1], v)
+        else
+            if not retry then retry = {} end
+            retry[#retry + 1] = item
         end
         if debugprofilestop and (debugprofilestop() - t0) >= 1.5 then break end
     end
+    if retry then
+        for i = 1, #retry do q[#q + 1] = retry[i] end
+    end
     if #q > 0 then
+        IDX_TRIES = IDX_TRIES + 1
+        if IDX_TRIES > 120 then
+            IDX_QUEUE = nil
+            IDX_PENDING = false
+            return
+        end
+        IDX_PENDING = true
         if C_Timer and C_Timer.After then
-            C_Timer.After(0, idxStep)
+            C_Timer.After(0.25, idxStep)
         else
             idxStep()
         end
@@ -724,7 +756,11 @@ local function idxStep()
     end
     IDX_READY = (NPC_S ~= nil and NPC_E ~= nil and OBJ_S ~= nil and OBJ_E ~= nil and ITEM_S ~= nil)
     IDX_PENDING = false
-    if IDX_READY and ns.__SearchRequery then pcall(ns.__SearchRequery) end
+    if IDX_READY then
+        if ns.__SearchRequery then pcall(ns.__SearchRequery) end
+        local QS = ns.QuestSearchModule
+        if QS and QS.page and QS.page:IsShown() and QS.RefreshLight then pcall(QS.RefreshLight) end
+    end
 end
 
 local function loadIdxAll()
@@ -847,11 +883,6 @@ function S.GetItemQuests(itemId)
     return ITEMQ and ITEMQ[itemId] or nil
 end
 
-ITEMQ_RESET = function()
-    ITEMQ = nil
-    ITEMQ_READY = false
-end
-
 
 NPC_START_OF = S.GetNpcQuestStarts
 NPC_END_OF = S.GetNpcQuestEnds
@@ -922,7 +953,18 @@ function S.GetQuest(id)
         if req.breadcrumbForQuestId then r.breadcrumbForQuestId = req.breadcrumbForQuestId end
         if req.exclusiveTo and #req.exclusiveTo > 0 then r.exclusiveTo = req.exclusiveTo end
         if req.startedByNpc and #req.startedByNpc > 0 then r.startedByNpc = req.startedByNpc end
+        if req.startedByObject and #req.startedByObject > 0 then r.startedByObject = req.startedByObject end
+        if req.startedByItem and #req.startedByItem > 0 then r.startedByItem = req.startedByItem end
         if req.finishedByNpc and #req.finishedByNpc > 0 then r.finishedByNpc = req.finishedByNpc end
+        if req.finishedByObject and #req.finishedByObject > 0 then r.finishedByObject = req.finishedByObject end
+        local sN, sO, sI = req.startedByNpc, req.startedByObject, req.startedByItem
+        if (sN and #sN > 0) or (sO and #sO > 0) or (sI and #sI > 0) then
+            r.Starts = { NPC = sN, GameObject = sO, Item = sI }
+        end
+        local fN, fO = req.finishedByNpc, req.finishedByObject
+        if (fN and #fN > 0) or (fO and #fO > 0) then
+            r.Finisher = { NPC = fN, GameObject = fO }
+        end
     end
     return r
 end
@@ -1040,6 +1082,10 @@ end
 
 
 function S.OnDataDecoded()
+    if ITEMQ_READY or ITEMQ_PARSING then return end
+    loadItemQ()
 end
+
+if not ITEMQ_READY and not ITEMQ_PARSING then loadItemQ() end
 
 return S
