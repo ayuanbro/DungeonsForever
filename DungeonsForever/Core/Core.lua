@@ -193,6 +193,37 @@ for _, k in ipairs(ns.QUICK_TIER) do QUICK_TIER_SET[k] = true end
 local QUICK_RAID_SET = {}
 for _, k in ipairs(ns.QUICK_RAID) do QUICK_RAID_SET[k] = true end
 
+function ns.IsRaidMap(id)
+    if type(id) ~= "string" then return false end
+    local e = ns.DungeonEntry and ns.DungeonEntry[id]
+    if type(e) == "table" and e[5] == true then return true end
+    local rd = ns.RaidModule and ns.RaidModule.DETAILS
+    if type(rd) == "table" then
+        for _, rec in pairs(rd) do
+            if type(rec) == "table" and rec.id == id then return true end
+        end
+    end
+    return false
+end
+
+function ns.WorldEntryPoints(id)
+    local e = ns.DungeonEntry and ns.DungeonEntry[id]
+    if type(e) ~= "table" or type(e[1]) ~= "number" or type(e[2]) ~= "number" or type(e[3]) ~= "number" then return nil end
+    local raid = (e[5] == true) or ns.IsRaidMap(id)
+    local out = { { e[1], e[2], e[3], e[4], raid } }
+    local route = ns.DungeonEntryRoute and ns.DungeonEntryRoute[id]
+    if type(route) == "table" then
+        for i = 1, #route do
+            local p = route[i]
+            if type(p) == "table" and p[6] == true and type(p[1]) == "number"
+                and type(p[2]) == "number" and type(p[3]) == "number" then
+                out[#out + 1] = { p[1], p[2], p[3], p[4], raid }
+            end
+        end
+    end
+    return out
+end
+
 function ns.QuickCfg()
     local ui = DB().ui
     local q = ui.quick
@@ -394,6 +425,26 @@ function ns.SetMapEntry(on)
     if on and ns.WarnGamepadMap then pcall(ns.WarnGamepadMap) end
 end
 
+function ns.MapEntrySize()
+    local v = tonumber(DB().ui.mapEntrySize)
+    if not v then v = 22 end
+    v = math.floor(v + 0.5)
+    if v < 12 then v = 12 end
+    if v > 48 then v = 48 end
+    return v
+end
+
+function ns.SetMapEntrySize(v)
+    v = tonumber(v)
+    if not v then v = 22 end
+    v = math.floor(v + 0.5)
+    if v < 12 then v = 12 end
+    if v > 48 then v = 48 end
+    DB().ui.mapEntrySize = (v == 22) and nil or v
+    local W = ns.MapWorldModule
+    if W and W.ResetPins then pcall(W.ResetPins) end
+end
+
 function ns.InstanceMapOn()
     local v = DB().ui.instanceMap
     if v == nil then return true end
@@ -498,7 +549,7 @@ local function BuildGpWarn()
     body:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -40)
     body:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -40)
     body:SetJustifyH("LEFT")
-    body:SetText(ns.L["检测到手柄模式，而「地图增强」正开着。它在副本内会接管地图与任务面板，手柄操作可能失灵，建议关闭。"])
+    body:SetText(ns.L["检测到手柄模式，而「启用副本入口图钉」正开着。它会在世界地图上接管地图与任务面板，手柄操作可能失灵，建议关闭。"])
     body:SetTextColor(0.80, 0.82, 0.86)
 
     local function Close()
@@ -508,7 +559,7 @@ local function BuildGpWarn()
     local bt1 = ns.CreateButton(card)
     bt1:SetSize(140, 26)
     bt1:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 16, 38)
-    bt1:SetText(ns.L["关闭地图增强"])
+    bt1:SetText(ns.L["关闭副本入口图钉"])
     bt1:SetScript("OnClick", function()
         ns.PlaySound(1)
         Close()

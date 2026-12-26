@@ -13,6 +13,7 @@ local MakeOutline, SetOutline, SetButtonSelected = Host.MakeOutline, Host.SetOut
 local Unpack = Host.Unpack
 local C_GOLD, C_GREY = Host.C_GOLD, Host.C_GREY
 local C_DIM, C_WHITE, C_TEXT = Host.C_DIM, Host.C_WHITE, Host.C_TEXT
+local C_GREEN = Host.C_GREEN
 local PAGE_INSET = Host.PAGE_INSET
 local CONTENT_W = Host.CONTENT_W
 
@@ -72,7 +73,7 @@ RU.DETAILS = {
         nameEn = "Barrow Deeps",
         levelMin = 60,
         levelMax = 60,
-        zone = "",
+        zone = "冬泉谷 / 海加尔山",
         bosses = { "寒嚎", "恐网者卡利斯", "阿梅斯拉克斯", "拉弗斯与达莉莎", "长者纠爪", "悲伤之井", "德利纳尔·歌木", "索尼娅·暗影之谷", "翁布里诺斯" },
     },
     ["海加尔峰"] = {
@@ -84,6 +85,8 @@ RU.DETAILS = {
         bosses = { "班达拉尔", "迷时军团", "老暮暗潜伏者", "鬼影缠身的卡斯里斯", "长者敏德雷尔", "荆棘议会", "荒野之王", "腐朽古树", "希尔维斯翠丝·暮歌", "深渊者加拉里斯", "阿娜拉·寒风", "追踪者静风", "缚梦者尼苏斯" },
     },
 }
+
+if ns.MapWorldModule and ns.MapWorldModule.ResetEntryIndex then pcall(ns.MapWorldModule.ResetEntryIndex) end
 
 local function DB()
     local db = ns.DB()
@@ -228,6 +231,9 @@ function RU.NewCard(page)
     c.size:SetPoint("TOPRIGHT", c, "TOPRIGHT", -20, -32)
     c.boss = MakeFS(c, 14, C_GREY, "LEFT")
     c.boss:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -54)
+    c.prog = MakeFS(c, 14, C_GOLD, "LEFT")
+    c.prog:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 20, 18)
+    c.prog:Hide()
     c.__hovOn = false
     c:SetScript("OnEnter", function(self)
         self.__hovOn = true
@@ -261,6 +267,22 @@ function RU.PaintCard(c, rec, ec, ea)
     c.size:SetTextColor(cr, cg, cb)
     local nBoss = det and det.bosses and #det.bosses or nil
     c.boss:SetText(nBoss and (nBoss .. " " .. L["个首领"]) or L["首领数量未知"])
+    local killed, total = 0, 0
+    if det and det.id and ns.RaidLockout and type(ns.RaidLockout.Progress) == "function" then
+        local ok, a, b = pcall(ns.RaidLockout.Progress, det.id)
+        if ok then
+            killed = tonumber(a) or 0
+            total = tonumber(b) or 0
+        end
+    end
+    if total > 0 then
+        c.prog:SetText(format(L["本周进度：%d/%d"], killed, total))
+        c.prog:SetTextColor(Unpack(killed >= total and C_GREEN or C_GOLD))
+        c.prog:Show()
+    else
+        c.prog:SetText("")
+        c.prog:Hide()
+    end
     c.__edge = { ec[1], ec[2], ec[3], ea or 0.7 }
     if c.IsMouseOver and c:IsMouseOver() then
         c.__hovOn = true
@@ -1071,6 +1093,10 @@ end
 function RU.Build(page)
     if RU.built or RU.__bld then return end
     RU.page = page
+    page:HookScript("OnShow", function()
+        if ns.RaidLockout and type(ns.RaidLockout.Request) == "function" then pcall(ns.RaidLockout.Request) end
+        if RU.built then RU.Render() end
+    end)
     RU.tiers = { BuildTiers() }
     RU.cards, RU.wallLabels, RU.groups, RU.cullables = {}, {}, {}, {}
 
@@ -1264,4 +1290,10 @@ function RU.BuildNext()
     RU.__bld = nil
     RU.built = true
     RU.Render()
+end
+
+if ns.RaidLockout and type(ns.RaidLockout.AddListener) == "function" then
+    ns.RaidLockout.AddListener(function()
+        if RU.built then RU.Render() end
+    end)
 end

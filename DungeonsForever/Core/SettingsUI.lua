@@ -176,6 +176,16 @@ function H.setTab(key, v)
     H.applyQuick()
 end
 
+local function enhRowTag(r, spec, inset)
+    if not spec.tag then return nil end
+    local t = H.fs(r, 12, C.dim)
+    t:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(inset or 0), -5)
+    t:SetJustifyH("RIGHT")
+    if t.SetWordWrap then t:SetWordWrap(false) end
+    t:SetText(spec.tag)
+    return t
+end
+
 function H.toggle(card, spec, w)
     local h = (spec.help and not spec.inlineHelp) and 44 or 30
     local r = CreateFrame("Frame", nil, card)
@@ -197,6 +207,7 @@ function H.toggle(card, spec, w)
     end)
     r.__cb = cb
     if spec.onCheckButton then spec.onCheckButton(cb) end
+    enhRowTag(r, spec, spec.countKey and 106 or 48)
     if spec.countKey then
         local bt = ns.CreateButton(r)
         bt:SetSize(52, 22)
@@ -303,6 +314,7 @@ function H.select(card, spec, w)
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
+    enhRowTag(r, spec, bw + 12)
     if spec.help then
         local hl = H.fs(r, 12, C.dim)
         hl:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
@@ -417,6 +429,7 @@ function H.stepper(card, spec, w)
     edit:SetScript("OnEscapePressed", function() endEdit(false) end)
     edit:SetScript("OnEditFocusLost", function() endEdit(false) end)
     paint()
+    enhRowTag(r, spec, 122)
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
@@ -465,6 +478,7 @@ function H.button(card, spec, w)
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
+    enhRowTag(r, spec, 152)
     if spec.help then
         local hl = H.fs(r, 12, C.dim)
         hl:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
@@ -863,7 +877,7 @@ function H.recordIndex(rf, spec)
         section = b.section or "",
         kind = spec.kind,
         label = spec.label,
-        help = spec.help,
+        help = spec.help and (spec.tag and (spec.help .. " " .. spec.tag) or spec.help) or spec.tag,
         key = spec.key,
         unit = spec.unit,
         options = spec.options,
@@ -2180,6 +2194,8 @@ function H.resetTab(pageKey, ti)
     elseif pageKey == "maps" then
         local d = H.dg()
         if ti == 1 then
+            if H.db() then local u = H.db().ui; if type(u) == "table" then u.instanceMap = nil end end
+            if ns.SetInstanceMap then pcall(ns.SetInstanceMap, true) end
             d.mapBossHidden = nil; d.mapQuestHidden = nil; d.mapNoteHidden = nil; d.mapOtherHidden = nil
             d.mapSelfHidden = nil; d.mapRoutePal = nil; d.mapRouteThin = nil; d.mapNoSize = nil; d.mapStep = nil; d.mapRouteStyle = nil
             d.mapSkin = nil; d.mapWinScale = nil; d.miniAlpha = nil; d.autoMini = nil; d.mKeyOpen = nil; d.closeToMini = nil
@@ -2189,8 +2205,22 @@ function H.resetTab(pageKey, ti)
             if ns.MapWindowModule and ns.MapWindowModule.ApplyMapKey then pcall(ns.MapWindowModule.ApplyMapKey) end
             return true
         elseif ti == 2 then
+            if H.db() then local u = H.db().ui; if type(u) == "table" then u.mapEntry = nil; u.mapEntrySize = nil end end
+            if ns.SetMapEntrySize then pcall(ns.SetMapEntrySize, 22) end
+            if ns.SetMapEntry then pcall(ns.SetMapEntry, true) end
+            if ns.ExploreSetPins then pcall(ns.ExploreSetPins, false) end
             d.mapQuestPinsCfg = nil
-            if H.applyMapFlags then pcall(H.applyMapFlags) end
+            d.mapQuestPins = nil
+            d.mapPinsHidden = nil
+            local M2 = ns.MapModule
+            if M2 then
+                if M2.SyncPins then pcall(M2.SyncPins) end
+                if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+            end
+            if ns.MapWorldModule and ns.MapWorldModule.RefreshPins then pcall(ns.MapWorldModule.RefreshPins) end
+            if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+            if ns.SyncQuestPinIcon then pcall(ns.SyncQuestPinIcon) end
+            if ns.MapWorldModule and ns.MapWorldModule.SyncPinLogo then pcall(ns.MapWorldModule.SyncPinLogo) end
             return true
         end
     elseif pageKey == "tooltip" then
@@ -2240,18 +2270,13 @@ function H.resetTab(pageKey, ti)
         if type(db2.ui) ~= "table" then db2.ui = {} end
         if ti == 1 then
             local wasT = db2.ui.talentEnh == false
-            local wasL = db2.ui.legacyEnh == false
-            db2.ui.spellEnh = nil; db2.ui.talentEnh = nil; db2.ui.legacyEnh = nil
+            db2.ui.spellEnh = nil; db2.ui.talentEnh = nil
             if ns.SetSpellEnh then pcall(ns.SetSpellEnh, true) end
             if wasT and ns.SetTalentEnh then pcall(ns.SetTalentEnh, true) end
-            if wasL and ns.SetLegacyEnh then pcall(ns.SetLegacyEnh, true) end
         elseif ti == 2 then
-            db2.ui.mapEntry = nil; db2.ui.instanceMap = nil
-            if ns.SetMapEntry then pcall(ns.SetMapEntry, true) end
-            if ns.SetInstanceMap then pcall(ns.SetInstanceMap, true) end
-            local cfg = H.zone()
-            cfg.on = true
-            if H.zRefresh then pcall(H.zRefresh) end
+            local wasL = db2.ui.legacyEnh == false
+            db2.ui.legacyEnh = nil
+            if wasL and ns.SetLegacyEnh then pcall(ns.SetLegacyEnh, true) end
         elseif ti == 3 then
             db2.ui.ahScan = nil; db2.ui.tradePriceCard = nil; db2.ui.tradeMatPrice = nil; db2.ui.craftTimeHint = nil
             if ns.SetAHScan then pcall(ns.SetAHScan, true) end
@@ -2261,8 +2286,9 @@ function H.resetTab(pageKey, ti)
         elseif ti == 4 then
             local gdb = ns.GearDB and ns.GearDB()
             local arr = gdb and gdb.gear and gdb.gear.arrow
-            if type(arr) == "table" then arr.on = nil; arr.scope = nil end
+            if type(arr) == "table" then arr.on = nil; arr.scope = nil; arr.yui = nil end
             if ns.BagArrow then
+                if ns.BagArrow.SetYui then pcall(ns.BagArrow.SetYui, false) end
                 if ns.BagArrow.SetOn then pcall(ns.BagArrow.SetOn, true) end
                 if ns.BagArrow.Refresh then pcall(ns.BagArrow.Refresh) end
             end
@@ -3238,6 +3264,82 @@ local function EnhWinBg(parent, atlas, l, r, t, b)
     return tex
 end
 
+local function EnhBronzeFrame(b)
+    if type(b) ~= "table" then return end
+    local parts = {}
+    local CT = _G.C_Texture
+    local info
+    if CT and CT.GetAtlasInfo then
+        local ok, v = pcall(CT.GetAtlasInfo, "UI-HUD-ActionBar-Frame")
+        if ok then info = v end
+    end
+    if type(info) == "table" and info.file and info.width and info.height then
+        local file = info.file
+        local l, r, tp, bo = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+        local w, h = info.width, info.height
+        local du, dv = r - l, bo - tp
+        local ml, mt, mr, mb = 16, 20, 16, 20
+        if type(info.sliceData) == "table" and type(info.rawSize) == "table" and (info.rawSize.x or 0) > 0 then
+            local k = w / info.rawSize.x
+            ml = (info.sliceData.marginLeft or 32) * k
+            mr = (info.sliceData.marginRight or 32) * k
+            mt = (info.sliceData.marginTop or 40) * k
+            mb = (info.sliceData.marginBottom or 40) * k
+        end
+        local us = { { 0, ml / w }, { ml / w, 1 - mr / w }, { 1 - mr / w, 1 } }
+        local vs = { { 0, mt / h }, { mt / h, 1 - mb / h }, { 1 - mb / h, 1 } }
+        for i = 1, 9 do
+            local tx = b:CreateTexture(nil, "BORDER")
+            local col = ((i - 1) % 3) + 1
+            local row = math.floor((i - 1) / 3) + 1
+            tx:SetTexture(file)
+            tx:SetTexCoord(l + du * us[col][1], l + du * us[col][2], tp + dv * vs[row][1], tp + dv * vs[row][2])
+            tx:SetBlendMode("BLEND")
+            parts[i] = tx
+        end
+        local q = parts
+        q[1]:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        q[1]:SetSize(ml, mt)
+        q[3]:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        q[3]:SetSize(mr, mt)
+        q[7]:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        q[7]:SetSize(ml, mb)
+        q[9]:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        q[9]:SetSize(mr, mb)
+        q[2]:SetPoint("TOPLEFT", q[1], "TOPRIGHT", 0, 0)
+        q[2]:SetPoint("BOTTOMRIGHT", q[3], "BOTTOMLEFT", 0, 0)
+        q[8]:SetPoint("TOPLEFT", q[7], "TOPRIGHT", 0, 0)
+        q[8]:SetPoint("BOTTOMRIGHT", q[9], "BOTTOMLEFT", 0, 0)
+        q[4]:SetPoint("TOPLEFT", q[1], "BOTTOMLEFT", 0, 0)
+        q[4]:SetPoint("BOTTOMRIGHT", q[7], "TOPRIGHT", 0, 0)
+        q[6]:SetPoint("TOPLEFT", q[3], "BOTTOMLEFT", 0, 0)
+        q[6]:SetPoint("BOTTOMRIGHT", q[9], "TOPRIGHT", 0, 0)
+        q[5]:Hide()
+    else
+        local br, bg, bb = 0.62, 0.45, 0.22
+        local top = b:CreateTexture(nil, "BORDER")
+        top:SetColorTexture(br, bg, bb, 0.95)
+        top:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        top:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        top:SetHeight(2)
+        local bot = b:CreateTexture(nil, "BORDER")
+        bot:SetColorTexture(br, bg, bb, 0.95)
+        bot:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        bot:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        bot:SetHeight(2)
+        local lef = b:CreateTexture(nil, "BORDER")
+        lef:SetColorTexture(br, bg, bb, 0.95)
+        lef:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        lef:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        lef:SetWidth(2)
+        local rig = b:CreateTexture(nil, "BORDER")
+        rig:SetColorTexture(br, bg, bb, 0.95)
+        rig:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        rig:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        rig:SetWidth(2)
+    end
+end
+
 local function EnhInnerFrame(parent, x, y, w, h, lvl)
     local f = CreateFrame("Frame", nil, parent)
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", x or 0, y or 0)
@@ -3532,11 +3634,11 @@ local function EnhMapInfo()
             for id, e in pairs(DE) do
                 if type(e) == "table" and type(e[1]) == "number" and type(e[2]) == "number" and type(e[3]) == "number" then
                     local key = tostring(id)
-                    if not best or key < best.key then best = { id = id, key = key, x = e[2], y = e[3], mapID = e[1] } end
+                    if not best or key < best.key then best = { id = id, key = key, x = e[2], y = e[3], mapID = e[1], raid = e[5] == true } end
                 end
             end
             if best then
-                rows = { { id = best.id, name = EnhDungeonName(best.id), x = best.x, y = best.y } }
+                rows = { { id = best.id, name = EnhDungeonName(best.id), x = best.x, y = best.y, raid = best.raid } }
                 mapID = best.mapID
             end
         end
@@ -3650,14 +3752,14 @@ local function EnhBagInfo()
     local seen = {}
     local function scan(onlyEquip)
         for bag = 0, 4 do
-            if #items >= 6 then break end
+            if #items >= 8 then break end
             local n = 0
             if type(CC.GetContainerNumSlots) == "function" then
                 local ok, v = pcall(CC.GetContainerNumSlots, bag)
                 if ok and type(v) == "number" then n = v end
             end
             for i = 1, n do
-                if #items >= 6 then break end
+                if #items >= 8 then break end
                 local oki, info = pcall(CC.GetContainerItemInfo, bag, i)
                 if oki and type(info) == "table" and info.itemID and not seen[info.itemID] then
                     local cls
@@ -3667,7 +3769,7 @@ local function EnhBagInfo()
                     end
                     if (not onlyEquip) or cls == 2 or cls == 4 then
                         seen[info.itemID] = true
-                        items[#items + 1] = { id = info.itemID, name = info.itemName or "", icon = info.iconFileID, link = info.hyperlink }
+                        items[#items + 1] = { id = info.itemID, name = info.itemName or "", icon = info.iconFileID, link = info.hyperlink, quality = info.quality }
                     end
                 end
             end
@@ -4097,7 +4199,9 @@ function H.enhMapPreview(body, x, y, w)
     local mapName, rows, mapID, bestMap = EnhMapInfo()
     local y1, h1 = -30, 360
     local mapW = 577
-    local win1, mbase1, mh1 = EnhNativeWin(card, 10, y1, mapW, h1, "地图和任务日志", 136797, cw)
+    local win1, mbase1, mh1, winS = EnhNativeWin(card, 10, y1, mapW, h1, "地图和任务日志", 136797, cw)
+    if not (type(winS) == "number" and winS > 0) then winS = cw / mapW end
+    local pinScale = 1 / winS
     local canvas = CreateFrame("Frame", nil, win1)
     local cwid = mapW - 24
     local mh = h1 - 54
@@ -4113,7 +4217,7 @@ function H.enhMapPreview(body, x, y, w)
         local okt, tl = pcall(_G.C_Map.GetMapArtLayerTextures, artMap, 1)
         if okt and type(tl) == "table" and #tl == 12 then tiles = tl end
     end
-    local mapRectX, mapRectW, mapRectH = 0, cwid, mh
+    local mapRectX, mapRectW, mapRectH, mapRectY = 0, cwid, mh, 0
     if tiles then
         mapRectH = mh
         mapRectW = math.floor(mh * 4 / 3 + 0.5)
@@ -4121,14 +4225,27 @@ function H.enhMapPreview(body, x, y, w)
             mapRectW = cwid
             mapRectH = math.floor(cwid * 3 / 4 + 0.5)
         end
+        mapRectW = mapRectW * 2
+        mapRectH = mapRectH * 2
         mapRectX = math.floor((cwid - mapRectW) / 2)
+        mapRectY = math.floor((mh - mapRectH) / 2)
+        local halfW, halfH = mapRectW / 4, mapRectH / 3
         for i = 1, #tiles do
             local c = (i - 1) % 4
             local r = math.floor((i - 1) / 4)
-            local tex = canvas:CreateTexture(nil, "ARTWORK")
-            tex:SetSize(mapRectW / 4, mapRectH / 3)
-            tex:SetPoint("TOPLEFT", canvas, "TOPLEFT", mapRectX + c * (mapRectW / 4), -r * (mapRectH / 3))
-            pcall(tex.SetTexture, tex, tiles[i])
+            local x0 = mapRectX + c * halfW
+            local y0 = mapRectY + r * halfH
+            local vx0 = math.max(0, x0)
+            local vx1 = math.min(cwid, x0 + halfW)
+            local vy0 = math.max(0, y0)
+            local vy1 = math.min(mh, y0 + halfH)
+            if vx1 > vx0 and vy1 > vy0 then
+                local tex = canvas:CreateTexture(nil, "ARTWORK")
+                tex:SetSize(vx1 - vx0, vy1 - vy0)
+                tex:SetPoint("TOPLEFT", canvas, "TOPLEFT", vx0, -vy0)
+                tex:SetTexCoord((vx0 - x0) / halfW, (vx1 - x0) / halfW, (vy0 - y0) / halfH, (vy1 - y0) / halfH)
+                pcall(tex.SetTexture, tex, tiles[i])
+            end
         end
     else
         for i = 1, 7 do
@@ -4154,52 +4271,206 @@ function H.enhMapPreview(body, x, y, w)
     end
     local pinFrames = {}
     local maxPins = math.min(#rows, 6)
+    local shownPins = 0
+    local pinSz = math.floor(((ns.MapEntrySize and ns.MapEntrySize()) or 22) * pinScale + 0.5)
+    if pinSz < 6 then pinSz = 6 end
+    local pinPad = math.floor(pinSz / 2) + 1
     for i = 1, maxPins do
         local r = rows[i]
         local px = math.max(0, math.min(100, tonumber(r.x) or 50))
         local py = math.max(0, math.min(100, tonumber(r.y) or 50))
+        local cx = mapRectX + mapRectW * px / 100
+        local cy = mapRectY + mapRectH * py / 100
         local pin = canvas:CreateTexture(nil, "OVERLAY")
-        pin:SetSize(22, 22)
-        pin:SetPoint("CENTER", canvas, "TOPLEFT", mapRectX + mapRectW * px / 100, -mapRectH * py / 100)
-        pin:SetAtlas("dungeon")
+        pin:SetSize(pinSz, pinSz)
+        pin:SetPoint("CENTER", canvas, "TOPLEFT", cx, -cy)
+        pin:SetAtlas(r.raid and "raid" or "dungeon")
+        pin.__pin = true
+        pin.__cx = cx
+        pin.__cy = cy
         pinFrames[#pinFrames + 1] = pin
+        if cx >= pinPad and cx <= cwid - pinPad and cy >= pinPad and cy <= mh - pinPad then shownPins = shownPins + 1 end
     end
     if maxPins == 0 then
         local e = H.fs(canvas, 12, C.note)
         e:SetPoint("CENTER", canvas, "CENTER", 0, 0)
         e:SetText("当前地图没有副本入口")
         pinFrames[#pinFrames + 1] = e
+    elseif shownPins == 0 then
+        local e = H.fs(canvas, 12, C.note)
+        e:SetPoint("CENTER", canvas, "CENTER", 0, 0)
+        e:SetText("当前地图的副本入口不在此视野内")
+        pinFrames[#pinFrames + 1] = e
     end
-    if mapID and bestMap and mapID == bestMap and _G.C_Map and type(_G.C_Map.GetPlayerMapPosition) == "function" then
-        local okp, pos = pcall(_G.C_Map.GetPlayerMapPosition, mapID, "player")
-        if okp and type(pos) == "table" then
-            local px, py = tonumber(pos.x), tonumber(pos.y)
-            if px and py then
-                local youDot = canvas:CreateTexture(nil, "OVERLAY")
-                youDot:SetSize(11, 11)
-                youDot:SetPoint("CENTER", canvas, "TOPLEFT", mapRectX + mapRectW * px, -mapRectH * py)
-                youDot:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-                youDot:SetVertexColor(0.45, 0.78, 1, 1)
-                pinFrames[#pinFrames + 1] = youDot
+    local QPIN = {
+        { key = "avail", label = "可接取" },
+        { key = "pre", label = "前置" },
+        { key = "locked", label = "未解锁" },
+        { key = "active", label = "已接取" },
+        { key = "ready", label = "可交付" },
+        { key = "done", label = "已完成" },
+    }
+    local function qpinFrame(parent, key, sz)
+        local f = CreateFrame("Frame", nil, parent)
+        f:SetSize(sz, sz)
+        f.dot = f:CreateTexture(nil, "OVERLAY")
+        f.dot:SetAllPoints()
+        f.rim = f:CreateTexture(nil, "OVERLAY", nil, 1)
+        f.rim:SetAllPoints()
+        f.sym = f:CreateTexture(nil, "OVERLAY", nil, 2)
+        f.sym:SetAllPoints()
+        local MQ = ns.MapModule
+        if MQ and MQ.PaintQuestPin then pcall(MQ.PaintQuestPin, f, key, 1, "world") end
+        if key == "pre" and f.sym then f.sym:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Pins\\QuestSymPre") end
+        return f
+    end
+    local qpSpots = {
+        { 0.24, 0.30 }, { 0.40, 0.46 }, { 0.60, 0.32 },
+        { 0.71, 0.57 }, { 0.52, 0.64 }, { 0.32, 0.67 },
+        { 0.18, 0.58 }, { 0.78, 0.36 }, { 0.46, 0.28 },
+        { 0.84, 0.62 }, { 0.66, 0.72 }, { 0.28, 0.44 },
+    }
+    local qpFrames = {}
+    local bpFrames = {}
+    local BOOK_PIN_ICON = "Interface\\Icons\\INV_Misc_Book_09"
+    local function bpinFrame(parent, idx, sz)
+        local f = CreateFrame("Frame", nil, parent)
+        f:SetSize(sz, sz)
+        f.icon = f:CreateTexture(nil, "OVERLAY")
+        f.icon:SetAllPoints()
+        f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        local ic
+        local rec = ns.ExploreBooks and ns.ExploreBooks[idx]
+        local DGm = ns.DungeonModule
+        if rec and DGm and DGm.ItemIcon then ic = DGm.ItemIcon(rec[1]) end
+        if type(ic) == "string" and ic:find("QuestionMark", 1, true) then ic = nil end
+        if type(ic) ~= "string" and type(ic) ~= "number" then ic = nil end
+        f.icon:SetTexture(ic or BOOK_PIN_ICON)
+        return f
+    end
+    do
+        local used = {}
+        local qpGap = 44
+        local function spotFree(cx, cy)
+            for i = 1, #pinFrames do
+                local pf = pinFrames[i]
+                if pf.__pin then
+                    local dx, dy = pf.__cx - cx, pf.__cy - cy
+                    if dx * dx + dy * dy < qpGap * qpGap then return false end
+                end
             end
+            for i = 1, #used do
+                local dx, dy = used[i][1] - cx, used[i][2] - cy
+                if dx * dx + dy * dy < qpGap * qpGap then return false end
+            end
+            return true
+        end
+        for i = 1, #QPIN do
+            local cx, cy
+            for k = 1, #qpSpots do
+                local tx, ty = qpSpots[k][1] * cwid, qpSpots[k][2] * mh
+                if spotFree(tx, ty) then cx, cy = tx, ty break end
+            end
+            if not cx then
+                cx, cy = qpSpots[i][1] * cwid, qpSpots[i][2] * mh
+            end
+            used[#used + 1] = { cx, cy }
+            local f = qpinFrame(canvas, QPIN[i].key, 18)
+            if f.SetFrameLevel then f:SetFrameLevel(((canvas.GetFrameLevel and canvas:GetFrameLevel()) or 0) + 2) end
+            f:SetPoint("CENTER", canvas, "TOPLEFT", cx, -cy)
+            qpFrames[#qpFrames + 1] = f
+        end
+        local bpSpots = {
+            { 0.12, 0.22 }, { 0.86, 0.26 }, { 0.50, 0.82 },
+            { 0.16, 0.78 }, { 0.90, 0.70 }, { 0.38, 0.18 },
+        }
+        for i = 1, 3 do
+            local cx, cy
+            for k = 1, #bpSpots do
+                local tx, ty = bpSpots[k][1] * cwid, bpSpots[k][2] * mh
+                if spotFree(tx, ty) then cx, cy = tx, ty break end
+            end
+            if not cx then
+                cx, cy = bpSpots[i][1] * cwid, bpSpots[i][2] * mh
+            end
+            used[#used + 1] = { cx, cy }
+            local f = bpinFrame(canvas, i, 14)
+            if f.SetFrameLevel then f:SetFrameLevel(((canvas.GetFrameLevel and canvas:GetFrameLevel()) or 0) + 2) end
+            f:SetPoint("CENTER", canvas, "TOPLEFT", cx, -cy)
+            bpFrames[#bpFrames + 1] = f
         end
     end
     local hint1 = H.fs(card, 11, C.note)
     hint1:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 6)
     hint1:SetText("")
+    local hintQ = H.fs(card, 11, C.note)
+    hintQ:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 23)
+    hintQ:SetText("")
+    local hintB = H.fs(card, 11, C.note)
+    hintB:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 40)
+    hintB:SetText("")
+    local qLegend = CreateFrame("Frame", nil, card)
+    qLegend:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 58)
+    qLegend:SetSize(cw, 18)
+    do
+        local slot = math.floor(cw / #QPIN)
+        for i = 1, #QPIN do
+            local ic = qpinFrame(qLegend, QPIN[i].key, 18)
+            ic:SetPoint("LEFT", qLegend, "LEFT", (i - 1) * slot, 0)
+            local lb = H.fs(qLegend, 10, C.dim)
+            lb:SetPoint("LEFT", ic, "RIGHT", 2, 0)
+            lb:SetText(QPIN[i].label)
+        end
+    end
     local function paint()
-        local mOn = (ns.MapEntryOn and ns.MapEntryOn()) and true or false
-        for i = 1, #pinFrames do pinFrames[i]:SetShown(mOn) end
-        hint1:SetText(mOn and "图钉 = 副本入口（悬停看名字）；浅蓝圆点 = 你的位置" or "已关闭：世界地图不标出副本入口")
+        local M2 = ns.MapModule
+        local allOn = not (M2 and M2.PinsHidden and M2.PinsHidden())
+        local mOn = allOn and (ns.MapEntryOn and ns.MapEntryOn()) and true or false
+        local psz = math.floor(((ns.MapEntrySize and ns.MapEntrySize()) or 22) * pinScale + 0.5)
+        if psz < 6 then psz = 6 end
+        local pad = math.floor(psz / 2) + 1
+        for i = 1, #pinFrames do
+            local pf = pinFrames[i]
+            if pf.__pin then
+                pf:SetSize(psz, psz)
+                pf:SetShown(mOn and pf.__cx >= pad and pf.__cx <= cwid - pad and pf.__cy >= pad and pf.__cy <= mh - pad)
+            else
+                pf:SetShown(mOn)
+            end
+        end
+        hint1:SetText((not allOn) and "已关闭：世界地图不显示任何图钉" or (mOn and "图钉 = 副本入口（悬停看名字）" or "已关闭：世界地图不标出副本入口"))
+        local qOn = allOn and H.dg().mapQuestPins ~= false
+        local qc = H.dg().mapQuestPinsCfg
+        local qSize = (type(qc) == "table" and tonumber(qc.size)) or 18
+        local qsz = math.floor(qSize * pinScale + 0.5)
+        if qsz < 6 then qsz = 6 end
+        for i = 1, #qpFrames do
+            local qf = qpFrames[i]
+            qf:SetSize(qsz, qsz)
+            qf:SetShown(qOn)
+        end
+        qLegend:SetShown(qOn)
+        hintQ:SetText((not allOn) and "" or (qOn and "模拟任务图钉（仅预览）" or "已关闭：不显示任务图钉"))
+        local bookOn = allOn and (ns.ExplorePinsOn and ns.ExplorePinsOn()) and true or false
+        local bSize = (ns.ExplorePinSize and ns.ExplorePinSize()) or 14
+        local bsz = math.floor(bSize * pinScale + 0.5)
+        if bsz < 6 then bsz = 6 end
+        for i = 1, #bpFrames do
+            local bf = bpFrames[i]
+            bf:SetSize(bsz, bsz)
+            bf:SetShown(bookOn)
+        end
+        hintB:SetText((not allOn) and "" or (bookOn and ("|T" .. BOOK_PIN_ICON .. ":16:16|t 模拟40本书图钉（仅预览）") or "已关闭：不显示40本书图钉"))
     end
     paint()
     local foot = H.fs(card, 11, C.note)
-    foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 26 - 10)
+    local yFoot = y1 - mh1 - 84
+    foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, yFoot)
     foot:SetWidth(cw)
     foot:SetJustifyH("LEFT")
     foot:SetWordWrap(false)
     foot:SetText("数据取自你当前角色；切换开关即时更新。")
-    local mapCardH = -(y1 - mh1 - 26 - 10) + 22
+    local mapCardH = -yFoot + 22
     card:SetHeight(mapCardH)
     return (y or 0) - mapCardH, paint
 end
@@ -4254,30 +4525,89 @@ function H.enhAHPreview(body, x, y, w)
     local prof = EnhProfInfo()
     local pick = prof and prof.picks and prof.picks[1] or nil
     local API = ns.ProfAPI
-    local S = ns.ProfAuctionScanner
-    local snapStatus = ""
-    if type(S) == "table" and type(S.FullScanStatus) == "function" then
-        local ok, st = pcall(S.FullScanStatus)
-        if ok and type(st) == "table" then snapStatus = tostring(st.status or "") end
-    end
     local ahPortrait = 136797
     local ahLive = _G.AuctionHouseFrame
     if type(ahLive) == "table" and ahLive.PortraitContainer and ahLive.PortraitContainer.portrait then
         local okp, v = pcall(ahLive.PortraitContainer.portrait.GetTexture, ahLive.PortraitContainer.portrait)
-        if okp and type(v) == "string" and v ~= "" then ahPortrait = v end
+        if okp and type(v) == "string" and v ~= "" then
+            ahPortrait = v
+            ns.__enhAHPortrait = v
+        elseif type(ns.__enhAHPortrait) == "string" and ns.__enhAHPortrait ~= "" then
+            ahPortrait = ns.__enhAHPortrait
+        end
     end
-    local y1, h1 = -30, 176
-    local win1, aBase1, aDisp1 = EnhNativeWin(card, 10, y1, 577, h1, "浏览拍卖", ahPortrait, cw)
-    local scanBtn
+    local ahS = cw / 800
+    local y1, h1 = -30 - math.ceil(68 * ahS) - 6, 130
+    local win1, aBase1, aDisp1 = EnhNativeWin(card, 10, y1, 800, h1, "浏览拍卖", ahPortrait, cw)
+    local ahAccent = { 0.46, 0.94, 0.65 }
+    do
+        local PM = ns.ProfModule
+        if type(PM) == "table" and type(PM.NavAccent) == "function" then
+            local okA, ar, ag, ab = pcall(PM.NavAccent)
+            if okA and type(ar) == "number" and type(ag) == "number" and type(ab) == "number" then
+                ahAccent = { ar, ag, ab }
+            end
+        end
+    end
+    local scanBtn, scanBan
+    do
+        local ban = CreateFrame("Frame", nil, win1, "BackdropTemplate")
+        ban:SetSize(456, 60)
+        ban:SetPoint("BOTTOM", win1, "TOP", 0, 8)
+        ban:SetFrameLevel(aBase1 + 36)
+        if type(ban.SetBackdrop) == "function" then
+            ban:SetBackdrop({
+                bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                tile = true, tileSize = 16,
+                insets = { left = 5, right = 5, top = 5, bottom = 5 },
+            })
+            pcall(ban.SetBackdropColor, ban, 0, 0, 0, 0.9)
+        end
+        EnhBronzeFrame(ban)
+        local logo = ban:CreateTexture(nil, "OVERLAY")
+        logo:SetTexture(ENH_BRAND_TEX)
+        logo:SetSize(22, 22)
+        logo:SetPoint("TOPLEFT", ban, "TOPLEFT", 12, -8)
+        local bt = H.fs(ban, 13, { 0.95, 0.96, 0.98 })
+        bt:SetPoint("LEFT", logo, "RIGHT", 6, 0)
+        bt:SetShadowColor(0, 0, 0, 1)
+        bt:SetShadowOffset(1, -1)
+        bt:SetText("正在向服务器请求拍卖行数据…")
+        local br = H.fs(ban, 12, ahAccent)
+        br:SetPoint("TOPRIGHT", ban, "TOPRIGHT", -14, -12)
+        br:SetJustifyH("RIGHT")
+        br:SetShadowColor(0, 0, 0, 1)
+        br:SetShadowOffset(1, -1)
+        br:SetText("已等待 00:00")
+        local bs = H.fs(ban, 11, { 0.92, 0.84, 0.58 })
+        bs:SetPoint("TOPLEFT", ban, "TOPLEFT", 14, -33)
+        bs:SetPoint("TOPRIGHT", ban, "TOPRIGHT", -14, -33)
+        bs:SetJustifyH("LEFT")
+        bs:SetShadowColor(0, 0, 0, 1)
+        bs:SetShadowOffset(1, -1)
+        bs:SetWordWrap(false)
+        bs:SetText("服务器正在打包全量数据（大服高峰期约 30–120 秒），请勿关闭拍卖行。")
+        local track = ban:CreateTexture(nil, "ARTWORK")
+        track:SetColorTexture(0, 0, 0, 0.45)
+        track:SetPoint("BOTTOMLEFT", ban, "BOTTOMLEFT", 6, 4)
+        track:SetPoint("BOTTOMRIGHT", ban, "BOTTOMRIGHT", -6, 4)
+        track:SetHeight(4)
+        local fill = ban:CreateTexture(nil, "OVERLAY")
+        fill:SetColorTexture(ahAccent[1], ahAccent[2], ahAccent[3], 0.95)
+        fill:SetPoint("LEFT", track, "LEFT", 200, 0)
+        fill:SetSize(124, 4)
+        scanBan = ban
+    end
     do
         local okb, b = pcall(CreateFrame, "Button", nil, win1, "UIPanelButtonTemplate")
         if okb and b then
             scanBtn = b
             b:SetSize(122, 24)
             b:SetPoint("RIGHT", win1.CloseButton, "LEFT", -8, 0)
-            b:SetText("扫描行情")
-            b:EnableMouse(false)
             b:SetFrameLevel(aBase1 + 35)
+            b:SetText("等待 0s")
+            b:EnableMouse(false)
+            pcall(b.SetEnabled, b, false)
             local logo = b:CreateTexture(nil, "OVERLAY")
             logo:SetTexture(ENH_BRAND_TEX)
             logo:SetSize(20, 20)
@@ -4288,39 +4618,79 @@ function H.enhAHPreview(body, x, y, w)
                 fs:SetPoint("CENTER", b, "CENTER", 12, 0)
                 fs:SetJustifyH("CENTER")
                 if type(fs.SetWordWrap) == "function" then fs:SetWordWrap(false) end
-                if _G.GameFontNormalSmall then pcall(fs.SetFontObject, fs, _G.GameFontNormalSmall) end
                 logo:ClearAllPoints()
                 logo:SetPoint("RIGHT", fs, "LEFT", -4, 0)
             end
         end
     end
-    local ahRows = {}
-    local mats = pick and pick.mats or {}
-    for i = 1, math.min(#mats, 3) do
-        local m = mats[i]
-        local nm = H.fs(win1, 11, { 0.88, 0.90, 0.92 })
-        nm:SetPoint("TOPLEFT", win1, "TOPLEFT", 16, -52 - (i - 1) * 20)
-        nm:SetText(tostring(m.name) .. " ×" .. tostring(m.qty))
-        local pr = H.fs(win1, 11, { 0.95, 0.82, 0.45 })
-        pr:SetPoint("TOPRIGHT", win1, "TOPRIGHT", -16, -52 - (i - 1) * 20)
-        local mtxt = "—"
-        if m.unit and type(API) == "table" and type(API.MoneyStr) == "function" then
-            local okm, v = pcall(API.MoneyStr, m.unit)
-            if okm and type(v) == "string" then mtxt = v end
+    do
+        local bar = CreateFrame("Frame", nil, win1)
+        bar:SetPoint("TOPRIGHT", win1, "TOPRIGHT", -12, -29)
+        bar:SetSize(618, 40)
+        bar:SetFrameLevel(aBase1 + 25)
+        local star = bar:CreateTexture(nil, "ARTWORK")
+        star:SetTexture("Interface\\Buttons\\UI-SquareButton-Up")
+        star:SetSize(32, 32)
+        star:SetPoint("LEFT", bar, "LEFT", 0, 0)
+        local starIc = bar:CreateTexture(nil, "OVERLAY")
+        pcall(starIc.SetAtlas, starIc, "auctionhouse-icon-favorite")
+        starIc:SetSize(16, 16)
+        starIc:SetPoint("CENTER", star, "CENTER", 0, 0)
+        local okE, eb = pcall(CreateFrame, "EditBox", nil, bar, "SearchBoxTemplate")
+        if okE and eb then
+            eb:SetSize(241, 22)
+            eb:SetPoint("LEFT", bar, "LEFT", 41, 0)
+            pcall(eb.EnableMouse, eb, false)
+            pcall(eb.SetAutoFocus, eb, false)
+            pcall(eb.SetText, eb, "")
+            local okI, it = pcall(function() return eb.instructionText end)
+            local inst = (okI and type(it) == "string" and it ~= "" and it) or "搜索"
+            pcall(function() eb.instructionText = inst end)
+            if eb.Instructions and type(eb.Instructions.SetText) == "function" then pcall(eb.Instructions.SetText, eb.Instructions, inst) end
+            pcall(eb.SetFrameLevel, eb, aBase1 + 26)
+        else
+            local q = CreateFrame("Frame", nil, bar)
+            q:SetPoint("LEFT", bar, "LEFT", 41, 0)
+            q:SetSize(241, 22)
+            q:SetFrameLevel(aBase1 + 26)
+            local ql = q:CreateTexture(nil, "BACKGROUND")
+            pcall(ql.SetAtlas, ql, "common-search-border-left")
+            ql:SetSize(8, 22)
+            ql:SetPoint("LEFT", q, "LEFT", -5, 0)
+            local qr = q:CreateTexture(nil, "BACKGROUND")
+            pcall(qr.SetAtlas, qr, "common-search-border-right")
+            qr:SetSize(8, 22)
+            qr:SetPoint("RIGHT", q, "RIGHT", 0, 0)
+            local qm = q:CreateTexture(nil, "BACKGROUND")
+            pcall(qm.SetAtlas, qm, "common-search-border-middle")
+            qm:SetPoint("TOPLEFT", ql, "TOPRIGHT", 0, 0)
+            qm:SetPoint("BOTTOMRIGHT", qr, "BOTTOMLEFT", 0, 0)
+            local qi = q:CreateTexture(nil, "OVERLAY")
+            pcall(qi.SetAtlas, qi, "common-search-magnifyingglass")
+            qi:SetSize(10, 10)
+            qi:SetPoint("LEFT", q, "LEFT", 1, -1)
+            local qs = H.fs(q, 12, { 0.55, 0.55, 0.55 })
+            qs:SetPoint("LEFT", q, "LEFT", 16, 0)
+            qs:SetText("搜索")
         end
-        pr:SetText(mtxt)
-        ahRows[#ahRows + 1] = nm
-        ahRows[#ahRows + 1] = pr
+        local ft = bar:CreateTexture(nil, "ARTWORK")
+        pcall(ft.SetAtlas, ft, "common-dropdown-b-button")
+        ft:SetSize(107, 26)
+        ft:SetPoint("TOPLEFT", bar, "TOPLEFT", 373, -7)
+        local ftx = H.fs(bar, 13, { 1, 1, 0.05 })
+        ftx:SetPoint("CENTER", ft, "CENTER", 0, 0)
+        ftx:SetShadowColor(0, 0, 0, 1)
+        ftx:SetShadowOffset(1, -1)
+        ftx:SetText("过滤器")
+        local okS2, sbtn = pcall(CreateFrame, "Button", nil, bar, "UIPanelButtonTemplate")
+        if okS2 and sbtn then
+            sbtn:SetSize(132, 22)
+            sbtn:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
+            sbtn:SetFrameLevel(aBase1 + 26)
+            sbtn:EnableMouse(false)
+            sbtn:SetText("搜索")
+        end
     end
-    if #mats == 0 then
-        local e = H.fs(win1, 11, C.note)
-        e:SetPoint("TOPLEFT", win1, "TOPLEFT", 16, -54)
-        e:SetText("（当前专业没有可显示的材料行情）")
-        ahRows[#ahRows + 1] = e
-    end
-    local scanTxt = H.fs(win1, 11, C.dim)
-    scanTxt:SetPoint("TOPLEFT", win1, "TOPLEFT", 16, -124)
-    scanTxt:SetText((snapStatus == "ready" and "行情快照已就绪") or (snapStatus == "running" and "扫描中…") or "暂无行情快照")
     local cap1 = H.fs(card, 11, C.note)
     cap1:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - aDisp1 - 6)
     cap1:SetText("")
@@ -4570,29 +4940,34 @@ function H.enhAHPreview(body, x, y, w)
             cFS:SetShadowColor(0, 0, 0, 1)
             cFS:SetShadowOffset(1, -1)
             cFS:SetText(tostring(have) .. "/" .. tostring(m.qty))
-            local base = tostring(m.name)
-            local pr = ""
+            local nFS = H.fs(sf, 13, { 0.90, 0.90, 0.88 })
+            nFS:SetPoint("TOPLEFT", sf, "TOPLEFT", 100, my - 10)
+            nFS:SetShadowColor(0, 0, 0, 1)
+            nFS:SetShadowOffset(1, -1)
+            nFS:SetText(tostring(m.name))
+            local ptxt = ""
             if m.unit and m.unit > 0 and type(API) == "table" and type(API.MoneyStr) == "function" then
                 local oku, us = pcall(API.MoneyStr, m.unit)
                 if oku and type(us) == "string" then
                     if m.qty > 1 then
                         local okt, ts = pcall(API.MoneyStr, math.floor(m.unit * m.qty))
                         if okt and type(ts) == "string" then
-                            pr = "　× " .. tostring(m.qty) .. " " .. us .. " = " .. ts
+                            ptxt = tostring(m.qty) .. " × " .. us .. " = " .. ts
                         else
-                            pr = "　× " .. us
+                            ptxt = us
                         end
                     else
-                        pr = "　× " .. us
+                        ptxt = us
                     end
                 end
             end
-            local nFS = H.fs(sf, 13, { 0.90, 0.90, 0.88 })
-            nFS:SetPoint("TOPLEFT", sf, "TOPLEFT", 106, my - 10)
-            nFS:SetShadowColor(0, 0, 0, 1)
-            nFS:SetShadowOffset(1, -1)
-            nFS:SetText(base)
-            matLines[#matLines + 1] = { fs = nFS, base = base, pr = pr }
+            local pFS = H.fs(sf, 13, { 1, 1, 1 })
+            pFS:SetPoint("RIGHT", sf, "TOPLEFT", 345, my - 20)
+            pFS:SetJustifyH("RIGHT")
+            pFS:SetShadowColor(0, 0, 0, 1)
+            pFS:SetShadowOffset(1, -1)
+            pFS:SetText(ptxt)
+            matLines[#matLines + 1] = { fs = pFS }
         end
         local plines = pick.lines
         if type(plines) == "table" and #plines > 0 then
@@ -4667,7 +5042,7 @@ function H.enhAHPreview(body, x, y, w)
     cap2:SetJustifyH("LEFT")
     cap2:SetWordWrap(false)
     cap2:SetText("")
-    local ahCardH = -(y2 - pDisp2 - 26 - 10) + 22
+    local ahCardH = -(y2 - pDisp2 - 26 - 10) + 22 + 50
     local foot = H.fs(card, 11, C.note)
     foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y2 - pDisp2 - 26)
     foot:SetWidth(cw)
@@ -4677,16 +5052,14 @@ function H.enhAHPreview(body, x, y, w)
     local function paint()
         local aOn = (ns.AHScanOn and ns.AHScanOn()) and true or false
         if scanBtn then scanBtn:SetShown(aOn) end
-        scanTxt:SetShown(aOn)
-        for i = 1, #ahRows do ahRows[i]:SetShown(aOn) end
-        cap1:SetText(aOn and "「扫描行情」在拍卖行窗口右上角（原生按钮样式）" or "已关闭：拍卖行窗口不显示扫描按钮")
+        if scanBan then scanBan:SetShown(aOn) end
+        cap1:SetText(aOn and "扫描中：窗口上方显示扫描提示条，右上角按钮显示等待时间与进度" or "已关闭：拍卖行窗口不显示扫描按钮与扫描提示条")
         local pOn = (ns.TradePriceOn and ns.TradePriceOn()) and true or false
         local mOn = (ns.TradeMatPriceOn and ns.TradeMatPriceOn()) and true or false
         local cOn = (ns.CraftTimeOn and ns.CraftTimeOn()) and true or false
         for i = 1, #priceFrames do priceFrames[i]:SetShown(pOn) end
         for i = 1, #matLines do
-            local e = matLines[i]
-            e.fs:SetText(mOn and (e.base .. e.pr) or e.base)
+            matLines[i].fs:SetShown(mOn)
         end
         if timeFS then timeFS:SetShown(cOn) end
         cap2:SetText(EnhPartText(pOn, mOn, cOn))
@@ -4708,37 +5081,37 @@ function H.enhBagPreview(body, x, y, w)
     local scopeTxt = H.fs(win1, 11, C.dim)
     scopeTxt:SetPoint("TOPRIGHT", win1, "TOPRIGHT", -12, -6)
     scopeTxt:SetText("")
-    local slots, listRows = {}, {}
-    for i = 1, math.min(#items, 6) do
-        local col = (i - 1) % 3
-        local row = math.floor((i - 1) / 3)
+    local slots = {}
+    for i = 1, math.min(#items, 8) do
+        local col = (i - 1) % 4
+        local row = math.floor((i - 1) / 4)
         local sx = 12 + col * 44
         local sy = -32 - row * 44
         local cell = CreateFrame("Frame", nil, win1, "BackdropTemplate")
         cell:SetSize(38, 38)
         cell:SetPoint("TOPLEFT", win1, "TOPLEFT", sx, sy)
-        EnhBG(cell, 4, (ns.hui and ns.hui.layer and ns.hui.layer.L3) or nil)
+        EnhBG(cell, 2, (ns.hui and ns.hui.layer and ns.hui.layer.L3) or nil)
+        local qr, qg, qb = 0.5, 0.5, 0.5
+        if _G.C_Item and type(_G.C_Item.GetItemQualityColor) == "function" and items[i].quality then
+            local ok, r, g, b = pcall(_G.C_Item.GetItemQualityColor, items[i].quality)
+            if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" then qr, qg, qb = r, g, b end
+        end
+        local qbg = cell:CreateTexture(nil, "BACKGROUND", nil, 2)
+        qbg:SetSize(36, 36)
+        qbg:SetPoint("CENTER", cell, "CENTER", 0, 0)
+        qbg:SetTexture("Interface\\Buttons\\WHITE8x8")
+        qbg:SetVertexColor(qr, qg, qb)
         local ic = cell:CreateTexture(nil, "ARTWORK")
-        ic:SetSize(30, 30)
+        ic:SetSize(34, 34)
         ic:SetPoint("CENTER", cell, "CENTER", 0, 0)
         pcall(ic.SetTexture, ic, items[i].icon or "Interface\\Icons\\INV_Misc_QuestionMark")
         ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
         local arrow = cell:CreateTexture(nil, "OVERLAY")
-        arrow:SetSize(14, 14)
-        arrow:SetPoint("TOPRIGHT", cell, "TOPRIGHT", 2, 2)
+        arrow:SetSize(16, 16)
+        arrow:SetPoint("TOPRIGHT", cell, "TOPRIGHT", -2, -2)
         arrow:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\ArrowUp")
         arrow:Hide()
-        local rowF = H.fs(win1, 11, { 0.86, 0.88, 0.90 })
-        rowF:SetPoint("TOPLEFT", win1, "TOPLEFT", 156, -34 - (i - 1) * 18)
-        rowF:SetWidth(100)
-        rowF:SetJustifyH("LEFT")
-        rowF:SetWordWrap(false)
-        rowF:SetText(items[i].name or "")
-        local stat = H.fs(win1, 11, C.note)
-        stat:SetPoint("TOPLEFT", win1, "TOPLEFT", 256, -34 - (i - 1) * 18)
-        stat:SetText("")
         slots[#slots + 1] = { arrow = arrow, it = items[i] }
-        listRows[#listRows + 1] = stat
     end
     if #items == 0 then
         local e = H.fs(win1, 11, C.note)
@@ -4778,11 +5151,8 @@ function H.enhBagPreview(body, x, y, w)
                 local ok, res = pcall(ns.BagArrow.Decide, e.it.id, e.it.link)
                 isUp = (ok and res == true)
             end
-            e.arrow:SetShown(isUp)
+            e.arrow:SetShown(aOn and isUp)
             if isUp then ups = ups + 1 end
-            if listRows[i] then
-                listRows[i]:SetText(not aOn and "" or (isUp and "|cff40d959▲ 提升|r" or "|cff7a808a—|r"))
-            end
         end
         if not aOn then
             hint:SetText("已关闭：背包物品图标上不显示提升箭头")
@@ -4811,10 +5181,10 @@ P.enhanceBook = function(body, w)
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
     local rows = {
-        { kind = "toggle", label = "技能页增强", help = "多出「职业技能」「训练师」两个页签  " .. ENH_NOW,
+        { kind = "toggle", label = "技能页增强", help = "多出「职业技能」「训练师」两个页签", tag = ENH_NOW,
           get = function() return ns.SpellEnhOn and ns.SpellEnhOn() end,
           set = function(v) if ns.SetSpellEnh then ns.SetSpellEnh(v) end; paint() end },
-        { kind = "toggle", label = "天赋页增强", help = "多出「天赋模拟」页与节点点亮序号  " .. ENH_RELOAD,
+        { kind = "toggle", label = "天赋页增强", help = "多出「天赋模拟」页与节点点亮序号", tag = ENH_RELOAD,
           get = function() return ns.TalentEnhOn and ns.TalentEnhOn() end,
           set = function(v) if ns.SetTalentEnh then ns.SetTalentEnh(v) end; paint() end },
     }
@@ -4836,7 +5206,7 @@ P.enhanceLegacy = function(body, w)
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
     local rows = {
-        { kind = "toggle", label = "传承点增强", help = "多出推荐卡、推荐节点与推荐方案条  " .. ENH_RELOAD,
+        { kind = "toggle", label = "传承点增强", help = "多出推荐卡、推荐节点与推荐方案条", tag = ENH_RELOAD,
           get = function() return ns.LegacyEnhOn and ns.LegacyEnhOn() end,
           set = function(v) if ns.SetLegacyEnh then ns.SetLegacyEnh(v) end; paint() end },
     }
@@ -4844,7 +5214,7 @@ P.enhanceLegacy = function(body, w)
     return -math.min(yL, y)
 end
 
-P.enhanceMap = function(body, w)
+P.mapsWorld = function(body, w)
     local pageFrame = body.__page or body
     local leftW = math.floor(w * 0.52)
     local rightW = w - leftW - 8
@@ -4853,22 +5223,103 @@ P.enhanceMap = function(body, w)
     if not H.indexing then
         yL, paint = H.enhMapPreview(body, 0, -2, leftW)
     else
-        yL = -2 - 433
+        yL = -2 - 450
     end
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
+    local function qc()
+        local c = H.dg().mapQuestPinsCfg
+        if type(c) ~= "table" then c = {}; H.dg().mapQuestPinsCfg = c end
+        if type(c.scope) ~= "table" then c.scope = {} end
+        return c
+    end
+    local function questOn() return H.dg().mapQuestPins ~= false end
+    local function qSync()
+        local M2 = ns.MapModule
+        if M2 and M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+    end
+    local function setQuestOn(v)
+        H.dg().mapQuestPins = v and true or false
+        local M2 = ns.MapModule
+        if M2 then
+            if M2.SyncPins then pcall(M2.SyncPins) end
+            if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+        end
+        if ns.MapWorldModule and ns.MapWorldModule.RefreshPins then pcall(ns.MapWorldModule.RefreshPins) end
+        if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+        if ns.SyncQuestPinIcon then pcall(ns.SyncQuestPinIcon) end
+        paint()
+    end
+    local function allPinsOn()
+        local M2 = ns.MapModule
+        if M2 and M2.PinsHidden then return not M2.PinsHidden() end
+        return H.dg().mapPinsHidden ~= true
+    end
+    local function setAllPinsOn(v)
+        local M2 = ns.MapModule
+        if M2 and M2.SetPinsHidden then
+            pcall(M2.SetPinsHidden, not v)
+        else
+            H.dg().mapPinsHidden = (not v) and true or nil
+            if M2 then
+                if M2.SyncPins then pcall(M2.SyncPins) end
+                if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+            end
+            if ns.MapWorldModule and ns.MapWorldModule.ResetPins then pcall(ns.MapWorldModule.ResetPins) end
+            if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+        end
+        if ns.MapWorldModule and ns.MapWorldModule.SyncPinLogo then pcall(ns.MapWorldModule.SyncPinLogo) end
+        paint()
+    end
+    local function bookPinsOn()
+        return (ns.ExplorePinsOn and ns.ExplorePinsOn()) and true or false
+    end
+    local function setBookPins(v)
+        if ns.ExploreSetPins then pcall(ns.ExploreSetPins, v) end
+        if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+        paint()
+    end
     local rows = {
-        { kind = "toggle", label = "地图增强", help = "世界地图上标出各副本入口  " .. ENH_NOW,
+        { kind = "toggle", label = "启用世界地图图钉", help = "关闭后，世界地图上不显示任何图钉", tag = ENH_NOW, get = allPinsOn, set = setAllPinsOn },
+        { kind = "toggle", label = "启用副本入口图钉", help = "世界地图上标出各副本入口", tag = ENH_NOW,
           get = function() return ns.MapEntryOn and ns.MapEntryOn() end,
           set = function(v) if ns.SetMapEntry then ns.SetMapEntry(v) end; paint() end },
-        { kind = "toggle", label = "副本内地图", help = "进副本用手册地图替换原生地图  " .. ENH_NOW,
-          get = function() return ns.InstanceMapOn and ns.InstanceMapOn() end,
-          set = function(v) if ns.SetInstanceMap then ns.SetInstanceMap(v) end; paint() end },
+        { kind = "stepper", label = "入口大小", help = "世界地图上的入口图钉大小", tag = ENH_NOW, min = 12, max = 48, step = 2,
+          get = function() return ns.MapEntrySize and ns.MapEntrySize() or 22 end,
+          set = function(v) if ns.SetMapEntrySize then ns.SetMapEntrySize(v) end; paint() end },
+        { kind = "toggle", label = "启用任务图钉", help = "关闭后，副本地图与大地图上的任务图钉不再显示（下面设置保留，重新打开即恢复）", get = questOn, set = setQuestOn },
+        { kind = "toggle", label = "启用40本书图钉", help = "世界地图上标出尚未收集的 40 本书（与探索页的「图钉」按钮同一个开关）", tag = ENH_NOW, get = bookPinsOn, set = setBookPins },
     }
-    local y = H.section(body, -2, rightW, { title = "地图界面", single = true, rows = rows }, xr)
+    local y = H.section(body, -2, rightW, { title = "世界地图", single = true, rows = rows }, xr)
+    y = H.section(body, y, rightW, { title = "显示", single = true, rows = {
+        { kind = "stepper", label = "图钉大小", min = 12, max = 48, step = 2, get = function() return qc().size or 18 end,
+          set = function(v) qc().size = v; qSync(); paint() end },
+        { kind = "toggle", label = "世界地图显示", get = function() return qc().world == true end,
+          set = function(v) qc().world = v; qSync(); paint() end },
+        { kind = "select", label = "地图图钉层级", options = { { "above", "Questie 之上" }, { "below", "Questie 之下" } }, get = function() return qc().layer or "above" end,
+          set = function(v)
+              local M2 = ns.MapModule
+              if M2 and M2.SetPinsLayer then pcall(M2.SetPinsLayer, v) else qc().layer = v; qSync() end
+              paint()
+          end },
+    } }, xr)
+    y = H.section(body, y, rightW, { title = "显示范围", single = true, rows = {
+        { kind = "toggle", label = "不显示无法接取的任务", get = function() return qc().scope.take ~= false end,
+          set = function(v)
+              qc().scope.take = v
+              qSync()
+              local du = ns.DungeonUI
+              if du and type(du.RenderDungeonQuests) == "function" then pcall(du.RenderDungeonQuests, du) end
+              paint()
+          end },
+        { kind = "toggle", label = "按等级能接的", get = function() return qc().scope.lv ~= false end, set = function(v) qc().scope.lv = v; qSync(); paint() end },
+        { kind = "toggle", label = "当前推荐副本", get = function() return qc().scope.reco ~= false end, set = function(v) qc().scope.reco = v; qSync(); paint() end },
+        { kind = "toggle", label = "可进入的副本", get = function() return qc().scope.enter ~= false end, set = function(v) qc().scope.enter = v; qSync(); paint() end },
+        { kind = "toggle", label = "全部任务", get = function() return qc().scope.all == true end, set = function(v) qc().scope.all = v; qSync(); paint() end },
+        { kind = "toggle", label = "任务难度灰色不显示", get = function() return qc().scope.grey ~= false end, set = function(v) qc().scope.grey = v; qSync(); paint() end },
+    } }, xr)
     return -math.min(yL, y)
 end
-
 P.enhanceAH = function(body, w)
     local pageFrame = body.__page or body
     local leftW = math.floor(w * 0.52)
@@ -4878,21 +5329,21 @@ P.enhanceAH = function(body, w)
     if not H.indexing then
         yL, paint = H.enhAHPreview(body, 0, -2, leftW)
     else
-        yL = -2 - 800
+        yL = -2 - 715
     end
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
     local rows = {
-        { kind = "toggle", label = "拍卖行扫描", help = "拍卖行窗口显示「扫描行情」按钮  " .. ENH_NOW,
+        { kind = "toggle", label = "拍卖行扫描", help = "拍卖行窗口显示「扫描行情」按钮", tag = ENH_NOW,
           get = function() return ns.AHScanOn and ns.AHScanOn() end,
           set = function(v) if ns.SetAHScan then ns.SetAHScan(v) end; paint() end },
-        { kind = "toggle", label = "专业页·价格卡", help = "专业窗口左下角显示价格卡  " .. ENH_NOW,
+        { kind = "toggle", label = "专业页·价格卡", help = "专业窗口左下角显示价格卡", tag = ENH_NOW,
           get = function() return ns.TradePriceOn and ns.TradePriceOn() end,
           set = function(v) if ns.SetTradePrice then ns.SetTradePrice(v) end; paint() end },
-        { kind = "toggle", label = "专业页·材料单价", help = "材料行右侧显示 数量×单价=总价  " .. ENH_NOW,
+        { kind = "toggle", label = "专业页·材料单价", help = "材料行右侧显示 数量×单价=总价", tag = ENH_NOW,
           get = function() return ns.TradeMatPriceOn and ns.TradeMatPriceOn() end,
           set = function(v) if ns.SetTradeMatPrice then ns.SetTradeMatPrice(v) end; paint() end },
-        { kind = "toggle", label = "专业页·制作耗时", help = "制造按钮下方显示可造数量与总耗时  " .. ENH_NOW,
+        { kind = "toggle", label = "专业页·制作耗时", help = "制造按钮下方显示可造数量与总耗时", tag = ENH_NOW,
           get = function() return ns.CraftTimeOn and ns.CraftTimeOn() end,
           set = function(v) if ns.SetCraftTime then ns.SetCraftTime(v) end; paint() end },
     }
@@ -4913,15 +5364,68 @@ P.enhanceBag = function(body, w)
     end
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
+    local function yuiBagOn()
+        local A = ns.BagArrow
+        if type(A) ~= "table" or type(A.YuiBagOn) ~= "function" then return false end
+        local ok, v = pcall(A.YuiBagOn)
+        return ok and v == true
+    end
+    local function yuiRowOn()
+        local A = ns.BagArrow
+        if type(A) ~= "table" or type(A.On) ~= "function" then return false end
+        local ok, v = pcall(A.On)
+        return ok and v == true and yuiBagOn()
+    end
+    local yuiRow = yuiRowOn()
     local rows = {
-        { kind = "toggle", label = "背包提升箭头", help = "背包 / 银行物品图标显示提升箭头  " .. ENH_NOW,
+        { kind = "toggle", label = "背包提升箭头", help = "背包 / 银行物品图标显示提升箭头", tag = ENH_NOW,
           get = function() return ns.BagArrow and ns.BagArrow.On and ns.BagArrow.On() end,
-          set = function(v) if ns.BagArrow and ns.BagArrow.SetOn then ns.BagArrow.SetOn(v) end; paint() end },
-        { kind = "button", label = "箭头作用范围", help = "切换判定范围  " .. ENH_NOW,
-          text = function() local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "cur"; if s == "all" then return "任一专精" elseif s == "manual" then return "跟随选择" end return "当前天赋" end,
-          onClick = function() if ns.BagArrow and ns.BagArrow.CycleScope then ns.BagArrow.CycleScope() end; paint() end, repaint = true },
+          set = function(v)
+              if ns.BagArrow and ns.BagArrow.SetOn then ns.BagArrow.SetOn(v) end
+              paint()
+              if H.indexReady and not H.indexBuilding then
+                  H.index = {}
+                  H.indexReady = false
+              end
+              if H.rebuildCurrentTab and C_Timer and C_Timer.After then
+                  C_Timer.After(0, function()
+                      if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
+                  end)
+              end
+          end },
     }
+    if yuiRow then
+        rows[#rows + 1] = { kind = "toggle", label = "YUI 背包升级箭头", help = "开启后 YUI 背包的升级箭头改用本插件的提升判定显示", tag = ENH_NOW,
+          get = function() return ns.BagArrow and ns.BagArrow.YuiOn and ns.BagArrow.YuiOn() end,
+          set = function(v) if ns.BagArrow and ns.BagArrow.SetYui then ns.BagArrow.SetYui(v) end; paint() end }
+    end
+    rows[#rows + 1] = { kind = "button", label = "箭头作用范围", help = "切换判定范围", tag = ENH_NOW,
+      text = function() local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "cur"; if s == "all" then return "任一专精" elseif s == "manual" then return "跟随选择" end return "当前天赋" end,
+      onClick = function() if ns.BagArrow and ns.BagArrow.CycleScope then ns.BagArrow.CycleScope() end; paint() end, repaint = true }
     local y = H.section(body, -2, rightW, { title = "背包界面", single = true, rows = rows }, xr)
+    if not H.indexing and pageFrame and type(pageFrame.SetScript) == "function" then
+        local shownRow = yuiRow
+        local acc, pending = 0, false
+        pageFrame:SetScript("OnUpdate", function(_, elapsed)
+            if pending then return end
+            acc = acc + (elapsed or 0)
+            if acc < 0.5 then return end
+            acc = 0
+            local now = yuiRowOn()
+            if now == shownRow then return end
+            if C_Timer and C_Timer.After then
+                pending = true
+                C_Timer.After(0, function()
+                    pending = false
+                    if SW.curKey == "enhance" and (SW.currentTab or 1) == 4 and H.rebuildCurrentTab then
+                        pcall(H.rebuildCurrentTab)
+                    end
+                end)
+            else
+                shownRow = now
+            end
+        end)
+    end
     return -math.min(yL, y)
 end
 
@@ -5183,6 +5687,21 @@ P.mapsDungeon = function(pf, w)
     local rightW = w - GAP - mapW
     local innerW = mapW - 12
     local innerH = math.floor(innerW / 1.5)
+    local function instOn()
+        return not (ns.InstanceMapOn and not ns.InstanceMapOn())
+    end
+    local function setInstOn(v)
+        if ns.SetInstanceMap then ns.SetInstanceMap(v) end
+        if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
+    end
+    local function dsub(rows)
+        local on = instOn()
+        for _, r in ipairs(rows) do r.dim = not on end
+        return rows
+    end
+    y = H.section(pf, y, rightW, { title = "副本地图", single = true, rows = {
+        { kind = "toggle", full = true, label = "启用副本地图", help = "用手册地图替换原生地图", get = instOn, set = setInstOn },
+    } }, mapW + GAP)
     local pinRows = {
         { kind = "toggle", live = "pins", label = "首领图钉", get = function() return not H.dg().mapBossHidden end, set = function(v) H.dg().mapBossHidden = not v end },
         { kind = "toggle", live = "pins", label = "未接取任务图钉", get = function() return not H.dg().mapQuestHidden end, set = function(v) H.dg().mapQuestHidden = not v end },
@@ -5202,8 +5721,8 @@ P.mapsDungeon = function(pf, w)
         { kind = "stepper", live = "route", label = "序号大小", min = 14, max = 34, step = 4, get = function() return H.dg().mapNoSize or 20 end, set = function(v) H.dg().mapNoSize = v end },
         { kind = "select", live = "route", label = "路线精度（性能向）", options = { { "4", "低" }, { "2", "中" }, { "1", "高" } }, get = function() local v = tonumber(H.dg().mapStep); if v ~= 4 and v ~= 2 and v ~= 1 then v = 2 end return tostring(v) end, set = function(v) H.dg().mapStep = tonumber(v) or 2 end },
     }
-    local yPin = H.section(pf, y, rightW, { title = "图钉显示", single = true, rows = pinRows }, mapW + GAP)
-    local yRoute = H.section(pf, yPin, rightW, { title = "路线设置", single = true, rows = routeRows }, mapW + GAP)
+    local yPin = H.section(pf, y, rightW, { title = "图钉显示", single = true, rows = dsub(pinRows) }, mapW + GAP)
+    local yRoute = H.section(pf, yPin, rightW, { title = "路线设置", single = true, rows = dsub(routeRows) }, mapW + GAP)
     local cardH = (-yRoute) - 10
     local availH = cardH - 34
     local fitH = math.min(innerH, availH)
@@ -5215,7 +5734,7 @@ P.mapsDungeon = function(pf, w)
     if ns.MapWindowModule and ns.MapWindowModule.RenderPreview then
         local holder = CreateFrame("Frame", nil, pf, "BackdropTemplate")
         holder:SetSize(mapW, cardH)
-        holder:SetPoint("TOPLEFT", pf, "TOPLEFT", 0, y)
+        holder:SetPoint("TOPLEFT", pf, "TOPLEFT", 0, -2)
         if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
             ns.hui.SkinPopup(holder, 8, "both", ns.hui.layer.L2)
         end
@@ -5234,7 +5753,7 @@ P.mapsDungeon = function(pf, w)
         if H.drawSelf then H.drawSelf(inner, fitW, fitH) end
     end
     y = yRoute
-    y = H.section(pf, y, w, { title = "副本地图", cols = 3, rows = {
+    y = H.section(pf, y, w, { title = "外观与窗口", cols = 3, rows = dsub({
         { kind = "select", label = "大地图皮肤", options = { { "native", "原生" }, { "hui", "现代" }, { "auto", "自适应" } },
           get = function() return H.dg().mapSkin or "auto" end, set = function(v) H.dg().mapSkin = v end },
         { kind = "stepper", label = "大地图窗口缩放", min = 75, max = 150, step = 5, unit = "%",
@@ -5244,48 +5763,8 @@ P.mapsDungeon = function(pf, w)
         { kind = "toggle", label = "副本内自动打开迷你地图", get = function() return H.dg().autoMini ~= false end, set = function(v) H.dg().autoMini = v end },
         { kind = "toggle", label = "M 键打开副本地图", get = function() return H.dg().mKeyOpen ~= false end, set = function(v) H.dg().mKeyOpen = v; if ns.MapWindowModule and ns.MapWindowModule.ApplyMapKey then pcall(ns.MapWindowModule.ApplyMapKey) end end },
         { kind = "toggle", label = "关闭大地图时打开迷你窗口", get = function() return H.dg().closeToMini ~= false end, set = function(v) H.dg().closeToMini = v end },
-    } })
+    }) })
     return -y + 6
-end
-
-P.mapsPins = function(pf, w)
-    local y = -2
-    local function qc() local c = H.dg().mapQuestPinsCfg; if type(c) ~= "table" then c = {}; H.dg().mapQuestPinsCfg = c end; if type(c.scope) ~= "table" then c.scope = {} end; return c end
-    local function questOn() return H.dg().mapQuestPins ~= false end
-    local function setQuestOn(v)
-        H.dg().mapQuestPins = v and true or false
-        local M2 = ns.MapModule
-        if M2 then
-            if M2.SyncPins then pcall(M2.SyncPins) end
-            if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
-        end
-        if ns.MapWorldModule and ns.MapWorldModule.RefreshPins then pcall(ns.MapWorldModule.RefreshPins) end
-        if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
-        if ns.SyncQuestPinIcon then pcall(ns.SyncQuestPinIcon) end
-        if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
-    end
-    local function dsub(rows)
-        local on = questOn()
-        for _, r in ipairs(rows) do r.dim = not on end
-        return rows
-    end
-    y = H.section(pf, y, w, { title = "任务图钉", cols = 3, rows = {
-        { kind = "toggle", full = true, label = "启用任务图钉", help = "总开关：关闭后，副本地图与大地图上的任务图钉一律不再显示（下面的细节设置保留，重新打开即恢复）", get = questOn, set = setQuestOn },
-    } })
-    y = H.section(pf, y, w, { title = "显示", cols = 3, rows = dsub({
-        { kind = "stepper", label = "图钉大小", min = 12, max = 48, step = 2, get = function() return qc().size or 18 end, set = function(v) qc().size = v end },
-        { kind = "toggle", label = "世界地图显示", get = function() return qc().world == true end, set = function(v) qc().world = v end },
-        { kind = "select", label = "地图图钉层级", options = { { "above", "Questie 之上" }, { "below", "Questie 之下" } }, get = function() return qc().layer or "above" end, set = function(v) qc().layer = v end },
-    }) })
-    y = H.section(pf, y, w, { title = "显示范围", cols = 3, rows = dsub({
-        { kind = "toggle", label = "不显示无法接取的任务", get = function() return qc().scope.take == true end, set = function(v) qc().scope.take = v end },
-        { kind = "toggle", label = "按等级能接的", get = function() return qc().scope.lv ~= false end, set = function(v) qc().scope.lv = v end },
-        { kind = "toggle", label = "当前推荐副本", get = function() return qc().scope.reco ~= false end, set = function(v) qc().scope.reco = v end },
-        { kind = "toggle", label = "可进入的副本", get = function() return qc().scope.enter ~= false end, set = function(v) qc().scope.enter = v end },
-        { kind = "toggle", label = "全部任务", get = function() return qc().scope.all == true end, set = function(v) qc().scope.all = v end },
-        { kind = "toggle", label = "任务难度灰色不显示", get = function() return qc().scope.grey ~= false end, set = function(v) qc().scope.grey = v end },
-    }) })
-    return -y
 end
 
 P.reminders2 = function(pf, w)
@@ -6466,13 +6945,13 @@ H.addPage("常规", "appearance", "外观", "主界面共用的主题色与图�
     { name = "图标描边", build = P.appearanceRing, preview = "ring" },
     { name = "卡片对齐", build = P.appearanceCalib },
 })
-H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "职业", build = P.enhanceBook }, { name = "传承", build = P.enhanceLegacy }, { name = "地图", build = P.enhanceMap }, { name = "拍卖·专业", build = P.enhanceAH }, { name = "背包", build = P.enhanceBag } })
+H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "职业", build = P.enhanceBook }, { name = "传承", build = P.enhanceLegacy }, { name = "拍卖·专业", build = P.enhanceAH }, { name = "背包", build = P.enhanceBag } })
 H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther }, { name = "任务", build = P.tooltipQuest }, { name = "拍卖行", build = P.tooltipAH } })
 H.addPage("功能", "modules", "模块加载", "各子模块（子插件）的加载开关，需重载界面生效。", { { name = "模块", build = P.modules } })
 H.addPage("功能", "globalsearch", "全局搜索", "顶部常驻全局搜索条与搜索入口的开关。", { { name = "全局搜索", build = P.globalsearch } })
-H.addPage("地图", "maps", "地图与标记", "副本地图与图钉，分开设置。", {
+H.addPage("地图", "maps", "地图与标记", "副本地图与世界地图（任务图钉并入世界地图）。", {
     { name = "副本地图", build = P.mapsDungeon },
-    { name = "图钉", build = P.mapsPins },
+    { name = "世界地图", build = P.mapsWorld },
 })
 H.addPage("地图", "reminders", "地图待办提醒", "左侧为待办窗口的真实预览，右侧为对应开关，关闭项整行变暗。", {
     { name = "探索", build = function(pf, w) return H.reminderTab(pf, w, H.REM.explore, "待办 · 探索") end },
@@ -6622,7 +7101,7 @@ function SW.SelectTab(ti)
     if SW.curKey == "maps" and currentTab == 1 and SW.mapHolder and ns.MapWindowModule and ns.MapWindowModule.RenderPreview then
         local ih = SW.mapHolder
         C_Timer.After(0.05, function()
-            if ih and ih:IsShown() then
+            if currentTab == 1 and SW.curKey == "maps" and ih and ih:IsShown() then
                 pcall(ns.MapWindowModule.RenderPreview, ih, "shapers_terrace", ih:GetWidth() or 700, ih:GetHeight() or 268)
                 if H.drawSelf then H.drawSelf(ih, ih:GetWidth() or 700, ih:GetHeight() or 268) end
             end

@@ -442,7 +442,6 @@ function BuildAbout()
     local linkIcons = {
         { file = "qq.tga", title = L["QQ群"], value = QQ_NUM, w = 34, h = 34 },
         { file = "kook.tga", title = L["KOOK"], value = KOOK_URL, w = 41, h = 41 },
-        { file = "dashang.tga", title = "WeChat", act = "donate", w = 40, h = 40 },
     }
     local copyPops = {}
     local function ShowCopyPop(anchor, title, text)
@@ -616,10 +615,6 @@ function BuildAbout()
             b:SetScript("OnClick", function(self)
                 ns.PlaySound(1)
                 GameTooltip:Hide()
-                if it.act == "donate" then
-                    if ns.ToggleDonate then ns.ToggleDonate() end
-                    return
-                end
                 ShowCopyPop(self, it.title, it.value)
             end)
             if b.SetCursor then b:SetCursor("Interface/Cursor/Point") end
@@ -1061,7 +1056,7 @@ settingsBtn:SetScript("OnClick", function()
     SyncSettingsGlyph()
 end)
 
-local ENH_CARD_H = 136
+local ENH_CARD_H = 116
 
 settingsPop = CreateFrame("Frame", nil, f, "BackdropTemplate")
 settingsPop:SetFrameLevel(512)
@@ -1262,9 +1257,6 @@ ns.PaintAppearance = PaintAppearance
 local enhCard
 local spellToggle
 local talentToggle
-local mapToggle
-local instanceMapToggle
-local zoneToggle
 local legacyToggle
 local bgArrowToggle
 local bgArrowScope
@@ -1297,16 +1289,6 @@ local function SyncEnhCard()
     end
     if talentToggle then
         talentToggle:SetChecked((ns.TalentEnhOn and ns.TalentEnhOn()) and true or false)
-    end
-    if mapToggle then
-        mapToggle:SetChecked((ns.MapEntryOn and ns.MapEntryOn()) and true or false)
-    end
-    if instanceMapToggle then
-        instanceMapToggle:SetChecked((ns.InstanceMapOn and ns.InstanceMapOn()) and true or false)
-    end
-    if zoneToggle then
-        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
-        zoneToggle:SetChecked((c and c.on) and true or false)
     end
     if legacyToggle then
         legacyToggle:SetChecked((ns.LegacyEnhOn and ns.LegacyEnhOn()) and true or false)
@@ -1412,11 +1394,8 @@ function BuildEnhCard()
                      L["两个插件不能同时往技能书里加页；关掉对方的技能页增强并重载后，这里会自动恢复。"] }
         end)
     talentToggle = EnhCell(card, 113, -30, L["天赋页增强"], L["在原生天赋界面增加天赋模拟页与加点序号"])
-    mapToggle = EnhCell(card, 2, -50, L["地图增强"], L["在世界地图上标出各副本入口"])
-    zoneToggle = EnhCell(card, 113, -50, L["地图待办"], L["进入地图时在屏幕左侧显示待办角标"])
-    legacyToggle = EnhCell(card, 2, -70, L["传承点增强"], L["在原生传承界面增加推荐加点卡片与方案页"])
-    instanceMapToggle = EnhCell(card, 113, -70, L["副本内地图"], L["进入副本后用手册地图替换原生副本地图，关闭则保留原生副本地图"])
-    bgArrowToggle = EnhCell(card, 2, -90, L["背包提升箭头"], L["在背包/银行物品图标上显示相对当前配装的提升箭头"])
+    legacyToggle = EnhCell(card, 2, -50, L["传承点增强"], L["在原生传承界面增加推荐加点卡片与方案页"])
+    bgArrowToggle = EnhCell(card, 2, -70, L["背包提升箭头"], L["在背包/银行物品图标上显示相对当前配装的提升箭头"])
     bgArrowScope = ns.CreateButton(card)
     do
         local afs = bgArrowScope:GetFontString()
@@ -1424,9 +1403,9 @@ function BuildEnhCard()
     end
     bgArrowScope:SetSize(92, 24)
     bgArrowScope:SetPushedTextOffset(0, 0)
-    bgArrowScope:SetPoint("TOPLEFT", card, "TOPLEFT", 113, -88)
+    bgArrowScope:SetPoint("TOPLEFT", card, "TOPLEFT", 113, -68)
     bgArrowScope.lbl = bgArrowScope:GetFontString()
-    ahScanToggle = EnhCell(card, 2, -110, L["拍卖行扫描"], L["在原生拍卖行窗口显示「扫描行情」按钮与扫描提示条"])
+    ahScanToggle = EnhCell(card, 2, -90, L["拍卖行扫描"], L["在原生拍卖行窗口显示「扫描行情」按钮与扫描提示条"])
 
     spellToggle:SetScript("OnClick", function(self)
         if SpellBlocked() then return end
@@ -1442,28 +1421,6 @@ function BuildEnhCard()
         self:SetChecked(nv)
         if ns.SetTalentEnh then ns.SetTalentEnh(nv) end
         SyncEnhCard()
-    end)
-    mapToggle:SetScript("OnClick", function(self)
-        ns.PlaySound(1)
-        local nv = not (ns.MapEntryOn and ns.MapEntryOn())
-        self:SetChecked(nv)
-        if ns.SetMapEntry then ns.SetMapEntry(nv) end
-        SyncEnhCard()
-    end)
-    instanceMapToggle:SetScript("OnClick", function(self)
-        ns.PlaySound(1)
-        local nv = not (ns.InstanceMapOn and ns.InstanceMapOn())
-        self:SetChecked(nv)
-        if ns.SetInstanceMap then ns.SetInstanceMap(nv) end
-        SyncEnhCard()
-    end)
-    zoneToggle:SetScript("OnClick", function(self)
-        ns.PlaySound(1)
-        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
-        if not c then return end
-        c.on = self:GetChecked() and true or false
-        SyncEnhCard()
-        if ns.ZoneHint then ns.ZoneHint.CheckNow("manual") end
     end)
     legacyToggle:SetScript("OnClick", function(self)
         ns.PlaySound(1)

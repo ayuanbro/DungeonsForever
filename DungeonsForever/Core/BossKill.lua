@@ -29,6 +29,20 @@ local function dailyResetAt()
     return now() + secs - KEEP
 end
 
+local function isRaid(slug)
+    if type(slug) ~= "string" then return false end
+    local rl = ns.RaidLockout
+    if rl and type(rl.IsRaid) == "function" then
+        local ok, v = pcall(rl.IsRaid, slug)
+        if ok then return v and true or false end
+    end
+    if type(ns.IsRaidMap) == "function" then
+        local ok, v = pcall(ns.IsRaidMap, slug)
+        if ok then return v and true or false end
+    end
+    return false
+end
+
 local function isSecret(v)
     if type(issecretvalue) ~= "function" then return false end
     local ok, s = pcall(issecretvalue, v)
@@ -75,10 +89,11 @@ local index
 
 local function rowOK(s)
     if type(s[1]) ~= "string" or s[1] == "" then return false end
-    if s[1] == "Trash mobs" or s[1] == "Plans" then return false end
+    if s[1] == "Trash mobs" or s[1] == "Plans" or s[1] == "Unattributed" then return false end
     local meta = type(s[3]) == "string" and s[3] or ""
     if meta:find("宝箱", 1, true) or meta:find("图纸", 1, true) then return false end
     if meta:find("任意敌人", 1, true) then return false end
+    if meta:find("共享掉落", 1, true) then return false end
     return true
 end
 
@@ -178,7 +193,20 @@ local function killedAt(slug, en)
     return 0
 end
 
+function M.LocalKilled(slug, en)
+    if isRaid(slug) then return false end
+    return killedAt(slug, en) ~= nil
+end
+
 function M.Killed(slug, en)
+    if isRaid(slug) then
+        local rl = ns.RaidLockout
+        if rl and type(rl.Killed) == "function" then
+            local ok, v = pcall(rl.Killed, slug, en)
+            if ok and v then return true end
+        end
+        return false
+    end
     return killedAt(slug, en) ~= nil
 end
 
@@ -190,7 +218,10 @@ local function mark(slug, en)
         row = { t = now(), k = {} }
         s[slug] = row
     end
-    if row.k[en] ~= nil then return false end
+    local prev = row.k[en]
+    if prev ~= nil and prev ~= false then
+        if type(prev) ~= "number" or prev >= dailyResetAt() then return false end
+    end
     row.k[en] = now()
     row.t = now()
     return true
@@ -284,6 +315,7 @@ local function hit(name)
         end
     end
     if not (slug and en) then return nil end
+    if isRaid(slug) then return en end
     local at = killedAt(slug, en)
     if at and (now() - at) >= REPEAT_WINDOW then
         local s = store()
@@ -314,6 +346,7 @@ local function started(name)
         end
     end
     if not (slug and en) then return end
+    if isRaid(slug) then return end
     local at = killedAt(slug, en)
     if not at or (now() - at) < REPEAT_WINDOW then return end
     local s = store()
@@ -334,6 +367,23 @@ function M.Clear(slug)
     refresh()
 end
 
+local function clearDungeons()
+    local s = store()
+    if not s then return end
+    local n = 0
+    for slug in pairs(s) do
+        if not isRaid(slug) then
+            s[slug] = nil
+            n = n + 1
+        end
+    end
+    if n > 0 then refresh() end
+end
+
+function M.Refresh()
+    refresh()
+end
+
 local function clearByText(txt)
     if type(txt) ~= "string" or #txt < 2 then return end
     local zone = txt:gsub("%s*[Hh]as been reset%.?%s*$", ""):gsub("%s*已重置.*$", "")
@@ -346,7 +396,7 @@ local function clearByText(txt)
     local n = 0
     for slug in pairs(s) do
         local hitOne = false
-        if type(list) == "table" then
+        if not isRaid(slug) and type(list) == "table" then
             for i = 1, #list do
                 local d = list[i]
                 if d.id == slug then
@@ -454,7 +504,7 @@ local function hookReset()
     if type(hooksecurefunc) ~= "function" or type(ResetInstances) ~= "function" then return end
     M.resetHooked = true
     pcall(hooksecurefunc, "ResetInstances", function()
-        M.Clear()
+        clearDungeons()
     end)
 end
 
@@ -496,12 +546,12 @@ local function zone()
         local cut = dailyResetAt()
         for k, row in pairs(s) do
             local ts = type(row) == "table" and tonumber(row.t) or nil
-            if (not ts) or ts < cut then s[k] = nil end
+            if isRaid(k) or (not ts) or ts < cut then s[k] = nil end
         end
-        if was and not slug and s[was] and fullClear(was) then
+        if was and not slug and s[was] and not isRaid(was) and fullClear(was) then
             s[was] = nil
         end
-        if slug and was ~= slug then
+        if slug and was ~= slug and not isRaid(slug) then
             local row = s[slug]
             local ts = type(row) == "table" and tonumber(row.t) or nil
             if ts and (t - ts > RUN_GAP) then s[slug] = nil end
@@ -512,7 +562,7 @@ local function zone()
                     local w = wings[i]
                     local wrow = s[w]
                     local wts = type(wrow) == "table" and tonumber(wrow.t) or nil
-                    if wts and (t - wts > RUN_GAP) then s[w] = nil end
+                    if wts and (t - wts > RUN_GAP) and not isRaid(w) then s[w] = nil end
                 end
             end
         end
@@ -581,3 +631,7 @@ end)
 
 ns.MapModule = ns.MapModule or {}
 ns.MapModule.BossKilled = M.Killed
+
+if ns.RaidLockout and type(ns.RaidLockout.AddListener) == "function" then
+    ns.RaidLockout.AddListener(refresh)
+end

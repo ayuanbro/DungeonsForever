@@ -549,9 +549,29 @@ end
 
 local function detailOf(id)
     local list = ns.DungeonData and ns.DungeonData.dungeons
-    if type(list) ~= "table" then return nil end
-    for i = 1, #list do
-        if list[i].id == id then return list[i] end
+    if type(list) == "table" then
+        for i = 1, #list do
+            if list[i].id == id then return list[i] end
+        end
+    end
+    local rd = ns.RaidModule and ns.RaidModule.DETAILS
+    if type(rd) == "table" then
+        for name, rec in pairs(rd) do
+            if type(rec) == "table" and rec.id == id then
+                local e = ns.DungeonEntry and ns.DungeonEntry[id]
+                return {
+                    id = rec.id,
+                    name = name,
+                    nameEn = rec.nameEn,
+                    levelMin = rec.levelMin,
+                    levelMax = rec.levelMax,
+                    zone = (type(rec.zone) == "string" and rec.zone ~= "" and rec.zone)
+                        or (type(e) == "table" and e[4] or nil),
+                    bossCount = rec.bosses and #rec.bosses or nil,
+                    raid = true,
+                }
+            end
+        end
     end
     return nil
 end
@@ -1156,6 +1176,7 @@ local function syncPins(view, id, floor, cw, ch)
                 end
             elseif kind == "entrance" then
                 bt.dot:Hide()
+                bt.entry:SetAtlas((ns.IsRaidMap and ns.IsRaidMap(id)) and "raid" or "dungeon")
                 bt.entry:Show()
                 bt.__av:Hide()
             elseif kind == "dungeon" then
@@ -2363,7 +2384,7 @@ local function routeToggle(self, button)
 end
 
 local NAV_H, NAV_Y, NAV_OVL, NAV_ARROW, NAV_MIN_W = 29, -2, 0, 20, 96
-local PIN_ATLAS, PIN_ENTRY_SIZE, PIN_ENTRY_MAX = "dungeon", 22, 28
+local PIN_ATLAS, PIN_ENTRY_SIZE, PIN_ENTRY_MAX = { dungeon = "dungeon", raid = "raid" }, 22, 28
 
 local ZONE_OF, ZONE_LIST, ZONE_NAME
 
@@ -2406,29 +2427,74 @@ end
 
 local function buildZoneIndex()
     if ZONE_OF then return end
-    local of, list = {}, {}
+    local of, list, extra = {}, {}, {}
+    local function addZoneRow(rows, mapID, row)
+        if type(mapID) ~= "number" or type(row) ~= "table" then return end
+        local bucket = rows[mapID]
+        if not bucket then
+            bucket = {}
+            rows[mapID] = bucket
+        end
+        bucket[#bucket + 1] = row
+    end
     local IM = mapTable()
+    local sources, seen = {}, {}
     local ds = ns.DungeonData and ns.DungeonData.dungeons
     for i = 1, #(ds or {}) do
         local d = ds[i]
-        if not d.noList then
-            local entry = ns.DungeonEntry and ns.DungeonEntry[d.id]
+        if not d.noList and not seen[d.id] then
+            seen[d.id] = true
+            sources[#sources + 1] = { id = d.id, name = d.name, zone = d.zone, raid = false }
+        end
+    end
+    local rm = ns.RaidModule
+    if type(rm) == "table" and type(rm.DETAILS) == "table" then
+        local order = type(rm.DATA) == "table" and rm.DATA.raids
+        for i = 1, #(order or {}) do
+            local rec = order[i]
+            local det = rec and rec.name and rm.DETAILS[rec.name]
+            if type(det) == "table" and det.id and not seen[det.id] then
+                seen[det.id] = true
+                sources[#sources + 1] = { id = det.id, name = rec.name, zone = det.zone, raid = true }
+            end
+        end
+        for name, det in pairs(rm.DETAILS) do
+            if type(det) == "table" and det.id and not seen[det.id] then
+                seen[det.id] = true
+                sources[#sources + 1] = { id = det.id, name = name, zone = det.zone, raid = true }
+            end
+        end
+    end
+    for i = 1, #sources do
+        local s = sources[i]
+        local id = s.id
+        if hasArt(id) then
+            local entry = ns.DungeonEntry and ns.DungeonEntry[id]
             local zid
             if type(entry) == "table" and type(entry[1]) == "number" then zid = entry[1] end
-            if not zid and IM and type(IM.zone) == "table" then zid = IM.zone[d.id] end
-            if not zid then zid = zoneMapByText(d.zone) end
-            if zid and hasArt(d.id) then
-                of[d.id] = zid
-                local row = list[zid]
-                if not row then
-                    row = {}
-                    list[zid] = row
-                end
-                row[#row + 1] = {
-                    id = d.id, name = d.name,
+            if not zid and IM and type(IM.zone) == "table" then zid = IM.zone[id] end
+            if not zid then zid = zoneMapByText(s.zone) end
+            if not zid then zid = zoneMapByText(s.name) end
+            local raid = (s.raid or (type(entry) == "table" and entry[5] == true)) and true or nil
+            if zid then
+                of[id] = zid
+                addZoneRow(list, zid, {
+                    id = id, name = s.name,
                     x = type(entry) == "table" and tonumber(entry[2]) or nil,
                     y = type(entry) == "table" and tonumber(entry[3]) or nil,
-                }
+                    raid = raid,
+                })
+            end
+            local pts = ns.WorldEntryPoints and ns.WorldEntryPoints(id)
+            if type(pts) == "table" then
+                for k = 2, #pts do
+                    local p = pts[k]
+                    addZoneRow(extra, p[1], {
+                        id = id, name = s.name,
+                        x = tonumber(p[2]), y = tonumber(p[3]),
+                        raid = raid,
+                    })
+                end
             end
         end
     end
@@ -2442,30 +2508,30 @@ local function buildZoneIndex()
             for i = 1, #old do
                 if old[i].x and old[i].y then ax, ay = old[i].x, old[i].y break end
             end
-            local row, seen = {}, {}
+            local row, seenIds = {}, {}
             for i = 1, #ids do
                 local did = ids[i]
-                if hasArt(did) and not seen[did] then
+                if hasArt(did) and not seenIds[did] then
                     local r = byId[did]
                     if not r then
                         local d = detailOf(did)
-                        r = { id = did, name = (d and d.name) or did }
+                        r = { id = did, name = (d and d.name) or did, raid = d and d.raid or nil }
                     end
                     if ax and not (r.x and r.y) then r.x, r.y = ax, ay end
                     row[#row + 1] = r
-                    seen[did] = true
+                    seenIds[did] = true
                 end
             end
             for i = 1, #old do
-                if not seen[old[i].id] then
+                if not seenIds[old[i].id] then
                     row[#row + 1] = old[i]
-                    seen[old[i].id] = true
+                    seenIds[old[i].id] = true
                 end
             end
             list[mid] = row
         end
     end
-    ZONE_OF, ZONE_LIST = of, list
+    ZONE_OF, ZONE_LIST, W.__zoneExtra = of, list, extra
 end
 
 function W.ZoneOf(id)
@@ -2473,17 +2539,49 @@ function W.ZoneOf(id)
     return (type(id) == "string") and ZONE_OF[id] or nil
 end
 
+function W.ResetEntryIndex()
+    ZONE_OF, ZONE_LIST, W.__zoneExtra = nil, nil, nil
+end
+
 function W.DungeonsIn(mapID)
     buildZoneIndex()
-    return (type(mapID) == "number") and ZONE_LIST[mapID] or nil
+    if type(mapID) ~= "number" then return nil end
+    local list = ZONE_LIST[mapID]
+    local more = W.__zoneExtra and W.__zoneExtra[mapID]
+    if not more or #more == 0 then return list end
+    local out, seen = {}, {}
+    for i = 1, #(list or {}) do
+        local r = list[i]
+        if not seen[r.id] then
+            seen[r.id] = true
+            out[#out + 1] = r
+        end
+    end
+    for i = 1, #more do
+        local r = more[i]
+        if not seen[r.id] then
+            seen[r.id] = true
+            out[#out + 1] = r
+        end
+    end
+    return out
 end
 
 function W.EntriesIn(mapID)
-    local list = W.DungeonsIn(mapID)
-    if not list then return nil end
+    buildZoneIndex()
+    local list = type(mapID) == "number" and ZONE_LIST[mapID] or nil
+    local more = type(mapID) == "number" and W.__zoneExtra and W.__zoneExtra[mapID] or nil
+    if not list and not more then return nil end
     local out
-    for i = 1, #list do
+    for i = 1, #(list or {}) do
         local r = list[i]
+        if r.x and r.y then
+            out = out or {}
+            out[#out + 1] = r
+        end
+    end
+    for i = 1, #(more or {}) do
+        local r = more[i]
         if r.x and r.y then
             out = out or {}
             out[#out + 1] = r
@@ -2796,19 +2894,22 @@ end
 local entryPins, entryProvider = {}, nil
 
 local function entryPin(i, canvas)
+    local sz = (ns.MapEntrySize and ns.MapEntrySize()) or PIN_ENTRY_SIZE
     local pin = entryPins[i]
     if pin then
         if pin:GetParent() ~= canvas then pin:SetParent(canvas) end
+        pin:SetSize(sz, sz)
+        if pin.hl then pin.hl:SetSize(sz + 10, sz + 10) end
         return pin
     end
     pin = CreateFrame("Button", nil, canvas)
-    pin:SetSize(PIN_ENTRY_SIZE, PIN_ENTRY_SIZE)
+    pin:SetSize(sz, sz)
     pin.icon = pin:CreateTexture(nil, "ARTWORK")
     pin.icon:SetAllPoints()
-    pin.icon:SetAtlas(PIN_ATLAS)
+    pin.icon:SetAtlas(PIN_ATLAS.dungeon)
     pin.hl = pin:CreateTexture(nil, "OVERLAY")
     pin.hl:SetPoint("CENTER")
-    pin.hl:SetSize(PIN_ENTRY_SIZE + 10, PIN_ENTRY_SIZE + 10)
+    pin.hl:SetSize(sz + 10, sz + 10)
     pin.hl:SetTexture(M.PIN_GLOW_TEX)
     pin.hl:SetBlendMode("ADD")
     pin.hl:SetVertexColor(1, 0.82, 0.2, 0.9)
@@ -2901,17 +3002,26 @@ local function StitchedRows(host)
     if ArtTopLevel() <= 0 then return nil end
     local de = ns.DungeonEntry
     if type(de) ~= "table" then return nil end
+    local ids = {}
+    for id in pairs(de) do ids[#ids + 1] = id end
+    table.sort(ids)
     local out
-    for id, e in pairs(de) do
-        if type(e) == "table" and type(e[1]) == "number" and e[2] and e[3] and hasArt(id) then
-            local oku, u, v = pcall(api.WorldFromMap, e[1], e[2] / 100, e[3] / 100)
-            if oku and u then
-                local okm, cx, cy = pcall(api.MapFromWorld, host, u, v)
-                if okm and cx and cy and cx > -0.05 and cx < 1.05 and cy > -0.05 and cy < 1.05 then
-                    out = out or {}
-                    local d = detailOf(id)
-                    out[#out + 1] = { id = id, name = (d and d.name) or id,
-                                      x = cx * 100, y = cy * 100 }
+    for i = 1, #ids do
+        local id = ids[i]
+        if hasArt(id) then
+            local d = detailOf(id)
+            local raid = ns.IsRaidMap and ns.IsRaidMap(id) or false
+            local pts = ns.WorldEntryPoints and ns.WorldEntryPoints(id)
+            for k = 1, #(pts or {}) do
+                local p = pts[k]
+                local oku, u, v = pcall(api.WorldFromMap, p[1], p[2] / 100, p[3] / 100)
+                if oku and u then
+                    local okm, cx, cy = pcall(api.MapFromWorld, host, u, v)
+                    if okm and cx and cy and cx > -0.05 and cx < 1.05 and cy > -0.05 and cy < 1.05 then
+                        out = out or {}
+                        out[#out + 1] = { id = id, name = (d and d.name) or id,
+                                          x = cx * 100, y = cy * 100, raid = raid or nil }
+                    end
                 end
             end
         end
@@ -3024,9 +3134,11 @@ function Provider:RefreshAllData()
         local key = string.format("%.0f:%.0f", r.x, r.y)
         local g = byKey[key]
         if not g then
-            g = { x = r.x, y = r.y, rows = {} }
+            g = { x = r.x, y = r.y, rows = {}, raid = r.raid and true or false }
             byKey[key] = g
             groups[#groups + 1] = g
+        elseif not r.raid then
+            g.raid = false
         end
         g.rows[#g.rows + 1] = r
     end
@@ -3046,6 +3158,7 @@ function Provider:RefreshAllData()
         for k = 1, #g.rows do ids[k] = g.rows[k].id end
         pin.__ids = ids
         pin.__rows = g.rows
+        pin.icon:SetAtlas(g.raid and PIN_ATLAS.raid or PIN_ATLAS.dungeon)
         pin:SetFrameStrata(canvas:GetFrameStrata())
         pin:SetFrameLevel(level)
         placeEntryPin(pin, canvas, g)

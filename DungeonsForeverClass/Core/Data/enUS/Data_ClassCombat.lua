@@ -673,13 +673,16 @@ ns.ClassCombat = {
             fury = {
                 note = "",
                 st = {
-                    { spell = "Battle Shout", note = "Maintain 战斗怒吼" },
+                    { spell = "Battle Shout", note = "Maintain 战斗怒吼 ." },
                     { spell = "Sunder Armor", note = "Maintain 破甲攻击 if being used by your party." },
-                    { spell = "Execute", note = "Cast 斩杀 ." },
                     { spell = "Whirlwind", note = "Cast 旋风斩 ." },
+                    { spell = "Execute", note = "Cast 斩杀 ." },
                     { spell = "Bloodthirst", note = "Cast 嗜血 ." },
-                    { spell = "Overpower", note = "Cast 压制 when below 40 Rage" },
-                    { spell = "Heroic Strike", note = "Cast 英勇打击 when above 65 Rage" },
+                    { spell = "Overpower", note = "Cast 压制 when below 40 Rage." },
+                    { spell = "鲁莽挥击", note = "Cast 鲁莽挥击 ." },
+                    { spell = "Rend", note = "Maintain 撕裂 ." },
+                    { spell = "Spearing Strike", note = "Cast 穿刺打击 only when already in Battle Stance and when 旋风斩 and 嗜血 have longer than 1.5 seconds of cooldown remaining." },
+                    { spell = "Heroic Strike", note = "Cast 英勇打击 when above 65 Rage." },
                     { spell = "Hamstring", note = "Cast 断筋 when above 85 Rage." },
                 },
                 aoe = {
@@ -688,6 +691,7 @@ ns.ClassCombat = {
                     { spell = "Whirlwind", note = "Cast 旋风斩 ." },
                     { spell = "Execute", note = "Cast 斩杀 if a priority target is present." },
                     { spell = "Bloodthirst", note = "Cast 嗜血 ." },
+                    { spell = "鲁莽挥击", note = "Cast 鲁莽挥击" },
                     { spell = "Overpower", note = "Cast 压制 when below 30 Rage" },
                     { spell = "Cleave", note = "Cast 顺劈斩 when above 60 Rage" },
                 },

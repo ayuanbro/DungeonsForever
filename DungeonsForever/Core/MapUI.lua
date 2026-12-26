@@ -3959,6 +3959,7 @@ function M.SyncPins()
                 end
             elseif kind == "entrance" then
                 bt.dot:Hide()
+                bt.entry:SetAtlas((ns.IsRaidMap and ns.IsRaidMap(M.curId)) and "raid" or "dungeon")
                 bt.entry:Show()
                 bt.__av:Hide()
             elseif kind == "dungeon" then

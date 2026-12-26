@@ -19,8 +19,10 @@ local function buildPts()
     local a, de = api(), ns.DungeonEntry
     if not (a and type(de) == "table") then return end
     local out = {}
-    for id, e in pairs(de) do
-        if type(e) == "table" and type(e[1]) == "number" and e[2] and e[3] then
+    for id in pairs(de) do
+        local list = ns.WorldEntryPoints and ns.WorldEntryPoints(id)
+        for k = 1, #(list or {}) do
+            local e = list[k]
             local ok, u, v = pcall(a.WorldFromMap, e[1], e[2] / 100, e[3] / 100)
             if ok and type(u) == "number" and type(v) == "number" then
                 out[#out + 1] = { u = u, v = v, id = id }
@@ -35,13 +37,18 @@ function B.IdsAt(u, v)
     if not pts then buildPts() end
     if not pts then return nil end
     local list
+    local seen
     local lim = THRESH * THRESH
     for i = 1, #pts do
         local p = pts[i]
         local du, dv = p.u - u, p.v - v
         if du * du + dv * dv <= lim then
-            list = list or {}
-            list[#list + 1] = p.id
+            seen = seen or {}
+            if not seen[p.id] then
+                seen[p.id] = true
+                list = list or {}
+                list[#list + 1] = p.id
+            end
         end
     end
     return list
@@ -96,6 +103,14 @@ end
 function B.Keep(rows)
     if type(rows) ~= "table" then return rows end
     if not B.Active() then return rows end
+    local db = worldDb()
+    if db and db.dungeonEntrances == false then return rows end
+    local OM = _G.OpenMap
+    local S = type(OM) == "table" and OM.MapStitch
+    if type(S) == "table" and type(S.GetPinSet) == "function" then
+        local ok, set = pcall(S.GetPinSet, S, "dungeons")
+        if ok and type(set) == "table" and set.on == false then return rows end
+    end
     local hit = false
     for i = 1, #rows do
         if covered[rows[i].id] then hit = true break end
@@ -130,12 +145,13 @@ local function wrap(pin)
     if pin.OnClick ~= pin.__dfWrap then
         local old = pin.OnClick
         local w = function(p)
-            local ids = on() and B.IdsAt(p.u, p.v) or nil
+            local target = (type(p) == "table" and type(p.u) == "number") and p or pin
+            local ids = on() and B.IdsAt(target.u, target.v) or nil
             if ids and #ids > 0 then
-                openIds(ids, p)
+                openIds(ids, target)
                 return
             end
-            if old then old(p) end
+            if old then old(target) end
         end
         pin.__dfWrap = w
         pin.OnClick = w
@@ -143,10 +159,11 @@ local function wrap(pin)
     local en = pin:GetScript("OnEnter")
     if en ~= pin.__dfEnter then
         local e = function(p)
-            if en then en(p) end
-            local ids = on() and B.IdsAt(p.u, p.v) or nil
+            local target = (type(p) == "table" and type(p.u) == "number") and p or pin
+            if en then en(target) end
+            local ids = on() and B.IdsAt(target.u, target.v) or nil
             if ids and #ids > 0 then
-                GameTooltip:AddLine(L["点击查看副本地图"], 0.55, 0.75, 0.55)
+                GameTooltip:AddLine(#ids > 1 and L["点击选择副本"] or L["点击查看副本地图"], 0.55, 0.75, 0.55)
                 GameTooltip:Show()
             end
         end
@@ -190,6 +207,9 @@ local function attach()
     if type(S.BuildDungeonPins) == "function" then
         hooksecurefunc(S, "BuildDungeonPins", function(set) B.Scan(set) end)
     end
+    if type(S.SetPinSetOn) == "function" then
+        hooksecurefunc(S, "SetPinSetOn", function() B.Refresh() end)
+    end
     if type(S.GetPinSet) == "function" then
         local ok, set = pcall(S.GetPinSet, S, "dungeons")
         if ok and set then B.Scan(set) end
@@ -201,7 +221,7 @@ local boot = CreateFrame("Frame")
 boot:RegisterEvent("ADDON_LOADED")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(self, event, name)
-    if event == "ADDON_LOADED" and name ~= "OpenMap" then return end
+    if event == "ADDON_LOADED" and name ~= "OpenMap" and name ~= "OpenMapLiteCN" then return end
     local ok = attach()
     if ok or event == "PLAYER_LOGIN" then self:UnregisterAllEvents() end
 end)

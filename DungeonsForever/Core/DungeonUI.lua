@@ -10512,8 +10512,18 @@ end
 function DG.EntrancePoints(dungeonID)
     local loc = dungeonID and ns.DungeonEntry and ns.DungeonEntry[dungeonID]
     if not loc then return nil end
-    local pts = { { mapID = loc[1], x = loc[2], y = loc[3], label = nil, mapName = loc[4] } }
     local route = dungeonID and ns.DungeonEntryRoute and ns.DungeonEntryRoute[dungeonID]
+    local label = nil
+    if route and type(loc[4]) == "string" and loc[4] ~= "" then
+        for i = 1, #route do
+            local p = route[i]
+            if type(p) == "table" and p[1] ~= loc[1] then
+                label = format(L["%s入口"], loc[4])
+                break
+            end
+        end
+    end
+    local pts = { { mapID = loc[1], x = loc[2], y = loc[3], label = label, mapName = loc[4] } }
     if route then
         for i = 1, #route do
             local p = route[i]

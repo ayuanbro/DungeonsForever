@@ -1417,6 +1417,10 @@ function ns.ExploreSetPins(v)
     recalcAll()
 end
 
+function ns.ExplorePinSize()
+    return cfg().pinSize or 14
+end
+
 local C_TXT  = { 0.88, 0.88, 0.88 }
 local C_WHT  = { 0.95, 0.96, 0.98 }
 local C_GOLD = { 1, 0.82, 0 }
