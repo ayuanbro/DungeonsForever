@@ -67,7 +67,7 @@ end
 local function Say(msg)
     local frame = _G.DEFAULT_CHAT_FRAME
     if type(frame) == "table" and type(frame.AddMessage) == "function" then
-        frame:AddMessage("|cffffd100" .. tostring(msg) .. "|r")
+        frame:AddMessage((_G.DF_NS.VisualComp.Code("ffd100")) .. tostring(msg) .. "|r")
     end
 end
 
@@ -1546,7 +1546,7 @@ local function EnsureReplicatePromptCheckRow()
                     lbl:SetPoint("CENTER", row, "CENTER", 0, 0)
                 end
                 if type(lbl.SetTextColor) == "function" then
-                    lbl:SetTextColor(0.84, 0.86, 0.90, 1)
+                    lbl:SetTextColor(_G.DF_NS.VisualComp.RGB(0.84, 0.86, 0.90, 1))
                 end
                 row.label = lbl
             end
@@ -2156,10 +2156,10 @@ end
 local function setTexColor(tex, r, g, b, a)
     if not tex then return end
     if type(tex.SetColorTexture) == "function" then
-        tex:SetColorTexture(r, g, b, a or 1)
+        tex:SetColorTexture(_G.DF_NS.VisualComp.RGB(r, g, b, a or 1))
     elseif type(tex.SetTexture) == "function" and type(tex.SetVertexColor) == "function" then
         tex:SetTexture(SOLID_TEX)
-        tex:SetVertexColor(r, g, b, a or 1)
+        tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a or 1))
     end
 end
 
@@ -2591,7 +2591,7 @@ local function applyScanButtonStyle(btn, mode, pct)
         setTexColor(edge, bdR, bdG, bdB, bdA)
     end
     if vis.label and type(vis.label.SetTextColor) == "function" then
-        vis.label:SetTextColor(txR, txG, txB, 1)
+        vis.label:SetTextColor(_G.DF_NS.VisualComp.RGB(txR, txG, txB, 1))
     end
 end
 
@@ -2856,13 +2856,13 @@ UpdateScanBanner = function(overrideState)
     end
 
     v.titleFS:SetText(title)
-    if v.titleFS.SetTextColor then v.titleFS:SetTextColor(0.95, 0.96, 0.98, 1) end
+    if v.titleFS.SetTextColor then v.titleFS:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98, 1)) end
     v.subFS:SetText(sub)
-    if v.subFS.SetTextColor then v.subFS:SetTextColor(subR, subG, subB, 1) end
+    if v.subFS.SetTextColor then v.subFS:SetTextColor(_G.DF_NS.VisualComp.RGB(subR, subG, subB, 1)) end
     v.rightFS:SetText(rightText)
     if v.rightFS.SetTextColor then
         local tar, tag, tab = themeAccent()
-        v.rightFS:SetTextColor(tar, tag, tab, 1)
+        v.rightFS:SetTextColor(_G.DF_NS.VisualComp.RGB(tar, tag, tab, 1))
     end
 
     if mode ~= "wait" then

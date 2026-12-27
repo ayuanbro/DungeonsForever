@@ -134,7 +134,7 @@ local function SkinButtonEUI(b)
         if t and t.SetAlpha then t:SetAlpha(0) end
     end
     local bg = b:CreateTexture(nil, 'BACKGROUND')
-    bg:SetColorTexture(euiBG[1], euiBG[2], euiBG[3], euiBG[4])
+    bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(euiBG[1], euiBG[2], euiBG[3], euiBG[4]))
     bg:SetAllPoints()
     b.__dfBg = bg
     local hl = b:CreateTexture(nil, 'HIGHLIGHT')
@@ -211,7 +211,7 @@ local function TrySkinRegister()
             local b = skinBtns[i]
             if b then
                 SkinButtonEUI(b)
-                if b.__dfBg then b.__dfBg:SetColorTexture(euiBG[1], euiBG[2], euiBG[3], euiBG[4]) end
+                if b.__dfBg then b.__dfBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(euiBG[1], euiBG[2], euiBG[3], euiBG[4])) end
             end
         end
         SkinTabEUI()
@@ -223,7 +223,7 @@ local function Skinnable(b)
     if not b then return b end
     if TrySkinRegister() then SkinButtonEUI(b) end
     skinBtns[#skinBtns + 1] = b
-    if b.__dfBg then b.__dfBg:SetColorTexture(euiBG[1], euiBG[2], euiBG[3], euiBG[4]) end
+    if b.__dfBg then b.__dfBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(euiBG[1], euiBG[2], euiBG[3], euiBG[4])) end
     return b
 end
 
@@ -481,7 +481,7 @@ local function NewText(parent, size, r, g, b, anchor)
     local fs = parent:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
     fs:SetFont(ns.FONT, size, '')
     fs:SetJustifyH(anchor or 'LEFT')
-    fs:SetTextColor(r, g, b)
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b))
     return fs
 end
 
@@ -494,7 +494,7 @@ local function BuildBackground(b)
     local art = d and ART[d.key] or ART.rogue
     local base = b:CreateTexture(nil, 'BACKGROUND')
     base:SetAllPoints(b)
-    base:SetColorTexture(0.05, 0.04, 0.03, 1)
+    base:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.03, 1))
     for i = 1, 4 do
         local t = b:CreateTexture(nil, 'OVERLAY', nil, 1)
         t:SetPoint('TOPLEFT', b, 'TOPLEFT', (i - 1) * COLW, 0)
@@ -503,7 +503,7 @@ local function BuildBackground(b)
         local a, c = U0 + (U1 - U0) * (i - 1) / 3, U0 + (U1 - U0) * i / 3
         if i == 4 then
             t:SetTexCoord(c, a, V0, V1)
-            t:SetVertexColor(0.62, 0.62, 0.62, 1)
+            t:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.62, 0.62, 0.62, 1))
         else
             t:SetTexCoord(a, c, V0, V1)
         end
@@ -580,7 +580,7 @@ local function BuildNode(t, i, nd)
     local rk = b:CreateFontString(nil, 'OVERLAY')
     rk:SetFont(ns.FONT, 16, 'OUTLINE, THICKOUTLINE')
     rk:SetJustifyH('CENTER')
-    rk:SetTextColor(0.10, 1.00, 0.10)
+    rk:SetTextColor(_G.DF_NS.VisualComp.RGB(0.10, 1.00, 0.10))
     rk:SetPoint('BOTTOM', b, 'BOTTOM', 11, 4)
 
     local plus = b:CreateTexture(nil, 'OVERLAY', nil, 2)
@@ -602,7 +602,7 @@ local function BuildNode(t, i, nd)
 
     local badge = badgeLayer:CreateFontString(nil, 'OVERLAY', nil, 1)
     badge:SetFont('Fonts\\ARKai_T.ttf', 11, 'OUTLINE')
-    badge:SetTextColor(0.10, 1.00, 0.10)
+    badge:SetTextColor(_G.DF_NS.VisualComp.RGB(0.10, 1.00, 0.10))
     badge:SetPoint('BOTTOM', badgeBg, 'BOTTOM', 0, 1)
     badge:Hide()
     b.badge, b.badgeBg = badge, badgeBg
@@ -633,17 +633,17 @@ local function BuildNode(t, i, nd)
         if cur >= self.nd.max then return end
         local blocker = LinkBlockName and LinkBlockName(self.tree, self.idx)
         if blocker then
-            print('|cff46bf72[天赋]|r ' .. string.format(L['需先点满 %s'], blocker))
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. string.format(L['需先点满 %s'], blocker))
             return
         end
         if not GateOK(self.tree, self.nd.row) then
             local need = (self.nd.row - 1) * 5
             local have = RowAbove(self.tree)[self.nd.row] or 0
-            print('|cff46bf72[天赋]|r ' .. string.format(L['本系第 %d 行需先投入 %d 点，还差 %d 点'], self.nd.row, need, need - have))
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. string.format(L['本系第 %d 行需先投入 %d 点，还差 %d 点'], self.nd.row, need, need - have))
             return
         end
         if TotalSpent() >= MaxPoints() then
-            print('|cff46bf72[天赋]|r ' .. string.format(L['模拟已满 %d 点'], MaxPoints()))
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. string.format(L['模拟已满 %d 点'], MaxPoints()))
             return
         end
         pts[self.idx] = cur + 1
@@ -946,7 +946,7 @@ local function PlanName()
     local nm
     if p.name and p.name ~= '' then nm = p.name else nm = string.format(L['方案%d'], NP.planIdx or 1) end
     if NP.plan and (NP.planVsBuild or (NP.planIdx and not PlanMatched())) then
-        return nm .. ' |cffb0b0b0' .. L['（已修改）'] .. '|r'
+        return nm .. (' ' .. _G.DF_NS.VisualComp.Code("b0b0b0")) .. L['（已修改）'] .. '|r'
     end
     return nm
 end
@@ -975,8 +975,8 @@ local function BuildLists()
     viewBtn:SetScript('OnEnter', function(self)
         TipBegin(self, 'ANCHOR_RIGHT')
         GameTooltip:SetText(L['加点计划视图'], 1, 1, 1)
-        GameTooltip:AddLine(L['实时：从当前进度继续'], 0.9, 0.9, 0.9, true)
-        GameTooltip:AddLine(L['总览：按等级从头列出'], 0.9, 0.9, 0.9, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L['实时：从当前进度继续'], 0.9, 0.9, 0.9, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L['总览：按等级从头列出'], 0.9, 0.9, 0.9, true)
         GameTooltip:Show()
     end)
     viewBtn:SetScript('OnLeave', function() GameTooltip:Hide() end)
@@ -1248,7 +1248,7 @@ local function BuildSpentCard()
 
     spentAmount = box:CreateFontString(nil, 'OVERLAY')
     spentAmount:SetFont('Fonts\\ARKai_T.ttf', 32, '')
-    spentAmount:SetTextColor(0.10, 1.00, 0.10)
+    spentAmount:SetTextColor(_G.DF_NS.VisualComp.RGB(0.10, 1.00, 0.10))
     spentAmount:SetPoint('CENTER')
     spentAmount:SetText('0')
 
@@ -1290,7 +1290,7 @@ local function BuildNeedCard()
 
     needAmount = box:CreateFontString(nil, 'OVERLAY')
     needAmount:SetFont('Fonts\\ARKai_T.ttf', 32, '')
-    needAmount:SetTextColor(0.10, 1.00, 0.10)
+    needAmount:SetTextColor(_G.DF_NS.VisualComp.RGB(0.10, 1.00, 0.10))
     needAmount:SetPoint('CENTER')
     needAmount:SetText('0')
 
@@ -1298,7 +1298,7 @@ local function BuildNeedCard()
     f:SetScript('OnEnter', function(self)
         TipBegin(self, 'ANCHOR_LEFT')
         GameTooltip:SetText(L['等级'], 1, 1, 1)
-        GameTooltip:AddLine(string.format(L['角色 %d 级起每级 1 点：需要等级 = 已投入点数 + %d'], StartLv(), StartLv() - 1), 0.9, 0.9, 0.9, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, string.format(L['角色 %d 级起每级 1 点：需要等级 = 已投入点数 + %d'], StartLv(), StartLv() - 1), 0.9, 0.9, 0.9, true)
         GameTooltip:Show()
     end)
     f:SetScript('OnLeave', function() GameTooltip:Hide() end)
@@ -1419,7 +1419,7 @@ local function SeqBadge(btn)
     local font = (GameFontNormalSmall and GameFontNormalSmall:GetFont()) or STANDARD_TEXT_FONT
     fs:SetFont(font, 10, 'OUTLINE')
     fs:SetPoint('CENTER', bg, 'CENTER', 0, 0)
-    fs:SetTextColor(0.55, 0.95, 0.55)
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.95, 0.55))
     fs:Hide()
     bg:Hide()
     btn.__dfSeq, btn.__dfSeqBg = fs, bg
@@ -1844,8 +1844,8 @@ local function UpdateLists(pending)
         row.lv:SetText('')
         row.nm:SetText(it.nd.n)
         row.rk:SetText(string.format(L['方案外 ×%d'], it.extra))
-        row.rk:SetTextColor(1.00, 0.62, 0.32)
-        row.nm:SetTextColor(1.00, 0.82, 0.45)
+        row.rk:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.62, 0.32))
+        row.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.82, 0.45))
         row:Show()
     end
     local seqNo = 0
@@ -1863,7 +1863,7 @@ local function UpdateLists(pending)
         else
             row.lv:SetText('')
         end
-        row.nm:SetTextColor(0.92, 0.92, 0.92)
+        row.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(0.92, 0.92, 0.92))
         row.nm:SetText(p.nd.n)
         row.rk:SetTextColor(1, 1, 1)
         if p.over then
@@ -1879,9 +1879,9 @@ local function UpdateLists(pending)
         row.ic:SetTexture('')
         row.ic:SetDesaturated(false)
         row.lv:SetText('')
-        row.nm:SetTextColor(0.55, 0.58, 0.62)
+        row.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.62))
         row.nm:SetText(NP.plan and L['与当前方案一致'] or L['未选择方案'])
-        row.rk:SetTextColor(0.55, 0.58, 0.62)
+        row.rk:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.62))
         row.rk:SetText('')
         row:Show()
         shownRows = 1
@@ -1954,13 +1954,13 @@ Refresh = function()
                     b.rank:Hide()
                 end
                 if state == 'selectable' then
-                    b.rank:SetTextColor(0.10, 1.00, 0.10)
+                    b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(0.10, 1.00, 0.10))
                     b.ring:SetAtlas(NODE_ART.available)
                 elseif state == 'locked' then
-                    b.rank:SetTextColor(0.50, 0.50, 0.50)
+                    b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(0.50, 0.50, 0.50))
                     b.ring:SetAtlas(NODE_ART.locked)
                 else
-                    b.rank:SetTextColor(1.00, 0.82, 0.00)
+                    b.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.82, 0.00))
                     b.ring:SetAtlas(NODE_ART.learned)
                 end
                 b.icon:SetDesaturated(state == 'locked')
@@ -2053,7 +2053,7 @@ end
 
 local function DoApply(read, queue, cap)
     if InCombat() then
-        print('|cff46bf72[天赋]|r ' .. L['战斗中无法更改天赋'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. L['战斗中无法更改天赋'])
         return
     end
     local purchased, failed = 0, nil
@@ -2076,28 +2076,28 @@ local function DoApply(read, queue, cap)
     end
     if failed then
         pcall(Traits.RollbackConfig, read.configID)
-        print('|cffff5040[天赋]|r ' .. string.format(L['学习 %s 失败（已回滚）'], failed))
+        print((_G.DF_NS.VisualComp.Code("ff5040") .. '[天赋]|r ') .. string.format(L['学习 %s 失败（已回滚）'], failed))
         return
     end
     local ok, r = pcall(Traits.CommitConfig, read.configID)
     if not ok or r == false then
         pcall(Traits.RollbackConfig, read.configID)
-        print('|cffff5040[天赋]|r ' .. L['提交失败（已回滚）'])
+        print((_G.DF_NS.VisualComp.Code("ff5040") .. '[天赋]|r ') .. L['提交失败（已回滚）'])
         return
     end
-    print('|cff46bf72[天赋]|r ' .. string.format(L['已应用到角色，本次 %d 点'], purchased))
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. string.format(L['已应用到角色，本次 %d 点'], purchased))
     NP.SyncFromLive()
     Refresh()
 end
 
 function NP.ApplyLive()
     if InCombat() then
-        print('|cff46bf72[天赋]|r ' .. L['战斗中无法更改天赋'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. L['战斗中无法更改天赋'])
         return
     end
     local read = LiveRead()
     if not read then
-        print('|cff46bf72[天赋]|r ' .. L['拿不到角色天赋配置（先打开一次游戏内天赋界面）'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. L['拿不到角色天赋配置（先打开一次游戏内天赋界面）'])
         return
     end
     local queue, planned = {}, 0
@@ -2137,12 +2137,12 @@ function NP.ApplyLive()
         end
     end
     if planned <= 0 then
-        print('|cff46bf72[天赋]|r ' .. L['当前方案与角色天赋一致，没有需要学习的点'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. L['当前方案与角色天赋一致，没有需要学习的点'])
         return
     end
     local cap = LivePoints() - read.spent
     if cap <= 0 then
-        print('|cff46bf72[天赋]|r ' .. L['当前没有可用的天赋点'])
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. L['当前没有可用的天赋点'])
         return
     end
     local n = math.min(planned, cap)
@@ -2170,12 +2170,12 @@ local function PlanTabHighlight(btn, on)
     if not btn then return end
     local fs = btn.GetFontString and btn:GetFontString()
     if fs then
-        if on then fs:SetTextColor(1, 0.82, 0.2)
-        else fs:SetTextColor(0.72, 0.76, 0.82) end
+        if on then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.2))
+        else fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.72, 0.76, 0.82)) end
     end
     if btn.__dfBg then
-        if on then btn.__dfBg:SetColorTexture(0.45, 0.37, 0.13, 0.9)
-        else btn.__dfBg:SetColorTexture(euiBG[1], euiBG[2], euiBG[3], euiBG[4]) end
+        if on then btn.__dfBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.45, 0.37, 0.13, 0.9))
+        else btn.__dfBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(euiBG[1], euiBG[2], euiBG[3], euiBG[4])) end
     end
 end
 
@@ -2214,8 +2214,8 @@ ShowPlanMenu = function(anchor)
     f:SetFrameStrata('FULLSCREEN_DIALOG')
     f:SetFrameLevel(200)
     f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    f:SetBackdropColor(0.05, 0.05, 0.06, 0.96)
-    f:SetBackdropBorderColor(0.7, 0.6, 0.3, 1)
+    f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.05, 0.05, 0.06, 0.96))
+    f:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.7, 0.6, 0.3, 1))
     local tx = 6
     for i = 1, #tabs do
         local tb = MakeButton(f, TAB_W, tabs[i].text, tx, -TAB_TOP)
@@ -2314,7 +2314,7 @@ ShowPlanMenu = function(anchor)
             local rt = ren:GetFontString()
             if rt then
                 rt:SetFont(ns.FONT, 11, '')
-                rt:SetTextColor(0.6, 0.8, 1, 1)
+                rt:SetTextColor(_G.DF_NS.VisualComp.RGB(0.6, 0.8, 1, 1))
             end
             ren:SetHighlightTexture(WHITE, 'ADD')
             local rhl = ren:GetHighlightTexture()
@@ -2365,7 +2365,7 @@ ShowPlanMenu = function(anchor)
             local dt = del:GetFontString()
             if dt then
                 dt:SetFont(ns.FONT, 11, '')
-                dt:SetTextColor(1, 0.4, 0.35, 1)
+                dt:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.4, 0.35, 1))
             end
             del:SetHighlightTexture(WHITE, 'ADD')
             local dhl = del:GetHighlightTexture()
@@ -2512,11 +2512,11 @@ SaveBuild = function()
             db.builds[cls] = db.builds[cls] or {}
             local list = db.builds[cls]
             if #list >= MAX_MENU_ROWS then
-                print('|cff46bf72[天赋]|r ' .. string.format(L['方案数量已达上限 %d 条'], MAX_MENU_ROWS))
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. string.format(L['方案数量已达上限 %d 条'], MAX_MENU_ROWS))
                 return
             end
             list[#list + 1] = { name = name, alloc = PtsAlloc() }
-            print('|cff46bf72[天赋]|r ' .. string.format(L['已保存方案「%s」'], name))
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. string.format(L['已保存方案「%s」'], name))
             if NP.planMenu and NP.planMenuAnchor then ShowPlanMenu(NP.planMenuAnchor) end
         end,
     }
@@ -2552,9 +2552,9 @@ local function BuildStrip()
             NP.curSeen = nil
             NP.selPts = PtsCopy(NP.pts)
             Refresh()
-            print('|cff46bf72[天赋]|r ' .. L['已读取角色当前天赋'])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. L['已读取角色当前天赋'])
         else
-            print('|cff46bf72[天赋]|r ' .. L['读取失败（先打开一次游戏内天赋界面）'])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. '[天赋]|r ') .. L['读取失败（先打开一次游戏内天赋界面）'])
         end
     end)
 

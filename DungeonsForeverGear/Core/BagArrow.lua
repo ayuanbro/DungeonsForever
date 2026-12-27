@@ -8,6 +8,9 @@ local A = {}
 ns.BagArrow = A
 
 local cache, queued = {}, {}
+local coinCache = {}
+local coinCfgStamp = nil
+local coinHooked = false
 local pumping = false
 local cooling = false
 local cacheGen = nil
@@ -16,7 +19,13 @@ local YuiRefresh
 local yuiRefreshing = false
 local yuiRefreshPending = false
 local yuiView, yuiWrapper
+local yuiCoins = setmetatable({}, { __mode = "k" })
+local yuiBadgeMoved = setmetatable({}, { __mode = "k" })
 local nativeRefreshing = false
+
+local function ResetCoinCache()
+    coinCache = {}
+end
 
 local function DB()
     local db = ns.GearDB()
@@ -41,6 +50,10 @@ end
 
 function A.On()
     return DB().on ~= false
+end
+
+function A.CoinOn()
+    return DB().coin ~= false
 end
 
 function A.YuiOn()
@@ -106,6 +119,7 @@ end
 
 local nativeShown = setmetatable({}, { __mode = "k" })
 local nativeArrows = setmetatable({}, { __mode = "k" })
+local nativeCoins = setmetatable({}, { __mode = "k" })
 local nativeHookedFrames = setmetatable({}, { __mode = "k" })
 
 local function NativeLink(bag, slot)
@@ -151,6 +165,34 @@ local function NativeArrow(button)
     return frame
 end
 
+local function NativeCoin(button)
+    local tex = nativeCoins[button]
+    if tex then return tex end
+    if type(button) ~= "table" or type(button.CreateTexture) ~= "function" then return nil end
+    local ok, t = pcall(button.CreateTexture, button, nil, "OVERLAY", nil, 5)
+    if not ok or type(t) ~= "table" then return nil end
+    if type(t.SetTexture) == "function" then pcall(t.SetTexture, t, "Interface\\MoneyFrame\\UI-GoldIcon") end
+    if type(t.SetSize) == "function" then pcall(t.SetSize, t, 16, 16) end
+    if type(t.SetPoint) == "function" then pcall(t.SetPoint, t, "TOPLEFT", button, "TOPLEFT", 2, -2) end
+    if type(t.Hide) == "function" then pcall(t.Hide, t) end
+    nativeCoins[button] = t
+    return t
+end
+
+local function NativeCoinUpdate(button, show)
+    local tex = nativeCoins[button]
+    if not show and not tex then return end
+    if show and not tex then
+        tex = NativeCoin(button)
+        if not tex then return end
+    end
+    if show then
+        if type(tex.Show) == "function" then pcall(tex.Show, tex) end
+    elseif type(tex.Hide) == "function" then
+        pcall(tex.Hide, tex)
+    end
+end
+
 local function NativeUpdate(button)
     local s = nativeShown[button]
     if not s then return end
@@ -161,6 +203,12 @@ local function NativeUpdate(button)
         local ok, v = pcall(A.Want, id, link)
         up = ok and v == true
     end
+    local rec = false
+    if id and A.CoinOn() then
+        local okc, vc = pcall(A.CoinWant, id, link)
+        rec = okc and vc == true
+    end
+    NativeCoinUpdate(button, rec)
     local f = nativeArrows[button]
     if not up and not f then return end
     if not f then
@@ -331,6 +379,7 @@ end
 
 function A.Refresh()
     ResetCache()
+    ResetCoinCache()
     A.HookYui()
     A.HookNative()
     local ok, open = pcall(IsBagOpen)
@@ -350,6 +399,7 @@ function A.Revalidate()
             cooling = false
             local gen = CacheGen()
             if gen ~= cacheGen then ResetCache(); cacheGen = gen end
+            ResetCoinCache()
             A.HookYui()
             A.HookNative()
             local ok, open = pcall(IsBagOpen)
@@ -364,6 +414,7 @@ function A.Revalidate()
         cooling = false
         local gen = CacheGen()
         if gen ~= cacheGen then ResetCache(); cacheGen = gen end
+        ResetCoinCache()
         A.HookYui()
         A.HookNative()
         local ok, open = pcall(IsBagOpen)
@@ -379,6 +430,13 @@ end
 function A.SetOn(v)
     DB().on = v and true or false
     A.Refresh()
+end
+
+function A.SetCoin(v)
+    DB().coin = v and true or false
+    ResetCoinCache()
+    A.Refresh()
+    if YuiRefresh then YuiRefresh(true) end
 end
 
 function A.SetYui(v)
@@ -511,6 +569,46 @@ local function Should(_, details)
     return A.Want(nil, link)
 end
 
+local function CoinCfgStamp()
+    local TL = ns.TipLines
+    local cfg = TL and type(TL.TipCfg) == "function" and TL.TipCfg() or nil
+    return (cfg and cfg.global and "1" or "0") .. (cfg and cfg.vendorRec and "1" or "0")
+end
+
+local function HookCoinPrices()
+    if coinHooked then return end
+    local api = type(ns.ProfAPI) == "table" and ns.ProfAPI or nil
+    if not api or type(api.OnPricesChanged) ~= "function" then return end
+    coinHooked = true
+    local ok = pcall(api.OnPricesChanged, function()
+        ResetCoinCache()
+        if A.CoinOn() then A.Revalidate() end
+    end)
+    if not ok then coinHooked = false end
+end
+
+function A.CoinWant(id, link)
+    if not A.CoinOn() then return false end
+    if type(id) ~= "number" then
+        id = type(link) == "string" and tonumber(string.match(link, "item:(%d+)")) or nil
+    end
+    if not id then return false end
+    local stamp = CoinCfgStamp()
+    if stamp ~= coinCfgStamp then
+        coinCfgStamp = stamp
+        ResetCoinCache()
+    end
+    local v = coinCache[id]
+    if v ~= nil then return v end
+    local TL = ns.TipLines
+    if not (TL and type(TL.VendorRec) == "function") then return false end
+    local ok, res = pcall(TL.VendorRec, id)
+    v = (ok and res == true) and true or false
+    coinCache[id] = v
+    HookCoinPrices()
+    return v
+end
+
 local function YuiStrip(text)
     if type(text) ~= "string" then return "" end
     return (text:gsub("|A:bags%-greenarrow:[^|]*|a", ""))
@@ -553,6 +651,68 @@ local function YuiCombat()
     return type(InCombatLockdown) == "function" and InCombatLockdown() == true
 end
 
+local function YuiBadgeShift(button, on)
+    local badge = type(button) == "table" and button.badge or nil
+    if type(badge) ~= "table" then return end
+    local moved = yuiBadgeMoved[button]
+    if on then
+        if type(badge.GetPoint) ~= "function" or type(badge.SetPoint) ~= "function" then return end
+        local ok, p, rel, relPoint, x, y = pcall(badge.GetPoint, badge, 1)
+        if not ok then return end
+        if moved then
+            if p == "TOPLEFT" and x == 18 and y == moved.y then return end
+            if p == "TOPLEFT" and (rel == (moved.rel or button) or rel == button) and type(y) == "number" then
+                if type(badge.ClearAllPoints) == "function" then pcall(badge.ClearAllPoints, badge) end
+                pcall(badge.SetPoint, badge, "TOPLEFT", moved.rel or button, moved.relPoint or "TOPLEFT", 18, y)
+                return
+            end
+            yuiBadgeMoved[button] = nil
+            moved = nil
+        end
+        if p ~= "TOPLEFT" or (rel ~= button and rel ~= nil) then return end
+        if type(x) ~= "number" or type(y) ~= "number" or x > 2 or y < -2 then return end
+        yuiBadgeMoved[button] = { rel = rel, relPoint = relPoint, x = x, y = y }
+        if type(badge.ClearAllPoints) == "function" then pcall(badge.ClearAllPoints, badge) end
+        pcall(badge.SetPoint, badge, "TOPLEFT", rel or button, relPoint or "TOPLEFT", 18, y)
+        return
+    end
+    if not moved then return end
+    yuiBadgeMoved[button] = nil
+    local ok, p, rel, relPoint, x, y = pcall(badge.GetPoint, badge, 1)
+    if ok and p == "TOPLEFT" and x == 18 and y == moved.y and (rel == (moved.rel or button) or rel == button) then
+        if type(badge.ClearAllPoints) == "function" then pcall(badge.ClearAllPoints, badge) end
+        pcall(badge.SetPoint, badge, "TOPLEFT", moved.rel or button, moved.relPoint or "TOPLEFT", moved.x, moved.y)
+    end
+end
+
+local function YuiCoin(button, id, link)
+    if type(button) ~= "table" then return end
+    local tex = yuiCoins[button]
+    local show = false
+    if A.CoinOn() and id then
+        local ok, v = pcall(A.CoinWant, id, link)
+        show = ok and v == true
+    end
+    if not show and not tex then return end
+    if show and not tex then
+        if type(button.CreateTexture) ~= "function" then return end
+        local okc, t = pcall(button.CreateTexture, button, nil, "OVERLAY", nil, 6)
+        if not okc or type(t) ~= "table" then return end
+        if type(t.SetTexture) == "function" then pcall(t.SetTexture, t, "Interface\\MoneyFrame\\UI-GoldIcon") end
+        if type(t.SetSize) == "function" then pcall(t.SetSize, t, 16, 16) end
+        if type(t.SetPoint) == "function" then pcall(t.SetPoint, t, "TOPLEFT", button, "TOPLEFT", 2, -2) end
+        if type(t.Hide) == "function" then pcall(t.Hide, t) end
+        yuiCoins[button] = t
+        tex = t
+    end
+    if show then
+        if type(tex.Show) == "function" then pcall(tex.Show, tex) end
+    elseif type(tex.Hide) == "function" then
+        pcall(tex.Hide, tex)
+    end
+    YuiBadgeShift(button, show)
+end
+
 local function YuiBadge(self, orig, button, w, data, item, slotSize)
     if type(data) ~= "table" then return orig(self, button, w, data, item, slotSize) end
     local on = A.YuiOn() and A.On()
@@ -567,11 +727,12 @@ local function YuiBadge(self, orig, button, w, data, item, slotSize)
         data.__dfYuiMode = nil
     end
     local text = orig(self, button, w, data, item, slotSize)
-    if not on then return text end
-    local base = YuiStrip(text)
     local id = type(item) == "table" and tonumber(item.itemID) or nil
     local link = type(item) == "table" and type(item.link) == "string" and item.link ~= "" and item.link or nil
     if not id and link then id = tonumber(string.match(link, "item:(%d+)")) end
+    YuiCoin(button, id, link)
+    if not on then return text end
+    local base = YuiStrip(text)
     local up = false
     if data.upgradeSlot and id then
         local ok, v = pcall(A.Want, id, link)
@@ -611,7 +772,7 @@ function A.HookYui()
 end
 
 YuiRefresh = function(force)
-    if not force and not A.YuiOn() then return end
+    if not force and not A.YuiOn() and not A.CoinOn() then return end
     if yuiRefreshing then return end
     if YuiCombat() then
         yuiRefreshPending = true
@@ -626,20 +787,44 @@ YuiRefresh = function(force)
     yuiRefreshing = false
 end
 
+local function CoinShould(_, details)
+    if not A.CoinOn() then return false end
+    local link = type(details) == "table" and details.itemLink or nil
+    if type(link) ~= "string" then return false end
+    return A.CoinWant(nil, link)
+end
+
+local function CoinInit(itemButton)
+    local tex = itemButton:CreateTexture(nil, "OVERLAY")
+    tex:SetTexture("Interface\\MoneyFrame\\UI-GoldIcon")
+    tex:SetSize(16, 16)
+    return tex
+end
+
 function A.Register()
-    if A.registered then return true end
     local B = _G.Baganator
     if type(B) ~= "table" or type(B.API) ~= "table" then return false end
     local fn = B.API.RegisterCornerWidget
     if type(fn) ~= "function" then return false end
-    local ok = pcall(fn, L["背包提升箭头"], "dfbis", Should, function(itemButton)
-        local tex = itemButton:CreateTexture(nil, "OVERLAY")
-        tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\ArrowUp")
-        tex:SetSize(16, 16)
-        return tex
-    end, { corner = "top_right", priority = 1 })
-    if ok then A.registered = true end
-    return ok
+    local any = false
+    if not A.registered then
+        local ok = pcall(fn, L["背包提升箭头"], "dfbis", Should, function(itemButton)
+            local tex = itemButton:CreateTexture(nil, "OVERLAY")
+            tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\ArrowUp")
+            tex:SetSize(16, 16)
+            return tex
+        end, { corner = "top_right", priority = 1 })
+        if ok then A.registered = true; any = true end
+    else
+        any = true
+    end
+    if not A.coinRegistered then
+        local ok = pcall(fn, L["推荐直接卖商人"], "dfcoin", CoinShould, CoinInit, { corner = "top_left", priority = 1 })
+        if ok then A.coinRegistered = true; any = true end
+    else
+        any = true
+    end
+    return any
 end
 
 local ev = CreateFrame("Frame")

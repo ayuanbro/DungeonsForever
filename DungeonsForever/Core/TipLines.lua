@@ -343,16 +343,39 @@ TL.QuestFactionAllowed = QuestFactionAllowed
 local questQidsCache = {}
 local questQidsN = 0
 
+local QSTATE = {
+    rank = { ready = 1, active = 2, todo = 3, done = 4 },
+    label = { done = "已完成", ready = "待交付", active = "进行中", todo = "未接取" },
+    ink = { done = C_QDONE, ready = C_QPEND, active = C_QACT, todo = C_QNONE },
+    kind = { o = "任务 · 收集", d = "任务 · 道具", r = "任务 · 所需", w = "任务 · 奖励", l = "任务 · 相关" },
+    done = {},
+    active = {},
+    max = 2,
+}
+
 local function DropQuestQidsCache()
     questQidsCache = {}
     questQidsN = 0
 end
 
+function TL.DropQuestStateCache()
+    QSTATE.done = {}
+    QSTATE.active = {}
+end
+
 function TL.DropQuestQidsCache()
     DropQuestQidsCache()
+    TL.DropQuestStateCache()
 end
 
 local function QuestQids(id)
+    local sig = tostring(Cfg().questClassFilter and true or false) .. "|"
+        .. tostring(Cfg().questFactionFilter and true or false)
+    if TL.__questQidsSig ~= sig then
+        DropQuestQidsCache()
+        TL.DropQuestStateCache()
+        TL.__questQidsSig = sig
+    end
     local hit = questQidsCache[id]
     if hit then return hit end
     local ids = {}
@@ -372,10 +395,12 @@ local function QuestQids(id)
     if type(r) == "table" then
         for _, qid in ipairs(r) do ids[#ids + 1] = qid end
     end
+    local cacheable = false
     local sdb = ns.LocalQuestDB
     if sdb and type(sdb.GetItemQuests) == "function" then
         local ok, list = pcall(sdb.GetItemQuests, id)
         if ok and type(list) == "table" then
+            cacheable = true
             for i = 1, #list do
                 local q = list[i]
                 if type(q) == "table" and type(q.id) == "number" then
@@ -400,17 +425,16 @@ local function QuestQids(id)
         end
         ids = kept
     end
-    questQidsN = questQidsN + 1
-    if questQidsN > 2048 then DropQuestQidsCache() questQidsN = 1 end
-    questQidsCache[id] = ids
+    if cacheable then
+        questQidsN = questQidsN + 1
+        if questQidsN > 2048 then DropQuestQidsCache() questQidsN = 1 end
+        questQidsCache[id] = ids
+    end
     return ids
 end
 
-local QDONE_CACHE = {}
-local QACT_CACHE = {}
-
 local function QuestActive(qid)
-    local hit = QACT_CACHE[qid]
+    local hit = QSTATE.active[qid]
     if hit ~= nil then return hit end
     local on = false
     local api = _G.C_QuestLog
@@ -423,12 +447,12 @@ local function QuestActive(qid)
         local c = q and q.db and q.db.char and q.db.char.active
         if type(c) == "table" and c[qid] then on = true end
     end
-    QACT_CACHE[qid] = on
+    QSTATE.active[qid] = on
     return on
 end
 
 local function QuestDone(qid)
-    local hit = QDONE_CACHE[qid]
+    local hit = QSTATE.done[qid]
     if hit ~= nil then return hit end
     local done = false
     local api = _G.C_QuestLog
@@ -441,8 +465,36 @@ local function QuestDone(qid)
         local c = q and q.db and q.db.char and q.db.char.complete
         if type(c) == "table" and c[qid] then done = true end
     end
-    QDONE_CACHE[qid] = done
+    QSTATE.done[qid] = done
     return done
+end
+
+TL.__qstateEvt = CreateFrame("Frame")
+for _, ev in ipairs({
+    "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_ACCEPTED",
+    "QUEST_DATA_LOAD_RESULT", "PLAYER_ENTERING_WORLD",
+}) do
+    TL.__qstateEvt:RegisterEvent(ev)
+end
+TL.__qstateEvt:SetScript("OnEvent", function() TL.DropQuestStateCache() end)
+
+function QSTATE.stateOf(qid)
+    if QuestDone(qid) then return "done" end
+    if not QuestActive(qid) then return "todo" end
+    local api = _G.C_QuestLog
+    if type(api) == "table" then
+        local fn = api.ReadyForTurnIn
+        if type(fn) == "function" then
+            local ok, r = pcall(fn, qid)
+            if ok and r then return "ready" end
+        end
+        fn = api.IsComplete
+        if type(fn) == "function" then
+            local ok, r = pcall(fn, qid)
+            if ok and r then return "ready" end
+        end
+    end
+    return "active"
 end
 
 local function QuestStatusOf(id)
@@ -471,76 +523,75 @@ local function QuestStatusOf(id)
     return "none", done, total, active
 end
 
-local QUEST_ST_INK = {
-    done = { 0.47, 0.85, 0.45 },
-    act = { 0.36, 0.62, 0.92 },
-    todo = { 0.62, 0.64, 0.70 },
-}
-
-local function QuestStatusText(id)
-    local ids = QuestQids(id)
-    if type(ids) ~= "table" or #ids == 0 then return nil end
-    local seen, list = {}, {}
-    for _, qid in ipairs(ids) do
-        if type(qid) == "number" and not seen[qid] then
-            seen[qid] = true
-            list[#list + 1] = qid
-        end
-    end
-    if #list == 0 then return nil end
-    local done, active = 0, 0
-    for i = 1, #list do
-        if QuestDone(list[i]) then
-            done = done + 1
-        elseif QuestActive(list[i]) then
-            active = active + 1
-        end
-    end
-    local total = #list
-    local label, key
-    if done == total then
-        label, key = L["已完成"], "done"
-    elseif done > 0 then
-        label, key = format(L["部分完成 %d/%d"], done, total), "act"
-    elseif active > 0 then
-        label, key = L["已接取"], "act"
-    else
-        label, key = L["未完成"], "todo"
-    end
-    local ink = QUEST_ST_INK[key]
-    return { label, ink[1], ink[2], ink[3] }
+function QSTATE.kindText(kinds)
+    if type(kinds) ~= "string" then return nil end
+    if kinds:find("o", 1, true) then return L[QSTATE.kind.o] end
+    if kinds:find("d", 1, true) then return L[QSTATE.kind.d] end
+    if kinds:find("r", 1, true) then return L[QSTATE.kind.r] end
+    if kinds:find("w", 1, true) then return L[QSTATE.kind.w] end
+    if kinds:find("l", 1, true) then return L[QSTATE.kind.l] end
+    return nil
 end
 
-local function QuestOf(id)
+function QSTATE.nameOf(qid)
+    local DG = ns.DungeonModule
+    if DG and DG.QuestName then
+        local ok, nm, got = pcall(DG.QuestName, qid)
+        if ok and got and type(nm) == "string" and nm ~= "" then return nm end
+    end
+    local sdb = ns.LocalQuestDB
+    if sdb and type(sdb.QueryQuestSingle) == "function" then
+        local ok, nm = pcall(sdb.QueryQuestSingle, qid, "name")
+        if ok and type(nm) == "string" and nm ~= "" then return nm end
+    end
+    local qdb = _G.QuestDB
+    if type(qdb) == "table" and type(qdb.Get) == "function" then
+        local ok, nm = pcall(qdb.Get, qid, "name")
+        if ok and type(nm) == "string" and nm ~= "" then return nm end
+    end
+    return format(L["任务 #%d"], qid)
+end
+
+function QSTATE.rows(id)
     local ids = QuestQids(id)
-    if #ids > 1 then
-        local seen = {}
-        local out = {}
-        for _, qid in ipairs(ids) do
-            if not seen[qid] then
-                seen[qid] = true
-                out[#out + 1] = qid
+    if #ids == 0 then return nil end
+    local kinds = {}
+    local sdb = ns.LocalQuestDB
+    if sdb and type(sdb.GetItemQuests) == "function" then
+        local ok, list = pcall(sdb.GetItemQuests, id)
+        if ok and type(list) == "table" then
+            for i = 1, #list do
+                local q = list[i]
+                if type(q) == "table" and type(q.id) == "number" then
+                    kinds[q.id] = q.kinds
+                end
             end
         end
-        ids = out
     end
-    if #ids == 0 then return nil end
-    table.sort(ids)
     local DG = ns.DungeonModule
     if DG and DG.AskQuestData then
-        for _, qid in ipairs(ids) do pcall(DG.AskQuestData, qid) end
+        for i = 1, #ids do pcall(DG.AskQuestData, ids[i]) end
     end
-    local nm
-    for _, qid in ipairs(ids) do
-        if DG and DG.QuestName then
-            local t, ok = DG.QuestName(qid)
-            if ok and type(t) == "string" and t ~= "" then
-                nm = t
-                break
+    local rows = {}
+    local seen = {}
+    for i = 1, #ids do
+        local qid = ids[i]
+        if type(qid) == "number" and not seen[qid] then
+            seen[qid] = true
+            local nm = QSTATE.nameOf(qid)
+            if type(nm) == "string" and nm ~= "" then
+                rows[#rows + 1] = { id = qid, name = nm, state = QSTATE.stateOf(qid), kind = kinds[qid] }
             end
         end
     end
-    return nm, #ids
+    if #rows == 0 then return nil end
+    table.sort(rows, function(a, b)
+        local ra = QSTATE.rank[a.state] or 9
+        local rb = QSTATE.rank[b.state] or 9
+        if ra ~= rb then return ra < rb end
+        return a.id < b.id
+    end)
+    return rows
 end
 
 local bisVols
@@ -581,7 +632,7 @@ end
 local SPEC_ALIAS = { druid = { feral = "cat" } }
 
 local BIS_TIER_ZH = { L["最佳"], L["优异"], L["良好"], L["备选"], L["其他"] }
-local BIS_TIER_HEX = { "|cfff2c72b", "|cffb87aff", "|cff59adff", "|cff73d98c", "|cff9e9ea6" }
+local BIS_TIER_HEX = { (_G.DF_NS.VisualComp.Code("f2c72b")), (_G.DF_NS.VisualComp.Code("b87aff")), (_G.DF_NS.VisualComp.Code("59adff")), (_G.DF_NS.VisualComp.Code("73d98c")), (_G.DF_NS.VisualComp.Code("9e9ea6")) }
 local bisIdx, bisIdxVer
 
 local function BisIndex()
@@ -777,9 +828,9 @@ local function SpecZh(specKey, slug)
 end
 
 local CLASS_HEX = {
-    warrior = "|cffc79c6e", paladin = "|cfff58cba", hunter = "|cffabd473", rogue = "|cfffff569",
-    priest = "|cffffffff", mage = "|cff69ccf0", warlock = "|cff9482c9", druid = "|cffff7d0a",
-    shaman = "|cff0070de",
+    warrior = (_G.DF_NS.VisualComp.Code("c79c6e")), paladin = (_G.DF_NS.VisualComp.Code("f58cba")), hunter = (_G.DF_NS.VisualComp.Code("abd473")), rogue = (_G.DF_NS.VisualComp.Code("fff569")),
+    priest = (_G.DF_NS.VisualComp.Code("ffffff")), mage = (_G.DF_NS.VisualComp.Code("69ccf0")), warlock = (_G.DF_NS.VisualComp.Code("9482c9")), druid = (_G.DF_NS.VisualComp.Code("ff7d0a")),
+    shaman = (_G.DF_NS.VisualComp.Code("0070de")),
 }
 
 local function TierText(tier, planTab)
@@ -792,9 +843,9 @@ local function TierText(tier, planTab)
 end
 
 local C_SC_HEAD = { 0.66, 0.68, 0.74 }
-local SC_UP = "|cff78d973"
-local SC_DN = "|cffeb6b61"
-local SC_TAG = "|cffa8adbd"
+local SC_UP = (_G.DF_NS.VisualComp.Code("78d973"))
+local SC_DN = (_G.DF_NS.VisualComp.Code("eb6b61"))
+local SC_TAG = (_G.DF_NS.VisualComp.Code("a8adbd"))
 
 local function PctSeg(nm, p)
     if p > 999 then p = 999 elseif p < -999 then p = -999 end
@@ -944,7 +995,18 @@ end
 
 local AHBRIDGE_KEYS = { "AuctionBridge", "ProfAuctionScanner", "ProfAuction" }
 
-local TIER_HEX = { "|cffff8040", "|cffffd100", "|cff40bf40", "|cff8c94a3" }
+local TIER_HEX = { (_G.DF_NS.VisualComp.Code("ff8040")), (_G.DF_NS.VisualComp.Code("ffd100")), (_G.DF_NS.VisualComp.Code("40bf40")), (_G.DF_NS.VisualComp.Code("8c94a3")) }
+_G.DF_NS.VisualComp.OnRefresh(function()
+    local VC = _G.DF_NS.VisualComp
+    for i = 1, #BIS_TIER_HEX do BIS_TIER_HEX[i] = VC.Text(BIS_TIER_HEX[i]) end
+    for k, v in pairs(CLASS_HEX) do
+        if type(v) == "string" then CLASS_HEX[k] = VC.Text(v) end
+    end
+    SC_UP = VC.Text(SC_UP)
+    SC_DN = VC.Text(SC_DN)
+    SC_TAG = VC.Text(SC_TAG)
+    for i = 1, #TIER_HEX do TIER_HEX[i] = VC.Text(TIER_HEX[i]) end
+end)
 
 local function CraftTiers(id)
     local ex = ns.ProfMainExports
@@ -1043,16 +1105,29 @@ end
 
 local C_VENDOR_REC = { 1, 0.82, 0 }
 
-local function VendorRecRows(id)
+local function VendorRecWanted(id)
     local api = getProfAPI()
-    if not api or not api.AHPriceOf or not api.NPCSellPriceOf then return nil end
-    local ah = api.AHPriceOf(id)
-    local sell = api.NPCSellPriceOf(id)
-    if type(ah) ~= "number" or type(sell) ~= "number" then return nil end
-    if ah <= 0 or sell <= 0 then return nil end
+    if not api or not api.AHPriceOf or not api.NPCSellPriceOf then return false end
+    local oka, ah = pcall(api.AHPriceOf, id)
+    if not oka then return false end
+    local oks, sell = pcall(api.NPCSellPriceOf, id)
+    if not oks then return false end
+    if type(ah) ~= "number" or type(sell) ~= "number" then return false end
+    if IsSecret(ah) or IsSecret(sell) then return false end
+    if ah <= 0 or sell <= 0 then return false end
     local net = math.floor(ah * 0.95) - math.floor(sell * 0.05)
-    if net > sell then return nil end
+    return net <= sell
+end
+
+local function VendorRecRows(id)
+    if not VendorRecWanted(id) then return nil end
     return { { ">>" .. L["推荐直接卖商人"] .. "<<", C_VENDOR_REC[1], C_VENDOR_REC[2], C_VENDOR_REC[3] } }
+end
+
+function TL.VendorRec(id)
+    local cfg = Cfg()
+    if not cfg.global or not cfg.vendorRec then return false end
+    return VendorRecWanted(id)
 end
 
 local function PatternRows(id, title)
@@ -1367,12 +1442,12 @@ local function DisenchantRows(id)
     local verdicts = {}
     if total > 0 then
         if type(itemVal) == "number" and itemVal > 0 then
-            if total > itemVal then verdicts[#verdicts + 1] = "|cff78d973" .. L["分解>拍卖行"] .. "|r"
-            else verdicts[#verdicts + 1] = "|cffeb6b61" .. L["拍卖行>分解"] .. "|r" end
+            if total > itemVal then verdicts[#verdicts + 1] = (_G.DF_NS.VisualComp.Code("78d973")) .. L["分解>拍卖行"] .. "|r"
+            else verdicts[#verdicts + 1] = (_G.DF_NS.VisualComp.Code("eb6b61")) .. L["拍卖行>分解"] .. "|r" end
         end
         if vendorVal > 0 then
-            if total > vendorVal then verdicts[#verdicts + 1] = "|cff78d973" .. L["分解>商人"] .. "|r"
-            else verdicts[#verdicts + 1] = "|cffeb6b61" .. L["商人>分解"] .. "|r" end
+            if total > vendorVal then verdicts[#verdicts + 1] = (_G.DF_NS.VisualComp.Code("78d973")) .. L["分解>商人"] .. "|r"
+            else verdicts[#verdicts + 1] = (_G.DF_NS.VisualComp.Code("eb6b61")) .. L["商人>分解"] .. "|r" end
         end
     end
     local head = L["分解收益"]
@@ -1644,15 +1719,30 @@ function TL.LinesCompute(id, link, title, opts)
     if not cfg.questMat and IsMaterialItem(id) then matHidden = true end
     if not cfg.questPotion and IsPotionItem(id) then matHidden = true end
     if cfg.quest and not matHidden then
-        local nm = QuestOf(id)
-        if nm then
-            local status = QuestStatusText(id)
-            if status then
-                if not out then out = {} end
-                out[#out + 1] = { format(L["来源任务：%s"], nm), C_WHITE[1], C_WHITE[2], C_WHITE[3],
-                                  false, nil, status[1], status[2], status[3], status[4] }
-            else
-                add(format(L["来源任务：%s"], nm), C_WHITE)
+        local rows = QSTATE.rows(id)
+        if rows then
+            local shown = 0
+            for i = 1, #rows do
+                if shown >= QSTATE.max then break end
+                local q = rows[i]
+                local key = QSTATE.label[q.state]
+                if key then
+                    local kind = QSTATE.kindText(q.kind)
+                    local txt
+                    if kind then
+                        txt = format(L["%s：%s"], kind, q.name)
+                    else
+                        txt = format(L["任务：%s"], q.name)
+                    end
+                    local ink = QSTATE.ink[q.state] or C_WHITE
+                    if not out then out = {} end
+                    out[#out + 1] = { txt, C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil,
+                                      L[key], ink[1], ink[2], ink[3] }
+                    shown = shown + 1
+                end
+            end
+            if #rows > shown then
+                add(format(L["另有 %d 个任务"], #rows - shown), C_QNONE)
             end
         end
     end
@@ -1750,11 +1840,9 @@ local function Append(tip, lines, skipN, scoreN)
             local pre = first and LOGO or LOGO_GAP
             local right = ln[7]
             if type(right) == "string" then
-                tip:AddDoubleLine(pre .. ln[1], right,
-                    ln[2] or 1, ln[3] or 1, ln[4] or 1,
-                    ln[8] or ln[2] or 1, ln[9] or ln[3] or 1, ln[10] or ln[4] or 1)
+                _G.DF_NS.VisualComp.AddDoubleLine(tip, pre .. ln[1], right, ln[2] or 1, ln[3] or 1, ln[4] or 1, ln[8] or ln[2] or 1, ln[9] or ln[3] or 1, ln[10] or ln[4] or 1)
             else
-                tip:AddLine(pre .. ln[1], ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
+                _G.DF_NS.VisualComp.AddLine(tip, pre .. ln[1], ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
             end
             written = written + 1
             first = false
@@ -1856,7 +1944,7 @@ local function Augment(tt, data)
                     local addedN = 0
                     for i = 1, #rows do
                         local r = rows[i]
-                        tt:AddLine(LOGO_GAP .. r[1], r[2][1], r[2][2], r[2][3], true)
+                        _G.DF_NS.VisualComp.AddLine(tt, LOGO_GAP .. r[1], r[2][1], r[2][2], r[2][3], true)
                         tt.__dfAugN = (tt.__dfAugN or 0) + 1
                         addedN = addedN + 1
                     end
@@ -2216,7 +2304,7 @@ function TL.RefreshPreview()
     if not id then
         augStamp[tip] = nil
         tip:ClearLines()
-        tip:AddLine(L["没有可预览的物品"], 0.6, 0.6, 0.6, true)
+        _G.DF_NS.VisualComp.AddLine(tip, L["没有可预览的物品"], 0.6, 0.6, 0.6, true)
         tip:Show()
         return
     end
@@ -2237,9 +2325,9 @@ function TL.RefreshPreview()
         if DG and DG.ItemName then nm, has = DG.ItemName(id) end
         if has then
             local r, g, b = DG.QColor(DG.QualOf(id))
-            tip:AddLine(nm, r, g, b, true)
+            _G.DF_NS.VisualComp.AddLine(tip, nm, r, g, b, true)
         else
-            tip:AddLine(format(L["物品 #%d"], id), 0.6, 0.6, 0.6, true)
+            _G.DF_NS.VisualComp.AddLine(tip, format(L["物品 #%d"], id), 0.6, 0.6, 0.6, true)
         end
     end
     if augStamp[tip] ~= id then

@@ -37,7 +37,7 @@ local MODE_PENDING, MODE_WHITE = 1, 2
 local function FS(parent, size, color, just)
     local t = parent:CreateFontString(nil, "OVERLAY")
     t:SetFont(ns.FONT, size or 13, "")
-    if color then t:SetTextColor(color[1], color[2], color[3]) end
+    if color then t:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end
     if just then t:SetJustifyH(just) end
     return t
 end
@@ -57,7 +57,7 @@ local function MakeCheck(parent, size)
     c.disc = c:CreateTexture(nil, "ARTWORK")
     c.disc:SetAllPoints()
     c.disc:SetTexture(TEX.disc)
-    c.disc:SetVertexColor(ACC[1], ACC[2], ACC[3])
+    c.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
     c.mark = c:CreateTexture(nil, "OVERLAY")
     c.mark:SetAllPoints()
     c.mark:SetTexture(TEX.mark)
@@ -88,7 +88,7 @@ local function ShowSpellTip(owner, d)
         GameTooltip:AddLine(d.name or L["未知法术"], 1, 1, 1)
     end
     if d.from or d.to then
-        GameTooltip:AddLine((d.from or "?") .. " → " .. (d.to or "?"), ACC[1], ACC[2], ACC[3])
+        GameTooltip:AddLine((d.from or "?") .. " → " .. (d.to or "?"),_G.DF_NS.VisualComp.RGB( ACC[1], ACC[2], ACC[3]))
     end
     if d.slots and #d.slots > 0 then
         local t = {}
@@ -96,9 +96,9 @@ local function ShowSpellTip(owner, d)
             local b = SR.BindFor(d.slots[i])
             t[i] = b and (d.slots[i] .. " (" .. b .. ")") or tostring(d.slots[i])
         end
-        GameTooltip:AddLine(L["槽位"] .. " " .. table.concat(t, "、"), 0.82, 0.86, 0.9, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["槽位"] .. " " .. table.concat(t, "、"), 0.82, 0.86, 0.9, true)
     elseif d.noBar then
-        GameTooltip:AddLine(L["技能书里有，动作条上没有"], 0.82, 0.86, 0.9, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["技能书里有，动作条上没有"], 0.82, 0.86, 0.9, true)
     end
     GameTooltip:Show()
 end
@@ -165,17 +165,17 @@ end
 local function RankMarkup(from, to)
     local a = from or "?"
     local b = to or "?"
-    return "|cff7f8998" .. a .. "|r  →  |cff46bf72" .. b .. "|r"
+    return (_G.DF_NS.VisualComp.Code("7f8998")) .. a .. ("|r  →  " .. _G.DF_NS.VisualComp.Code("46bf72")) .. b .. "|r"
 end
 
 local function PaintRow(r, data, mode)
     r.data = data
     if mode == MODE_WHITE then
-        r.name:SetTextColor(TXT[1], TXT[2], TXT[3])
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(TXT[1], TXT[2], TXT[3]))
         r.right:SetText(data.slotText or "")
-        r.right:SetTextColor(DIM[1], DIM[2], DIM[3])
+        r.right:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
     else
-        r.name:SetTextColor(TXT[1], TXT[2], TXT[3])
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(TXT[1], TXT[2], TXT[3]))
         r.right:SetText(RankMarkup(data.from, data.to))
     end
     r.name:ClearAllPoints()
@@ -191,9 +191,9 @@ local function PaintRow(r, data, mode)
     r.locked = data.locked and true or false
     r.iconBox:SetShown(not data.all)
     if data.white then
-        r.name:SetTextColor(SUB[1], SUB[2], SUB[3])
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(SUB[1], SUB[2], SUB[3]))
     else
-        r.name:SetTextColor(TXT[1], TXT[2], TXT[3])
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(TXT[1], TXT[2], TXT[3]))
     end
     r:Show()
 end
@@ -307,9 +307,9 @@ local function CloseButton(parent)
     it:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
     it:SetSize(20, 20)
     it:SetPoint("CENTER", close, "CENTER", 0, 0)
-    it:SetVertexColor(gray, gray, gray)
+    it:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray))
     close:HookScript("OnEnter", function() it:SetVertexColor(1, 1, 1) end)
-    close:HookScript("OnLeave", function() it:SetVertexColor(gray, gray, gray) end)
+    close:HookScript("OnLeave", function() it:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray)) end)
     return close
 end
 
@@ -395,7 +395,7 @@ local function BuildWin()
         ns.hui.SkinPopup(f, 8, nil, LAYER.L0)
     else
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.039, 0.047, 0.063, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.039, 0.047, 0.063, 1))
         f:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
     if not LoadPos(f, "winPos") then f:SetPoint("CENTER", UIParent, "CENTER", 0, 40) end
@@ -560,7 +560,7 @@ local function BuildWin()
         row:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(hint, 0.82, 0.86, 0.9, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, hint, 0.82, 0.86, 0.9, true)
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -580,11 +580,11 @@ local function BuildWin()
 
     local function PaintGear()
         if pop:IsShown() then
-            f.gear.tex:SetVertexColor(ACC[1], ACC[2], ACC[3])
+            f.gear.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
         elseif f.gear.hot then
             f.gear.tex:SetVertexColor(1, 1, 1)
         else
-            f.gear.tex:SetVertexColor(0.62, 0.62, 0.62)
+            f.gear.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.62, 0.62, 0.62))
         end
     end
 
@@ -641,7 +641,7 @@ RefreshWin = function()
         r:SetPoint("TOPLEFT", win.child, "TOPLEFT", 0, -y)
         if viewKept then
             r.rank:SetText(data.from or data.to or "")
-            r.rank:SetTextColor(DIM[1], DIM[2], DIM[3])
+            r.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
             r.bKeep:Hide()
             r.bDo:ClearAllPoints()
             r.bDo:SetWidth(76)
@@ -679,7 +679,7 @@ RefreshWin = function()
             r.__keep = muteIt
         else
             r.rank:SetText(RankMarkup(data.from, data.to))
-            r.rank:SetTextColor(TXT[1], TXT[2], TXT[3])
+            r.rank:SetTextColor(_G.DF_NS.VisualComp.RGB(TXT[1], TXT[2], TXT[3]))
             r.bDo:ClearAllPoints()
             r.bDo:SetWidth(BTN_W)
             r.bDo:SetPoint("RIGHT", r, "RIGHT", -80, 0)
@@ -712,7 +712,7 @@ RefreshWin = function()
     if viewKept then
         win.title:SetText(L["不再提醒的法术"])
         win.count:SetText(#kept > 0 and tostring(#kept) or "")
-        win.count:SetTextColor(SUB[1], SUB[2], SUB[3])
+        win.count:SetTextColor(_G.DF_NS.VisualComp.RGB(SUB[1], SUB[2], SUB[3]))
         win.empty:SetText(L["黑名单为空"])
         win.empty:SetShown(#kept == 0)
         win.doAll:ClearAllPoints()
@@ -731,7 +731,7 @@ RefreshWin = function()
         end
         win.title:SetText(L["法术管理"])
         win.count:SetText(cnt)
-        win.count:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        win.count:SetTextColor(_G.DF_NS.VisualComp.RGB(GOLD[1], GOLD[2], GOLD[3]))
         win.empty:SetText(#pend == 0 and L["动作条上的法术都是最高阶"]
             or L["这些法术里的低阶已全部替换"])
         win.empty:SetShown(#pend == 0)
@@ -794,7 +794,7 @@ local function BuildCard()
         ns.hui.SkinPopup(f, 8, nil, LAYER.L0)
     else
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.039, 0.047, 0.063, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.039, 0.047, 0.063, 1))
         f:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
     f.logo = f:CreateTexture(nil, "ARTWORK")

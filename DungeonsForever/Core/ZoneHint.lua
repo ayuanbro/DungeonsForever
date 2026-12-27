@@ -1591,8 +1591,27 @@ local function OwnAny(ids)
 end
 
 local ARGENT_FACTION = 529
-local ARGENT_TRINKET = 12846
+local ARGENT = {
+    base = 12846,
+    upgrades = { 13209, 19812 },
+    ids = { 13209, 19812, 12846 },
+    names = {},
+}
 local argentEventAt = 0
+
+function ARGENT.IsId(id)
+    for i = 1, #ARGENT.ids do
+        if ARGENT.ids[i] == id then return true end
+    end
+    return false
+end
+
+function ARGENT.IsUpgrade(id)
+    for i = 1, #ARGENT.upgrades do
+        if ARGENT.upgrades[i] == id then return true end
+    end
+    return false
+end
 
 local function ArgentExalted()
     if C_Reputation and C_Reputation.GetFactionDataByID then
@@ -1639,30 +1658,33 @@ local function ArgentOn()
     if type(GetInventoryItemID) ~= "function" then return false end
     for _, s in ipairs({ 13, 14 }) do
         local ok, v = pcall(GetInventoryItemID, "player", s)
-        if ok and v == ARGENT_TRINKET then return true end
+        if ok and ARGENT.IsId(v) then return true end
     end
     return false
 end
 
-local argentName
-local function ArgentTrinketName()
-    if argentName then return argentName end
+local function ArgentTrinketName(id)
+    id = id or ARGENT.base
+    local cached = ARGENT.names[id]
+    if cached then return cached end
     local DG = DGRef()
     if DG and DG.ItemName then
-        local ok, nm = pcall(DG.ItemName, ARGENT_TRINKET)
+        local ok, nm = pcall(DG.ItemName, id)
         if ok and type(nm) == "string" and nm ~= "" and nm ~= L["暂时没有客户端数据"] then
-            argentName = nm
+            ARGENT.names[id] = nm
             return nm
         end
     end
     if C_Item and C_Item.GetItemNameByID then
-        local ok, nm = pcall(C_Item.GetItemNameByID, ARGENT_TRINKET)
+        local ok, nm = pcall(C_Item.GetItemNameByID, id)
         if ok and type(nm) == "string" and nm ~= "" then
-            argentName = nm
+            ARGENT.names[id] = nm
             return nm
         end
     end
-    AskName(ARGENT_TRINKET)
+    AskName(id)
+    if id == 13209 then return L["黎明之印"] end
+    if id == 19812 then return L["黎明符文"] end
     return L["银色黎明委任徽章"]
 end
 
@@ -1715,10 +1737,7 @@ Z.Register("weapon", PWeapon)
 local function CDClassHex(cls)
     local c = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
     if not c then return nil end
-    return string.format("%02x%02x%02x",
-        math.floor((c.r or 1) * 255 + 0.5),
-        math.floor((c.g or 1) * 255 + 0.5),
-        math.floor((c.b or 1) * 255 + 0.5))
+    return _G.DF_NS.VisualComp.Hex6(c.r or 1, c.g or 1, c.b or 1)
 end
 
 local function CDReadyLine(nm, cls)
@@ -1923,18 +1942,6 @@ end
 
 local LEGACY_WARN_DEFAULT = 30
 
-local function legacyFmtLeft(sec)
-    if type(sec) ~= "number" or sec <= 0 then return L["冷却中"] end
-    local s = math.floor(sec)
-    local d = math.floor(s / 86400)
-    local h = math.floor((s % 86400) / 3600)
-    local m = math.floor((s % 3600) / 60)
-    if d > 0 then return string.format(L["%d 天 %d 小时"], d, h) end
-    if h > 0 then return string.format(L["%d 小时 %d 分"], h, m) end
-    if m > 0 then return string.format(L["%d 分钟"], m) end
-    return L["不到 1 分钟"]
-end
-
 local function legacyWatch()
     local api = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or (type(ns.ProfAPI) == "table" and ns.ProfAPI) or nil
     if type(api) == "table" and type(api.GetDelegate) == "function" then
@@ -1951,6 +1958,38 @@ local function legacyCfgMin()
     return math.floor(v)
 end
 
+local function legacyCastName()
+    local nm = ResolveLegacySpellName()
+    if type(nm) ~= "string" or nm == "" or nm:find("^Spell #", 1, true) then
+        return tostring(LEGACY_CD_SPELL)
+    end
+    return nm
+end
+
+local function legacyAskRemove(spell, key, name)
+    local d = legacyWatch()
+    if not (d and type(d.RemoveChar) == "function") then return false end
+    local function doRemove()
+        local d2 = legacyWatch()
+        if d2 and type(d2.RemoveChar) == "function" then d2.RemoveChar(spell, key) end
+        if ns.ZoneOrb and type(ns.ZoneOrb.Refresh) == "function" then pcall(ns.ZoneOrb.Refresh) end
+    end
+    if type(StaticPopupDialogs) == "table" and type(StaticPopup_Show) == "function" then
+        StaticPopupDialogs.DF_LEGACY_CD_REMOVE = StaticPopupDialogs.DF_LEGACY_CD_REMOVE or {
+            text = L["从潜心研究中删除角色「%s」？只删除这一条记录，该角色再次登录扫描后会重新出现。"],
+            button1 = L["删除"], button2 = L["取消"],
+            OnAccept = function(self, data)
+                if type(data) == "table" and type(data.act) == "function" then data.act() end
+            end,
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+        }
+        StaticPopup_Show("DF_LEGACY_CD_REMOVE", tostring(name or tostring(key)), nil, { act = doRemove })
+        return true
+    end
+    doRemove()
+    return true
+end
+
 local function PLegacyCD(ctx)
     local c = CFG()
     if c.legacycd == false then return nil end
@@ -1959,51 +1998,55 @@ local function PLegacyCD(ctx)
     local d = legacyWatch()
     if not d or type(d.LegacyAlert) ~= "function" then return nil end
     local warnMin = legacyCfgMin()
-    local okA, left, state, who, whoCls = pcall(d.LegacyAlert, warnMin)
+    local okA, left, state = pcall(d.LegacyAlert, warnMin)
     if not okA or state == nil then return nil end
-    if state ~= "ready" and state ~= "soon" and state ~= "cooling" then return nil end
-    if state == "cooling" then return nil end
+    if state ~= "ready" and state ~= "soon" then return nil end
+    if type(d.LegacyChars) ~= "function" then return nil end
+    local okC, chars = pcall(d.LegacyChars)
+    if not okC or type(chars) ~= "table" or #chars == 0 then return nil end
     local nm = ResolveLegacySpellName()
     local ic = ResolveLegacySpellIcon()
-    local sub, actLabel, actTip
-    if state == "ready" then
-        local whoName = (type(who) == "string" and who ~= "") and who or nil
-        if whoName then
-            local hex = CDClassHex(whoCls)
-            if hex then whoName = "|cff" .. hex .. whoName .. "|r" end
-            sub = string.format(L["%s · 可做"], whoName)
-        else
-            sub = L["可做"]
+    local castName = legacyCastName()
+    local list, seen = {}, {}
+    for i = 1, #chars do
+        local ch = chars[i]
+        if type(ch) == "table" and type(ch.key) == "string" and ch.key ~= "" and not seen[ch.key] then
+            seen[ch.key] = true
+            local name = tostring(ch.name or ch.key)
+            local hex = CDClassHex(ch.cls)
+            local nameCol = hex and ("|cff" .. hex .. name .. "|r") or name
+            local ready = ch.free == true
+            local row = {
+                id = LEGACY_CD_SPELL, base = LEGACY_CD_SPELL,
+                ikey = key, ikind = "legacycd",
+                name = nameCol, icon = ic,
+                sub = ready and L["可做"] or string.format(L["剩余 %s"], tostring(ch.text or "")),
+                desc = "",
+                note = ch.cur and L["当前"] or nil,
+                charKey = ch.key,
+                tipHint = L["点行尾 × 可删除该角色"],
+                del = {
+                    title = L["删除角色"],
+                    desc = L["从潜心研究中删除该角色（只删除这一条记录）"],
+                    act = function() legacyAskRemove(LEGACY_CD_SPELL, ch.key, name) end,
+                },
+            }
+            if ch.cur and ready then
+                row.actLabel = L["使用"]
+                row.actTip = string.format(L["左键施放「%s」"], nm)
+                row.useMacro = "/cast " .. castName
+            elseif ready then
+                row.actLabel = L["可做"]
+            end
+            list[#list + 1] = row
         end
-        actLabel = L["使用"]
-        actTip = string.format(L["左键施放「%s」"], nm)
-    else
-        local whoName = (type(who) == "string" and who ~= "") and who or L["未知角色"]
-        local hex = CDClassHex(whoCls)
-        if hex then whoName = "|cff" .. hex .. whoName .. "|r" end
-        sub = string.format(L["%s · 剩余 %s"], whoName, legacyFmtLeft(left))
-        actLabel = L["冷却中"]
-        actTip = L["冷却中"]
     end
-    local castName = nm
-    if type(castName) ~= "string" or castName == "" or castName:find("^Spell #", 1, true) then
-        castName = tostring(LEGACY_CD_SPELL)
-    end
-    local row = {
-        id = LEGACY_CD_SPELL, base = LEGACY_CD_SPELL,
-        ikey = key, ikind = "legacycd",
-        name = nm,
-        icon = ic,
-        sub = sub,
-        desc = "",
-        useMacro = "/cast " .. castName,
-        actLabel = actLabel,
-        actTip = actTip,
-    }
+    if #list == 0 then return nil end
     return {
-        kind = "legacycd", n = 1, keys = {}, list = { row },
+        kind = "legacycd", n = #list, keys = {}, list = list,
         title = L["传承 · 潜心研究"],
         text = nm,
+        cntText = string.format(L["%d 个角色"], #list),
     }
 end
 Z.Register("legacycd", PLegacyCD)
@@ -2740,7 +2783,7 @@ local function CarrotNameCached()
     return carrotName or L["棍子上的胡萝卜"]
 end
 
-local AT = { slot = nil, orig = nil, id = ARGENT_TRINKET }
+local AT = { slot = nil, orig = nil, id = ARGENT.base }
 Z.ArgentSwap = AT
 
 PickTrinketSlot = function(otherSlot, preferTop)
@@ -2751,23 +2794,73 @@ PickTrinketSlot = function(otherSlot, preferTop)
     return first
 end
 
-local function PushArgentLog(slot, orig)
+function AT.PreferUpgrade()
+    local csi = rawget(_G, "C_SpecializationInfo")
+    local role, stat
+    if type(csi) == "table"
+        and type(csi.GetSpecialization) == "function"
+        and type(csi.GetSpecializationInfo) == "function" then
+        local ok, idx = pcall(csi.GetSpecialization)
+        if ok and type(idx) == "number" and idx > 0 then
+            local ok2, _, _, _, _, r, ps = pcall(csi.GetSpecializationInfo, idx)
+            if ok2 then role, stat = r, ps end
+        end
+    end
+    if role == "HEALER" or stat == 5 then return 19812 end
+    return 13209
+end
+
+function AT.Equipped()
+    local a, b = InvID(13), InvID(14)
+    if ARGENT.IsUpgrade(a) then return a, 13 end
+    if ARGENT.IsUpgrade(b) then return b, 14 end
+    if ARGENT.IsId(a) then return a, 13 end
+    if ARGENT.IsId(b) then return b, 14 end
+    return nil, nil
+end
+
+function AT.UpgradeInBags()
+    local mark, rune = FindInBags(13209), FindInBags(19812)
+    if mark and rune then return AT.PreferUpgrade() end
+    if mark then return 13209 end
+    if rune then return 19812 end
+    return nil
+end
+
+function AT.BestId()
+    local eq = AT.Equipped()
+    if ARGENT.IsUpgrade(eq) then return eq end
+    local up = AT.UpgradeInBags()
+    if up then return up end
+    if eq then return eq end
+    if FindInBags(ARGENT.base) then return ARGENT.base end
+    return nil
+end
+
+function AT.Useful(id)
+    if not id then return false end
+    if ARGENT.IsUpgrade(id) then return true end
+    return not ArgentExalted()
+end
+
+local function PushArgentLog(slot, orig, id)
     local c = CFG()
     if type(c.argentLog) ~= "table" then c.argentLog = {} end
     local log = c.argentLog
-    log[#log + 1] = { t = (GetTime and GetTime()) or 0, slot = slot, orig = orig or false, char = CharName() }
+    log[#log + 1] = { t = (GetTime and GetTime()) or 0, slot = slot, orig = orig or false, id = id or false, char = CharName() }
     local MAXL = 12
     while #log > MAXL do table.remove(log, 1) end
 end
 
-local function LastArgentLog(slot)
+local function LastArgentLog(slot, id)
     local c = CFG()
     local log = c.argentLog
     if type(log) ~= "table" then return nil end
     local who = CharName()
     for i = #log, 1, -1 do
         local e = log[i]
-        if type(e) == "table" and e.char == who and (slot == nil or e.slot == slot) and e.orig and e.orig ~= false then
+        if type(e) == "table" and e.char == who and (slot == nil or e.slot == slot) and e.orig and e.orig ~= false
+            and (id == nil or e.id == id or (e.id == nil and id == ARGENT.base)) then
             return e
         end
     end
@@ -2789,15 +2882,20 @@ end
 
 function AT.DoEquip()
     if TrinketBusy() then AT.wait = true; return false end
-    if ArgentOn() then return false end
-    if not FindInBags(ARGENT_TRINKET) then return false end
-    local slot = PickTrinketSlot(CT.slot, false)
-    AT.slot, AT.orig, AT.id = slot, InvID(slot), ARGENT_TRINKET
+    local target = AT.BestId()
+    if not target or not AT.Useful(target) then return false end
+    local eq, eqSlot = AT.Equipped()
+    if eq == target then return false end
+    if eq and not (ARGENT.IsUpgrade(target) and not ARGENT.IsUpgrade(eq)) then return false end
+    if not FindInBags(target) then return false end
+    local slot = eq and eqSlot or PickTrinketSlot(CT.slot, false)
+    if slot ~= 13 and slot ~= 14 then slot = PickTrinketSlot(CT.slot, false) end
+    AT.slot, AT.orig, AT.id = slot, InvID(slot), target
     AT.wait, AT.nextTry, AT.pendingRestore = nil, nil, nil
     AT.armedAt = (GetTime and GetTime()) or 0
     SaveArgentSwap()
-    PushArgentLog(slot, AT.orig)
-    EquipTo(ARGENT_TRINKET, slot)
+    PushArgentLog(slot, AT.orig, AT.id)
+    EquipTo(target, slot)
     SwapSay()
     Z.ScheduleSoft(0.3, true)
     return true
@@ -2842,11 +2940,12 @@ end
 function AT.Settle()
     if not AT.slot or not AT.pendingRestore then return end
     local cur = InvID(AT.slot)
+    local alt = (AT.slot == 13) and 14 or 13
     local done
     if AT.orig ~= nil then
         done = (cur == AT.orig)
     else
-        done = (cur == nil and not ArgentOn() and FindInBags(AT.id) ~= nil)
+        done = (cur == nil and InvID(alt) ~= AT.id and FindInBags(AT.id) ~= nil)
     end
     if done then
         AT.slot, AT.orig, AT.id, AT.wait = nil, nil, nil, nil
@@ -2862,12 +2961,11 @@ end
 
 function AT.Heal()
     if AT.slot then return end
-    if not ArgentOn() then return end
-    local cslot = (InvID(13) == ARGENT_TRINKET and 13) or (InvID(14) == ARGENT_TRINKET and 14)
-    if not cslot then return end
-    local e = LastArgentLog(cslot)
+    local id, slot = AT.Equipped()
+    if not id then return end
+    local e = LastArgentLog(slot, id)
     if e and e.orig and e.orig ~= false and FindInBags(e.orig) then
-        AT.slot, AT.orig, AT.id = cslot, e.orig, ARGENT_TRINKET
+        AT.slot, AT.orig, AT.id = slot, e.orig, id
         SaveArgentSwap()
     end
 end
@@ -2886,12 +2984,12 @@ function AT.Sync(force)
                 AT.slot = alt
                 SaveArgentSwap()
             end
-        elseif AT.pendingRestore and ((AT.orig ~= nil and cur == AT.orig) or (AT.orig == nil and cur == nil and not ArgentOn() and FindInBags(AT.id) ~= nil)) then
+        elseif AT.pendingRestore and ((AT.orig ~= nil and cur == AT.orig) or (AT.orig == nil and cur == nil and InvID(alt) ~= AT.id and FindInBags(AT.id) ~= nil)) then
             AT.slot, AT.orig, AT.id, AT.wait = nil, nil, nil, nil
             AT.nextTry, AT.armedAt, AT.pendingRestore = nil, nil, nil
             SaveArgentSwap()
             SwapSay()
-        elseif cur ~= nil and not ArgentOn() and FindInBags(AT.id) and (now - (AT.armedAt or -1e9)) > 1.5 then
+        elseif (now - (AT.armedAt or -1e9)) > 1.5 and InvID(AT.slot) ~= AT.id and InvID(alt) ~= AT.id and FindInBags(AT.id) then
             AT.slot, AT.orig, AT.id = nil, nil, nil
             AT.nextTry, AT.pendingRestore = nil, nil
             SaveArgentSwap()
@@ -2900,7 +2998,11 @@ function AT.Sync(force)
         end
     end
     if inArea then
-        if CFG().argent ~= false and CFG().argentAuto ~= false and not AT.slot and not ArgentOn() and not ArgentExalted() then AT.DoEquip() end
+        if CFG().argent ~= false and CFG().argentAuto ~= false and not AT.slot then
+            local eq = AT.Equipped()
+            local target = AT.BestId()
+            if target and target ~= eq and AT.Useful(target) then AT.DoEquip() end
+        end
     elseif AT.slot then
         if AT.nextTry and now < AT.nextTry then AT.wait = true; return end
         if not AT.DoRestore() then AT.nextTry = now + 1.5 end
@@ -2938,12 +3040,27 @@ end
 function AT.ManualRestore()
     local c = CFG()
     if c.argentAuto ~= false then c.argentAuto = false end
-    return AT.DoRestore()
+    if AT.slot then return AT.DoRestore() end
+    local id, slot = AT.Equipped()
+    if not id then return false end
+    if TrinketBusy() then AT.wait = true; return false end
+    local bag, s = FreeBagSlot()
+    local pick = BagFn("PickupContainerItem")
+    if not (bag and pick and PickupInventoryItem) then return false end
+    PickupInventoryItem(slot)
+    pcall(pick, bag, s)
+    if ClearCursor then pcall(ClearCursor) end
+    AT.wait = nil
+    Z.ScheduleSoft(0.3, true)
+    return true
 end
 
 local function ArgentOwned()
     if ArgentOn() then return true end
-    return FindInBags(ARGENT_TRINKET) ~= nil
+    for i = 1, #ARGENT.ids do
+        if FindInBags(ARGENT.ids[i]) then return true end
+    end
+    return false
 end
 
 function AT.Owned()
@@ -2951,15 +3068,19 @@ function AT.Owned()
 end
 
 local function PArgent(ctx)
-    if Z.IsIgnored(ItemKey("equip", ARGENT_TRINKET)) then return nil end
     if CFG().argent == false then return nil end
     local inArea = InArgentArea(ctx)
     if not inArea then
-        if not ArgentOn() then return nil end
+        local eq = AT.Equipped()
+        if not eq then return nil end
+        local swapped = (AT.slot and InvID(AT.slot) == AT.id) and true or false
+        if not swapped and eq ~= ARGENT.base then return nil end
+        local key = ItemKey("equip", eq)
+        if Z.IsIgnored(key) then return nil end
         local row = {
-            id = ARGENT_TRINKET, base = ARGENT_TRINKET,
-            ikey = ItemKey("equip", ARGENT_TRINKET), ikind = "equip",
-            name = ArgentTrinketName(), icon = ItemIcon(ARGENT_TRINKET),
+            id = eq, base = eq,
+            ikey = key, ikind = "equip",
+            name = ArgentTrinketName(eq), icon = ItemIcon(eq),
             sub = L["当前地图 · 提醒摘下"],
             desc = L["离开斯坦索姆、通灵学院与东西瘟疫之地时应在饰品栏外，占用饰品栏位置"],
             argentAct = "restore",
@@ -2969,16 +3090,19 @@ local function PArgent(ctx)
         }
         return { kind = "equip", n = 1, keys = {}, list = { row }, title = L["银色黎明"], text = "" }
     end
-    if not ArgentOwned() then return nil end
-    local on = CFG().argentAuto ~= false
     local swapped = (AT.slot and InvID(AT.slot) == AT.id) and true or false
+    local id = swapped and AT.id or AT.BestId()
+    if not id then return nil end
+    local key = ItemKey("equip", id)
+    if Z.IsIgnored(key) then return nil end
+    local on = CFG().argentAuto ~= false
     local sub, act
-    if ArgentExalted() then
+    if ArgentExalted() and not ARGENT.IsUpgrade(id) then
         sub = L["声望已崇拜 · 无需佩戴"]
     elseif swapped then
         act = "restore"
         sub = string.format(L["离开后换回「%s」"], TrinketName(AT.orig, L["原饰品"]))
-    elseif ArgentOn() then
+    elseif AT.Equipped() == id then
         sub = L["已装备 · 无需换装"]
     elseif not on then
         sub = L["自动换装已关"]
@@ -2990,15 +3114,21 @@ local function PArgent(ctx)
         sub = L["进入即自动换上"]
         act = "equip"
     end
+    local desc
+    if ARGENT.IsUpgrade(id) then
+        desc = L["升级版：放在饰品栏，刷亡灵时享受加成并收集天灾石；崇拜后仍会提醒"]
+    else
+        desc = L["把「银色黎明委任徽章」放在饰品栏，刷亡灵才享受声望加成；崇拜后不再提醒"]
+    end
     return {
         kind = "equip", n = 1, keys = {},
         list = {
             {
-                id = ARGENT_TRINKET, base = ARGENT_TRINKET,
-                ikey = ItemKey("equip", ARGENT_TRINKET), ikind = "equip",
-                name = ArgentTrinketName(), icon = ItemIcon(ARGENT_TRINKET),
+                id = id, base = id,
+                ikey = key, ikind = "equip",
+                name = ArgentTrinketName(id), icon = ItemIcon(id),
                 sub = sub,
-                desc = L["把「银色黎明委任徽章」放在饰品栏，刷亡灵才享受声望加成；崇拜后不再提醒"],
+                desc = desc,
                 argentAct = act, autoOn = on, autoKey = true,
                 jumpTip = L["点击立即换上"],
             },
@@ -3650,7 +3780,7 @@ local SIM_USAGE = "/dfhint 4 3 8 · /dfhint spells 8 · /dfhint off"
 
 function Z.SimCommand(msg)
     local s = Trim(tostring(msg or "")):lower()
-    local head = "|cff46bf72[" .. L["无限副本手册"] .. "·模拟]|r "
+    local head = (_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "·模拟]|r "
     if s == "" then
         local res = Z.Collect(Z.Context())
         res.key = Z.Key(res.ctx)

@@ -112,9 +112,9 @@ local function Money(c)
     local g = math.floor(c / 10000)
     local s = math.floor((c % 10000) / 100)
     local cc = c % 100
-    if g > 0 then return format("|cffffd700%dg|r|cffc7c7cf%ds|r", g, s) end
-    if s > 0 then return format("|cffc7c7cf%ds|r|cffeda55f%dc|r", s, cc) end
-    return format("|cffeda55f%dc|r", cc)
+    if g > 0 then return format((_G.DF_NS.VisualComp.Code("ffd700") .. "%dg|r" .. _G.DF_NS.VisualComp.Code("c7c7cf") .. "%ds|r"), g, s) end
+    if s > 0 then return format((_G.DF_NS.VisualComp.Code("c7c7cf") .. "%ds|r" .. _G.DF_NS.VisualComp.Code("eda55f") .. "%dc|r"), s, cc) end
+    return format((_G.DF_NS.VisualComp.Code("eda55f") .. "%dc|r"), cc)
 end
 
 local DB, QtyOf
@@ -125,16 +125,16 @@ local function ShowItemTip(owner, e)
         GameTooltip:SetItemByID(e.id)
         if e.sub then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(e.sub, 0.7, 1, 0.7, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, e.sub, 0.7, 1, 0.7, true)
         end
     else
         GameTooltip:SetText(e.name or "?", 1, 1, 1)
-        if e.sub then GameTooltip:AddLine(e.sub, 0.7, 1, 0.7, true) end
+        if e.sub then _G.DF_NS.VisualComp.AddLine(GameTooltip, e.sub, 0.7, 1, 0.7, true) end
     end
     local d = DB()
     local q = QtyOf(d, e)
     if e.slot or e.cat == "protect" or e.cat == "rune" or e.cat == "bomb" or e.cat == "ammo" or e.page == "potion" then
-        GameTooltip:AddLine(format(L["需要 ×%d"], q), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(format(L["需要 ×%d"], q),_G.DF_NS.VisualComp.RGB( 0.8, 0.8, 0.8))
     end
     GameTooltip:Show()
 end
@@ -965,7 +965,7 @@ local function BuildScrollbar(sf, contentFn, refWidth)
         thTex = thumb:CreateTexture(nil, "OVERLAY"); thTex:SetAllPoints(); thTex:SetColorTexture(1, 1, 1, 0.30)
     end
     local function tint(col)
-        if type(thTex) == "table" then for _, t in ipairs(thTex) do t:SetVertexColor(col[1], col[2], col[3]) end end
+        if type(thTex) == "table" then for _, t in ipairs(thTex) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3])) end end
     end
     thumb:SetScript("OnEnter", function()
         if huiOk then tint(hui.layer.L5) elseif thTex and type(thTex) ~= "table" then thTex:SetColorTexture(1, 1, 1, 0.45) end
@@ -1090,7 +1090,7 @@ local function Build()
         r.abBg = r:CreateTexture(nil, "ARTWORK")
         r.abBg:SetSize(13, 15)
         r.abBg:SetPoint("LEFT", 0, 0)
-        r.abBg:SetColorTexture(0.18, 0.20, 0.24, 1)
+        r.abBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.18, 0.20, 0.24, 1))
         r.ab = MakeFS(r, 11, C_GOLD, "CENTER")
         r.ab:SetPoint("CENTER", r.abBg, "CENTER", 0, 0)
         r.abBg:Hide(); r.ab:Hide()
@@ -1116,8 +1116,8 @@ local function Build()
             r.qeb:SetText(tostring(QtyOf(DB(), r.item)))
             r.qeb:HighlightText(); r.qeb:SetFocus()
         end)
-        r.qbtn:SetScript("OnEnter", function() r.hv:SetTextColor(1, 0.82, 0) end)
-        r.qbtn:SetScript("OnLeave", function() r.hv:SetTextColor(C_TEXT and C_TEXT[1] or 0.8, C_TEXT and C_TEXT[2] or 0.8, C_TEXT and C_TEXT[3] or 0.8) end)
+        r.qbtn:SetScript("OnEnter", function() r.hv:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end)
+        r.qbtn:SetScript("OnLeave", function() r.hv:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT and C_TEXT[1] or 0.8, C_TEXT and C_TEXT[2] or 0.8, C_TEXT and C_TEXT[3] or 0.8)) end)
         r.qeb = ns.CreateEditBox(r, 52)
         r.qeb:SetHeight(20)
         r.qeb:SetPoint("RIGHT", r, "RIGHT", -78, 0)
@@ -1253,7 +1253,7 @@ local function RenderList()
             i = i + 1
             local r = R.getRow(i)
             clearRow(r)
-            r.nm:SetText("|cffffd700● " .. g[2] .. "|r")
+            r.nm:SetText((_G.DF_NS.VisualComp.Code("ffd700") .. "● ") .. g[2] .. "|r")
             r.nm:SetPoint("LEFT", r, "LEFT", 0, 0)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, -y)
@@ -1285,7 +1285,7 @@ local function RenderList()
                     r2.qeb:Hide()
                     r2.qbtn:Show()
                     r2.hv:SetText(format("%d/%d", owned, q))
-                    r2.hv:SetTextColor((owned >= q) and 0.25 or 0.6, (owned >= q) and 0.87 or 0.6, (owned >= q) and 0.25 or 0.63)
+                    r2.hv:SetTextColor(_G.DF_NS.VisualComp.RGB((owned >= q) and 0.25 or 0.6, (owned >= q) and 0.87 or 0.6, (owned >= q) and 0.25 or 0.63))
                     r2.ct:SetText(cost)
                     r2:ClearAllPoints()
                     r2:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, -y)
@@ -1374,11 +1374,11 @@ local function MakeRow(parent, i)
     cb.ring = cb:CreateTexture(nil, "ARTWORK")
     cb.ring:SetAllPoints()
     cb.ring:SetTexture(MD .. "CheckRing")
-    cb.ring:SetVertexColor(0.55, 0.58, 0.65, 1)
+    cb.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
     cb.disc = cb:CreateTexture(nil, "ARTWORK")
     cb.disc:SetAllPoints()
     cb.disc:SetTexture(MD .. "CheckDisc")
-    cb.disc:SetVertexColor(0.27, 0.75, 0.45, 1)
+    cb.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.27, 0.75, 0.45, 1))
     cb.disc:Hide()
     cb.mk = cb:CreateTexture(nil, "OVERLAY")
     cb.mk:SetAllPoints()
@@ -1468,7 +1468,7 @@ local function RenderItemList(kind, filter)
             end
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", cc, "TOPLEFT", 2, -y)
-            fs:SetText("|cffffd700● " .. e.grp .. "|r")
+            fs:SetText((_G.DF_NS.VisualComp.Code("ffd700") .. "● ") .. e.grp .. "|r")
             fs:Show()
             y = y + 22
         end
@@ -1483,7 +1483,7 @@ local function RenderItemList(kind, filter)
             SetCheck(r, false)
             if r.ckbtn then r.ckbtn:Disable(); r.ckbtn:SetAlpha(0.35) end
             if r.ckbtn then r.ckbtn.ring:SetShown(true) end
-            r.nm:SetTextColor(0.55, 0.58, 0.62)
+            r.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.62))
             r.qty:SetText("")
             r.qeb:Hide()
             r.price:SetText("")

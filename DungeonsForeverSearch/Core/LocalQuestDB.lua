@@ -333,6 +333,9 @@ for kind, fields in pairs(SPEC) do
 end
 
 local QCv
+local QREQ
+local QREQ_READY = false
+local REQUPDATE
 
 function S.ReleaseCaches()
     for i = 1, #LAZY do
@@ -450,6 +453,10 @@ local function fieldOf(kind, id, field)
             if #out == 0 then return nil end
             return out
         end
+        if field == "questStarts" then
+            if type(S.GetItemQuestStarts) == "function" then return S.GetItemQuestStarts(id) end
+            return nil
+        end
     elseif kind == "quest" then
         if field == "startedBy" then local s = startEndOf(p.startEnd, id); return s and { [1] = s } or nil end
         if field == "finishedBy" then local _, e = startEndOf(p.startEnd, id); return e and { [1] = e } or nil end
@@ -463,6 +470,9 @@ local function fieldOf(kind, id, field)
             if field == "requiredSkill" then return rq.requiredSkill end
             if field == "requiredMinRep" then return rq.requiredMinRep end
             if field == "requiredMaxRep" then return rq.requiredMaxRep end
+            if field == "reputationReward" then return rq.reputationReward end
+            if field == "reputationRewardHorde" then return rq.reputationRewardHorde end
+            if field == "reputationRewardAlliance" then return rq.reputationRewardAlliance end
             if field == "questFlags" then return rq.questFlags end
             if field == "specialFlags" then return rq.specialFlags end
             if field == "parentQuest" then return rq.parentQuest end
@@ -545,10 +555,6 @@ local function buildNextIndex()
     end
 end
 
-local QREQ
-local QREQ_READY = false
-local REQUPDATE
-
 local function loadReqData()
     if QREQ_READY then return end
     local T2 = ns.__SearchStoreText
@@ -578,6 +584,16 @@ local function numList(s)
     local out = {}
     if type(s) ~= "string" or s == "" then return out end
     for tok in s:gmatch("%-?%d+") do out[#out + 1] = tonumber(tok) end
+    return out
+end
+
+local function repList(s)
+    local out = {}
+    if type(s) ~= "string" or s == "" then return out end
+    for seg in s:gmatch("[^,]+") do
+        local fid, val = seg:match("^(%-?%d+):(%-?[%d%.]+)$")
+        if fid and val then out[#out + 1] = { tonumber(fid), tonumber(val) } end
+    end
     return out
 end
 
@@ -621,13 +637,23 @@ function S.ClassesOf(mask)
     return namesFromMask(mask, CLASS_BITS)
 end
 
-function S.RepeatableOf(flags, special)
+function S.RepeatableKind(flags, special)
     local f = tonumber(flags) or 0
     local sp = tonumber(special) or 0
-    if f % 1048576 >= 524288 then return "每日" end
-    if sp % 512 >= 256 then return "每周" end
-    if sp % 256 >= 128 then return "每月" end
-    if f % 2 >= 1 then return "可重复" end
+    if f % 1048576 >= 524288 then return "daily" end
+    if sp % 512 >= 256 then return "weekly" end
+    if sp % 256 >= 128 then return "monthly" end
+    if sp % 2 >= 1 then return "repeatable" end
+    if f % 2 >= 1 then return "repeatable" end
+    return nil
+end
+
+function S.RepeatableOf(flags, special)
+    local kind = S.RepeatableKind(flags, special)
+    if kind == "daily" then return "每日" end
+    if kind == "weekly" then return "每周" end
+    if kind == "monthly" then return "每月" end
+    if kind == "repeatable" then return "可重复" end
     return nil
 end
 
@@ -646,6 +672,9 @@ function S.GetQuestReq(id)
     if kv[18] then rec.requiredSkill = numList(kv[18]) end
     if kv[19] then rec.requiredMinRep = numList(kv[19]) end
     if kv[20] then rec.requiredMaxRep = numList(kv[20]) end
+    if kv[26] then rec.reputationReward = repList(kv[26]) end
+    if kv[28] ~= nil then rec.reputationRewardHorde = repList(kv[28]) end
+    if kv[29] ~= nil then rec.reputationRewardAlliance = repList(kv[29]) end
     if kv[23] then rec.questFlags = tonumber(kv[23]) end
     if kv[24] then rec.specialFlags = tonumber(kv[24]) end
     if kv[25] then rec.parentQuest = tonumber(kv[25]) end
@@ -669,6 +698,76 @@ end
 
 REQ_OF = S.GetQuestReq
 
+local FQ
+local FQ_READY = false
+
+function S.IsReqReady()
+    loadReqData()
+    return QREQ_READY
+end
+
+local function fqAdd(map, fid, side, qid)
+    if type(fid) ~= "number" or type(qid) ~= "number" then return end
+    local m = map[fid]
+    if not m then m = { H = {}, A = {} }; map[fid] = m end
+    local arr = m[side]
+    arr[#arr + 1] = qid
+end
+
+local function buildFactionQuests()
+    if FQ_READY then return end
+    loadReqData()
+    if not QREQ_READY then return end
+    local map = {}
+    for qid, line in pairs(QREQ) do
+        local kv = parseKV(line)
+        local static = kv[26] and repList(kv[26]) or nil
+        local rh = kv[28] ~= nil and repList(kv[28]) or static
+        local ra = kv[29] ~= nil and repList(kv[29]) or static
+        if rh then
+            for i = 1, #rh do
+                if rh[i][2] ~= 0 then fqAdd(map, rh[i][1], "H", qid) end
+            end
+        end
+        if ra then
+            for i = 1, #ra do
+                if ra[i][2] ~= 0 then fqAdd(map, ra[i][1], "A", qid) end
+            end
+        end
+        local mn = kv[19] and numList(kv[19]) or nil
+        if mn and mn[1] and mn[2] and mn[2] ~= 0 then
+            fqAdd(map, mn[1], "H", qid)
+            fqAdd(map, mn[1], "A", qid)
+        end
+        local mx = kv[20] and numList(kv[20]) or nil
+        if mx and mx[1] and mx[2] and mx[2] ~= 0 then
+            fqAdd(map, mx[1], "H", qid)
+            fqAdd(map, mx[1], "A", qid)
+        end
+    end
+    for _, sides in pairs(map) do
+        for _, arr in pairs(sides) do
+            table.sort(arr)
+            local n = 0
+            for i = 1, #arr do
+                if arr[i] ~= arr[n] then n = n + 1; arr[n] = arr[i] end
+            end
+            for i = n + 1, #arr do arr[i] = nil end
+        end
+    end
+    FQ = map
+    FQ_READY = true
+end
+
+function S.GetFactionQuests(fid, side)
+    if type(fid) ~= "number" then return nil end
+    buildFactionQuests()
+    if not FQ_READY then return nil end
+    local key = (side == "H" or side == "horde") and "H" or "A"
+    local m = FQ[fid]
+    return m and m[key] or nil
+end
+
 local function loadIdx(key)
     local T2 = ns.__SearchStoreText
     if not T2 then return nil end
@@ -684,39 +783,60 @@ end
 
 local NPC_S, NPC_E, OBJ_S, OBJ_E, ITEM_S
 local IDX_READY = false
+local IDX_QUEUE = nil
+local IDX_PENDING = false
+local IDX_TRIES = 0
 
 REQUPDATE = function()
     QREQ = nil
     QREQ_READY = false
+    FQ = nil
+    FQ_READY = false
     NPC_S, NPC_E, OBJ_S, OBJ_E, ITEM_S = nil, nil, nil, nil, nil
     IDX_READY = false
-    if ITEMQ_RESET then ITEMQ_RESET() end
+    IDX_QUEUE = nil
+    IDX_PENDING = false
+    IDX_TRIES = 0
 end
 
-local IDX_QUEUE = nil
-local IDX_PENDING = false
+local function idxSet(key, v)
+    if key == "X-DFS-NPCSTART" then NPC_S = v
+    elseif key == "X-DFS-NPCEND" then NPC_E = v
+    elseif key == "X-DFS-OBJSTART" then OBJ_S = v
+    elseif key == "X-DFS-OBJEND" then OBJ_E = v
+    elseif key == "X-DFS-ITEMSTART" then ITEM_S = v end
+end
 
 local function idxStep()
     if IDX_READY then IDX_PENDING = false return end
     local q = IDX_QUEUE
     if not q then IDX_PENDING = false return end
     local t0 = debugprofilestop and debugprofilestop() or 0
+    local retry
     while #q > 0 do
         local item = table.remove(q, 1)
-        local key, slot = item[1], item[2]
-        if not slot then
-            local v = loadIdx(key)
-            if key == "X-DFS-NPCSTART" then NPC_S = v
-            elseif key == "X-DFS-NPCEND" then NPC_E = v
-            elseif key == "X-DFS-OBJSTART" then OBJ_S = v
-            elseif key == "X-DFS-OBJEND" then OBJ_E = v
-            elseif key == "X-DFS-ITEMSTART" then ITEM_S = v end
+        local v = loadIdx(item[1])
+        if v ~= nil then
+            idxSet(item[1], v)
+        else
+            if not retry then retry = {} end
+            retry[#retry + 1] = item
         end
         if debugprofilestop and (debugprofilestop() - t0) >= 1.5 then break end
     end
+    if retry then
+        for i = 1, #retry do q[#q + 1] = retry[i] end
+    end
     if #q > 0 then
+        IDX_TRIES = IDX_TRIES + 1
+        if IDX_TRIES > 120 then
+            IDX_QUEUE = nil
+            IDX_PENDING = false
+            return
+        end
+        IDX_PENDING = true
         if C_Timer and C_Timer.After then
-            C_Timer.After(0, idxStep)
+            C_Timer.After(0.25, idxStep)
         else
             idxStep()
         end
@@ -724,7 +844,11 @@ local function idxStep()
     end
     IDX_READY = (NPC_S ~= nil and NPC_E ~= nil and OBJ_S ~= nil and OBJ_E ~= nil and ITEM_S ~= nil)
     IDX_PENDING = false
-    if IDX_READY and ns.__SearchRequery then pcall(ns.__SearchRequery) end
+    if IDX_READY then
+        if ns.__SearchRequery then pcall(ns.__SearchRequery) end
+        local QS = ns.QuestSearchModule
+        if QS and QS.page and QS.page:IsShown() and QS.RefreshLight then pcall(QS.RefreshLight) end
+    end
 end
 
 local function loadIdxAll()
@@ -847,11 +971,6 @@ function S.GetItemQuests(itemId)
     return ITEMQ and ITEMQ[itemId] or nil
 end
 
-ITEMQ_RESET = function()
-    ITEMQ = nil
-    ITEMQ_READY = false
-end
-
 
 NPC_START_OF = S.GetNpcQuestStarts
 NPC_END_OF = S.GetNpcQuestEnds
@@ -916,14 +1035,53 @@ function S.GetQuest(id)
         if req.requiredSkill and #req.requiredSkill > 0 then r.requiredSkill = req.requiredSkill end
         if req.requiredMinRep and #req.requiredMinRep > 0 then r.requiredMinRep = req.requiredMinRep end
         if req.requiredMaxRep and #req.requiredMaxRep > 0 then r.requiredMaxRep = req.requiredMaxRep end
+        if req.reputationReward and #req.reputationReward > 0 then r.reputationReward = req.reputationReward end
+        if req.reputationRewardHorde then r.reputationRewardHorde = req.reputationRewardHorde end
+        if req.reputationRewardAlliance then r.reputationRewardAlliance = req.reputationRewardAlliance end
         if req.questFlags then r.questFlags = req.questFlags end
         if req.specialFlags then r.specialFlags = req.specialFlags end
         if req.parentQuest then r.parentQuest = req.parentQuest end
         if req.breadcrumbForQuestId then r.breadcrumbForQuestId = req.breadcrumbForQuestId end
         if req.exclusiveTo and #req.exclusiveTo > 0 then r.exclusiveTo = req.exclusiveTo end
         if req.startedByNpc and #req.startedByNpc > 0 then r.startedByNpc = req.startedByNpc end
+        if req.startedByObject and #req.startedByObject > 0 then r.startedByObject = req.startedByObject end
+        if req.startedByItem and #req.startedByItem > 0 then r.startedByItem = req.startedByItem end
         if req.finishedByNpc and #req.finishedByNpc > 0 then r.finishedByNpc = req.finishedByNpc end
+        if req.finishedByObject and #req.finishedByObject > 0 then r.finishedByObject = req.finishedByObject end
+        local sN, sO, sI = req.startedByNpc, req.startedByObject, req.startedByItem
+        if (sN and #sN > 0) or (sO and #sO > 0) or (sI and #sI > 0) then
+            r.Starts = { NPC = sN, GameObject = sO, Item = sI }
+        end
+        local fN, fO = req.finishedByNpc, req.finishedByObject
+        if (fN and #fN > 0) or (fO and #fO > 0) then
+            r.Finisher = { NPC = fN, GameObject = fO }
+        end
     end
+    return r
+end
+
+function S.GetQuestPrereqs(id)
+    if type(id) ~= "number" then return nil end
+    local r = {}
+    buildNextIndex()
+    local g, s = chainParts(id)
+    if g and #g > 0 then r.preQuestGroup = g end
+    if s and #s > 0 then r.preQuestSingle = s end
+    if not r.preQuestSingle and not r.preQuestGroup and DF_PRE[id] then r.preQuestSingle = DF_PRE[id] end
+    if not r.preQuestSingle and not r.preQuestGroup then
+        local extbl = type(ns.DungeonQuestExtInfo) == "table" and ns.DungeonQuestExtInfo or nil
+        if not extbl and type(ns.EnsureDungeonQuestExtInfo) == "function" then
+            local ok, v = pcall(ns.EnsureDungeonQuestExtInfo)
+            if ok and type(v) == "table" then extbl = v end
+        end
+        local ext = type(extbl) == "table" and extbl[id] or nil
+        if type(ext) == "table" and type(ext.pre) == "table" and #ext.pre > 0 then
+            local pre = {}
+            for i = 1, #ext.pre do pre[i] = ext.pre[i] end
+            r.preQuestSingle = pre
+        end
+    end
+    if next(r) == nil then return nil end
     return r
 end
 
@@ -1040,6 +1198,10 @@ end
 
 
 function S.OnDataDecoded()
+    if ITEMQ_READY or ITEMQ_PARSING then return end
+    loadItemQ()
 end
+
+if not ITEMQ_READY and not ITEMQ_PARSING then loadItemQ() end
 
 return S

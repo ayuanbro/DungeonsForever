@@ -56,6 +56,59 @@ local function SearchAuctionator(term)
     return ok
 end
 
+local function NormalizeTerms(terms)
+    local out, index = {}, {}
+    if type(terms) ~= "table" then return out end
+    for i = 1, #terms do
+        local t = terms[i]
+        if type(t) == "table" and type(t.name) == "string" and t.name ~= "" then
+            local count = tonumber(t.count)
+            if not count or count <= 0 then count = 1 end
+            count = math.floor(count + 0.5)
+            if count < 1 then count = 1 end
+            local hit = index[t.name]
+            if hit then
+                hit.count = hit.count + count
+            else
+                local e = { name = t.name, count = count }
+                index[t.name] = e
+                out[#out + 1] = e
+            end
+        end
+    end
+    return out
+end
+
+local function SearchAuctionatorTerms(terms)
+    local addon = _G.Auctionator
+    local api = addon and addon.API and addon.API.v1
+    if type(api) ~= "table" then return false end
+    local advanced = api.MultiSearchAdvanced
+    if type(advanced) == "function" then
+        local list = {}
+        for i = 1, #terms do
+            local t = terms[i]
+            local e = { searchString = t.name, isExact = true }
+            if type(t.count) == "number" and t.count > 0 then e.quantity = t.count end
+            list[#list + 1] = e
+        end
+        if #list > 0 then
+            local ok = pcall(advanced, "DungeonsForever", list)
+            if ok then return true end
+        end
+    end
+    local exact = api.MultiSearchExact
+    if type(exact) == "function" then
+        local names = {}
+        for i = 1, #terms do names[#names + 1] = terms[i].name end
+        if #names > 0 then
+            local ok = pcall(exact, "DungeonsForever", names)
+            if ok then return true end
+        end
+    end
+    return false
+end
+
 local function EasyFrame()
     local api = _G.EasyAuctionAPI
     if type(api) ~= "table" or type(api.IsReady) ~= "function" then return nil end
@@ -123,6 +176,15 @@ function DG.AHSearchItem(id)
         if DG.AHSearchName(name) then return true end
     end
     return SearchEasyAuction("item:" .. id)
+end
+
+function DG.AHSearchTerms(terms)
+    local list = NormalizeTerms(terms)
+    if #list == 0 then return false end
+    if not WindowShown() then return false end
+    if SearchAuctionatorTerms(list) then return true end
+    if SearchEasyAuction(list[1].name) then return true end
+    return SearchNative(list[1].name)
 end
 
 local BaseShiftClick = DG.ItemShiftClick

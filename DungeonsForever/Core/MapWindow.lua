@@ -375,7 +375,7 @@ local function buildMiniScalePill(f)
     local lab = pill:CreateFontString(nil, "OVERLAY")
     lab:SetFont(ns.FONT, 13, "")
     lab:SetPoint("CENTER", pill, "CENTER", 0, 0)
-    lab:SetTextColor(0.91, 0.93, 0.94)
+    lab:SetTextColor(_G.DF_NS.VisualComp.RGB(0.91, 0.93, 0.94))
     lab:SetText("100%")
     mini.pillLabel = lab
     local Z_GLYPH = { 0.67, 0.70, 0.73 }
@@ -396,7 +396,7 @@ local function buildMiniScalePill(f)
         t:SetFont(ns.FONT, 20, "")
         t:SetPoint("CENTER", 0, 1)
         t:SetText(i == 1 and "-" or "+")
-        t:SetTextColor(Z_GLYPH[1], Z_GLYPH[2], Z_GLYPH[3])
+        t:SetTextColor(_G.DF_NS.VisualComp.RGB(Z_GLYPH[1], Z_GLYPH[2], Z_GLYPH[3]))
         bt:SetScript("OnEnter", function(self)
             if bt.__hov then
                 for _, hv in ipairs(bt.__hov) do hv:Show() end
@@ -407,7 +407,7 @@ local function buildMiniScalePill(f)
             if bt.__hov then
                 for _, hv in ipairs(bt.__hov) do hv:Hide() end
             end
-            t:SetTextColor(Z_GLYPH[1], Z_GLYPH[2], Z_GLYPH[3])
+            t:SetTextColor(_G.DF_NS.VisualComp.RGB(Z_GLYPH[1], Z_GLYPH[2], Z_GLYPH[3]))
         end)
         bt:SetScript("OnClick", function()
             local cur = MW.miniScale or 1
@@ -451,7 +451,7 @@ local function showSettingsMenu(btn)
         },
         {
             text = format(L["界面缩放：%d%%"], cur),
-            color = "|cffe0c060",
+            color = ("|cffe0c060"),
             func = function()
                 applyScale(1.0, true)
                 showSettingsMenu(btn)
@@ -513,7 +513,7 @@ local function showSettingsMenu(btn)
         },
         {
             text = format(L["迷你地图透明度：%d%%"], math.floor(miniAlphaVal() * 100 + 0.5)),
-            color = "|cffe0c060",
+            color = ("|cffe0c060"),
             func = function()
                 local st = M.MapStore and M.MapStore()
                 if not st then return end
@@ -538,7 +538,7 @@ local function showSettingsMenu(btn)
     if ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled() then
         items[#items + 1] = {
             text = format(L["自身圆点大小：%d"], (ns.MapPlayer and ns.MapPlayer.Size and ns.MapPlayer.Size()) or 26),
-            color = "|cffe0c060",
+            color = ("|cffe0c060"),
             func = function()
                 if ns.MapPlayer and ns.MapPlayer.CycleSize then ns.MapPlayer.CycleSize() end
                 showSettingsMenu(btn)
@@ -663,7 +663,7 @@ local function ensure()
             pt:SetAlpha(0)
             local mask = pc.CircleMask
             local lgBg = pc:CreateTexture(nil, "ARTWORK", nil, 1)
-            lgBg:SetColorTexture(0.04, 0.05, 0.07, 1)
+            lgBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.04, 0.05, 0.07, 1))
             lgBg:SetSize(56, 56)
             lgBg:SetPoint("CENTER", pt, "CENTER", 0, 2)
             local lg = pc:CreateTexture(nil, "ARTWORK", nil, 2)
@@ -698,7 +698,7 @@ local function ensure()
     local tfs = f.TitleContainer and f.TitleContainer.TitleText
     bindTitleDrag(tb, function(_, on)
         if not tfs then return end
-        if on then tfs:SetTextColor(1, 1, 1) else tfs:SetTextColor(1, 0.82, 0) end
+        if on then tfs:SetTextColor(1, 1, 1) else tfs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end
     end)
     win.titleFS = tfs
     win.titleBtn = tb
@@ -816,13 +816,13 @@ local function ensure()
     local htfs = htb:CreateFontString(nil, "OVERLAY")
     htfs:SetFont(ns.FONT, 16, "")
     htfs:SetPoint("LEFT", htb, "LEFT", 0, 0)
-    htfs:SetTextColor(TEXT_C[1], TEXT_C[2], TEXT_C[3])
+    htfs:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT_C[1], TEXT_C[2], TEXT_C[3]))
     htb:SetFontString(htfs)
     bindTitleDrag(htb, function(_, on)
         if on then
             htfs:SetTextColor(1, 1, 1)
         else
-            htfs:SetTextColor(TEXT_C[1], TEXT_C[2], TEXT_C[3])
+            htfs:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT_C[1], TEXT_C[2], TEXT_C[3]))
         end
     end)
     htb:Hide()
@@ -857,7 +857,7 @@ local function ensure()
     hct:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
     hct:SetSize(26, 26)
     hct:SetPoint("CENTER", hcb, "CENTER", 0, 0.4)
-    hct:SetVertexColor(GLYPH, GLYPH, GLYPH)
+    hct:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH))
     hcb:SetScript("OnClick", function()
         local s = M.MapStore and M.MapStore()
         if (not s or s.closeToMini ~= false) and not MW.miniSkip and MW.curId and R.hasArt(MW.curId) then
@@ -867,7 +867,7 @@ local function ensure()
         MW.Close()
     end)
     hcb:SetScript("OnEnter", function() hct:SetVertexColor(1, 1, 1) end)
-    hcb:SetScript("OnLeave", function() hct:SetVertexColor(GLYPH, GLYPH, GLYPH) end)
+    hcb:SetScript("OnLeave", function() hct:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH)) end)
 
     local hmb = newBtn(f, L["小地图"], 76, 28)
     hmb:SetPoint("RIGHT", hcb, "LEFT", -6, 0)
@@ -921,7 +921,7 @@ local function ensure()
     else
         local fb = hwb:CreateTexture(nil, "BACKGROUND")
         fb:SetAllPoints()
-        fb:SetColorTexture(HUI_RED[1], HUI_RED[2], HUI_RED[3], 1)
+        fb:SetColorTexture(_G.DF_NS.VisualComp.RGB(HUI_RED[1], HUI_RED[2], HUI_RED[3], 1))
         hwbFill[#hwbFill + 1] = fb
     end
     local hwfs = hwb:CreateFontString()
@@ -929,7 +929,7 @@ local function ensure()
     hwfs:SetFont(ns.FONT, 14, "")
     hwfs:SetText(L["返回原生地图"])
     hwfs:SetJustifyH("CENTER")
-    hwfs:SetTextColor(C_TXT[1], C_TXT[2], C_TXT[3])
+    hwfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TXT[1], C_TXT[2], C_TXT[3]))
     hwb:SetFontString(hwfs)
     local function paintRed(c)
         for _, t in ipairs(hwbFill) do
@@ -941,11 +941,11 @@ local function ensure()
     hwb:SetScript("OnClick", function() backToNative() end)
     hwb:SetScript("OnEnter", function()
         paintRed(HUI_RED_HOT)
-        hwfs:SetTextColor(C_TXT_HOT[1], C_TXT_HOT[2], C_TXT_HOT[3])
+        hwfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TXT_HOT[1], C_TXT_HOT[2], C_TXT_HOT[3]))
     end)
     hwb:SetScript("OnLeave", function()
         paintRed(HUI_RED)
-        hwfs:SetTextColor(C_TXT[1], C_TXT[2], C_TXT[3])
+        hwfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TXT[1], C_TXT[2], C_TXT[3]))
     end)
     hwb:Hide()
 
@@ -1793,7 +1793,7 @@ local function ensureMini()
     if ns.hui and ns.hui.SkinButton then pcall(ns.hui.SkinButton, xbtn) end
     local xbg = xbtn:CreateTexture(nil, "BORDER")
     xbg:SetTexture("Interface\\Buttons\\WHITE8X8")
-    xbg:SetVertexColor(0.62, 0.16, 0.16, 1)
+    xbg:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.62, 0.16, 0.16, 1))
     xbg:SetAllPoints(xbtn)
     if ns.hui and ns.hui.RoundIcon then pcall(ns.hui.RoundIcon, xbg) end
     local xt = xbtn:CreateTexture(nil, "ARTWORK")
@@ -1803,11 +1803,11 @@ local function ensureMini()
     xt:SetVertexColor(1, 1, 1)
     xbtn:SetScript("OnEnter", function()
         xt:SetVertexColor(1, 1, 1)
-        xbg:SetVertexColor(0.78, 0.18, 0.18, 1)
+        xbg:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.78, 0.18, 0.18, 1))
     end)
     xbtn:SetScript("OnLeave", function()
         xt:SetVertexColor(1, 1, 1)
-        xbg:SetVertexColor(0.62, 0.16, 0.16, 1)
+        xbg:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.62, 0.16, 0.16, 1))
     end)
     xbtn:SetScript("OnClick", function()
         MW.miniClosed = true
@@ -1863,9 +1863,9 @@ local function ensureMini()
         local on = mview and mview.followOn
         local ac = (ns.hui and ns.hui.ACCENT) or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
         if on then
-            fig:SetVertexColor(ac[1], ac[2], ac[3], 1)
+            fig:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 1))
         else
-            fig:SetVertexColor(0.55, 0.55, 0.58, 0.85)
+            fig:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.58, 0.85))
         end
     end
     mini.followBtn = fbtn
@@ -3101,35 +3101,35 @@ local function __DMCoord()
     SLASH_DFDM1 = "/dfdm"
     SlashCmdList["DFDM"] = function(msg)
         if not (ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled()) then
-            print("|cffff8080[DF]|r 副本内定位已停用")
+            print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 副本内定位已停用"))
             return
         end
         msg = (msg or ""):lower():gsub("%s+", "")
         if msg == "add" then
             local ok, info = ns.DMZones_Add()
-            print("|cff46bf72[DF]|r " .. tostring(info))
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r ") .. tostring(info))
         elseif msg == "clear" then
             local dbv, iid = ddb(), curInstID()
             if dbv and dbv.mapZones and iid then dbv.mapZones[iid] = nil end
-            print("|cff46bf72[DF]|r 已清除本副本坐标点")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已清除本副本坐标点"))
         elseif msg == "undo" then
             local dbv, iid = ddb(), curInstID()
             local list = dbv and dbv.mapZones and dbv.mapZones[iid]
             if type(list) ~= "table" or #list == 0 then
-                print("|cff46bf72[DF]|r 没有可撤销的点")
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 没有可撤销的点"))
             else
                 local last = table.remove(list, #list)
-                print(string.format("|cff46bf72[DF]|r 已删除最后一点 %s层%s (%.0f,%.0f,%.0f) 剩%d点", (tostring(last.slug):gsub("dire_maul_", "")), tostring(last.floor), last.x or 0, last.y or 0, last.z or 0, #list))
+                print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已删除最后一点 %s层%s (%.0f,%.0f,%.0f) 剩%d点"), (tostring(last.slug):gsub("dire_maul_", "")), tostring(last.floor), last.x or 0, last.y or 0, last.z or 0, #list))
             end
         elseif msg == "on" then
             MW.dmOff = nil
             MW.subFollow = true
-            print("|cff46bf72[DF]|r 已开启坐标自动跟随")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已开启坐标自动跟随"))
         elseif msg == "off" then
             MW.dmOff = true
-            print("|cff46bf72[DF]|r 已暂停坐标自动跟随")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已暂停坐标自动跟随"))
         else
-            print("|cff46bf72[DF]|r " .. ns.DMZones_Info())
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r ") .. ns.DMZones_Info())
             print("  /dfdm add 记录   /dfdm undo 删最后一点   /dfdm clear 清除本副本")
         end
     end
@@ -3217,13 +3217,13 @@ SlashCmdList["DFPROBE"] = function(msg)
         MWm.probe = true
         dfProbe.t = 0
         dfProbe:SetScript("OnUpdate", dfProbeTick)
-        print("|cff46bf72[DF]|r 切图探针已开（每次切图打印判据）")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 切图探针已开（每次切图打印判据）"))
     elseif msg == "off" then
         MWm.probe = false
         dfProbe:SetScript("OnUpdate", nil)
-        print("|cff46bf72[DF]|r 切图探针已关")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 切图探针已关"))
     else
-        print("|cff46bf72[DF]|r 切图探针：" .. (MWm.probe and "开" or "关") .. "   /dfprobe on | off")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 切图探针：") .. (MWm.probe and "开" or "关") .. "   /dfprobe on | off")
     end
 end
 
@@ -3249,7 +3249,7 @@ local function __buildHoldBar(frame)
     bg:SetFrameLevel((frame:GetFrameLevel() or 0) + 30)
     bg:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     bg:SetBackdropColor(0, 0, 0, 0.72)
-    bg:SetBackdropBorderColor(0.55, 0.45, 0.22, 0.9)
+    bg:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.55, 0.45, 0.22, 0.9))
     local bar = CreateFrame("Frame", nil, bg, "BackdropTemplate")
     bar:SetPoint("LEFT", bg, "LEFT", 12, -7)
     bar:SetPoint("RIGHT", bg, "RIGHT", -12, -7)
@@ -3258,14 +3258,14 @@ local function __buildHoldBar(frame)
     bar:SetBackdropColor(0, 0, 0, 0.55)
     local fill = bar:CreateTexture(nil, "ARTWORK")
     fill:SetTexture("Interface\\Buttons\\WHITE8X8")
-    fill:SetVertexColor(0.30, 0.80, 0.47, 1)
+    fill:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.30, 0.80, 0.47, 1))
     fill:SetPoint("LEFT", bar, "LEFT", 1, 0)
     fill:SetHeight(5)
     fill:SetWidth(1)
     local txt = bg:CreateFontString(nil, "OVERLAY")
     txt:SetFont(ns.FONT or "Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
     txt:SetPoint("TOP", bg, "TOP", 0, -5)
-    txt:SetTextColor(1, 0.87, 0.5)
+    txt:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.87, 0.5))
     bg:Hide()
     __holdBars[frame] = { bg = bg, bar = bar, fill = fill, txt = txt }
     return __holdBars[frame]

@@ -142,7 +142,7 @@ local function matNameColored(itemID)
     local q = qualityOf(itemID)
     local c = q and QUALITY_RGB[q] or nil
     if not c then return "[" .. nm .. "]" end
-    return "|cff" .. format("%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5)) .. "[" .. nm .. "]|r"
+    return _G.DF_NS.VisualComp.CodeRGB(c[1], c[2], c[3]) .. "[" .. nm .. "]|r"
 end
 
 local function matIconTexOf(id, px)
@@ -237,11 +237,9 @@ function TT.TipAppendLines(lines)
         local ln = lines[i]
         if type(ln) == "table" and type(ln[1]) == "string" then
             if ln[7] ~= nil and type(GT.AddDoubleLine) == "function" then
-                GT:AddDoubleLine(ln[1], tostring(ln[7]),
-                    ln[2] or 1, ln[3] or 1, ln[4] or 1,
-                    ln[8] or ln[2] or 1, ln[9] or ln[3] or 1, ln[10] or ln[4] or 1)
+                _G.DF_NS.VisualComp.AddDoubleLine(GT, ln[1], tostring(ln[7]), ln[2] or 1, ln[3] or 1, ln[4] or 1, ln[8] or ln[2] or 1, ln[9] or ln[3] or 1, ln[10] or ln[4] or 1)
             else
-                GT:AddLine(ln[1], ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
+                _G.DF_NS.VisualComp.AddLine(GT, ln[1], ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
             end
         end
     end
@@ -263,7 +261,7 @@ function TT.TipShow(owner, lines, point)
                 last = t
                 n = n + 1
                 if n <= TIP_MAX then
-                    GT:AddLine(t, ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
+                    _G.DF_NS.VisualComp.AddLine(GT, t, ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
                 end
             end
         end
@@ -368,7 +366,7 @@ local function formatMatCostRight(ra, p, n)
     if not (p and ra and ra.MoneyStrTip) then return "—" end
     local sub = ra.MoneyStrTip(p * n)
     if type(n) == "number" and n > 1 then
-        return format("|cff99a2b0%s ×%d =|r %s", ra.MoneyStrTip(p), n, sub)
+        return format((_G.DF_NS.VisualComp.Code("99a2b0") .. "%s ×%d =|r %s"), ra.MoneyStrTip(p), n, sub)
     end
     return sub
 end
@@ -926,7 +924,7 @@ function TT.ShowFollowCardTip(owner, guide, it, mats, hasSpell)
     if guide and GT and type(GT.SetOwner) == "function" then
         GT:SetOwner(owner, "ANCHOR_TOP")
         if type(GT.ClearLines) == "function" then GT:ClearLines() end
-        GT:AddLine(guide.name, 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GT, guide.name, 1, 0.82, 0, true)
         for _, line in ipairs(guide.lines or {}) do
             GT:AddLine(line, 1, 1, 1, true)
         end
@@ -948,10 +946,10 @@ function TT.ShowFollowSourceTip(owner, row, hasLoc, detail)
     GT:SetOwner(owner, "ANCHOR_TOP")
     if type(GT.ClearLines) == "function" then GT:ClearLines() end
     if row.srcKind == 1 then
-        GT:AddLine(row.srcFull or row.srcText, 1, 0.82, 0, true)
-        GT:AddLine(hasLoc and L["点击在地图上标出该商人"] or L["该商人的位置暂未收录"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GT, row.srcFull or row.srcText, 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GT, hasLoc and L["点击在地图上标出该商人"] or L["该商人的位置暂未收录"], 0.75, 0.75, 0.75, true)
     else
-        GT:AddLine(row.nm, 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GT, row.nm, 1, 0.82, 0, true)
     end
     if detail then GT:AddLine(detail, 1, 1, 1, true) end
     if type(GT.Show) == "function" then GT:Show() end
@@ -976,44 +974,44 @@ function TT.ShowAuctionScanButtonTip(owner, snap, nowTs, cooldownLeft, formatCoo
     if type(tip) ~= "table" or type(tip.SetOwner) ~= "function" then return end
     tip:SetOwner(owner, "ANCHOR_BOTTOMLEFT")
     if type(tip.ClearLines) == "function" then tip:ClearLines() end
-    tip:AddLine(L["DungeonsForever 专业行情扫描"], 1, 0.82, 0)
-    tip:AddLine(L["手动执行全量拍卖行扫描，用于路线规划、板条箱、工匠文书与产物回血。"], 0.85, 0.85, 0.85, true)
+    tip:AddLine(L["DungeonsForever 专业行情扫描"],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
+    _G.DF_NS.VisualComp.AddLine(tip, L["手动执行全量拍卖行扫描，用于路线规划、板条箱、工匠文书与产物回血。"], 0.85, 0.85, 0.85, true)
     if snap and snap.status == "available" and snap.observedAt then
         local mins = max(0, floor(((nowTs or 0) - snap.observedAt) / 60))
-        tip:AddLine(format(L["当前快照：%d 分钟前（专业物品 %d / 其他 %d）"], mins, snap.profItems or 0, snap.refItems or 0), 0.55, 0.85, 0.6)
+        tip:AddLine(format(L["当前快照：%d 分钟前（专业物品 %d / 其他 %d）"], mins, snap.profItems or 0, snap.refItems or 0),_G.DF_NS.VisualComp.RGB( 0.55, 0.85, 0.6))
     elseif snap and snap.status == "expired" then
-        tip:AddLine(L["当前快照已超过 2 天有效期，建议重新扫描。"], 0.95, 0.75, 0.4)
+        tip:AddLine(L["当前快照已超过 2 天有效期，建议重新扫描。"],_G.DF_NS.VisualComp.RGB( 0.95, 0.75, 0.4))
     else
-        tip:AddLine(L["尚无当前市场的有效扫描快照。"], 0.95, 0.75, 0.4)
+        tip:AddLine(L["尚无当前市场的有效扫描快照。"],_G.DF_NS.VisualComp.RGB( 0.95, 0.75, 0.4))
     end
     local cdSource = type(extra) == "table" and extra.cooldownSource or nil
     if type(cooldownLeft) == "number" and cooldownLeft > 0 then
         local cdStr = type(formatCooldownFn) == "function" and formatCooldownFn(cooldownLeft) or tostring(cooldownLeft)
         if type(cdSource) == "string" and cdSource ~= "" and cdSource ~= "self" then
             if cdSource == "external" then
-                tip:AddLine(format(L["服务器冷却剩余：%s（其他拍卖行插件全量扫描已占用冷却）"], cdStr), 0.95, 0.55, 0.45, true)
+                _G.DF_NS.VisualComp.AddLine(tip, format(L["服务器冷却剩余：%s（其他拍卖行插件全量扫描已占用冷却）"], cdStr), 0.95, 0.55, 0.45, true)
             else
-                tip:AddLine(format(L["服务器冷却剩余：%s（%s 全量扫描已占用冷却）"], cdStr, cdSource), 0.95, 0.55, 0.45, true)
+                _G.DF_NS.VisualComp.AddLine(tip, format(L["服务器冷却剩余：%s（%s 全量扫描已占用冷却）"], cdStr, cdSource), 0.95, 0.55, 0.45, true)
             end
         else
-            tip:AddLine(format(L["服务器冷却剩余：%s（每次全量扫描间隔 15 分钟）"], cdStr), 0.95, 0.55, 0.45)
+            tip:AddLine(format(L["服务器冷却剩余：%s（每次全量扫描间隔 15 分钟）"], cdStr),_G.DF_NS.VisualComp.RGB( 0.95, 0.55, 0.45))
         end
     end
     if type(extra) == "table" then
         if extra.hasUnreadBuffer == true then
-            tip:AddLine(L["检测到客户端已有最新全量缓存，可直接点击读取（不消耗冷却）。"], 0.45, 0.90, 0.55, true)
+            _G.DF_NS.VisualComp.AddLine(tip, L["检测到客户端已有最新全量缓存，可直接点击读取（不消耗冷却）。"], 0.45, 0.90, 0.55, true)
         end
         local ext = type(extra.externalStatus) == "table" and extra.externalStatus or nil
         if ext and ext.auctionatorReplicate == true then
             if ext.auctionatorAutoScan == true then
-                tip:AddLine(L["冲突提示：检测到 Auctionator 已开启「复制模式（含自动扫描）」，打开拍卖行会抢占 15 分钟冷却。"], 0.98, 0.72, 0.30, true)
+                _G.DF_NS.VisualComp.AddLine(tip, L["冲突提示：检测到 Auctionator 已开启「复制模式（含自动扫描）」，打开拍卖行会抢占 15 分钟冷却。"], 0.98, 0.72, 0.30, true)
             else
-                tip:AddLine(L["冲突提示：检测到 Auctionator 已开启「复制模式（备用扫描模式）」，会与本插件共用 15 分钟冷却。"], 0.98, 0.72, 0.30, true)
+                _G.DF_NS.VisualComp.AddLine(tip, L["冲突提示：检测到 Auctionator 已开启「复制模式（备用扫描模式）」，会与本插件共用 15 分钟冷却。"], 0.98, 0.72, 0.30, true)
             end
-            tip:AddLine(L["建议在 Auctionator → 设置 → 高级 中取消勾选「默认使用较慢的备用扫描模式」。"], 0.85, 0.78, 0.62, true)
+            _G.DF_NS.VisualComp.AddLine(tip, L["建议在 Auctionator → 设置 → 高级 中取消勾选「默认使用较慢的备用扫描模式」。"], 0.85, 0.78, 0.62, true)
         elseif type(cdSource) == "string" and cdSource ~= "" and cdSource ~= "self" and extra.hasUnreadBuffer ~= true then
             local srcName = cdSource == "external" and L["其他拍卖行插件"] or cdSource
-            tip:AddLine(format(L["提示：%s 全量扫描会共用 15 分钟冷却；若本次未关闭拍卖行，扫描返回后可直接点击「读取缓存」。"], srcName), 0.85, 0.78, 0.62, true)
+            _G.DF_NS.VisualComp.AddLine(tip, format(L["提示：%s 全量扫描会共用 15 分钟冷却；若本次未关闭拍卖行，扫描返回后可直接点击「读取缓存」。"], srcName), 0.85, 0.78, 0.62, true)
         end
     end
     if type(tip.Show) == "function" then tip:Show() end

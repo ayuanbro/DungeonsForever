@@ -502,7 +502,7 @@ local function PaintSel(fr, on)
     if type(bp.border) == "table" then
         for _, tex in ipairs(bp.border) do
             local c = on and ac or cb
-            tex:SetVertexColor(c[1], c[2], c[3])
+            tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
             tex:SetAlpha(on and 0.95 or (cb[4] or 1))
         end
     end
@@ -863,10 +863,10 @@ end
 
 local function PutDot(tex, sym, st)
     local col = StatusColor(st)
-    tex:SetVertexColor(col[1], col[2], col[3], 1)
+    tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 1))
     sym:SetTexture(DOT_SYM[st] or DOT_SYM.todo)
     local ink = DOT_INK[st] or DOT_INK.todo
-    sym:SetVertexColor(ink[1], ink[2], ink[3], 1)
+    sym:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
 end
 
 local function PutOpt(b, txt)
@@ -890,10 +890,10 @@ end
 local function RowMark(r, st, col)
     if not (r and r.ic) then return end
     if st and col then
-        r.ic:SetVertexColor(col[1], col[2], col[3], 1)
+        r.ic:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 1))
         r.icT:SetTexture(DOT_SYM[st] or DOT_SYM.todo)
         local ink = DOT_INK[st] or DOT_INK.todo
-        r.icT:SetVertexColor(ink[1], ink[2], ink[3], 1)
+        r.icT:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
         r.ic:Show()
         r.icT:Show()
     else
@@ -1029,7 +1029,7 @@ local function SkillTip(owner, sid)
             if ok and type(v) == "string" and v ~= "" then nm = v end
         end
         GT:SetText(nm or format("#%d", sid), 1, 1, 1, 1, true)
-        GT:AddLine(L["技能"], 0.6, 0.6, 0.6)
+        GT:AddLine(L["技能"],_G.DF_NS.VisualComp.RGB( 0.6, 0.6, 0.6))
     end
     GT:Show()
 end
@@ -1138,7 +1138,7 @@ local function AddLine(y, text, color, h)
     local f = TakeKv()
     if not f then return y end
     f:SetText(text)
-    f:SetTextColor(Unpack(color or C_TEXT))
+    f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(color or C_TEXT)))
     return putDet(f, DET_X, y, h or 20)
 end
 
@@ -1148,9 +1148,9 @@ local function AddNpc(y, label, name, npcID, loc, zone, x, yy)
     local txt = DG.Hex(C_GREY) .. label .. "|r"
     if name and name ~= "" then
         txt = txt .. DG.Hex(C_GOLD) .. name .. "|r"
-        if npcID then txt = txt .. format(" |cff9a9a9a#%d|r", npcID) end
+        if npcID then txt = txt .. format((" " .. _G.DF_NS.VisualComp.Code("9a9a9a") .. "#%d|r"), npcID) end
     elseif npcID then
-        txt = txt .. format("|cff9a9a9a#%d|r", npcID)
+        txt = txt .. format((_G.DF_NS.VisualComp.Code("9a9a9a") .. "#%d|r"), npcID)
     end
     if zone and zone ~= "" then
         txt = txt .. " · " .. zone
@@ -1239,7 +1239,7 @@ local function AddRaceChips(y, races)
     local prev, head, rows, usedW = nil, nil, 1, 0
     if lab then
         lab:SetText(L["限定种族"])
-        lab:SetTextColor(Unpack(C_GREY))
+        lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         putDet(lab, DET_X, y, 20)
         local lw = lab:GetStringWidth()
         usedW = (type(lw) == "number" and lw or 0) + 6
@@ -1303,7 +1303,7 @@ local function ChipRow(y, items, spell)
             local sn = SpellName(spell) or format("#%d", spell)
             if DG.FitText then sn = DG.FitText(sn, DET_FS, nameW) end
             r.name:SetText(sn)
-            r.name:SetTextColor(Unpack(C_GOLD))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
             r.name:SetWidth(nameW)
             r.sub:SetText(L["技能"])
             r.sub:Show()
@@ -1327,9 +1327,9 @@ local function ChipRow(y, items, spell)
         local qiid = ItemQual(iid)
         local qr, qg, qb = DG.QColor(qiid)
         if qr then
-            r.name:SetTextColor(qr, qg, qb)
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb))
         else
-            r.name:SetTextColor(Unpack(C_GREY))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         end
         if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, qiid and { ns.hui.QColor(qiid) } or nil) end
         local mt = DG.ItemMeta and DG.ItemMeta(iid) or ""
@@ -1376,7 +1376,7 @@ end
 renderChain = function(row, y)
     DetReset()
     CQ.title:SetText(row.t)
-    CQ.title:SetTextColor(Unpack(C_GOLD))
+    CQ.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
     local sub = format(L["%d 级"], row.lv) .. " · " .. format(L["%d 步"], #(row.groups or row.ids))
     if row.side == "A" then
         sub = sub .. " · " .. DG.Hex(DG.C_FAC_A) .. L["联盟"] .. "|r"
@@ -1393,7 +1393,7 @@ renderChain = function(row, y)
         local f = TakeTxt()
         if f then
             f:SetText(row.note)
-            f:SetTextColor(Unpack(C_GREY))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
         end
@@ -1402,7 +1402,7 @@ renderChain = function(row, y)
     local lab = TakeLab()
     if lab then
         lab:SetText(L["任务链"])
-        lab:SetTextColor(Unpack(C_GREY))
+        lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         y = putDet(lab, DET_X, y - 2, 20)
     end
 
@@ -1423,9 +1423,9 @@ renderChain = function(row, y)
             else
                 r.name:SetText("   · " .. nm)
             end
-            r.name:SetTextColor(Unpack(nm ~= "" and col or C_GREY))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(nm ~= "" and col or C_GREY)))
             r.st:SetText((DG.Q_STATUS_TAG and DG.Q_STATUS_TAG[st]) or "")
-            r.st:SetTextColor(Unpack(col))
+            r.st:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(col)))
             RowMark(r, nm ~= "" and st or nil, col)
             local q = Info(id)
             local pts = q and StartPts(q) or {}
@@ -1458,7 +1458,7 @@ renderChain = function(row, y)
         local l2 = TakeLab()
         if l2 then
             l2:SetText(L["本链总奖励"])
-            l2:SetTextColor(Unpack(C_GREY))
+            l2:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(l2, DET_X, y - 2, 20)
         end
         y = ChipRow(y, items, spell)
@@ -1470,8 +1470,8 @@ renderQuest = function(id, y)
     DetReset()
     local q = Info(id)
     local nm, ok = QName(id)
-    CQ.title:SetText(nm .. (ok and format(" |cff9a9a9a#%d|r", id) or ""))
-    CQ.title:SetTextColor(Unpack(ok and C_GOLD or C_GREY))
+    CQ.title:SetText(nm .. (ok and format((" " .. _G.DF_NS.VisualComp.Code("9a9a9a") .. "#%d|r"), id) or ""))
+    CQ.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ok and C_GOLD or C_GREY)))
 
     local st = QState(id)
     local ch = CQ.sel and CQ.sel.chain
@@ -1482,7 +1482,7 @@ renderQuest = function(id, y)
     end
     local col = (st == "done" and C_GREEN) or (st == "active" and C_GOLD) or C_GREY
     local sub = L["状态："] .. ((DG.Q_STATUS_TAG and DG.Q_STATUS_TAG[st]) or "")
-    CQ.sub:SetTextColor(Unpack(ok and col or C_DARKGREY))
+    CQ.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ok and col or C_DARKGREY)))
     y = DetHead(sub)
     local sb = EnsureDetSearch()
     if sb then
@@ -1498,7 +1498,7 @@ renderQuest = function(id, y)
         local f = TakeTxt()
         if f then
             f:SetText(L["本表未收录这个任务的数据"])
-            f:SetTextColor(Unpack(C_GREY))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
         end
@@ -1596,13 +1596,13 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["任务说明"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
         local f = TakeTxt()
         if f then
             f:SetText(desc)
-            f:SetTextColor(Unpack(C_TEXT))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
             y = y - 2
@@ -1614,13 +1614,13 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["任务注释"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
         local f = TakeTxt()
         if f then
             f:SetText(note)
-            f:SetTextColor(Unpack(C_TEXT))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
             y = y - 2
@@ -1636,13 +1636,13 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["任务需求"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
         local f = TakeTxt()
         if f then
             f:SetText(objTxt)
-            f:SetTextColor(Unpack(C_TEXT))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
             y = y - 2
@@ -1653,7 +1653,7 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["任务奖励"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
         y = ChipRow(y, q.items)
@@ -1675,13 +1675,13 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["收获"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
         local f = TakeTxt()
         if f then
             f:SetText(table.concat(segs, " · "))
-            f:SetTextColor(Unpack(C_TEXT))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
             y = y - 2
@@ -1692,7 +1692,7 @@ renderQuest = function(id, y)
         local t = TakeTxt()
         if t then
             t:SetText(L["状态来自你自己的任务日志，交完任务这里会自动变。"])
-            t:SetTextColor(Unpack(C_DARKGREY))
+            t:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DARKGREY)))
             y = putDet(t, DET_X, y, 22)
         end
     end
@@ -1798,8 +1798,8 @@ local function Layout()
         local fs = sb[2]:GetFontString()
         local fc = (CQ.side == "A" and DG.C_FAC_A) or (CQ.side == "H" and DG.C_FAC_H) or nil
         if fs then
-            if fc then fs:SetTextColor(fc[1], fc[2], fc[3], 1)
-            else fs:SetTextColor(Unpack(C_TEXT)) end
+            if fc then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(fc[1], fc[2], fc[3], 1))
+            else fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT))) end
         end
         local tex = FAC_TEX[CQ.side or ""]
         if CQ.sideIcon then
@@ -1847,7 +1847,7 @@ local function Placeholder(y)
         CQ.title:Hide()
         CQ.sub:Hide()
         f:SetText(L["点左侧任务查看详情"])
-        f:SetTextColor(Unpack(C_GREY))
+        f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         y = putDet(f, DET_X, y, 24)
     end
     return y
@@ -1896,7 +1896,7 @@ function CQ.Render()
             fr.dot:Hide()
             fr.sym:Hide()
             fr.name:SetText((#full > 0) and L["当前筛选下没有任务"] or L["暂无职业任务数据"])
-            fr.name:SetTextColor(Unpack(C_GREY))
+            fr.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             fr.meta:SetText("")
             fr.lv:SetText("")
             fr.__act = nil
@@ -1917,16 +1917,16 @@ function CQ.Render()
         local isOpen = CQ.open[row.key] and true or false
         local isSel = (sel and sel.type == "chain" and sel.row.key == row.key) and true or false
         fr.arrow:SetText(isOpen and "-" or "+")
-        fr.arrow:SetTextColor(Unpack(isOpen and C_GOLD or C_GREY))
+        fr.arrow:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(isOpen and C_GOLD or C_GREY)))
         local doneN, stepN, st = RowProg(row)
         PutDot(fr.dot, fr.sym, st)
         fr.name:SetText(row.t)
-        fr.name:SetTextColor(Unpack(isSel and C_WHITE or ((st == "done") and C_DONE or C_TEXT)))
+        fr.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(isSel and C_WHITE or ((st == "done") and C_DONE or C_TEXT))))
         fr.name:SetWidth(RowW() - 34 - 52 - 46)
         fr.meta:SetText(format("%d/%d", doneN, stepN))
-        fr.meta:SetTextColor(Unpack(C_DIM))
+        fr.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
         fr.lv:SetText(LvTxt(row.lv))
-        fr.lv:SetTextColor(Unpack(C_GREY))
+        fr.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         fr.__sel = isSel
         PaintSel(fr, isSel)
         Hui(false, fr)
@@ -1953,7 +1953,7 @@ function CQ.Render()
                 local qn = QName(qid)
                 local qsel = (sel and sel.type == "quest" and sel.id == qid) and true or false
                 r.name:SetText(qn)
-                r.name:SetTextColor(Unpack(qsel and C_WHITE or ((qst == "done") and C_DONE or C_TEXT)))
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(qsel and C_WHITE or ((qst == "done") and C_DONE or C_TEXT))))
                 local nmW = RowW() - ROW_IND - 30 - 46
                 local grp = row.groups and row.groups[GroupOf(row, j) or 0]
                 if grp and #grp > 1 and r.opt then
@@ -1963,7 +1963,7 @@ function CQ.Render()
                 r.name:SetWidth(nmW)
                 local q = Info(qid)
                 r.lv:SetText(LvTxt(q and q.r))
-                r.lv:SetTextColor(Unpack(C_GREY))
+                r.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                 r.__sel = qsel
                 PaintSel(r, qsel)
                 Hui(false, r)

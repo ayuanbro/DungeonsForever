@@ -22,9 +22,9 @@ local C = {
           list = {
             {
               x = 60.2, y = 72.9,
-              loc_zh = "碎木岗哨附近 · |cFFFF5C42部落推荐|r",
-              loc_tw = "碎木崗哨附近 · |cFFFF5C42部落推薦|r",
-              loc_en = "Near Splintertree Post · |cFFFF5C42Horde pick|r",
+              loc_zh = ("碎木岗哨附近 · " .. _G.DF_NS.VisualComp.Code("FF5C42") .. "部落推荐|r"),
+              loc_tw = ("碎木崗哨附近 · " .. _G.DF_NS.VisualComp.Code("FF5C42") .. "部落推薦|r"),
+              loc_en = ("Near Splintertree Post · " .. _G.DF_NS.VisualComp.Code("FF5C42") .. "Horde pick|r"),
             },
             { x = 59.3, y = 60.0, loc_zh = "莱恩伍德营地", loc_tw = "萊恩伍德營地", loc_en = "Raynewood Retreat" },
             { x = 53.8, y = 46.0 },
@@ -159,3 +159,28 @@ ns.MoonwellsConfig = C
 if type(_G.DF_NS) == "table" and _G.DF_NS ~= ns then
   _G.DF_NS.MoonwellsConfig = C
 end
+_G.DF_NS.VisualComp.OnRefresh(function()
+  local VC = _G.DF_NS.VisualComp
+  if not VC.active then return end
+  local function fix(p)
+    if type(p) ~= "table" then return end
+    local keys = { "loc_zh", "loc_tw", "loc_en" }
+    for _, k in ipairs(keys) do
+      local v = p[k]
+      if type(v) == "string" and v:find("|c", 1, true) then
+        rawset(p, k, VC.Text(v))
+      end
+    end
+  end
+  for _, prof in pairs(C.BY_PROFESSION or {}) do
+    local zones = type(prof) == "table" and prof.zones or nil
+    if type(zones) == "table" then
+      for _, z in ipairs(zones) do
+        local list = type(z) == "table" and z.list or nil
+        if type(list) == "table" then
+          for _, p in ipairs(list) do fix(p) end
+        end
+      end
+    end
+  end
+end)
