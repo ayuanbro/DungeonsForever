@@ -1403,6 +1403,7 @@ local function Ensure()
         end)
         th:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
         th:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+        if ns.ForeverSkin then ns.ForeverSkin.Scroll(tr, th) end
         tr:Hide()
         th:Hide()
         CB.optTrack = tr
@@ -1913,7 +1914,6 @@ function CB.PresetCols(preset)
     for _, k in ipairs(CB.COL_R) do if u[k] then right[#right + 1] = k end end
     return left, right
 end
-
 
 CB.NAME_GIVEUP_AT = 3
 

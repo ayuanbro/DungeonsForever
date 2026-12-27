@@ -156,7 +156,6 @@ local TIPS = {
 
 local NOS = { "①", "②", "③", "④", "⑤" }
 
-
 local TOTAL_GROUPS = {
     { head = L["必得 · 第⑦步"], items = { { ITEM_GLASS, L["⑦ 布甲头部"] }, { ITEM_RUNE, L["⑦ 拾取"] }, { ITEM_COM, L["⑦ 占武器栏"] } } },
     { head = L["必得 · 第④步"], items = { { ITEM_BAG, L["④ 16 格容器"] } } },
@@ -488,6 +487,7 @@ local function Build(EG, page)
             update()
         end)
         thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+        if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
         return update
     end
 

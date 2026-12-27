@@ -283,7 +283,7 @@ local function NewObj(parent)
     return o
 end
 
-local function Btn(parent, text, w, h, size)
+local function Btn(parent, text, w, h, size, dropdown)
     BI.btnsN = BI.btnsN + 1
     local o = BI.btns[BI.btnsN]
     if not o then
@@ -291,6 +291,7 @@ local function Btn(parent, text, w, h, size)
         o.bt = NewButton(parent or BI.ch, text, w, h, size or 12)
         BI.btns[BI.btnsN] = o
     else
+        if o.dropdown and not dropdown and ns.ForeverSkin then ns.ForeverSkin.Dropdown(o.bt, false) end
         o.bt:SetParent(parent or BI.ch)
         o.bt:ClearAllPoints()
         o.bt:SetSize(w, h)
@@ -306,6 +307,7 @@ local function Btn(parent, text, w, h, size)
             end
         end
     end
+    o.dropdown = dropdown
     o.bt:Show()
     return o.bt
 end
@@ -847,12 +849,13 @@ PaintZones = function(db)
         x = x + want + GAP
     end
     local lvlab = "等级：" .. LVLABEL[lvIdx]
-    local lbt = Btn(BI.top or BI.ch, lvlab, 60, 24, 14)
+    local lbt = Btn(BI.top or BI.ch, lvlab, 60, 24, 14, true)
     local lw = (lbt.GetFontString and lbt:GetFontString() and lbt:GetFontString():GetStringWidth() or 0) + 30
     if lw < 24 then lw = 24 end
     lbt:SetSize(lw, 24)
     lbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - lw, 0)
     SetButtonSelected(lbt, lvIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(lbt) end
     lbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -875,12 +878,13 @@ PaintZones = function(db)
     for i = 1, #D.biomes do TFLAB[#TFLAB + 1] = D.biomes[i].cn or ("地形" .. i) end
     if tfIdx < 1 or tfIdx > #TFLAB then tfIdx = 1 end
     local tflab = "地形：" .. TFLAB[tfIdx]
-    local tbt = Btn(BI.top or BI.ch, tflab, 60, 24, 14)
+    local tbt = Btn(BI.top or BI.ch, tflab, 60, 24, 14, true)
     local tw = (tbt.GetFontString and tbt:GetFontString() and tbt:GetFontString():GetStringWidth() or 0) + 30
     if tw < 24 then tw = 24 end
     tbt:SetSize(tw, 24)
     tbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - lw - GAP - tw, 0)
     SetButtonSelected(tbt, tfIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(tbt) end
     tbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -1258,12 +1262,13 @@ PaintUtilities = function(db)
     local slotIdx = db.biomeUtilSlot or 1
     if slotIdx < 1 or slotIdx > #SLOTS then slotIdx = 1 end
     local slab = "部位：" .. SLOTS[slotIdx]
-    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14)
+    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14, true)
     local sw = (sbt.GetFontString and sbt:GetFontString() and sbt:GetFontString():GetStringWidth() or 0) + 30
     if sw < 24 then sw = 24 end
     sbt:SetSize(sw, 24)
     sbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - sw, 0)
     SetButtonSelected(sbt, slotIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(sbt) end
     sbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -1507,12 +1512,13 @@ PaintCreatures = function(db)
     local effIdx = db.biomeCrEff or 1
     if effIdx < 1 or effIdx > #EFFLAB then effIdx = 1 end
     local elab = "特效：" .. EFFLAB[effIdx]
-    local ebt = Btn(BI.top or BI.ch, elab, 60, 24, 14)
+    local ebt = Btn(BI.top or BI.ch, elab, 60, 24, 14, true)
     local ew = (ebt.GetFontString and ebt:GetFontString() and ebt:GetFontString():GetStringWidth() or 0) + 30
     if ew < 24 then ew = 24 end
     ebt:SetSize(ew, 24)
     ebt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - ew, 0)
     SetButtonSelected(ebt, effIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(ebt) end
     ebt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -1531,12 +1537,13 @@ PaintCreatures = function(db)
         ns.hui.ShowMenu(items, { owner = self })
     end)
     local slab = "部位：" .. SLOTS[slotIdx]
-    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14)
+    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14, true)
     local sw = (sbt.GetFontString and sbt:GetFontString() and sbt:GetFontString():GetStringWidth() or 0) + 30
     if sw < 24 then sw = 24 end
     sbt:SetSize(sw, 24)
     sbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - ew - GAP - sw, 0)
     SetButtonSelected(sbt, slotIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(sbt) end
     sbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}

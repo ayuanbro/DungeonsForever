@@ -273,6 +273,7 @@ local function PaintChip(f, text, ink, fs)
 end
 
 local function CardState(c, on, hover)
+    if ns.ForeverSkin then ns.ForeverSkin.Select(c, on) end
     if hui and hui.HuiCardState then
         hui.HuiCardState(c, (on or hover) and "hover" or "norm")
     end
@@ -761,6 +762,7 @@ local function BuildLeftScroll()
         thumb:SetScript("OnLeave", function(self) for _, t in ipairs(self.__hov) do t:Hide() end end)
     end
     thumb:SetPoint("TOP", track, "TOP", 0, -1)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
     thumb:Hide()
     track:Hide()
     E.trackL, E.thumbL = track, thumb
@@ -1405,7 +1407,9 @@ function E.Render()
     if E.UpdateBarL then E.UpdateBarL() end
     if E.SetLeftV then E.SetLeftV(E.lv or 0) end
 
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local rightW = E.right:GetWidth() or 470
+    if native and rightW <= 2 * PAD + 2 * GAP then rightW = TT.RIGHT_W - LEFT_W - GAP end
     E.rIcon:SetTexture(ItemIcon(item.mids[1]))
     E.rName:SetText(ItemName(item.mids[1]))
     E.rEff:SetText(item.effect)
@@ -1467,7 +1471,7 @@ function E.Render()
     for i = 1, #mats do if mats[i][1] == 18335 then order[#order + 1] = i end end
     if not db.enchantMat or db.enchantMat < 1 or db.enchantMat > #mats then db.enchantMat = order[1] end
     selMat = db.enchantMat or order[1] or 1
-    local mci = 0
+    local mci, matH = 0, 74
     for oi = 1, #order do
         local i = order[oi]
         mci = mci + 1
@@ -1499,6 +1503,18 @@ function E.Render()
                     mc.flag:Hide()
                 end
             end
+            if native then
+                ns.ForeverSkin.FitLabel(mc.name, mw - 48, 14, 12)
+                if price then
+                    if mc.price:GetStringWidth() > mw - 16 then mc.price:SetText(CoinStr(price)) end
+                    if mc.flag and mc.flag:IsShown() then matH = 98 end
+                end
+            elseif mc.__matNative then
+                local path, size, flags = mc.name:GetFont()
+                mc.name:SetWidth(0)
+                if size ~= 14 then mc.name:SetFont(path, 14, flags or "") end
+            end
+            mc.__matNative = native
             mc.frame:Show()
             NeedItemInfo(mid)
             mx = mx + mw + GAP
@@ -1509,7 +1525,8 @@ function E.Render()
     if selMat < 1 or selMat > #mats then selMat = order[1] db.enchantMat = order[1] end
     local smid = mats[selMat] and mats[selMat][1]
     local mrec = smid and G.mats and G.mats[smid] or nil
-    local acqTop = matTop - 82
+    for i = 1, math.min(mci, #E.mcards) do E.mcards[i].frame:SetHeight(matH) end
+    local acqTop = matTop - matH - 8
     E.acqHead:ClearAllPoints()
     E.acqHead:SetPoint("TOPLEFT", E.right, "TOPLEFT", PAD, acqTop)
     E.acqHead:SetText(format(L["材料获取 · %s"], smid and ItemName(smid) or ""))
@@ -1527,7 +1544,14 @@ function E.Render()
     local spawnMap = zoneCount > 0 and zones[selZone] or nil
     local switchZones = (zoneCount >= 2) and zones or nil
     local mapShown = false
-    local mapTop = acqTop - 46
+    local sourceH = 46
+    if native then
+        E.acqSrc:ClearAllPoints()
+        E.acqSrc:SetPoint("TOPLEFT", E.right, "TOPLEFT", PAD, acqTop - 22)
+        E.acqSrc:SetWidth(rightW - 2 * PAD)
+        sourceH = math.max(sourceH, 30 + math.ceil(E.acqSrc:GetStringHeight()))
+    end
+    local mapTop = acqTop - sourceH
     if spawnMap then
         local rightH = E.right:GetHeight() or 500
         local availW = rightW - 2 * PAD
@@ -1565,15 +1589,17 @@ function E.Render()
         end
         local cursel = E.dunSel[smid]
         if not cursel or not bset[cursel] then cursel = order[1] and order[1].en or nil; E.dunSel[smid] = cursel end
-        E.acqSrc:ClearAllPoints()
-        E.acqSrc:SetPoint("LEFT", E.acqHead, "RIGHT", 10, 0)
-        E.acqSrc:SetWidth(300)
+        if not native then
+            E.acqSrc:ClearAllPoints()
+            E.acqSrc:SetPoint("LEFT", E.acqHead, "RIGHT", 10, 0)
+            E.acqSrc:SetWidth(300)
+        end
         local Wd = (rightW or 460) - 2 * PAD
         local colW = 115
         local gap = 3
         local perRow = math.max(1, math.floor((Wd + gap) / (colW + gap)))
         local nrows = math.ceil(#order / perRow)
-        local btnTop = acqTop - 24
+        local btnTop = native and mapTop or acqTop - 24
         local mapY = btnTop - nrows * 26 - 6
         local rightH = E.right:GetHeight() or 580
         local hMax = math.max(140, math.floor(rightH - 8 + mapY) - 12)
@@ -1636,6 +1662,10 @@ function E.Render()
     E.acqPrice:SetText(price and format(L["拍卖行参考价：%s / 个"], CoinStr(price)) or "")
 
     local qinfo = mrec and mrec.questId and G.questInfo and G.questInfo[mrec.questId] or nil
+    if native or E.__priceNative then
+        E.acqPrice:SetShown(not native or not (qinfo or dunId or mapShown))
+        E.__priceNative = native
+    end
     if qinfo then
         E.acqSrc:SetText("")
         E.qCard:ClearAllPoints()
@@ -1655,6 +1685,12 @@ local function PageLive()
     local host = E.host
     if host and host.IsVisible then return host:IsVisible() and true or false end
     return E.shown
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function()
+        if PageLive() then E.Render() end
+    end)
 end
 
 local watcher = CreateFrame("Frame")

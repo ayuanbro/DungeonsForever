@@ -725,12 +725,13 @@ local function HuiRowFX(f, rad, hovR)
     if not (ns.hui and ns.hui.BuildRoundedBG) then return false end
     if f.SetBackdropColor then f:SetBackdropColor(0, 0, 0, 0) end
     if f.SetBackdropBorderColor then f:SetBackdropBorderColor(0, 0, 0, 0) end
-    ns.hui.BuildRoundedBG(f, rad, ns.hui.layer.L2, "both", true, 1)
+    local fill, border = ns.hui.BuildRoundedBG(f, rad, ns.hui.layer.L2, "both", true, 1)
     f.__huiCard = true
     if hovR and ns.hui.BuildCapsule then
         f.__hov = ns.hui.BuildCapsule(f, hovR, ns.hui.layer.L4, 1, 2)
         for _, t in ipairs(f.__hov) do t:Hide() end
     end
+    if ns.ForeverSkin then ns.ForeverSkin.Card(f,fill,border,f.__hov) end
     return true
 end
 
@@ -765,6 +766,7 @@ local function SetRowHover(r, on)
         if r.__hov then
             for _, t in ipairs(r.__hov) do t:SetShown(on) end
         end
+        if ns.ForeverSkin then ns.ForeverSkin.CardHover(r,on) end
         return
     end
     if on then
@@ -1550,6 +1552,7 @@ local function BagRowTint(r)
     if not t then return end
     if r.__hov then
         for _, htx in ipairs(r.__hov) do htx:SetShown(r.__hl or r.__sel or false) end
+        if ns.ForeverSkin then ns.ForeverSkin.CardHover(r,r.__hl or r.__sel or false) end
     end
     if not r.__huiCard then
         if r.__sel then
@@ -1630,6 +1633,27 @@ function EG.BagChipTip(c, on)
     GameTooltip:Show()
 end
 
+local function LayoutReward(c, native)
+    local width = c.__nw or 150
+    local bw = c.__badgeW or 0
+    if native then
+        c.__fit = true
+        ns.ForeverSkin.FitLabel(c.name, width, 14, 12)
+        ns.ForeverSkin.FitLabel(c.sub, width - (bw > 0 and math.max(bw,24) + 6 or 0), 12, 11)
+    else
+        if c.__fit then
+            local path, size, flags = c.name:GetFont()
+            if size ~= 14 then c.name:SetFont(path,14,flags or "") end
+            path, size, flags = c.sub:GetFont()
+            if size ~= 12 then c.sub:SetFont(path,12,flags or "") end
+            c.__fit = nil
+        end
+        local nw = math.max(60,width-bw)
+        c.name:SetWidth(nw)
+        c.sub:SetWidth(nw)
+    end
+end
+
 local function PaintRewardCard(c, id, note)
     c.__id, c.__note = id, note
     local nm, ok = DG.ItemName(id)
@@ -1652,6 +1676,7 @@ local function PaintRewardCard(c, id, note)
     c.sub:SetText((ok and DG.ItemMeta(id)) or "")
     local bw = 0
     if note then
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then c.badge:SetWidth(0) end
         c.badge:SetText(note)
         local w = (type(c.badge.GetStringWidth) == "function" and c.badge:GetStringWidth()) or 0
         if type(w) ~= "number" or w <= 0 then w = #tostring(note) * 12 end
@@ -1673,9 +1698,8 @@ local function PaintRewardCard(c, id, note)
         ns.hui.SetIconRing(c.icon, q and { ns.hui.QColor(q) } or nil)
     end
     c.__it = { id }
-    local nw = math.max(60, (c.__nw or 150) - bw)
-    c.name:SetWidth(nw)
-    c.sub:SetWidth(nw)
+    c.__badgeW = bw
+    LayoutReward(c, ns.ForeverSkin and ns.ForeverSkin.IsActive())
 end
 
 local function FlowCards(y, list, idx0, ncol, parent, pool)
@@ -2168,6 +2192,7 @@ function EG.TakeStepRow(i)
     if ns.hui and ns.hui.BuildRoundedBG then
         local fill, border = ns.hui.BuildRoundedBG(st, 6, ns.hui.layer.L2, "both", true, 1)
         st.__huiCard = { fill = fill, border = border }
+        if ns.ForeverSkin then ns.ForeverSkin.Card(st,fill,border) end
     end
     st:EnableMouse(true)
     local i3 = i
@@ -2339,6 +2364,7 @@ local function RtRowSel(r, on)
     end
     if huiPaintRowSelect then huiPaintRowSelect(r, on) end
     if r.__huiRowSelTex then r.__huiRowSelTex:Hide() end
+    if ns.ForeverSkin then ns.ForeverSkin.Select(r,on) end
     if on and r.__hov then
         for _, t in ipairs(r.__hov) do t:SetShown(false) end
     end
@@ -3257,6 +3283,7 @@ end
 local PET_NUM = { "①", "②", "③", "④", "⑤" }
 
 local function PetFlow(card, idx, segs, y, maxW)
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local x = 0
     for _, s in ipairs(segs) do
         idx = idx + 1
@@ -3266,6 +3293,10 @@ local function PetFlow(card, idx, segs, y, maxW)
         sg.__mark = m
         sg.__item = m and (m[2] == "item") or nil
         sg.__col = col
+        if native or sg.__wrapped then
+            sg.tx:SetWidth(0)
+            sg.__wrapped = nil
+        end
         sg.tx:SetWordWrap(false)
         sg.tx:SetText(txt)
         local w = sg.tx:GetStringWidth()
@@ -3280,6 +3311,10 @@ local function PetFlow(card, idx, segs, y, maxW)
             end
             sg.tx:SetWidth(w)
             sg.tx:SetWordWrap(true)
+            if native then
+                sg.__wrapped = true
+                rows = math.max(rows, math.ceil(sg.tx:GetStringHeight() / EG.PET_ROW_H))
+            end
         end
         sg:SetWidth(w + 1)
         sg:SetHeight(EG.PET_ROW_H * rows)
@@ -3297,12 +3332,20 @@ local function PetFlow(card, idx, segs, y, maxW)
         end
         sg:Show()
         x = x + w
-        if rows > 1 then x, y = 0, y - EG.PET_ROW_H * (rows - 1) end
+        if rows > 1 then x, y = native and maxW or 0, y - EG.PET_ROW_H * (rows - 1) end
     end
     return idx, y
 end
 
+local function StopPetFocus()
+    if not EG.focusCard then return end
+    if EG.focusTicker then EG.focusTicker:Cancel() end
+    ns.ForeverSkin.Select(EG.focusCard, false)
+    EG.focusCard, EG.focusTicker = nil, nil
+end
+
 local function PaintPets(src, toy, banner)
+    if toy or banner then StopPetFocus() end
     src = src or PETS
     EG.needNames = EG.needNames or false
     if EG.petFrame then
@@ -3385,7 +3428,18 @@ local function PaintPets(src, toy, banner)
             card.srcArea, card.srcX, card.srcY = area, px, py
             card.srcName = zone
 
+            local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
             local maxW = EG.RIGHT_W - EG.PET_TX - EG.PET_PAD
+            if native then
+                maxW = maxW - 16
+                ns.ForeverSkin.FitLabel(card.name, maxW - 168, 16, 13)
+                card.__fit = true
+            elseif card.__fit then
+                local path, size, flags = card.name:GetFont()
+                if size ~= 16 then card.name:SetFont(path,16,flags or "") end
+                card.name:SetWidth(0)
+                card.__fit = nil
+            end
             local idx = 0
             local srcRow = { { zone, { zone, area, px, py } } }
             local srcMarks = rec[10]
@@ -3398,8 +3452,11 @@ local function PaintPets(src, toy, banner)
                     srcRow[#srcRow + 1] = { " · " .. tostring(srcl) }
                 end
             end
-            idx = PetFlow(card, idx, srcRow, -42, maxW)
-            local yy = -76
+            local sourceY
+            idx, sourceY = PetFlow(card, idx, srcRow, -42, maxW - (native and hasMain and 100 or 0))
+            local yy = native and sourceY - 34 or -76
+            card.sep:SetPoint("TOPLEFT", card, "TOPLEFT", EG.PET_TX, yy+8)
+            card.sep:SetPoint("TOPRIGHT", card, "TOPRIGHT", -EG.PET_PAD, yy+8)
             for si, st in ipairs(steps) do
                 local row, gap
                 if banner and st.h then
@@ -3457,11 +3514,31 @@ local function PaintPets(src, toy, banner)
     if EG.needNames then EG.ScheduleSweep() end
 end
 
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        StopPetFocus()
+        if not (EG.built and ns.PageVisible(EG.page)) then return end
+        local sub = CurSub()
+        if sub == "bag" then
+            local pool = EG.bagMode == "total" and EG.bagTChips or EG.bagChips
+            for _, card in ipairs(pool or {}) do
+                if card.__id and card:IsShown() then LayoutReward(card,native) end
+            end
+            return
+        end
+        if not (EG.petFrame and EG.petFrame:IsShown()) then return end
+        if sub == "pets" then PaintPets(PETS, false)
+        elseif sub == "torch" then PaintPets(TOYS, true)
+        elseif sub == "banner" then PaintPets(BANNER, true, true) end
+    end)
+end
+
 local function BuildPets(page)
     local root = CreateFrame("Frame", nil, page)
     root:SetPoint("TOPLEFT", page, "TOPLEFT", EG.X0, -EG.TOP_EDGE)
     root:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -EG.EDGE, EG.EDGE)
     EG.petFrame = root
+    root:HookScript("OnHide", StopPetFocus)
     root.head = MakeFS(root, 14, C_TEXT, "LEFT")
     root.head:SetPoint("TOPLEFT", root, "TOPLEFT", 8, -8)
     root.hint = MakeFS(root, 14, C_GREY, "RIGHT")
@@ -3923,6 +4000,22 @@ function EG.FocusPet(itemID)
     if not idx then return end
     local card = EG.petCards and EG.petCards[idx]
     if not card then return end
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        StopPetFocus()
+        local timer = _G.C_Timer
+        if not (timer and timer.NewTicker and ns.PageVisible(EG.page)) then return end
+        local step = 0
+        EG.focusCard = card
+        EG.focusTicker = timer.NewTicker(0.22, function()
+            step = step + 1
+            if step >= 6 or CurSub() ~= "pets" then
+                StopPetFocus()
+                return
+            end
+            ns.ForeverSkin.Select(card, step % 2 == 1)
+        end)
+        return
+    end
     local pieces = card.__huiBorderPieces
     local function PulseEdge(on)
         local ac = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
@@ -4199,6 +4292,9 @@ function EG.Build(page)
         EG.navDm = bt
         navY = navY + EG.NAV_ITEM_H + EG.NAV_GAP
     end
+    if ns.ForeverSkin then
+        for _, bt in pairs(EG.navBtns) do ns.ForeverSkin.SideRow(bt) end
+    end
     EG.prog = MakeFS(labelHost, 14, C_TEXT, "RIGHT")
     EG.prog:SetPoint("TOPRIGHT", page, "TOPRIGHT", -(EG.EDGE + EG.LIST_PAD), -EG.TICK_Y)
     EG.note = MakeFS(labelHost, 14, { 0.55, 0.75, 0.55 }, "LEFT")
@@ -4230,6 +4326,7 @@ function EG.Build(page)
     end
     EG.barFill = fill
     EG.bar = bar
+    if ns.ForeverSkin then ns.ForeverSkin.Register(bar, "progress", { background = bar.bg }) end
 
     EG.filterBtns = {}
     local FAC_COLOR = {
@@ -4547,6 +4644,7 @@ function EG.Build(page)
     thumb:SetScript("OnHide", function(self)
         self:SetScript("OnUpdate", nil)
     end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
     coroutine.yield()
 
     EG.rows = {}
@@ -5084,6 +5182,7 @@ function EG.Build(page)
                 end)
                 bThumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
                 bThumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+                if ns.ForeverSkin then ns.ForeverSkin.Scroll(bTrack, bThumb) end
                 bagBars[#bagBars + 1] = update
                 return bTrack
             end
@@ -5398,6 +5497,7 @@ function EG.Build(page)
                     if GameTooltip then GameTooltip:Hide() end
                 end)
                 c:SetScript("OnClick", function(self, button) DG.ItemShiftClick(self, button) end)
+                if ns.ForeverSkin then ns.ForeverSkin.CardMouse(c) end
                 c:Hide()
                 return c
             end
@@ -5768,6 +5868,7 @@ function EG.Build(page)
                     end
                     if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end
                 end)
+                if ns.ForeverSkin then ns.ForeverSkin.CardMouse(rw2) end
                 rw2:Hide()
                 EG.bmRows[i] = rw2
             end
@@ -5914,6 +6015,7 @@ Y()
             bt:SetScript("OnLeave", function()
                 if GameTooltip then GameTooltip:Hide() end
             end)
+            if ns.ForeverSkin then ns.ForeverSkin.Dropdown(bt, nil, nil, bfs) end
             EG.graveStyleBtn = bt
             EG.rtStyleSync = Sync
             Sync()
@@ -6006,6 +6108,10 @@ Y()
                     for _, t in ipairs(self.__hov) do t:SetShown(false) end
                 end
             end)
+            if ns.ForeverSkin and r.__huiCard then
+                ns.ForeverSkin.Card(r,r.__huiCard.fill,r.__huiCard.border,r.__hov)
+                ns.ForeverSkin.CardMouse(r)
+            end
             r:Hide()
             EG.rtRows[i] = r
         end
@@ -6138,6 +6244,7 @@ Y()
         end)
         rthumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
         rthumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+        if ns.ForeverSkin then ns.ForeverSkin.Scroll(rtrack, rthumb) end
         sc:SetScript("OnVerticalScroll", function()
             if EG.RtFitRows then EG.RtFitRows() end
             if EG.RtScrollUpdate then EG.RtScrollUpdate() end

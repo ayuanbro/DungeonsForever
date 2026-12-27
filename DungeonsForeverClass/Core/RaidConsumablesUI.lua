@@ -1013,6 +1013,7 @@ local function BuildScrollbar(sf, contentFn, refWidth)
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(bar, thumb) end
     sf:EnableMouseWheel(true)
     sf:SetScript("OnVerticalScroll", function() update() end)
     sf:SetScript("OnScrollRangeChanged", function() update() end)
@@ -1229,10 +1230,33 @@ local function OnPage(e, pg)
     return false
 end
 
+local function LayoutListRow(r, native)
+    local width = r:GetWidth()
+    local h = LIST_ROW_H
+    if native then
+        local room = width
+        if r.item then
+            room = width - (r.abBg:GetWidth() + 32) - (78 + 52 + 6)
+            r.abBg:SetColorTexture(0.20, 0.14, 0.05, 1)
+        end
+        r.nm:SetWidth(math.max(1, room))
+        r.nm:SetWordWrap(true)
+        h = math.max(h, math.ceil(r.nm:GetStringHeight()) + 8)
+    elseif r.__listNative then
+        r.nm:SetWidth(122)
+        r.nm:SetWordWrap(false)
+        r.abBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.18, 0.20, 0.24, 1))
+    end
+    r.__listNative = native
+    r:SetHeight(h)
+    return h
+end
+
 local function RenderList()
     local d = DB()
     if R.listSub then R.listSub:SetText((d.cls or "") .. "·" .. (d.spec or "")) end
     local list = PlanList(d)
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local y, i = 0, 0
     local function clearRow(r)
         r.item = nil
@@ -1259,7 +1283,7 @@ local function RenderList()
             r:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, -y)
             r:SetWidth(R.child:GetWidth())
             r:Show()
-            y = y + LIST_ROW_H
+            y = y + LayoutListRow(r, native)
             for _, e in ipairs(list) do
                 if OnPage(e, pg) then
                     i = i + 1
@@ -1291,7 +1315,7 @@ local function RenderList()
                     r2:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, -y)
                     r2:SetWidth(R.child:GetWidth())
                     r2:Show()
-            y = y + LIST_ROW_H
+                    y = y + LayoutListRow(r2, native)
                 end
             end
             y = y + 0
@@ -1307,6 +1331,8 @@ local function RenderList()
         r:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, 0)
         r:SetWidth(R.child:GetWidth())
         r:Show()
+        local h = LayoutListRow(r, native)
+        if native then y = h end
         i = 1
     end
     R.child:SetHeight(math.max(y, 1))
@@ -1316,6 +1342,22 @@ local function RenderList()
     end
     if R.total then R.total:SetText(L["总计 "] .. Money(total)) end
     if R.UpdateBarL then R.UpdateBarL() end
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        if not R.shown or not R.host:IsVisible() then return end
+        local y, hasItem = 0, false
+        for _, r in ipairs(R.rows) do
+            if r:IsShown() then
+                r:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, -y)
+                y = y + LayoutListRow(r, native)
+                if r.item then hasItem = true end
+            end
+        end
+        R.child:SetHeight((native or hasItem) and math.max(1, y) or 1)
+        R.UpdateBarL()
+    end)
 end
 
 local function RebuildTabs(tabs)
@@ -1565,6 +1607,7 @@ local function RenderSettings()
             fs:ClearAllPoints(); fs:SetPoint("LEFT", ic, "RIGHT", 3, 0); fs:SetJustifyH("LEFT")
         end
     end
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(cur, nil, nil, cur:GetFontString()) end
     W[#W + 1] = cur
     cur:SetScript("OnClick", function(self)
         if not (hui and hui.ShowMenu) then return end

@@ -1501,6 +1501,7 @@ local function mkDropdownRow(content, y, label, items, get, set, onChange)
         end
         return items[1]
     end
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(b) end
     b.sync = function() b:SetText(curItem().t) end
     b:SetScript("OnClick", function()
         local cur = get()

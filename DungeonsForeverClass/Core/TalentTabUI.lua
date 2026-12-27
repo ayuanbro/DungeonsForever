@@ -1513,6 +1513,7 @@ local function Ensure()
     thumb:SetScript("OnHide", function(self)
         self:SetScript("OnUpdate", nil)
     end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
     UI.planTrack, UI.planThumb = track, thumb
 
     UI.planPop = plate()

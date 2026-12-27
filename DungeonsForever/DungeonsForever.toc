@@ -21,6 +21,7 @@ Libs\embeds.xml
 Core\Core.lua
 Core\ModuleDB.lua
 Core\ModulePaint.lua
+Core\ForeverSkin.lua
 Core\Hui.lua
 Core\Data\Data_Ground.lua
 Core\Ground.lua

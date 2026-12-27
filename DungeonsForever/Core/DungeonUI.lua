@@ -1,6 +1,7 @@
 local _, ns = ...
 
 local L = ns.L
+local skin = ns.ForeverSkin
 
 if not ns.IsTitan then return end
 
@@ -120,6 +121,7 @@ local function FitName(fs)
     if not (fs and fs.SetFont and fs.GetWidth) then return end
     local mw = fs:GetWidth()
     if type(mw) ~= "number" or mw <= 0 then return end
+    if skin and skin.IsActive() then return skin.FitLabel(fs, mw, 14, 11) end
     local face, _, flags = Fnt(14)
     fs:SetFont(face, 14, flags)
     if FSW(fs) <= mw then return end
@@ -195,12 +197,16 @@ local function HuiCardFX(f, hoverR, baseN)
     elseif baseN == 4 then base, hov = lv.L4, lv.L5 end
     if f.SetBackdropColor then f:SetBackdropColor(0, 0, 0, 0) end
     if f.SetBackdropBorderColor then f:SetBackdropBorderColor(0, 0, 0, 0) end
-    local fill, border = ns.hui.BuildRoundedBG(f, 6, base, "both", true, 1)
+    local fill, border, covers = ns.hui.BuildRoundedBG(f, 6, base, "both", true, 1)
     f.__huiCard = { fill = fill, border = border }
     if hoverR and ns.hui.BuildCapsule then
         local hp = ns.hui.BuildCapsule(f, 6, hov, 1, 2)
         for _, t in ipairs(hp) do t:Hide() end
         f.__hov = hp
+    end
+    if skin then
+        skin.Card(f,fill,border,f.__hov,not hoverR)
+        if f.__dfLook and f.__dfLook.role=="card" then skin.Suppress(f,covers) end
     end
     return true
 end
@@ -208,6 +214,7 @@ end
 local function HuiCardState(f, st)
     local bp = f.__huiCard
     if not bp then return false end
+    if skin and skin.CardState(f,st) then return true end
     local showBase = (st ~= "flat")
     if bp.fill then for _, t in ipairs(bp.fill) do t:SetShown(showBase) end end
     if bp.border then for _, t in ipairs(bp.border) do t:SetShown(showBase) end end
@@ -546,7 +553,9 @@ end
 function DG.PaintHere(card, on)
     if not card then return end
     on = on and true or false
+    local changed = (not not card.__hereOn) ~= on
     card.__hereOn = on
+    if skin and changed then skin.Refresh(card) end
     if card.badge then card.badge:Hide() end
     local tag = card.hereTag
     if tag then
@@ -636,6 +645,7 @@ function DG.ClampScroll(sf, child, val)
 end
 
 local function CardEdge(card, r, g, b, a)
+    if skin then skin.Refresh(card) end
     a = a or 1
     if card.__rborder then
         for _, t in ipairs(card.__rborder) do
@@ -656,6 +666,54 @@ local function CardEdge(card, r, g, b, a)
             end
         end
     end
+end
+
+local function PaintCardName(card)
+    local native = skin and skin.IsActive()
+    local color = card.__upcoming and C_DIM or C_WHITE
+    if native then
+        color = card.__upcoming and C_TEXT or ns.hui.ACCENT
+    end
+    if card.rfs:IsShown() then
+        local progress = card.__upcoming and (native and C_TEXT or C_DIM) or C_WHITE
+        card.rfs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(progress)))
+    end
+    card.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(color)))
+    if not skin or (not not card.__dfNative)==native then return end
+    card.__dfNative = native
+    card.dim:SetAlpha(native and 0.65 or 1)
+    card.name:SetFont(FONT_BASE or ns.FONT,native and 15 or 16,DG.CARD_TEXT_OUTLINE)
+    card.meta:SetFont(FONT_BASE or ns.FONT,native and 12 or 14,DG.CARD_TEXT_OUTLINE)
+    card.meta:SetPoint("BOTTOMLEFT",card,"BOTTOMLEFT",8,native and 5 or 3)
+    if native then card.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(0.91,0.84,0.70))
+    else card.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY))) end
+end
+
+function DG.PaintListHeader(ui)
+    local native = skin and skin.IsActive()
+    local color = ui.__groupColor
+    if not color then return end
+    if skin and (not not ui.__dfNative)~=native then
+        ui.__dfNative = native
+        ui.txt:SetFont(Fnt(native and 15 or 16))
+        ui.hint:SetFont(Fnt(native and 12 or 14))
+        local size = native and 11 or 14
+        ui.arrU:SetSize(size,size)
+        ui.arrD:SetSize(size,size)
+        if native then ui.hint:SetTextColor(_G.DF_NS.VisualComp.RGB(0.76,0.70,0.60))
+        else ui.hint:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM))) end
+    end
+    if native then
+        color = ui.__hasEntries and C_WHITE or C_DIM
+        if ui.hit.__key=="rec" and ui.__hasEntries then color = C_GOLD end
+        ui.div:SetColorTexture(0.46,0.35,0.18,ui.__hasEntries and 0.78 or 0.44)
+    else
+        ui.div:SetColorTexture(_G.DF_NS.VisualComp.RGB(color[1],color[2],color[3],0.30))
+    end
+    ui.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(color)))
+    local arrow = native and ui.__hasEntries and C_GOLD or color
+    ui.arrU:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(arrow)))
+    ui.arrD:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(arrow)))
 end
 
 function DG.NewCard(parent)
@@ -772,6 +830,11 @@ function DG.NewCard(parent)
             end
         end
     end
+    if skin then
+        skin.Register(card,"poster")
+        skin.Suppress(card,card.__rborder,card.__rshade)
+        for _,layer in ipairs(card.__rglow or {}) do skin.Suppress(card,layer[1]) end
+    end
     card:SetScript("OnEnter", function(self)
         self.__hovOn = true
         CardEdge(self, 1, 1, 1, 0.9)
@@ -784,7 +847,8 @@ function DG.NewCard(parent)
     card:SetScript("OnLeave", function(self)
         self.__hovOn = false
         local e = self.__edge
-        if e then CardEdge(self, e[1], e[2], e[3], e[4]) end
+        if e then CardEdge(self, e[1], e[2], e[3], e[4])
+        elseif skin then skin.Refresh(self) end
         GameTooltip:Hide()
     end)
     card:EnableMouseWheel(true)
@@ -946,12 +1010,13 @@ function DG.BuildListNext()
             local isClosed = collapsed[g.key] == true
             ui.__closed = isClosed
             ui.__active = true
-            ui.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(g.color)))
+            ui.__groupColor,ui.__hasEntries = g.color,#list>0
+            ui.hit.__key = g.key
+            DG.PaintListHeader(ui)
             ui.txt:SetText(g.label .. " · " .. #list .. L[" 个"])
             ui.txt:ClearAllPoints()
             ui.txt:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER + 18, y)
             for _, at in ipairs({ ui.arrD, ui.arrU }) do
-                at:SetVertexColor(_G.DF_NS.VisualComp.RGB(g.color[1], g.color[2], g.color[3]))
                 at:ClearAllPoints()
                 at:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER, y - 2)
             end
@@ -960,7 +1025,6 @@ function DG.BuildListNext()
             ui.hint:SetText(g.hint)
             ui.hint:ClearAllPoints()
             ui.hint:SetPoint("LEFT", ui.txt, "RIGHT", 10, 0)
-            ui.div:SetColorTexture(_G.DF_NS.VisualComp.RGB(g.color[1], g.color[2], g.color[3], 0.30))
             ui.div:ClearAllPoints()
             ui.div:SetPoint("TOPLEFT", ui.txt, "BOTTOMLEFT", -(DG.GUTTER + 14), -6)
             ui.div:SetPoint("RIGHT", child, "RIGHT", -DG.GUTTER, 0)
@@ -968,7 +1032,6 @@ function DG.BuildListNext()
             ui.hit:ClearAllPoints()
             ui.hit:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER, y)
             ui.hit:SetPoint("RIGHT", child, "RIGHT", -DG.GUTTER, 0)
-            ui.hit.__key = g.key
             ui.hit:Show()
             ui.__vtop = -y
             ui.__vh = 28
@@ -1014,7 +1077,7 @@ function DG.BuildListNext()
             DG.PaintArt(card.art, d, "wide")
             card.dim:SetColorTexture(0, 0, 0,
                 (g.key == "rec") and 0.38 or ((g.key == "now") and 0.52 or 0.66))
-            card.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack((g.key == "up") and C_DIM or C_WHITE)))
+            card.__upcoming = g.key == "up"
             card.name:SetText(d.name)
             card.name:ClearAllPoints()
             card.name:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -5)
@@ -1035,7 +1098,6 @@ function DG.BuildListNext()
                         card.ricoHi:Show()
                     end
                     card.rfs:SetText(rd .. "/" .. rtotal)
-                    card.rfs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack((g.key == "up") and C_DIM or C_WHITE)))
                     card.rico:Show()
                     card.rfs:Show()
                 else
@@ -1044,6 +1106,7 @@ function DG.BuildListNext()
                     card.rfs:Hide()
                 end
             end
+            PaintCardName(card)
             card.__tip = d.name .. "  " .. d.nameEn .. "\n" ..
                 format(L["等级 %d–%d · %s"], d.levelMin, d.levelMax, d.zone or L["位置未知"])
             card.__d = d
@@ -1239,6 +1302,7 @@ end
 function DG.CullGuideCards()
     local sc, pool = U.dungeonGuideScroll, U.dungeonGuidePool
     if not (sc and pool and sc.IsShown and sc:IsShown()) then return end
+    if DG.RG and DG.RG.body and DG.RG.body:IsShown() then return end
     CullVItems(sc, pool.card, 100)
 end
 
@@ -1276,7 +1340,11 @@ function DG.BuildDungeons()
     listCard:SetPoint("TOPLEFT", page, "TOPLEFT", PAGE_INSET, -CARD_TOP)
     listCard:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -PAGE_INSET, CARD_BOTTOM)
     if IsHui() and ns.hui and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(listCard, 6, ns.hui.layer.L1, "both", true, 1)
+        local border, covers = select(2, ns.hui.BuildRoundedBG(listCard, 6, ns.hui.layer.L1, "both", true, 1))
+        if skin then
+            skin.Register(listCard, "panel")
+            skin.Suppress(listCard, border, covers)
+        end
     end
     U.dungeonListCard = listCard
 
@@ -1354,6 +1422,7 @@ function DG.BuildDungeons()
     local ph = MakeFS(sb, 12, C_DIM, "LEFT")
     ph:SetPoint("LEFT", sb, "LEFT", 8, 0)
     ph:SetText(L["搜索副本名称"])
+    if skin then skin.Register(sb, "search", { edit = eb }) end
     eb:SetScript("OnTextChanged", function(self)
         U.dungeonSearchText = string.lower(self:GetText() or "")
         ph:SetShown(self:GetText() == "")
@@ -1369,6 +1438,11 @@ function DG.BuildDungeons()
     detail:SetFrameLevel(baseLv + 2)
     detail:Hide()
     U.dungeonDetail = detail
+    if skin then
+        detail:HookScript("OnShow", function(self)
+            if self.__dfLayout then DG.RefreshDetailSkin(self) end
+        end)
+    end
 
     local oscroll = CreateFrame("ScrollFrame", nil, page)
     if oscroll.SetClipsChildren then oscroll:SetClipsChildren(true) end
@@ -1978,7 +2052,8 @@ function DG.NewBossCard(dchild, arrow)
             local c = CreateFrame("Frame", nil, dchild)
             c:EnableMouse(false)
             if ns.hui and ns.hui.BuildRoundedBG then
-                ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L1, "both", true, 1)
+                local base, border = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L1, "both", true, 1)
+                if skin then skin.Card(c,base,border,nil,true) end
             end
             c.hit = CreateFrame("Button", nil, c)
             c.hit:RegisterForClicks("LeftButtonUp")
@@ -2224,8 +2299,9 @@ function DG.EnsureQuestLane()
 
     local qdTrack = CreateFrame("Frame", nil, detail)
     qdTrack:SetFrameLevel(U.dungeonDetailBase + 11)
+    local qdRail
     if ns.hui and ns.hui.BuildCapsule then
-        ns.hui.BuildCapsule(qdTrack, 3, ns.hui.layer.L2)
+        qdRail = ns.hui.BuildCapsule(qdTrack, 3, ns.hui.layer.L2)
     else
         qdTrack:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -2314,6 +2390,7 @@ function DG.EnsureQuestLane()
     qdThumb:SetScript("OnHide", function(self)
         self:SetScript("OnUpdate", nil)
     end)
+    if skin then skin.Scroll(qdTrack, qdThumb, qdRail, qdTP or qdTX) end
     U.dungeonQDetPool = {
         lab = {}, kv = {}, txt = {}, node = {}, chip = {}, npc = {}, jump = {}, badge = {},
         spawn = {}, fLab = {}, fTxt = {}, fLink = {}, fNum = {},
@@ -2660,8 +2737,9 @@ function DG.EnsureQuestLane()
     end
 
     local vbar = CreateFrame("Frame", nil, card, "BackdropTemplate")
+    local vRail
     if ns.hui and ns.hui.BuildCapsule then
-        ns.hui.BuildCapsule(vbar, 3, ns.hui.layer.L2)
+        vRail = ns.hui.BuildCapsule(vbar, 3, ns.hui.layer.L2)
     else
         vbar:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -2750,6 +2828,7 @@ function DG.EnsureQuestLane()
     vthumb:SetScript("OnHide", function(self)
         self:SetScript("OnUpdate", nil)
     end)
+    if skin then skin.Scroll(vbar, vthumb, vRail, vtTex) end
     sf:SetScript("OnShow", function()
         if U.dungeonQOVBar then U.dungeonQOVBar() end
     end)
@@ -3006,6 +3085,10 @@ function DG.PaintQuestOverview(d)
     local QOV_L2 = ns.hui and ns.hui.layer and ns.hui.layer.L2
     local QOV_ACC = ns.hui and ns.hui.ACCENT
     local function pQovNodeState(n, st)
+        if skin then
+            skin.Select(n,st=="sel")
+            skin.CardHover(n,st=="hover")
+        end
         local bp = n.__huiCard
         if type(bp) ~= "table" or type(bp.fill) ~= "table" then return end
         if not (ns.hui and ns.hui.GlassPaint and QOV_L2 and QOV_ACC) then return end
@@ -4611,6 +4694,7 @@ function DG.EnsureDetailBuilt()
     U.dungeonDetailTitle:SetShadowColor(0, 0, 0, 1)
     U.dungeonDetailTitle:SetShadowOffset(1, -1)
     U.dungeonDetailTitle:SetPoint("TOPLEFT", hero, "TOPLEFT", 12, -DG.HERO_TITLE_Y)
+    if skin then skin.Register(U.dungeonDetailTitle, "title") end
     U.dungeonDetailTitle:EnableMouse(true)
     U.dungeonDetailTitle:SetScript("OnMouseUp", function()
         local dd = U.dungeonDetailCur
@@ -4910,6 +4994,7 @@ function DG.BuildDetailTabs()
     local tabs = { { key = "loot", text = L["掉落"] }, { key = "quest", text = L["任务"] }, { key = "guide", text = L["攻略"] }, { key = "map", text = L["地图"] } }
     for i, def in ipairs(tabs) do
         local bt = NewButton(detail, def.text, 70, 24, 14)
+        if skin then skin.Register(bt, "tab") end
         bt:SetFrameLevel(hero:GetFrameLevel() + 1)
         bt:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -8 - (i - 1) * 78, -(DG.HERO_META_Y - 12))
         bt:SetScript("OnClick", function()
@@ -5072,6 +5157,7 @@ function DG.BuildDetailLootView()
                     DG.LOOT_VIEW_X + (vi - 1) * (DG.LOOT_VIEW_W + DG.LOOT_VIEW_GAP), -DG.FILTER_Y)
         bt.__lootView = vk
         bt.__mode = "lootview"
+        if skin then skin.Register(bt, "tab") end
         bt:SetScript("OnClick", function() U:SetLootView(vk) end)
         U.dungeonLootViewBtns[vi] = bt
     end
@@ -5085,6 +5171,7 @@ function DG.BuildDetailLootView()
     end
     if not U.dungeonLootBossDd then
         local dd = NewButton(detail, "", DG.LOOT_BOSS_W, 24, 14)
+        if skin then skin.Dropdown(dd) end
         dd:SetPoint("TOPLEFT", detail, "TOPLEFT", DG.LOOT_BOSS_X, -DG.FILTER_Y)
         dd:SetScript("OnClick", function() DG.OpenLootBossMenu(dd) end)
         U.dungeonLootBossDd = dd
@@ -5586,6 +5673,88 @@ function DG.EnsureTokIcons(r, n)
     end
 end
 
+function DG.LayoutLootItem(r, card)
+    if not skin then return end
+    local native = skin.IsActive()
+    local it = r.__it
+    local tx = r.tokTokX
+    local width = r:GetWidth()
+    if not native and not r.__dfLoot then return end
+    r.wishBt:SetShown(not native or it ~= nil)
+    r.__dfLoot = native
+    if not native then
+        r.name:SetWidth(width - tx - (card and DG.LOOT_TEXT_R or 22))
+        if card or not it then r.name:SetFont(Fnt(14)) else FitName(r.name) end
+        r.tp:SetFont(Fnt(DG.LOOT_FS_SUB))
+        r.tp:SetWidth(0)
+        r.tp:SetWordWrap(true)
+        if r.tokIcons then
+            for i,b in ipairs(r.tokIcons) do
+                b:SetSize(16,16)
+                b:SetPoint("TOPLEFT", r, "TOPLEFT", tx + (i-1)*21, -24)
+            end
+        end
+    end
+    if not it then
+        if native and r.tokIcons then DG.EnsureTokIcons(r,0) end
+        return
+    end
+    local slots = DG.LootTokenItems(it[1])
+    local n = math.min(slots and #slots or 0, r.tokMax)
+    local space = width - tx - DG.LOOT_TEXT_R
+    local room = space - FSW(r.ch) - 6
+    local step, sz = 21, 16
+    if native then
+        skin.FitLabel(r.name, space, 14, 11)
+        if n > 0 then
+            step = math.min(step, math.floor((room + 3) / n))
+            sz = math.max(1, math.min(sz, step - 3))
+        end
+    end
+    if n > 0 then
+        DG.EnsureTokIcons(r,n)
+        for i=1,n do
+            local b = r.tokIcons[i]
+            if b.__iid ~= slots[i] then
+                b.__iid = slots[i]
+                b.tex:SetTexture(DG.ItemIcon(b.__iid))
+                if ns.hui.SetIconRing then ns.hui.SetIconRing(b.tex, { ns.hui.QColor(DG.QualOf(b.__iid)) }) end
+            end
+            if native then
+                b:SetSize(sz,sz)
+                b:SetPoint("TOPLEFT", r, "TOPLEFT", tx + (i-1)*step, -24 - math.floor((16-sz)/2))
+            end
+            b:Show()
+        end
+    elseif r.tokIcons then DG.EnsureTokIcons(r,0) end
+    local offset = n > 0 and n * step + 2 or 0
+    r.tp:SetPoint("TOPLEFT", r, "TOPLEFT", tx + offset, -26)
+    if native then
+        local text = r.__dfSource or DG.ItemMeta(it[1])
+        r.tp:SetText(text)
+        skin.FitLabel(r.tp, room-offset, DG.LOOT_FS_SUB, 11)
+        r.tp:SetShown(room-offset >= 22)
+    else
+        r.tp:Show()
+    end
+end
+
+function DG.LayoutLootHeading(c)
+    local g = c.hit.__g
+    if not g then return end
+    local width = c:GetWidth()
+    if skin and skin.IsActive() then
+        local room = width - DG.LOOT_CARD_PAD*2 - DG.LOOT_CARD_ARROW - FSW(c.cnt) - 12
+        c.name:SetText(g.srcName)
+        skin.FitLabel(c.name, room, DG.LOOT_FS_HDR, 12)
+    else
+        local room = width - DG.LOOT_CARD_PAD - DG.LOOT_CARD_NAME_R
+        c.name:SetText(DG.FitText(g.srcName, DG.LOOT_FS_HDR, room))
+        c.name:SetWidth(room)
+        if skin then c.name:SetFont(Fnt(DG.LOOT_FS_HDR)) end
+    end
+end
+
 function DG.PaintItemRow(c, itemID)
     if not (c and itemID) then return end
     if c.name then
@@ -5603,6 +5772,10 @@ function DG.PaintItemRow(c, itemID)
         if ns.hui and ns.hui.SetIconRing then
             ns.hui.SetIconRing(c.icon, { ns.hui.QColor(DG.QualOf(itemID)) })
         end
+    end
+    if skin and skin.IsActive() and c.wishBt then
+        DG.LayoutLootItem(c)
+        return
     end
     if c.tp then c.tp:SetText(DG.ItemMeta(itemID)) end
     do
@@ -5655,6 +5828,10 @@ function DG.PaintItemChip(c, itemID)
         c.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
     end
     c.__named = hasName
+    if skin and skin.IsActive() and c.sub then
+        c.sub:SetText(DG.ItemMeta(itemID) or "")
+        DG.ApplyChipBadge(c)
+    end
 end
 
 function DG.ItemName(id)
@@ -5947,6 +6124,7 @@ function DG.SweepMissingNames()
                         local nm = DG.HarvestTipName(it[1])
                         if nm and c.name then
                             c.name:SetText(nm)
+                            if skin and skin.IsActive() and c.wishBt then DG.LayoutLootItem(c) end
                             local col = DG.__tipColor
                             if col then
                                 c.name:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1] or 1, col[2] or 1, col[3] or 1))
@@ -6087,6 +6265,10 @@ function DG.ShowItemTipBody(owner, it, extra, title)
     if not native and id then DG.RequestItem(id) end
 
     local tlOpts = (type(extra) == "table" and #extra > 0) and { skipCraftPrice = true } or nil
+    if skin and skin.IsActive() and owner and owner.__dfSource and owner.tp
+        and (not owner.tp:IsShown() or owner.tp:IsTruncated()) and not extra then
+        extra = { { owner.__dfSource, 0.89, 0.79, 0.58 } }
+    end
     if native then
         local l1 = _G["GameTooltipTextLeft1"]
         local tipTitle = title
@@ -6212,6 +6394,7 @@ function U:SetLootBoss(name, silent)
             for _, rr in ipairs(DG.lootSideRows or {}) do
                 if rr:IsShown() then
                     rr.__sel = false
+                    if skin then skin.Select(rr, false) end
                     if rr.__huiCard then HuiCardState(rr, "norm") elseif rr.__bg then rr.__bg:Hide() end
                 end
             end
@@ -6241,6 +6424,7 @@ function DG.OpenLootTypeMenu(owner)
     for _, key in ipairs(DG.FILTERS) do
         items[#items + 1] = {
             text = (DG.FILTER_LABEL[key] or key) .. " " .. tostring(DG.__filterCounts and DG.__filterCounts[key] or 0),
+            nativeSelected = key == (U.dungeonFilter or "all"),
             func = function() U:SetDungeonFilter(key) end,
         }
     end
@@ -6251,29 +6435,39 @@ function DG.OpenLootBossMenu(owner)
     local d = U.dungeonDetailCur
     if not d then return end
     local loot = (ns.DungeonLoot or {})[d.id] or {}
-    local items = { { text = L["全部"], func = function() U:SetLootBoss(nil) end } }
+    local current = U.lootView == "card" and U.dungeonLootBoss or nil
+    local items = { { text = L["全部"], nativeSelected = not current, func = function() U:SetLootBoss(nil) end } }
     local hasTrash = false
     for _, s in ipairs(loot) do
         if DG.IsTrashSrc(s) then hasTrash = true break end
     end
     if hasTrash then
-        items[#items + 1] = { text = DG.LOOT_TRASH_LABEL,
+        items[#items + 1] = { text = DG.LOOT_TRASH_LABEL, nativeSelected = current == DG.LOOT_TRASH,
                               func = function() U:SetLootBoss(DG.LOOT_TRASH) end }
     end
     for _, nm in ipairs(DG.LootBossNames(loot)) do
-        items[#items + 1] = { text = nm, func = function() U:SetLootBoss(nm) end }
+        items[#items + 1] = { text = nm, nativeSelected = current == nm, func = function() U:SetLootBoss(nm) end }
     end
     ns.hui.ShowMenu(items, { owner = owner })
 end
 
-function DG.ApplyLootDropdownChrome()
+local function PaintBossLabel(dd)
+    local boss = (U.lootView == "card") and U.dungeonLootBoss or nil
+    local label = (boss == DG.LOOT_TRASH and DG.LOOT_TRASH_LABEL or boss) or L["全部"]
+    local native = skin and skin.IsActive() or false
+    if native then
+        dd:SetText(DG.FitText(L["BOSS："] .. label, 14, DG.LOOT_BOSS_W - 28))
+    else
+        dd:SetText(L["BOSS："] .. DG.FitText(label, 14, 112))
+    end
+    return boss
+end
+
+function DG.ApplyLootDropdownChrome(labelsOnly)
     local bossDd = U.dungeonLootBossDd
-    if bossDd then
-        local listView = (U.lootView or "list") ~= "card"
-        local bossSel = (not listView) and U.dungeonLootBoss or nil
+    if bossDd and not labelsOnly then
         bossDd:SetShown((U.dungeonTab or "loot") == "loot")
-        local bossShown = bossSel == DG.LOOT_TRASH and DG.LOOT_TRASH_LABEL or bossSel
-        bossDd:SetText(L["BOSS："] .. DG.FitText(bossShown or L["全部"], 14, 112))
+        local bossSel = PaintBossLabel(bossDd)
         ns.hui.SetButtonSelected(bossDd, bossSel ~= nil)
     end
     local bt1 = U.dungeonFilterBtns and U.dungeonFilterBtns[1]
@@ -6284,14 +6478,16 @@ function DG.ApplyLootDropdownChrome()
             lab = lab .. " " .. tostring(DG.__filterCounts and DG.__filterCounts[filter] or 0)
         end
         bt1:SetWidth(DG.LOOT_BOSS_W)
-        bt1:SetText(DG.FitText(L["类型："] .. lab, 14, DG.LOOT_DD_TEXT_W))
+        local native = skin and skin.IsActive()
+        bt1:SetText(DG.FitText(L["类型："] .. lab, 14, native and DG.LOOT_BOSS_W-28 or DG.LOOT_DD_TEXT_W))
         if bt1.__em then bt1.__em:Hide() end
         local bfs = bt1.GetFontString and bt1:GetFontString()
         if bfs then
             bfs:ClearAllPoints()
-            bfs:SetPoint("CENTER", bt1, "CENTER", 0, 0)
+            bfs:SetPoint("CENTER", bt1, "CENTER", native and -8 or 0, 0)
             bfs:SetJustifyH("CENTER")
         end
+        if skin then skin.Dropdown(bt1,nil,nil,bfs) end
         ns.hui.SetButtonSelected(bt1, filter ~= "all")
         if bfs then
             if filter ~= "all" then
@@ -6355,6 +6551,7 @@ function U:ShowDungeonDetail(d)
     U.dungeonListScroll:Hide()
     if U.dungeonListCard then U.dungeonListCard:Hide() end
     DG.ListFadesVisible(false)
+    detail.__dfLayout = nil
     detail:Show()
     local hero = U.dungeonDetailHero
     if hero then
@@ -6773,6 +6970,7 @@ function DG.NewLootSideRow(parent)
     else
         HuiCardState(r, "norm")
     end
+    if skin and not carded then skin.Register(r, "nav") end
     r:Hide()
     return r
 end
@@ -6789,8 +6987,9 @@ function DG.EnsureLootBar()
     if not (detail and sc) then return nil end
     local hui = ns.hui
     local track = CreateFrame("Frame", nil, detail, "BackdropTemplate")
+    local rail
     if hui and hui.BuildCapsule and hui.layer then
-        hui.BuildCapsule(track, 3, hui.layer.L2)
+        rail = hui.BuildCapsule(track, 3, hui.layer.L2)
     else
         track:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -6854,6 +7053,7 @@ function DG.EnsureLootBar()
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if skin then skin.Scroll(track, thumb, rail, tp or tx) end
     thumb:Hide()
     DG.RaiseDetailChrome()
     U.dungeonLootBar = { track = track, thumb = thumb }
@@ -6969,6 +7169,17 @@ function DG.PaintLootSide(sideList, selZh)
     DG.PaintLootSideStep()
 end
 
+function DG.LayoutBossLabel(r)
+    if not r.__dfBaseWidth then return end
+    if skin and skin.IsActive() then
+        local room = r.__dfBaseWidth - 10 - FSW(r.cnt)
+        skin.FitLabel(r.name,room,14,12)
+    else
+        r.name:SetWidth(r.__dfBaseWidth)
+        if skin then r.name:SetFont(Fnt(14)) end
+    end
+end
+
 function DG.PaintLootSideStep()
     local st = DG.__pls
     if not st then return end
@@ -7005,6 +7216,7 @@ function DG.PaintLootSideStep()
         r:SetPoint("TOPLEFT", sc, "TOPLEFT", 1, y)
         r.__zh = it.zh
         r.__sel = (it.zh == st.sel) and true or false
+        if skin then skin.Select(r, r.__sel) end
         r.name:SetText(it.zh)
         r.cnt:SetText(it.n > 0 and tostring(it.n) or "")
         local cr, cg, cb = 0.6, 0.62, 0.66
@@ -7035,7 +7247,8 @@ function DG.PaintLootSideStep()
             if hasRare then reserve = reserve + (r.chipRare:GetWidth() or 34) + 6 end
             if hasQuest then reserve = reserve + (r.chipQuest:GetWidth() or 34) + 4 end
         end
-        r.name:SetWidth(DG.LOOT_SIDE_W - 30 - 8 - reserve)
+        r.__dfBaseWidth = DG.LOOT_SIDE_W - 30 - 8 - reserve
+        DG.LayoutBossLabel(r)
         if it.rare then
             r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(0.81, 0.65, 1.0))
         else
@@ -7076,6 +7289,7 @@ function DG.LootSideJump(zh)
     for _, rr in ipairs(DG.lootSideRows or {}) do
         if rr:IsShown() then
             rr.__sel = (rr.__zh == zh) and true or false
+            if skin then skin.Select(rr, rr.__sel) end
             if rr.__huiCard then HuiCardState(rr, rr.__sel and "hover" or "norm")
             elseif rr.__bg then rr.__bg:SetShown(rr.__sel) end
         end
@@ -7428,6 +7642,8 @@ function U:RenderDungeonLoot()
                     r.icon:Hide(); r.name:Hide(); r.tag:Hide(); r.tp:Hide(); r.ch:Hide()
                     if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, nil) end
                     r.__it = nil
+                    r.__dfSource = nil
+                    DG.LayoutLootItem(r)
                     r:SetAlpha(1)
                     r.note:SetText(L["暂无掉落数据"])
                     r.note:Show()
@@ -7462,17 +7678,21 @@ function U:RenderDungeonLoot()
                     end
                     r.__named = hasName
                     r.name:Show()
-                    r.name:SetWidth(cw - tx - 22)
-                    FitName(r.name)
+                    if not (skin and skin.IsActive()) then
+                        r.name:SetWidth(cw - tx - 22)
+                        FitName(r.name)
+                    end
+                    r.__dfSource = nil
                     r.tag:Hide()
                     if s and s[1] == "Plans" then
                         local src = DG.PlansSource(loot, it[1])
-                        r.tp:SetText(src ~= "" and src or DG.ItemMeta(it[1]))
-                    else
+                        r.__dfSource = src ~= "" and src or nil
+                        if not (skin and skin.IsActive()) then r.tp:SetText(r.__dfSource or DG.ItemMeta(it[1])) end
+                    elseif not (skin and skin.IsActive()) then
                         r.tp:SetText(DG.ItemMeta(it[1]))
                     end
                     r.tp:Show()
-                    do
+                    if not (skin and skin.IsActive()) then
                         local tlist = DG.LootTokenItems(it[1]) or {}
                         local n = #tlist
                         if n > r.tokMax then n = r.tokMax end
@@ -7504,6 +7724,7 @@ function U:RenderDungeonLoot()
                     r.ch:SetText(DG.Pct(it[2]) or "")
                     r.ch:Show()
                     r.__it = it
+                    DG.LayoutLootItem(r)
                     PaintWishStar(r.wishBt, it[1])
                     if LF and LF.Apply then LF.Apply(r) end
                     if r.__huiCard then
@@ -7677,7 +7898,6 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
     local stepX = cw + DG.LOOT_GAP_X
     local rowW = cw - DG.LOOT_CARD_PAD * 2
     local ix = DG.LOOT_CARD_PAD + DG.LOOT_ICON + DG.LOOT_ICON_GAP
-    local nameW = cw - DG.LOOT_CARD_PAD - DG.LOOT_CARD_NAME_R
 
     local raidWide = false
     local wideCols = DG.LOOT_COLS
@@ -7687,7 +7907,6 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
         cw = DG.CHILD_W
         stepX = 0
         rowW = math.floor((cw - DG.LOOT_CARD_PAD * 2 - (wideCols - 1) * DG.LOOT_GAP_X) / wideCols)
-        nameW = cw - DG.LOOT_CARD_PAD - DG.LOOT_CARD_NAME_R
     end
 
     local fold = DB().dungeonLootFold
@@ -7742,9 +7961,8 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
         card.hit:SetPoint("TOPRIGHT", card, "TOPRIGHT", 0, 0)
         card.arrD:SetShown(not closed)
         card.arrU:SetShown(closed)
-        card.name:SetText(DG.FitText(s[2] or "", DG.LOOT_FS_HDR, nameW))
-        card.name:SetWidth(nameW)
         card.cnt:SetText(format(L["%d 件"], closed and #u.all or #items))
+        DG.LayoutLootHeading(card)
         card:Show()
         card.hit:SetHeight(DG.LOOT_CARD_MIN_H)
 
@@ -7778,11 +7996,13 @@ function U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bo
                 r.name:Show()
                 r.name:SetWidth(rowW - ix - DG.LOOT_TEXT_R)
                 r.tag:Hide()
-                r.tp:SetText(DG.ItemMeta(it[1]))
+                r.__dfSource = nil
+                if not (skin and skin.IsActive()) then r.tp:SetText(DG.ItemMeta(it[1])) end
                 r.tp:Show()
                 r.ch:SetText(DG.Pct(it[2]) or "")
                 r.ch:Show()
                 r.__it = it
+                DG.LayoutLootItem(r,true)
                 PaintWishStar(r.wishBt, it[1])
                 local LF = ns.LootFilter
                 if LF and LF.Apply then LF.Apply(r) end
@@ -7900,7 +8120,8 @@ function DG.EnsureLootBossCard()
     c:SetBackdropColor(0, 0, 0, 0)
     c:SetBackdropBorderColor(0, 0, 0, 0)
     if IsHui() and ns.hui and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L1, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L1, "both", true, 1)
+        if skin then skin.Card(c,base,border,nil,true) end
     else
         c:SetBackdropColor(1, 1, 1, 0.03)
         c:SetBackdropBorderColor(1, 1, 1, 0.10)
@@ -8629,12 +8850,14 @@ function DG.ApplyChipBadge(c)
     if not (c and c.badge) then return end
     local full = (c:GetWidth() or 0) - 54
     if full < 40 then full = 40 end
-    if c.sub then c.sub:SetWidth(full) end
-    if not c.__q then
-        c.badge:Hide()
-        return
+    local native = skin and skin.IsActive()
+    if not native and c.__dfBadge then
+        c.badge:SetWidth(46)
+        c.sub:SetFont(Fnt(12))
+        c.__dfBadge = nil
     end
-    local have, need = DG.ItemObjectiveProgress(c.__q, c.__it and c.__it[1])
+    local have, need
+    if c.__q then have, need = DG.ItemObjectiveProgress(c.__q, c.__it and c.__it[1]) end
     if have then
         c.badge:SetText(format("%d/%d", have, need))
         if have >= need then
@@ -8643,10 +8866,20 @@ function DG.ApplyChipBadge(c)
             c.badge:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         end
         c.badge:Show()
-        if c.sub then c.sub:SetWidth(full - 50) end
+        if native then
+            local count = math.ceil(c.badge:GetUnboundedStringWidth()) + 2
+            c.badge:SetWidth(math.min(count, full - 8))
+            full = full - c.badge:GetWidth() - 4
+        else
+            full = full - 50
+        end
     else
         c.badge:Hide()
     end
+    if native and c.sub then
+        c.__dfBadge = true
+        skin.FitLabel(c.sub, full, 12, 11)
+    elseif c.sub then c.sub:SetWidth(full) end
 end
 
 function DG.NeedObjectivesText(questID, items)
@@ -9745,6 +9978,7 @@ function DG.PaintQListRow(r, st)
     local hui = ns.hui
     local lv = hui and hui.layer
     local sel = (st == "sel")
+    if skin then skin.CardHover(r,st=="hover") end
     if r.__qlSt ~= st then
         r.__qlSt = st
         if hui and lv and hui.GlassPaint and r.__huiCard then
@@ -9856,6 +10090,7 @@ function U:RenderDungeonQuests()
             else
                 key, label = "qlist", L["列表"]
             end
+            if i == 1 and skin then skin.Dropdown(bt,false) end
             bt.__mode, bt.__key = "quest", key
             bt:SetWidth((i <= 2) and 84 or 42)
             if n then
@@ -11119,6 +11354,7 @@ function DG.PaintOVFlowCard(st)
     if hui.PaintRowSelect then
         hui.PaintRowSelect(c, st == "sel")
         if c.__huiRowSelTex then c.__huiRowSelTex:Hide() end
+        if skin then skin.Select(c,st=="sel"); skin.CardHover(c,st=="hover") end
     end
     if c.name then
         if st == "sel" then
@@ -11209,8 +11445,9 @@ function DG.PaintOverviewFlow(d, canvas, x, w)
     DG.SyncOverviewFlowCard()
 end
 
-function U:RenderQuestDetail()
-    DG.__bagGen = (DG.__bagGen or 0) + 1
+function U:RenderQuestDetail(layoutOnly)
+    local native = skin and skin.IsActive() or false
+    if not layoutOnly then DG.__bagGen = (DG.__bagGen or 0) + 1 end
     local d = U.dungeonDetailCur
     local child, pool = U.dungeonQDetChild, U.dungeonQDetPool
     if not (d and child and pool) then return end
@@ -11281,6 +11518,7 @@ function U:RenderQuestDetail()
             f = MakeFS(child, 14, C_GREY, "LEFT")
             pool.lab[i] = f
         end
+        if skin then f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(native and C_GOLD or C_GREY))) end
         return f
     end
     local function takeKv()
@@ -11293,6 +11531,7 @@ function U:RenderQuestDetail()
             f:SetWordWrap(false)
             pool.kv[i] = f
         end
+        if skin then f:SetWordWrap(native) end
         return f
     end
     local function takeBadge()
@@ -11307,6 +11546,7 @@ function U:RenderQuestDetail()
     end
     local function fitChip(b, text, col)
         if col then DG.BadgeTint(b, col) end
+        if native then b.lab:SetText(text) end
         local w = FSW(b.lab, 20) + DG.Q_BADGE_PAD * 2
         if w < DG.Q_BADGE_MIN_W then w = DG.Q_BADGE_MIN_W end
         if ns.hui and ns.hui.PaintSolidChip and b.__chipFill then
@@ -11372,6 +11612,13 @@ function U:RenderQuestDetail()
             mb:SetScript("OnLeave", function() GameTooltip:Hide() end)
             f.mark = mb
             pool.npc[i] = f
+        end
+        if skin then
+            f.fs:SetWordWrap(native)
+            f:SetHeight(24)
+            f.mark:ClearAllPoints()
+            if native then f.mark:SetPoint("TOPRIGHT", f, "TOPRIGHT", -2, 0)
+            else f.mark:SetPoint("RIGHT", f.fs, "RIGHT", 74, 0) end
         end
         return f
     end
@@ -11495,6 +11742,22 @@ function U:RenderQuestDetail()
             end
         end
     end
+    local function chainHeight(r)
+        if not native then return 38 end
+        local width = r:GetWidth()
+        local status = r.st:IsShown() and (FSW(r.st) + 26) or 8
+        if r.curTag and r.curTag:IsShown() then status = status + FSW(r.curTag) + 8 end
+        r.name:SetWidth(math.max(40, width - 16 - status))
+        local second = 9 + math.max(16, FSH(r.name))
+        local cb = r.clsB and r.clsB[1]
+        local chip = cb and cb:IsShown()
+        r.sub:SetWidth(math.max(40, width - 16 - (chip and cb:GetWidth() + 12 or 0)))
+        r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -second)
+        if chip then cb:SetPoint("TOPRIGHT", r, "TOPRIGHT", -12, -second) end
+        local h = second + math.max(FSH(r.sub), chip and DG.Q_BADGE_H or 14) + 6
+        r:SetHeight(h)
+        return h
+    end
     local function takeNode()
         pool.nNode = pool.nNode + 1
         local i = pool.nNode
@@ -11559,6 +11822,15 @@ function U:RenderQuestDetail()
             r:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG)
             r:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
         end
+        if skin then
+            r.name:SetWordWrap(native)
+            r.sub:SetWordWrap(native)
+            if native then skin.LargeCard(r)
+            else
+                r.name:SetWidth(detW - 126)
+                r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -23)
+            end
+        end
         nodeGlow(r, false)
         if type(r.curTag) == "table" then r.curTag:Hide() end
         return r
@@ -11622,6 +11894,14 @@ function U:RenderQuestDetail()
     end
 
     local function put(f, h)
+        if native then
+            if f.mark then
+                h = math.max(28, FSH(f.fs) + 8)
+                f:SetHeight(h)
+            elseif f.GetStringHeight and f:IsObjectType("FontString") then
+                h = math.max(h, FSH(f) + 4)
+            end
+        end
         f:ClearAllPoints()
         f:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
         f:Show()
@@ -11629,6 +11909,7 @@ function U:RenderQuestDetail()
     end
 
     local name = U.dungeonQDetName
+    if skin then name:SetWordWrap(native) end
     local stf = U.dungeonQDetSt
     if not q then
         U.dungeonQDetGains = nil
@@ -11645,7 +11926,7 @@ function U:RenderQuestDetail()
     end
 
     U.dungeonQDetGains = { questID = q[1], sig = DG.QuestDataSig(q[1]) }
-    DG.RequestQuestRewardData(q[1])
+    if not layoutOnly then DG.RequestQuestRewardData(q[1]) end
 
     local nm, hasName = DG.QuestName(q[1])
     local st = DG.QuestBadgeState(q[1])
@@ -11664,7 +11945,7 @@ function U:RenderQuestDetail()
         qsBtn:Show()
         name:SetWidth(detW - 8 - qsBtn:GetWidth() - 8)
     end
-    y = -(DG.Q_PAD + 26)
+    y = -(DG.Q_PAD + (native and math.max(28, FSH(name) + 7) or 26))
     stf:SetText(hasName and (L["状态："] .. (DG.Q_STATUS_TAG[st] or "")) or L["暂时没有客户端数据"])
     stf:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(hasName and col or C_DARKGREY)))
     put(stf, 22)
@@ -11774,7 +12055,7 @@ function U:RenderQuestDetail()
                 suffix = DG.Hex(C_DIM) .. format(L["（%s 掉落）"], sn[2]) .. "|r"
             end
             f.fs:SetText(DG.Hex(C_GREY) .. L["起始："] .. "|r" .. whereFull .. suffix)
-            if FSW(f.fs) > DG.Q_DET_W - 76 then
+            if not native and FSW(f.fs) > DG.Q_DET_W - 76 then
                 f.fs:SetText(DG.Hex(C_GREY) .. L["起始："] .. "|r" .. whereShort .. suffix)
             end
             f.__npc = q[16] or (sn and sn[1]) or (slr and tonumber(slr[1])) or nil
@@ -11794,7 +12075,7 @@ function U:RenderQuestDetail()
         else
             f = takeNpc()
             f.fs:SetText(DG.Hex(C_GREY) .. L["起始："] .. "|r" .. whereFull)
-            if FSW(f.fs) > DG.Q_DET_W - 76 then
+            if not native and FSW(f.fs) > DG.Q_DET_W - 76 then
                 f.fs:SetText(DG.Hex(C_GREY) .. L["起始："] .. "|r" .. whereShort)
             end
             f.__npc = nil
@@ -11908,7 +12189,7 @@ function U:RenderQuestDetail()
                 local tag = etag and (DG.Hex(C_DIM) .. " · " .. etag .. "|r") or ""
                 f = takeNpc()
                 f.fs:SetText(DG.Hex(C_GREY) .. L["结束："] .. "|r" .. txtFull .. tag)
-                if FSW(f.fs) > DG.Q_DET_W - 76 then
+                if not native and FSW(f.fs) > DG.Q_DET_W - 76 then
                     f.fs:SetText(DG.Hex(C_GREY) .. L["结束："] .. "|r" .. txtShort .. tag)
                 end
                 f.__npc = enid
@@ -11917,7 +12198,7 @@ function U:RenderQuestDetail()
             elseif enid then
                 f = takeNpc()
                 f.fs:SetText(DG.Hex(C_GREY) .. L["结束："] .. "|r" .. txtFull)
-                if FSW(f.fs) > DG.Q_DET_W - 76 then
+                if not native and FSW(f.fs) > DG.Q_DET_W - 76 then
                     f.fs:SetText(DG.Hex(C_GREY) .. L["结束："] .. "|r" .. txtShort)
                 end
                 f.__npc = enid
@@ -11926,7 +12207,7 @@ function U:RenderQuestDetail()
             else
                 f = takeKv()
                 f:SetText(DG.Hex(C_GREY) .. L["结束："] .. "|r" .. txtFull)
-                if FSW(f) > DG.Q_DET_W - 8 then
+                if not native and FSW(f) > DG.Q_DET_W - 8 then
                     f:SetText(DG.Hex(C_GREY) .. L["结束："] .. "|r" .. txtShort)
                 end
             end
@@ -12115,7 +12396,7 @@ function U:RenderQuestDetail()
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_CHAIN_INSET, y)
                 r:Show()
-                y = y - 38 - DG.Q_CHAIN_GAP
+                y = y - chainHeight(r) - DG.Q_CHAIN_GAP
                 end
             end
         end
@@ -12161,7 +12442,7 @@ function U:RenderQuestDetail()
             cur:ClearAllPoints()
             cur:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_CHAIN_INSET, y)
             cur:Show()
-            y = y - 38 - DG.Q_CHAIN_GAP
+            y = y - chainHeight(cur) - DG.Q_CHAIN_GAP
             for _, fq in ipairs(fol) do
                 local r = takeNode()
                 local fnm, fok = DG.QuestName(fq[1])
@@ -12189,7 +12470,7 @@ function U:RenderQuestDetail()
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_CHAIN_INSET, y)
                 r:Show()
-                y = y - 38 - DG.Q_CHAIN_GAP
+                y = y - chainHeight(r) - DG.Q_CHAIN_GAP
             end
         end
         y = y - 4
@@ -12274,9 +12555,11 @@ function U:RenderQuestDetail()
             r:Show()
             DG.ApplyChipBadge(r)
         end
-        for _, iid in ipairs(items) do
-            local _, iok = DG.ItemName(iid)
-            DG.RequestItem(iid, not iok)
+        if not layoutOnly then
+            for _, iid in ipairs(items) do
+                local _, iok = DG.ItemName(iid)
+                DG.RequestItem(iid, not iok)
+            end
         end
         return math.ceil(#items / ncol)
     end
@@ -12486,6 +12769,7 @@ function RG.OpenBossMenu(owner, d, g)
         local idx = i
         items[#items + 1] = {
             text = tostring(i) .. ". " .. RG.BossName(d, b),
+            nativeSelected = i == (DG.RG_BOSS[d.id] or 1),
             func = function() RG.OnBoss(idx, #g.bosses) end,
         }
     end
@@ -12516,6 +12800,7 @@ function RG.MakeBar(child)
     bar.tabs = {}
     for i, key in ipairs(DG.RG_TABS) do
         local bt = NewButton(bar, DG.RG_TAB_LABEL[key], RG_TAB_W, RG_TAB_H, 14)
+        if skin then skin.Register(bt, "tab") end
         bt:SetScript("OnClick", function() RG.OnTab(key) end)
         bt.__key = key
         bar.tabs[i] = bt
@@ -12547,6 +12832,13 @@ function RG.MakeBar(child)
     return bar
 end
 
+function RG.PaintPickerLabel(bar)
+    if not bar or not bar.pickLabel then return end
+    local label = bar.pickLabel
+    if skin and skin.IsActive() then label = DG.FitText(label, 14, bar.pick:GetWidth() - 34) end
+    bar.pick:SetText(label)
+end
+
 function RG.PaintBar(d, g, idx, b)
     local bar = RG.MakeBar(U.dungeonGuideChild)
     local cur = RG.CurTab()
@@ -12575,7 +12867,8 @@ function RG.PaintBar(d, g, idx, b)
     bar.pick:SetPoint("TOPRIGHT", bar.next, "TOPLEFT", -4, 0)
     bar.prev:ClearAllPoints()
     bar.prev:SetPoint("TOPRIGHT", bar.pick, "TOPLEFT", -4, 0)
-    bar.pick:SetText(tostring(idx) .. " / " .. tostring(total) .. "  " .. RG.BossName(d, b))
+    bar.pickLabel = tostring(idx) .. " / " .. tostring(total) .. "  " .. RG.BossName(d, b)
+    RG.PaintPickerLabel(bar)
     if not bar.pickArr then
         bar.pickArr = bar.pick:CreateTexture(nil, "ARTWORK")
         bar.pickArr:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\arrow.tga")
@@ -12584,6 +12877,7 @@ function RG.PaintBar(d, g, idx, b)
         bar.pickArr:SetRotation(math.pi)
     end
     bar.pickArr:Show()
+    if skin then skin.Dropdown(bar.pick,bar.pickArr,nil,bar.pick:GetFontString()) end
     bar.prev:SetShown(idx > 1)
     bar.next:SetShown(idx < total)
     bar:Show()
@@ -12664,6 +12958,14 @@ function RG.Para(body, text, gap)
     return RG.Line(body, text, RG_C_TXT, 14, RG_PADX, DG.GUIDE_GRID_W - RG_PADX * 2, gap or 12)
 end
 
+function RG.Rule(tex)
+    if skin and skin.IsActive() then
+        tex:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.40, 0.31, 0.17, 0.75))
+    else
+        tex:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.12, 0.14, 0.18, 1))
+    end
+end
+
 function RG.SkillRow(body, d, b, sk, y, x, w)
     local name, eff, ct = RG.SkillSplit(sk)
     local sid, icon = RG.SkillSpell(d.id, b, sk)
@@ -12680,7 +12982,13 @@ function RG.SkillRow(body, d, b, sk, y, x, w)
     end
     local nm = body.rgNm[n]
     if not nm then nm = RG_FS(body, "rgNm", n, 14, RG_C_GOLD, "LEFT") end
-    nm:SetWordWrap(false)
+    if skin and skin.IsActive() then
+        nm:SetWidth(RG_SKILL_C1 - RG_ICON - 18)
+        nm:SetWordWrap(true)
+    else
+        if skin then nm:SetWidth(0) end
+        nm:SetWordWrap(false)
+    end
     nm:SetText(name)
     local colW = math.floor((w - RG_SKILL_C1 - 30) / 2)
     local c2x = x + RG_SKILL_C1
@@ -12712,10 +13020,10 @@ function RG.SkillRow(body, d, b, sk, y, x, w)
     local sep = body.rgSep and body.rgSep[n]
     if not sep then
         sep = body:CreateTexture(nil, "ARTWORK")
-        sep:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.12, 0.14, 0.18, 1))
         if type(body.rgSep) ~= "table" then body.rgSep = {} end
         body.rgSep[n] = sep
     end
+    RG.Rule(sep)
     sep:ClearAllPoints()
     sep:SetSize(w, 1)
     sep:SetPoint("TOPLEFT", body, "TOPLEFT", x, -(y + slotH))
@@ -12882,9 +13190,9 @@ function RG.PaintSkill(body, d, b)
     local hdSep = body.rgSkSep
     if not hdSep then
         hdSep = body:CreateTexture(nil, "ARTWORK")
-        hdSep:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.12, 0.14, 0.18, 1))
         body.rgSkSep = hdSep
     end
+    RG.Rule(hdSep)
     hdSep:ClearAllPoints()
     hdSep:SetSize(w, 1)
     hdSep:SetPoint("TOPLEFT", body, "TOPLEFT", x, -y)
@@ -12895,6 +13203,11 @@ function RG.PaintSkill(body, d, b)
 
     local probe = RG_FS(body, "rgProbe", 1, 13, RG_C_TXT, "LEFT")
     probe:SetWidth(colW)
+    local nameProbe
+    if skin and skin.IsActive() then
+        nameProbe = RG_FS(body, "rgProbe", 2, 14, RG_C_GOLD, "LEFT")
+        nameProbe:SetWidth(RG_SKILL_C1 - RG_ICON - 18)
+    end
     local heights = {}
     for i, sk in ipairs(skills) do
         local nm, eff, ct = RG.SkillSplit(sk)
@@ -12902,8 +13215,13 @@ function RG.PaintSkill(body, d, b)
         local he = FSH(probe, 18)
         probe:SetText(ct ~= "" and ct or (eff ~= "" and eff or " "))
         local hc = FSH(probe, 18)
+        if nameProbe then
+            nameProbe:SetText(nm)
+            he = math.max(he, FSH(nameProbe, 18))
+        end
         heights[i] = math.max(math.max(he, hc, RG_ICON) + 14, 54)
     end
+    if nameProbe then nameProbe:Hide() end
     probe:Hide()
 
     local pages = { {} }
@@ -12934,6 +13252,7 @@ function RG.PaintSkill(body, d, b)
     if page < 1 then page = 1 end
     if page > #pages then page = #pages end
     RG.pageCount = #pages
+    if skin and skin.IsActive() then RG.page, DG.RG_PAGE = page, page end
     if page < #pages then RG.more = true end
 
     local rowY = y
@@ -13012,6 +13331,7 @@ function RG.PaintNotice(body, d, g)
     if page < 1 then page = 1 end
     if page > #pages then page = #pages end
     RG.pageCount = #pages
+    if skin and skin.IsActive() then RG.page, DG.RG_PAGE = page, page end
     if page < #pages then RG.more = true end
     for _, i in ipairs(pages[page] or {}) do
         RG.Line(body, tips[i], RG_C_TXT, 14, RG_PADX + 4, DG.GUIDE_GRID_W - RG_PADX * 2 - 4, gap)
@@ -13106,6 +13426,7 @@ function RG.Render()
     if not b then return end
     RG.SyncModel(b.en)
 
+    if skin and skin.IsActive() and pool and pool.note then pool.note:Hide() end
     child:SetHeight(10)
     local bar = RG.PaintBar(d, g, idx, b)
     bar:ClearAllPoints()
@@ -13157,7 +13478,9 @@ function RG.Render()
 
     local totalH = (body.__rgY or 0) + 8
     local fullH = RG_BAR_H + 14 + totalH
-    if (RG.pageCount or 1) <= 1 and fullH > viewH then fullH = viewH end
+    if skin and skin.IsActive() then
+        if sc and sc.GetVerticalScroll and sc:GetVerticalScroll() > 0 then sc:SetVerticalScroll(0) end
+    elseif (RG.pageCount or 1) <= 1 and fullH > viewH then fullH = viewH end
     if fullH < viewH then fullH = viewH end
     body:SetHeight(math.max(totalH, viewH - (RG_BAR_H + 14)))
     child:SetHeight(fullH)
@@ -13523,15 +13846,17 @@ function U:RenderDungeonGuide()
             if b then
                 b.frame:ClearAllPoints()
                 b.frame:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUIDE_SIDE + DG.GUIDE_CARD_W + DG.GUIDE_GAP_X,
-                                 a.frame.__vtop)
+                                 skin and skin.IsActive() and -a.frame.__vtop or a.frame.__vtop)
                 b.frame:SetSize(DG.GUIDE_CARD_W, rh)
                 b.frame.__vtop, b.frame.__vh, b.frame.__vgen = a.frame.__vtop, rh, DG.__vgen
             end
             i = i + (b and 2 or 1)
         end
-        top = 0
-        for k = 1, #list do
-            top = top - list[k].frame.__vh - DG.GUIDE_GAP_Y
+        if not (skin and skin.IsActive()) then
+            top = 0
+            for k = 1, #list do
+                top = top - list[k].frame.__vh - DG.GUIDE_GAP_Y
+            end
         end
     end
 
@@ -13557,8 +13882,9 @@ function DG.GuideBar(c, body, contentH, viewH)
         local track = CreateFrame("Button", nil, c)
         track:SetFrameLevel((c:GetFrameLevel() or 0) + 30)
         track:EnableMouse(true)
+        local rail
         if ns.hui and ns.hui.BuildCapsule then
-            ns.hui.BuildCapsule(track, 3, ns.hui.layer.L2)
+            rail = ns.hui.BuildCapsule(track, 3, ns.hui.layer.L2)
         else
             track:SetBackdrop({
                 bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -13609,6 +13935,7 @@ function DG.GuideBar(c, body, contentH, viewH)
         thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
         thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
 
+        if skin then skin.Scroll(track, thumb, rail, ttex) end
         bt = { track = track, thumb = thumb }
         DG.guideBars[c] = bt
     end
@@ -13970,6 +14297,7 @@ function DG.GuideTabs(c, did, total, cur, y)
         local bt = tabs[i]
         if not bt then
             bt = NewButton(c, "", 76, BTN_H, 14)
+            if skin then skin.Register(bt, "tab") end
             bt:SetFrameLevel((c:GetFrameLevel() or 0) + 2)
             bt:SetScript("OnClick", function() DG.GuidePick(idx) end)
             tabs[i] = bt
@@ -14025,6 +14353,7 @@ function DG.GuideNavCard()
     c.title = MakeFS(c, 16, C_GOLD, "LEFT")
     c.title:SetPoint("TOPLEFT", c, "TOPLEFT", DG.GUIDE_PAD, -DG.GUIDE_PAD)
     c.title:SetText(L["导航"])
+    if skin then skin.Register(c, "panel") end
     DG.guideNavCard = c
     return c
 end
@@ -14043,6 +14372,7 @@ function DG.GuideNav(y)
         local bt = pool[i]
         if not bt then
             bt = NewButton(card, "", W, BTN_H, 13)
+            if skin then skin.Register(bt, "nav") end
             bt:SetFrameLevel((card:GetFrameLevel() or 0) + 2)
             bt:SetScript("OnClick", function() DG.GuideNavPick(k) end)
             pool[i] = bt
@@ -14221,6 +14551,7 @@ local function BuildSubTabs()
         prev = bt
         btns[#btns + 1] = bt
         tab.button = bt
+        if skin then skin.Register(bt, "tab", {tabRow = true}) end
         bt:SetScript("OnClick", function()
             U:SwitchSub(tab.key)
             ns.PlaySound(1)
@@ -14229,20 +14560,24 @@ local function BuildSubTabs()
     if ctrl then ctrl:AttachButtons(btns) end
     U.subTabs = defs
     U.subCtrl = ctrl
+    if skin then skin.Register(host,"divider",{extend = 0}) end
     ns.ApplyTabVisibility()
 end
 
-function ns.ApplyTabVisibility()
+function ns.ApplyTabVisibility(layoutOnly)
     if not U.subTabs then return end
     local cfg = ns.QuickCfg().tabs or {}
-    local BTN_H = IsHui() and 20 or 26
-    local GAP = IsHui() and 0 or 6
+    local native = skin and skin.IsActive()
+    local BTN_H = native and 26 or IsHui() and 20 or 26
+    local GAP = native and 3 or IsHui() and 0 or 6
     local totalW, prev, firstVis = 0, nil, nil
     for _, tab in ipairs(U.subTabs) do
         local bt = tab.button
         if bt then
             local show = (cfg[tab.key] ~= false) and ns.ModuleOn(tab.key)
             bt:SetShown(show)
+            local width = native and 82 or tab.width
+            if skin then bt:SetSize(width,BTN_H) end
             if show then
                 bt:ClearAllPoints()
                 if prev then
@@ -14251,7 +14586,7 @@ function ns.ApplyTabVisibility()
                 else
                     bt:SetPoint("TOPLEFT", bt:GetParent(), "TOPLEFT", 0, 0)
                 end
-                totalW = totalW + tab.width
+                totalW = totalW + width
                 prev = bt
                 firstVis = firstVis or tab.key
             end
@@ -14260,6 +14595,10 @@ function ns.ApplyTabVisibility()
     if not prev then return end
     local host = prev:GetParent()
     if host and host.SetSize then host:SetSize(totalW, BTN_H) end
+    if skin then
+        U.panel:SetPoint("TOP", ns.TalentSimFrame, "TOP", 0, native and -53 or -44)
+        host:SetPoint("TOP", U.panel, "TOP", 0, native and 29 or DG.CAPSULE_LIFT - ROW_SUB)
+    end
     if U.subCtrl then
         local vis = {}
         for _, tab in ipairs(U.subTabs) do
@@ -14268,7 +14607,7 @@ function ns.ApplyTabVisibility()
         U.subCtrl:AttachButtons(vis)
     end
     local cur = U.curSub
-    if cur and (cfg[cur] == false or not ns.ModuleOn(cur)) then
+    if layoutOnly ~= true and cur and (cfg[cur] == false or not ns.ModuleOn(cur)) then
         U.curSub = firstVis
         if U.built and firstVis then U:SwitchSub(firstVis) end
     end
@@ -14341,6 +14680,7 @@ function U:SwitchSub(key)
     elseif key == "QuestSearch" and ns.ModuleOn("QuestSearch") then
         k = "QuestSearch"
     end
+    if skin and U.curSub ~= k then ns.hui.HideHandbookMenu() end
     U.curSub = k
     DB().subTab = k
     DG.Gate.HideUI()
@@ -14405,19 +14745,67 @@ function U:SwitchSub(key)
     end
     applyPages()
     ns.OpenPerf.Mark("就绪")
+    U:SetSubCapsule(k)
+end
+
+local function PaintSubTabs(key, applySelection)
+    local native = skin and skin.IsActive()
     for _, tab in ipairs(U.subTabs or {}) do
-        local selected = (tab.key == k)
-        if U.subCtrl and selected then U.subCtrl:SetSelected(tab.button, true) end
-        tab.button:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(selected and C_WHITE or C_DIM)))
+        local selected = (tab.key == key)
+        if applySelection then
+            if U.subCtrl and selected then U.subCtrl:SetSelected(tab.button, true) end
+            if skin then skin.Select(tab.button, selected) end
+        end
+        if not native then
+            tab.button:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(selected and C_WHITE or C_DIM)))
+        end
     end
 end
 
 function U:SetSubCapsule(key)
-    for _, tab in ipairs(U.subTabs or {}) do
-        local selected = (tab.key == key)
-        if U.subCtrl and selected then U.subCtrl:SetSelected(tab.button, true) end
-        tab.button:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(selected and C_WHITE or C_DIM)))
+    U.subHighlight = key
+    PaintSubTabs(key, true)
+end
+
+if skin then
+    function DG.RefreshDetailSkin(detail)
+        detail.__dfLayout = nil
+        if not U.dungeonDetailCur then return end
+        if U.dungeonTab == "guide" and U.dungeonGuidePool then
+            local sc = U.dungeonGuideScroll
+            local offset = sc:GetVerticalScroll()
+            U:RenderDungeonGuide()
+            DG.ClampScroll(sc, U.dungeonGuideChild, offset)
+            DG.CullGuideCards()
+        elseif U.dungeonTab == "quest" and U.dungeonQDetPool and not U.dungeonQFlow then
+            U:RenderQuestDetail(true)
+        end
     end
+
+    skin.OnChange(function()
+        if U.dungeonLootBossDd then PaintBossLabel(U.dungeonLootBossDd) end
+        DG.RG.PaintPickerLabel(DG.RG.bar)
+        DG.ApplyLootDropdownChrome(true)
+        local loot = U.dungeonDetailPool
+        if loot then
+            for _,r in ipairs(loot.item) do DG.LayoutLootItem(r,U.lootView=="card") end
+            for _,c in ipairs(loot.card or {}) do DG.LayoutLootHeading(c) end
+            for _,r in ipairs(DG.lootSideRows) do DG.LayoutBossLabel(r) end
+        end
+        local detail = U.dungeonDetail
+        if detail and U.dungeonDetailCur and detail:IsShown() then
+            if detail:IsVisible() then DG.RefreshDetailSkin(detail)
+            else detail.__dfLayout = true end
+        end
+        if U.dungeonListPool then
+            for _, card in ipairs(U.dungeonListPool.card) do PaintCardName(card) end
+            for _, hdr in ipairs(U.dungeonListPool.hdr) do DG.PaintListHeader(hdr) end
+        end
+        if U.subTabs then
+            ns.ApplyTabVisibility(true)
+            PaintSubTabs(U.subHighlight or U.curSub, false)
+        end
+    end)
 end
 
 function U:UpdateActiveSub()
@@ -14648,6 +15036,7 @@ ns.Init(function()
         U:SchedulePrebuild()
     end)
     frame:SetScript("OnHide", function()
+        if skin then ns.hui.HideHandbookMenu() end
         GameTooltip:Hide()
         U.dungeonDetailHover, U.dungeonQuestHover = nil, nil
         U.dungeonMapHover = nil

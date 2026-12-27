@@ -1377,7 +1377,52 @@ local function RowTagChip(rec)
     return text, ink
 end
 
+function QS.FitResultLabels(r, native)
+    r.__dfFit = native
+    local room = math.max(1,r:GetWidth()-20)
+    local right = 10
+    for i = 1, 3 do
+        local c = i == 1 and r.chip or i == 2 and r.tchip or r.schip
+        if c:IsShown() then
+            local w = c.__dfChipWidth or c:GetWidth()
+            if native then
+                c.__dfChipWidth = w
+                w = math.min(w, math.max(24, math.floor(room*0.48)))
+                c.t:SetWidth(w-8)
+            else
+                c.__dfChipWidth = nil
+                c.t:SetWidth(0)
+            end
+            c:SetWidth(w)
+            c:ClearAllPoints()
+            c:SetPoint("RIGHT",r,"RIGHT",-right,(c.__dy or 1) - (native and 10 or 0))
+            right = right + w + 5
+        end
+    end
+    if native then
+        ns.ForeverSkin.FitLabel(r.name,room,14,12)
+        r.sub:SetWidth(math.max(1,room-right+8))
+    else
+        local path, size, flags = r.name:GetFont()
+        if size ~= 14 then r.name:SetFont(path,14,flags or "") end
+        r.name:SetWidth(r.__dfTitleWidth)
+        r.sub:SetWidth(r.__dfTitleWidth)
+    end
+end
+
+function QS.HideRowTip(r)
+    if not r.__dfTip then return end
+    r.__dfTip = nil
+    local tip = _G.GameTooltip
+    if tip and tip:GetOwner() == r then tip:Hide() end
+end
+
 local function RowPaint(r, rec, selected)
+    if r.__dfTip and (not r.rec or r.rec.id ~= rec.id or r.rec.kind ~= rec.kind) then QS.HideRowTip(r) end
+    if r.__dfFit and not ns.ForeverSkin.IsActive() then QS.FitResultLabels(r,false) end
+    if r.chip.__dfChipWidth then r.chip.t:SetWidth(0); r.chip.__dfChipWidth = nil end
+    if r.tchip.__dfChipWidth then r.tchip.t:SetWidth(0); r.tchip.__dfChipWidth = nil end
+    if r.schip.__dfChipWidth then r.schip.t:SetWidth(0); r.schip.__dfChipWidth = nil end
     r.rec = rec
     r.name:SetText(NameOf(rec.id, rec.kind) or string.format(L["条目 #%d"], rec.id))
     r.sub:SetText(RowSub(rec))
@@ -1430,8 +1475,13 @@ local function RowPaint(r, rec, selected)
         r.schip:Hide()
     end
     if tw < 60 then tw = 60 end
-    r.name:SetWidth(tw)
-    r.sub:SetWidth(tw)
+    r.__dfTitleWidth = tw
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        QS.FitResultLabels(r,true)
+    else
+        r.name:SetWidth(tw)
+        r.sub:SetWidth(tw)
+    end
     if hui and hui.PaintRowSelect then
         pcall(hui.PaintRowSelect, r, selected and true or false)
     end
@@ -1459,6 +1509,7 @@ local function MakeRow(parent)
     if hui and hui.BuildRoundedBG and hui.layer then
         local fill, border = hui.BuildRoundedBG(r, 6, hui.layer.L2, "both", true, 1)
         r.__huiCard = { fill = fill, border = border }
+        if ns.ForeverSkin then ns.ForeverSkin.Card(r,fill,border) end
     else
         r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         r:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
@@ -1490,11 +1541,28 @@ local function MakeRow(parent)
         QS.PaintDetail()
     end)
     r:SetScript("OnEnter", function()
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() and r.name.IsTruncated then
+            local detail = r.chip:IsShown() and r.chip.t:IsTruncated()
+            if detail or r.name:IsTruncated() or r.sub:IsTruncated() then
+                local tip = _G.GameTooltip
+                tip:SetOwner(r,"ANCHOR_RIGHT")
+                r.__dfTip = true
+                tip:SetText(r.name:GetText(),1,0.82,0,1,true)
+                if r.sub:IsTruncated() then tip:AddLine(r.sub:GetText(),1,1,1,true) end
+                if detail then tip:AddLine(r.chip.t:GetText(),1,1,1,true) end
+                tip:Show()
+            end
+        end
         if not (QS.sel and r.rec and QS.sel.id == r.rec.id) then r.name:SetTextColor(1, 1, 1) end
     end)
     r:SetScript("OnLeave", function()
+        QS.HideRowTip(r)
         if not (QS.sel and r.rec and QS.sel.id == r.rec.id) then r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_MAIN))) end
     end)
+    if ns.ForeverSkin then
+        ns.ForeverSkin.CardMouse(r)
+        r:HookScript("OnHide",QS.HideRowTip)
+    end
     return r
 end
 
@@ -1662,6 +1730,7 @@ local function BuildListCard(page)
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
 end
 
 local function LayoutChips()
@@ -1875,12 +1944,17 @@ local function NpcRow(i)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             _G.DF_NS.VisualComp.AddLine(GameTooltip, r.tipTxt, 0.9, 0.9, 0.9, true)
             GameTooltip:Show()
+            r.__dfTip = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+        elseif ns.ForeverSkin and ns.ForeverSkin.IsActive() and not r.tipItem then
+            TB.ShowClippedRow(r)
         end
     end)
     r:SetScript("OnLeave", function()
         if r.ink then r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(r.ink))) end
         if r.tipItem then GameTooltip:Hide() end
+        QS.HideRowTip(r)
     end)
+    if ns.ForeverSkin then r:HookScript("OnHide",QS.HideRowTip) end
     DET.npcRows[i] = r
     return r
 end
@@ -1984,6 +2058,11 @@ local function QuestCardRow(qid, ind, facPre, isCur)
         tag, ink = L["进行中"], INK_ACT
     end
     r.ink = ink
+    if r.__dfQuest then
+        local path, size, flags = r.name:GetFont()
+        if size ~= 14 then r.name:SetFont(path,14,flags or "") end
+        r.name:SetWidth(0)
+    end
     r.name:SetText(QuestNameOf(qid) .. HEX_DIM .. " #" .. qid .. "|r")
     local nw = r.name:GetStringWidth()
     if type(nw) ~= "number" or nw <= 0 then nw = 80 end
@@ -2022,6 +2101,15 @@ local function QuestCardRow(qid, ind, facPre, isCur)
         r.curTag:Show()
     elseif type(r.curTag) == "table" then
         r.curTag:Hide()
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        local right = r.st:GetStringWidth() + (isCur and r.curTag:GetStringWidth()+8 or 0)
+        ns.ForeverSkin.FitLabel(r.name,w-right-28,14,12)
+        r.sub:SetWidth(w-20)
+        r.__dfQuest = true
+    elseif r.__dfQuest then
+        r.sub:SetWidth(0)
+        r.__dfQuest = nil
     end
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD + ind, R.y)
@@ -2149,6 +2237,14 @@ local function PaintRewChips(rew, top)
         end
         r.__hl = (iid == QS.fromItem)
         r.name:SetText(inm)
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+            ns.ForeverSkin.FitLabel(r.name,colW-54,14,12)
+            r.__dfReward = true
+        elseif r.__dfReward then
+            local path, size, flags = r.name:GetFont()
+            if size ~= 14 then r.name:SetFont(path,14,flags or "") end
+            r.__dfReward = nil
+        end
         local meta = ""
         if DG and type(DG.ItemMeta) == "function" then
             local ok, v = pcall(DG.ItemMeta, iid)
@@ -2334,6 +2430,20 @@ local function ScheduleRewardsRepaint(id, rew)
     C_Timer.After(0.4, function() check(12) end)
 end
 
+function TB.FitHead(h,native)
+    if native then
+        if h.__dfWrap == nil then h.__dfWrap = h:CanWordWrap() end
+        h:SetWordWrap(not h.__dfColumn)
+        if not h.__dfColumn then
+            h.__dfAlign = h.__dfAlign or h:GetJustifyH()
+            h:SetJustifyH("LEFT")
+        end
+    else
+        if h.__dfWrap ~= nil then h:SetWordWrap(h.__dfWrap); h.__dfWrap = nil end
+        if h.__dfAlign then h:SetJustifyH(h.__dfAlign); h.__dfAlign = nil end
+    end
+end
+
 local function Head(title, onClick)
     R.hi = R.hi + 1
     if R.hi + R.bi + R.ri > 1 then R.y = R.y - 6 end
@@ -2345,6 +2455,8 @@ local function Head(title, onClick)
     end
     h:ClearAllPoints()
     h:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD, R.y)
+    h.__dfColumn = nil
+    if ns.ForeverSkin then TB.FitHead(h,ns.ForeverSkin.IsActive()) end
     h:SetWidth(DetW() - 8)
     h:SetText(title)
     h:SetScript("OnEnter", nil)
@@ -2359,7 +2471,9 @@ local function Head(title, onClick)
         h:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
     end
     h:Show()
-    R.y = R.y - 20
+    local hStep = 20
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then hStep = math.max(hStep,h:GetStringHeight()+6) end
+    R.y = R.y - hStep
     return h
 end
 
@@ -2404,6 +2518,7 @@ end
 local function Line(o)
     R.ri = R.ri + 1
     local r = NpcRow(R.ri)
+    TB.ResetZoneRow(r)
     local ind = o.indent or 0
     local right = o.map and 66 or 0
     r.linkId, r.linkKind = o.id, o.kind
@@ -2698,11 +2813,17 @@ function TB.Layout(spec, rowW, hasBtn)
     local firstW = usable
     local minFirst = tonumber(spec[1].w) or 60
     if firstW < minFirst then firstW = minFirst end
+    local scale = 1
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() and usable < minFirst then
+        firstW = math.max(64,usable)
+        if fixed > 0 and usable < firstW then scale = math.max(0,(fixed + usable - firstW) / fixed) end
+    end
     local out, x = {}, 0
     out[1] = { t = spec[1].t or "", c = spec[1].c, x = 0, w = firstW }
     x = firstW + TB.COL
     for i = 2, #spec do
         local w = tonumber(spec[i].w) or 0
+        if scale < 1 then w = math.floor(w * scale) end
         out[i] = { t = spec[i].t or "", c = spec[i].c, x = x, w = w }
         x = x + w + TB.COL
     end
@@ -2728,6 +2849,9 @@ function TB.Head(cells, hasBtn)
             h:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD + cells[i].x, R.y - 3)
             h:SetJustifyH("LEFT")
         end
+        h.__dfColumn = true
+        h.__dfAlign = nil
+        if ns.ForeverSkin then TB.FitHead(h,ns.ForeverSkin.IsActive()) end
         h:SetWidth(math.max(12, cells[i].w - 6))
         h:SetText(cells[i].t or "")
         h:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_SUB)))
@@ -2742,6 +2866,7 @@ function TB.Row(cells, o)
     o = o or {}
     R.ri = R.ri + 1
     local r = NpcRow(R.ri)
+    TB.ResetZoneRow(r)
     r:SetSize(DetW(), TB.ROW_H)
     local iw = 0
     if o.icon then
@@ -4414,7 +4539,6 @@ function EM.PaintEmbedMaps(plans, wide)
     end
 end
 
-
 function EM.EnsureZoneCard(i)
     local cards = DET.zoneCards
     if not cards then
@@ -4675,10 +4799,15 @@ local function PaintTitleTag(rec)
     if type(cw) ~= "number" or cw <= 0 then cw = 40 end
     if x + cw > DETAIL_W - PAD then x = DETAIL_W - PAD - cw end
     if x < PAD then x = PAD end
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        DET.title:SetWidth(DetW()-cw-16)
+        x = PAD + DetW() - 8 - cw
+    end
     local th = DET.title:GetHeight()
     if type(th) ~= "number" or th <= 0 then th = 22 end
     local ch = c:GetHeight() or hui.ChipH and hui.ChipH(14) or 14
     if type(ch) ~= "number" or ch <= 0 then ch = 14 end
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then th = 18 end
     local y = TITLE_CHIP_TOP - (th - ch) / 2
     c:ClearAllPoints()
     c:SetPoint("TOPLEFT", DET.child, "TOPLEFT", x, y)
@@ -4751,6 +4880,10 @@ local function NpcModelLateCheck(c, id, disp)
     for i = 1, #MODEL_LATE do
         C_Timer.After(MODEL_LATE[i], function()
             if not (c:IsShown() and c.__npc == id and c.__disp == disp) then return end
+            if ns.ForeverSkin and ns.ForeverSkin.IsActive() and not QS.page:IsVisible() then
+                c.__npc, c.__disp = nil, nil
+                return
+            end
             if NpcModelProbe(m) then return end
             if i < #MODEL_LATE then
                 NpcModelApply(m, id, disp)
@@ -4810,6 +4943,7 @@ local function ResetDetail()
     HideNpcModel()
     DET.title:SetWidth(DETAIL_W - 2 * PAD - 8)
     DET.meta:SetWidth(DETAIL_W - 2 * PAD - 8)
+    if DET.__dfWrap then DET.title:SetWordWrap(false); DET.__dfWrap = nil end
     DET.title:SetText(L["选择一个条目"])
     DET.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TITLE)))
     for i = 1, #(DET.titleTags or {}) do DET.titleTags[i]:Hide() end
@@ -4873,7 +5007,7 @@ local function PaintQuestDetail(rec)
     if objText == descText then objText = "" end
     if objText == "" and descText == "" then objText = L["客户端未收录这个任务的目标文本"] end
 
-    Begin(-48)
+    Begin(DET.questTop or -48)
 
     Divider()
 
@@ -5122,6 +5256,7 @@ end
 local PaintPlaceDetailStep
 local function PaintPlaceDetail(rec)
     local id, kind = rec.id, rec.kind
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local pts = SpawnsOf(id, kind)
     local boss = kind == "npc" and BossNpcTable()[id] or nil
 
@@ -5145,6 +5280,7 @@ local function PaintPlaceDetail(rec)
     DET.__pmGen = __pmGen
     if C_Timer and type(C_Timer.After) == "function" then
         C_Timer.After(0, function()
+            if native and (QS.sel ~= rec or not QS.page:IsVisible()) then return end
             if DET.__pmGen == __pmGen then pcall(PaintNpcModel, id, kind) end
         end)
     else
@@ -5163,7 +5299,8 @@ local function PaintPlaceDetail(rec)
         Head(L["刷新位置"])
     end
     DET.__ppGen = (DET.__ppGen or 0) + 1
-    DET.__pp = { gen = DET.__ppGen, rec = rec, id = id, kind = kind, pts = pts, boss = boss, i = 0, stage = 0 }
+    DET.__pp = { gen = DET.__ppGen, rec = rec, id = id, kind = kind, pts = pts, boss = boss, i = 0, stage = 0,
+        native = native }
     PaintPlaceDetailStep()
 end
 
@@ -5171,12 +5308,17 @@ function PaintPlaceDetailStep()
     local st = DET.__pp
     if not st then return end
     if st.gen ~= DET.__ppGen then DET.__pp = nil return end
+    if st.native and (QS.sel ~= st.rec or not QS.page:IsVisible()) then DET.__pp = nil; return end
     local rec, id, kind, pts, boss = st.rec, st.id, st.kind, st.pts, st.boss
     local __t0 = debugprofilestop and debugprofilestop() or 0
     local function __yield()
         if debugprofilestop and (debugprofilestop() - __t0) >= 1.2 then
             if C_Timer and type(C_Timer.After) == "function" then
-                C_Timer.After(0, PaintPlaceDetailStep)
+                local resume = PaintPlaceDetailStep
+                if st.native then
+                    resume = function() if DET.__pp == st then PaintPlaceDetailStep() end end
+                end
+                C_Timer.After(0,resume)
             else
                 PaintPlaceDetailStep()
             end
@@ -5419,6 +5561,71 @@ function TB.ZoneQuestHead()
     return head
 end
 
+function TB.ResetZoneRow(r)
+    if r.__dfTip then QS.HideRowTip(r) end
+    r.__dfZoneW, r.__dfClassCount, r.__dfOverflow = nil, nil, nil
+end
+
+function TB.ShowClippedRow(r)
+    if not (r.__dfOverflow or r.name:IsTruncated() or r.pos:IsTruncated()
+        or (r.c3:IsShown() and r.c3:IsTruncated()) or (r.c4:IsShown() and r.c4:IsTruncated())
+        or (r.c5:IsShown() and r.c5:IsTruncated())) then return end
+    local tip = _G.GameTooltip
+    tip:SetOwner(r,"ANCHOR_RIGHT")
+    tip:SetText(r.name:GetText() or "",1,0.82,0,1,true)
+    local function add(text)
+        if text and text ~= "" then tip:AddLine(text,1,1,1,true) end
+    end
+    for i = 1, r.__dfClassCount or 0 do add(r.bclss[i].t:GetText()) end
+    if r.bprof and r.bprof:IsShown() then add(r.bprof.t:GetText()) end
+    if r.bside and r.bside:IsShown() then add(r.bside.t:GetText()) end
+    for _, fs in ipairs({r.pos,r.c3,r.c4,r.c5}) do
+        if fs:IsShown() and fs:IsTruncated() then add(fs:GetText()) end
+    end
+    r.__dfTip = true
+    tip:Show()
+end
+
+function TB.FitZoneRow(r,native)
+    local width = r.__dfZoneW
+    if not width then return end
+    local count = r.__dfClassCount
+    local prof = r.bprof and r.bprof:IsShown() and r.bprof
+    local side = r.bside and r.bside:IsShown() and r.bside
+    r.__dfOverflow = nil
+    local n = count
+    if native then
+        local room = width
+        if prof then room = room - prof:GetWidth() - 5 end
+        if side then room = room - side:GetWidth() - 5 end
+        for i = 1, count do
+            local remaining = room - r.bclss[i]:GetWidth() - 5
+            if remaining < 70 then n = i - 1; r.__dfOverflow = true; break end
+            room = remaining
+        end
+        r.name:SetWidth(math.max(1,room))
+    else
+        r.name:SetWidth(width)
+    end
+    local x = r.name:GetStringWidth()
+    if not x or x <= 0 then x = 60 end
+    if native then x = math.min(x, r.name:GetWidth()) end
+    x = x + 6
+    for i = 1, count do
+        local c = r.bclss[i]
+        c:SetShown(i <= n)
+        if i <= n then
+            c:SetPoint("LEFT",r,"LEFT",x,0)
+            x = x + c:GetWidth() + 4
+        end
+    end
+    if prof then
+        prof:SetPoint("LEFT",r,"LEFT",x,0)
+        x = x + prof:GetWidth() + 4
+    end
+    if side then side:SetPoint("LEFT",r,"LEFT",x,0) end
+end
+
 function TB.ZoneQuestRow(v, head)
     local stTxt, stInk = v.st, v.stInk
     if not stTxt then stTxt, stInk = MRX.ZoneQuestStatus(v.id) end
@@ -5444,9 +5651,6 @@ function TB.ZoneQuestRow(v, head)
                 b:Hide()
             end
         end
-        local nw = r.name:GetStringWidth()
-        if type(nw) ~= "number" or nw <= 0 then nw = 60 end
-        local bx = head[1].x + nw + 6
         local clss = v.cls
         if type(clss) == "string" then clss = { clss } end
         r.bclss = r.bclss or {}
@@ -5465,9 +5669,7 @@ function TB.ZoneQuestRow(v, head)
                     if DG and type(DG.QClassColor) == "function" then cink = DG.QClassColor(cn) end
                     hui.PaintSolidChip(c, cn, cink)
                     c:ClearAllPoints()
-                    c:SetPoint("LEFT", r, "LEFT", bx, 0)
                     c:Show()
-                    bx = bx + (c:GetWidth() or 30) + 4
                 end
             end
         end
@@ -5478,9 +5680,7 @@ function TB.ZoneQuestRow(v, head)
             end
             hui.PaintSolidChip(r.bprof, v.prof, (DG and DG.Q_BADGE_PROF_BG) or { 0.62, 0.36, 0.18 })
             r.bprof:ClearAllPoints()
-            r.bprof:SetPoint("LEFT", r, "LEFT", bx, 0)
             r.bprof:Show()
-            bx = bx + (r.bprof:GetWidth() or 30) + 4
         elseif r.bprof then
             r.bprof:Hide()
         end
@@ -5492,11 +5692,12 @@ function TB.ZoneQuestRow(v, head)
             local sink = (v.side == "A") and { 0.22, 0.42, 0.82 } or { 0.55, 0.20, 0.18 }
             hui.PaintSolidChip(r.bside, stxt, sink)
             r.bside:ClearAllPoints()
-            r.bside:SetPoint("LEFT", r, "LEFT", bx, 0)
             r.bside:Show()
         elseif r.bside then
             r.bside:Hide()
         end
+    r.__dfZoneW, r.__dfClassCount = head[1].w - 6, bci
+    TB.FitZoneRow(r,ns.ForeverSkin and ns.ForeverSkin.IsActive())
     return r
 end
 
@@ -5958,11 +6159,22 @@ local function PaintItemDetail(rec)
         DET.itemPrice:Hide()
     end
 
+    local itemH = ICON_SZ
+    local linkH = ICON_SZ
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        DET.itemName:SetPoint("TOPLEFT",DET.child,"TOPLEFT",PAD + ICON_SZ + 10,-86)
+        linkH = math.max(14,DET.itemName:GetStringHeight())
+        itemH = math.max(itemH,linkH)
+        if DET.itemPrice:IsShown() then
+            DET.itemPrice:SetPoint("TOPRIGHT",DET.child,"TOPRIGHT",-PAD,-90-linkH)
+            itemH = math.max(itemH,linkH + 4 + DET.itemPrice:GetStringHeight())
+        end
+    end
     local tw = DET.itemName:GetStringWidth()
     if type(tw) ~= "number" or tw < 40 then tw = 40 end
     DET.itemBtn:ClearAllPoints()
     DET.itemBtn:SetPoint("TOPLEFT", DET.child, "TOPLEFT", PAD, -86)
-    DET.itemBtn:SetSize(ICON_SZ + 10 + math.min(tw, DETAIL_W - 2 * PAD - ICON_SZ - 18), ICON_SZ)
+    DET.itemBtn:SetSize(ICON_SZ + 10 + math.min(tw, DETAIL_W - 2 * PAD - ICON_SZ - 18), math.max(ICON_SZ,linkH))
     DET.itemBtn:Show()
 
     if not cacheOK then
@@ -5971,7 +6183,7 @@ local function PaintItemDetail(rec)
     end
 
     Begin()
-    R.y = -86 - ICON_SZ - 14
+    R.y = -86 - itemH - 14
     local api = GetProfAPI()
     local money = (api and type(api.MoneyStrTip) == "function") and api.MoneyStrTip or nil
     local crafts = CraftOfItem(id)
@@ -6358,7 +6570,16 @@ function QS.PaintDetail()
     elseif DET.questBtn then
         DET.questBtn:Hide()
     end
+    DET.questTop = nil
+    local wrap = ns.ForeverSkin and ns.ForeverSkin.IsActive() and rec.kind == "quest"
+    if wrap or DET.__dfWrap then DET.title:SetWordWrap(wrap) end
+    DET.__dfWrap = wrap
     PaintTitleTag(rec)
+    if wrap then
+        local h = math.max(18,DET.title:GetStringHeight())
+        DET.questBtn:SetSize(DET.title:GetWidth(), h+12)
+        DET.questTop = -30-h
+    end
     for i = 1, #DET.heads do DET.heads[i]:Hide() end
     for i = 1, #DET.bodies do DET.bodies[i]:Hide() end
     for i = 1, #(DET.dividers or {}) do DET.dividers[i]:Hide() end
@@ -6559,6 +6780,29 @@ local function BuildDetailCard(page)
     DET.note:SetWidth(DETAIL_W - 2 * PAD - 8)
     DET.note:SetWordWrap(true)
     DET.note:SetText(L["左侧输入关键词，点任意一条结果查看详情与位置"])
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        DET.__pmGen = (DET.__pmGen or 0) + 1
+        DET.__pp = nil
+        if not (QS.page and QS.page:IsVisible()) then return end
+        for _, row in ipairs(ROWS) do
+            if row.__dfTip then QS.HideRowTip(row) end
+            if row.rec and row:IsShown() then QS.FitResultLabels(row,native) end
+        end
+        if QS.sel and QS.sel.kind == "zone" then
+            for _, h in ipairs(DET.heads or {}) do
+                if h:IsShown() then TB.FitHead(h,native) end
+            end
+            for _, r in ipairs(DET.npcRows or {}) do
+                if r.__dfTip then QS.HideRowTip(r) end
+                if r.__dfZoneW and r:IsShown() then TB.FitZoneRow(r,native) end
+            end
+        elseif QS.sel then
+            QS.PaintDetail()
+        end
+    end)
 end
 
 function QS.ReleaseAll()

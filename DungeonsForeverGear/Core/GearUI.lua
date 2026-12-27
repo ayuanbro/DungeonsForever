@@ -1589,6 +1589,41 @@ local function IconTex(ic)
     return "Interface\\Icons\\" .. ic
 end
 
+function G.ResetLabel(fs,size)
+    local path, current, flags = fs:GetFont()
+    if path and current ~= size then fs:SetFont(path, size, flags or "") end
+end
+
+function G.FitGearSource(r)
+    local skin = ns.ForeverSkin
+    if not (skin and skin.IsActive()) then return end
+    local w = r:GetWidth()
+    if w <= 0 then w = r:GetParent():GetWidth() end
+    local avail = math.max(1, w - 2 * CARD_PAD - 470 - 34)
+    skin.FitLabel(r.name, 168, 14, 12)
+    skin.FitLabel(r.sub, 168, 12, 11)
+    skin.FitLabel(r.meta, 96, 14, 12)
+    if not r.srcQ:IsShown() then return end
+    local hasIcon = r.facIcon:IsShown()
+    local gap = hasIcon and 26 or 8
+    local sw = math.ceil(r.src.GetUnboundedStringWidth and r.src:GetUnboundedStringWidth() or r.src:GetStringWidth())
+    local qw = math.ceil(r.srcQ.GetUnboundedStringWidth and r.srcQ:GetUnboundedStringWidth() or r.srcQ:GetStringWidth())
+    local below = sw + gap + qw > avail and (r.src2:GetText() or "") == ""
+    local x = below and 0 or math.min(sw, math.floor(avail * 0.42))
+    if sw + gap + qw <= avail then x = sw end
+    local line = below and r.src2 or r.src
+    if not below and sw > x then
+        r.src:ClearAllPoints()
+        r.src:SetPoint("TOPLEFT",r,"TOPLEFT",CARD_PAD + 470,-ROW_TOP_PAD)
+        skin.FitLabel(r.src,x,12,11)
+    end
+    if hasIcon then r.facIcon:SetPoint("TOPLEFT",line,"TOPLEFT",x + (below and 0 or 4),1) end
+    local qx = below and (hasIcon and 22 or 0) or x + gap
+    r.srcQ:SetPoint("TOPLEFT",line,"TOPLEFT",qx,0)
+    skin.FitLabel(r.srcQ,avail - qx,12,11)
+    r.srcZone:SetWidth(math.min(avail,math.max(sw,qx+qw,r.src2:GetStringWidth())) + 6)
+end
+
 local function PaintRow(r)
     local e = r.entry
     if not e then
@@ -1596,6 +1631,30 @@ local function PaintRow(r)
         return
     end
     r:Show()
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    if native or r.__dfFitted then
+        if r.__dfFitted then
+            r.src:SetWidth(0)
+            r.srcQ:SetWidth(0)
+            r.name:SetWidth(180)
+            r.sub:SetWidth(180)
+            G.ResetLabel(r.sub,12)
+            G.ResetLabel(r.src,12)
+            if not native or e.hdr or e.kind == "set" then
+                G.ResetLabel(r.name,14)
+                G.ResetLabel(r.meta,14)
+            end
+            G.ResetLabel(r.srcQ,12)
+        end
+        r.__dfFitted = native
+        if e.kind == "set" then SetTextC(r.sub,"") end
+        r.srcQ:Hide()
+        r.facIcon:Hide()
+        local item = not e.hdr and e.kind ~= "set" and e.kind ~= "bonus" and e.id ~= nil
+        r.star:SetShown(not native or item)
+        r.srcZone:SetShown(not native or item)
+        r.src:SetHeight(native and e.kind == "bonus" and 0 or LINE2_H)
+    end
     r.__hover = r:IsMouseOver()
     if r.__huiCard or r.__plainCard then
         CardState(r, r.__hover and "hover" or "flat")
@@ -1614,6 +1673,7 @@ local function PaintRow(r)
         if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, nil) end
         r.star:SetAlpha(0)
         SetTextC(r.name, e.hdr)
+        if native then r.name:SetWidth(math.max(180,r:GetWidth()-2*CARD_PAD-40)) end
         r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         r.name:ClearAllPoints()
         r.name:SetPoint("TOPLEFT", r, "TOPLEFT", CARD_PAD + 40, -6)
@@ -1729,6 +1789,10 @@ local function PaintRow(r)
             srcTxt = format(L["%d 件套"], #(set.ids or {}))
         end
         SetTextC(r.src, srcTxt)
+        if native then
+            ns.ForeverSkin.FitLabel(r.name, 306, 14, 12)
+            ns.ForeverSkin.FitLabel(r.meta, 96, 14, 12)
+        end
         r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         r.__h = ROW_H
         RowDivState(r)
@@ -1811,6 +1875,7 @@ local function PaintRow(r)
             end
         end
         SetTextC(r.meta, "")
+        if native then SetTextC(r.sub,"") end
     end
     if e.vgood then
         local costTxt
@@ -1893,6 +1958,7 @@ local function PaintRow(r)
         if sw < 40 then sw = 40 end
         r.srcZone:SetWidth(sw + 6)
     end
+    if native then G.FitGearSource(r) end
     local wid = e.id
     if wid and WishIs(wid) then
         SetTextC(r.star.tex, "★")
@@ -2571,7 +2637,8 @@ function G.VendorPickShow(anchor, ents, title)
             local a = cur and cur.__anchor
             return a and a.IsMouseOver and a:IsMouseOver()
         end)
-        ns.hui.BuildRoundedBG(pick, 6, ns.hui.layer.L3, "both", true, 1)
+        local fill, border, covers = ns.hui.BuildRoundedBG(pick, 6, ns.hui.layer.L3, "both", true, 1)
+        if ns.ForeverSkin then ns.ForeverSkin.Menu(pick, {fill, border, covers}) end
         pick.title = MakeFS(pick, 11, C_GOLD, "LEFT")
         pick.title:SetPoint("TOPLEFT", pick, "TOPLEFT", PICK_PAD + 4, -PICK_PAD)
         pick.__rows = {}
@@ -2602,6 +2669,7 @@ function G.VendorPickShow(anchor, ents, title)
                     for _, ht in ipairs(self.__hov) do ht:Hide() end
                 end
             end)
+            if ns.ForeverSkin then ns.ForeverSkin.MenuRow(r, r.__hov, r.txt) end
             rows[k] = r
         end
         local zn = GearZoneName(e.zone)
@@ -2799,6 +2867,14 @@ local function BuildRow(parent)
         if not e or not e.id then return end
         GameTooltip:SetOwner(r.srcZone, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+            for i = 1, 3 do
+                local fs = i == 1 and r.src or i == 2 and r.srcQ or r.src2
+                if fs:IsShown() and fs.IsTruncated and fs:IsTruncated() then
+                    _G.DF_NS.VisualComp.AddLine(_G.GameTooltip, fs:GetText(), 1, 1, 1, true)
+                end
+            end
+        end
         _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击：在搜索模块中查看来源"], 1, 0.82, 0, true)
         GameTooltip:Show()
     end)
@@ -2826,7 +2902,7 @@ end
 local PAINT_FIRST = 2
 local PAINT_BATCH = 2
 
-function G.PaintList(full)
+function G.PaintList(full, rowsOnly)
     if not G.built then return end
     local cur = (G.pagesData or {})[G.page or 1] or {}
     local total = #cur
@@ -2846,10 +2922,12 @@ function G.PaintList(full)
     else
         G.emptyFs:Hide()
     end
-    G.PaintCats()
-    G.PaintChips()
-    G.PaintPager()
-    G.PaintChrome()
+    if not rowsOnly then
+        G.PaintCats()
+        G.PaintChips()
+        G.PaintPager()
+        G.PaintChrome()
+    end
     if total == 0 then
         G.__paintedSig = G.__viewSig
         return
@@ -2927,6 +3005,7 @@ function G.PaintCats()
         if not b then return end
         b.n:SetText(tostring(nOverride or counts[key] or 0))
         local sel = (G.cat == key)
+        if ns.ForeverSkin then ns.ForeverSkin.Select(b,sel) end
         if sel then
             b.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         elseif b.__clsColor then
@@ -3039,6 +3118,30 @@ local function FoldTable()
     return s.fold
 end
 
+function G.FitCategory(b, native)
+    b.txt:ClearAllPoints()
+    b.txt:SetPoint("LEFT",b,"LEFT",b.__dfPad,0)
+    if native then b.txt:SetPoint("RIGHT",b.n,"LEFT",-6,0) end
+end
+
+function G.FitPage()
+    G.__fitPending = nil
+    for _, e in ipairs((G.pagesData or {})[G.page or 1] or {}) do
+        if e.kind == "bonus" and G.built then G.PaintList(true,true); return end
+    end
+    for _, r in ipairs(G.rowPool or {}) do
+        if r.entry and r:IsShown() then PaintRow(r) end
+    end
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        for _, b in pairs(G.catRows or {}) do G.FitCategory(b,native) end
+        if G.pageFrame and not G.pageFrame:IsVisible() then G.__fitPending = true; return end
+        G.FitPage()
+    end)
+end
+
 local function BuildCats(parent)
     local LayoutCats
     local rawCounts = {}
@@ -3067,6 +3170,8 @@ local function BuildCats(parent)
         b.txt:SetWordWrap(false)
         b.n = MakeFS(b, 14, C_GREY, "RIGHT")
         b.n:SetPoint("RIGHT", -CARD_PAD, 0)
+        b.__dfPad = pad
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then G.FitCategory(b,true) end
         b:SetScript("OnEnter", function()
             if G.cat ~= key and (b.__huiCard or b.__plainCard) then CardState(b, "hover") end
         end)
@@ -3367,6 +3472,7 @@ end
 
 function G.BuildChips(parent)
     G.filterBtn = NewButton(parent, L["过滤器"], 50, 24, 14)
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(G.filterBtn, nil, nil, G.filterBtn:GetFontString()) end
     G.filterBtn:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
     G.filterBtn:SetScript("OnClick", function()
         if G.attrPop and G.attrPop:IsShown() then
@@ -3445,6 +3551,7 @@ function G.SyncFilterPop()
     if not G.filterRows then return end
     for q, bt in pairs(G.filterRows) do
         local on = QSelected(q)
+        if ns.ForeverSkin then ns.ForeverSkin.Select(bt, on) end
         bt.ring:SetShown(not on)
         bt.disc:SetShown(on)
         bt.tick:SetShown(on)
@@ -3461,6 +3568,7 @@ function G.SyncFilterPop()
     local ub = G.useTypeBtn
     if ub then
         local on = G.useType and true or false
+        if ns.ForeverSkin then ns.ForeverSkin.Select(ub, on) end
         ub.ring:SetShown(not on)
         ub.disc:SetShown(on)
         ub.tick:SetShown(on)
@@ -3477,6 +3585,7 @@ function G.SyncFilterPop()
         for key, bt in pairs(G.srcBtns) do
             local on = false
             if type(G.srcSet) == "table" and G.srcSet[key] then on = true end
+            if ns.ForeverSkin then ns.ForeverSkin.Select(bt, on) end
             bt.ring:SetShown(not on)
             bt.disc:SetShown(on)
             bt.tick:SetShown(on)
@@ -3526,11 +3635,16 @@ function G.BuildAttrPop()
     end)
     pop:Hide()
     if ns.hui and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(pop, 6, ns.hui.layer.L3, "both", true, 1)
+        local fill, border, covers = ns.hui.BuildRoundedBG(pop, 6, ns.hui.layer.L3, "both", true, 1)
+        if ns.ForeverSkin then ns.ForeverSkin.Menu(pop, {fill, border, covers}) end
     else
         Cardify(pop, nil, 2)
     end
     G.attrPop = pop
+    if ns.ForeverSkin then
+        pop:HookScript("OnShow", function() ns.ForeverSkin.MenuOpen(G.filterBtn, true) end)
+        pop:HookScript("OnHide", function() ns.ForeverSkin.MenuOpen(G.filterBtn, false) end)
+    end
     PopEscape("DFGearAttrPop")
     PopWatch(pop, function()
         return G.filterBtn and G.filterBtn.IsMouseOver
@@ -3619,6 +3733,7 @@ function G.BuildAttrPop()
         bt.label:SetText(label)
         bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 1))
         bt:SetScript("OnClick", onClick)
+        if ns.ForeverSkin then ns.ForeverSkin.MenuRow(bt, nil, bt.label) end
         return bt
     end
     local function MakeCheckRow(y, label, onClick)
@@ -3641,6 +3756,7 @@ function G.BuildAttrPop()
         bt.label:SetPoint("LEFT", bx, "RIGHT", 7, 0)
         bt.label:SetText(label)
         bt:SetScript("OnClick", onClick)
+        if ns.ForeverSkin then ns.ForeverSkin.MenuRow(bt, nil, bt.label) end
         return bt
     end
     local function SrcToggle(key)
@@ -3699,6 +3815,7 @@ function G.BuildAttrPop()
         G.Refresh()
         ns.PlaySound(1)
     end)
+    if ns.ForeverSkin then ns.ForeverSkin.MenuRow(ub, nil, ub.label) end
     G.useTypeBtn = ub
     local sy = uy + 26 + 6
     local sty = MakeFS(pop, 14, C_GOLD, "LEFT")
@@ -4465,6 +4582,11 @@ function G.Build(page)
 
     local py, pb = PAGE_TOP, PAGE_BOTTOM
     G.pageFrame = page
+    if ns.ForeverSkin then
+        page:HookScript("OnShow", function()
+            if G.__fitPending then G.FitPage() end
+        end)
+    end
 
     local left = CreateFrame("Frame", nil, page)
     Cardify(left, nil, 1)

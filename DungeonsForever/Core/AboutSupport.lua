@@ -8,7 +8,6 @@ local GRID_TOP_PAD = 10
 local LIST_MAX = 57
 local NOTE_H = 58
 
-
 function ns.BuildAboutSupport(about, G)
     local hui = ns.hui
     local head, val, dim = G.head, G.val, G.dim
@@ -183,6 +182,7 @@ function ns.BuildAboutSupport(about, G)
         hui.PaintSolidFill(self.__fill, hui.layer.L4)
     end)
 
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb, track.__fill, thumb.__fill) end
     hui.AddRepaint(card, function()
         hui.PaintSolidFill(track.__fill, hui.layer.L2)
         hui.PaintSolidFill(thumb.__fill, thumb.__hover and hui.layer.L5 or hui.layer.L4)

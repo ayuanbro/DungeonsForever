@@ -710,8 +710,9 @@ end
 
 local function RoundBG(f, r, color)
     if HUI then
-        local fill, border = ns.hui.BuildRoundedBG(f, r, color or ns.hui.layer.L1, "both", true, 1)
-        return fill, border
+        local fill, border, covers = ns.hui.BuildRoundedBG(f, r, color or ns.hui.layer.L1, "both", true, 1)
+        if ns.ForeverSkin and color == ns.hui.layer.L1 then ns.ForeverSkin.Card(f,fill,border,nil,true) end
+        return fill, border, covers
     end
     f.edge = f:CreateTexture(nil, "BACKGROUND")
     f.edge:SetAllPoints(f)
@@ -773,6 +774,41 @@ FV.WIN_BUF = 3
 FV.ROW_PITCH = FV.ROW_H + FV.LIST_GAP
 FV.ROW_INIT = 8
 
+local function ShowRowTip(row)
+    if not (ns.ForeverSkin and ns.ForeverSkin.IsActive()) then
+        if row.__tip and SetTip then
+            SetTip(row, row.__tip)
+            row.__staticTip = true
+        end
+        return
+    end
+    local tip = _G.GameTooltip
+    if not tip then return end
+    local title = row.name:IsTruncated() and row.name:GetText()
+    if not title and not row.__tip then return end
+    tip:SetOwner(row, "ANCHOR_RIGHT")
+    tip:ClearLines()
+    if title and not row.__fid then tip:AddLine(title,1,1,1,true) end
+    if row.__tip then tip:AddLine(row.__tip,1,1,1,true) end
+    tip:Show()
+end
+
+local function EnterRow(self)
+    FV:CardHover(self, true)
+    ShowRowTip(self)
+end
+
+local function LeaveRow(self)
+    FV:CardHover(self, false)
+    GameTooltip:Hide()
+end
+
+local function BindRowHover(r)
+    r:SetScript("OnEnter", EnterRow)
+    r:SetScript("OnLeave", LeaveRow)
+    r.__staticTip = nil
+end
+
 local function MakeRow(parent)
     local r = CreateFrame("Button", nil, parent)
     r:SetSize(FV.LROW_W, FV.ROW_H)
@@ -790,14 +826,7 @@ local function MakeRow(parent)
     r.badge = MakeFS(r, 14, C_TEXT, "RIGHT")
     r.badge:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -11)
     r:EnableMouse(true)
-    r:SetScript("OnEnter", function(self)
-        FV:CardHover(self, true)
-        if self.__tip and SetTip then SetTip(self, self.__tip) end
-    end)
-    r:SetScript("OnLeave", function(self)
-        FV:CardHover(self, false)
-        GameTooltip:Hide()
-    end)
+    BindRowHover(r)
     r:SetScript("OnClick", function(self)
         ns.PlaySound(1)
         FV:SelectFaction(self.__fid)
@@ -1543,6 +1572,7 @@ local function MakeScrollBar(sc, ch, host)
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(bar, thumb) end
     return bar, Update
 end
 
@@ -1583,14 +1613,7 @@ local function MakeQRow(parent)
     r.sub:SetWidth(FV.QROW_W - 12 - FV.QST_H - 14)
     r.sub:SetWordWrap(false)
     r:EnableMouse(true)
-    r:SetScript("OnEnter", function(self)
-        FV:CardHover(self, true)
-        if self.__tip and SetTip then SetTip(self, self.__tip) end
-    end)
-    r:SetScript("OnLeave", function(self)
-        FV:CardHover(self, false)
-        GameTooltip:Hide()
-    end)
+    BindRowHover(r)
     r:SetScript("OnClick", function(self)
         if self.__kind == "group" then
             ns.PlaySound(1)
@@ -1740,6 +1763,30 @@ function FV:MarkNpc(nid, loc)
     end
 end
 
+local function AwaitItem(card, id)
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        card.name:SetText(format(L["物品 #%d"], id))
+        card.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+        if card.__nameW then ApplyFont(card.name, NAME_FS_MAX) end
+    end
+    NameWaitAdd(id)
+    if DG and DG.RequestItem then DG.RequestItem(id) end
+end
+
+local function LayoutItemMeta(f)
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        local width = f.__nameW or (FV.QTXT - 54)
+        if f.clsTex and f.clsTex:IsShown() then width = width - 23 end
+        ns.ForeverSkin.FitLabel(f.meta, width, 12, 11)
+        f.__metaFit = true
+    elseif f.__metaFit then
+        f.meta:SetWidth(0)
+        local path, size, flags = f.meta:GetFont()
+        if size ~= 12 then f.meta:SetFont(path, 12, flags or "") end
+        f.__metaFit = nil
+    end
+end
+
 function FV:PaintQItem(cd, id)
     cd.__id = id
     cd.__it = { id }
@@ -1753,15 +1800,66 @@ function FV:PaintQItem(cd, id)
             if qr then cd.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
     else
-        NameWaitAdd(id)
-        if DG and DG.RequestItem then DG.RequestItem(id) end
+        AwaitItem(cd, id)
     end
     cd.meta:SetText((DG and DG.ItemMeta and DG.ItemMeta(id)) or "")
+    LayoutItemMeta(cd)
     if DG and DG.ItemIcon then cd.iconTex:SetTexture(DG.ItemIcon(id)) end
     if ns.hui and ns.hui.SetIconRing then
         local qq = (DG and DG.QualOf) and DG.QualOf(id) or nil
         ns.hui.SetIconRing(cd.iconTex, qq and { ns.hui.QColor(qq) } or nil)
     end
+end
+
+local function FitFactionRow(r, native)
+    if native then
+        r.name:SetWidth(FV.LROW_W-16)
+        r.badge:SetPoint("TOPRIGHT",r,"TOPRIGHT",-8,-20)
+        local path, size, flags = r.badge:GetFont()
+        if size ~= 12 then r.badge:SetFont(path,12,flags or "") end
+        r.sub:SetWidth(max(1,FV.LROW_W-24-r.badge:GetStringWidth()))
+        r.sub:SetPoint("TOPLEFT",r,"TOPLEFT",8,-20)
+        r.__fit = true
+    elseif r.__fit then
+        r.name:SetWidth(FV.LROW_W-60)
+        r.badge:SetPoint("TOPRIGHT",r,"TOPRIGHT",-8,-11)
+        local path, size, flags = r.badge:GetFont()
+        if size ~= 14 then r.badge:SetFont(path,14,flags or "") end
+        r.sub:SetPoint("TOPLEFT",r,"TOPLEFT",8,-22)
+        r.sub:SetWidth(FV.LROW_W-16-96)
+        r.__fit = nil
+    end
+end
+
+local function FilterCaption()
+    local n = FV.filterCount
+    local prefix = ns.ForeverSkin and ns.ForeverSkin.IsActive() and "" or "▽ "
+    return prefix .. L["筛选"] .. (n and n < #OPTS and (" " .. n) or "")
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        if FV.filterBtn then FV.filterBtn:SetText(FilterCaption()) end
+        if native then
+            for _, row in ipairs(FV.rows or {}) do if row.__staticTip then BindRowHover(row) end end
+            for _, row in ipairs(FV.qRows or {}) do if row.__staticTip then BindRowHover(row) end end
+        end
+        if not (FV.built and ns.PageVisible(FV.page)) then return end
+        for _, row in ipairs(FV.rows or {}) do FitFactionRow(row,native) end
+        if FV:Tab() == "quest" then
+            FV:PaintQuestDetail()
+        else
+            for _, f in ipairs(FV.rCards or {}) do
+                if f.__active then
+                    if f.meta:IsShown() then
+                        LayoutItemMeta(f)
+                    elseif native and f.__sell then
+                        FV:PaintSellCard(f, f.__id, f.__sell, f.__key)
+                    end
+                end
+            end
+        end
+    end)
 end
 
 FV.Build = function(page)
@@ -1805,9 +1903,10 @@ FV.Build = function(page)
     FV.searchPH = MakeFS(sb, 14, C_DIM, "LEFT")
     FV.searchPH:SetPoint("LEFT", sb, "LEFT", 8, 0)
     FV.searchPH:SetText(L["搜索阵营…"])
+    if ns.ForeverSkin then ns.ForeverSkin.Register(sb, "search", { edit = eb }) end
     coroutine.yield()
 
-    local fb = NewButton(leftCard, "▽ " .. L["筛选"], 88, 24, 14)
+    local fb = NewButton(leftCard, FilterCaption(), 88, 24, 14)
     fb:SetPoint("TOPRIGHT", leftCard, "TOPRIGHT", -FV.PAD, -10)
     SetButtonSelected(fb, false)
     fb:SetScript("OnClick", function()
@@ -1815,6 +1914,7 @@ FV.Build = function(page)
         FV:SetPopupShown(not FV.pop:IsShown())
     end)
     FV.filterBtn = fb
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(fb) end
     coroutine.yield()
 
     local popMask = CreateFrame("Frame", nil, page)
@@ -1830,7 +1930,12 @@ FV.Build = function(page)
     pop:EnableMouse(true)
     pop:Hide()
     FV.pop = pop
-    RoundBG(pop, 6, HUI and ns.hui.layer.L3 or nil)
+    local fill, border, covers = RoundBG(pop, 6, HUI and ns.hui.layer.L3 or nil)
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Menu(pop, {fill or pop.bg, border or pop.edge, covers})
+        pop:HookScript("OnShow", function() ns.ForeverSkin.MenuOpen(fb, true) end)
+        pop:HookScript("OnHide", function() ns.ForeverSkin.MenuOpen(fb, false) end)
+    end
     FV.optRows = {}
     for i, opt in ipairs(OPTS) do
         local bt = CreateFrame("Button", nil, pop)
@@ -1859,6 +1964,7 @@ FV.Build = function(page)
             FV:SyncPopup()
             FV.RequestRender()
         end)
+        if ns.ForeverSkin then ns.ForeverSkin.MenuRow(bt, nil, bt.label) end
         FV.optRows[i] = bt
     end
     coroutine.yield()
@@ -1971,6 +2077,7 @@ FV.Build = function(page)
     end)
     vthumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     vthumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(vbar, vthumb) end
     coroutine.yield()
 
     FV.rows = {}
@@ -2020,7 +2127,11 @@ FV.Build = function(page)
     FV.barTrack = CreateFrame("Frame", nil, dChild)
     FV.barTrack:SetHeight(14)
     if HUI and ns.hui.BuildCapsule then
-        ns.hui.BuildCapsule(FV.barTrack, 7, ns.hui.layer.L0)
+        local track = ns.hui.BuildCapsule(FV.barTrack, 7, ns.hui.layer.L0)
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Register(FV.barTrack, "progress")
+            ns.ForeverSkin.Suppress(FV.barTrack, track)
+        end
     else
         FV.barTrack.bg = FV.barTrack:CreateTexture(nil, "BACKGROUND")
         FV.barTrack.bg:SetAllPoints(FV.barTrack)
@@ -2336,6 +2447,7 @@ function FV:SyncPopup()
     for i, opt in ipairs(OPTS) do
         local bt = FV.optRows[i]
         local on = c[opt.key] and true or false
+        if ns.ForeverSkin then ns.ForeverSkin.Select(bt, on) end
         bt.ring:SetShown(not on)
         bt.disc:SetShown(on)
         bt.tick:SetShown(on)
@@ -2347,11 +2459,8 @@ function FV:SyncPopup()
         end
         if on then n = n + 1 end
     end
-    if n >= #OPTS then
-        FV.filterBtn:SetText("▽ " .. L["筛选"])
-    else
-        FV.filterBtn:SetText("▽ " .. L["筛选"] .. " " .. n)
-    end
+    FV.filterCount = n
+    FV.filterBtn:SetText(FilterCaption())
 end
 
 function FV:Tab()
@@ -2560,6 +2669,7 @@ function FV:PaintList()
             r.badge:SetText(STANDINGS[__ti].label .. " " .. NumStr(__lv - STANDINGS[__ti].bottom)
                 .. "/" .. NumStr(STANDINGS[__ti].span))
             r.badge:SetTextColor(_G.DF_NS.VisualComp.RGB(__sc[1], __sc[2], __sc[3]))
+            if ns.ForeverSkin then FitFactionRow(r,ns.ForeverSkin.IsActive()) end
             local sel = (c.sel == x.id)
             r.__selActive = sel and true or nil
             if HUI and r.__huiCard and ns.hui.HuiCardState then
@@ -2689,8 +2799,7 @@ function FV:PaintRewardCard(f, id, fam, key)
             if qr then f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
     else
-        NameWaitAdd(id)
-        if DG and DG.RequestItem then DG.RequestItem(id) end
+        AwaitItem(f, id)
     end
     FV:PaintClassTag(f, id)
     local cItem, cNum = CostOf(fam, key, id)    if cItem then
@@ -2731,6 +2840,7 @@ function FV:PaintRewardCard(f, id, fam, key)
         if DG and DG.ItemMeta then meta = DG.ItemMeta(id) or "" end
         f.meta:SetText(type(meta) == "string" and meta or "")
         f.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+        LayoutItemMeta(f)
         f.meta:Show()
     end
     if DG and DG.ItemIcon then
@@ -2757,12 +2867,12 @@ function FV:PaintSellCard(f, id, sell, key)
             if qr then f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
     else
-        NameWaitAdd(id)
-        if DG and DG.RequestItem then DG.RequestItem(id) end
+        AwaitItem(f, id)
     end
     FV:PaintClassTag(f, id)
     local costs = SellCosts(sell, id)
     if costs then
+        local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
         local nCost = floor(#costs / 2)
         if nCost > 2 then nCost = 2 end
         local cardW = f:GetWidth() or f.__nameW + 53
@@ -2783,6 +2893,8 @@ function FV:PaintSellCard(f, id, sell, key)
                 f.priceNum[i] = fs
             end
             if DG and DG.RequestItem then DG.RequestItem(cItem) end
+            local count = format("×%d", cNum)
+            if native then fs:SetText(count) end
             local costW = 13 + 3 + (fs:GetStringWidth() or 20) + 8
             if x + costW > limitX then
                 nCost = i - 1
@@ -2794,7 +2906,7 @@ function FV:PaintSellCard(f, id, sell, key)
             tex:Show()
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", tex, "TOPRIGHT", 3, 0)
-            fs:SetText(format("×%d", cNum))
+            if not native then fs:SetText(count) end
             fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(GOLD)))
             fs:Show()
             x = x + costW
@@ -2816,6 +2928,7 @@ function FV:PaintSellCard(f, id, sell, key)
         if DG and DG.ItemMeta then meta = DG.ItemMeta(id) or "" end
         f.meta:SetText(type(meta) == "string" and meta or "")
         f.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+        LayoutItemMeta(f)
         f.meta:Show()
     end
     if DG and DG.ItemIcon then
@@ -3554,6 +3667,17 @@ function FV:PaintQuestDetail()
         y = y + h
     end
 
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    local function putText(f, text, height, padding)
+        if native or text.__fitQuest then
+            text:SetWordWrap(native)
+            text.__fitQuest = native
+            if native then height = max(height, math.ceil(TxtH(text,0)) + padding) end
+            if f ~= text then f:SetHeight(height) end
+        end
+        put(f,height)
+    end
+
     local function gap(h)
         y = y + h
     end
@@ -3573,7 +3697,7 @@ function FV:PaintQuestDetail()
         FV.qdName:SetText(L["点左侧任务查看详情"])
         FV.qdName:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         FV.qdName:SetWidth(W)
-        put(FV.qdName, 24)
+        putText(FV.qdName, FV.qdName, 24, 6)
         child:SetHeight(60)
         FV:CullQuestDetail()
         return
@@ -3590,7 +3714,7 @@ function FV:PaintQuestDetail()
     FV.qdName:SetText(QName(q))
     FV.qdName:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
     FV.qdName:SetWidth(W)
-    put(FV.qdName, 22)
+    putText(FV.qdName, FV.qdName, 22, 6)
 
     local sub = {}
     if q.lv then sub[#sub + 1] = format(L["等级 %d"], q.lv) end
@@ -3598,7 +3722,7 @@ function FV:PaintQuestDetail()
     if q.side and QSIDE_TXT[q.side] then sub[#sub + 1] = QSIDE_TXT[q.side] end
     FV.qdSub:SetText(table.concat(sub, "   ·   "))
     FV.qdSub:SetWidth(W)
-    put(FV.qdSub, 20)
+    putText(FV.qdSub, FV.qdSub, 20, 5)
 
     local chipY = y + 2
     local chipX = 0
@@ -3652,7 +3776,7 @@ function FV:PaintQuestDetail()
         f.fs:SetText(txt)
         f.fs:SetWidth(loc and (W - 74) or W)
         f.btn:SetShown(loc and true or false)
-        put(f, 24)
+        putText(f,f.fs,24,6)
     end
 
     local sN = 0
@@ -3680,7 +3804,7 @@ function FV:PaintQuestDetail()
                 f.__qid = pid
                 f.txt:SetText(format("《%s》", QNameByID(pid)))
                 f.txt:SetWidth(W - 20)
-                put(f, 30)
+                putText(f,f.txt,30,12)
                 gap(6)
             end
         end
@@ -3707,7 +3831,7 @@ function FV:PaintQuestDetail()
                 else
                     f.txt:SetText(Q_INK_GOLD .. nm .. Q_END)
                 end
-                put(f, 20)
+                putText(f,f.txt,20,5)
             end
         end
     end

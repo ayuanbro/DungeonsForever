@@ -1181,6 +1181,10 @@ function ns.CreateEditBox(parent, size)
     eb.RestoreBorder = function() Paint(EDIT_BORDER) end
     eb:HookScript("OnEscapePressed", function(self) self:ClearFocus() end)
     eb:HookScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Register(eb, "search")
+        ns.ForeverSkin.Suppress(eb, border)
+    end
     return eb
 end
 

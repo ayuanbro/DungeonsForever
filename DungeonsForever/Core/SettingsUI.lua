@@ -4,6 +4,7 @@ if type(ns) ~= "table" or not ns.IsTitan then ns = _G.DF_NS end
 if not ns or not ns.IsTitan then return end
 
 local FONT = ns.FONT
+local Skin = ns.IsForever and ns.ForeverSkin
 
 local SW = {}
 ns.SettingsWindow = SW
@@ -15,6 +16,7 @@ local C = {
     note = { 0.55, 0.58, 0.62 },
     nav = { 0.74, 0.76, 0.80 },
     white = { 1, 1, 1 },
+    native = { 1, 0.82, 0 },
 }
 
 local WIN_W, WIN_H = 1000, 680
@@ -75,6 +77,10 @@ function H.fs(parent, size, color, flags)
     local t = parent:CreateFontString(nil, "OVERLAY")
     t:SetFont(FONT, size, flags or "")
     if color then t:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end
+    if Skin and not (H.building and H.building.capture) then
+        if color == C.hdr then Skin.Register(t, "title")
+        elseif color == C.dim or color == C.note then Skin.Register(t, "label") end
+    end
     return t
 end
 
@@ -83,16 +89,31 @@ function H.divc(t)
     if d then t:SetColorTexture(_G.DF_NS.VisualComp.RGB(d[1], d[2], d[3], d[4])) else t:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.106, 0.125, 0.161, 1)) end
 end
 
-function H.card(parent, x, y, w)
+function H.card(parent, x, y, w, heading, size)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     f:SetWidth(w)
     f:SetHeight(10)
+    local pieces, border, covers
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(f, 8, ns.hui.layer.L2, "both", true, 1)
+        pieces, border, covers = ns.hui.BuildRoundedBG(f, 8, ns.hui.layer.L2, "both", true, 1)
     else
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 1))
+    end
+    local register = Skin and not (H.building and H.building.capture)
+    if heading then
+        local hd = H.fs(f, size or 14, C.hdr)
+        hd:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -10)
+        hd:SetText(heading)
+        if register then
+            Skin.Register(hd, "legend", {size = 14})
+            Skin.Register(f, "section", {legend = hd})
+            Skin.Suppress(f, pieces, border, covers)
+        end
+    elseif register and pieces then
+        Skin.Register(f, "panel")
+        Skin.Suppress(f, border, covers)
     end
     return f
 end
@@ -177,12 +198,14 @@ function H.setTab(key, v)
 end
 
 local function enhRowTag(r, spec, inset)
+    if Skin then r.__reserve = inset end
     if not spec.tag then return nil end
     local t = H.fs(r, 12, C.dim)
     t:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(inset or 0), -5)
     t:SetJustifyH("RIGHT")
     if t.SetWordWrap then t:SetWordWrap(false) end
     t:SetText(spec.tag)
+    if Skin then r.__tag = t end
     return t
 end
 
@@ -234,6 +257,7 @@ function H.toggle(card, spec, w)
         local hl = H.fs(r, 12, C.dim)
         local reserve = spec.countKey and 108 or 52
         if spec.inlineHelp then
+            if Skin then r.__inlineHelp = true end
             hl:SetPoint("LEFT", l, "RIGHT", 8, 0)
             hl:SetJustifyH("LEFT")
             if hl.SetWordWrap then hl:SetWordWrap(false) end
@@ -247,6 +271,7 @@ function H.toggle(card, spec, w)
             hl:SetJustifyH("LEFT")
         end
         hl:SetText(spec.help)
+        if Skin and not spec.inlineHelp then r.__help = hl end
         if spec.countKey and not spec.inlineHelp then
             local hh = hl.GetStringHeight and hl:GetStringHeight() or 0
             if hh > 14 then
@@ -276,6 +301,7 @@ function H.note(card, spec, w)
     l:SetJustifyH("LEFT")
     l:SetWordWrap(true)
     l:SetText(spec.text or "")
+    if Skin then r.__note = l end
     return r
 end
 
@@ -291,13 +317,21 @@ function H.select(card, spec, w)
     if bw < 72 then bw = 72 end
     btn:SetSize(bw, 24)
     btn:SetPoint("RIGHT", r, "RIGHT", -4, 0)
+    if Skin and not (H.building and H.building.capture) then
+        Skin.Register(btn, "dropdown")
+        r.__choice = btn
+    end
     local function labelOf(v)
         for _, o in ipairs(spec.options) do if o[1] == v then return o[2] end end
         return tostring(v)
     end
     local function paint()
         local fs = btn:GetFontString()
-        if fs then fs:SetFont(FONT, 14, ""); fs:SetText(labelOf(spec.get and spec.get())) end
+        if fs then
+            fs:SetFont(FONT, 14, "")
+            fs:SetText(labelOf(spec.get and spec.get()))
+            if r.__choice and Skin.IsActive() then H.fitChoice(btn) end
+        end
     end
     paint()
     btn:SetScript("OnClick", function(self)
@@ -321,6 +355,7 @@ function H.select(card, spec, w)
         hl:SetWidth(w - 52)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        if Skin then r.__help = hl end
     end
     r.__labelFS = l
     return r
@@ -371,6 +406,10 @@ function H.stepper(card, spec, w)
     end
     setText(plus, "+")
     setText(minus, "-")
+    if Skin and not (H.building and H.building.capture) then
+        Skin.Register(minus, "step", {size = 15})
+        Skin.Register(plus, "step", {size = 15})
+    end
     local function clamp(v)
         v = tonumber(v)
         if v == nil then return nil end
@@ -439,6 +478,7 @@ function H.stepper(card, spec, w)
         hl:SetWidth(w - 100)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        if Skin then r.__help = hl end
     end
     r.__labelFS = l
     return r
@@ -469,6 +509,7 @@ function H.button(card, spec, w)
         end
     end
     paint()
+    if Skin and not (H.building and H.building.capture) then Skin.Register(btn,"action") end
     if spec.onButton then spec.onButton(btn) end
     btn:SetScript("OnClick", function()
         ping()
@@ -479,12 +520,14 @@ function H.button(card, spec, w)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
     enhRowTag(r, spec, 152)
+    if Skin and spec.stack then r.__reserve = nil end
     if spec.help then
         local hl = H.fs(r, 12, C.dim)
         hl:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
         hl:SetWidth(w - 154)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        if Skin then r.__help = hl end
     end
     r.paint = paint
     r.__labelFS = l
@@ -501,6 +544,7 @@ function H.swatch(card, spec, w)
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
+    if spec.modern then spec.__caption = l end
     local x = 6
     local y = -26
     for _, o in ipairs(spec.options) do
@@ -519,6 +563,7 @@ function H.swatch(card, spec, w)
             ping()
             if spec.set then spec.set(o[1]) end
             H.__last = spec; if H.onChange then H.onChange() end
+            if spec.modern then return end
             for _, b in ipairs(spec.__dots or {}) do b.hl:Hide() end
             bt.hl:Show()
         end)
@@ -526,7 +571,7 @@ function H.swatch(card, spec, w)
         hl:SetPoint("TOPLEFT", bt, "TOPLEFT", -3, 3)
         hl:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", 3, -3)
         hl:SetColorTexture(1, 1, 1, 0.9)
-        hl:SetDrawLayer("OVERLAY", 7)
+        if spec.modern then hl:SetDrawLayer("BORDER") else hl:SetDrawLayer("OVERLAY", 7) end
         hl:Hide()
         bt.hl = hl
         spec.__dots = spec.__dots or {}
@@ -547,11 +592,16 @@ function H.row(card, spec, w)
     elseif kind == "button" then rf = H.button(card, spec, w)
     elseif kind == "swatch" then rf = H.swatch(card, spec, w)
     else rf = H.note(card, spec, w) end
+    if Skin and rf and rf.__labelFS and not (H.building and H.building.capture) then
+        Skin.Register(rf.__labelFS, "rowLabel", {size = 14})
+    end
     if rf and spec.dim then
         rf:SetAlpha(0.40)
         rf.__dim = true
     end
-    if rf and H.building and H.indexing and kind ~= "note" then H.recordIndex(rf, spec) end
+    if rf and H.building and H.indexing and kind ~= "note" and (not Skin or H.building.capture) then
+        H.recordIndex(rf, spec)
+    end
     return rf
 end
 
@@ -895,7 +945,7 @@ local function captureTab(page, ti, sandbox, w)
     body:SetPoint("TOPLEFT", pf, "TOPLEFT", 0, 0)
     body:SetWidth(w)
     local prevB = H.building
-    H.building = { page = page, ti = ti, tabName = page.tabs[ti].name }
+    H.building = { page = page, ti = ti, tabName = page.tabs[ti].name, capture = true }
     pcall(page.tabs[ti].build, body, w)
     H.building = prevB
 end
@@ -909,6 +959,7 @@ function H.buildIndex()
     if not sandbox then
         sandbox = CreateFrame("Frame", nil, win)
         sandbox:Hide()
+        sandbox.__dfSkinIgnore = true
         H.__indexSandbox = sandbox
     end
     local tasks = {}
@@ -953,10 +1004,37 @@ function H.hideDrop()
     H.paintLit()
 end
 
+function H.fitResult(row,native)
+    local all = row.goFS ~= nil
+    local lab,crumb,val = row.labelFS,row.crumbFS,row.valFS
+    if native then
+        local room = row:GetWidth() - (all and 92 or 8) - val:GetWidth() - 18
+        Skin.FitLabel(lab,room,all and not row.rec and 12 or 14,12)
+        Skin.FitLabel(crumb,room,12,11)
+        Skin.FitLabel(val,val:GetWidth(),12,11)
+    else
+        local w = all and SCROLL_W-200 or 250
+        lab:SetWidth(w)
+        lab:SetFont(FONT,all and not row.rec and 12 or 14,"")
+        crumb:SetWidth(w)
+        crumb:SetFont(FONT,12,"")
+        val:SetFont(FONT,12,"")
+        crumb:SetWordWrap(true)
+        val:SetWordWrap(true)
+    end
+    if all then
+        local hot = row.rec and row:IsVisible() and row:IsMouseOver() or false
+        row.hl:SetShown(not native and hot)
+        Skin.CardHover(row,hot)
+    end
+end
+
 function H.paintLit()
     if not H.dropRows then return end
     for i, row in ipairs(H.dropRows) do
-        if row.hl then row.hl:SetShown(row:IsShown() and i == H.sel) end
+        local sel = row:IsShown() and i == H.sel
+        if Skin then Skin.Select(row,sel) end
+        if row.hl then row.hl:SetShown(sel and not (Skin and Skin.IsActive())) end
     end
 end
 
@@ -994,6 +1072,7 @@ function H.renderDrop(q)
                 if rec.section and rec.section ~= "" then crumb = crumb .. " · " .. rec.section end
                 row.crumbFS:SetText(crumb)
                 row.valFS:SetText(H.valueText(rec))
+                if Skin and Skin.IsActive() then H.fitResult(row,true) end
                 row:Show()
             else
                 row.rec = nil
@@ -1009,6 +1088,7 @@ function H.renderDrop(q)
 end
 
 function H.globalSearch(q)
+    if Skin and Skin.IsActive() and H.seeFrame and H.seeFrame:IsShown() then H.closeSeeAll() end
     q = q or ""
     if q == "" then
         H.searchActive = false
@@ -1149,8 +1229,15 @@ function H.seeGetRow(i)
     go:SetText("跳转 >")
     row.goFS = go
     row:SetScript("OnClick", function() if row.rec then H.jump(row.rec) end end)
-    row:SetScript("OnEnter", function() if row.rec then row.hl:Show() end end)
-    row:SetScript("OnLeave", function() if row.hl then row.hl:Hide() end end)
+    if Skin then Skin.Register(row,"listRow") end
+    row:SetScript("OnEnter", function()
+        if not row.rec then return end
+        if Skin and Skin.IsActive() then Skin.CardHover(row,true) else row.hl:Show() end
+    end)
+    row:SetScript("OnLeave", function()
+        if Skin then Skin.CardHover(row,false) end
+        row.hl:Hide()
+    end)
     H.seeRows[i] = row
     return row
 end
@@ -1211,6 +1298,18 @@ function H.buildSeeAll()
     H.seeRows = {}
 end
 
+function H.fitResultHeader(native)
+    if native then
+        Skin.FitLabel(H.seeTitle,SCROLL_W-120,15,12)
+        Skin.FitLabel(H.seeSub,SCROLL_W-120,12,11)
+    else
+        H.seeTitle:SetFont(FONT,15,"")
+        H.seeSub:SetFont(FONT,12,"")
+        H.seeTitle:SetWordWrap(true)
+        H.seeSub:SetWordWrap(true)
+    end
+end
+
 function H.closeSeeAll()
     if H.seeFrame then H.seeFrame:Hide() end
 end
@@ -1225,6 +1324,7 @@ function H.openSeeAll()
     local sub = #matches .. " 项设置匹配"
     if #toks > 0 then sub = sub .. "（关键词：" .. table.concat(toks, " / ") .. "）" end
     H.seeSub:SetText(sub)
+    if Skin and Skin.IsActive() then H.fitResultHeader(true) end
     local entries = {}
     if #matches == 0 then
         entries[1] = { header = true, title = "没有找到匹配的设置。" }
@@ -1274,6 +1374,7 @@ function H.openSeeAll()
         end
         row:SetPoint("TOPLEFT", H.seeChild, "TOPLEFT", 0, -y)
         row:Show()
+        if Skin and Skin.IsActive() then H.fitResult(row,true) end
         y = y + row:GetHeight()
     end
     for i = #entries + 1, #H.seeRows do H.seeRows[i]:Hide() end
@@ -1331,6 +1432,7 @@ function H.buildSearchUI()
         val:SetJustifyH("RIGHT")
         row.valFS = val
         local idx = i
+        if Skin then Skin.Register(row,"listRow") end
         row:SetScript("OnClick", function() if row.rec then H.jump(row.rec) end end)
         row:SetScript("OnEnter", function() H.sel = idx; H.paintLit() end)
         H.dropRows[i] = row
@@ -1355,14 +1457,80 @@ function H.buildSearchUI()
     H.buildSeeAll()
 end
 
+function H.fitChoice(btn)
+    local fs = btn:GetFontString()
+    if fs then Skin.FitLabel(fs, btn:GetWidth() - (btn.__dfLook.showArrow and 24 or 8), 14, 11) end
+end
+
+local function fitSetting(r, native)
+    local h = r.__h
+    local label, help = r.__labelFS, r.__help
+    if label and r.__reserve and not r.__inlineHelp then
+        if native then
+            local avail = r:GetWidth() - r.__reserve - 8
+            if r.__tag then avail = avail - r.__tag:GetStringWidth() - 6 end
+            Skin.FitLabel(label, avail, 14, 11)
+        else
+            label:SetWidth(0)
+            label:SetWordWrap(true)
+        end
+    end
+    if r.__choice then
+        if native then H.fitChoice(r.__choice)
+        else
+            local fs = r.__choice:GetFontString()
+            fs:SetWidth(0)
+            fs:SetWordWrap(true)
+            fs:SetFont(FONT,14,"")
+        end
+    end
+    if help then
+        if not r.__helpW then r.__helpW = help:GetWidth() end
+        help:SetWidth(native and math.min(r.__helpW,r:GetWidth()-(r.__reserve or 0)-8) or r.__helpW)
+        if native then h = math.max(h, 14 + label:GetStringHeight() + help:GetStringHeight()) end
+    elseif native and r.__note then
+        h = math.max(h, 10 + r.__note:GetStringHeight())
+    end
+    r:SetHeight(h)
+    return h
+end
+
+function H.layoutSettings(pf, native)
+    local body = pf.__body
+    if not body or not body.__sections then return end
+    if (pf.__nativeRows or false) == native and (not native or pf.__layoutGen == H.layoutGen) then return end
+    pf.__nativeRows, pf.__layoutGen = native, H.layoutGen
+    local shifts, growth = {}, 0
+    for _,card in ipairs(body.__sections) do
+        local x = card.__x
+        local dy = card:GetWidth() == body:GetWidth() and growth or (shifts[x] or 0)
+        card:SetPoint("TOPLEFT", body, "TOPLEFT", x, card.__y - dy)
+        local heights = {}
+        for j=1,card.__cols do heights[j] = 36 end
+        for _,r in ipairs(card.__rows) do
+            local h = fitSetting(r,native)
+            local col = r.__column
+            local y = col and heights[col] or math.max(unpack(heights))
+            r:SetPoint("TOPLEFT",card,"TOPLEFT",r.__rowX,-y)
+            if col then heights[col] = y+h
+            else for j=1,#heights do heights[j] = y+h end end
+        end
+        local height = math.max(unpack(heights)) + PAD
+        card:SetHeight(height)
+        shifts[x] = dy + height - card.__baseH
+        growth = math.max(growth,shifts[x])
+    end
+    local delta = growth - (pf.__growth or 0)
+    pf.__growth = growth
+    body:SetHeight(body:GetHeight()+delta)
+    pf:SetHeight(pf:GetHeight()+delta)
+end
+
 function H.section(pf, y, w, sec, xoff)
-    local card = H.card(pf, xoff or 0, y, w)
+    local card = H.card(pf, xoff or 0, y, w, sec.title)
     card.__isSection = true
     if H.building then H.building.section = sec.title end
     card.__secTitle = sec.title
-    local hd = H.fs(card, 14, C.hdr)
-    hd:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -10)
-    hd:SetText(sec.title)
     if sec.masterGet then
         local cb = CreateFrame("CheckButton", nil, card)
         cb:SetSize(36, 20)
@@ -1381,6 +1549,11 @@ function H.section(pf, y, w, sec, xoff)
     local hdrH = 36
     local ncols = sec.single and 1 or (tonumber(sec.cols) or 2)
     local colW = math.floor((w - PAD * 2 - GAP * (ncols - 1)) / ncols)
+    if Skin and pf.__page and not (H.building and H.building.capture) then
+        pf.__sections = pf.__sections or {}
+        pf.__sections[#pf.__sections + 1] = card
+        card.__x, card.__y, card.__cols, card.__rows = xoff or 0, y, ncols, {}
+    end
     local colY = {}
     for i = 1, ncols do colY[i] = -hdrH end
     local idx = 0
@@ -1389,6 +1562,10 @@ function H.section(pf, y, w, sec, xoff)
             local top = colY[1]
             for i = 2, ncols do if colY[i] < top then top = colY[i] end end
             local rf = H.row(card, spec, w - PAD * 2)
+            if card.__rows then
+                card.__rows[#card.__rows+1] = rf
+                rf.__rowX = PAD
+            end
             rf:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, top)
             for i = 1, ncols do colY[i] = top - rf.__h end
         else
@@ -1396,6 +1573,10 @@ function H.section(pf, y, w, sec, xoff)
             local col = ((idx - 1) % ncols) + 1
             local x = PAD + (col - 1) * (colW + GAP)
             local rf = H.row(card, spec, colW)
+            if card.__rows then
+                card.__rows[#card.__rows+1] = rf
+                rf.__rowX, rf.__column = x, col
+            end
             rf:SetPoint("TOPLEFT", card, "TOPLEFT", x, colY[col])
             colY[col] = colY[col] - rf.__h
         end
@@ -1403,16 +1584,14 @@ function H.section(pf, y, w, sec, xoff)
     local bottom = colY[1]
     for i = 2, ncols do if colY[i] < bottom then bottom = colY[i] end end
     local height = (-bottom) + PAD
+    if card.__rows then card.__baseH = height end
     card:SetHeight(height)
     return y - height - 8
 end
 
 function H.previewTheme(pf, y, w)
-    local card = H.card(pf, 0, y, w)
+    local card = H.card(pf, 0, y, w, Skin and "实时预览" or "示例控件 · 强调色随主题实时变化", 12)
     card:SetHeight(100)
-    local t = H.fs(card, 12, C.hdr)
-    t:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -10)
-    t:SetText("示例控件 · 强调色随主题实时变化")
     local xs = { 20, 190, 360 }
     local labs = { "开关一", "开关二", "开关三" }
     for i = 1, 3 do
@@ -1427,7 +1606,7 @@ function H.previewTheme(pf, y, w)
     end
     local lab = H.fs(card, 12, C.note)
     lab:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 14, 8)
-    lab:SetText("这些就是插件里真实使用的开关样式。")
+    lab:SetText(Skin and "点击这些开关可以预览效果，不会更改手册功能。" or "这些就是插件里真实使用的开关样式。")
     return y - 100
 end
 
@@ -2180,6 +2359,7 @@ function H.resetTab(pageKey, ti)
         return true
     elseif pageKey == "appearance" then
         if ti == 1 then
+            if Skin and Skin.IsActive() and not Skin.SetActive(false) then return false end
             if db.libHUI then db.libHUI.colorTheme = nil end
             if ns.hui and ns.hui.ApplyColorTheme then pcall(ns.hui.ApplyColorTheme, "green") end
             return true
@@ -2310,8 +2490,13 @@ function H.rebuildCurrentTab()
     local ti = SW.currentTab or 1
     local ck = tostring(key) .. "#" .. ti
     local old = tabFrames[ck]
+    if Skin and old and old.paintSkin then
+        old.paintSkin()
+        return
+    end
     if old then
         if old.Hide then old:Hide() end
+        if Skin then Skin.DetachTree(old) end
         if old.SetParent then pcall(old.SetParent, old, nil) end
         tabFrames[ck] = nil
     end
@@ -2325,6 +2510,10 @@ function H.confirmResetAll()
             button1 = "确定",
             button2 = "取消",
             OnAccept = function()
+                if Skin and Skin.IsActive() and InCombatLockdown and InCombatLockdown() then
+                    H.showToast("战斗结束后再重置设置")
+                    return
+                end
                 if H.resetAll then pcall(H.resetAll) end
                 if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
                 if H.syncPageMaster then pcall(H.syncPageMaster) end
@@ -2755,11 +2944,18 @@ function H.mapBand(pf, y, w, pins, forceMapID)
     return y - h - 14
 end
 
+function H.closeQuickPicker()
+    if H.__quickDunPop then H.__quickDunPop:Hide() end
+    if H.__quickDunCatcher then H.__quickDunCatcher:Hide() end
+end
+
 function H.showQuickDunPopup(anchorBtn)
+    local native = Skin and Skin.IsActive()
     local function q() return H.quick() end
     local pad, gap, cols, rowH = 10, 6, 4, 22
     local AC = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
     local function applyCheck(cell, on)
+        if Skin then Skin.Select(cell,on) end
         if on then
             if cell.ring then cell.ring:Hide() end
             if cell.disc then cell.disc:Show(); cell.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(AC[1], AC[2], AC[3])) end
@@ -2796,6 +2992,12 @@ function H.showQuickDunPopup(anchorBtn)
         catcher:Hide()
         catcher:SetScript("OnMouseDown", function() if H.__quickDunPop then H.__quickDunPop:Hide() end end)
         H.__quickDunCatcher = catcher
+        if Skin then
+            pop:HookScript("OnHide", function()
+                if pop.__dfPicker then catcher:Hide() end
+            end)
+            Skin.OnChange(H.closeQuickPicker)
+        end
         if UISpecialFrames then
             local has = false
             for _, n in ipairs(UISpecialFrames) do if n == "DFQuickDunPop" then has = true end end
@@ -2808,7 +3010,8 @@ function H.showQuickDunPopup(anchorBtn)
         if key ~= nil and d.name then list[#list + 1] = { key = key, name = d.name or d.cn or tostring(key) } end
     end
     local avail = (UIParent:GetWidth() or 1000) - 40
-    local popW = math.min(4 * 118 + 2 * pad + 3 * gap, avail)
+    pop.__dfPicker = native
+    local popW = math.min(4 * (native and 160 or 118) + 2 * pad + 3 * gap, avail)
     local cellW = math.floor((popW - 2 * pad - 3 * gap) / cols)
     local nrows = math.max(1, math.ceil(#list / cols))
     pop:SetSize(popW, 2 * pad + nrows * rowH + (nrows - 1) * gap)
@@ -2836,6 +3039,22 @@ function H.showQuickDunPopup(anchorBtn)
             tx:SetPoint("LEFT", cell, "LEFT", 24, 0)
             tx:SetJustifyH("LEFT")
             cell.tx = tx
+            if Skin then
+                Skin.MenuRow(cell,nil,tx)
+                local function clearTip()
+                    local tip = _G.GameTooltip
+                    if tip:GetOwner() == cell then tip:Hide() end
+                end
+                cell:HookScript("OnEnter",function()
+                    if not Skin.IsActive() or not tx:IsTruncated() then return end
+                    local tip = _G.GameTooltip
+                    tip:SetOwner(cell,"ANCHOR_RIGHT")
+                    tip:SetText(tx:GetText(),1,1,1,nil,true)
+                    tip:Show()
+                end)
+                cell:HookScript("OnHide",clearTip)
+                cell:HookScript("OnLeave",clearTip)
+            end
             pop.cells[i] = cell
         end
     end
@@ -2851,8 +3070,17 @@ function H.showQuickDunPopup(anchorBtn)
         cell:SetSize(cellW, rowH)
         cell.key = it.key
         local tx = cell.tx
+        if not native and cell.__dfFit then
+            tx:SetWidth(0)
+            tx:SetWordWrap(true)
+            tx:SetFont(FONT,12,"")
+            cell.__dfFit = nil
+        end
         tx:SetText(it.name)
-        if tx.GetStringWidth and ((tx:GetStringWidth() or 0) > (cellW - 30)) then
+        if native then
+            Skin.FitLabel(tx,cellW-30,12,11)
+            cell.__dfFit = true
+        elseif tx.GetStringWidth and ((tx:GetStringWidth() or 0) > (cellW - 30)) then
             local chars = {}
             for ch in string.gmatch(it.name, "[%z\1-\127\194-\244][\128-\191]*") do chars[#chars + 1] = ch end
             local out = ""
@@ -2967,14 +3195,138 @@ P.appearance = function(pf, w)
     return -y + 6
 end
 
+local function skinChoice(row, x, width, native, name)
+    local b = CreateFrame("Button", nil, row, "BackdropTemplate")
+    b:SetPoint("TOPLEFT", row, "TOPLEFT", x, 0)
+    b:SetSize(width, 98)
+    local solid = "Interface\\Buttons\\WHITE8X8"
+    b:SetBackdrop({ bgFile = solid, edgeFile = solid, edgeSize = 2 })
+    local icon = b:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(34, 34)
+    icon:SetPoint("TOPLEFT", b, "TOPLEFT", 13, -13)
+    icon:SetTexture(native and "Interface\\Icons\\INV_Shield_01"
+        or "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp")
+    local title = H.fs(b, 16, C.white)
+    title:SetPoint("LEFT", icon, "RIGHT", 12, 0)
+    title:SetText(name)
+    local mark = b:CreateTexture(nil, "OVERLAY")
+    mark:SetSize(22, 22)
+    mark:SetPoint("RIGHT", b, "RIGHT", -12, 19)
+    mark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    local desc = H.fs(b, 12, { 0.82, 0.80, 0.76 })
+    desc:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 14, 12)
+    desc:SetText(native and "青铜边框、金色标题与游戏原生控件" or "圆角面板与自选主题色，沿用手册原有外观")
+    local samples = {}
+    for i = 1, 4 do
+        local swatch = b:CreateTexture(nil, "ARTWORK")
+        swatch:SetSize(21, 14)
+        swatch:SetPoint("RIGHT", mark, "LEFT", -12 - (4 - i) * 24, 0)
+        samples[i] = swatch
+    end
+    local line = b:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("TOPLEFT", b, "TOPLEFT", 14, -57)
+    line:SetPoint("TOPRIGHT", b, "TOPRIGHT", -14, -57)
+    line:SetHeight(2)
+    local function paint()
+        local selected = Skin.IsActive() == native
+        local palette = not native and ns.hui.LayerSnapshotOf(b.themeKey or "green")
+        local accent = native and C.native or palette.ACCENT
+        local r, g, blue = ns.VisualComp.RGB(accent[1], accent[2], accent[3])
+        local a = selected and 1 or (b.hover and 0.78 or 0.34)
+        b:SetBackdropBorderColor(r, g, blue, a)
+        if native then
+            b:SetBackdropColor(0.04, 0.03, 0.01, 1)
+            samples[1]:SetColorTexture(ns.VisualComp.RGB(0.17, 0.11, 0.04))
+            samples[2]:SetColorTexture(ns.VisualComp.RGB(0.51, 0.37, 0.18))
+            samples[4]:SetColorTexture(ns.VisualComp.RGB(0.83, 0.75, 0.58))
+        else
+            local layer = palette.L1
+            samples[1]:SetColorTexture(ns.VisualComp.RGB(unpack(palette.L3)))
+            samples[2]:SetColorTexture(ns.VisualComp.RGB(unpack(palette.L5)))
+            samples[4]:SetColorTexture(ns.VisualComp.RGB(0.89, 0.90, 0.92))
+            b:SetBackdropColor(ns.VisualComp.RGB(layer[1], layer[2], layer[3], 1))
+        end
+        samples[3]:SetColorTexture(r, g, blue)
+        line:SetColorTexture(r, g, blue, a)
+        if selected then title:SetTextColor(1, 1, 1) else title:SetTextColor(r, g, blue) end
+        mark:SetShown(selected)
+    end
+    b:SetScript("OnEnter", function() b.hover = true; paint() end)
+    b:SetScript("OnLeave", function() b.hover = nil; paint() end)
+    b:SetScript("OnClick", function()
+        if Skin.IsActive() == native then return end
+        ping()
+        if not Skin.SetActive(native) then
+            if InCombatLockdown and InCombatLockdown() then
+                H.showToast("战斗结束后再切换皮肤")
+            else
+                H.showToast("未能切换皮肤，已保留原来的外观")
+            end
+        end
+    end)
+    return function(key) b.themeKey = key; paint() end
+end
+
+local function skinPicker(body, y, w, spec)
+    local card = H.card(body, 0, y, w, spec.label)
+    card.__isSection, card.__secTitle = true, spec.label
+    card:SetHeight(150)
+    local row = CreateFrame("Frame", nil, card)
+    row.__label = spec.label
+    row:SetSize(w - 2 * PAD, 98)
+    row:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -36)
+    local width = math.floor((w - 2 * PAD - 12) / 2)
+    local modern = skinChoice(row, 0, width, false, spec.options[1][2])
+    local native = skinChoice(row, width + 12, width, true, spec.options[2][2])
+    return y - 158, function(key) modern(key); native(key) end
+end
+
+local function refreshAppearance()
+    local tab = tabFrames["appearance#1"]
+    if tab and tab.paintSkin then tab.paintSkin() end
+end
+
 P.appearanceTheme = function(pf, w)
     local y = -2
     local themes = { { "green", "绿", { 0.27, 0.75, 0.45 } }, { "youfeng", "青绿", { 0.38, 0.82, 0.49 } }, { "zhangliangying", "金棕", { 0.89, 0.73, 0.35 } }, { "orange", "橙", { 0.93, 0.64, 0.39 } }, { "orangered", "橙红", { 0.91, 0.49, 0.36 } }, { "red", "红", { 0.89, 0.36, 0.35 } }, { "pink", "暗粉", { 0.94, 0.66, 0.74 } }, { "tonghang", "青蓝", { 0.44, 0.79, 0.86 } }, { "qq", "湖蓝", { 0.44, 0.70, 0.88 } } }
-    y = H.section(pf, y, w, { title = "主题色", rows = {
-        { kind = "swatch", full = true, label = "主题配色", options = themes,
-          get = function() local db = ns.DB(); return (db.libHUI and db.libHUI.colorTheme) or "green" end,
-          set = function(v) if ns.hui and ns.hui.ApplyColorTheme then ns.hui.ApplyColorTheme(v) end end },
-    } })
+    local colors = { kind = "swatch", full = true, label = "主题配色", options = themes, modern = Skin and true,
+        get = function()
+            local hui = DungeonsForeverDB and DungeonsForeverDB.libHUI
+            return (hui and hui.colorTheme) or "green"
+        end,
+        set = function(v) if ns.hui and ns.hui.ApplyColorTheme then ns.hui.ApplyColorTheme(v) end end }
+    local paint
+    if Skin then
+        local spec = {
+            kind = "select", label = "界面皮肤", options = { { false, "手册默认风格" }, { true, "魔兽世界：无限" } },
+            get = Skin.IsActive, alias = "魔兽世界无限 游戏皮肤 现代皮肤 原生皮肤 手册默认风格 风格 forever skin hui pifu",
+        }
+        if H.building and H.building.capture then
+            H.building.section = spec.label
+            H.recordIndex(pf, spec)
+            H.building.section = "主题色"
+            H.recordIndex(pf, colors)
+            return 0
+        end
+        y, paint = skinPicker(pf, y, w, spec)
+    end
+    y = H.section(pf, y, w, { title = "主题色", rows = { colors } })
+    if Skin then
+        y = H.previewTheme(pf, y, w)
+        local function refresh()
+            local native = Skin.IsActive()
+            local key = colors.get()
+            paint(key)
+            colors.__caption:SetText(native and "主题配色（切回手册默认风格后可调整，原配色已保留）" or colors.label)
+            for i, dot in ipairs(colors.__dots) do
+                dot:SetEnabled(not native)
+                dot:SetAlpha(native and 0.55 or 1)
+                dot.hl:SetShown(colors.options[i][1] == key)
+            end
+        end
+        pf.__page.paintSkin = refresh
+        refresh()
+    end
     return -y + 6
 end
 
@@ -3932,7 +4284,6 @@ function H.enhBookPreview(body, x, y, w)
     local hint2 = H.fs(card, 11, C.note)
     hint2:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y2 - dh(h2) - 6)
     hint2:SetText("")
-
 
     local foot = H.fs(card, 11, C.note)
     foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y2 - dh(h2) - 26)
@@ -6959,8 +7310,8 @@ H.addPage("常规", "general", "常规", "界面缩放、快捷按钮栏与入�
 H.addPage("常规", "quickbar", "快捷栏", "快捷按钮栏与主界面入口标签页。", {
     { name = "快捷栏", build = P.generalQuick },
 })
-H.addPage("常规", "appearance", "外观", "主界面共用的主题色、图标描边与画面补偿。", {
-    { name = "主题", build = P.appearanceTheme, preview = "theme" },
+H.addPage("常规", "appearance", "外观", Skin and "切换手册皮肤，调整主题色、图标描边与画面补偿。" or "主界面共用的主题色、图标描边与画面补偿。", {
+    { name = "主题", build = P.appearanceTheme, preview = not Skin and "theme" },
     { name = "图标描边", build = P.appearanceRing, preview = "ring" },
     { name = "卡片对齐", build = P.appearanceCalib },
     { name = "画面补偿", build = P.appearanceComp },
@@ -7066,34 +7417,53 @@ function H.ensureFrame(page, ti)
     return pf
 end
 
-function H.renderTabs(page)
-    for _, b in ipairs(tabButtons) do b:Hide() end
-    tabButtons = {}
+function H.renderTabs(page, layoutOnly)
+    if not layoutOnly then
+        for _, b in ipairs(tabButtons) do b:Hide() end
+    end
+    if not Skin then tabButtons = {} end
+    local native = Skin and Skin.IsActive()
     if #page.tabs <= 1 then return end
     local x = 0
     for i, t in ipairs(page.tabs) do
-        local bt = ns.CreateButton(tabBar)
+        local bt = tabButtons[i]
+        if not bt then
+            bt = ns.CreateButton(tabBar)
+            if Skin then Skin.Register(bt, "tab", {tabRow = true}) end
+            bt:SetScript("OnClick", function() ping(); SW.SelectTab(i) end)
+            tabButtons[i] = bt
+        end
         local fs = bt.GetFontString and bt:GetFontString()
         local tw = 72
         if fs then
-            fs:SetFont(FONT, 14, "")
+            fs:SetFont(native and Skin.TabFont() or FONT, native and 13 or 14, "")
             fs:SetText(t.name)
             local sw = tonumber(fs:GetStringWidth()) or 40
-            tw = math.max(72, sw + 30)
+            tw = native and math.max(68, math.ceil(sw) + 28) or math.max(72, sw + 30)
         end
         bt:SetSize(tw, 26)
+        bt:ClearAllPoints()
         bt:SetPoint("TOPLEFT", tabBar, "TOPLEFT", x, 0)
-        bt:SetScript("OnClick", function() ping(); SW.SelectTab(i) end)
+        bt:Show()
         if ns.hui and ns.hui.SetButtonSelected then
             ns.hui.SetButtonSelected(bt, i == currentTab, "tab")
         end
-        tabButtons[#tabButtons + 1] = bt
-        x = x + tw + 8
+        if native then Skin.Refresh(bt) end
+        x = x + tw + (native and 4 or 8)
     end
+end
+
+function H.closeOverlays()
+    if not (Skin and Skin.IsActive()) then return end
+    ns.hui.HideHandbookMenu(win)
+    H.closeQuickPicker()
+    H.hideDrop()
+    H.closeSeeAll()
 end
 
 function SW.SelectTab(ti)
     if not currentPage or not currentPage.tabs[ti] then return end
+    H.closeOverlays()
     currentTab = ti
     SW.currentTab = ti
     if H.detachMiniMap then H.detachMiniMap() end
@@ -7102,6 +7472,7 @@ function SW.SelectTab(ti)
         if f:GetParent() == contentChild then f:Hide() end
     end
     local pf = H.ensureFrame(currentPage, ti)
+    if Skin then H.layoutSettings(pf,Skin.IsActive()) end
     pf:Show()
     if pf.__enhPaint then pcall(pf.__enhPaint) end
     if pf.__tips then
@@ -7134,13 +7505,16 @@ end
 local navSel
 
 local function setActiveNav(key)
+    local native = Skin and Skin.IsActive()
     for k, b in pairs(navButtons) do
-        if b.fs then
-            if k == key then b.fs:SetTextColor(1, 1, 1) else b.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C.nav[1], C.nav[2], C.nav[3])) end
+        if Skin then Skin.Select(b, k == key) end
+        if b.fs and not native then
+            if k == key then b.fs:SetTextColor(1, 1, 1)
+            else b.fs:SetTextColor(ns.VisualComp.RGB(C.nav[1], C.nav[2], C.nav[3])) end
         end
     end
     local sel = navButtons[key]
-    if sel and navSel then
+    if sel and navSel and not native then
         navSel:ClearAllPoints()
         navSel:SetPoint("TOPLEFT", sel, "TOPLEFT", 0, 0)
         navSel:SetSize(sel:GetWidth(), sel:GetHeight())
@@ -7170,7 +7544,13 @@ local function buildNav()
         if not groups[p.group] then groups[p.group] = {}; order[#order + 1] = p.group end
         table.insert(groups[p.group], p)
     end
-    navSel = ns.CreateButton(sidebar)
+    if Skin then
+        navSel = CreateFrame("Button", nil, sidebar, "BackdropTemplate")
+        navSel.__dfSkinIgnore = true
+        ns.hui.SkinButton(navSel)
+    else
+        navSel = ns.CreateButton(sidebar)
+    end
     navSel:SetSize(LEFT_W - 20, 26)
     navSel:EnableMouse(false)
     if navSel.SetFrameLevel then navSel:SetFrameLevel(1) end
@@ -7190,12 +7570,50 @@ local function buildNav()
             fs:SetPoint("LEFT", bt, "LEFT", 12, 0)
             fs:SetText(p.title)
             bt.fs = fs
+            if Skin then Skin.Register(bt, "nav", {caption = fs}) end
             bt:SetScript("OnClick", function() ping(); SW.Select(p.key) end)
             navButtons[p.key] = bt
             y = y - 27
         end
         y = y - 4
     end
+end
+
+local function nativeScrollBar(view,all)
+    local bar = CreateFrame("Slider", nil, all and H.seeFrame or win)
+    bar:SetOrientation("VERTICAL")
+    bar:SetPoint("TOPLEFT", view, "TOPRIGHT", 1, -4)
+    bar:SetPoint("BOTTOMLEFT", view, "BOTTOMRIGHT", 1, 4)
+    bar:SetWidth(9)
+    bar:SetThumbTexture("Interface\\Buttons\\WHITE8X8")
+    bar:GetThumbTexture():SetSize(8, 32)
+    bar:SetValueStep(1)
+    bar:Hide()
+    Skin.Register(bar, "scroll")
+    local syncing
+    local function sync()
+        local limit = view:GetVerticalScrollRange() or 0
+        if limit <= 0 or not Skin.IsActive() or H.seeFrame:IsShown() ~= all then bar:Hide(); return end
+        syncing = true
+        bar:SetMinMaxValues(0, limit)
+        bar:SetValue(view:GetVerticalScroll())
+        syncing = nil
+        bar:Show()
+    end
+    bar:SetScript("OnValueChanged", function(_, value)
+        if not syncing and bar:IsShown() then view:SetVerticalScroll(value) end
+    end)
+    view:HookScript("OnVerticalScroll", function()
+        if bar:IsShown() and not syncing then
+            syncing = true
+            bar:SetValue(view:GetVerticalScroll())
+            syncing = nil
+        end
+    end)
+    view:HookScript("OnScrollRangeChanged", sync)
+    H.seeFrame:HookScript("OnShow", sync)
+    H.seeFrame:HookScript("OnHide", sync)
+    return sync
 end
 
 local function buildWindow()
@@ -7216,6 +7634,7 @@ local function buildWindow()
         tinsert(UISpecialFrames, "DungeonsForeverSettingsFrame")
     end
     win:SetScript("OnHide", function()
+        H.closeOverlays()
         if H.detachMiniMap then H.detachMiniMap() end
         if SW.selfMark then SW.selfMark:Hide() end
         if ns.MapWindowModule and ns.MapWindowModule.EndRenderPreview then
@@ -7312,6 +7731,8 @@ local function buildWindow()
     searchBox:SetScript("OnEscapePressed", function(self)
         if H.dropShown() then
             H.hideDrop()
+        elseif Skin and Skin.IsActive() and H.seeFrame:IsShown() then
+            H.closeSeeAll()
         else
             self:SetText("")
             self:ClearFocus()
@@ -7391,6 +7812,7 @@ local function buildWindow()
             bt:HookScript("OnEnter", function() if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end end)
             bt:HookScript("OnLeave", function() if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end end)
         end
+        if Skin then Skin.Register(bt,"action",{size = 13}) end
         bt:SetScript("OnClick", function() ping(); onClick() end)
         return bt
     end
@@ -7399,6 +7821,98 @@ local function buildWindow()
     footBtn("重置全部设置", 110, -206, function() if H.confirmResetAll then H.confirmResetAll() end end, {0.95, 0.36, 0.36})
 
     buildNav()
+    if Skin then
+        Skin.settings = win
+        Skin.Register(win, "window")
+        Skin.Register(brand, "title", {size = 14})
+        Skin.Register(titleFS, "title", {size = 16})
+        Skin.Register(tabBar, "divider", {extend = 10})
+        Skin.Register(close, "close")
+        Skin.Suppress(close, cx)
+        Skin.Register(searchBox, "search", { edit = searchBox })
+        local glass = shHolderFrame:CreateTexture(nil, "ARTWORK")
+        glass:SetPoint("LEFT", shHolderFrame, "LEFT", 9, 0)
+        glass:SetSize(14, 14)
+        local atlasInfo = C_Texture and C_Texture.GetAtlasInfo
+        local withGlass = atlasInfo and atlasInfo("common-search-magnifyingglass") ~= nil
+        if withGlass then glass:SetAtlas("common-search-magnifyingglass", false) end
+        local stone = win:CreateTexture(nil, "BACKGROUND", nil, -4)
+        stone:SetPoint("TOPLEFT", win, "TOPLEFT", 5, -23)
+        stone:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", -1, 0)
+        if atlasInfo and atlasInfo("UI-Background-Rock-Brown") then
+            stone:SetAtlas("UI-Background-Rock-Brown", false)
+            stone:SetDesaturated(true)
+        else
+            stone:SetColorTexture(0.08, 0.08, 0.08, 1)
+        end
+        stone:SetVertexColor(0.43, 0.43, 0.41)
+        stone:SetAlpha(0.62)
+        local emblem = win:CreateTexture(nil, "ARTWORK")
+        emblem:SetPoint("TOPLEFT", win, "TOPLEFT", 15, -25)
+        emblem:SetSize(22, 22)
+        emblem:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp")
+        local syncBar = nativeScrollBar(contentScroll,false)
+        local syncResults = nativeScrollBar(H.seeScroll,true)
+        local function applyLook()
+            local native = Skin.IsActive()
+            H.layoutGen = (H.layoutGen or 0) + 1
+            brand:ClearAllPoints()
+            bs:ClearAllPoints()
+            close:ClearAllPoints()
+            if native then
+                brand:SetPoint("CENTER", win, "TOP", 0, -11)
+                bs:SetPoint("LEFT", emblem, "RIGHT", 8, 0)
+                close:SetSize(28, 28)
+                close:SetPoint("TOPRIGHT", win, "TOPRIGHT", 0, 3)
+            else
+                brand:SetPoint("TOPLEFT", win, "TOPLEFT", 18, -14)
+                bs:SetPoint("TOPLEFT", brand, "BOTTOMLEFT", 0, -2)
+                close:SetSize(30, 30)
+                close:SetPoint("TOPRIGHT", win, "TOPRIGHT", -8, -8)
+            end
+            brand:SetDrawLayer("OVERLAY", native and 4 or 0)
+            tabBar:SetHeight(native and 26 or 28)
+            tabBar:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + 20, native and -63 or -62)
+            titleFS:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + 20, native and -24 or -14)
+            subFS:SetPoint("TOPLEFT", titleFS, "BOTTOMLEFT", 0, native and -3 or -4)
+            if native then
+                vline:SetColorTexture(0.68,0.61,0.5,0.35)
+                footLine:SetColorTexture(0.68,0.61,0.5,0.35)
+            else
+                H.divc(vline)
+                H.divc(footLine)
+            end
+            vline:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W, native and -22 or -12)
+            searchBox:SetSize(native and 284 or 260, native and 22 or 24)
+            searchBox:SetPoint("TOPRIGHT", win, "TOPRIGHT", native and -18 or -50, native and -22 or -14)
+            searchBox:SetTextInsets(native and withGlass and 28 or 11, 10, 0, 0)
+            searchHolder:SetPoint("LEFT", shHolderFrame, "LEFT", native and withGlass and 28 or 12, 0)
+            stone:SetShown(native)
+            emblem:SetShown(native)
+            glass:SetShown(native and withGlass)
+            if currentPage then
+                local pf = tabFrames[currentPage.key .. "#" .. currentTab]
+                if pf then
+                    local offset = contentScroll:GetVerticalScroll()
+                    H.layoutSettings(pf,native)
+                    contentChild:SetHeight(pf:GetHeight())
+                    local limit = math.max(0,pf:GetHeight()-contentScroll:GetHeight())
+                    contentScroll:SetVerticalScroll(math.min(offset,limit))
+                end
+                H.renderTabs(currentPage, true)
+                setActiveNav(currentPage.key)
+            end
+            H.fitResultHeader(native)
+            for _,row in ipairs(H.dropRows) do H.fitResult(row,native) end
+            for _,row in ipairs(H.seeRows) do H.fitResult(row,native) end
+            H.paintLit()
+            syncBar()
+            syncResults()
+        end
+        Skin.OnChange(applyLook)
+        ns.hui.OnThemeChange(refreshAppearance)
+        if Skin.IsActive() then applyLook() else stone:Hide(); glass:Hide(); emblem:Hide() end
+    end
     SW.Select("general")
 end
 

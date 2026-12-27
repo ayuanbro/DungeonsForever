@@ -5,6 +5,7 @@ local format = format
 local wipe = wipe
 
 ns.hui = ns.hui or {}
+local skin = ns.ForeverSkin
 
 local function HCharStep(text, i)
     local b = text:byte(i)
@@ -214,6 +215,7 @@ do
     end
     local function ApplyLayerTheme(key)
         local snap = DeriveLayerColors(key)
+        if skin and skin.IsActive() then skin.Palette(snap) end
         for _, name in ipairs({ "L0", "L1", "L2", "L3", "L4", "L5", "DIV", "ACCENT" }) do
             local dst = ns.hui.layer[name]
             local v = snap[name]
@@ -232,7 +234,8 @@ do
             DungeonsForeverDB.libHUI = DungeonsForeverDB.libHUI or {}
             DungeonsForeverDB.libHUI.colorTheme = key
         end
-        if ns.hui.RefreshSkin then pcall(ns.hui.RefreshSkin) end
+        if skin then skin.Load() end
+        if ns.hui.RefreshSkin and not (skin and skin.IsActive()) then pcall(ns.hui.RefreshSkin) end
         if ns.VisualComp and ns.VisualComp.RunRefresh then pcall(ns.VisualComp.RunRefresh) end
     end)
     local __layerSnapshots = {}
@@ -278,7 +281,19 @@ do
         for _, fn in ipairs(list or {}) do pcall(fn) end
     end
 
+    if skin then
+        function ns.hui.RefreshWindowSkin()
+            local db = DungeonsForeverDB.libHUI
+            ApplyLayerTheme(db and db.colorTheme)
+            RunThemeHooks(ns.hui.__themeCleanup)
+            ns.hui.RefreshSkin()
+            ns.hui.RefreshFontObjects()
+            RunThemeHooks(ns.hui.__themeListeners)
+        end
+    end
+
     function ns.hui.ApplyColorTheme(key)
+        if skin and skin.IsActive() then return false end
         if ns.hui.__themeSwitching then return false end
         local prevKey = DungeonsForeverDB.libHUI and DungeonsForeverDB.libHUI.colorTheme or nil
         local prevAccentHex = ns.hui.TextHex(ns.g1 or "00FF00", "accent")
@@ -680,6 +695,10 @@ do
     end
 
     local function PaintState(bt)
+        if skin and bt and bt.__dfLook then
+            skin.Refresh(bt)
+            if skin.IsActive() and bt.__dfLook.applied then return end
+        end
         if not bt or not bt.__huiAction or not bt.__huiCap or bt.__huiFrameless then return end
         if not bt:IsEnabled() then
             GradCapsule(bt.__huiCap, GradNorm, ButtonBase(bt))
@@ -810,6 +829,11 @@ do
         return math.max(1, math.floor(k + 0.5)) / k
     end
     local stripsApplying = false
+    local function ResizeStrip(tex,s)
+        if tex.__huiStripAxis == "h" then tex:SetHeight(s)
+        elseif tex.__huiStripAxis == "line" then tex:SetThickness(s)
+        else tex:SetWidth(s) end
+    end
     local function ReapplyStripPixelsBody(frame)
         if frame then
             local list = frame.__huiStrips
@@ -819,7 +843,7 @@ do
                 for i = 1, n do
                     local tex = list[i]
                     if tex:GetParent() == frame then
-                        if tex.__huiStripAxis == "h" then tex:SetHeight(s) else tex:SetWidth(s) end
+                        ResizeStrip(tex,s)
                     end
                 end
                 return
@@ -831,7 +855,7 @@ do
             local p = tex:GetParent()
             if p and (not frame or p == frame) then
                 local s = PixelStripSize(p)
-                if tex.__huiStripAxis == "h" then tex:SetHeight(s) else tex:SetWidth(s) end
+                ResizeStrip(tex,s)
             end
         end
         stripScanN = stripScanN + cnt
@@ -855,7 +879,7 @@ do
             if not list then list = {}; p.__huiStrips = list end
             list[#list + 1] = tex
             local s = PixelStripSize(p)
-            if axis == "h" then tex:SetHeight(s) else tex:SetWidth(s) end
+            ResizeStrip(tex,s)
             if not pixelShowHooks[p] then
                 pixelShowHooks[p] = true
                 p:HookScript("OnShow", function(self) ReapplyStripPixels(self) end)
@@ -1041,6 +1065,7 @@ do
             local ka = zone == "top" and 1.7 or zone == "bot" and 0.55 or 1.15
             return r, g, b, math.min(1, a * ka)
         end
+        if skin and skin.IsActive() then return r, g, b, a end
         local k = zone == "top" and 0.05 or zone == "bot" and 0.012 or 0.028
         return r + (1 - r) * k, g + (1 - g) * k, b + (1 - b) * k, a
     end
@@ -1193,6 +1218,7 @@ do
         end
         if withBorder then
             local border, covers = DrawRoundBorder(f, cr, C_CARD_BORDER, f, "BORDER", rounding, borderThickness, color, borderOutside, borderOutExtra, expand)
+            if skin and not noRepaint and color == ns.hui.layer.L2 then f.__dfFieldBorder = border end
             return pieces, border, covers
         end
         return pieces
@@ -1220,7 +1246,10 @@ do
                 local tx = f.__huiRowSelTex
                 local sel = tx and tx:IsShown()
                 local ac = ns.hui.ACCENT
-                if sel and tx then tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 1)) end
+                if not sel and tx and tx.__dfRow and skin and not skin.IsActive() then skin.RowSelection(tx) end
+                if sel and tx and not (skin and skin.RowSelection(tx)) then
+                    tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 1))
+                end
                 local bpl = f.__huiCard
                 if bpl and bpl.border then
                     local col = sel and ac or C_CARD_BORDER
@@ -1234,12 +1263,12 @@ do
         end
         local key = tex or ROW_SEL_TEX
         if t.__texKey ~= key then
-            t:SetTexture(key)
+            if not t.__dfRow then t:SetTexture(key) end
             t.__texKey = key
         end
         on = on and true or false
         t:SetShown(on)
-        if on then
+        if on and not (skin and skin.RowSelection(t)) then
             local ac = ns.hui.ACCENT
             t:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 1))
         end
@@ -1267,6 +1296,16 @@ do
     end
 
     local mainAlphaSurfaces = {}
+    if skin then
+        function ns.hui.ReleaseSkinFrame(f)
+            if f.__huiStrips then
+                for _,t in ipairs(f.__huiStrips) do pixelStrips[t] = nil end
+                f.__huiStrips = nil
+            end
+            mainAlphaSurfaces[f] = nil
+            ns.hui.__skinRegistry[f] = nil
+        end
+    end
 
     function ns.hui.IsMainUIFrame(f)
         if not f then return false end
@@ -1379,12 +1418,14 @@ do
             shadowPieces = ns.hui.SkinShadow(f, nil, nil, cr or 8)
         end
         local function repaintFill()
+            local look = f.__dfLook
+            local masked = look and look.applied and (look.role == "window" or look.role == "menu")
             for _, tex in ipairs(pieces) do
-                tex:SetShown(true)
+                if not masked then tex:Show() end
                 GlassPaint(tex)
             end
             for _, tex in ipairs(coverPieces or {}) do
-                tex:SetShown(true)
+                if not (f.__dfLook and f.__dfLook.applied) then tex:Show() end
                 tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
                 tex:SetAlpha(color[4])
             end
@@ -1392,7 +1433,7 @@ do
         local function repaintBorder()
             if not borderPieces then return end
             for _, tex in ipairs(borderPieces) do
-                tex:SetShown(true)
+                if not (f.__dfLook and f.__dfLook.applied) then tex:Show() end
                 tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_CARD_BORDER[1], C_CARD_BORDER[2], C_CARD_BORDER[3]))
                 tex:SetAlpha(C_CARD_BORDER[4])
             end
@@ -1403,6 +1444,11 @@ do
             repaintFill()
             repaintBorder()
         end)
+        if skin and not noBorder then
+            if f:GetParent() == UIParent then f.__dfWindowFill = pieces end
+            skin.Register(f, "panel")
+            skin.Suppress(f, borderPieces, coverPieces)
+        end
         if not noAlpha and ns.hui.RegisterMainAlphaSurface then
             local reg = { unpack(pieces) }
             for _, tex in ipairs(coverPieces or {}) do
@@ -1426,8 +1472,41 @@ do
     local subPopup = nil
     local subOwner = nil
 
+    local function closeMenuTip(popup)
+        local row = popup.__dfTipRow
+        if not row then return end
+        local tip = _G.GameTooltip
+        if tip:GetOwner() == row then tip:Hide() end
+        popup.__dfTipRow = nil
+    end
+
+    local function fitMenu(popup, native)
+        if not (popup and popup.__dfFits) then return end
+        closeMenuTip(popup)
+        for _,v in ipairs(popup.__dfFits) do
+            v.row:SetPoint("TOPLEFT", popup, "TOPLEFT", native and v.left or v.x, v.y)
+            v.row:SetWidth(native and v.width or v.orig)
+            if native then
+                skin.FitLabel(v.fs, v.width - v.inset, v.size, 11)
+            else
+                v.fs:SetWidth(0)
+                v.fs:SetWordWrap(true)
+                v.fs:SetFont(ns.FONT, v.size, "")
+            end
+        end
+    end
+
+    if skin then
+        skin.OnChange(function(native)
+            fitMenu(menuPopup, native)
+            fitMenu(subPopup, native)
+        end)
+    end
+
     local function HideSubDFMenu()
         if subPopup then
+            closeMenuTip(subPopup)
+            if skin then skin.DetachTree(subPopup) end
             subPopup:Hide()
             subPopup:SetParent(nil)
         end
@@ -1438,11 +1517,17 @@ do
     local function HideDFMenu()
         HideSubDFMenu()
         if menuPopup then
+            closeMenuTip(menuPopup)
+            if skin then skin.MenuOpen(menuOwner,false); skin.DetachTree(menuPopup) end
             menuPopup:Hide()
             menuPopup:SetParent(nil)
         end
         menuPopup = nil
         menuOwner = nil
+    end
+
+    function ns.hui.HideHandbookMenu(root)
+        if skin and skin.IsActive() and menuPopup and skin.InHandbook(menuOwner,root) then HideDFMenu() end
     end
 
     local function MenuParseColor(c)
@@ -1483,6 +1568,9 @@ do
         popup:EnableMouse(true)
 
         local rowH = 24
+        local owner = opts.owner or opts.anchor
+        local themed = skin and (skin.InHandbook(owner) or (skin.settings and skin.InHandbook(owner,skin.settings)))
+        if skin and opts.rightOf and opts.rightOf.__dfLook and opts.rightOf.__dfLook.role=="menu" then themed = true end
         local fsSz = tonumber(opts.fs) or 14
         if fsSz < 14 then fsSz = 14 end
         local padX = 12
@@ -1525,6 +1613,25 @@ do
             if c > 1 then totalW = totalW + colGap end
         end
         local widthCap = tonumber(opts.maxWidth) or (columns > 1 and 760 or 360)
+        local fitted, left
+        if themed and totalW + 6 > math.max(120, widthCap) then
+            local available = math.max(120, widthCap) - 6 - colGap * (columns - 1)
+            fitted, left = {}, {}
+            local sorted = {unpack(colW)}
+            table.sort(sorted)
+            local limit = 0
+            for c,w in ipairs(sorted) do
+                limit = math.floor(available / (columns - c + 1))
+                if w >= limit then break end
+                available = available - w
+            end
+            local x = 1
+            for c,w in ipairs(colW) do
+                fitted[c], left[c] = math.min(w, limit), x
+                x = x + fitted[c] + colGap
+            end
+            popup.__dfFits = {}
+        end
         totalW = math.max(120, math.min(totalW + 6, widthCap))
         if columns == 1 then colW[1] = totalW end
         popup:SetSize(totalW, rowsPerCol * rowH + 2)
@@ -1552,6 +1659,18 @@ do
             local hlCol = it.hlColor
             local selected = it.selected and true or false
             local function PaintHl(hot)
+                if fitted and row.__dfLook and skin.IsActive() then
+                    local label = row.__dfLook.caption
+                    if hot and label:IsTruncated() then
+                        popup.__dfTipRow = row
+                        local tip = _G.GameTooltip
+                        tip:SetOwner(row, "ANCHOR_RIGHT")
+                        tip:SetText(label:GetText(), 1, 1, 1, nil, true)
+                        tip:Show()
+                    elseif popup.__dfTipRow == row then
+                        closeMenuTip(popup)
+                    end
+                end
                 if hlCol then
                     if hot then
                         hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(hlCol[1], hlCol[2], hlCol[3], selected and 0.34 or 0.22))
@@ -1570,6 +1689,7 @@ do
             row:SetScript("OnEnter", function() PaintHl(true) end)
             row:SetScript("OnLeave", function() PaintHl(false) end)
             local tx = padX
+            local checkBox, checkDisc, checkTick
             if it.checked ~= nil then
                 local on = it.checked and true or false
                 local ring = row:CreateTexture(nil, "ARTWORK")
@@ -1584,6 +1704,7 @@ do
                 tick:SetSize(chkSz, chkSz)
                 tick:SetPoint("LEFT", row, "LEFT", padX, 0)
                 tick:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark")
+                checkBox, checkDisc, checkTick = ring, disc, tick
                 ring:SetShown(not on)
                 disc:SetShown(on)
                 tick:SetShown(on)
@@ -1627,6 +1748,16 @@ do
                 cr, cg, cb, ca = 0.55, 0.58, 0.65, 1
             end
             fs:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb, ca))
+            if themed then
+                if fitted then
+                    local inset = tx + padX + (it.sub and 24 or 0) + (it.star and starW or 0)
+                    popup.__dfFits[i] = {row=row, fs=fs, size=fsSz, inset=inset, orig=colW[c]-2,
+                        x=colX(c), y=-1-r*rowH, left=left[c], width=fitted[c]-2}
+                end
+                skin.MenuRow(row,hl,fs,it.checked,checkBox)
+                skin.Select(row,selected or it.checked or it.nativeSelected)
+                skin.Suppress(row,checkBox,checkDisc,checkTick)
+            end
             local fn = it.func
             row:SetScript("OnClick", function()
                 HideDFMenu()
@@ -1677,7 +1808,10 @@ do
             end
         end
 
+        if fitted and skin.IsActive() then fitMenu(popup, true) end
+        if themed then skin.Register(popup,"menu") end
         ns.hui.SkinPopup(popup, 8, "both", ns.hui.layer.L0)
+        if themed then skin.Suppress(popup,popup.__dfWindowFill) end
 
         local scale = UIParent:GetEffectiveScale()
         if opts.rightOf and opts.rightOf.IsObjectType and opts.rightOf:IsObjectType("Frame") then
@@ -1709,6 +1843,7 @@ do
         HideDFMenu()
         menuOwner = opts.owner
         menuPopup = BuildMenu(items, opts)
+        if skin then skin.MenuOpen(menuOwner,true) end
     end
 
     function ns.hui.ShowSubMenu(items, opts)
@@ -1991,6 +2126,20 @@ do
         host.__huiPillRepaint = PaintPill
 
         local ctrl = {buttons = {}, offsets = {}, slider = slider, shadow = shadow}
+        if skin then
+            local function showTrack(native)
+                track:SetShown(not native)
+                slider:SetShown(not native and ctrl.current ~= nil)
+                shadow:SetShown(not native and ctrl.current ~= nil)
+                if native then slider:SetScript("OnUpdate", nil)
+                else
+                    PaintPill()
+                    if ctrl.current then ctrl:SetSelected(ctrl.current, false) end
+                end
+            end
+            skin.OnChange(showTrack)
+            if skin.IsActive() then showTrack(true) end
+        end
 
         function ctrl:AttachButtons(buttons)
             ctrl.buttonList = buttons
@@ -2022,6 +2171,7 @@ do
             local fromW = ctrl.vw or toW
             ctrl.x = toX
             ctrl.current = bt
+            if skin and skin.IsActive() then return end
             slider:Show()
             shadow:Show()
             if animate and (fromX ~= toX or fromW ~= toW) then
@@ -2069,6 +2219,7 @@ do
         return DrawRoundBorder(f, r, color, owner, layer, rounding, thickness, fillColor, outside, outExtra, expand)
     end
     ns.hui.PixelStripSize = PixelStripSize
+    if skin then skin.RegisterStrip = RegisterPixelStrip end
 
     ns.hui.CHIP_S_H = 13.7
     ns.hui.CHIP_S_H13 = 13.2
@@ -2432,7 +2583,7 @@ do
             text:SetTextColor(_G.DF_NS.VisualComp.RGB(0.92, 0.93, 0.95))
         end
 
-        ns.hui.BuildRoundedBG(dd, 6, { 0x16 / 255, 0x1A / 255, 0x22 / 255, 0.5 }, "both")
+        local fill = ns.hui.BuildRoundedBG(dd, 6, { 0x16 / 255, 0x1A / 255, 0x22 / 255, 0.5 }, "both")
         local NORMAL = { 0x4A / 255, 0x52 / 255, 0x63 / 255 }
         local border = ns.hui.BuildRoundBorder(dd, 6, NORMAL, dd, "OVERLAY", "both", 1) or {}
         local function Paint(c)
@@ -2449,6 +2600,13 @@ do
         for _, tex in ipairs(border) do tex:SetShown(true) end
         dd:HookScript("OnEnter", function() Paint(ns.hui.ACCENT) end)
         dd:HookScript("OnLeave", function() Paint(NORMAL) end)
+        if skin then
+            skin.Dropdown(dd,arrow,{fill,border},text)
+        end
+    end
+
+    local function keepCaption(bt)
+        return bt.__huiKeepTextColor or (skin and skin.IsActive() and bt.__dfLook and bt.__dfLook.caption)
     end
 
     function ns.hui.SkinButton(bt, opts)
@@ -2480,6 +2638,7 @@ do
             fs:SetFont(ns.FONT, 14, "")
         end
 
+        if skin and not noFrame then skin.Register(bt, "button") end
         local borderFrame
         local function BuildBorderFrame()
             if noFrame then return end
@@ -2514,6 +2673,7 @@ do
             if w > 0 and h > 0 then
                 if not borderFrame then BuildBorderFrame() end
                 BuildCapFrame()
+                if skin then skin.Suppress(bt, bt.__huiCap, borderFrame) end
                 PaintState(bt)
             end
         end
@@ -2531,7 +2691,7 @@ do
         local function huiOnEnter()
             if not bt:IsEnabled() then return end
             bt.__huiHover = true
-            if fs and not bt.__huiKeepTextColor and not bt.__huiSelected then
+            if fs and not keepCaption(bt) and not bt.__huiSelected then
                 fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1][1], C_TEXT[1][2], C_TEXT[1][3]))
             end
             PaintState(bt)
@@ -2540,14 +2700,14 @@ do
             bt.__huiHover = nil
             ShiftContent(bt, 1)
             bt.__huiPress = nil
-            PaintState(bt)
-            if fs and bt:IsEnabled() and not bt.__huiKeepTextColor then
+            if fs and bt:IsEnabled() and not keepCaption(bt) then
                 if bt.__huiSelected then
                     fs:SetTextColor(1, 1, 1)
                 else
                     fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[3][1], C_TEXT[3][2], C_TEXT[3][3]))
                 end
             end
+            PaintState(bt)
         end
         local function pressOn()
             if not bt:IsEnabled() then return end
@@ -2570,7 +2730,10 @@ do
         bt:HookScript("OnLeave", huiOnLeave)
         bt:HookScript("OnMouseDown", pressOn)
         bt:HookScript("OnMouseUp", pressOff)
-        bt:HookScript("OnHide", pressOff)
+        bt:HookScript("OnHide", function()
+            if skin and skin.IsActive() and bt.__dfLook and bt.__huiHover then huiOnLeave() end
+            pressOff()
+        end)
         hooksecurefunc(bt, "SetEnabled", function(_, enabled)
             if not enabled then pressOff() end
             if fs then
@@ -2628,9 +2791,12 @@ do
                 if tex and tex.SetShown then tex:SetShown(show) end
             end
         end
-        apply(bt.__ring, not onv)
-        apply(bt.__ringCover, not onv)
-        apply(bt.__huiCap, not onv)
+        if skin and onv then skin.Refresh(bt) end
+        if not (bt.__dfLook and bt.__dfLook.applied) then
+            apply(bt.__ring, not onv)
+            apply(bt.__ringCover, not onv)
+            apply(bt.__huiCap, not onv)
+        end
         if not onv then PaintState(bt) end
     end
 
@@ -2641,6 +2807,7 @@ do
         if bt.__huiSelected == onv and bt.__huiKind == kv then return end
         bt.__huiSelected = onv
         bt.__huiKind = kv
+        if skin and bt.__dfLook then bt.__dfLook.selected = onv end
         if idleText ~= nil then bt.__huiIdleText = idleText end
         local fs = bt.GetFontString and bt:GetFontString()
         if fs and not bt.__huiKeepTextColor then
@@ -2742,6 +2909,11 @@ do
         local on = bt.__huiOn
         if on == nil then on = bt:GetChecked() and true or false end
         bt.__huiOn = on
+        if skin and bt.__dfLook and skin.IsActive() then
+            bt.__huiAnim = false
+            skin.Refresh(bt)
+            return
+        end
         local toX = ToggleKnobX(on, bt)
         if bt.__huiTrackTex then
             bt.__huiTrackTex:SetTexture(on and TOGGLE_ON_TEX or TOGGLE_OFF_TEX)
@@ -2897,13 +3069,14 @@ do
                 ApplyToggleState(bt, nil, knob, false)
             end)
         end)
-        local C_ACCENT_HOVER = { math.min(ns.hui.ACCENT[1] + 0.10, 1), math.min(ns.hui.ACCENT[2] + 0.10, 1), math.min(ns.hui.ACCENT[3] + 0.10, 1) }
         bt:HookScript("OnEnter", function()
             if not bt:IsEnabled() then return end
             bt.__huiAnim = false
-            local c = bt.__huiOn and C_ACCENT_HOVER or ns.hui.layer.L5
+            local c = bt.__huiOn and ns.hui.ACCENT or ns.hui.layer.L5
+            local k = bt.__huiOn and 0.10 or 0
             if bt.__huiTrackTex then
-                bt.__huiTrackTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
+                bt.__huiTrackTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(
+                    math.min(1,c[1]+k), math.min(1,c[2]+k), math.min(1,c[3]+k)))
             end
             bt.__huiColor = c
         end)
@@ -2925,6 +3098,10 @@ do
         bt:HookScript("OnEnable", SyncOnShow)
         bt:HookScript("OnDisable", SyncOnShow)
         SafePurge()
+        if skin then
+            skin.Register(bt, "check", {host = track})
+            skin.Suppress(bt, trackTex, knob)
+        end
         ApplyToggleState(bt, nil, knob, false)
     end
 
@@ -2994,6 +3171,10 @@ do
         if s.Low and type(s.Low) ~= "function" then s.Low:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GRAY[1], C_GRAY[2], C_GRAY[3])) end
         if s.High and type(s.High) ~= "function" then s.High:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GRAY[1], C_GRAY[2], C_GRAY[3])) end
         UpdateFill()
+        if skin then
+            skin.Register(s, "slider")
+            skin.Suppress(s, trackBg, trackFill)
+        end
         ns.hui.AddRepaint(s, function()
             trackFill:SetColorTexture(_G.DF_NS.VisualComp.RGB(HUI_ACCENT[1], HUI_ACCENT[2], HUI_ACCENT[3], 1))
         end)
