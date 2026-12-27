@@ -917,13 +917,82 @@ function FV:ScheduleHydrate()
     end
 end
 
+function FV:ScheduleNameRefresh()
+    if FV.__qnT then return end
+    local n = tonumber(FV.__qnTries) or 0
+    if n >= 30 then return end
+    FV.__qnTries = n + 1
+    FV.__qnT = true
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.5, function()
+            FV.__qnT = nil
+            if FV.built and FV.page and FV.page.IsShown and FV.page:IsShown() then
+                FV:RefreshListNames()
+            end
+        end)
+    else
+        FV.__qnT = nil
+    end
+end
+
+function FV:RefreshListNames()
+    if type(FV.qRows) ~= "table" then return end
+    local miss = false
+    for i = 1, #FV.qRows do
+        local r = FV.qRows[i]
+        if r.__active and r.__qid and not r.__kind then
+            local qn = QNameByID(r.__qid)
+            if qn ~= r.name:GetText() then
+                r.name:SetText(qn)
+            end
+            if qn == format(L["任务 #%d"], r.__qid) then miss = true end
+        end
+    end
+    if miss then FV:ScheduleNameRefresh() end
+end
+
+function FV:ScheduleDetailRefresh(q)
+    if not q then return end
+    if FV.__qdRef ~= q then
+        FV.__qdRef = q
+        FV.__qdTries = 0
+        FV.__qdGen = (FV.__qdGen or 0) + 1
+    end
+    local gen = FV.__qdGen or 0
+    if FV.__qdT == gen then return end
+    local n = tonumber(FV.__qdTries) or 0
+    if n >= 30 then return end
+    FV.__qdTries = n + 1
+    FV.__qdT = gen
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.5, function()
+            if FV.__qdT ~= gen then return end
+            FV.__qdT = nil
+            if FV.__qdRef ~= q then return end
+            if not (FV.built and FV.page and FV.page.IsShown and FV.page:IsShown() and FV:Tab() == "quest") then return end
+            local changed = false
+            if not q.__hyd then
+                FV:HydrateRow(q)
+                changed = true
+            end
+            if q.obj == nil and FV:FillQuestObj(q) then changed = true end
+            if changed then FV:PaintQuestDetail() end
+            if (not q.__hyd) or q.obj == nil then FV:ScheduleDetailRefresh(q) end
+        end)
+    else
+        FV.__qdT = nil
+    end
+end
+
 function FV:HydrateRow(q)
     local ver = tonumber(ns.__SearchDataVer) or 0
     if q.__hyd then
         if q.__hydVer ~= ver then
             q.__hyd = nil
         else
-            if q.obj == nil and not FV:FillQuestObj(q) then FV:ScheduleHydrate() end
+            if q.obj == nil and not FV:FillQuestObj(q) then
+                if q.__auto then FV:ScheduleDetailRefresh(q) else FV:ScheduleHydrate() end
+            end
             return
         end
     end
@@ -937,7 +1006,7 @@ function FV:HydrateRow(q)
         local g = DB.GetQuest(id)
         local rq = DB.GetQuestReq(id)
         if type(g) ~= "table" or next(g) == nil or type(rq) ~= "table" then
-            FV:ScheduleHydrate()
+            if q.__auto then FV:ScheduleDetailRefresh(q) else FV:ScheduleHydrate() end
             return
         end
         gs[i] = g
@@ -1043,7 +1112,9 @@ function FV:HydrateRow(q)
     end
     if q.obj == nil then
         FV:FillQuestObj(q)
-        if q.obj == nil then FV:ScheduleHydrate() end
+        if q.obj == nil then
+            if q.__auto then FV:ScheduleDetailRefresh(q) else FV:ScheduleHydrate() end
+        end
     end
     q.__hydVer = ver
     q.__hyd = true
@@ -2308,6 +2379,9 @@ end
 
 function FV:SelectFaction(fid)
     Cfg().sel = fid
+    FV.__qnTries = 0
+    FV.__qdRef = nil
+    FV.__qdTries = 0
     local tab = FV:Tab()
     if tab == "quest" then FV:WarmQuests(fid) end
     FV:SyncFav()
@@ -2363,6 +2437,8 @@ function FV:SelectQuest(qid)
     d.fqsel = d.fqsel or {}
     d.fqsel[fid] = qid
     d.fqstage = q.tier
+    FV.__qdRef = nil
+    FV.__qdTries = 0
     FV:PaintQuestList()
     FV:PaintQuestDetail()
 end
@@ -3438,7 +3514,7 @@ function FV:PaintQuestList()
         r:Hide()
     end
 
-    if needName then FV:ScheduleHydrate() end
+    if needName then FV:ScheduleNameRefresh() end
     if needScroll and FV.qScroll.SetVerticalScroll then FV.qScroll:SetVerticalScroll(v) end
     FV:CullQuestList()
 end
@@ -3506,9 +3582,11 @@ function FV:PaintQuestDetail()
     local qid = q.id[1]
     if q.__auto then
         FV:HydrateRow(q)
-        if not q.__hyd then FV:ScheduleHydrate() end
+        if not q.__hyd then FV:ScheduleDetailRefresh(q) end
     end
-    if q.obj == nil and not FV:FillQuestObj(q) then FV:ScheduleHydrate() end
+    if q.obj == nil and not FV:FillQuestObj(q) then
+        if q.__auto then FV:ScheduleDetailRefresh(q) else FV:ScheduleHydrate() end
+    end
     FV.qdName:SetText(QName(q))
     FV.qdName:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
     FV.qdName:SetWidth(W)
@@ -3740,6 +3818,9 @@ end
 function FV.Open()
     if not FV.built then return end
     FV.__hydTries = 0
+    FV.__qnTries = 0
+    FV.__qdRef = nil
+    FV.__qdTries = 0
     local c = Cfg()
     if not FacBySel(c.sel) then
         local pside = PlayerSide()

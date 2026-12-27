@@ -363,6 +363,7 @@ end
 
 Paint = function(keep, again)
     CancelBuild()
+    if not keep then BI.pendingScroll = nil end
     local db = DB()
     local sv = keep and BI.sc and BI.sc:GetVerticalScroll() or 0
     HideAll()
@@ -372,9 +373,9 @@ Paint = function(keep, again)
     elseif db.biomeSub == 4 then PaintCreatures(db)
     else PaintUtilities(db) end
     if keep and BI.sc and sv > 0 then
+        BI.pendingScroll = sv
         local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.sc:GetHeight() or 0))
-        if sv > mx then sv = mx end
-        BI.sc:SetVerticalScroll(sv)
+        BI.sc:SetVerticalScroll(math.min(sv, mx))
     end
     for i = 1, #SUBLABEL do
         local bt = BI.subBtns and BI.subBtns[i]
@@ -1405,9 +1406,14 @@ PaintUtilities = function(db)
         SetCh(y0 + 8)
         return
     end
+    local keepScroll = BI.pendingScroll
+    BI.pendingScroll = nil
     table.insert(allJobs, 1, MeasureChunk)
     StartBuild(allJobs, function()
-        if BI.sc then BI.sc:SetVerticalScroll(0) end
+        if BI.sc and keepScroll and keepScroll > 0 then
+            local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.sc:GetHeight() or 0))
+            BI.sc:SetVerticalScroll(math.min(keepScroll, mx))
+        end
     end)
 end
 
