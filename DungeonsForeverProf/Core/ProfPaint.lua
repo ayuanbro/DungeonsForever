@@ -59,7 +59,7 @@ local function stepJob(key, gen)
         end
         if not ok then
             setDebugErr("paint", err)
-            pcall(print, "|cffff5040[无限副本手册] 页面渲染出错（已停止该次渲染）：|r" .. tostring(err))
+            pcall(print, (_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 页面渲染出错（已停止该次渲染）：|r") .. tostring(err))
             break
         end
         if coroutine.status(j.co) == "dead" then break end
@@ -387,7 +387,7 @@ local function ProfPhased(total, body, onFail)
                 setDebugErr("build", err)
                 if Gate and type(Gate.Finish) == "function" then pcall(Gate.Finish) end
                 if type(onFail) == "function" then pcall(onFail) end
-                pcall(print, "|cffff5040[无限副本手册] 分帧构建出错（已跳过该块）：|r" .. tostring(err))
+                pcall(print, (_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 分帧构建出错（已跳过该块）：|r") .. tostring(err))
                 return true
             end
             if Gate and type(Gate.Advance) == "function" then pcall(Gate.Advance, 1) end

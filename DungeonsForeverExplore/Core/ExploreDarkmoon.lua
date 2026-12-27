@@ -30,7 +30,7 @@ local RING = { "①", "②", "③", "④", "⑤" }
 local BAND = { 0, 0, 0, 0, 3000, 9000, 21000, 42000 }
 
 local function Gold(str)
-    return "|cffffd100" .. tostring(str) .. "|r"
+    return (_G.DF_NS.VisualComp.Code("ffd100")) .. tostring(str) .. "|r"
 end
 
 local function GetProfAPI()
@@ -421,7 +421,7 @@ local function Build(EG, page)
                 edgeFile = "Interface\\Buttons\\WHITE8x8",
                 edgeSize = 1,
             })
-            f:SetBackdropColor(base[1], base[2], base[3], base[4] or 1)
+            f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(base[1], base[2], base[3], base[4] or 1))
             f:SetBackdropBorderColor(1, 1, 1, 0.1)
         end
     end
@@ -456,8 +456,8 @@ local function Build(EG, page)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(format("%.1f, %.1f", mx, my), 1, 0.82, 0.24, false)
-            GameTooltip:AddLine(L["点击在世界地图上定位"], 0.8, 0.8, 0.8, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, format("%.1f, %.1f", mx, my), 1, 0.82, 0.24, false)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击在世界地图上定位"], 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
         bt:SetScript("OnLeave", function()
@@ -504,7 +504,7 @@ local function Build(EG, page)
                 mb:SetPoint("LEFT", last or t, "RIGHT", GAP, 0)
             end
             local dv = f:CreateTexture(nil, "ARTWORK")
-            dv:SetColorTexture(CDIV[1], CDIV[2], CDIV[3], 1)
+            dv:SetColorTexture(_G.DF_NS.VisualComp.RGB(CDIV[1], CDIV[2], CDIV[3], 1))
             dv:SetSize(w - 2 * PAD, 1)
             dv:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -(hh - PAD))
             f.__cur = -hh
@@ -600,8 +600,7 @@ local function Build(EG, page)
     local function ItemRef(id)
         local name = DG.ItemName(id)
         local r, g, b = DG.QColor(DG.QualOf(id))
-        return format("|cff%02x%02x%02x|Hitem:%d:0:0:0:0:0:0:0:0|h[%s]|h|r",
-            math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5), id, name)
+        return _G.DF_NS.VisualComp.CodeRGB(r, g, b) .. format("|Hitem:%d:0:0:0:0:0:0:0:0|h[%s]|h|r", id, name)
     end
     local function QuestRef(id)
         return DG.QuestLink(id) or ("[quest:" .. tostring(id) .. "]")
@@ -645,7 +644,7 @@ local function Build(EG, page)
         bt:SetScript("OnEnter", function(self2)
             DG.ShowItemTip(self2, self2.__it)
             if GameTooltip:IsShown() then
-                GameTooltip:AddLine(L["需要"] .. " " .. tostring(qty), 0.85, 0.85, 0.85)
+                GameTooltip:AddLine(L["需要"] .. " " .. tostring(qty),_G.DF_NS.VisualComp.RGB( 0.85, 0.85, 0.85))
                 GameTooltip:Show()
             end
         end)
@@ -761,9 +760,9 @@ local function Build(EG, page)
             nfs:SetText(DG.FitText(nm, 14, nameW))
             if hasName then
                 local r, g, b = DG.QColor(DG.QualOf(id))
-                nfs:SetTextColor(r, g, b)
+                nfs:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b))
             else
-                nfs:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3])
+                nfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREY[1], C_GREY[2], C_GREY[3]))
             end
         else
             nfs:SetText(ItemRef(id))
@@ -879,13 +878,13 @@ local function Build(EG, page)
     thumb:SetScript("OnEnter", function()
         if tp2 then
             local c = LV.L5
-            for _, t in ipairs(tp2) do t:SetVertexColor(c[1], c[2], c[3]) end
+            for _, t in ipairs(tp2) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
         end
     end)
     thumb:SetScript("OnLeave", function()
         if tp2 then
             local c = LV.L4
-            for _, t in ipairs(tp2) do t:SetVertexColor(c[1], c[2], c[3]) end
+            for _, t in ipairs(tp2) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
         end
     end)
     thumb:SetPoint("TOP", track, "TOP", 0, -1)
@@ -999,12 +998,12 @@ local function Build(EG, page)
             hb:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:ClearLines()
-                GameTooltip:AddLine(L["赛程"], 1, 0.82, 0.24, false)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["赛程"], 1, 0.82, 0.24, false)
                 for _, ln in ipairs(help()) do
-                    GameTooltip:AddLine(ln, 0.8, 0.8, 0.8, false)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, ln, 0.8, 0.8, 0.8, false)
                 end
-                GameTooltip:AddLine(L["每月第一个周五搭台 · 周一开门 · 日历末日 04:00 收摊"], 0.72, 0.72, 0.72, true)
-                GameTooltip:AddLine(L["数据读自游戏内日历，随日历实时更新"], 0.55, 0.55, 0.55, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["每月第一个周五搭台 · 周一开门 · 日历末日 04:00 收摊"], 0.72, 0.72, 0.72, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["数据读自游戏内日历，随日历实时更新"], 0.55, 0.55, 0.55, true)
                 GameTooltip:Show()
             end)
             hb:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1190,9 +1189,9 @@ local function Build(EG, page)
                 b:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                     GameTooltip:ClearLines()
-                    GameTooltip:AddLine(an.name, 1, 0.82, 0.24)
-                    GameTooltip:AddLine(an.city .. " " .. format("%.1f, %.1f", an.x, an.y), 0.8, 0.8, 0.8, true)
-                    GameTooltip:AddLine(L["点击在世界地图上定位"], 0.8, 0.8, 0.8, true)
+                    GameTooltip:AddLine(an.name,_G.DF_NS.VisualComp.RGB( 1, 0.82, 0.24))
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, an.city .. " " .. format("%.1f, %.1f", an.x, an.y), 0.8, 0.8, 0.8, true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击在世界地图上定位"], 0.8, 0.8, 0.8, true)
                     GameTooltip:Show()
                 end)
                 b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1239,9 +1238,9 @@ local function Build(EG, page)
     help:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["声望规则"], 1, 0.82, 0.24, false)
-        GameTooltip:AddLine(L["过线该档任务整条消失，只能往上交 —— 低档趁早交完。"], 0.86, 0.72, 0.42, true)
-        GameTooltip:AddLine(L["声望跨轮不清零，上一轮交过的会累积到这一轮。"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["声望规则"], 1, 0.82, 0.24, false)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["过线该档任务整条消失，只能往上交 —— 低档趁早交完。"], 0.86, 0.72, 0.42, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["声望跨轮不清零，上一轮交过的会累积到这一轮。"], 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     help:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1261,8 +1260,8 @@ local function Build(EG, page)
     impBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["导入拍卖行"], 1, 0.82, 0.24, false)
-        GameTooltip:AddLine(L["把当前方案要交的材料按数量导入拍卖行购物清单，清单名带上暗月马戏团。"], 0.8, 0.8, 0.8, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["导入拍卖行"], 1, 0.82, 0.24, false)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["把当前方案要交的材料按数量导入拍卖行购物清单，清单名带上暗月马戏团。"], 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
     impBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1294,7 +1293,7 @@ local function Build(EG, page)
     eb:SetTextInsets(5, 5, 0, 0)
     eb:SetJustifyH("RIGHT")
     eb:SetFont(ns.FONT or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 14, "OUTLINE")
-    eb:SetTextColor(1, 0.82, 0.24)
+    eb:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.24))
     eb:SetText("50")
     EG.dmWant = eb
 
@@ -1437,7 +1436,7 @@ local function Build(EG, page)
             if price then
                 local cost = price * (r.q or 1)
                 r.price:SetText(ShortMoney(cost))
-                r.price:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
+                r.price:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3]))
                 local mn = mins[r.t]
                 if r.chip and mn and mn > 0 then
                     local pct = (cost / mn - 1) * 100
@@ -1450,7 +1449,7 @@ local function Build(EG, page)
                 end
             else
                 r.price:SetText("—")
-                r.price:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                r.price:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
                 if r.chip then r.chip:Hide() end
             end
         end
@@ -1478,13 +1477,13 @@ local function Build(EG, page)
         if snap and snap.status == "available" and snap.observedAt then
             local age = math.max(0, (time() - snap.observedAt))
             scanStat:SetText(format(L["拍卖行 %d/%d 有价 · 扫描于 %s"], priced, tot, AgeStr(age)))
-            scanStat:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3])
+            scanStat:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREY[1], C_GREY[2], C_GREY[3]))
         elseif snap and snap.status == "expired" then
             scanStat:SetText(L["拍卖行数据已过期，重新扫描一次"])
-            scanStat:SetTextColor(C_WARN[1], C_WARN[2], C_WARN[3])
+            scanStat:SetTextColor(_G.DF_NS.VisualComp.RGB(C_WARN[1], C_WARN[2], C_WARN[3]))
         else
             scanStat:SetText(format(L["拍卖行 %d/%d 有价 · 未扫描完整数据"], priced, tot))
-            scanStat:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+            scanStat:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
         end
     end
     EG.dmUpdateScan = UpdateScan
@@ -1654,7 +1653,7 @@ local function Build(EG, page)
         Put(fc, x + 24, y + 2, q.a, 14, C_TEXT)
     end
     local qdiv = fc:CreateTexture(nil, "ARTWORK")
-    qdiv:SetColorTexture(CDIV[1], CDIV[2], CDIV[3], 1)
+    qdiv:SetColorTexture(_G.DF_NS.VisualComp.RGB(CDIV[1], CDIV[2], CDIV[3], 1))
     qdiv:SetSize(CW - 2 * PAD, 1)
     qdiv:SetPoint("TOPLEFT", fc, "TOPLEFT", PAD, qy - 2 * 24 - 4)
     local fy = qy - 2 * 24 - 4 - GAP - 2
@@ -1737,13 +1736,13 @@ local function Build(EG, page)
             mb:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:ClearLines()
-                GameTooltip:AddLine(mname, 1, 0.82, 0.24, false)
-                GameTooltip:AddLine(L["一键选中营地里到处跑的青蛙商人，点完把图标拖到动作条。"], 0.85, 0.85, 0.85, true)
-                GameTooltip:AddLine("#showtooltip", 0.55, 0.85, 0.55)
-                GameTooltip:AddLine("/cleartarget", 0.55, 0.85, 0.55)
-                GameTooltip:AddLine("/target " .. L["弗里克"], 0.55, 0.85, 0.55)
-                GameTooltip:AddLine("/stopmacro [noexists][dead]", 0.55, 0.85, 0.55)
-                GameTooltip:AddLine("/ping [@target] Attack", 0.55, 0.85, 0.55)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, mname, 1, 0.82, 0.24, false)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["一键选中营地里到处跑的青蛙商人，点完把图标拖到动作条。"], 0.85, 0.85, 0.85, true)
+                GameTooltip:AddLine("#showtooltip",_G.DF_NS.VisualComp.RGB( 0.55, 0.85, 0.55))
+                GameTooltip:AddLine("/cleartarget",_G.DF_NS.VisualComp.RGB( 0.55, 0.85, 0.55))
+                GameTooltip:AddLine("/target " .. L["弗里克"],_G.DF_NS.VisualComp.RGB( 0.55, 0.85, 0.55))
+                GameTooltip:AddLine("/stopmacro [noexists][dead]",_G.DF_NS.VisualComp.RGB( 0.55, 0.85, 0.55))
+                GameTooltip:AddLine("/ping [@target] Attack",_G.DF_NS.VisualComp.RGB( 0.55, 0.85, 0.55))
                 GameTooltip:Show()
             end)
             mb:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1904,7 +1903,7 @@ local function Build(EG, page)
                         r.right:SetText(n .. " " .. L["次"] .. " · "
                             .. Gold(n * DM.TIERS[t].tk) .. " " .. L["张"])
                         r.cost:SetText(MoneyStr(n * o.c))
-                        r.cost:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
+                        r.cost:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3]))
                         total = total + n * o.c
                         plan[#plan + 1] = { id = o.id, q = o.q, n = n }
                     else
@@ -1912,7 +1911,7 @@ local function Build(EG, page)
                         r.name:SetText(L["缺少价格"])
                         r.right:SetText(n .. " " .. L["次"])
                         r.cost:SetText("—")
-                        r.cost:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                        r.cost:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
                     end
                     r:Show()
                 end

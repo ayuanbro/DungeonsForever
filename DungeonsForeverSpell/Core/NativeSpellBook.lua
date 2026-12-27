@@ -133,7 +133,7 @@ local function ShowCompare(owner, id)
         cmpTip:Hide()
         return
     end
-    cmpTip:AddLine(ns.L["已学等级"], 0.5, 0.5, 0.5)
+    cmpTip:AddLine(ns.L["已学等级"],_G.DF_NS.VisualComp.RGB( 0.5, 0.5, 0.5))
     cmpTip:Show()
     cmpTip:ClearAllPoints()
     local main = GameTooltip
@@ -250,19 +250,19 @@ local function ItemEnter(btn)
     if not ok then GT:SetText(d.name or "", 1, 1, 1) end
     if d.trainer then
         local tr = d.trainer
-        GT:AddLine(format("%s %s %.1f, %.1f", d.sub or "", tr.zoneName or "", tr.x or 0, tr.y or 0), 0.9, 0.9, 0.9)
-        GT:AddLine(ns.L["点击：在地图上标记该训练师"], 1, 0.82, 0, true)
+        GT:AddLine(format("%s %s %.1f, %.1f", d.sub or "", tr.zoneName or "", tr.x or 0, tr.y or 0),_G.DF_NS.VisualComp.RGB( 0.9, 0.9, 0.9))
+        _G.DF_NS.VisualComp.AddLine(GT, ns.L["点击：在地图上标记该训练师"], 1, 0.82, 0, true)
     end
     if d.quest then
         local q = d.quest
         if q.name then
-            GT:AddLine(format("%s %s", ns.L["任务"], q.name), 1, 0.82, 0)
+            GT:AddLine(format("%s %s", ns.L["任务"], q.name),_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
         end
         if q.npc and q.zone then
-            GT:AddLine(format("%s %s %.1f, %.1f", q.npc, q.zone, q.x or 0, q.y or 0), 0.9, 0.9, 0.9)
+            GT:AddLine(format("%s %s %.1f, %.1f", q.npc, q.zone, q.x or 0, q.y or 0),_G.DF_NS.VisualComp.RGB( 0.9, 0.9, 0.9))
         end
-        GT:AddLine(ns.L["左键：打开职业任务页"], 1, 0.82, 0, true)
-        GT:AddLine(ns.L["右键：在地图上标记"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GT, ns.L["左键：打开职业任务页"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GT, ns.L["右键：在地图上标记"], 1, 0.82, 0, true)
     end
     GT:Show()
     TrackCompare(frame, d.knownId)
@@ -321,7 +321,7 @@ local function ItemInit(frame, d)
     local txt = 1
     if dim then txt = eui and 0.55 or (frame.unlearnedTextAlpha or 0.6) end
     for _, fs in ipairs({ frame.Name, frame.SubName, frame.RequiredLevel }) do
-        fs:SetTextColor(tr, tg, tb2)
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(tr, tg, tb2))
         fs:SetAlpha(txt)
     end
 
@@ -411,7 +411,7 @@ local function RestoreFrame(frame)
     if frame.Text and frame.Border then
         local hr, hg, hb = 1, 1, 1
         if not eui then hr, hg, hb = BookTextRGB() end
-        frame.Text:SetTextColor(hr, hg, hb)
+        frame.Text:SetTextColor(_G.DF_NS.VisualComp.RGB(hr, hg, hb))
         if frame.Backplate then frame.Backplate:SetAlpha(eui and 0 or 0.65) end
         frame.Border:SetAlpha(eui and 0 or 1)
         if frame.__dfLine then frame.__dfLine:SetShown(eui) end
@@ -445,17 +445,17 @@ local function RestoreFrame(frame)
     if not eui then ir, ig, ib = BookTextRGB() end
     if frame.Name then
         frame.Name:SetAlpha(1)
-        frame.Name:SetTextColor(ir, ig, ib)
+        frame.Name:SetTextColor(_G.DF_NS.VisualComp.RGB(ir, ig, ib))
         ns.ThinFont(frame.Name)
     end
     if frame.SubName then
         frame.SubName:SetAlpha(1)
-        frame.SubName:SetTextColor(ir, ig, ib)
+        frame.SubName:SetTextColor(_G.DF_NS.VisualComp.RGB(ir, ig, ib))
         ns.ThinFont(frame.SubName)
     end
     if frame.RequiredLevel then
         frame.RequiredLevel:SetAlpha(1)
-        frame.RequiredLevel:SetTextColor(ir, ig, ib)
+        frame.RequiredLevel:SetTextColor(_G.DF_NS.VisualComp.RGB(ir, ig, ib))
         ns.ThinFont(frame.RequiredLevel)
     end
 end
@@ -474,7 +474,7 @@ local function HeaderInit(frame, d)
         local r, g, b = 1, 1, 1
         if not eui then r, g, b = BookTextRGB() end
         if d.color then r, g, b = d.color[1], d.color[2], d.color[3] end
-        frame.Text:SetTextColor(r, g, b)
+        frame.Text:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b))
         frame.Text:SetAlpha(1)
         ns.ThinFont(frame.Text)
     end
@@ -1221,9 +1221,9 @@ local function SubPaint()
         if b then
             if b.label then
                 if sel then
-                    b.label:SetTextColor(1, 0.86, 0.45)
+                    b.label:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.86, 0.45))
                 else
-                    b.label:SetTextColor(0.72, 0.68, 0.58)
+                    b.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.72, 0.68, 0.58))
                 end
             end
             if sel and b.LockHighlight then
@@ -1368,7 +1368,7 @@ local function TabLineShow(tb, on)
         line:Hide()
         return
     end
-    line:SetColorTexture(r, g, b, 1)
+    line:SetColorTexture(_G.DF_NS.VisualComp.RGB(r, g, b, 1))
     if on and EUIOn() then line:Show() else line:Hide() end
 end
 

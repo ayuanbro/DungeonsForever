@@ -83,7 +83,7 @@ local PIN_FLAGS = "THICKOUTLINE"
 local function makeFS(parent, size, color, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(fontPath(), size, FLAGS)
-    if color then fs:SetTextColor(Unpack(color)) end
+    if color then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(color))) end
     if justify then fs:SetJustifyH(justify) end
     return fs
 end
@@ -143,14 +143,14 @@ local function leaSkin(bt, flat)
         end
     end
     local fs = bt.GetFontString and bt:GetFontString()
-    if fs then fs:SetTextColor(1, 0.82, 0) end
+    if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end
     if flat then return bt end
     local bg = bt:CreateTexture(nil, "BACKGROUND")
-    bg:SetColorTexture(0.05, 0.05, 0.05, 0.92)
+    bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.05, 0.05, 0.05, 0.92))
     bg:SetAllPoints()
     local function edge(p1, r1, p2, r2, horiz)
         local e = bt:CreateTexture(nil, "BORDER")
-        e:SetColorTexture(0.3, 0.3, 0.3, 0.9)
+        e:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.3, 0.3, 0.3, 0.9))
         e:SetPoint(p1, bt, r1, 0, 0)
         e:SetPoint(p2, bt, r2, 0, 0)
         if horiz then
@@ -273,9 +273,9 @@ local function setPicked(bt, on)
     local fs = bt:GetFontString()
     if not fs then return end
     if on then
-        fs:SetTextColor(0.62, 0.62, 0.62)
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.62, 0.62, 0.62))
     else
-        fs:SetTextColor(1, 0.82, 0)
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
     end
 end
 
@@ -549,9 +549,29 @@ end
 
 local function detailOf(id)
     local list = ns.DungeonData and ns.DungeonData.dungeons
-    if type(list) ~= "table" then return nil end
-    for i = 1, #list do
-        if list[i].id == id then return list[i] end
+    if type(list) == "table" then
+        for i = 1, #list do
+            if list[i].id == id then return list[i] end
+        end
+    end
+    local rd = ns.RaidModule and ns.RaidModule.DETAILS
+    if type(rd) == "table" then
+        for name, rec in pairs(rd) do
+            if type(rec) == "table" and rec.id == id then
+                local e = ns.DungeonEntry and ns.DungeonEntry[id]
+                return {
+                    id = rec.id,
+                    name = name,
+                    nameEn = rec.nameEn,
+                    levelMin = rec.levelMin,
+                    levelMax = rec.levelMax,
+                    zone = (type(rec.zone) == "string" and rec.zone ~= "" and rec.zone)
+                        or (type(e) == "table" and e[4] or nil),
+                    bossCount = rec.bosses and #rec.bosses or nil,
+                    raid = true,
+                }
+            end
+        end
     end
     return nil
 end
@@ -881,12 +901,12 @@ local function routeDot(view, x, y, cr, cg, cb, si)
     e.o:SetSize(edge, edge)
     e.o:ClearAllPoints()
     e.o:SetPoint("CENTER", view.route, "TOPLEFT", x, -y)
-    e.o:SetVertexColor(0.05, 0.04, 0.03, 1)
+    e.o:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.03, 1))
     e.o:Show()
     e.c:SetSize(core, core)
     e.c:ClearAllPoints()
     e.c:SetPoint("CENTER", view.route, "TOPLEFT", x, -y)
-    e.c:SetVertexColor(cr, cg, cb)
+    e.c:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     e.c:SetAlpha(1)
     e.c:Show()
 end
@@ -903,13 +923,13 @@ local function paintSegWorld(view, si, on)
             if on then
                 e.o:SetSize(e.bedge * 1.5, e.bedge * 1.5)
                 e.c:SetSize(e.bcore * 1.6, e.bcore * 1.6)
-                e.c:SetVertexColor(math.min(1, e.br * 1.28 + 0.16),
+                e.c:SetVertexColor(_G.DF_NS.VisualComp.RGB(math.min(1, e.br * 1.28 + 0.16),
                                    math.min(1, e.bg * 1.28 + 0.16),
-                                   math.min(1, e.bb * 1.28 + 0.16))
+                                   math.min(1, e.bb * 1.28 + 0.16)))
             else
                 e.o:SetSize(e.bedge, e.bedge)
                 e.c:SetSize(e.bcore, e.bcore)
-                e.c:SetVertexColor(e.br, e.bg, e.bb)
+                e.c:SetVertexColor(_G.DF_NS.VisualComp.RGB(e.br, e.bg, e.bb))
             end
         end
     end
@@ -1156,6 +1176,7 @@ local function syncPins(view, id, floor, cw, ch)
                 end
             elseif kind == "entrance" then
                 bt.dot:Hide()
+                bt.entry:SetAtlas((ns.IsRaidMap and ns.IsRaidMap(id)) and "raid" or "dungeon")
                 bt.entry:Show()
                 bt.__av:Hide()
             elseif kind == "dungeon" then
@@ -1179,7 +1200,7 @@ local function syncPins(view, id, floor, cw, ch)
             elseif kind == "rare" then
                 bt.dot:SetShown(true)
                 bt.dot:SetTexture(M.PIN_BOSS_TEX)
-                bt.dot:SetVertexColor(cr, cg, cb)
+                bt.dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
                 bt.__av:Hide()
             elseif kind == "note" then
                 bt.dot:SetShown(true)
@@ -1205,13 +1226,13 @@ local function syncPins(view, id, floor, cw, ch)
             bt.nm:SetText(nm or "")
             if bt.__glow then
                 local g = M.PIN_GLOW_GAIN
-                bt.__glow:SetVertexColor(cr * g, cg * g, cb * g)
+                bt.__glow:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr * g, cg * g, cb * g))
                 bt.__glow:SetShown(sel)
             end
             if bt.__ring then
                 if M.hoverQuestId and kind == "quest" and p.id == M.hoverQuestId then
                     local c = M.PIN_HL_RING_RGB
-                    bt.__ring:SetVertexColor(c[1], c[2], c[3])
+                    bt.__ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                     bt.__ring:Show()
                 elseif bt == M.pulseBtn and (M.pulseUntil or 0) > GetTime() then
                     bt.__ring:Show()
@@ -1225,7 +1246,7 @@ local function syncPins(view, id, floor, cw, ch)
             local fpath = bt.nm:GetFont()
             if type(fpath) ~= "string" then fpath = ns.FONT or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF" end
             bt.nm:SetFont(fpath, math.floor(((sel and 14 or 12) * ps) + 0.5), PIN_FLAGS)
-            bt.nm:SetTextColor(cr, cg, cb)
+            bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
             bt.dot:ClearAllPoints()
             bt.dot:SetPoint("CENTER", bt, "CENTER", 0, 0)
             local dsz
@@ -1413,8 +1434,8 @@ local function ensureAreaBtn()
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         local tex = M.LOGO_TEX
             or "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp"
-        GameTooltip:AddLine("|T" .. tex .. ":18|t " .. L["复活区域"], 1, 0.82, 0, true)
-        GameTooltip:AddLine(L["在世界地图上显示各复活点的覆盖范围。"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, "|T" .. tex .. ":18|t " .. L["复活区域"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["在世界地图上显示各复活点的覆盖范围。"], 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     areaBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1473,8 +1494,8 @@ local function ensureOpenWinBtn()
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         local tex = M.LOGO_TEX
             or "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp"
-        GameTooltip:AddLine("|T" .. tex .. ":18|t " .. L["副本地图"], 1, 0.82, 0, true)
-        GameTooltip:AddLine(L["点击查看副本地图"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, "|T" .. tex .. ":18|t " .. L["副本地图"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击查看副本地图"], 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     bt:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1602,7 +1623,7 @@ local function pinLogoArt(bt)
         if bt.dim:IsShown() then bt.dim:Hide() end
     else
         bt.icon:SetDesaturated(true)
-        bt.icon:SetVertexColor(0.55, 0.55, 0.55, 1)
+        bt.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55, 1))
         if not bt.dim:IsShown() then bt.dim:Show() end
     end
 end
@@ -1653,10 +1674,10 @@ local function ensurePinLogo()
     bt:SetScript("OnEnter", function(self)
         GameTooltip:ClearLines()
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine("|T" .. PINLOGO_TEX .. ":18|t " .. L["无限副本手册"], 1, 0.82, 0, true)
-        GameTooltip:AddLine(L[pinLogoOn() and "左键：隐藏地图图例" or "左键：显示地图图例"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, "|T" .. PINLOGO_TEX .. ":18|t " .. L["无限副本手册"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L[pinLogoOn() and "左键：隐藏地图图例" or "左键：显示地图图例"], 0.75, 0.75, 0.75, true)
         local lay = (ns.MapModule and ns.MapModule.PinsLayer and ns.MapModule.PinsLayer()) or "above"
-        GameTooltip:AddLine(L["右键：切换图例层级（当前：%s）"]:format(L[lay == "above" and "Questie 之上" or "Questie 之下"]), 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["右键：切换图例层级（当前：%s）"]:format(L[lay == "above" and "Questie 之上" or "Questie 之下"]), 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     bt:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -2363,7 +2384,7 @@ local function routeToggle(self, button)
 end
 
 local NAV_H, NAV_Y, NAV_OVL, NAV_ARROW, NAV_MIN_W = 29, -2, 0, 20, 96
-local PIN_ATLAS, PIN_ENTRY_SIZE, PIN_ENTRY_MAX = "dungeon", 22, 28
+local PIN_ATLAS, PIN_ENTRY_SIZE, PIN_ENTRY_MAX = { dungeon = "dungeon", raid = "raid" }, 22, 28
 
 local ZONE_OF, ZONE_LIST, ZONE_NAME
 
@@ -2406,29 +2427,74 @@ end
 
 local function buildZoneIndex()
     if ZONE_OF then return end
-    local of, list = {}, {}
+    local of, list, extra = {}, {}, {}
+    local function addZoneRow(rows, mapID, row)
+        if type(mapID) ~= "number" or type(row) ~= "table" then return end
+        local bucket = rows[mapID]
+        if not bucket then
+            bucket = {}
+            rows[mapID] = bucket
+        end
+        bucket[#bucket + 1] = row
+    end
     local IM = mapTable()
+    local sources, seen = {}, {}
     local ds = ns.DungeonData and ns.DungeonData.dungeons
     for i = 1, #(ds or {}) do
         local d = ds[i]
-        if not d.noList then
-            local entry = ns.DungeonEntry and ns.DungeonEntry[d.id]
+        if not d.noList and not seen[d.id] then
+            seen[d.id] = true
+            sources[#sources + 1] = { id = d.id, name = d.name, zone = d.zone, raid = false }
+        end
+    end
+    local rm = ns.RaidModule
+    if type(rm) == "table" and type(rm.DETAILS) == "table" then
+        local order = type(rm.DATA) == "table" and rm.DATA.raids
+        for i = 1, #(order or {}) do
+            local rec = order[i]
+            local det = rec and rec.name and rm.DETAILS[rec.name]
+            if type(det) == "table" and det.id and not seen[det.id] then
+                seen[det.id] = true
+                sources[#sources + 1] = { id = det.id, name = rec.name, zone = det.zone, raid = true }
+            end
+        end
+        for name, det in pairs(rm.DETAILS) do
+            if type(det) == "table" and det.id and not seen[det.id] then
+                seen[det.id] = true
+                sources[#sources + 1] = { id = det.id, name = name, zone = det.zone, raid = true }
+            end
+        end
+    end
+    for i = 1, #sources do
+        local s = sources[i]
+        local id = s.id
+        if hasArt(id) then
+            local entry = ns.DungeonEntry and ns.DungeonEntry[id]
             local zid
             if type(entry) == "table" and type(entry[1]) == "number" then zid = entry[1] end
-            if not zid and IM and type(IM.zone) == "table" then zid = IM.zone[d.id] end
-            if not zid then zid = zoneMapByText(d.zone) end
-            if zid and hasArt(d.id) then
-                of[d.id] = zid
-                local row = list[zid]
-                if not row then
-                    row = {}
-                    list[zid] = row
-                end
-                row[#row + 1] = {
-                    id = d.id, name = d.name,
+            if not zid and IM and type(IM.zone) == "table" then zid = IM.zone[id] end
+            if not zid then zid = zoneMapByText(s.zone) end
+            if not zid then zid = zoneMapByText(s.name) end
+            local raid = (s.raid or (type(entry) == "table" and entry[5] == true)) and true or nil
+            if zid then
+                of[id] = zid
+                addZoneRow(list, zid, {
+                    id = id, name = s.name,
                     x = type(entry) == "table" and tonumber(entry[2]) or nil,
                     y = type(entry) == "table" and tonumber(entry[3]) or nil,
-                }
+                    raid = raid,
+                })
+            end
+            local pts = ns.WorldEntryPoints and ns.WorldEntryPoints(id)
+            if type(pts) == "table" then
+                for k = 2, #pts do
+                    local p = pts[k]
+                    addZoneRow(extra, p[1], {
+                        id = id, name = s.name,
+                        x = tonumber(p[2]), y = tonumber(p[3]),
+                        raid = raid,
+                    })
+                end
             end
         end
     end
@@ -2442,30 +2508,30 @@ local function buildZoneIndex()
             for i = 1, #old do
                 if old[i].x and old[i].y then ax, ay = old[i].x, old[i].y break end
             end
-            local row, seen = {}, {}
+            local row, seenIds = {}, {}
             for i = 1, #ids do
                 local did = ids[i]
-                if hasArt(did) and not seen[did] then
+                if hasArt(did) and not seenIds[did] then
                     local r = byId[did]
                     if not r then
                         local d = detailOf(did)
-                        r = { id = did, name = (d and d.name) or did }
+                        r = { id = did, name = (d and d.name) or did, raid = d and d.raid or nil }
                     end
                     if ax and not (r.x and r.y) then r.x, r.y = ax, ay end
                     row[#row + 1] = r
-                    seen[did] = true
+                    seenIds[did] = true
                 end
             end
             for i = 1, #old do
-                if not seen[old[i].id] then
+                if not seenIds[old[i].id] then
                     row[#row + 1] = old[i]
-                    seen[old[i].id] = true
+                    seenIds[old[i].id] = true
                 end
             end
             list[mid] = row
         end
     end
-    ZONE_OF, ZONE_LIST = of, list
+    ZONE_OF, ZONE_LIST, W.__zoneExtra = of, list, extra
 end
 
 function W.ZoneOf(id)
@@ -2473,17 +2539,49 @@ function W.ZoneOf(id)
     return (type(id) == "string") and ZONE_OF[id] or nil
 end
 
+function W.ResetEntryIndex()
+    ZONE_OF, ZONE_LIST, W.__zoneExtra = nil, nil, nil
+end
+
 function W.DungeonsIn(mapID)
     buildZoneIndex()
-    return (type(mapID) == "number") and ZONE_LIST[mapID] or nil
+    if type(mapID) ~= "number" then return nil end
+    local list = ZONE_LIST[mapID]
+    local more = W.__zoneExtra and W.__zoneExtra[mapID]
+    if not more or #more == 0 then return list end
+    local out, seen = {}, {}
+    for i = 1, #(list or {}) do
+        local r = list[i]
+        if not seen[r.id] then
+            seen[r.id] = true
+            out[#out + 1] = r
+        end
+    end
+    for i = 1, #more do
+        local r = more[i]
+        if not seen[r.id] then
+            seen[r.id] = true
+            out[#out + 1] = r
+        end
+    end
+    return out
 end
 
 function W.EntriesIn(mapID)
-    local list = W.DungeonsIn(mapID)
-    if not list then return nil end
+    buildZoneIndex()
+    local list = type(mapID) == "number" and ZONE_LIST[mapID] or nil
+    local more = type(mapID) == "number" and W.__zoneExtra and W.__zoneExtra[mapID] or nil
+    if not list and not more then return nil end
     local out
-    for i = 1, #list do
+    for i = 1, #(list or {}) do
         local r = list[i]
+        if r.x and r.y then
+            out = out or {}
+            out[#out + 1] = r
+        end
+    end
+    for i = 1, #(more or {}) do
+        local r = more[i]
         if r.x and r.y then
             out = out or {}
             out[#out + 1] = r
@@ -2493,10 +2591,7 @@ function W.EntriesIn(mapID)
 end
 
 local function dropHex(c)
-    return string.format("%02x%02x%02x",
-        math.floor(c[1] * 255 + 0.5),
-        math.floor(c[2] * 255 + 0.5),
-        math.floor(c[3] * 255 + 0.5))
+    return _G.DF_NS.VisualComp.Hex6(c[1], c[2], c[3])
 end
 
 local function dropName(d)
@@ -2796,22 +2891,25 @@ end
 local entryPins, entryProvider = {}, nil
 
 local function entryPin(i, canvas)
+    local sz = (ns.MapEntrySize and ns.MapEntrySize()) or PIN_ENTRY_SIZE
     local pin = entryPins[i]
     if pin then
         if pin:GetParent() ~= canvas then pin:SetParent(canvas) end
+        pin:SetSize(sz, sz)
+        if pin.hl then pin.hl:SetSize(sz + 10, sz + 10) end
         return pin
     end
     pin = CreateFrame("Button", nil, canvas)
-    pin:SetSize(PIN_ENTRY_SIZE, PIN_ENTRY_SIZE)
+    pin:SetSize(sz, sz)
     pin.icon = pin:CreateTexture(nil, "ARTWORK")
     pin.icon:SetAllPoints()
-    pin.icon:SetAtlas(PIN_ATLAS)
+    pin.icon:SetAtlas(PIN_ATLAS.dungeon)
     pin.hl = pin:CreateTexture(nil, "OVERLAY")
     pin.hl:SetPoint("CENTER")
-    pin.hl:SetSize(PIN_ENTRY_SIZE + 10, PIN_ENTRY_SIZE + 10)
+    pin.hl:SetSize(sz + 10, sz + 10)
     pin.hl:SetTexture(M.PIN_GLOW_TEX)
     pin.hl:SetBlendMode("ADD")
-    pin.hl:SetVertexColor(1, 0.82, 0.2, 0.9)
+    pin.hl:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.2, 0.9))
     pin.hl:Hide()
     pin:SetScript("OnEnter", function(self)
         pin.hl:Show()
@@ -2825,15 +2923,15 @@ local function entryPin(i, canvas)
             names[#names + 1] = (d and d.name) or ids[i]
         end
         if #names == 1 then
-            GameTooltip:AddLine(names[1], 1, 0.82, 0)
+            GameTooltip:AddLine(names[1],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
         else
             for i = 1, #names do
-                GameTooltip:AddLine(names[i], 1, 0.82, 0)
+                GameTooltip:AddLine(names[i],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
             end
         end
         local d1 = detailOf(ids[1])
-        if d1 and d1.zone then GameTooltip:AddLine(d1.zone, 0.7, 0.7, 0.7) end
-        GameTooltip:AddLine(#ids > 1 and L["点击选择副本"] or L["点击查看副本地图"], 0.6, 0.6, 0.6)
+        if d1 and d1.zone then GameTooltip:AddLine(d1.zone,_G.DF_NS.VisualComp.RGB( 0.7, 0.7, 0.7)) end
+        GameTooltip:AddLine(#ids > 1 and L["点击选择副本"] or L["点击查看副本地图"],_G.DF_NS.VisualComp.RGB( 0.6, 0.6, 0.6))
         GameTooltip:Show()
     end)
     pin:SetScript("OnLeave", function(self)
@@ -2901,17 +2999,26 @@ local function StitchedRows(host)
     if ArtTopLevel() <= 0 then return nil end
     local de = ns.DungeonEntry
     if type(de) ~= "table" then return nil end
+    local ids = {}
+    for id in pairs(de) do ids[#ids + 1] = id end
+    table.sort(ids)
     local out
-    for id, e in pairs(de) do
-        if type(e) == "table" and type(e[1]) == "number" and e[2] and e[3] and hasArt(id) then
-            local oku, u, v = pcall(api.WorldFromMap, e[1], e[2] / 100, e[3] / 100)
-            if oku and u then
-                local okm, cx, cy = pcall(api.MapFromWorld, host, u, v)
-                if okm and cx and cy and cx > -0.05 and cx < 1.05 and cy > -0.05 and cy < 1.05 then
-                    out = out or {}
-                    local d = detailOf(id)
-                    out[#out + 1] = { id = id, name = (d and d.name) or id,
-                                      x = cx * 100, y = cy * 100 }
+    for i = 1, #ids do
+        local id = ids[i]
+        if hasArt(id) then
+            local d = detailOf(id)
+            local raid = ns.IsRaidMap and ns.IsRaidMap(id) or false
+            local pts = ns.WorldEntryPoints and ns.WorldEntryPoints(id)
+            for k = 1, #(pts or {}) do
+                local p = pts[k]
+                local oku, u, v = pcall(api.WorldFromMap, p[1], p[2] / 100, p[3] / 100)
+                if oku and u then
+                    local okm, cx, cy = pcall(api.MapFromWorld, host, u, v)
+                    if okm and cx and cy and cx > -0.05 and cx < 1.05 and cy > -0.05 and cy < 1.05 then
+                        out = out or {}
+                        out[#out + 1] = { id = id, name = (d and d.name) or id,
+                                          x = cx * 100, y = cy * 100, raid = raid or nil }
+                    end
                 end
             end
         end
@@ -3024,9 +3131,11 @@ function Provider:RefreshAllData()
         local key = string.format("%.0f:%.0f", r.x, r.y)
         local g = byKey[key]
         if not g then
-            g = { x = r.x, y = r.y, rows = {} }
+            g = { x = r.x, y = r.y, rows = {}, raid = r.raid and true or false }
             byKey[key] = g
             groups[#groups + 1] = g
+        elseif not r.raid then
+            g.raid = false
         end
         g.rows[#g.rows + 1] = r
     end
@@ -3046,6 +3155,7 @@ function Provider:RefreshAllData()
         for k = 1, #g.rows do ids[k] = g.rows[k].id end
         pin.__ids = ids
         pin.__rows = g.rows
+        pin.icon:SetAtlas(g.raid and PIN_ATLAS.raid or PIN_ATLAS.dungeon)
         pin:SetFrameStrata(canvas:GetFrameStrata())
         pin:SetFrameLevel(level)
         placeEntryPin(pin, canvas, g)
@@ -3218,12 +3328,12 @@ local function buildPinPool(view)
         bt.dot:SetPoint("CENTER", bt, "CENTER", 0, 0)
         bt.dot:SetSize(M.PIN_SIZE, M.PIN_SIZE)
         bt.dot:SetTexture(M.PIN_BOSS_TEX)
-        bt.dot:SetVertexColor(1, 0.82, 0)
+        bt.dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
         if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(bt.dot) end
         bt.rim = bt:CreateTexture(nil, "OVERLAY", nil, 1)
         bt.rim:SetAllPoints(bt.dot)
         bt.rim:SetTexture(M.PIN_QUEST_RIM_TEX)
-        bt.rim:SetVertexColor(M.PIN_QUEST_RIM_RGB[1], M.PIN_QUEST_RIM_RGB[2], M.PIN_QUEST_RIM_RGB[3])
+        bt.rim:SetVertexColor(_G.DF_NS.VisualComp.RGB(M.PIN_QUEST_RIM_RGB[1], M.PIN_QUEST_RIM_RGB[2], M.PIN_QUEST_RIM_RGB[3]))
         bt.rim:Hide()
         bt.sym = bt:CreateTexture(nil, "OVERLAY", nil, 2)
         bt.sym:SetAllPoints(bt.dot)
@@ -3243,7 +3353,7 @@ local function buildPinPool(view)
         bt.__ring = bt:CreateTexture(nil, "BACKGROUND", nil, -2)
         bt.__ring:SetTexture(M.PIN_RING_TEX)
         bt.__ring:SetBlendMode("ADD")
-        bt.__ring:SetVertexColor(M.PIN_RING_RGB[1], M.PIN_RING_RGB[2], M.PIN_RING_RGB[3])
+        bt.__ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(M.PIN_RING_RGB[1], M.PIN_RING_RGB[2], M.PIN_RING_RGB[3]))
         bt.__ring:SetSize(M.PIN_SIZE * M.PIN_RING_K, M.PIN_SIZE * M.PIN_RING_K)
         bt.__ring:SetPoint("CENTER", bt, "CENTER", 0, 0)
         bt.__ring:Hide()
@@ -3380,7 +3490,7 @@ function W.Build()
 
     view.bg = view:CreateTexture(nil, "BACKGROUND")
     view.bg:SetAllPoints()
-    view.bg:SetColorTexture(0.05, 0.045, 0.03, 1)
+    view.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.05, 0.045, 0.03, 1))
 
     local stage = CreateFrame("Frame", nil, view)
     stage:SetSize(1, 1)
@@ -3457,7 +3567,7 @@ function W.Build()
             edgeSize = 1,
         })
         panel:SetBackdropColor(0, 0, 0, 0.6)
-        panel:SetBackdropBorderColor(0.34, 0.28, 0.15, 0.85)
+        panel:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.34, 0.28, 0.15, 0.85))
     end
     panel:Hide()
     view.floorPanel = panel
@@ -3479,12 +3589,12 @@ function W.Build()
             edgeFile = "Interface\\Buttons\\WHITE8X8",
             edgeSize = 1,
         })
-        taskBtn:SetBackdropColor(0.35, 0.05, 0.05, 1)
-        taskBtn:SetBackdropBorderColor(0.55, 0.45, 0.2, 1)
+        taskBtn:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.35, 0.05, 0.05, 1))
+        taskBtn:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.55, 0.45, 0.2, 1))
     end
     local tfs = taskBtn:CreateFontString(nil, "OVERLAY")
     tfs:SetFont(fontPath(), 13, curFlags)
-    tfs:SetTextColor(1, 0.82, 0)
+    tfs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
     tfs:SetPoint("CENTER", taskBtn, "CENTER", 0, 0)
     taskBtn:SetFontString(tfs)
     taskBtn:SetText(L["任务"])
@@ -3492,8 +3602,8 @@ function W.Build()
     taskBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         local on = M.sideTask
-        GameTooltip:AddLine(L[on and "首领" or "任务"], 1, 0.82, 0, true)
-        GameTooltip:AddLine(L[on and "回到首领名单" or "显示任务日志"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L[on and "首领" or "任务"], 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L[on and "回到首领名单" or "显示任务日志"], 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     taskBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -3619,10 +3729,10 @@ function W.Dump()
         "curLayer = " .. tostring(M.curLayer),
         "active = " .. tostring(W.Active()),
     }
-    print("|cffe0c060DungeonsForever|r /dfmapdbg")
+    print((_G.DF_NS.VisualComp.Code("e0c060") .. "DungeonsForever|r /dfmapdbg"))
     for i = 1, #lines do print("  " .. lines[i]) end
     if info and info.instID and id then
-        print("  |cff7fd0ff建议数据行|r:")
+        print(("  " .. _G.DF_NS.VisualComp.Code("7fd0ff") .. "建议数据行|r:"))
         print(string.format('    [%d] = "%s",', info.instID, id))
     end
     if mapID and id then
@@ -3764,21 +3874,21 @@ local function markerFor(view)
     local glow = f:CreateTexture(nil, "BACKGROUND")
     glow:SetTexture(M.PIN_GLOW_TEX)
     glow:SetBlendMode("ADD")
-    glow:SetVertexColor(cr, cg, cb)
+    glow:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     glow:SetAlpha(0.35)
     glow:SetAllPoints()
     f.glow = glow
     local ring = f:CreateTexture(nil, "OVERLAY")
     ring:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
     ring:SetBlendMode("BLEND")
-    ring:SetVertexColor(0.02, 0.02, 0.03)
+    ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.02, 0.02, 0.03))
     ring:SetAllPoints()
     f.ring = ring
     local dot = f:CreateTexture(nil, "OVERLAY", nil, 1)
     dot:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
     dot:SetSize(s0 * 0.74, s0 * 0.74)
     dot:SetPoint("CENTER")
-    dot:SetVertexColor(cr, cg, cb)
+    dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     f.dot = dot
     f:Hide()
     view.__mpMark = f
@@ -3805,7 +3915,6 @@ function MP.Attach(view)
                 if MC.__calibOn then
                     keep = true
                 elseif av and (not MC.InInstance or MC.InInstance())
-                    and (not MC.LocationEnabled or MC.LocationEnabled())
                     and not (ns.MapModule and ns.MapModule.hideSelf) then
                     local cal = MC.Get(av.__mpId, av.__mpFloor)
                     if cal then

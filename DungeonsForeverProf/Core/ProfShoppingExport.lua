@@ -38,7 +38,7 @@ end
 local function Say(msg)
     local frame = _G.DEFAULT_CHAT_FRAME
     if type(frame) == "table" and type(frame.AddMessage) == "function" then
-        frame:AddMessage("|cffffd100" .. tostring(msg) .. "|r")
+        frame:AddMessage((_G.DF_NS.VisualComp.Code("ffd100")) .. tostring(msg) .. "|r")
     end
 end
 

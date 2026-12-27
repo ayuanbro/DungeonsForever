@@ -101,15 +101,15 @@ do
                     edgeFile = "Interface\\Buttons\\WHITE8x8",
                     edgeSize = 1,
                 })
-                toast:SetBackdropColor(amber[1], amber[2], amber[3], amber[4])
-                toast:SetBackdropBorderColor(1, 0.82, 0.35, 0.9)
+                toast:SetBackdropColor(_G.DF_NS.VisualComp.RGB(amber[1], amber[2], amber[3], amber[4]))
+                toast:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.35, 0.9))
             end
             toastText = toast:CreateFontString(nil, "OVERLAY")
             toastText:SetFont(ns.FONT, 13, "")
             toastText:SetPoint("LEFT", toast, "LEFT", 16, 0)
             toastText:SetPoint("RIGHT", toast, "RIGHT", -16, 0)
             toastText:SetJustifyH("CENTER")
-            toastText:SetTextColor(1, 0.90, 0.62)
+            toastText:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.90, 0.62))
             toast:SetScript("OnUpdate", function(self, elapsed)
                 local target = (self.__fadingOut and 0) or 1
                 local a = self:GetAlpha() or 0
@@ -194,8 +194,11 @@ do
             edgeFile = "Interface\\Buttons\\WHITE8x8",
             edgeSize = 1,
         })
-        f:SetBackdropColor(0x10 / 255, 0x13 / 255, 0x1A / 255, 0.95)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 0.95))
         f:SetBackdropBorderColor(1, 1, 1, 0.10)
+        _G.DF_NS.VisualComp.OnRefresh(function()
+            f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 0.95))
+        end)
     end
 end
 
@@ -203,13 +206,17 @@ local title = f:CreateFontString(nil, "OVERLAY")
 title:SetFont(ns.FONT, 15, "")
 title:SetPoint("TOPLEFT", f, "TOPLEFT", 18, -4)
 title:SetText(L["无限副本手册"])
-title:SetTextColor(0.95, 0.96, 0.98)
+title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
 
 local subtitle = f:CreateFontString(nil, "OVERLAY")
 subtitle:SetFont(ns.FONT, 11, "")
 subtitle:SetPoint("LEFT", title, "RIGHT", 10, 0)
 subtitle:SetText("DungeonsForever" .. (DF_VERSION and (" v" .. DF_VERSION) or ""))
-subtitle:SetTextColor(0.55, 0.62, 0.70)
+subtitle:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.62, 0.70))
+_G.DF_NS.VisualComp.OnRefresh(function()
+    title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
+    subtitle:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.62, 0.70))
+end)
 
 local close = CreateFrame("Button", nil, f, "BackdropTemplate")
 close:SetSize(32, 32)
@@ -223,9 +230,12 @@ do
     it:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
     it:SetSize(20, 20)
     it:SetPoint("CENTER")
-    it:SetVertexColor(gray, gray, gray)
+    it:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray))
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        it:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray))
+    end)
     close:HookScript("OnEnter", function() it:SetVertexColor(1, 1, 1) end)
-    close:HookScript("OnLeave", function() it:SetVertexColor(gray, gray, gray) end)
+    close:HookScript("OnLeave", function() it:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray)) end)
 end
 close:SetScript("OnClick", function()
     ns.PlaySound(1)
@@ -242,7 +252,7 @@ local function SyncAboutGlyph()
     if about and about:IsShown() then
         aboutGlyph:SetVertexColor(1, 1, 1)
     else
-        aboutGlyph:SetVertexColor(0.56, 0.63, 0.72)
+        aboutGlyph:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.56, 0.63, 0.72))
     end
 end
 
@@ -267,8 +277,9 @@ do
     q:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Brand\\HelpIcon")
     q:SetSize(14, 14)
     q:SetPoint("CENTER")
-    q:SetVertexColor(0.56, 0.63, 0.72)
+    q:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.56, 0.63, 0.72))
     aboutGlyph = q
+    _G.DF_NS.VisualComp.OnRefresh(function() SyncAboutGlyph() end)
 end
 aboutBtn:SetScript("OnEnter", function(self)
     aboutGlyph:SetVertexColor(1, 1, 1)
@@ -308,7 +319,10 @@ if ns.hui and ns.hui.SkinPopup then
     if ns.hui.SkinShadow then ns.hui.SkinShadow(about) end
 else
     about:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    about:SetBackdropColor(0x0A / 255, 0x0C / 255, 0x10 / 255, 1)
+    about:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 1))
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        about:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 1))
+    end)
 end
 
 local AB_EDGE_X = 32
@@ -345,12 +359,14 @@ local AB_LINK_GAP = 18
 local C_AB_VAL = { 0.88, 0.90, 0.93 }
 local C_AB_DIM = { 0.62, 0.62, 0.68 }
 local C_AB_HEAD = { 0.95, 0.96, 0.98 }
-local C_AB_KEYHEX = "|cff8c9eb3"
+local C_AB_KEYHEX = (_G.DF_NS.VisualComp.Code("8c9eb3"))
+_G.DF_NS.VisualComp.OnRefresh(function()
+    C_AB_KEYHEX = _G.DF_NS.VisualComp.Text(C_AB_KEYHEX)
+end)
 
 local function AbAccentHex()
     local a = (ns.hui and ns.hui.ACCENT) or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
-    return string.format("|cff%02x%02x%02x",
-        math.floor(a[1] * 255 + 0.5), math.floor(a[2] * 255 + 0.5), math.floor(a[3] * 255 + 0.5))
+    return _G.DF_NS.VisualComp.CodeRGB(a[1], a[2], a[3])
 end
 
 local function AbCharLen(s)
@@ -423,26 +439,25 @@ function BuildAbout()
     brand:SetFont(ns.FONT, 16, "")
     brand:SetText(L["无限副本手册"])
     brand:SetPoint("CENTER", left, "CENTER", 0, 72 + AB_LIFT)
-    brand:SetTextColor(C_AB_HEAD[1], C_AB_HEAD[2], C_AB_HEAD[3])
+    brand:SetTextColor(_G.DF_NS.VisualComp.RGB(C_AB_HEAD[1], C_AB_HEAD[2], C_AB_HEAD[3]))
 
     local sub = left:CreateFontString(nil, "OVERLAY")
     sub:SetFont(ns.FONT, 14, "")
     sub:SetText("DungeonsForever" .. (DF_VERSION and (" · v" .. DF_VERSION) or ""))
     sub:SetPoint("CENTER", left, "CENTER", 0, 46 + AB_LIFT)
-    sub:SetTextColor(0.55, 0.62, 0.70)
+    sub:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.62, 0.70))
 
     local studio = left:CreateFontString(nil, "OVERLAY")
     studio:SetFont(ns.FONT, 14, "")
     studio:SetText(L["黑科研研究所"])
     studio:SetPoint("CENTER", left, "CENTER", 0, 20 + AB_LIFT)
-    studio:SetTextColor(0.55, 0.62, 0.70)
+    studio:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.62, 0.70))
 
     local QQ_NUM = "728916609"
     local KOOK_URL = "https://kook.vip/Imf23q"
     local linkIcons = {
         { file = "qq.tga", title = L["QQ群"], value = QQ_NUM, w = 34, h = 34 },
         { file = "kook.tga", title = L["KOOK"], value = KOOK_URL, w = 41, h = 41 },
-        { file = "dashang.tga", title = "WeChat", act = "donate", w = 40, h = 40 },
     }
     local copyPops = {}
     local function ShowCopyPop(anchor, title, text)
@@ -460,7 +475,7 @@ function BuildAbout()
             local t = p:CreateFontString(nil, "OVERLAY")
             t:SetFont(ns.FONT, 14, "")
             t:SetText(title)
-            t:SetTextColor(C_AB_HEAD[1], C_AB_HEAD[2], C_AB_HEAD[3])
+            t:SetTextColor(_G.DF_NS.VisualComp.RGB(C_AB_HEAD[1], C_AB_HEAD[2], C_AB_HEAD[3]))
             t:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -12)
 
             local eb = CreateFrame("EditBox", nil, p, "BackdropTemplate")
@@ -483,7 +498,7 @@ function BuildAbout()
             local tip = p:CreateFontString(nil, "OVERLAY")
             tip:SetFont(ns.FONT, 12, "")
             tip:SetText(L["全选后 Ctrl+C 复制，Esc 关闭"])
-            tip:SetTextColor(C_AB_DIM[1], C_AB_DIM[2], C_AB_DIM[3])
+            tip:SetTextColor(_G.DF_NS.VisualComp.RGB(C_AB_DIM[1], C_AB_DIM[2], C_AB_DIM[3]))
             tip:SetPoint("TOPLEFT", p, "TOPLEFT", 12, -72)
 
             p:SetScript("OnMouseUp", function(self)
@@ -555,7 +570,7 @@ function BuildAbout()
         for pi = 1, #row.parts do
             local p = row.parts[pi]
             if p.cmd then
-                out = out .. ((hot == pi) and "|cffffffff" or AbAccentHex()) .. p.t .. "|r"
+                out = out .. ((hot == pi) and (_G.DF_NS.VisualComp.Code("ffffff")) or AbAccentHex()) .. p.t .. "|r"
             else
                 out = out .. p.t
             end
@@ -597,29 +612,25 @@ function BuildAbout()
             local tex = b:CreateTexture(nil, "ARTWORK")
             tex:SetAllPoints(b)
             tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\About\\" .. it.file)
-            tex:SetVertexColor(0.90, 0.92, 0.96)
+            tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.90, 0.92, 0.96))
             b:SetScript("OnEnter", function(self)
-                tex:SetVertexColor(ac[1], ac[2], ac[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3]))
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:ClearLines()
                 GameTooltip:AddLine(it.title, 1, 1, 1, true)
                 if not it.act then
-                    GameTooltip:AddLine(it.value, ac[1], ac[2], ac[3], true)
-                    GameTooltip:AddLine(L["点击复制"], 0.78, 0.80, 0.84, true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, it.value, ac[1], ac[2], ac[3], true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击复制"], 0.78, 0.80, 0.84, true)
                 end
                 GameTooltip:Show()
             end)
             b:SetScript("OnLeave", function()
-                tex:SetVertexColor(0.90, 0.92, 0.96)
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.90, 0.92, 0.96))
                 GameTooltip:Hide()
             end)
             b:SetScript("OnClick", function(self)
                 ns.PlaySound(1)
                 GameTooltip:Hide()
-                if it.act == "donate" then
-                    if ns.ToggleDonate then ns.ToggleDonate() end
-                    return
-                end
                 ShowCopyPop(self, it.title, it.value)
             end)
             if b.SetCursor then b:SetCursor("Interface/Cursor/Point") end
@@ -638,7 +649,7 @@ function BuildAbout()
             ln:SetJustifyH("CENTER")
             ln:SetWidth(innerW)
             ln:SetPoint("TOP", left, "CENTER", 0, ly)
-            ln:SetTextColor(C_AB_VAL[1], C_AB_VAL[2], C_AB_VAL[3])
+            ln:SetTextColor(_G.DF_NS.VisualComp.RGB(C_AB_VAL[1], C_AB_VAL[2], C_AB_VAL[3]))
 
             ln:SetText(row.key)
             local keyW = ln:GetStringWidth() or 0
@@ -694,7 +705,7 @@ function BuildAbout()
     histLine:SetTexture("Interface\\Buttons\\WHITE8x8")
     histLine:SetHeight(1)
     local hlv = ns.hui.layer.L3
-    histLine:SetVertexColor(hlv[1], hlv[2], hlv[3], 1)
+    histLine:SetVertexColor(_G.DF_NS.VisualComp.RGB(hlv[1], hlv[2], hlv[3], 1))
     histLine:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", -AB_PAD, footY)
     histLine:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", AB_PAD, footY)
 
@@ -707,7 +718,7 @@ function BuildAbout()
     histTitle:SetFont(ns.FONT, 14, "")
     histTitle:SetText(L["更新记录"])
     histTitle:SetPoint("TOP", histLine, "BOTTOM", cxLeft, -AB_HIS_TITLE_GAP)
-    histTitle:SetTextColor(0.80, 0.82, 0.86)
+    histTitle:SetTextColor(_G.DF_NS.VisualComp.RGB(0.80, 0.82, 0.86))
 
     local histBtn = ns.CreateButton(left)
     histBtn:SetHeight(AB_HIS_BTN_H)
@@ -762,7 +773,7 @@ function BuildAbout()
         local t = pop:CreateFontString(nil, "OVERLAY")
         t:SetFont(ns.FONT, 15, "")
         t:SetText(L["建议/问题反馈"])
-        t:SetTextColor(C_AB_HEAD[1], C_AB_HEAD[2], C_AB_HEAD[3])
+        t:SetTextColor(_G.DF_NS.VisualComp.RGB(C_AB_HEAD[1], C_AB_HEAD[2], C_AB_HEAD[3]))
         t:SetPoint("TOP", pop, "TOP", 0, -14)
 
         local close = CreateFrame("Button", nil, pop)
@@ -775,9 +786,9 @@ function BuildAbout()
         ci:SetSize(14, 14)
         ci:SetPoint("CENTER")
         local cg = 0xa0 / 255
-        ci:SetVertexColor(cg, cg, cg)
+        ci:SetVertexColor(_G.DF_NS.VisualComp.RGB(cg, cg, cg))
         close:SetScript("OnEnter", function() ci:SetVertexColor(1, 1, 1) end)
-        close:SetScript("OnLeave", function() ci:SetVertexColor(cg, cg, cg) end)
+        close:SetScript("OnLeave", function() ci:SetVertexColor(_G.DF_NS.VisualComp.RGB(cg, cg, cg)) end)
         close:SetScript("OnClick", function()
             ns.PlaySound(1)
             shade:Hide()
@@ -832,7 +843,7 @@ function BuildAbout()
         local lt = link:CreateFontString(nil, "OVERLAY")
         lt:SetFont(ns.FONT, 13, "")
         lt:SetText(L["前往腾讯文档反馈 bug"])
-        lt:SetTextColor(acc[1], acc[2], acc[3])
+        lt:SetTextColor(_G.DF_NS.VisualComp.RGB(acc[1], acc[2], acc[3]))
         lt:SetPoint("CENTER")
         link:SetScript("OnClick", function()
             ns.PlaySound(1)
@@ -841,19 +852,19 @@ function BuildAbout()
             eb:HighlightText()
         end)
         link:SetScript("OnEnter", function() lt:SetTextColor(1, 1, 1) end)
-        link:SetScript("OnLeave", function() lt:SetTextColor(acc[1], acc[2], acc[3]) end)
+        link:SetScript("OnLeave", function() lt:SetTextColor(_G.DF_NS.VisualComp.RGB(acc[1], acc[2], acc[3])) end)
         if link.SetCursor then link:SetCursor("Interface/Cursor/Point") end
 
         local tip = pop:CreateFontString(nil, "OVERLAY")
         tip:SetFont(ns.FONT, 12, "")
         tip:SetText(L["手机扫码填写 · 电脑点击复制链接"])
-        tip:SetTextColor(C_AB_DIM[1], C_AB_DIM[2], C_AB_DIM[3])
+        tip:SetTextColor(_G.DF_NS.VisualComp.RGB(C_AB_DIM[1], C_AB_DIM[2], C_AB_DIM[3]))
         tip:SetPoint("TOP", pop, "TOP", 0, -320)
 
         local esc = pop:CreateFontString(nil, "OVERLAY")
         esc:SetFont(ns.FONT, 12, "")
         esc:SetText(L["点击空白处或按 Esc 关闭"])
-        esc:SetTextColor(C_AB_DIM[1], C_AB_DIM[2], C_AB_DIM[3])
+        esc:SetTextColor(_G.DF_NS.VisualComp.RGB(C_AB_DIM[1], C_AB_DIM[2], C_AB_DIM[3]))
         esc:SetPoint("TOP", pop, "TOP", 0, -340)
 
         shade.eb = eb
@@ -864,7 +875,7 @@ function BuildAbout()
     fbTitle:SetFont(ns.FONT, 14, "")
     fbTitle:SetText(L["反馈"])
     fbTitle:SetPoint("TOP", histLine, "BOTTOM", cxRight, -AB_HIS_TITLE_GAP)
-    fbTitle:SetTextColor(0.80, 0.82, 0.86)
+    fbTitle:SetTextColor(_G.DF_NS.VisualComp.RGB(0.80, 0.82, 0.86))
 
     local fbBtn = ns.CreateButton(left)
     fbBtn:SetHeight(AB_HIS_BTN_H)
@@ -878,7 +889,7 @@ function BuildAbout()
     local fbW = 0
     if fbText then
         fbText:SetFont(ns.FONT, 14, "")
-        fbText:SetTextColor(acc[1], acc[2], acc[3])
+        fbText:SetTextColor(_G.DF_NS.VisualComp.RGB(acc[1], acc[2], acc[3]))
         local okw, vw = pcall(fbText.GetStringWidth, fbText)
         if okw and type(vw) == "number" and vw > 0 then fbW = vw end
     end
@@ -895,11 +906,11 @@ function BuildAbout()
         if fbText then fbText:SetTextColor(1, 1, 1) end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(L["建议/问题反馈"], 1, 1, 1, true)
-        GameTooltip:AddLine(FB_URL, acc[1], acc[2], acc[3], true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, FB_URL, acc[1], acc[2], acc[3], true)
         GameTooltip:Show()
     end)
     fbBtn:SetScript("OnLeave", function()
-        if fbText then fbText:SetTextColor(acc[1], acc[2], acc[3]) end
+        if fbText then fbText:SetTextColor(_G.DF_NS.VisualComp.RGB(acc[1], acc[2], acc[3])) end
         GameTooltip:Hide()
     end)
     if fbBtn.SetCursor then fbBtn:SetCursor("Interface/Cursor/Point") end
@@ -937,7 +948,7 @@ function BuildAbout()
             r.fs:SetText(BuildLine(r.row, 0))
         end
         local h2 = ns.hui.layer.L3
-        histLine:SetVertexColor(h2[1], h2[2], h2[3], 1)
+        histLine:SetVertexColor(_G.DF_NS.VisualComp.RGB(h2[1], h2[2], h2[3], 1))
     end)
 end
 
@@ -980,8 +991,8 @@ end
 local function PaintAppearance()
     local key = CurTheme()
     local ac = ThemeAccent(key)
-    if appearanceDot then appearanceDot:SetVertexColor(ac[1], ac[2], ac[3]) end
-    if appearanceArrow then appearanceArrow:SetTextColor(ac[1], ac[2], ac[3]) end
+    if appearanceDot then appearanceDot:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3])) end
+    if appearanceArrow then appearanceArrow:SetTextColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3])) end
     if appearanceBtn then
         local fs = appearanceBtn:GetFontString()
         if fs then
@@ -999,8 +1010,8 @@ local function PaintRingMode()
     local dc = ac
     if mode == "line" then dc = C_RING_LINE end
     if mode == "none" then dc = C_RING_NONE end
-    if appearanceRingDot then appearanceRingDot:SetVertexColor(dc[1], dc[2], dc[3]) end
-    if appearanceRingArrow then appearanceRingArrow:SetTextColor(dc[1], dc[2], dc[3]) end
+    if appearanceRingDot then appearanceRingDot:SetVertexColor(_G.DF_NS.VisualComp.RGB(dc[1], dc[2], dc[3])) end
+    if appearanceRingArrow then appearanceRingArrow:SetTextColor(_G.DF_NS.VisualComp.RGB(dc[1], dc[2], dc[3])) end
     if appearanceRingBtn then
         local fs = appearanceRingBtn:GetFontString()
         if fs then
@@ -1014,7 +1025,7 @@ end
 local function SyncSettingsGlyph()
     if not settingsGlyph then return end
     local c = (settingsPop and settingsPop:IsShown()) and ns.SET_ICON_ON or ns.SET_ICON_IDLE
-    settingsGlyph:SetVertexColor(c[1], c[2], c[3])
+    settingsGlyph:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
 end
 
 local settingsBtn = CreateFrame("Button", nil, f, "BackdropTemplate")
@@ -1028,8 +1039,9 @@ do
     g:SetTexture(ns.SET_ICON)
     g:SetSize(14, 14)
     g:SetPoint("CENTER")
-    g:SetVertexColor(ns.SET_ICON_IDLE[1], ns.SET_ICON_IDLE[2], ns.SET_ICON_IDLE[3])
+    g:SetVertexColor(_G.DF_NS.VisualComp.RGB(ns.SET_ICON_IDLE[1], ns.SET_ICON_IDLE[2], ns.SET_ICON_IDLE[3]))
     settingsGlyph = g
+    _G.DF_NS.VisualComp.OnRefresh(function() SyncSettingsGlyph() end)
 end
 settingsBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -1061,7 +1073,7 @@ settingsBtn:SetScript("OnClick", function()
     SyncSettingsGlyph()
 end)
 
-local ENH_CARD_H = 136
+local ENH_CARD_H = 116
 
 settingsPop = CreateFrame("Frame", nil, f, "BackdropTemplate")
 settingsPop:SetFrameLevel(512)
@@ -1076,7 +1088,10 @@ if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
     if ns.hui.SkinShadow then ns.hui.SkinShadow(settingsPop) end
 else
     settingsPop:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-    settingsPop:SetBackdropColor(0x0A / 255, 0x0C / 255, 0x10 / 255, 1)
+    settingsPop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 1))
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        settingsPop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 1))
+    end)
 end
 
 ns.CloseSettings = function()
@@ -1092,8 +1107,11 @@ do
     title:SetFont(ns.FONT, 16, "")
     title:SetText(L["设置"])
     title:SetPoint("TOPLEFT", settingsPop, "TOPLEFT", 16, -14)
-    title:SetTextColor(0.95, 0.96, 0.98)
+    title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
     settingsTitle = title
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
+    end)
 end
 
 local TIP_CARD_H = 66
@@ -1108,9 +1126,9 @@ local tipPreviewOn = false
 local function PaintTipPreview(on)
     if tipPreviewBt and tipPreviewBt.lab then
         if on then
-            tipPreviewBt.lab:SetTextColor(1, 0.82, 0)
+            tipPreviewBt.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
         else
-            tipPreviewBt.lab:SetTextColor(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3])
+            tipPreviewBt.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3]))
         end
     end
 end
@@ -1127,7 +1145,7 @@ function BuildAppearanceCard()
         ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        card:SetBackdropColor(0x16 / 255, 0x1A / 255, 0x22 / 255, 1)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
         card:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     if tipCard then
@@ -1144,7 +1162,7 @@ function BuildAppearanceCard()
     hd:SetFont(ns.FONT, 16, "")
     hd:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -8)
     hd:SetText(L["外观"])
-    hd:SetTextColor(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3])
+    hd:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3]))
 
     local bt = ns.CreateButton(card)
     bt:SetHeight(24)
@@ -1262,9 +1280,6 @@ ns.PaintAppearance = PaintAppearance
 local enhCard
 local spellToggle
 local talentToggle
-local mapToggle
-local instanceMapToggle
-local zoneToggle
 local legacyToggle
 local bgArrowToggle
 local bgArrowScope
@@ -1297,16 +1312,6 @@ local function SyncEnhCard()
     end
     if talentToggle then
         talentToggle:SetChecked((ns.TalentEnhOn and ns.TalentEnhOn()) and true or false)
-    end
-    if mapToggle then
-        mapToggle:SetChecked((ns.MapEntryOn and ns.MapEntryOn()) and true or false)
-    end
-    if instanceMapToggle then
-        instanceMapToggle:SetChecked((ns.InstanceMapOn and ns.InstanceMapOn()) and true or false)
-    end
-    if zoneToggle then
-        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
-        zoneToggle:SetChecked((c and c.on) and true or false)
     end
     if legacyToggle then
         legacyToggle:SetChecked((ns.LegacyEnhOn and ns.LegacyEnhOn()) and true or false)
@@ -1362,11 +1367,11 @@ local function EnhCell(card, x, y, title, tip, noteFn)
             local lines = noteFn()
             if lines then
                 for i = 1, #lines do
-                    GameTooltip:AddLine(lines[i], 1, 0.55, 0.35, true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, lines[i], 1, 0.55, 0.35, true)
                 end
             end
         end
-        GameTooltip:AddLine(tip, 0.78, 0.80, 0.84, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, tip, 0.78, 0.80, 0.84, true)
         GameTooltip:Show()
     end)
     tg:SetScript("OnLeave", function()
@@ -1377,7 +1382,7 @@ local function EnhCell(card, x, y, title, tip, noteFn)
     lb:SetPoint("LEFT", tg, "RIGHT", 3, 0)
     lb:SetJustifyH("LEFT")
     lb:SetText(title)
-    lb:SetTextColor(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3])
+    lb:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3]))
     return tg
 end
 
@@ -1392,7 +1397,7 @@ function BuildEnhCard()
         ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        card:SetBackdropColor(0x16 / 255, 0x1A / 255, 0x22 / 255, 1)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
         card:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     enhCard = card
@@ -1403,7 +1408,7 @@ function BuildEnhCard()
     hd:SetFont(ns.FONT, 14, "")
     hd:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -8)
     hd:SetText(L["原生界面增强"])
-    hd:SetTextColor(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3])
+    hd:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3]))
 
     spellToggle = EnhCell(card, 2, -30, L["技能页增强"], L["在原生技能书里增加职业技能与训练师页"],
         function()
@@ -1412,11 +1417,8 @@ function BuildEnhCard()
                      L["两个插件不能同时往技能书里加页；关掉对方的技能页增强并重载后，这里会自动恢复。"] }
         end)
     talentToggle = EnhCell(card, 113, -30, L["天赋页增强"], L["在原生天赋界面增加天赋模拟页与加点序号"])
-    mapToggle = EnhCell(card, 2, -50, L["地图增强"], L["在世界地图上标出各副本入口"])
-    zoneToggle = EnhCell(card, 113, -50, L["地图待办"], L["进入地图时在屏幕左侧显示待办角标"])
-    legacyToggle = EnhCell(card, 2, -70, L["传承点增强"], L["在原生传承界面增加推荐加点卡片与方案页"])
-    instanceMapToggle = EnhCell(card, 113, -70, L["副本内地图"], L["进入副本后用手册地图替换原生副本地图，关闭则保留原生副本地图"])
-    bgArrowToggle = EnhCell(card, 2, -90, L["背包提升箭头"], L["在背包/银行物品图标上显示相对当前配装的提升箭头"])
+    legacyToggle = EnhCell(card, 2, -50, L["传承点增强"], L["在原生传承界面增加推荐加点卡片与方案页"])
+    bgArrowToggle = EnhCell(card, 2, -70, L["背包提升箭头"], L["在背包/银行物品图标上显示相对当前配装的提升箭头"])
     bgArrowScope = ns.CreateButton(card)
     do
         local afs = bgArrowScope:GetFontString()
@@ -1424,9 +1426,9 @@ function BuildEnhCard()
     end
     bgArrowScope:SetSize(92, 24)
     bgArrowScope:SetPushedTextOffset(0, 0)
-    bgArrowScope:SetPoint("TOPLEFT", card, "TOPLEFT", 113, -88)
+    bgArrowScope:SetPoint("TOPLEFT", card, "TOPLEFT", 113, -68)
     bgArrowScope.lbl = bgArrowScope:GetFontString()
-    ahScanToggle = EnhCell(card, 2, -110, L["拍卖行扫描"], L["在原生拍卖行窗口显示「扫描行情」按钮与扫描提示条"])
+    ahScanToggle = EnhCell(card, 2, -90, L["拍卖行扫描"], L["在原生拍卖行窗口显示「扫描行情」按钮与扫描提示条"])
 
     spellToggle:SetScript("OnClick", function(self)
         if SpellBlocked() then return end
@@ -1442,28 +1444,6 @@ function BuildEnhCard()
         self:SetChecked(nv)
         if ns.SetTalentEnh then ns.SetTalentEnh(nv) end
         SyncEnhCard()
-    end)
-    mapToggle:SetScript("OnClick", function(self)
-        ns.PlaySound(1)
-        local nv = not (ns.MapEntryOn and ns.MapEntryOn())
-        self:SetChecked(nv)
-        if ns.SetMapEntry then ns.SetMapEntry(nv) end
-        SyncEnhCard()
-    end)
-    instanceMapToggle:SetScript("OnClick", function(self)
-        ns.PlaySound(1)
-        local nv = not (ns.InstanceMapOn and ns.InstanceMapOn())
-        self:SetChecked(nv)
-        if ns.SetInstanceMap then ns.SetInstanceMap(nv) end
-        SyncEnhCard()
-    end)
-    zoneToggle:SetScript("OnClick", function(self)
-        ns.PlaySound(1)
-        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
-        if not c then return end
-        c.on = self:GetChecked() and true or false
-        SyncEnhCard()
-        if ns.ZoneHint then ns.ZoneHint.CheckNow("manual") end
     end)
     legacyToggle:SetScript("OnClick", function(self)
         ns.PlaySound(1)
@@ -1491,7 +1471,7 @@ function BuildEnhCard()
         GameTooltip:ClearLines()
         GameTooltip:AddLine(L["作用范围"], 1, 1, 1, true)
         local full = (ns.BisModule and ns.BisModule.ArrowScopeText and ns.BisModule.ArrowScopeText()) or BagScopeShort()
-        GameTooltip:AddLine(full, 0.78, 0.80, 0.84, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, full, 0.78, 0.80, 0.84, true)
         GameTooltip:Show()
     end)
     bgArrowScope:SetScript("OnLeave", function()
@@ -1588,14 +1568,14 @@ function BuildKeybindRow()
         fs:SetPoint("LEFT", bt, "LEFT", 10, 0)
         fs:SetPoint("RIGHT", bt, "RIGHT", -10, 0)
         fs:SetJustifyH("LEFT")
-        fs:SetTextColor(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3])
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3]))
         fs:SetText(L["开关插件快捷键设置"])
     end
     bt:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
         GameTooltip:AddLine(L["开关插件快捷键设置"], 1, 1, 1, true)
-        GameTooltip:AddLine(L["打开按键设置并定位到本插件的绑定行，为主界面开关设置快捷键。"], 0.78, 0.80, 0.84, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["打开按键设置并定位到本插件的绑定行，为主界面开关设置快捷键。"], 0.78, 0.80, 0.84, true)
         GameTooltip:Show()
     end)
     bt:SetScript("OnLeave", function()
@@ -1632,7 +1612,7 @@ function BuildTipCard()
         ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        card:SetBackdropColor(0x16 / 255, 0x1A / 255, 0x22 / 255, 1)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
         card:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     AnchorTipCard(card)
@@ -1642,7 +1622,7 @@ function BuildTipCard()
     hd:SetFont(ns.FONT, 16, "")
     hd:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -10)
     hd:SetText(L["提示框内容"])
-    hd:SetTextColor(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3])
+    hd:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3]))
 
     local dd
     local gsw = CreateFrame("CheckButton", nil, card)
@@ -1707,7 +1687,7 @@ function BuildTipCard()
         ddfs:SetPoint("LEFT", dd, "LEFT", 10, 0)
         ddfs:SetPoint("RIGHT", dd, "RIGHT", -24, 0)
         ddfs:SetJustifyH("LEFT")
-        ddfs:SetTextColor(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3])
+        ddfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3]))
         ddfs:SetText(L["鼠标提示框筛选"])
     end
     local ddar = dd:CreateFontString(nil, "OVERLAY")
@@ -1781,13 +1761,13 @@ function BuildTipCard()
     pfs:SetFont(ns.FONT, 13, "")
     pfs:SetPoint("CENTER")
     pfs:SetText(L["预览"])
-    pfs:SetTextColor(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3])
+    pfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3]))
     bt:SetFontString(pfs)
     bt.lab = pfs
     bt.__huiKeepTextColor = true
     if ns.hui and ns.hui.SkinButton then ns.hui.SkinButton(bt) end
     pfs:SetFont(ns.FONT, 13, "")
-    pfs:SetTextColor(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3])
+    pfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3]))
     bt:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
@@ -1913,7 +1893,7 @@ local function ScaleTooltip(self, title)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:ClearLines()
     GameTooltip:AddLine(title, 1, 1, 1, true)
-    GameTooltip:AddLine(L["范围 60%–140%，停手 0.5 秒生效"], 0.7, 0.75, 0.8, true)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, L["范围 60%–140%，停手 0.5 秒生效"], 0.7, 0.75, 0.8, true)
     GameTooltip:Show()
 end
 
@@ -1929,7 +1909,11 @@ scaleGroup:SetPoint("TOPRIGHT", settingsPop, "TOPRIGHT", -12, -11)
 scaleGroup:SetBackdrop({ bgFile = "Interface/ChatFrame/ChatFrameBackground" })
 do
     local c = ns.hui.layer.L2
-    scaleGroup:SetBackdropColor(c[1], c[2], c[3], 1)
+    scaleGroup:SetBackdropColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3], 1))
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        local cc = ns.hui.layer.L2
+        scaleGroup:SetBackdropColor(_G.DF_NS.VisualComp.RGB(cc[1], cc[2], cc[3], 1))
+    end)
 end
 do
     local border = CreateFrame("Frame", nil, scaleGroup)
@@ -1952,13 +1936,13 @@ local function MakeGlyphButton(width, label, anchor)
     t:SetFont(ns.FONT, 28, "")
     t:SetText(label)
     t:SetPoint("CENTER")
-    t:SetTextColor(C_GLYPH[1], C_GLYPH[2], C_GLYPH[3])
+    t:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GLYPH[1], C_GLYPH[2], C_GLYPH[3]))
     bt.__huiKeepTextColor = true
     if ns.hui and ns.hui.SkinButton then ns.hui.SkinButton(bt, { noFrame = true }) end
     t:SetFont(ns.FONT, 28, "")
     t:ClearAllPoints()
     t:SetPoint("CENTER", 0, 1)
-    t:SetTextColor(C_GLYPH[1], C_GLYPH[2], C_GLYPH[3])
+    t:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GLYPH[1], C_GLYPH[2], C_GLYPH[3]))
     return bt
 end
 
@@ -1978,8 +1962,11 @@ do
     t:SetFont(ns.FONT, 14, "")
     t:SetText("100%")
     t:SetPoint("CENTER")
-    t:SetTextColor(C_NUM[1], C_NUM[2], C_NUM[3])
+    t:SetTextColor(_G.DF_NS.VisualComp.RGB(C_NUM[1], C_NUM[2], C_NUM[3]))
     scaleText.text = t
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        t:SetTextColor(_G.DF_NS.VisualComp.RGB(C_NUM[1], C_NUM[2], C_NUM[3]))
+    end)
 end
 
 local STRATA_DEF = "HIGH"
@@ -2040,7 +2027,7 @@ do
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:ClearLines()
         GameTooltip:AddLine(L["主界面层级"], 1, 1, 1, true)
-        GameTooltip:AddLine(STRATA_LABEL[StrataCfg()] or "", 0.7, 0.75, 0.8, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, STRATA_LABEL[StrataCfg()] or "", 0.7, 0.75, 0.8, true)
         GameTooltip:Show()
     end)
     strataBtn:SetScript("OnLeave", function()
@@ -2078,10 +2065,10 @@ local function HoverHide(bt)
 end
 
 local function HoverOn(glyph)
-    if glyph then glyph:SetTextColor(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3]) end
+    if glyph then glyph:SetTextColor(_G.DF_NS.VisualComp.RGB(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3])) end
 end
 local function HoverOff(glyph)
-    if glyph then glyph:SetTextColor(C_GLYPH[1], C_GLYPH[2], C_GLYPH[3]) end
+    if glyph then glyph:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GLYPH[1], C_GLYPH[2], C_GLYPH[3])) end
 end
 
 local function StopRepeat(bt)
@@ -2129,7 +2116,7 @@ scaleText:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:ClearLines()
     GameTooltip:AddLine(L["界面大小"], 1, 1, 1, true)
-    GameTooltip:AddLine(L["点击复位 100%"], 0.7, 0.75, 0.8, true)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击复位 100%"], 0.7, 0.75, 0.8, true)
     GameTooltip:Show()
 end)
 scaleText:SetScript("OnLeave", function(self) HoverHide(self) HoverOff() GameTooltip:Hide() end)
@@ -2204,7 +2191,7 @@ local function RevealUI()
     bg:SetAllPoints()
     if ns.hui and ns.hui.layer then
         local c = ns.hui.layer.L1
-        bg:SetColorTexture(c[1], c[2], c[3], 0.9)
+        bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3], 0.9))
     else
         bg:SetColorTexture(0, 0, 0, 0.45)
     end
@@ -2212,11 +2199,11 @@ local function RevealUI()
     revealFill:SetPoint("TOPLEFT", revealBar, "TOPLEFT", 0, 0)
     revealFill:SetPoint("BOTTOMLEFT", revealBar, "BOTTOMLEFT", 0, 0)
     revealFill:SetWidth(1)
-    revealFill:SetColorTexture(1, 0.82, 0, 1)
+    revealFill:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 0.82, 0, 1))
     revealText = revealBar:CreateFontString(nil, "OVERLAY")
     revealText:SetFont(ns.FONT, 11, "")
     revealText:SetPoint("TOP", f, "TOP", 0, -9)
-    revealText:SetTextColor(0.7, 0.76, 0.84)
+    revealText:SetTextColor(_G.DF_NS.VisualComp.RGB(0.7, 0.76, 0.84))
     revealBar:Hide()
 end
 
@@ -2409,7 +2396,7 @@ ns.Init(function()
             if button == "LeftButton" then ns.Toggle() end
         end,
         OnTooltipShow = function(tt)
-            tt:AddLine("|cff46bf72" .. L["无限副本手册"] .. "|r")
+            tt:AddLine((_G.DF_NS.VisualComp.Code("46bf72")) .. L["无限副本手册"] .. "|r")
             tt:AddLine(L["左键：打开 / 关闭界面"], 1, 1, 1)
         end,
     })
@@ -2428,7 +2415,7 @@ SLASH_DUNGEONSFOREVERLANG1 = "/dfcn"
 SLASH_DUNGEONSFOREVERLANG2 = L["/df中文"]
 SlashCmdList["DUNGEONSFOREVERLANG"] = function()
     if type(DF_REAL_LOCALE) ~= "function" then return end
-    local tag = "|cff46bf72[" .. L["无限副本手册"] .. "]|r "
+    local tag = (_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "]|r "
     if DF_REAL_LOCALE() == "zhCN" then
         print(tag .. L["当前客户端已是简体中文，无需切换"])
         return
@@ -2528,7 +2515,7 @@ function ns.OpenChipCalib()
                 edgeFile = "Interface\\Buttons\\WHITE8x8",
                 edgeSize = 1,
             })
-            p:SetBackdropColor(0x0A / 255, 0x0C / 255, 0x10 / 255, 1)
+            p:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 1))
             p:SetBackdropBorderColor(1, 1, 1, 0.12)
         end
         chipCalib = p
@@ -2538,13 +2525,13 @@ function ns.OpenChipCalib()
         title:SetFont(ns.FONT, 16, "")
         title:SetText(L["卡片对齐校准"])
         title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -14)
-        title:SetTextColor(0.95, 0.96, 0.98)
+        title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
 
         local desc = p:CreateFontString(nil, "OVERLAY")
         desc:SetFont(ns.FONT, 13, "")
         desc:SetText(L["对照下面这行，把卡片调到与文字上下齐平。"])
         desc:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -40)
-        desc:SetTextColor(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3])
+        desc:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3]))
 
         local host = CreateFrame("Frame", nil, p)
         host:SetSize(388, 34)
@@ -2553,7 +2540,7 @@ function ns.OpenChipCalib()
         main:SetFont(ns.FONT, 14, "")
         main:SetPoint("LEFT", host, "LEFT", 0, 0)
         main:SetText(L["寻找背包"])
-        main:SetTextColor(0.95, 0.96, 0.98)
+        main:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
         chipCalibMain = main
         if ns.hui and ns.hui.MakeSolidChip then
             chipCalibChip = ns.hui.MakeSolidChip(host, (host:GetFrameLevel() or 0) + 2,
@@ -2563,14 +2550,14 @@ function ns.OpenChipCalib()
         local val = p:CreateFontString(nil, "OVERLAY")
         val:SetFont(ns.FONT, 13, "")
         val:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -106)
-        val:SetTextColor(0.85, 0.93, 1.0)
+        val:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.93, 1.0))
         chipCalibVal = val
 
         local hint = p:CreateFontString(nil, "OVERLAY")
         hint:SetFont(ns.FONT, 12, "")
         hint:SetText(L["默认已对齐，一般不用动；只有换到字形差别很大的字体时才需微调。"])
         hint:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -128)
-        hint:SetTextColor(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3])
+        hint:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3]))
 
         local function mkBtn(text, x, y, wpx, fn)
             local bt = CreateFrame("Button", nil, p, "BackdropTemplate")
@@ -2584,7 +2571,7 @@ function ns.OpenChipCalib()
             bt.__huiKeepTextColor = true
             if ns.hui and ns.hui.SkinButton then ns.hui.SkinButton(bt) end
             bfs:SetFont(ns.FONT, 13, "")
-            bfs:SetTextColor(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3])
+            bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_TXT[1], C_TIP_TXT[2], C_TIP_TXT[3]))
             bt:SetScript("OnClick", function()
                 if ns.PlaySound then ns.PlaySound(1) end
                 fn()
@@ -2617,7 +2604,7 @@ SlashCmdList["DUNGEONSFOREVER"] = function(msg)
         if ns.SpellRankUI then
             ns.SpellRankUI.Toggle()
         else
-            print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["技能书模块未启用"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "]|r " .. L["技能书模块未启用"])
         end
         return
     end
@@ -2625,7 +2612,7 @@ SlashCmdList["DUNGEONSFOREVER"] = function(msg)
         if ns.SpellRank and ns.SpellRank.ReportDiagnose then
             ns.SpellRank.ReportDiagnose()
         else
-            print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["技能书模块未启用"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "]|r " .. L["技能书模块未启用"])
         end
         return
     end
@@ -2633,7 +2620,7 @@ SlashCmdList["DUNGEONSFOREVER"] = function(msg)
         if ns.SpellRankUI and ns.SpellRankUI.Debug then
             ns.SpellRankUI.Debug()
         else
-            print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["技能书模块未启用"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "]|r " .. L["技能书模块未启用"])
         end
         return
     end
@@ -2641,20 +2628,20 @@ SlashCmdList["DUNGEONSFOREVER"] = function(msg)
         if ns.ZoneHint and ns.ZoneHint.SimCommand then
             ns.ZoneHint.SimCommand(cmd:match("^%S+%s*(.*)$"))
         else
-            print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["地图提醒模块未启用"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "]|r " .. L["地图提醒模块未启用"])
         end
         return
     end
     local key = PAGE_ALIASES[cmd:lower()]
     if key then
         if not ns.IsForever and key ~= "Dungeons" and key ~= "Raids" then
-            print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["该页面仅无限服可用，已为你打开副本页。"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "]|r " .. L["该页面仅无限服可用，已为你打开副本页。"])
             key = "Dungeons"
         end
         ns.OpenPage(key)
         return
     end
-    print("|cff46bf72[" .. L["无限副本手册"] .. "]|r " .. L["用法：/df 或 /fbsc 打开或关闭界面。"])
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "]|r " .. L["用法：/df 或 /fbsc 打开或关闭界面。"])
     print("  /df fb|副本 · tb|团本 · zy|专业 · ts|探索 · hp|藏品 · wm|声望 · bis|配装 · zn|指南 · rank|动作条 — " .. L["直达对应页"])
     print("  /dfspeed — " .. L["载入速度"]
           .. "（" .. L["省电"] .. " / " .. L["标准"] .. " / " .. L["激进"] .. "）")

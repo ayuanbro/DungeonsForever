@@ -86,7 +86,10 @@ do
     local bg = shade:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetTexture("Interface/Buttons/WHITE8X8")
-    bg:SetVertexColor(0.012, 0.016, 0.028, 0.58)
+    bg:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.012, 0.016, 0.028, 0.58))
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        bg:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.012, 0.016, 0.028, 0.58))
+    end)
 end
 shade:Hide()
 
@@ -109,7 +112,7 @@ local hd = popup:CreateFontString(nil, "OVERLAY")
 hd:SetFont(ns.FONT, 16, "")
 hd:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -20)
 hd:SetText(L["本次更新"])
-hd:SetTextColor(C_TITLE[1], C_TITLE[2], C_TITLE[3])
+hd:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TITLE[1], C_TITLE[2], C_TITLE[3]))
 
 local pill = hui.MakeSolidChip(popup, popup:GetFrameLevel() + 2, hui.ChipH(14))
 pill:SetPoint("LEFT", hd, "RIGHT", 8, 0)
@@ -121,13 +124,16 @@ sub:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -46)
 sub:SetWidth(560)
 sub:SetJustifyH("LEFT")
 sub:SetText(L["鼠标提示框新增三组信息：材料需求标记、板条箱与工匠文书的价格行、配方成本。"])
-sub:SetTextColor(C_BODY[1], C_BODY[2], C_BODY[3])
+sub:SetTextColor(_G.DF_NS.VisualComp.RGB(C_BODY[1], C_BODY[2], C_BODY[3]))
 
 do
     local line = popup:CreateTexture(nil, "ARTWORK")
     line:SetTexture("Interface/Buttons/WHITE8X8")
-    line:SetVertexColor(C_LINE[1], C_LINE[2], C_LINE[3], 1)
+    line:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_LINE[1], C_LINE[2], C_LINE[3], 1))
     line:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -76)
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        line:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_LINE[1], C_LINE[2], C_LINE[3], 1))
+    end)
     line:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -PAD, -76)
     line:SetHeight(1)
 end
@@ -148,7 +154,7 @@ for i = 1, #UPDATES do
     ch:SetFont(ns.FONT, 14, "")
     ch:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -10)
     ch:SetText(UPDATES[i][1])
-    ch:SetTextColor(C_HD[1], C_HD[2], C_HD[3])
+    ch:SetTextColor(_G.DF_NS.VisualComp.RGB(C_HD[1], C_HD[2], C_HD[3]))
 
     local cb = card:CreateFontString(nil, "OVERLAY")
     cb:SetFont(ns.FONT, 14, "")
@@ -156,14 +162,21 @@ for i = 1, #UPDATES do
     cb:SetWidth(LEFT_W - 24)
     cb:SetJustifyH("LEFT")
     cb:SetText(UPDATES[i][2])
-    cb:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+    cb:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        ch:SetTextColor(_G.DF_NS.VisualComp.RGB(C_HD[1], C_HD[2], C_HD[3]))
+        cb:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
+    end)
 end
 
 do
     local line = popup:CreateTexture(nil, "ARTWORK")
     line:SetTexture("Interface/Buttons/WHITE8X8")
-    line:SetVertexColor(C_LINE[1], C_LINE[2], C_LINE[3], 1)
+    line:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_LINE[1], C_LINE[2], C_LINE[3], 1))
     line:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -432)
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        line:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_LINE[1], C_LINE[2], C_LINE[3], 1))
+    end)
     line:SetSize(LEFT_W, 1)
 end
 
@@ -171,7 +184,7 @@ local ask = popup:CreateFontString(nil, "OVERLAY")
 ask:SetFont(ns.FONT, 14, "")
 ask:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -448)
 ask:SetText(L["是否现在打开设置？"])
-ask:SetTextColor(0.84, 0.86, 0.88)
+ask:SetTextColor(_G.DF_NS.VisualComp.RGB(0.84, 0.86, 0.88))
 
 local askSub = popup:CreateFontString(nil, "OVERLAY")
 askSub:SetFont(ns.FONT, 14, "")
@@ -179,7 +192,7 @@ askSub:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, -472)
 askSub:SetWidth(LEFT_W)
 askSub:SetJustifyH("LEFT")
 askSub:SetText(L["就在本窗口打开，可逐项开关；不开也不影响游戏。"])
-askSub:SetTextColor(C_FAINT[1], C_FAINT[2], C_FAINT[3])
+askSub:SetTextColor(_G.DF_NS.VisualComp.RGB(C_FAINT[1], C_FAINT[2], C_FAINT[3]))
 
 local C_GREEN = hui.ACCENT or { 0.275, 0.749, 0.447 }
 local C_WARN = { 0.949, 0.325, 0.306 }
@@ -193,9 +206,10 @@ local function FillCapsule(bt, col)
     for i = 1, #caps do caps[i]:SetDrawLayer("BACKGROUND", 5) end
     local lit = MulC(col, 1.18)
     local function tint(c)
-        for i = 1, #caps do caps[i]:SetVertexColor(c[1], c[2], c[3]) end
+        for i = 1, #caps do caps[i]:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
     end
     tint(col)
+    _G.DF_NS.VisualComp.OnRefresh(function() tint(col) end)
     bt:HookScript("OnEnter", function(self)
         if self:IsEnabled() then tint(lit) end
     end)
@@ -241,7 +255,14 @@ local lbNoTip = cbNoTip:CreateFontString(nil, "OVERLAY")
 lbNoTip:SetFont(ns.FONT, 14, "")
 lbNoTip:SetPoint("RIGHT", cbNoTip, "LEFT", -6, 0)
 lbNoTip:SetText(L["下次不提醒"])
-lbNoTip:SetTextColor(0.62, 0.64, 0.68)
+lbNoTip:SetTextColor(_G.DF_NS.VisualComp.RGB(0.62, 0.64, 0.68))
+_G.DF_NS.VisualComp.OnRefresh(function()
+    hd:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TITLE[1], C_TITLE[2], C_TITLE[3]))
+    sub:SetTextColor(_G.DF_NS.VisualComp.RGB(C_BODY[1], C_BODY[2], C_BODY[3]))
+    ask:SetTextColor(_G.DF_NS.VisualComp.RGB(0.84, 0.86, 0.88))
+    askSub:SetTextColor(_G.DF_NS.VisualComp.RGB(C_FAINT[1], C_FAINT[2], C_FAINT[3]))
+    lbNoTip:SetTextColor(_G.DF_NS.VisualComp.RGB(0.62, 0.64, 0.68))
+end)
 do
     local lw = 0
     local ok, v = pcall(lbNoTip.GetStringWidth, lbNoTip)
@@ -258,7 +279,10 @@ do
     fs:SetFont(ns.FONT, 16, "")
     fs:SetPoint("CENTER")
     fs:SetText("\195\151")
-    fs:SetTextColor(0.55, 0.58, 0.62)
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.62))
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.62))
+    end)
 end
 
 local CELLS = {
@@ -280,7 +304,7 @@ for i = 1, #CELLS do
     sh:SetFont(ns.FONT, 14, "")
     sh:SetPoint("TOPLEFT", slot, "TOPLEFT", 0, 0)
     sh:SetText(CELLS[i].hd)
-    sh:SetTextColor(0.60, 0.63, 0.68)
+    sh:SetTextColor(_G.DF_NS.VisualComp.RGB(0.60, 0.63, 0.68))
 
     local prev
     for _ = 1, CELLS[i].n or 1 do
@@ -303,7 +327,11 @@ for i = 1, #CELLS do
     note:SetWidth(pos.w)
     note:SetJustifyH("LEFT")
     note:SetText(CELLS[i].note)
-    note:SetTextColor(C_FAINT[1], C_FAINT[2], C_FAINT[3])
+    note:SetTextColor(_G.DF_NS.VisualComp.RGB(C_FAINT[1], C_FAINT[2], C_FAINT[3]))
+    _G.DF_NS.VisualComp.OnRefresh(function()
+        sh:SetTextColor(_G.DF_NS.VisualComp.RGB(0.60, 0.63, 0.68))
+        note:SetTextColor(_G.DF_NS.VisualComp.RGB(C_FAINT[1], C_FAINT[2], C_FAINT[3]))
+    end)
 end
 
 local function LineAt(box, i)
@@ -352,7 +380,7 @@ local function PaintTip(box, id, rows)
         e.l:ClearAllPoints()
         e.l:SetPoint("TOPLEFT", box, "TOPLEFT", 10, -9)
         e.l:SetText(nm)
-        e.l:SetTextColor(r, g, b)
+        e.l:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b))
         e.l:Show()
         e.r:Hide()
     end
@@ -370,13 +398,13 @@ local function PaintTip(box, id, rows)
                 e.l:ClearAllPoints()
                 e.l:SetPoint("TOPLEFT", box, "TOPLEFT", 10, y)
                 e.l:SetText(row[1])
-                e.l:SetTextColor(row[2] or 1, row[3] or 1, row[4] or 1)
+                e.l:SetTextColor(_G.DF_NS.VisualComp.RGB(row[2] or 1, row[3] or 1, row[4] or 1))
                 e.l:Show()
                 if type(row[7]) == "string" then
                     e.r:ClearAllPoints()
                     e.r:SetPoint("TOPRIGHT", box, "TOPRIGHT", -10, y)
                     e.r:SetText(row[7])
-                    e.r:SetTextColor(row[8] or row[2] or 1, row[9] or row[3] or 1, row[10] or row[4] or 1)
+                    e.r:SetTextColor(_G.DF_NS.VisualComp.RGB(row[8] or row[2] or 1, row[9] or row[3] or 1, row[10] or row[4] or 1))
                     e.r:Show()
                 else
                     e.r:Hide()
@@ -393,7 +421,7 @@ local function PaintTip(box, id, rows)
         e.l:ClearAllPoints()
         e.l:SetPoint("TOPLEFT", box, "TOPLEFT", 10, -30)
         e.l:SetText(L["暂无可显示的价格"])
-        e.l:SetTextColor(0.55, 0.55, 0.55)
+        e.l:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55))
         e.l:Show()
         e.r:Hide()
     end

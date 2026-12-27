@@ -355,13 +355,13 @@ local function PaintRing(n)
     if not ring then return end
     if hovered then
         ring:SetDesaturated(false)
-        ring:SetVertexColor(1, 0.95, 0.65, 1)
+        ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.95, 0.65, 1))
     elseif (n or 0) > 0 then
         ring:SetDesaturated(false)
-        ring:SetVertexColor(1, 0.85, 0.4, 1)
+        ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.85, 0.4, 1))
     else
         ring:SetDesaturated(true)
-        ring:SetVertexColor(0.58, 0.58, 0.58, 1)
+        ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.58, 0.58, 0.58, 1))
     end
 end
 
@@ -370,10 +370,10 @@ local function PaintVoiceBtn()
     local muted = Cfg().voice ~= true
     if muted then
         voiceBtn.tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_mute.tga")
-        voiceBtn.tex:SetVertexColor(0.95, 0.32, 0.32, 0.98)
+        voiceBtn.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.32, 0.32, 0.98))
     else
         voiceBtn.tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_voice_on.tga")
-        voiceBtn.tex:SetVertexColor(GLYPH, GLYPH, GLYPH, 1)
+        voiceBtn.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH, 1))
     end
 end
 
@@ -501,6 +501,7 @@ local function StartHideTimer(keep)
         if my ~= hideToken then return end
         if foodMenu and foodMenu:IsShown() then return end
         if opts and opts:IsShown() then return end
+        if type(StaticPopup_FindVisible) == "function" and StaticPopup_FindVisible("DF_LEGACY_CD_REMOVE") then return end
         if IsEditingText() then return end
         if panel and panel:IsShown() and not hovered and not PanelHover() then Close() end
     end)
@@ -577,12 +578,12 @@ local function MakeRareBtn(card)
     b.t1 = b:CreateFontString(nil, "OVERLAY")
     b.t1:SetFont(ns.FONT, 10, "")
     b.t1:SetPoint("TOP", b, "TOP", 0, -4)
-    b.t1:SetTextColor(ACC[1], ACC[2], ACC[3])
+    b.t1:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
     b.t1:SetText("导入")
     b.t2 = b:CreateFontString(nil, "OVERLAY")
     b.t2:SetFont(ns.FONT, 10, "")
     b.t2:SetPoint("BOTTOM", b, "BOTTOM", 0, 4)
-    b.t2:SetTextColor(ACC[1], ACC[2], ACC[3])
+    b.t2:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
     b.t2:SetText("稀有")
     b:SetScript("OnEnter", function()
         local hasRare = type(O.rareList) == "table" and #O.rareList > 0
@@ -598,7 +599,7 @@ local function MakeRareBtn(card)
             if tn ~= "" then
                 O.ImportTarget(tn)
             else
-                print("|cff46bf72[无限副本手册]|r 请先选中一个目标再导入")
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r 请先选中一个目标再导入"))
             end
             return
         end
@@ -639,18 +640,18 @@ O.MakeCard = function(i, parent, bg)
     card.title:SetJustifyH("LEFT")
     card.title:SetWidth(PANEL_W - PAD * 2 - 60)
     card.title:SetWordWrap(false)
-    card.title:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    card.title:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     card.name = card:CreateFontString(nil, "OVERLAY")
     card.name:SetFont(ns.FONT, 12, "")
     card.name:SetPoint("LEFT", card.title, "RIGHT", 6, -1)
     card.name:SetJustifyH("LEFT")
     card.name:SetWordWrap(false)
-    card.name:SetTextColor(GRAY[1], GRAY[2], GRAY[3])
+    card.name:SetTextColor(_G.DF_NS.VisualComp.RGB(GRAY[1], GRAY[2], GRAY[3]))
     card.text = card:CreateFontString(nil, "OVERLAY")
     card.text:SetFont(ns.FONT, 12, "")
     card.text:SetPoint("TOPLEFT", card, "TOPLEFT", 50, -27)
     card.text:SetJustifyH("LEFT")
-    card.text:SetTextColor(DIM[1], DIM[2], DIM[3])
+    card.text:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
     card.text:SetWidth(PANEL_W - PAD * 2 - 60)
     card.text:SetWordWrap(false)
     if ns.hui and ns.hui.MakeSolidChip then
@@ -701,7 +702,7 @@ O.MakeCard = function(i, parent, bg)
     card.stat:SetJustifyH("RIGHT")
     card.stat:SetWordWrap(false)
     card.stat:SetWidth(150)
-    card.stat:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    card.stat:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     card.stat:Hide()
     card.status = card:CreateFontString(nil, "OVERLAY")
     card.status:SetFont(ns.FONT, 14, "")
@@ -709,13 +710,13 @@ O.MakeCard = function(i, parent, bg)
     card.status:SetJustifyH("LEFT")
     card.status:SetWordWrap(false)
     card.status:SetWidth(150)
-    card.status:SetTextColor(DIM[1], DIM[2], DIM[3])
+    card.status:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
     card.status:Hide()
     card.edit = CreateFrame("EditBox", nil, card, "BackdropTemplate")
     card.edit:SetHeight(22)
     card.edit:SetAutoFocus(false)
     card.edit:SetFont(ns.FONT, 12, "")
-    card.edit:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    card.edit:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     card.edit:SetTextInsets(6, 6, 0, 0)
     card.edit:SetPoint("TOPLEFT", card, "TOPLEFT", 50, -30)
     card.edit:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -30)
@@ -725,7 +726,7 @@ O.MakeCard = function(i, parent, bg)
     card.edit.ph = card.edit:CreateFontString(nil, "OVERLAY")
     card.edit.ph:SetFont(ns.FONT, 12, "")
     card.edit.ph:SetPoint("LEFT", card.edit, "LEFT", 7, 0)
-    card.edit.ph:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    card.edit.ph:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     card.edit.ph:SetText(L["输入目标名字"])
     card.edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     card.edit:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -756,7 +757,7 @@ O.MakeCard = function(i, parent, bg)
     card.guide:SetJustifyH("LEFT")
     card.guide:SetWordWrap(false)
     card.guide:SetWidth(PANEL_W - PAD * 2 - 60)
-    card.guide:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    card.guide:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     card.guide:Hide()
     MakeRareBtn(card)
     cards[i] = card
@@ -1051,16 +1052,16 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
         sec.head = sec:CreateFontString(nil, "OVERLAY")
         sec.head:SetFont(ns.FONT, 11, "")
         sec.head:SetJustifyH("LEFT")
-        sec.head:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        sec.head:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
         sec.tail = sec:CreateFontString(nil, "OVERLAY")
         sec.tail:SetFont(ns.FONT, 11, "")
         sec.tail:SetJustifyH("RIGHT")
-        sec.tail:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        sec.tail:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
         sec.tail:SetText(L["点头像看掉落"])
         sec.head2 = sec:CreateFontString(nil, "OVERLAY")
         sec.head2:SetFont(ns.FONT, 11, "")
         sec.head2:SetJustifyH("LEFT")
-        sec.head2:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        sec.head2:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     end
     local sec = card.bossSec
     local cell = BOSS_CELL
@@ -1128,7 +1129,7 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
             av = CreateFrame("Button", nil, sec)
             av.ring = av:CreateTexture(nil, "BACKGROUND")
             av.ring:SetAllPoints(av)
-            av.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
+            av.ring:SetColorTexture(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 0.45))
             O.BossRoundMask(av.ring)
             av.portrait = av:CreateTexture(nil, "ARTWORK")
             av.portrait:SetPoint("TOPLEFT", av, "TOPLEFT", 1, -1)
@@ -1138,14 +1139,14 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
             av.kill = av:CreateTexture(nil, "OVERLAY")
             av.kill:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CrossMark")
             av.kill:SetPoint("CENTER", av, "CENTER", 0, 0)
-            av.kill:SetVertexColor(0.95, 0.15, 0.15)
+            av.kill:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.15, 0.15))
             av.kill:Hide()
             av:SetScript("OnEnter", function(self)
-                self.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.95)
+                self.ring:SetColorTexture(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 0.95))
                 if self.boss then Tip(self, self.boss.cn, L["点击头像查看该 Boss 的掉落"]) end
             end)
             av:SetScript("OnLeave", function(self)
-                self.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
+                self.ring:SetColorTexture(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 0.45))
                 HideTip()
             end)
             av:SetScript("OnClick", function(self)
@@ -1158,7 +1159,7 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
         av:SetSize(cell, cell)
         av.kill:SetSize(cell - 4, cell - 4)
         BossPortraitSet(av.portrait, boss.disp)
-        av.ring:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.45)
+        av.ring:SetColorTexture(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 0.45))
         if kd and kd(slug, boss.en) then
             av.kill:Show()
             av.portrait:SetDesaturated(true)
@@ -1245,12 +1246,12 @@ EnsureOffOverlay = function(host)
         b.t1 = b:CreateFontString(nil, "OVERLAY")
         b.t1:SetFont(ns.FONT, 10, "")
         b.t1:SetPoint("TOP", b, "TOP", 0, -3)
-        b.t1:SetTextColor(0.92, 0.34, 0.32)
+        b.t1:SetTextColor(_G.DF_NS.VisualComp.RGB(0.92, 0.34, 0.32))
         b.t1:SetText(L["永久"])
         b.t2 = b:CreateFontString(nil, "OVERLAY")
         b.t2:SetFont(ns.FONT, 10, "")
         b.t2:SetPoint("BOTTOM", b, "BOTTOM", 0, 3)
-        b.t2:SetTextColor(0.92, 0.34, 0.32)
+        b.t2:SetTextColor(_G.DF_NS.VisualComp.RGB(0.92, 0.34, 0.32))
         b.t2:SetText(L["关闭"])
         b:SetScript("OnClick", function()
             ns.PlaySound(1)
@@ -1318,17 +1319,20 @@ local function durStr(sec)
     return string.format("%d分%02d秒", m, s)
 end
 
-local CLAB = "|cfff2f5fa"
+local CLAB = (_G.DF_NS.VisualComp.Code("f2f5fa"))
+_G.DF_NS.VisualComp.OnRefresh(function()
+    CLAB = _G.DF_NS.VisualComp.Text(CLAB)
+end)
 local function ThemeHex()
     local c = ACC or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
-    return string.format("|cff%02x%02x%02x", math.floor((c[1] or 0) * 255 + 0.5), math.floor((c[2] or 0) * 255 + 0.5), math.floor((c[3] or 0) * 255 + 0.5))
+    return _G.DF_NS.VisualComp.CodeRGB(c[1] or 0, c[2] or 0, c[3] or 0)
 end
 local TOGGLE_DIM = { 0.63, 0.65, 0.68 }
 local function PaintToggle(bb, on)
     if not (bb and bb.t1) then return end
     local c = on and ACC or TOGGLE_DIM
-    bb.t1:SetTextColor(c[1], c[2], c[3])
-    bb.t2:SetTextColor(c[1], c[2], c[3])
+    bb.t1:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
+    bb.t2:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
 end
 O.PaintToggle = PaintToggle
 
@@ -1450,7 +1454,7 @@ O.PaintInstanceCard = function(card, it)
         g.sub = card:CreateFontString(nil, "OVERLAY")
         g.sub:SetFont(ns.FONT, 14, "")
         g.sub:SetJustifyH("LEFT")
-        g.sub:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        g.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
         if ns.hui and ns.hui.BuildCapsule then
             g.barBg = CreateFrame("Frame", nil, card)
             ns.hui.BuildCapsule(g.barBg, 3, { 1, 1, 1, 0.10 })
@@ -1464,7 +1468,7 @@ O.PaintInstanceCard = function(card, it)
         g.capL = card:CreateFontString(nil, "OVERLAY")
         g.capL:SetFont(ns.FONT, 14, "")
         g.capL:SetJustifyH("LEFT")
-        g.capL:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        g.capL:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
         g.capR = card:CreateFontString(nil, "OVERLAY")
         g.capR:SetFont(ns.FONT, 14, "")
         g.capR:SetJustifyH("RIGHT")
@@ -1483,12 +1487,12 @@ O.PaintInstanceCard = function(card, it)
             c.lab:SetFont(ns.FONT, 14, "")
             c.lab:SetJustifyH("CENTER")
             c.lab:SetWordWrap(false)
-            c.lab:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+            c.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
             c.val = g.boxFrame:CreateFontString(nil, "OVERLAY")
             c.val:SetFont(ns.FONT, 14, "")
             c.val:SetJustifyH("CENTER")
             c.val:SetWordWrap(false)
-            c.val:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+            c.val:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
             c.sep = g.boxFrame:CreateTexture(nil, "ARTWORK")
             c.sep:SetColorTexture(1, 1, 1, 0.08)
             g.cells[i] = c
@@ -1500,9 +1504,9 @@ O.PaintInstanceCard = function(card, it)
     local dl = s.diffLabel or ""
     local dlTxt = ""
     if dl == "H" then
-        dlTxt = "|cffff5a5aH|r"
+        dlTxt = (_G.DF_NS.VisualComp.Code("ff5a5a") .. "H|r")
     elseif dl == "M" then
-        dlTxt = "|cffa335eeM|r"
+        dlTxt = (_G.DF_NS.VisualComp.Code("a335ee") .. "M|r")
     end
     card.title:ClearAllPoints()
     card.title:SetPoint("TOPLEFT", card, "TOPLEFT", PADX + iconSz + 10, -11)
@@ -1549,15 +1553,15 @@ O.PaintInstanceCard = function(card, it)
         end
         local c = full and redOn or greenOn
         for _, t in ipairs(g.barPieces) do
-            t:SetVertexColor(c[1], c[2], c[3])
+            t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
             t:SetAlpha(1)
         end
     else
         g.bar:SetWidth(math.max(0.01, innerW * frac))
         if full then
-            g.bar:SetColorTexture(redOn[1], redOn[2], redOn[3], 1)
+            g.bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(redOn[1], redOn[2], redOn[3], 1))
         else
-            g.bar:SetColorTexture(greenOn[1], greenOn[2], greenOn[3], 1)
+            g.bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(greenOn[1], greenOn[2], greenOn[3], 1))
         end
         g.bar:Show()
     end
@@ -1567,14 +1571,14 @@ O.PaintInstanceCard = function(card, it)
     g.capL:SetPoint("TOPLEFT", card, "TOPLEFT", PADX + iconSz + 10, capY)
     g.capL:SetWidth(innerW - iconSz - 10 - 80)
     g.capL:SetText(string.format(L["本小时 %d / %d 次"], hc, hl))
-    g.capL:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    g.capL:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     g.capL:Show()
     g.capR:ClearAllPoints()
     g.capR:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PADX, capY)
     g.capR:SetWidth(innerW * 0.4)
     if s.canEnter then
         g.capR:SetText(L["现在可进"])
-        g.capR:SetTextColor(greenOn[1], greenOn[2], greenOn[3])
+        g.capR:SetTextColor(_G.DF_NS.VisualComp.RGB(greenOn[1], greenOn[2], greenOn[3]))
     else
         local na = tonumber(s.nextAvail) or 0
         local cd
@@ -1584,7 +1588,7 @@ O.PaintInstanceCard = function(card, it)
             cd = tostring(na) .. L["秒后可进"]
         end
         g.capR:SetText(cd)
-        g.capR:SetTextColor(redOn[1], redOn[2], redOn[3])
+        g.capR:SetTextColor(_G.DF_NS.VisualComp.RGB(redOn[1], redOn[2], redOn[3]))
     end
     g.capR:Show()
 
@@ -1697,7 +1701,7 @@ O.PaintInstanceCard = function(card, it)
         elseif b == wb then
             local on = O.__bossWinOn and true or false
             local c = on and { 1.00, 0.78, 0.30 } or TOGGLE_DIM
-            b.t1:SetTextColor(c[1], c[2], c[3])
+            b.t1:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
         else
             PaintToggle(b, false)
         end
@@ -1750,7 +1754,7 @@ function O.PaintDynamicCard(card, snap)
     if g.capR then
         if snap.canEnter then
             g.capR:SetText(L["现在可进"])
-            g.capR:SetTextColor(0x46 / 255, 0xbf / 255, 0x72 / 255)
+            g.capR:SetTextColor(_G.DF_NS.VisualComp.RGB(0x46 / 255, 0xbf / 255, 0x72 / 255))
         else
             local na = tonumber(snap.nextAvail) or 0
             local cd
@@ -1760,7 +1764,7 @@ function O.PaintDynamicCard(card, snap)
                 cd = tostring(na) .. L["秒后可进"]
             end
             g.capR:SetText(cd)
-            g.capR:SetTextColor(0.89, 0.33, 0.31)
+            g.capR:SetTextColor(_G.DF_NS.VisualComp.RGB(0.89, 0.33, 0.31))
         end
     end
     local hc = tonumber(snap.hourCount) or 0
@@ -1781,15 +1785,15 @@ function O.PaintDynamicCard(card, snap)
             local r, gg, b = 0x46 / 255, 0xbf / 255, 0x72 / 255
             if full then r, gg, b = 0.89, 0.33, 0.31 end
             for _, t in ipairs(g.barPieces) do
-                t:SetVertexColor(r, gg, b)
+                t:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, gg, b))
                 t:SetAlpha(1)
             end
         else
             g.bar:SetWidth(math.max(0.01, innerW * frac))
             if full then
-                g.bar:SetColorTexture(0.89, 0.33, 0.31, 1)
+                g.bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.89, 0.33, 0.31, 1))
             else
-                g.bar:SetColorTexture(0x46 / 255, 0xbf / 255, 0x72 / 255, 1)
+                g.bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x46 / 255, 0xbf / 255, 0x72 / 255, 1))
             end
         end
     end
@@ -1841,7 +1845,7 @@ local function BuildBossLoot()
     bossLoot:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 
     local cdBar = bossLoot:CreateTexture(nil, "OVERLAY", nil, 7)
-    cdBar:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.9)
+    cdBar:SetColorTexture(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 0.9))
     cdBar:SetPoint("TOPLEFT", bossLoot, "TOPLEFT", 8, -2.5)
     cdBar:SetHeight(3)
     cdBar:SetWidth(BL_W - 16)
@@ -1879,13 +1883,13 @@ local function BuildBossLoot()
 
     local head = bossLoot:CreateFontString(nil, "OVERLAY")
     head:SetFont(ns.FONT, 16, "")
-    head:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    head:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     head:SetPoint("TOPLEFT", bossLoot, "TOPLEFT", 64, -12)
     bossLoot.head = head
 
     local cnt = bossLoot:CreateFontString(nil, "OVERLAY")
     cnt:SetFont(ns.FONT, 12, "")
-    cnt:SetTextColor(DIM[1], DIM[2], DIM[3])
+    cnt:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
     cnt:SetPoint("LEFT", head, "RIGHT", 10, 0)
     bossLoot.cnt = cnt
 
@@ -1898,10 +1902,10 @@ local function BuildBossLoot()
     ct:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
     ct:SetSize(22, 22)
     ct:SetPoint("CENTER", close, "CENTER", 0, 0)
-    ct:SetVertexColor(GLYPH, GLYPH, GLYPH)
+    ct:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH))
     close:SetScript("OnClick", function() bossLoot:Hide() end)
     close:SetScript("OnEnter", function() ct:SetVertexColor(1, 1, 1) end)
-    close:SetScript("OnLeave", function() ct:SetVertexColor(GLYPH, GLYPH, GLYPH) end)
+    close:SetScript("OnLeave", function() ct:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH)) end)
     bossLoot.closeBtn = close
 
     local filters = {}
@@ -1977,13 +1981,13 @@ local function BuildBossLoot()
     thumb:SetScript("OnEnter", function()
         if type(thTex) == "table" then
             local L5 = ns.hui.layer.L5
-            for _, t in ipairs(thTex) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+            for _, t in ipairs(thTex) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3])) end
         elseif thTex then thTex:SetColorTexture(1, 1, 1, 0.45) end
     end)
     thumb:SetScript("OnLeave", function()
         if type(thTex) == "table" then
             local L4 = ns.hui.layer.L4
-            for _, t in ipairs(thTex) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+            for _, t in ipairs(thTex) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L4[1], L4[2], L4[3])) end
         elseif thTex then thTex:SetColorTexture(1, 1, 1, 0.30) end
     end)
     thumb:SetScript("OnMouseDown", function(self, b)
@@ -2140,12 +2144,12 @@ PaintBossLootRows = function()
             r.name:SetText(nm or tostring(id))
             if has and DG then
                 local cr, cg, cb = DG.QColor(DG.QualOf(id))
-                r.name:SetTextColor(cr, cg, cb)
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
             else
-                r.name:SetTextColor(0.55, 0.55, 0.55)
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55))
             end
             r.meta:SetText(DG and DG.ItemMeta and DG.ItemMeta(id) or "")
-            r.meta:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+            r.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", grid, "TOPLEFT", 0, -(i - 1) * (BL_RH + BL_GAP))
             r:Show()
@@ -2377,13 +2381,13 @@ local function logBuild()
     title:SetFont(ns.FONT, 16, "")
     title:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -12)
     title:SetText(L["副本记录"])
-    title:SetTextColor(0.95, 0.96, 0.98)
+    title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
     logSumR = f:CreateFontString(nil, "OVERLAY")
     logSumR:SetFont(ns.FONT, 12, "")
     logSumR:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -14)
     logSumR:SetJustifyH("RIGHT")
     logSumR:SetWidth(380)
-    logSumR:SetTextColor(DIM[1], DIM[2], DIM[3])
+    logSumR:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
     logHeads = {}
     local hx = { 36, 160, 314, 366, 404, 488, 588 }
     local hw = { 120, 150, 48, 34, 80, 96, 64 }
@@ -2391,7 +2395,7 @@ local function logBuild()
     for i = 1, 7 do
         local h = f:CreateFontString(nil, "OVERLAY")
         h:SetFont(ns.FONT, 14, "")
-        h:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        h:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
         h:SetPoint("TOP", f, "TOPLEFT", hx[i] + hw[i] / 2, -44)
         h:SetWidth(hw[i])
         h:SetJustifyH(hj[i])
@@ -2401,9 +2405,9 @@ local function logBuild()
         local function paint(btn, on)
             if btn and btn.fs then
                 if on then
-                    btn.fs:SetTextColor(ACC[1], ACC[2], ACC[3])
+                    btn.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
                 else
-                    btn.fs:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+                    btn.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
                 end
             end
         end
@@ -2460,7 +2464,7 @@ local function logBuild()
     logSetLabel = f:CreateFontString(nil, "OVERLAY")
     logSetLabel:SetFont(ns.FONT, 14, "")
     logSetLabel:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -72)
-    logSetLabel:SetTextColor(0.9, 0.93, 0.97)
+    logSetLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(0.9, 0.93, 0.97))
     logSetLabel:SetText(L["历史记录存储上限"])
     local function applyCap(delta)
         local zc = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
@@ -2483,7 +2487,7 @@ local function logBuild()
     logSetVal:SetPoint("LEFT", logSetMinus, "RIGHT", 8, 0)
     logSetVal:SetWidth(60)
     logSetVal:SetJustifyH("CENTER")
-    logSetVal:SetTextColor(ACC[1], ACC[2], ACC[3])
+    logSetVal:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
     logSetPlus = ns.CreateButton(f)
     logSetPlus:SetSize(26, 20)
     logSetPlus:SetPoint("LEFT", logSetVal, "RIGHT", 8, 0)
@@ -2492,7 +2496,7 @@ local function logBuild()
     logSetHint = f:CreateFontString(nil, "OVERLAY")
     logSetHint:SetFont(ns.FONT, 12, "")
     logSetHint:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -100)
-    logSetHint:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    logSetHint:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     logSetHint:SetText(L["范围 10–1000，超出上限会自动丢弃最旧记录"])
     logSetLabel:Hide(); logSetVal:Hide(); logSetMinus:Hide(); logSetPlus:Hide(); logSetHint:Hide()
     f.TabStyle = TabStyle
@@ -2525,7 +2529,7 @@ local function logBuild()
     logThumb:SetScript("OnEnter", function()
         if type(thTex) == "table" then
             local L5 = ns.hui.layer.L5
-            for _, t in ipairs(thTex) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+            for _, t in ipairs(thTex) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3])) end
         elseif thTex then
             thTex:SetColorTexture(1, 1, 1, 0.45)
         end
@@ -2533,7 +2537,7 @@ local function logBuild()
     logThumb:SetScript("OnLeave", function()
         if type(thTex) == "table" then
             local L4 = ns.hui.layer.L4
-            for _, t in ipairs(thTex) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+            for _, t in ipairs(thTex) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L4[1], L4[2], L4[3])) end
         elseif thTex then
             thTex:SetColorTexture(1, 1, 1, 0.30)
         end
@@ -2573,7 +2577,7 @@ local function logBuild()
     clt:SetFont(ns.FONT, 13, "")
     clt:SetPoint("CENTER")
     clt:SetText(L["清空记录"])
-    clt:SetTextColor(0.85, 0.55, 0.55)
+    clt:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.55, 0.55))
     clear:SetScript("OnClick", function()
         ns.PlaySound(1)
         if ns.InstanceTrack and ns.InstanceTrack.ClearLog then ns.InstanceTrack.ClearLog() end
@@ -2587,7 +2591,7 @@ local function logBuild()
     dt:SetFont(ns.FONT, 13, "")
     dt:SetPoint("CENTER")
     dt:SetText(L["关闭"])
-    dt:SetTextColor(ACC[1], ACC[2], ACC[3])
+    dt:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
     done:SetScript("OnClick", function() f:Hide() end)
     logRows = {}
     for i = 1, LOG_VIS do
@@ -2613,13 +2617,13 @@ local function logBuild()
             c:SetWordWrap(false)
             return c
         end
-        r.c1 = cell(36, 120, "CENTER"); r.c1:SetFont(ns.FONT, 13, ""); r.c1:SetTextColor(0.95, 0.96, 0.98)
-        r.c2 = cell(160, 150, "CENTER"); r.c2:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
-        r.c3 = cell(314, 48, "CENTER"); r.c3:SetTextColor(DIM[1], DIM[2], DIM[3])
-        r.c4 = cell(366, 34, "CENTER"); r.c4:SetTextColor(DIM[1], DIM[2], DIM[3])
-        r.c5 = cell(404, 80, "CENTER"); r.c5:SetTextColor(DIM[1], DIM[2], DIM[3])
-        r.c6 = cell(488, 96, "CENTER"); r.c6:SetTextColor(DIM[1], DIM[2], DIM[3])
-        r.c7 = cell(588, 64, "CENTER"); r.c7:SetTextColor(DIM[1], DIM[2], DIM[3])
+        r.c1 = cell(36, 120, "CENTER"); r.c1:SetFont(ns.FONT, 13, ""); r.c1:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
+        r.c2 = cell(160, 150, "CENTER"); r.c2:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
+        r.c3 = cell(314, 48, "CENTER"); r.c3:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
+        r.c4 = cell(366, 34, "CENTER"); r.c4:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
+        r.c5 = cell(404, 80, "CENTER"); r.c5:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
+        r.c6 = cell(488, 96, "CENTER"); r.c6:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
+        r.c7 = cell(588, 64, "CENTER"); r.c7:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
         r.del = CreateFrame("Button", nil, r)
         r.del:SetSize(24, 24)
         r.del:SetPoint("RIGHT", r, "RIGHT", -6, 0)
@@ -2627,9 +2631,9 @@ local function logBuild()
         r.delT:SetFont(ns.FONT, 18, "")
         r.delT:SetPoint("CENTER")
         r.delT:SetText("×")
-        r.delT:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
-        r.del:SetScript("OnEnter", function() r.delT:SetTextColor(0.89, 0.30, 0.29) end)
-        r.del:SetScript("OnLeave", function() r.delT:SetTextColor(FAINT[1], FAINT[2], FAINT[3]) end)
+        r.delT:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
+        r.del:SetScript("OnEnter", function() r.delT:SetTextColor(_G.DF_NS.VisualComp.RGB(0.89, 0.30, 0.29)) end)
+        r.del:SetScript("OnLeave", function() r.delT:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3])) end)
         r:Hide()
         logRows[i] = r
     end
@@ -2741,14 +2745,14 @@ function O.RefreshInstLog()
             r.c1:Show(); r.c2:Show(); r.c3:Show(); r.c4:Show(); r.c5:Show(); r.c6:Show(); r.c7:Show()
             if it.kind == "empty" then
                 r.icon:Hide()
-                r.c1:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+                r.c1:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
                 r.c1:SetText(it.text or "")
                 r.c2:SetText(""); r.c3:SetText(""); r.c4:SetText(""); r.c5:SetText(""); r.c6:SetText(""); r.c7:SetText("")
                 r.del:Hide()
             else
                 r.icon:Show()
                 O.SetRowArt(r.icon, (it.kind == "lock") and it.name or (it.e and it.e.name), it.e and it.e.slug)
-                r.c1:SetTextColor(0.95, 0.96, 0.98)
+                r.c1:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
                 if it.kind == "lock" then
                     local dl = (it.diffLabel and it.diffLabel ~= "") and (" (" .. it.diffLabel .. ")") or ""
                     local nm = it.name
@@ -2939,13 +2943,13 @@ local function BossWinBuild()
     ct:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
     ct:SetSize(14, 14)
     ct:SetPoint("CENTER")
-    ct:SetVertexColor(GLYPH, GLYPH, GLYPH)
+    ct:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH))
     close:SetScript("OnClick", function()
         ns.PlaySound(1)
         O.SetBossWin(false)
     end)
     close:SetScript("OnEnter", function() ct:SetVertexColor(1, 1, 1) end)
-    close:SetScript("OnLeave", function() ct:SetVertexColor(GLYPH, GLYPH, GLYPH) end)
+    close:SetScript("OnLeave", function() ct:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH)) end)
     card.winClose = close
     card:SetScript("OnShow", function()
         if card.winClose then card.winClose:Show() end
@@ -3021,11 +3025,11 @@ local function MakeHead(i)
     h.label = h:CreateFontString(nil, "OVERLAY")
     h.label:SetFont(ns.FONT, 14, "")
     h.label:SetPoint("LEFT", h, "LEFT", 2, 0)
-    h.label:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    h.label:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     h.cnt = h:CreateFontString(nil, "OVERLAY")
     h.cnt:SetFont(ns.FONT, 14, "")
     h.cnt:SetPoint("RIGHT", h, "RIGHT", -2, 0)
-    h.cnt:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    h.cnt:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     h.arr = h:CreateTexture(nil, "OVERLAY")
     h.arr:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\arrow.tga")
     h.arr:SetSize(12, 12)
@@ -3044,13 +3048,13 @@ end
 
 local function AddGray(text)
     if text and text ~= "" then
-        GameTooltip:AddLine(text, 0.82, 0.86, 0.90, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, text, 0.82, 0.86, 0.90, true)
     end
 end
 
 local function AddAccent(text)
     if text and text ~= "" then
-        GameTooltip:AddLine(text, ACC[1], ACC[2], ACC[3], true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, text, ACC[1], ACC[2], ACC[3], true)
     end
 end
 
@@ -3064,7 +3068,7 @@ Tip = function(owner, title, desc, foot)
     AddGray(desc)
     if type(foot) == "table" then
         for i = 1, #foot do
-            GameTooltip:AddLine(foot[i], 0.82, 0.86, 0.90, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, foot[i], 0.82, 0.86, 0.90, true)
         end
     else
         AddAccent(foot)
@@ -3189,14 +3193,14 @@ local function NewRowFrame(parent, interactive)
     r.name = r:CreateFontString(nil, "OVERLAY")
     r.name:SetFont(ns.FONT, 14, "")
     r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 48, -6)
-    r.name:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     r.name:SetWidth(PANEL_W - PAD * 2 - 82)
     r.name:SetWordWrap(false)
     r.name:SetJustifyH("LEFT")
     r.sub = r:CreateFontString(nil, "OVERLAY")
     r.sub:SetFont(ns.FONT, 12, "")
     r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", 48, -26)
-    r.sub:SetTextColor(DIM[1], DIM[2], DIM[3])
+    r.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
     r.sub:SetWidth(PANEL_W - PAD * 2 - 82)
     r.sub:SetWordWrap(true)
     r.sub:SetJustifyH("LEFT")
@@ -3208,10 +3212,10 @@ local function NewRowFrame(parent, interactive)
     r.xt:SetFont(ns.FONT, 18, "")
     r.xt:SetPoint("CENTER", r.btn, "CENTER", 0, 0)
     r.xt:SetText("×")
-    r.xt:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    r.xt:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     if not interactive then
         r.btn:EnableMouse(false)
-        r.xt:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        r.xt:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
         r:RegisterForClicks("LeftButtonUp")
     end
     return r
@@ -3223,8 +3227,10 @@ local function MakeRow(i)
     r = NewRowFrame(panel, true)
     r.btn:SetScript("OnEnter", function()
         HoverOn()
-        r.xt:SetTextColor(0.89, 0.30, 0.29)
-        if r.cfgKey then
+        r.xt:SetTextColor(_G.DF_NS.VisualComp.RGB(0.89, 0.30, 0.29))
+        if r.delAct then
+            Tip(r.btn, r.delTipTitle or L["删除角色"], r.delTip or L["从潜心研究中删除该角色（只删除这一条记录）"])
+        elseif r.cfgKey then
             Tip(r.btn, L["隐藏此卡片"], L["以后进入副本不再显示，可在提醒设置里重新开启"])
         else
             Tip(r.btn, L["忽略此条"], L["以后不再提醒这一条"], L["可在管理忽略里恢复"])
@@ -3232,11 +3238,15 @@ local function MakeRow(i)
     end)
     r.btn:SetScript("OnLeave", function()
         HoverOff()
-        r.xt:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        r.xt:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
         HideTip()
     end)
     r.btn:SetScript("OnClick", function()
         ns.PlaySound(1)
+        if r.delAct then
+            r.delAct()
+            return
+        end
         if r.cfgKey then
             local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
             if c then c[r.cfgKey] = false end
@@ -3263,7 +3273,7 @@ local function MakeRow(i)
     r:SetScript("OnEnter", function()
         HoverOn()
         if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(r, "hover") end
-        r.name:SetTextColor(ACC[1], ACC[2], ACC[3])
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
         if r.tipFn then r.tipFn(r) return end
         local sub = r.sub:GetText()
         if r.ikind == "turnin" then
@@ -3279,13 +3289,13 @@ local function MakeRow(i)
         elseif r.ikind == "talent" then
             Tip(r, r.ilabel, r.idesc or sub, r.jumpTip or L["点击打开天赋界面"])
         else
-            SpellTip(r, r.itipid or r.iid, r.ilabel, r.subBase or sub, r.discTip)
+            SpellTip(r, r.itipid or r.iid, r.ilabel, r.subBase or sub, r.tipHint or r.discTip)
         end
     end)
     r:SetScript("OnLeave", function()
         HoverOff()
         if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(r, "norm") end
-        r.name:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
         HideTip()
     end)
     if not InCombatLockdown() then
@@ -3507,10 +3517,10 @@ O.FoodMenuRow = function(i)
     r.lab:SetPoint("RIGHT", r, "RIGHT", -8, 0)
     r.lab:SetJustifyH("LEFT")
     r.lab:SetWordWrap(false)
-    r.lab:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    r.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     r.hi = r:CreateTexture(nil, "HIGHLIGHT")
     r.hi:SetAllPoints()
-    r.hi:SetColorTexture(ACC[1], ACC[2], ACC[3], 0.18)
+    r.hi:SetColorTexture(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 0.18))
     r:SetScript("OnEnter", function(self)
         if self.foodName then Tip(self, self.foodName, nil) end
     end)
@@ -3558,7 +3568,7 @@ function O.FoodMenu()
         foodMenu.title = foodMenu:CreateFontString(nil, "OVERLAY")
         foodMenu.title:SetFont(ns.FONT, 12, "")
         foodMenu.title:SetPoint("TOPLEFT", foodMenu, "TOPLEFT", 10, -8)
-        foodMenu.title:SetTextColor(GRAY[1], GRAY[2], GRAY[3])
+        foodMenu.title:SetTextColor(_G.DF_NS.VisualComp.RGB(GRAY[1], GRAY[2], GRAY[3]))
         foodMenu.title:SetText(L["选择食物"])
     end
     local shown = #list > 8 and 8 or #list
@@ -3704,14 +3714,14 @@ local function PaintSubRow(r, s, it, env)
         r.icon:SetTexCoord(0, 1, 0, 1)
         local dc = s.discCol
         if dc then
-            r.icon:SetVertexColor(dc[1], dc[2], dc[3])
+            r.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(dc[1], dc[2], dc[3]))
         else
             r.icon:SetVertexColor(1, 1, 1)
         end
         r.sym:SetTexture(s.sym)
         local sc = s.symCol
         if sc then
-            r.sym:SetVertexColor(sc[1], sc[2], sc[3])
+            r.sym:SetVertexColor(_G.DF_NS.VisualComp.RGB(sc[1], sc[2], sc[3]))
         else
             r.sym:SetVertexColor(1, 1, 1)
         end
@@ -3757,7 +3767,7 @@ local function PaintSubRow(r, s, it, env)
         if not r.note then
             r.note = r:CreateFontString(nil, "OVERLAY")
             r.note:SetFont(ns.FONT, 12, "")
-            r.note:SetTextColor(DIM[1], DIM[2], DIM[3])
+            r.note:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
             r.note:SetWordWrap(false)
             r.note:SetJustifyH("LEFT")
         end
@@ -3850,6 +3860,10 @@ local function PaintSubRow(r, s, it, env)
     r.onItemClick = s.onItemClick
     r.onItemRight = s.onItemRight
     r.tipFn = s.tipFn
+    r.tipHint = s.tipHint
+    r.delAct = type(s.del) == "table" and type(s.del.act) == "function" and s.del.act or nil
+    r.delTipTitle = type(s.del) == "table" and s.del.title or nil
+    r.delTip = type(s.del) == "table" and s.del.desc or nil
     return rowHi
 end
 
@@ -3989,7 +4003,9 @@ local function Layout(res)
                 y = y - (rowHi + ROW_GAP)
             end
             if #subs > shown and moreText then
-                moreText:SetText(string.format(L["还有 %d 个，打开手册查看"], #subs - shown))
+                local more = string.format(L["还有 %d 个，打开手册查看"], #subs - shown)
+                if it.kind == "legacycd" then more = string.format(L["还有 %d 个角色未显示"], #subs - shown) end
+                moreText:SetText(more)
                 moreText:ClearAllPoints()
                 moreText:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD + 4, contentBottom - 4)
                 moreText:Show()
@@ -4165,7 +4181,7 @@ local function Layout(res)
                 if it.stat and it.stat ~= "" then
                     local sc = it.statOn and ACC or DIM
                     card.stat:SetText(it.stat)
-                    card.stat:SetTextColor(sc[1], sc[2], sc[3])
+                    card.stat:SetTextColor(_G.DF_NS.VisualComp.RGB(sc[1], sc[2], sc[3]))
                     card.stat:ClearAllPoints()
                     card.stat:SetPoint("RIGHT", card.act, "LEFT", -8, 0)
                     card.stat:SetJustifyH("RIGHT")
@@ -4656,7 +4672,7 @@ function O.Init()
     disc = orb:CreateTexture(nil, "BACKGROUND")
     disc:SetPoint("CENTER", orb, "CENTER", 0, 0)
     disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    disc:SetVertexColor(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+    disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
 
     ring = orb:CreateTexture(nil, "BORDER")
     ring:SetPoint("CENTER", orb, "CENTER", 0, 0)
@@ -4674,7 +4690,7 @@ function O.Init()
     local disc2 = badge:CreateTexture(nil, "BACKGROUND")
     disc2:SetAllPoints(badge)
     disc2:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    disc2:SetVertexColor(0x7F / 255, 0x1F / 255, 0x1F / 255, 1)
+    disc2:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x7F / 255, 0x1F / 255, 0x1F / 255, 1))
     badgeText = badge:CreateFontString(nil, "OVERLAY")
     badgeText:SetFont(ns.FONT, 11, "OUTLINE")
     badgeText:SetPoint("CENTER", badge, "CENTER", 0, 0)
@@ -4760,16 +4776,16 @@ function O.Init()
     panel.title = panel:CreateFontString(nil, "OVERLAY")
     panel.title:SetFont(ns.FONT, 16, "")
     panel.title:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -12)
-    panel.title:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    panel.title:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
 
     panel.count = panel:CreateFontString(nil, "OVERLAY")
     panel.count:SetFont(ns.FONT, 14, "")
     panel.count:SetPoint("LEFT", panel.title, "RIGHT", 8, 0)
-    panel.count:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    panel.count:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
 
     moreText = panel:CreateFontString(nil, "OVERLAY")
     moreText:SetFont(ns.FONT, 14, "")
-    moreText:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    moreText:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     moreText:Hide()
 
     closeBtn = CreateFrame("Button", nil, panel, "BackdropTemplate")
@@ -4781,10 +4797,10 @@ function O.Init()
     ct:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
     ct:SetSize(32, 32)
     ct:SetPoint("CENTER", closeBtn, "CENTER", 0, 0.4)
-    ct:SetVertexColor(GLYPH, GLYPH, GLYPH)
+    ct:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH))
     closeBtn:SetScript("OnClick", function()
         if InCombatLockdown and InCombatLockdown() then
-            print("|cff46bf72[无限副本手册]|r " .. L["战斗中无法关闭，脱战后自动收起"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["战斗中无法关闭，脱战后自动收起"])
         end
         Close()
     end)
@@ -4793,7 +4809,7 @@ function O.Init()
         Tip(closeBtn, L["关闭"], L["收起抽屉，角标继续显示待办数"], nil)
     end)
     closeBtn:SetScript("OnLeave", function()
-        ct:SetVertexColor(GLYPH, GLYPH, GLYPH)
+        ct:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH))
         HideTip()
     end)
 
@@ -4833,19 +4849,19 @@ function O.Init()
     manage:SetFrameLevel(panel:GetFrameLevel() + 4)
     manage.tex = {}
     local function paintManage(v)
-        for i = 1, #manage.tex do manage.tex[i]:SetColorTexture(v, v, v, 1) end
+        for i = 1, #manage.tex do manage.tex[i]:SetColorTexture(_G.DF_NS.VisualComp.RGB(v, v, v, 1)) end
     end
     do
         local g = GLYPH
         for i = 1, 3 do
             local yy = 6.3 - (i - 1) * 6.3
             local dot = manage:CreateTexture(nil, "ARTWORK")
-            dot:SetColorTexture(g, g, g, 1)
+            dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(g, g, g, 1))
             dot:SetSize(2.7, 2.7)
             dot:SetPoint("CENTER", manage, "CENTER", -6.3, yy)
             manage.tex[#manage.tex + 1] = dot
             local bar = manage:CreateTexture(nil, "ARTWORK")
-            bar:SetColorTexture(g, g, g, 1)
+            bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(g, g, g, 1))
             bar:SetSize(10, 1.8)
             bar:SetPoint("CENTER", manage, "CENTER", 0.9, yy)
             manage.tex[#manage.tex + 1] = bar
@@ -4873,7 +4889,7 @@ function O.Init()
     gt:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\DF_Settings")
     gt:SetSize(19, 19)
     gt:SetPoint("CENTER")
-    gt:SetVertexColor(GLYPH, GLYPH, GLYPH, 1)
+    gt:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH, 1))
 
     InitVoiceBtn()
     opts = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
@@ -4924,7 +4940,7 @@ function O.Init()
     oph:SetFont(ns.FONT, 14, "")
     oph:SetPoint("TOPLEFT", opts, "TOPLEFT", 10, -8)
     oph:SetText(L["提醒内容"])
-    oph:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    oph:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
 
     optCbs = {}
 
@@ -4952,7 +4968,7 @@ function O.Init()
         h:SetFont(ns.FONT, 14, "")
         h:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(col), y - 4)
         h:SetText(text)
-        h:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+        h:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     end
 
     local function OptRow(col, label, key, tip, vkey, rightAlign)
@@ -4962,7 +4978,7 @@ function O.Init()
         t:SetFont(ns.FONT, 14, "")
         t:SetPoint("TOPLEFT", opts, "TOPLEFT", bx, y - 4)
         t:SetText(label)
-        t:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+        t:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
         if vkey then
             local vb = CreateFrame("Button", nil, opts)
             vb:SetSize(28, 22)
@@ -4976,10 +4992,10 @@ function O.Init()
                 local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG() or {}
                 if c[vkey] == false then
                     vb.tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_mute.tga")
-                    vb.tex:SetVertexColor(0xC6 / 255, 0xCB / 255, 0xD4 / 255, 1)
+                    vb.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0xC6 / 255, 0xCB / 255, 0xD4 / 255, 1))
                 else
                     vb.tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_voice_on.tga")
-                    vb.tex:SetVertexColor(ACC[1], ACC[2], ACC[3], 1)
+                    vb.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 1))
                 end
             end
             vb.PaintVoice = paint
@@ -5067,7 +5083,7 @@ function O.Init()
     cdLabel:SetFont(ns.FONT, 14, "")
     cdLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", cdX, cdY - 4)
     cdLabel:SetText(L["弹窗倒计时"])
-    cdLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    cdLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     local cdBtn = CreateFrame("Button", nil, opts, "BackdropTemplate")
     cdBtn:SetSize(56, 20)
     cdBtn:SetPoint("TOPRIGHT", opts, "TOPLEFT", cdX + 168, cdY + 1)
@@ -5077,7 +5093,7 @@ function O.Init()
     local cdText = cdBtn:CreateFontString(nil, "OVERLAY")
     cdText:SetFont(ns.FONT, 13, "")
     cdText:SetPoint("CENTER", cdBtn, "CENTER", 0, 0)
-    cdText:SetTextColor(ACC[1], ACC[2], ACC[3])
+    cdText:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
     local function cdPaint()
         local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG() or {}
         local v = tonumber(c.instToastSec) or 60
@@ -5115,7 +5131,7 @@ function O.Init()
     ttLabel:SetFont(ns.FONT, 14, "")
     ttLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ttBX, ttY - 4)
     ttLabel:SetText(L["蹭帐篷密语"])
-    ttLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    ttLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
 
     local ttBtn = CreateFrame("Button", nil, opts, "BackdropTemplate")
     ttBtn:SetSize(56, 20)
@@ -5126,7 +5142,7 @@ function O.Init()
     local ttText = ttBtn:CreateFontString(nil, "OVERLAY")
     ttText:SetFont(ns.FONT, 13, "")
     ttText:SetPoint("CENTER", ttBtn, "CENTER", 0, 0)
-    ttText:SetTextColor(ACC[1], ACC[2], ACC[3])
+    ttText:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
 
     local function CampTexts()
         local CW = ns.CampWatch
@@ -5180,7 +5196,7 @@ function O.Init()
     scLabel:SetFont(ns.FONT, 14, "")
     scLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(3), scy - 4)
     scLabel:SetText(L["显示标记目标卡"])
-    scLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    scLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     local scCb = CreateFrame("CheckButton", nil, opts)
     scCb:SetSize(36, 20)
     scCb:SetPoint("TOPRIGHT", opts, "TOPLEFT", ColX(3) + 168, scy + 1)
@@ -5204,7 +5220,7 @@ function O.Init()
     rtLabel:SetFont(ns.FONT, 14, "")
     rtLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(3), rty - 4)
     rtLabel:SetText(L["副本稀有目标"])
-    rtLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    rtLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     local rareCb = CreateFrame("CheckButton", nil, opts)
     rareCb:SetSize(36, 20)
     rareCb:SetPoint("TOPRIGHT", opts, "TOPLEFT", ColX(3) + 168, rty + 1)
@@ -5229,14 +5245,14 @@ function O.Init()
     mtHead:SetFont(ns.FONT, 14, "")
     mtHead:SetPoint("TOPLEFT", opts, "TOPLEFT", mtHeadX, mtHeadY - 4)
     mtHead:SetText(L["坐骑"])
-    mtHead:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    mtHead:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     mtHead:Hide()
     local mtRowY = ColNext(3)
     local mtLbl = opts:CreateFontString(nil, "OVERLAY")
     mtLbl:SetFont(ns.FONT, 14, "")
     mtLbl:SetPoint("TOPLEFT", opts, "TOPLEFT", mtHeadX, mtRowY - 4)
     mtLbl:SetText(L["胡萝卜提醒"])
-    mtLbl:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    mtLbl:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     mtLbl:Hide()
     local mtCb = CreateFrame("CheckButton", nil, opts)
     mtCb:SetSize(36, 20)
@@ -5262,7 +5278,7 @@ function O.Init()
     agLbl:SetFont(ns.FONT, 14, "")
     agLbl:SetPoint("TOPLEFT", opts, "TOPLEFT", mtHeadX, agHeadY - 4)
     agLbl:SetText(L["银色黎明徽章提醒"])
-    agLbl:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    agLbl:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     agLbl:Hide()
     local agCb = CreateFrame("CheckButton", nil, opts)
     agCb:SetSize(36, 20)
@@ -5319,7 +5335,7 @@ function O.Init()
     szLabel:SetFont(ns.FONT, 14, "")
     szLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", szBX, szY - 4)
     szLabel:SetText(L["待办图标大小"])
-    szLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    szLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
 
     local szBtn = CreateFrame("Button", nil, opts, "BackdropTemplate")
     szBtn:SetSize(36, 20)
@@ -5330,7 +5346,7 @@ function O.Init()
     local szt = szBtn:CreateFontString(nil, "OVERLAY")
     szt:SetFont(ns.FONT, 14, "")
     szt:SetPoint("CENTER", szBtn, "CENTER", 0, 0)
-    szt:SetTextColor(ACC[1], ACC[2], ACC[3])
+    szt:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
 
     local function SyncSize()
         szt:SetText(tostring(tonumber(Cfg().icon) or 32))
@@ -5406,7 +5422,7 @@ function O.Init()
     bszLabel:SetFont(ns.FONT, 14, "")
     bszLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", bszBX, bsBlkY)
     bszLabel:SetText(L["可调整徽章数字大小"])
-    bszLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    bszLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
 
     bszBtn = CreateFrame("Button", nil, opts, "BackdropTemplate")
     bszBtn:SetSize(48, 20)
@@ -5417,7 +5433,7 @@ function O.Init()
     bszText = bszBtn:CreateFontString(nil, "OVERLAY")
     bszText:SetFont(ns.FONT, 12, "")
     bszText:SetPoint("CENTER", bszBtn, "CENTER", 0, 0)
-    bszText:SetTextColor(ACC[1], ACC[2], ACC[3])
+    bszText:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
     bszBtn:SetScript("OnClick", function()
         ns.PlaySound(1)
         local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
@@ -5443,7 +5459,7 @@ function O.Init()
     bcLabel:SetFont(ns.FONT, 14, "")
     bcLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(4), bcy - 4)
     bcLabel:SetText(L["背包清理卡"])
-    bcLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    bcLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     local bcCb = CreateFrame("CheckButton", nil, opts)
     bcCb:SetSize(36, 20)
     bcCb:SetPoint("TOPRIGHT", opts, "TOPRIGHT", -12, bcy + 1)
@@ -5465,7 +5481,7 @@ function O.Init()
     heLabel:SetFont(ns.FONT, 14, "")
     heLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(4), hey - 4)
     heLabel:SetText(L["没有可摧毁的物品时隐藏"])
-    heLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    heLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     local heCb = CreateFrame("CheckButton", nil, opts)
     heCb:SetSize(36, 20)
     heCb:SetPoint("TOPRIGHT", opts, "TOPRIGHT", -12, hey + 1)
@@ -5489,7 +5505,7 @@ function O.Init()
     ddLabel:SetFont(ns.FONT, 14, "")
     ddLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(4), ddy - 4)
     ddLabel:SetText(L["双击摧毁"])
-    ddLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    ddLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     local ddCb = CreateFrame("CheckButton", nil, opts)
     ddCb:SetSize(36, 20)
     ddCb:SetPoint("TOPRIGHT", opts, "TOPRIGHT", -12, ddy + 1)
@@ -5512,11 +5528,11 @@ function O.Init()
     mvLabel:SetFont(ns.FONT, 14, "")
     mvLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(4), mvy - 4)
     mvLabel:SetText(L["不提示摧毁金额"])
-    mvLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    mvLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     local mvUnit = opts:CreateFontString(nil, "OVERLAY")
     mvUnit:SetFont(ns.FONT, 14, "")
     mvUnit:SetText(L["金"])
-    mvUnit:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    mvUnit:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
     mvUnit:SetJustifyH("RIGHT")
     local mvEdit = ns.CreateEditBox(opts, 58)
     mvEdit:SetSize(58, 20)
@@ -5558,7 +5574,7 @@ function O.Init()
     thLabel:SetFont(ns.FONT, 14, "")
     thLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(4), thy - 4)
     thLabel:SetText(L["剩余格提醒"])
-    thLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    thLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     local thBtn = CreateFrame("Button", nil, opts, "BackdropTemplate")
     thBtn:SetSize(36, 20)
     thBtn:SetPoint("TOPRIGHT", opts, "TOPRIGHT", -12, thy + 1)
@@ -5568,7 +5584,7 @@ function O.Init()
     local thText = thBtn:CreateFontString(nil, "OVERLAY")
     thText:SetFont(ns.FONT, 14, "")
     thText:SetPoint("CENTER", thBtn, "CENTER", 0, 0)
-    thText:SetTextColor(ACC[1], ACC[2], ACC[3])
+    thText:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
     local THRESH = { 5, 10, 15, 20, 30 }
     local function SyncTh()
         thText:SetText(tostring(ns.BagCleanup and ns.BagCleanup.MinFree() or 10))
@@ -5596,7 +5612,7 @@ function O.Init()
     clrLabel:SetFont(ns.FONT, 14, "")
     clrLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(4), clry - 4)
     clrLabel:SetText(L["保留名单"])
-    clrLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    clrLabel:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     local clrBtn = CreateFrame("Button", nil, opts, "BackdropTemplate")
     clrBtn:SetSize(72, 20)
     clrBtn:SetPoint("TOPRIGHT", opts, "TOPRIGHT", -12, clry + 1)
@@ -5606,7 +5622,7 @@ function O.Init()
     local clrText = clrBtn:CreateFontString(nil, "OVERLAY")
     clrText:SetFont(ns.FONT, 13, "")
     clrText:SetPoint("CENTER", clrBtn, "CENTER", 0, 0)
-    clrText:SetTextColor(ACC[1], ACC[2], ACC[3])
+    clrText:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
     clrText:SetText(L["清空保留"])
     clrBtn:SetScript("OnClick", function()
         ns.PlaySound(1)
@@ -5662,7 +5678,7 @@ function O.Init()
         Tip(gear, L["提醒设置"], L["选择要提醒的内容"])
     end)
     gear:SetScript("OnLeave", function()
-        gt:SetVertexColor(GLYPH, GLYPH, GLYPH)
+        gt:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH))
         HideTip()
     end)
 
@@ -5736,7 +5752,7 @@ function O.Init()
             end
             local name = (orb and orb.pingTarget) or ""
             if name == "" then
-                print("|cff46bf72[无限副本手册]|r " .. L["请先在状态卡填写目标名"])
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["请先在状态卡填写目标名"])
             elseif #O.rareList > 0 then
                 O.RotateRare()
             end
@@ -5785,7 +5801,7 @@ function O.Init()
         if gc.on ~= false and gc.onlyTodo and (current and (current.total or 0) == 0) and not (opts and opts:IsShown()) and not (panel and panel:IsShown()) then
             O.ArmGhost()
         end
-        if icon then icon:SetVertexColor(0.92, 0.93, 0.95, 1) end
+        if icon then icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.92, 0.93, 0.95, 1)) end
         if not O.CbTipHold() then HideTip() end
         if panel and panel:IsShown() then StartHideTimer() end
     end)
@@ -5821,6 +5837,7 @@ function O.Init()
         if not panel or not panel:IsShown() then return end
         if now - openedAt < 0.2 then return end
         if _G.DFFoodMenuUp then return end
+        if type(StaticPopup_FindVisible) == "function" and StaticPopup_FindVisible("DF_LEGACY_CD_REMOVE") then return end
         if panel:IsMouseOver() then return end
         if IsEditingText() then return end
         if type(cards) == "table" then
@@ -5883,7 +5900,7 @@ function O.SaySwap()
         local fs = swapBox:CreateFontString(nil, "OVERLAY")
         fs:SetFont(ns.FONT, 14, "")
         fs:SetPoint("CENTER", swapBox, "CENTER", 0, 0)
-        fs:SetTextColor(ACC[1], ACC[2], ACC[3])
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
         fs:SetText(L["换装成功"])
         swapBox.fs = fs
         swapBox:Hide()
@@ -5917,7 +5934,7 @@ function O.ShowToastMsg(text)
         local fs = b:CreateFontString(nil, "OVERLAY")
         fs:SetFont(ns.FONT, 13, "")
         fs:SetPoint("CENTER", b, "CENTER", 0, 0)
-        fs:SetTextColor(ACC[1], ACC[2], ACC[3])
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
         b.fs = fs
         b:SetScript("OnUpdate", function(self, el)
             self.swT = (self.swT or 0) + (tonumber(el) or 0)
@@ -5963,14 +5980,14 @@ function O.ShowNewInstance(p)
         b.t1:SetJustifyH("LEFT")
         b.t1:SetWidth(PANEL_W + 60 - 56)
         b.t1:SetWordWrap(false)
-        b.t1:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+        b.t1:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
         b.t2 = b:CreateFontString(nil, "OVERLAY")
         b.t2:SetFont(ns.FONT, 12, "")
         b.t2:SetPoint("TOPLEFT", b, "TOPLEFT", 12, -36)
         b.t2:SetJustifyH("LEFT")
         b.t2:SetWidth(96)
         b.t2:SetWordWrap(false)
-        b.t2:SetTextColor(DIM[1], DIM[2], DIM[3])
+        b.t2:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
         b.t2:SetText(L["是新副本吗？"])
         local yes = ns.CreateButton(b)
         yes:SetSize(62, 18)
@@ -6094,7 +6111,7 @@ function O.SayReal(kind, bossName, qty)
         b.t2:SetJustifyH("LEFT")
         b.t2:SetWidth(PANEL_W)
         b.t2:SetWordWrap(false)
-        b.t2:SetTextColor(DIM[1], DIM[2], DIM[3])
+        b.t2:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
         local once = ns.CreateButton(b)
         once:SetSize(76, 18)
         once:SetPoint("TOPLEFT", b, "TOPLEFT", 140, -28)
@@ -6171,7 +6188,7 @@ function O.SayReal(kind, bossName, qty)
         f.icon:SetTexture(tostring(icon))
     end
     f.t1:SetText(title)
-    f.t1:SetTextColor(r, g, bc)
+    f.t1:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bc))
     f.t1:SetWidth(400)
     local tw = f.t1:GetStringWidth() or 120
     local boxW
@@ -6332,8 +6349,8 @@ function O.CbPreviewToggle()
             edgeSize = 12,
             insets = { left = 4, right = 4, top = 4, bottom = 4 },
         })
-        f:SetBackdropColor(0.06, 0.07, 0.09, 0.96)
-        f:SetBackdropBorderColor(0.25, 0.27, 0.31, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.06, 0.07, 0.09, 0.96))
+        f:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.25, 0.27, 0.31, 1))
         f:SetPoint("LEFT", orb, "RIGHT", 8, 0)
         f:SetFrameLevel(orb:GetFrameLevel() + 10)
         f.title = f:CreateFontString(nil, "OVERLAY")
@@ -6344,12 +6361,12 @@ function O.CbPreviewToggle()
         f.count = f:CreateFontString(nil, "OVERLAY")
         f.count:SetFont(ns.FONT, 12, "")
         f.count:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -11)
-        f.count:SetTextColor(ACC[1], ACC[2], ACC[3])
+        f.count:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
         f.count:SetJustifyH("RIGHT")
         f.body = f:CreateFontString(nil, "OVERLAY")
         f.body:SetFont(ns.FONT, 12, "")
         f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -32)
-        f.body:SetTextColor(0.85, 0.88, 0.92)
+        f.body:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.88, 0.92))
         f.body:SetWidth(224)
         f.body:SetJustifyH("LEFT")
         f.body:SetJustifyV("TOP")

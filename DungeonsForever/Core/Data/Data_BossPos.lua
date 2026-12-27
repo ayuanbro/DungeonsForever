@@ -355,7 +355,7 @@ ns.BossPos = {
         ["Onyxia"] = { { 67.2, 30.7 } },
     },
     ["barrow_deeps"] = {
-        ["Chillhowl"] = { { 29.6, 52.9 } },
+        ["Chillhowl"] = { { 37.9, 49.6 } },
         ["Elder Tangleclaw"] = { { 51, 77.9 } },
         ["Khalith the Dreadspinner"] = { { 35.5, 17.5 } },
         ["Well of Sorrow"] = { { 19.9, 32.7 } },

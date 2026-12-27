@@ -8,7 +8,6 @@ local GRID_TOP_PAD = 10
 local LIST_MAX = 57
 local NOTE_H = 58
 
-local DONATE_ON = true
 
 function ns.BuildAboutSupport(about, G)
     local hui = ns.hui
@@ -32,7 +31,7 @@ function ns.BuildAboutSupport(about, G)
     hdr:SetFont(ns.FONT, 16, "")
     hdr:SetText(L["感谢名单"])
     hdr:SetPoint("TOPLEFT", card, "TOPLEFT", G.pad, -(G.pad + 4))
-    hdr:SetTextColor(head[1], head[2], head[3])
+    hdr:SetTextColor(_G.DF_NS.VisualComp.RGB(head[1], head[2], head[3]))
 
     local members = ns.Thanks or {}
     local shown = math.min(#members, LIST_MAX)
@@ -41,7 +40,7 @@ function ns.BuildAboutSupport(about, G)
     local div = card:CreateTexture(nil, "ARTWORK")
     div:SetTexture("Interface\\Buttons\\WHITE8x8")
     local dv = hui.layer.DIV
-    div:SetVertexColor(dv[1], dv[2], dv[3], 1)
+    div:SetVertexColor(_G.DF_NS.VisualComp.RGB(dv[1], dv[2], dv[3], 1))
     div:SetHeight(1)
     div:SetPoint("TOPLEFT", card, "TOPLEFT", G.pad, -G.divY)
     div:SetPoint("TOPRIGHT", card, "TOPRIGHT", -G.pad, -G.divY)
@@ -87,7 +86,7 @@ function ns.BuildAboutSupport(about, G)
     nA:SetJustifyH("CENTER")
     nA:SetWidth(G.availW)
     nA:SetText(lineA)
-    nA:SetTextColor(dim[1], dim[2], dim[3])
+    nA:SetTextColor(_G.DF_NS.VisualComp.RGB(dim[1], dim[2], dim[3]))
     local lineH = nA:GetStringHeight() or 0
     local gap = rowH - lineH
     if lineB and gap > 0 then
@@ -96,7 +95,7 @@ function ns.BuildAboutSupport(about, G)
         nB:SetJustifyH("CENTER")
         nB:SetWidth(G.availW)
         nB:SetText(lineB)
-        nB:SetTextColor(dim[1], dim[2], dim[3])
+        nB:SetTextColor(_G.DF_NS.VisualComp.RGB(dim[1], dim[2], dim[3]))
         nB:SetPoint("BOTTOM", card, "BOTTOM", 0, G.pad + 2)
         nA:SetPoint("BOTTOM", nB, "TOP", 0, gap)
     else
@@ -107,7 +106,7 @@ function ns.BuildAboutSupport(about, G)
         local empty = card:CreateFontString(nil, "OVERLAY")
         empty:SetFont(ns.FONT, 14, "")
         empty:SetText(L["还没有记录"])
-        empty:SetTextColor(dim[1], dim[2], dim[3])
+        empty:SetTextColor(_G.DF_NS.VisualComp.RGB(dim[1], dim[2], dim[3]))
         empty:SetPoint("CENTER", scroll, "CENTER", 0, 0)
     end
 
@@ -188,96 +187,8 @@ function ns.BuildAboutSupport(about, G)
         hui.PaintSolidFill(track.__fill, hui.layer.L2)
         hui.PaintSolidFill(thumb.__fill, thumb.__hover and hui.layer.L5 or hui.layer.L4)
         local d2 = hui.layer.DIV
-        div:SetVertexColor(d2[1], d2[2], d2[3], 1)
+        div:SetVertexColor(_G.DF_NS.VisualComp.RGB(d2[1], d2[2], d2[3], 1))
     end)
-
-    if DONATE_ON then
-        local donateShade
-        local donateBuilt
-        local function HideDonate()
-            if donateShade and donateShade:IsShown() then donateShade:Hide() end
-        end
-        local function BuildDonate()
-            if donateBuilt then return end
-            donateBuilt = true
-            local shade = CreateFrame("Button", "DungeonsForeverDonate", about)
-            shade:SetAllPoints(about)
-            shade:SetFrameLevel(about:GetFrameLevel() + 20)
-            local bg = shade:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints()
-            bg:SetColorTexture(0, 0, 0, 0.52)
-            shade:SetScript("OnClick", function() HideDonate() end)
-            shade:Hide()
-            table.insert(UISpecialFrames, "DungeonsForeverDonate")
-
-            local pop = CreateFrame("Frame", nil, shade, "BackdropTemplate")
-            pop:SetSize(260, 310)
-            pop:SetPoint("CENTER", about, "CENTER", 0, 0)
-            pop:SetFrameLevel(shade:GetFrameLevel() + 2)
-            pop:SetClampedToScreen(true)
-            pop:EnableMouse(true)
-            if pop.SetBackdropColor then pop:SetBackdropColor(0, 0, 0, 0) end
-            if pop.SetBackdropBorderColor then pop:SetBackdropBorderColor(0, 0, 0, 0) end
-            if hui.SkinPopup then hui.SkinPopup(pop, 10, nil, hui.layer.L0) end
-            if hui.SkinShadow then hui.SkinShadow(pop) end
-
-            local close = CreateFrame("Button", nil, pop)
-            close:SetSize(24, 24)
-            close:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -8, -8)
-            close:SetFrameLevel(pop:GetFrameLevel() + 3)
-            close:SetHitRectInsets(-4, -4, -4, -4)
-            local ci = close:CreateTexture(nil, "ARTWORK")
-            ci:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
-            ci:SetSize(14, 14)
-            ci:SetPoint("CENTER")
-            local cg = 0xa0 / 255
-            ci:SetVertexColor(cg, cg, cg)
-            close:SetScript("OnEnter", function() ci:SetVertexColor(1, 1, 1) end)
-            close:SetScript("OnLeave", function() ci:SetVertexColor(cg, cg, cg) end)
-            close:SetScript("OnClick", function()
-                ns.PlaySound(1)
-                HideDonate()
-            end)
-
-            local plate = CreateFrame("Frame", nil, pop, "BackdropTemplate")
-            plate:SetSize(216, 216)
-            plate:SetPoint("TOP", pop, "TOP", 0, -34)
-            plate:SetFrameLevel(pop:GetFrameLevel() + 1)
-            if plate.SetBackdropColor then plate:SetBackdropColor(0, 0, 0, 0) end
-            if plate.SetBackdropBorderColor then plate:SetBackdropBorderColor(0, 0, 0, 0) end
-            hui.BuildRoundedBG(plate, 6, hui.layer.L2, "both", false)
-
-            local qr = plate:CreateTexture(nil, "ARTWORK")
-            qr:SetAllPoints()
-            qr:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\About\\wechat-support.tga")
-
-            local h1 = pop:CreateFontString(nil, "OVERLAY")
-            h1:SetFont(ns.FONT, 13, "")
-            h1:SetText(L["手机微信扫一扫"])
-            h1:SetTextColor(val[1], val[2], val[3])
-            h1:SetPoint("TOP", pop, "TOP", 0, -262)
-
-            local h2 = pop:CreateFontString(nil, "OVERLAY")
-            h2:SetFont(ns.FONT, 12, "")
-            h2:SetText(L["点击空白处或按 Esc 关闭"])
-            h2:SetTextColor(dim[1], dim[2], dim[3])
-            h2:SetPoint("TOP", pop, "TOP", 0, -282)
-
-            donateShade = shade
-        end
-        local function ToggleDonate()
-            BuildDonate()
-            if donateShade:IsShown() then
-                donateShade:Hide()
-            else
-                donateShade:Show()
-            end
-        end
-
-        ns.ToggleDonate = ToggleDonate
-
-        about:HookScript("OnHide", function() HideDonate() end)
-    end
 
     BarUpdate()
     return card

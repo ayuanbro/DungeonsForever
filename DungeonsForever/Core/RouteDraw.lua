@@ -113,22 +113,22 @@ function R.SetHover(host, si, on)
                 local len = e.rdLen or 1
                 if on then
                     e:SetSize(len, w * R.HOVER_LINE_K)
-                    e:SetVertexColor(hlColor(r, g, b))
+                    e:SetVertexColor(_G.DF_NS.VisualComp.RGB(hlColor(r, g, b)))
                     e:SetAlpha(1)
                 else
                     e:SetSize(len, w)
-                    e:SetVertexColor(r, g, b)
+                    e:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b))
                     e:SetAlpha(e.rdA or 1)
                 end
             elseif kind == "disc" then
                 local d = e.rdD or 0
                 if on then
                     e:SetSize(d * R.HOVER_DOT_K, d * R.HOVER_DOT_K)
-                    e:SetVertexColor(hlColor(r, g, b))
+                    e:SetVertexColor(_G.DF_NS.VisualComp.RGB(hlColor(r, g, b)))
                     e:SetAlpha(1)
                 else
                     e:SetSize(d, d)
-                    e:SetVertexColor(r, g, b)
+                    e:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b))
                     e:SetAlpha(e.rdA or 1)
                 end
             elseif kind == "edge" then
@@ -155,11 +155,11 @@ function R.SetHover(host, si, on)
                 local a0 = e.rdA or 1
                 if on then
                     e:SetSize(d * R.HOVER_SPARK_K, d * R.HOVER_SPARK_K)
-                    e:SetVertexColor(hlColor(r, g, b))
+                    e:SetVertexColor(_G.DF_NS.VisualComp.RGB(hlColor(r, g, b)))
                     e:SetAlpha(math.min(1, a0 * R.HOVER_ALPHA + 0.15))
                 else
                     e:SetSize(d, d)
-                    e:SetVertexColor(r, g, b)
+                    e:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b))
                     e:SetAlpha(a0)
                 end
             elseif kind == "glow" then
@@ -187,7 +187,7 @@ local function bar(t, host, x1, y1, x2, y2, w, r, g, b, a)
     local dx, dy = x2 - x1, y2 - y1
     local len = sqrt(dx * dx + dy * dy)
     t:SetTexture(WHITE)
-    t:SetVertexColor(r, g, b, a)
+    t:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a))
     t:ClearAllPoints()
     t:SetPoint("CENTER", host, "TOPLEFT", (x1 + x2) * 0.5, -(y1 + y2) * 0.5)
     t:SetSize(len, w)
@@ -197,7 +197,7 @@ end
 
 local function disc(t, host, x, y, d, r, g, b, a)
     t:SetTexture(R.TEX_DOT)
-    t:SetVertexColor(r, g, b, a)
+    t:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a))
     t:ClearAllPoints()
     t:SetPoint("CENTER", host, "TOPLEFT", x, -y)
     t:SetSize(d, d)
@@ -206,7 +206,7 @@ end
 
 local function tex(t, host, x, y, d, r, g, b, a, path)
     t:SetTexture(path)
-    t:SetVertexColor(r, g, b, a)
+    t:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a))
     t:ClearAllPoints()
     t:SetPoint("CENTER", host, "TOPLEFT", x, -y)
     t:SetSize(d, d)

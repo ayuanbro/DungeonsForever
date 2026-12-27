@@ -15,6 +15,210 @@ ns.IsRetail = (ver >= 120000 and ver < 130000)
 ns.LoadForeverPages = ns.IsForever or ns.IsRetail
 _G.DF_NS = ns
 
+ns.VisualComp = ns.VisualComp or {}
+ns.VisualComp.DEFAULTS = { gamma = 1.0, brightness = 50, contrast = 50 }
+ns.VisualComp.K_SCALE = 0.0045
+ns.VisualComp.active = false
+ns.VisualComp.enabled = false
+ns.VisualComp.gamma = 1.0
+ns.VisualComp.brightness = 50
+ns.VisualComp.contrast = 50
+ns.VisualComp.g = 1.0
+ns.VisualComp.b = 0
+ns.VisualComp.k = 1
+ns.VisualComp.warned = false
+ns.VisualComp.localeApplied = false
+ns.VisualComp.ready = false
+ns.VisualComp.refreshFails = 0
+ns.VisualComp.__refresh = ns.VisualComp.__refresh or {}
+
+function ns.VisualComp.ReadCvar(name, def)
+    local fn = _G.GetCVar or (C_CVar and C_CVar.GetCVar)
+    if type(fn) == "function" then
+        local ok, v = pcall(fn, name)
+        if ok and v ~= nil then
+            local n = tonumber(v)
+            if n then return n end
+        end
+    end
+    return def
+end
+
+function ns.VisualComp.Recalc()
+    local VC = ns.VisualComp
+    local d = VC.DEFAULTS
+    local gamma = VC.ReadCvar("gamma", d.gamma)
+    local brightness = VC.ReadCvar("brightness", d.brightness)
+    local contrast = VC.ReadCvar("contrast", d.contrast)
+    if gamma < 0.3 then gamma = 0.3 elseif gamma > 2.8 then gamma = 2.8 end
+    if brightness < 0 then brightness = 0 elseif brightness > 100 then brightness = 100 end
+    if contrast < 0 then contrast = 0 elseif contrast > 100 then contrast = 100 end
+    VC.gamma, VC.brightness, VC.contrast = gamma, brightness, contrast
+    VC.g = gamma
+    VC.b = (brightness - 50) / 200
+    VC.k = 1 + (contrast - 50) * VC.K_SCALE
+    VC.active = VC.enabled and (math.abs(gamma - 1.0) > 0.0005 or math.abs(brightness - 50) > 0.0005 or math.abs(contrast - 50) > 0.0005)
+    return VC.active
+end
+
+function ns.VisualComp.Changed()
+    local VC = ns.VisualComp
+    local d = VC.DEFAULTS
+    local gamma = VC.ReadCvar("gamma", d.gamma)
+    local brightness = VC.ReadCvar("brightness", d.brightness)
+    local contrast = VC.ReadCvar("contrast", d.contrast)
+    return math.abs(gamma - VC.gamma) > 0.0005 or math.abs(brightness - VC.brightness) > 0.0005 or math.abs(contrast - VC.contrast) > 0.0005
+end
+
+function ns.VisualComp.Channel(v)
+    local VC = ns.VisualComp
+    if not VC.active then return v end
+    if type(v) ~= "number" then return v end
+    if v <= 0 then return 0 end
+    if v >= 1 then return 1 end
+    local y = v ^ VC.g
+    local x = (y - 0.5 - VC.b) / VC.k + 0.5
+    if x < 0 then return 0 end
+    if x > 1 then return 1 end
+    return x
+end
+
+function ns.VisualComp.RGB(r, g, b, a)
+    local VC = ns.VisualComp
+    if not VC.active then
+        if a ~= nil then return r, g, b, a end
+        return r, g, b
+    end
+    local r2, g2, b2 = VC.Channel(r), VC.Channel(g), VC.Channel(b)
+    if a ~= nil then return r2, g2, b2, a end
+    return r2, g2, b2
+end
+
+function ns.VisualComp.AddLine(tip, text, r, g, b, wrap)
+    local VC = ns.VisualComp
+    local cr, cg, cb = VC.RGB(r, g, b)
+    return tip.AddLine(tip, text, cr, cg, cb, wrap)
+end
+
+function ns.VisualComp.AddDoubleLine(tip, left, right, r1, g1, b1, r2, g2, b2)
+    local VC = ns.VisualComp
+    local ar, ag, ab = VC.RGB(r1, g1, b1)
+    local br, bg, bb = VC.RGB(r2, g2, b2)
+    return tip.AddDoubleLine(tip, left, right, ar, ag, ab, br, bg, bb)
+end
+
+function ns.VisualComp.Hex6(r, g, b)
+    local VC = ns.VisualComp
+    local rr, gg, bb = r, g, b
+    if VC.active then rr, gg, bb = VC.Channel(r), VC.Channel(g), VC.Channel(b) end
+    local function h(v)
+        local n = math.floor((tonumber(v) or 0) * 255 + 0.5)
+        if n < 0 then n = 0 elseif n > 255 then n = 255 end
+        return string.format("%02x", n)
+    end
+    return h(rr) .. h(gg) .. h(bb)
+end
+
+function ns.VisualComp.Code(hex)
+    local VC = ns.VisualComp
+    if type(hex) ~= "string" then return "|cff" .. tostring(hex) end
+    if not VC.active then return "|cff" .. hex end
+    local r = tonumber(hex:sub(1, 2), 16)
+    local g = tonumber(hex:sub(3, 4), 16)
+    local b = tonumber(hex:sub(5, 6), 16)
+    if not (r and g and b) then return "|cff" .. hex end
+    return "|cff" .. VC.Hex6(r / 255, g / 255, b / 255)
+end
+
+function ns.VisualComp.CodeRGB(r, g, b)
+    return "|cff" .. ns.VisualComp.Hex6(r, g, b)
+end
+
+function ns.VisualComp.HexFromHex(hex)
+    if type(hex) ~= "string" then return hex end
+    local r = tonumber(hex:sub(1, 2), 16)
+    local g = tonumber(hex:sub(3, 4), 16)
+    local b = tonumber(hex:sub(5, 6), 16)
+    if not (r and g and b) then return hex end
+    return ns.VisualComp.Hex6(r / 255, g / 255, b / 255)
+end
+
+function ns.VisualComp.Text(s)
+    if type(s) ~= "string" or not ns.VisualComp.active then return s end
+    if not s:find("|c", 1, true) then return s end
+    return (s:gsub("|[cC][fF][fF](%x%x%x%x%x%x)", function(h) return ns.VisualComp.Code(h) end))
+end
+
+function ns.VisualComp.SettingOn()
+    local db = DungeonsForeverDB
+    return type(db) == "table" and type(db.libHUI) == "table" and db.libHUI.colorComp == true
+end
+
+function ns.VisualComp.OnRefresh(fn)
+    if type(fn) ~= "function" or ns.VisualComp.ready then return end
+    local list = ns.VisualComp.__refresh
+    list[#list + 1] = fn
+end
+
+function ns.VisualComp.ApplyLocale()
+    local VC = ns.VisualComp
+    if VC.localeApplied or not VC.active then return end
+    VC.localeApplied = true
+    if type(ns.L) ~= "table" then return end
+    for k, v in pairs(ns.L) do
+        if type(v) == "string" then
+            local nv = VC.Text(v)
+            if nv ~= v then ns.L[k] = nv end
+        end
+    end
+end
+
+function ns.VisualComp.ApplyEnabled()
+    local VC = ns.VisualComp
+    VC.enabled = VC.SettingOn()
+    VC.Recalc()
+    VC.ApplyLocale()
+    VC.warned = false
+    return VC.active
+end
+
+function ns.VisualComp.RunRefresh()
+    local VC = ns.VisualComp
+    if VC.ready then return end
+    VC.ready = true
+    local list = VC.__refresh
+    local fails, firstErr = 0, nil
+    for i = 1, #list do
+        local ok, err = pcall(list[i])
+        if not ok then
+            fails = fails + 1
+            if not firstErr then firstErr = tostring(err) end
+        end
+    end
+    VC.refreshFails = fails
+    VC.refreshErr = firstErr
+end
+
+ns.VisualComp.Recalc()
+ns.VisualComp.ApplyLocale()
+
+do
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("CVAR_UPDATE")
+    ev:SetScript("OnEvent", function(_, _, name)
+        if name ~= "gamma" and name ~= "brightness" and name ~= "contrast" then return end
+        if ns.VisualComp.enabled and ns.VisualComp.Changed() and not ns.VisualComp.warned then
+            ns.VisualComp.warned = true
+            local msg = "DungeonsForever: 画面设置已变化，输入 /reload 后插件将按设计原色显示。"
+            if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
+                DEFAULT_CHAT_FRAME:AddMessage(msg)
+            elseif type(print) == "function" then
+                print(msg)
+            end
+        end
+    end)
+end
+
 ns.huiTheme = "hui"
 
 ns.CONTENT_TOP = 46
@@ -193,6 +397,37 @@ for _, k in ipairs(ns.QUICK_TIER) do QUICK_TIER_SET[k] = true end
 local QUICK_RAID_SET = {}
 for _, k in ipairs(ns.QUICK_RAID) do QUICK_RAID_SET[k] = true end
 
+function ns.IsRaidMap(id)
+    if type(id) ~= "string" then return false end
+    local e = ns.DungeonEntry and ns.DungeonEntry[id]
+    if type(e) == "table" and e[5] == true then return true end
+    local rd = ns.RaidModule and ns.RaidModule.DETAILS
+    if type(rd) == "table" then
+        for _, rec in pairs(rd) do
+            if type(rec) == "table" and rec.id == id then return true end
+        end
+    end
+    return false
+end
+
+function ns.WorldEntryPoints(id)
+    local e = ns.DungeonEntry and ns.DungeonEntry[id]
+    if type(e) ~= "table" or type(e[1]) ~= "number" or type(e[2]) ~= "number" or type(e[3]) ~= "number" then return nil end
+    local raid = (e[5] == true) or ns.IsRaidMap(id)
+    local out = { { e[1], e[2], e[3], e[4], raid } }
+    local route = ns.DungeonEntryRoute and ns.DungeonEntryRoute[id]
+    if type(route) == "table" then
+        for i = 1, #route do
+            local p = route[i]
+            if type(p) == "table" and p[6] == true and type(p[1]) == "number"
+                and type(p[2]) == "number" and type(p[3]) == "number" then
+                out[#out + 1] = { p[1], p[2], p[3], p[4], raid }
+            end
+        end
+    end
+    return out
+end
+
 function ns.QuickCfg()
     local ui = DB().ui
     local q = ui.quick
@@ -310,7 +545,7 @@ function ns.EnsureProfAPI()
                 return tostring(e) .. "\n" .. (debugstack and debugstack(2) or "")
             end)
             if not ok then
-                print("|cffff5040[无限副本手册] 专业模块懒加载初始化出错（已跳过）：|r\n" .. tostring(err))
+                print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 专业模块懒加载初始化出错（已跳过）：|r\n") .. tostring(err))
             end
         end
     end
@@ -392,6 +627,26 @@ function ns.SetMapEntry(on)
     local W = ns.MapWorldModule
     if W and W.ApplyEntryToggle then W.ApplyEntryToggle() end
     if on and ns.WarnGamepadMap then pcall(ns.WarnGamepadMap) end
+end
+
+function ns.MapEntrySize()
+    local v = tonumber(DB().ui.mapEntrySize)
+    if not v then v = 22 end
+    v = math.floor(v + 0.5)
+    if v < 12 then v = 12 end
+    if v > 48 then v = 48 end
+    return v
+end
+
+function ns.SetMapEntrySize(v)
+    v = tonumber(v)
+    if not v then v = 22 end
+    v = math.floor(v + 0.5)
+    if v < 12 then v = 12 end
+    if v > 48 then v = 48 end
+    DB().ui.mapEntrySize = (v == 22) and nil or v
+    local W = ns.MapWorldModule
+    if W and W.ResetPins then pcall(W.ResetPins) end
 end
 
 function ns.InstanceMapOn()
@@ -483,7 +738,7 @@ local function BuildGpWarn()
         pcall(ns.hui.SkinPopup, card, 10, nil, ns.hui.layer and ns.hui.layer.L0)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        card:SetBackdropColor(0x0A / 255, 0x0C / 255, 0x10 / 255, 1)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 1))
     end
     if ns.hui and ns.hui.SkinShadow then pcall(ns.hui.SkinShadow, card) end
 
@@ -491,15 +746,15 @@ local function BuildGpWarn()
     title:SetFont(ns.FONT, 15, "")
     title:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -14)
     title:SetText(ns.L["手柄模式提醒"])
-    title:SetTextColor(0.95, 0.96, 0.98)
+    title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
 
     local body = card:CreateFontString(nil, "OVERLAY")
     body:SetFont(ns.FONT, 12, "")
     body:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -40)
     body:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -40)
     body:SetJustifyH("LEFT")
-    body:SetText(ns.L["检测到手柄模式，而「地图增强」正开着。它在副本内会接管地图与任务面板，手柄操作可能失灵，建议关闭。"])
-    body:SetTextColor(0.80, 0.82, 0.86)
+    body:SetText(ns.L["检测到手柄模式，而「启用副本入口图钉」正开着。它会在世界地图上接管地图与任务面板，手柄操作可能失灵，建议关闭。"])
+    body:SetTextColor(_G.DF_NS.VisualComp.RGB(0.80, 0.82, 0.86))
 
     local function Close()
         shade:Hide()
@@ -508,7 +763,7 @@ local function BuildGpWarn()
     local bt1 = ns.CreateButton(card)
     bt1:SetSize(140, 26)
     bt1:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 16, 38)
-    bt1:SetText(ns.L["关闭地图增强"])
+    bt1:SetText(ns.L["关闭副本入口图钉"])
     bt1:SetScript("OnClick", function()
         ns.PlaySound(1)
         Close()
@@ -529,14 +784,14 @@ local function BuildGpWarn()
     link:SetFont(ns.FONT, 11, "")
     link:SetPoint("BOTTOM", card, "BOTTOM", 0, 14)
     link:SetText(ns.L["以后不再提示"])
-    link:SetTextColor(0.48, 0.50, 0.54)
+    link:SetTextColor(_G.DF_NS.VisualComp.RGB(0.48, 0.50, 0.54))
     link:SetJustifyH("CENTER")
 
     local linkBtn = CreateFrame("Button", nil, card)
     linkBtn:SetAllPoints(link)
     linkBtn:SetFrameLevel(card:GetFrameLevel() + 3)
-    linkBtn:SetScript("OnEnter", function() link:SetTextColor(0.85, 0.86, 0.90) end)
-    linkBtn:SetScript("OnLeave", function() link:SetTextColor(0.48, 0.50, 0.54) end)
+    linkBtn:SetScript("OnEnter", function() link:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.86, 0.90)) end)
+    linkBtn:SetScript("OnLeave", function() link:SetTextColor(_G.DF_NS.VisualComp.RGB(0.48, 0.50, 0.54)) end)
     linkBtn:SetScript("OnClick", function()
         ns.PlaySound(1)
         DB().ui.gpWarnOff = true
@@ -642,7 +897,7 @@ do
         local sel = frame.selected
         if type(sel) == "table" then
             pcall(sel.SetDrawLayer, sel, "BACKGROUND", 1)
-            pcall(sel.SetColorTexture, sel, r, g, b, 0.25)
+            pcall(sel.SetColorTexture, sel,_G.DF_NS.VisualComp.RGB( r, g, b, 0.25))
             if frame.__bg then pcall(sel.SetInside, sel, frame.__bg) end
         end
         return frame
@@ -750,7 +1005,7 @@ boot:SetScript("OnEvent", function(self, event, name)
             return tostring(e) .. "\n" .. debugstack(2)
         end)
         if not ok then
-            print("|cffff5040[无限副本手册] 初始化回调出错（已跳过，不影响后续模块）：|r\n" .. tostring(err))
+            print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 初始化回调出错（已跳过，不影响后续模块）：|r\n") .. tostring(err))
         end
         C_Timer.After(0, step)
     end
@@ -821,12 +1076,14 @@ function ns.Init(fn)
             return tostring(e) .. "\n" .. debugstack(2)
         end)
         if not ok then
-            print("|cffff5040[无限副本手册] 初始化回调出错（已跳过，不影响后续模块）：|r\n" .. tostring(err))
+            print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 初始化回调出错（已跳过，不影响后续模块）：|r\n") .. tostring(err))
         end
         return
     end
     loadedFuncs[#loadedFuncs + 1] = fn
 end
+
+ns.Init(function() ns.VisualComp.ApplyEnabled() end)
 
 function ns.PlaySound(id)
     if type(id) ~= "number" or ns.options.buttonSound == false then return end
@@ -847,7 +1104,7 @@ function ns.CreateButton(parent)
     bt:SetBackdropBorderColor(0, 0, 0, 1)
     local t = bt:CreateFontString()
     t:SetAllPoints()
-    t:SetTextColor(0xa0 / 255, 0xa0 / 255, 0xa0 / 255)
+    t:SetTextColor(_G.DF_NS.VisualComp.RGB(0xa0 / 255, 0xa0 / 255, 0xa0 / 255))
     t:SetFont(ns.FONT, 15, "OUTLINE")
     bt:SetFontString(t)
     ns.hui.SkinButton(bt)
@@ -875,7 +1132,7 @@ function ns.CreateEditBox(parent, size)
         ns.hui.BuildRoundedBG(eb, CORNER_INSET, EDIT_BG, "both", false)
     else
         local bg = eb:CreateTexture(nil, "BACKGROUND")
-        bg:SetColorTexture(EDIT_BG[1], EDIT_BG[2], EDIT_BG[3], EDIT_BG[4])
+        bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(EDIT_BG[1], EDIT_BG[2], EDIT_BG[3], EDIT_BG[4]))
         bg:SetPoint("TOPLEFT", eb, "TOPLEFT", CORNER_INSET, -CORNER_INSET)
         bg:SetPoint("BOTTOMRIGHT", eb, "BOTTOMRIGHT", -CORNER_INSET, CORNER_INSET)
 
@@ -887,7 +1144,7 @@ function ns.CreateEditBox(parent, size)
         }
         for _, e in ipairs(edges) do
             local tex = eb:CreateTexture(nil, "BACKGROUND")
-            tex:SetColorTexture(EDIT_BG[1], EDIT_BG[2], EDIT_BG[3], EDIT_BG[4])
+            tex:SetColorTexture(_G.DF_NS.VisualComp.RGB(EDIT_BG[1], EDIT_BG[2], EDIT_BG[3], EDIT_BG[4]))
             tex:SetPoint(e[1], eb, e[1], e[2], e[3])
             tex:SetPoint(e[4], eb, e[4], e[5], e[6])
             if e[7] then tex:SetWidth(e[7]) end
@@ -898,7 +1155,7 @@ function ns.CreateEditBox(parent, size)
             corner:SetTexture(CORNER_FILL)
             corner:SetSize(CORNER_INSET, CORNER_INSET)
             corner:SetPoint(point, eb, point, 0, 0)
-            corner:SetVertexColor(EDIT_BG[1], EDIT_BG[2], EDIT_BG[3])
+            corner:SetVertexColor(_G.DF_NS.VisualComp.RGB(EDIT_BG[1], EDIT_BG[2], EDIT_BG[3]))
             corner:SetAlpha(EDIT_BG[4])
         end
     end
@@ -908,10 +1165,10 @@ function ns.CreateEditBox(parent, size)
     local function Paint(color)
         for _, tex in ipairs(border) do
             if tex.__huiBorderStrip then
-                tex:SetColorTexture(color[1], color[2], color[3], 1)
+                tex:SetColorTexture(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3], 1))
                 tex:SetAlpha(color[4] or 1)
             else
-                tex:SetVertexColor(color[1], color[2], color[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
                 tex:SetAlpha(color[4] or 1)
             end
         end
@@ -1118,7 +1375,7 @@ do
                     if DungeonsForeverDB.dfWhite then
                         white = CreateFrame("Frame", nil, UIParent)
                         white:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-                        white:SetBackdropColor(0.06, 0.07, 0.10, 0.95)
+                        white:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.06, 0.07, 0.10, 0.95))
                         if mf and mf.GetWidth and mf:GetWidth() > 0 then
                             white:SetSize(mf:GetWidth(), mf:GetHeight())
                         else
@@ -1301,7 +1558,7 @@ do
             local ok, err = coroutine.resume(j.co)
             if not ok then
                 _G.DF_LAST_PAINT_ERR = tostring(err)
-                print("|cffff5040[无限副本手册] 页面渲染出错（已停止该次渲染）：|r" .. tostring(err))
+                print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 页面渲染出错（已停止该次渲染）：|r") .. tostring(err))
                 break
             end
             if coroutine.status(j.co) == "dead" then break end
@@ -1443,7 +1700,7 @@ local function drainLazy(list, label)
         if not ok then
             bad = bad + 1
             if DEFAULT_CHAT_FRAME and bad <= 3 then
-                DEFAULT_CHAT_FRAME:AddMessage("|cffff5555DungeonsForever|r " .. label .. "第 " .. i .. " 项初始化失败：" .. tostring(err))
+                DEFAULT_CHAT_FRAME:AddMessage((_G.DF_NS.VisualComp.Code("ff5555") .. "DungeonsForever|r ") .. label .. "第 " .. i .. " 项初始化失败：" .. tostring(err))
             end
         end
         list[i] = nil
@@ -1552,7 +1809,7 @@ moduleBoot:SetScript("OnEvent", function(self, event, name)
     _G.DF_PROF_LAZY = nil
     _G.DF_MODULE_LAZY = nil
     if bad > 0 and DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("|cffff5555DungeonsForever|r 有 " .. bad .. " 项页面模块初始化失败，请检查对应子插件是否已启用。")
+        DEFAULT_CHAT_FRAME:AddMessage((_G.DF_NS.VisualComp.Code("ff5555") .. "DungeonsForever|r 有 ") .. bad .. " 项页面模块初始化失败，请检查对应子插件是否已启用。")
     end
 end)
 

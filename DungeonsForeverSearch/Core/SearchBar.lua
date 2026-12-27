@@ -67,8 +67,8 @@ function S.Build()
         ns.hui.BuildRoundedBG(bar, RADIUS, bgCol, "both", false)
     else
         bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        bar:SetBackdropColor(bgCol[1], bgCol[2], bgCol[3], bgCol[4])
-        bar:SetBackdropBorderColor(edgeCol[1], edgeCol[2], edgeCol[3], edgeCol[4] or 1)
+        bar:SetBackdropColor(_G.DF_NS.VisualComp.RGB(bgCol[1], bgCol[2], bgCol[3], bgCol[4]))
+        bar:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(edgeCol[1], edgeCol[2], edgeCol[3], edgeCol[4] or 1))
     end
 
     local border = {}
@@ -78,16 +78,16 @@ function S.Build()
     local function PaintBorder(c)
         for _, tex in ipairs(border) do
             if tex.__huiBorderStrip then
-                tex:SetColorTexture(c[1], c[2], c[3], 1)
+                tex:SetColorTexture(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3], 1))
                 tex:SetAlpha(c[4] or 1)
             else
-                tex:SetVertexColor(c[1], c[2], c[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                 tex:SetAlpha(c[4] or 1)
             end
         end
     end
     local function PaintIcon(c1, c2, c3)
-        if S.icon then S.icon:SetVertexColor(c1, c2, c3, 1) end
+        if S.icon then S.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(c1, c2, c3, 1)) end
     end
     local function PaintFocus(focused)
         if focused then
@@ -104,7 +104,7 @@ function S.Build()
     icon:SetSize(18, 18)
     icon:SetPoint("LEFT", bar, "LEFT", 14, 0)
     icon:SetTexture(ICON)
-    icon:SetVertexColor(COL_ICON[1], COL_ICON[2], COL_ICON[3], 1)
+    icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(COL_ICON[1], COL_ICON[2], COL_ICON[3], 1))
     S.icon = icon
 
     local edit = CreateFrame("EditBox", nil, bar)
@@ -115,7 +115,7 @@ function S.Build()
     edit:SetMultiLine(false)
     edit:SetMaxLetters(120)
     edit:SetFont(ns.FONT, 13, "")
-    edit:SetTextColor(dimCol[1], dimCol[2], dimCol[3], 1)
+    edit:SetTextColor(_G.DF_NS.VisualComp.RGB(dimCol[1], dimCol[2], dimCol[3], 1))
     edit:SetTextInsets(0, 0, 0, 0)
     S.edit = edit
 
@@ -123,7 +123,7 @@ function S.Build()
     ph:SetFont(ns.FONT, 13, "")
     ph:SetPoint("LEFT", edit, "LEFT", 1, 0)
     ph:SetJustifyH("LEFT")
-    ph:SetTextColor(dimCol[1], dimCol[2], dimCol[3], 1)
+    ph:SetTextColor(_G.DF_NS.VisualComp.RGB(dimCol[1], dimCol[2], dimCol[3], 1))
     ph:SetText(PH_TEXT)
     S.placeholder = ph
 
@@ -131,7 +131,7 @@ function S.Build()
     tag:SetFont(ns.FONT, 12, "")
     tag:SetPoint("RIGHT", bar, "RIGHT", -32, 0)
     tag:SetJustifyH("RIGHT")
-    tag:SetTextColor(COL_TAG[1], COL_TAG[2], COL_TAG[3], 1)
+    tag:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_TAG[1], COL_TAG[2], COL_TAG[3], 1))
     tag:SetText(TAG_TEXT)
     S.tag = tag
 
@@ -142,7 +142,7 @@ function S.Build()
     cx:SetFont(ns.FONT, 15, "")
     cx:SetPoint("CENTER", clear, "CENTER", 0, 0)
     cx:SetText("x")
-    cx:SetTextColor(COL_CLEAR[1], COL_CLEAR[2], COL_CLEAR[3], 1)
+    cx:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_CLEAR[1], COL_CLEAR[2], COL_CLEAR[3], 1))
     clear:SetScript("OnClick", function()
         edit:SetText("")
         edit:SetFocus()

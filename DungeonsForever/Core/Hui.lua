@@ -233,6 +233,7 @@ do
             DungeonsForeverDB.libHUI.colorTheme = key
         end
         if ns.hui.RefreshSkin then pcall(ns.hui.RefreshSkin) end
+        if ns.VisualComp and ns.VisualComp.RunRefresh then pcall(ns.VisualComp.RunRefresh) end
     end)
     local __layerSnapshots = {}
     function ns.hui.LayerSnapshotOf(key)
@@ -302,7 +303,7 @@ do
                 if ns.hui.RefreshFontObjects then ns.hui.RefreshFontObjects() end
                 RunThemeHooks(ns.hui.__themeListeners)
             end)
-            print("|cffff6b6bDungeonsForever|r 主题切换失败，已还原：" .. tostring(err))
+            print((_G.DF_NS.VisualComp.Code("ff6b6b") .. "DungeonsForever|r 主题切换失败，已还原：") .. tostring(err))
         end
         ns.hui.__themeSwitching = nil
         return ok
@@ -313,8 +314,8 @@ do
     local function ScopeAccentOf(key)
         local p = key and ns.hui.palette and ns.hui.palette[key]
         local ac = (p and p.accent) or ACCENT_GREEN
-        return format("%02x%02x%02x", ac[1] * 255 + 0.5, ac[2] * 255 + 0.5, ac[3] * 255 + 0.5),
-            { ac[1], ac[2], ac[3] }
+        local rgb = { _G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3]) }
+        return _G.DF_NS.VisualComp.Hex6(ac[1], ac[2], ac[3]), rgb
     end
     local function CollectSkinFrames(root, out)
         if not root or not root.GetChildren then return end
@@ -360,7 +361,7 @@ do
                                 local near = math.abs(cr - pc[1]) < 0.02
                                     and math.abs(cg - pc[2]) < 0.02 and math.abs(cb - pc[3]) < 0.02
                                 if pc and near then
-                                    r:SetTextColor(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3])
+                                    r:SetTextColor(_G.DF_NS.VisualComp.RGB(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3]))
                                     break
                                 end
                             end
@@ -513,7 +514,7 @@ do
         if not fs then return end
         themeTextRegister(fs, function()
             local c = (level == "accent") and ns.hui.ACCENT or ns.hui.TEXT[level or 1]
-            fs:SetTextColor(c[1], c[2], c[3])
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
         end)
     end
 
@@ -530,6 +531,8 @@ do
             hexClass = hexClass .. "[" .. ch:upper() .. ch:lower() .. "]"
         end
         local ph = "%|c[fF][fF]" .. hexClass
+        local pr, pg, pb
+        if prevR then pr, pg, pb = _G.DF_NS.VisualComp.RGB(prevR, prevG, prevB) end
         local function walk(f)
             if not f or not f.GetRegions then return end
             local regions = { f:GetRegions() }
@@ -540,10 +543,10 @@ do
                     if t and t:lower():find("|cff" .. prevHex, 1, true) then
                         r:SetText(t:gsub(ph, "|cff" .. newHex))
                     end
-                    if prevR then
+                    if pr then
                         local cr, cg, cb = r:GetTextColor()
-                        if cr and math.abs(cr - prevR) < 0.02 and math.abs(cg - prevG) < 0.02 and math.abs(cb - prevB) < 0.02 then
-                            r:SetTextColor(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3])
+                        if cr and math.abs(cr - pr) < 0.02 and math.abs(cg - pg) < 0.02 and math.abs(cb - pb) < 0.02 then
+                            r:SetTextColor(_G.DF_NS.VisualComp.RGB(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3]))
                         end
                     end
                 end
@@ -564,7 +567,7 @@ do
     end
 
     local function Paint(tex, color)
-        tex:SetVertexColor(color[1], color[2], color[3])
+        tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
         tex:SetAlpha(color[4] or 1)
     end
 
@@ -597,7 +600,7 @@ do
                 end
                 local c0 = Blend(top, bot, y0)
                 local c1 = Blend(top, bot, y1)
-                tex:SetGradient("VERTICAL", CreateColor(c1[1], c1[2], c1[3]), CreateColor(c0[1], c0[2], c0[3]))
+                tex:SetGradient("VERTICAL", CreateColor(_G.DF_NS.VisualComp.RGB(c1[1], c1[2], c1[3])), CreateColor(_G.DF_NS.VisualComp.RGB(c0[1], c0[2], c0[3])))
                 tex:SetAlpha(1)
             end
         end
@@ -633,12 +636,12 @@ do
         local c = type(k) == "table" and k or Mul(C_CTRL_BORDER, k)
         if ring then
             for _, tex in ipairs(ring) do
-                tex:SetVertexColor(c[1], c[2], c[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
             end
         end
         if cov then
             for _, tex in ipairs(cov) do
-                tex:SetVertexColor(c[1], c[2], c[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
             end
         end
     end
@@ -782,7 +785,7 @@ do
                 GradCapsule(pieces, pieces.__huiGrad)
             else
                 for _, tex in ipairs(pieces) do
-                    tex:SetVertexColor(color[1], color[2], color[3])
+                    tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
                     tex:SetAlpha(color[4] or 1)
                 end
             end
@@ -892,7 +895,7 @@ do
         local arcBL = sL or sB
         local arcBR = sR or sB
         local function tint(t)
-            t:SetVertexColor(color[1], color[2], color[3])
+            t:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
             t:SetAlpha(alpha)
             pieces[#pieces + 1] = t
             return t
@@ -977,7 +980,7 @@ do
             outer:SetSize(r, r)
             outer:SetPoint(point, f, point, ox, oy)
             outer:SetTexCoord(CornerQuadUV(point, snapR))
-            outer:SetVertexColor(color[1], color[2], color[3])
+            outer:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
             outer:SetAlpha(alpha)
             pieces[#pieces + 1] = outer
             if r > thick then
@@ -987,7 +990,7 @@ do
                 inner:SetPoint(point, f, point, ox, oy)
                 inner:SetTexCoord(CornerQuadUV(point, snapR))
                 local fc = fillColor or color
-                inner:SetVertexColor(fc[1], fc[2], fc[3])
+                inner:SetVertexColor(_G.DF_NS.VisualComp.RGB(fc[1], fc[2], fc[3]))
                 inner:SetAlpha(fc[4] or 1)
                 covers[#covers + 1] = inner
             end
@@ -995,7 +998,7 @@ do
         local arcInset = r - thick - (outside and (outExtra or 0) or 0) - ex
         local function hstrip(top)
             local t = p:CreateTexture(nil, layer or "BORDER")
-            t:SetColorTexture(color[1], color[2], color[3], 1)
+            t:SetColorTexture(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3], 1))
             t:SetAlpha(alpha)
             t.__huiBorderStrip = true
             local vp = top and "TOP" or "BOTTOM"
@@ -1007,7 +1010,7 @@ do
         end
         local function vstrip(left)
             local t = p:CreateTexture(nil, layer or "BORDER")
-            t:SetColorTexture(color[1], color[2], color[3], 1)
+            t:SetColorTexture(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3], 1))
             t:SetAlpha(alpha)
             t.__huiBorderStrip = true
             local hp = left and "LEFT" or "RIGHT"
@@ -1048,12 +1051,12 @@ do
         local c, zone = g.c, g.zone
         if zone == "grad" then
             tex:SetGradient("VERTICAL",
-                CreateColor(GlassZoneColor(c, "bot")),
-                CreateColor(GlassZoneColor(c, "top")))
+                CreateColor(_G.DF_NS.VisualComp.RGB(GlassZoneColor(c, "bot"))),
+                CreateColor(_G.DF_NS.VisualComp.RGB(GlassZoneColor(c, "top"))))
             tex:SetAlpha(1)
         else
             local r, gg, b, a = GlassZoneColor(c, zone)
-            tex:SetVertexColor(r, gg, b)
+            tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, gg, b))
             tex:SetAlpha(a)
         end
     end
@@ -1217,13 +1220,13 @@ do
                 local tx = f.__huiRowSelTex
                 local sel = tx and tx:IsShown()
                 local ac = ns.hui.ACCENT
-                if sel and tx then tx:SetVertexColor(ac[1], ac[2], ac[3], 1) end
+                if sel and tx then tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 1)) end
                 local bpl = f.__huiCard
                 if bpl and bpl.border then
                     local col = sel and ac or C_CARD_BORDER
                     local al = sel and 0.95 or (C_CARD_BORDER[4] or 1)
                     for _, btx in ipairs(bpl.border) do
-                        btx:SetVertexColor(col[1], col[2], col[3])
+                        btx:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
                         btx:SetAlpha(al)
                     end
                 end
@@ -1238,14 +1241,14 @@ do
         t:SetShown(on)
         if on then
             local ac = ns.hui.ACCENT
-            t:SetVertexColor(ac[1], ac[2], ac[3], 1)
+            t:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 1))
         end
         local bp = f.__huiCard
         if bp.border then
             local c = on and ns.hui.ACCENT or C_CARD_BORDER
             local a = on and 0.95 or (C_CARD_BORDER[4] or 1)
             for _, tex in ipairs(bp.border) do
-                tex:SetVertexColor(c[1], c[2], c[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                 tex:SetAlpha(a)
             end
         end
@@ -1382,7 +1385,7 @@ do
             end
             for _, tex in ipairs(coverPieces or {}) do
                 tex:SetShown(true)
-                tex:SetVertexColor(color[1], color[2], color[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
                 tex:SetAlpha(color[4])
             end
         end
@@ -1390,7 +1393,7 @@ do
             if not borderPieces then return end
             for _, tex in ipairs(borderPieces) do
                 tex:SetShown(true)
-                tex:SetVertexColor(C_CARD_BORDER[1], C_CARD_BORDER[2], C_CARD_BORDER[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_CARD_BORDER[1], C_CARD_BORDER[2], C_CARD_BORDER[3]))
                 tex:SetAlpha(C_CARD_BORDER[4])
             end
         end
@@ -1551,14 +1554,14 @@ do
             local function PaintHl(hot)
                 if hlCol then
                     if hot then
-                        hl:SetColorTexture(hlCol[1], hlCol[2], hlCol[3], selected and 0.34 or 0.22)
+                        hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(hlCol[1], hlCol[2], hlCol[3], selected and 0.34 or 0.22))
                     elseif selected then
-                        hl:SetColorTexture(hlCol[1], hlCol[2], hlCol[3], 0.16)
+                        hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(hlCol[1], hlCol[2], hlCol[3], 0.16))
                     else
                         hl:SetColorTexture(0, 0, 0, 0)
                     end
                 elseif hot then
-                    hl:SetColorTexture(L5[1], L5[2], L5[3], 1)
+                    hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3], 1))
                 else
                     hl:SetColorTexture(0, 0, 0, 0)
                 end
@@ -1586,10 +1589,10 @@ do
                 tick:SetShown(on)
                 if on then
                     local ac = ns.hui.ACCENT
-                    disc:SetVertexColor(ac[1], ac[2], ac[3])
+                    disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3]))
                     tick:SetVertexColor(1, 1, 1, 1)
                 else
-                    ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
+                    ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
                 end
                 tx = padX + chkSz + chkGap
             end
@@ -1598,7 +1601,7 @@ do
                 sw:SetSize(14, 14)
                 sw:SetPoint("LEFT", row, "LEFT", padX, 0)
                 sw:SetTexture("Interface\\Buttons\\White8x8")
-                sw:SetVertexColor(it.swatch[1], it.swatch[2], it.swatch[3])
+                sw:SetVertexColor(_G.DF_NS.VisualComp.RGB(it.swatch[1], it.swatch[2], it.swatch[3]))
                 if ns.hui.RoundIcon then ns.hui.RoundIcon(sw) end
                 tx = padX + 14 + 7
             end
@@ -1623,7 +1626,7 @@ do
             if it.checked == false then
                 cr, cg, cb, ca = 0.55, 0.58, 0.65, 1
             end
-            fs:SetTextColor(cr, cg, cb, ca)
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb, ca))
             local fn = it.func
             row:SetScript("OnClick", function()
                 HideDFMenu()
@@ -1637,7 +1640,7 @@ do
                 mfs:SetFont(ns.FONT, fsSz + 5, "")
                 mfs:SetPoint("CENTER", more, "CENTER", 0, 1)
                 mfs:SetText("›")
-                mfs:SetTextColor(cr, cg, cb, ca)
+                mfs:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb, ca))
                 local sub = it.sub
                 more:SetScript("OnClick", function()
                     if type(sub) == "function" then sub() end
@@ -1645,7 +1648,7 @@ do
                 local mh = more:CreateTexture(nil, "BACKGROUND")
                 mh:SetAllPoints()
                 mh:SetColorTexture(0, 0, 0, 0)
-                more:SetScript("OnEnter", function() mh:SetColorTexture(L5[1], L5[2], L5[3], 1) end)
+                more:SetScript("OnEnter", function() mh:SetColorTexture(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3], 1)) end)
                 more:SetScript("OnLeave", function() mh:SetColorTexture(0, 0, 0, 0) end)
             end
             if it.star then
@@ -1658,14 +1661,14 @@ do
                 local starOn = it.star.on and true or false
                 sfg:SetText(starOn and "★" or "☆")
                 if starOn then
-                    sfg:SetTextColor(1, 0.82, 0.15, 1)
+                    sfg:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.15, 1))
                 else
-                    sfg:SetTextColor(0.5, 0.5, 0.55, 1)
+                    sfg:SetTextColor(_G.DF_NS.VisualComp.RGB(0.5, 0.5, 0.55, 1))
                 end
                 local shl = sb:CreateTexture(nil, "BACKGROUND")
                 shl:SetAllPoints()
                 shl:SetColorTexture(0, 0, 0, 0)
-                sb:SetScript("OnEnter", function() shl:SetColorTexture(L5[1], L5[2], L5[3], 0.8) end)
+                sb:SetScript("OnEnter", function() shl:SetColorTexture(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3], 0.8)) end)
                 sb:SetScript("OnLeave", function() shl:SetColorTexture(0, 0, 0, 0) end)
                 local sfn = it.star.func
                 sb:SetScript("OnClick", function()
@@ -1776,7 +1779,7 @@ do
             local x = page:CreateTexture(nil, "BORDER", nil, -8)
             x:SetTexture(path)
             if w then x:SetSize(w, h) end
-            x:SetVertexColor(C_CARD_BORDER[1], C_CARD_BORDER[2], C_CARD_BORDER[3])
+            x:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_CARD_BORDER[1], C_CARD_BORDER[2], C_CARD_BORDER[3]))
             x:SetAlpha(C_CARD_BORDER[4])
             return x
         end
@@ -1869,7 +1872,7 @@ do
         local function btex(path)
             local bx = page:CreateTexture(nil, "BORDER", nil, -8)
             bx:SetTexture(path)
-            bx:SetVertexColor(C_CARD_BORDER[1], C_CARD_BORDER[2], C_CARD_BORDER[3])
+            bx:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_CARD_BORDER[1], C_CARD_BORDER[2], C_CARD_BORDER[3]))
             bx:SetAlpha(C_CARD_BORDER[4])
             return bx
         end
@@ -1979,7 +1982,7 @@ do
         local pillTint = { capL, capR, mid }
         local function PaintPill()
             local ac = ns.hui.ACCENT
-            for i = 1, 3 do pillTint[i]:SetVertexColor(ac[1], ac[2], ac[3]) end
+            for i = 1, 3 do pillTint[i]:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3])) end
         end
         PaintPill()
         ns.hui.AddRepaint(host, function()
@@ -2178,7 +2181,7 @@ do
         for i = 1, #pieces do
             local tex = pieces[i]
             if tex then
-                tex:SetVertexColor(base[1], base[2], base[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(base[1], base[2], base[3]))
                 tex:SetAlpha(1)
             end
         end
@@ -2211,6 +2214,7 @@ do
 
     function ns.hui.PaintSolidChip(f, text, ink, width, fs)
         if not (f and f.t) then return end
+        local inkArg = ink
         if not text or text == "" then
             f:Hide()
             return
@@ -2232,7 +2236,7 @@ do
         ns.hui.PaintSolidFill(f.__chipFill, ns.hui.ChipSolidBase(ink))
         if f.__chipBorder then
             for _, tex in ipairs(f.__chipBorder) do
-                tex:SetVertexColor(ink[1], ink[2], ink[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
                 tex:SetAlpha(1)
             end
         end
@@ -2244,6 +2248,9 @@ do
         end
         f:SetSize(math.max(w, ns.hui.CHIP_S_MIN_W), f:GetHeight() or ns.hui.CHIP_S_H)
         f:Show()
+        _G.DF_NS.VisualComp.OnRefresh(function()
+            ns.hui.PaintSolidChip(f, text, inkArg, width, fs)
+        end)
     end
 
     local C_TEXT = {
@@ -2282,7 +2289,7 @@ do
     function ns.hui.TextHex(classic, level)
         if ns.huiTheme ~= "hui" then return classic end
         local c = (level == "accent") and ns.hui.ACCENT or C_TEXT[level or 1]
-        return format("%02x%02x%02x", c[1] * 255 + 0.5, c[2] * 255 + 0.5, c[3] * 255 + 0.5)
+        return _G.DF_NS.VisualComp.Hex6(c[1], c[2], c[3])
     end
 
     function ns.hui.FontFlags(classic)
@@ -2332,7 +2339,7 @@ do
             local c = (level == "accent") and ns.hui.ACCENT or C_TEXT[level]
             local f = CreateFont("ns.hui.FontText_" .. key)
             f:SetFont(ns.FONT, size, "")
-            f:SetTextColor(c[1], c[2], c[3])
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
             f.__huiLevel = level
             huiFontObjs[key] = f
         end
@@ -2343,7 +2350,7 @@ do
             local level = f.__huiLevel
             if level then
                 local c = (level == "accent") and ns.hui.ACCENT or C_TEXT[level]
-                f:SetTextColor(c[1], c[2], c[3])
+                f:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
             end
         end
     end
@@ -2357,18 +2364,18 @@ do
                 local tex = edit[key]
                 if tex then
                     if r == 1 and g == 1 and b == 1 then
-                        tex:SetVertexColor(HUI_EDIT_BORDER_NORMAL[1], HUI_EDIT_BORDER_NORMAL[2], HUI_EDIT_BORDER_NORMAL[3])
+                        tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(HUI_EDIT_BORDER_NORMAL[1], HUI_EDIT_BORDER_NORMAL[2], HUI_EDIT_BORDER_NORMAL[3]))
                         tex:SetAlpha(HUI_EDIT_BORDER_NORMAL[4])
                     else
-                        tex:SetVertexColor(r, g, b)
+                        tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b))
                         tex:SetAlpha(a or 1)
                     end
                 end
             end
         elseif edit.Left then
-            edit.Left:SetVertexColor(r, g, b, a or 1)
-            edit.Right:SetVertexColor(r, g, b, a or 1)
-            edit.Middle:SetVertexColor(r, g, b, a or 1)
+            edit.Left:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a or 1))
+            edit.Right:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a or 1))
+            edit.Middle:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, a or 1))
         end
     end
 
@@ -2411,7 +2418,7 @@ do
             arrow:SetPoint("RIGHT", dd, "RIGHT", -8, 0)
             arrow:SetTexture("Interface/AddOns/DungeonsForever/Media/textures/arrow.tga")
             arrow:SetRotation(math.pi)
-            arrow:SetVertexColor(ARROW_GRAY[1], ARROW_GRAY[2], ARROW_GRAY[3])
+            arrow:SetVertexColor(_G.DF_NS.VisualComp.RGB(ARROW_GRAY[1], ARROW_GRAY[2], ARROW_GRAY[3]))
             dd.__huiArrow = arrow
         end
 
@@ -2422,7 +2429,7 @@ do
             text:SetPoint("RIGHT", dd, "RIGHT", -22, 0)
             text:SetJustifyH("CENTER")
             text:SetFont(ns.FONT, 13, "")
-            text:SetTextColor(0.92, 0.93, 0.95)
+            text:SetTextColor(_G.DF_NS.VisualComp.RGB(0.92, 0.93, 0.95))
         end
 
         ns.hui.BuildRoundedBG(dd, 6, { 0x16 / 255, 0x1A / 255, 0x22 / 255, 0.5 }, "both")
@@ -2431,10 +2438,10 @@ do
         local function Paint(c)
             for _, tex in ipairs(border) do
                 if tex.__huiBorderStrip then
-                    tex:SetColorTexture(c[1], c[2], c[3], 1)
+                    tex:SetColorTexture(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3], 1))
                     tex:SetAlpha(c[4] or 1)
                 else
-                    tex:SetVertexColor(c[1], c[2], c[3])
+                    tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                     tex:SetAlpha(c[4] or 1)
                 end
             end
@@ -2459,7 +2466,7 @@ do
         })
         local bodyK = 1
         local function ApplyBody(base)
-            bt:SetBackdropColor(C_BG[1], C_BG[2], C_BG[3], base * bodyK)
+            bt:SetBackdropColor(_G.DF_NS.VisualComp.RGB(C_BG[1], C_BG[2], C_BG[3], base * bodyK))
         end
         ApplyBody(0)
         bt:SetBackdropBorderColor(0, 0, 0, 0)
@@ -2469,7 +2476,7 @@ do
             fs:ClearAllPoints()
             fs:SetPoint("CENTER", 0, -1)
             fs:SetJustifyH("CENTER")
-            fs:SetTextColor(C_TEXT[3][1], C_TEXT[3][2], C_TEXT[3][3])
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[3][1], C_TEXT[3][2], C_TEXT[3][3]))
             fs:SetFont(ns.FONT, 14, "")
         end
 
@@ -2525,7 +2532,7 @@ do
             if not bt:IsEnabled() then return end
             bt.__huiHover = true
             if fs and not bt.__huiKeepTextColor and not bt.__huiSelected then
-                fs:SetTextColor(C_TEXT[1][1], C_TEXT[1][2], C_TEXT[1][3])
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1][1], C_TEXT[1][2], C_TEXT[1][3]))
             end
             PaintState(bt)
         end
@@ -2538,7 +2545,7 @@ do
                 if bt.__huiSelected then
                     fs:SetTextColor(1, 1, 1)
                 else
-                    fs:SetTextColor(C_TEXT[3][1], C_TEXT[3][2], C_TEXT[3][3])
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[3][1], C_TEXT[3][2], C_TEXT[3][3]))
                 end
             end
         end
@@ -2572,11 +2579,11 @@ do
                         if bt.__huiSelected then
                             fs:SetTextColor(1, 1, 1)
                         else
-                            fs:SetTextColor(C_TEXT[3][1], C_TEXT[3][2], C_TEXT[3][3])
+                            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[3][1], C_TEXT[3][2], C_TEXT[3][3]))
                         end
                     end
                 else
-                    fs:SetTextColor(0.5, 0.5, 0.5)
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.5, 0.5, 0.5))
                 end
             end
             PaintState(bt)
@@ -2596,7 +2603,7 @@ do
         if not bt or not bt.CreateTexture then return end
         if not bt.__huiTabLine then
             local ln = bt:CreateTexture(nil, "OVERLAY")
-            ln:SetColorTexture(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3], 1)
+            ln:SetColorTexture(_G.DF_NS.VisualComp.RGB(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3], 1))
             ln:SetHeight(2)
             ln:SetPoint("BOTTOMLEFT", bt, "BOTTOMLEFT", 3, 1)
             ln:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -3, 1)
@@ -2641,7 +2648,7 @@ do
                 fs:SetTextColor(1, 1, 1)
             else
                 if bt.__huiIdleText then fs:SetText(bt.__huiIdleText) end
-                fs:SetTextColor(C_TEXT[3][1], C_TEXT[3][2], C_TEXT[3][3])
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[3][1], C_TEXT[3][2], C_TEXT[3][3]))
             end
         end
         if bt.__huiTabLine then bt.__huiTabLine:Hide() end
@@ -2695,13 +2702,13 @@ do
                 local h2 = math.min(ns.hui.ACCENT[2] + 0.10, 1)
                 local h3 = math.min(ns.hui.ACCENT[3] + 0.10, 1)
                 for _, tex in ipairs(texs) do
-                    tex:SetVertexColor(h1, h2, h3)
+                    tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(h1, h2, h3))
                 end
             end
         end)
         bt:HookScript("OnLeave", function()
             for _, tex in ipairs(texs) do
-                tex:SetVertexColor(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3]))
             end
         end)
         hooksecurefunc(bt, "SetEnabled", function(_, enabled)
@@ -2715,7 +2722,7 @@ do
         end
         ns.hui.AddRepaint(bt, function()
             for _, tex in ipairs(texs) do
-                tex:SetVertexColor(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(ns.hui.ACCENT[1], ns.hui.ACCENT[2], ns.hui.ACCENT[3]))
             end
         end)
     end
@@ -2740,7 +2747,7 @@ do
             bt.__huiTrackTex:SetTexture(on and TOGGLE_ON_TEX or TOGGLE_OFF_TEX)
             local ta = ns.hui.ACCENT
             if on then
-                bt.__huiTrackTex:SetVertexColor(ta[1], ta[2], ta[3])
+                bt.__huiTrackTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(ta[1], ta[2], ta[3]))
             else
                 bt.__huiTrackTex:SetVertexColor(1, 1, 1)
             end
@@ -2748,9 +2755,9 @@ do
         if bt.__huiKnobTex then
             local ka = ns.hui.ACCENT
             if on then
-                bt.__huiKnobTex:SetVertexColor(ka[1], ka[2], ka[3])
+                bt.__huiKnobTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(ka[1], ka[2], ka[3]))
             else
-                bt.__huiKnobTex:SetVertexColor(0xC6/255, 0xCB/255, 0xD4/255)
+                bt.__huiKnobTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0xC6/255, 0xCB/255, 0xD4/255))
             end
         end
         bt.__huiAnim = false
@@ -2789,7 +2796,7 @@ do
         local knobTex = knob:CreateTexture(nil, "ARTWORK")
         knobTex:SetTexture(KNOB_TEX)
         knobTex:SetAllPoints()
-        knobTex:SetVertexColor(0xC6 / 255, 0xCB / 255, 0xD4 / 255)
+        knobTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0xC6 / 255, 0xCB / 255, 0xD4 / 255))
         bt.__huiKnobTex = knobTex
         ours[knobTex] = true
         ours[knob] = true
@@ -2896,7 +2903,7 @@ do
             bt.__huiAnim = false
             local c = bt.__huiOn and C_ACCENT_HOVER or ns.hui.layer.L5
             if bt.__huiTrackTex then
-                bt.__huiTrackTex:SetVertexColor(c[1], c[2], c[3])
+                bt.__huiTrackTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
             end
             bt.__huiColor = c
         end)
@@ -2954,15 +2961,15 @@ do
             thumb:Show()
         end
         local trackBg = s:CreateTexture(nil, "BACKGROUND")
-        trackBg:SetColorTexture(ns.hui.layer.L1[1], ns.hui.layer.L1[2], ns.hui.layer.L1[3], 1)
+        trackBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(ns.hui.layer.L1[1], ns.hui.layer.L1[2], ns.hui.layer.L1[3], 1))
         trackBg:SetPoint("LEFT", 6, 0)
         trackBg:SetPoint("RIGHT", -6, 0)
         trackBg:SetHeight(6)
         ns.hui.AddRepaint(s, function()
-            trackBg:SetColorTexture(ns.hui.layer.L1[1], ns.hui.layer.L1[2], ns.hui.layer.L1[3], 1)
+            trackBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(ns.hui.layer.L1[1], ns.hui.layer.L1[2], ns.hui.layer.L1[3], 1))
         end)
         local trackFill = s:CreateTexture(nil, "BORDER")
-        trackFill:SetColorTexture(HUI_ACCENT[1], HUI_ACCENT[2], HUI_ACCENT[3], 1)
+        trackFill:SetColorTexture(_G.DF_NS.VisualComp.RGB(HUI_ACCENT[1], HUI_ACCENT[2], HUI_ACCENT[3], 1))
         trackFill:SetPoint("LEFT", 6, 0)
         trackFill:SetHeight(6)
         local function UpdateFill()
@@ -2984,11 +2991,11 @@ do
             end)
         end
         if s.Text and type(s.Text) ~= "function" then s.Text:SetTextColor(1, 1, 1) end
-        if s.Low and type(s.Low) ~= "function" then s.Low:SetTextColor(C_GRAY[1], C_GRAY[2], C_GRAY[3]) end
-        if s.High and type(s.High) ~= "function" then s.High:SetTextColor(C_GRAY[1], C_GRAY[2], C_GRAY[3]) end
+        if s.Low and type(s.Low) ~= "function" then s.Low:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GRAY[1], C_GRAY[2], C_GRAY[3])) end
+        if s.High and type(s.High) ~= "function" then s.High:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GRAY[1], C_GRAY[2], C_GRAY[3])) end
         UpdateFill()
         ns.hui.AddRepaint(s, function()
-            trackFill:SetColorTexture(HUI_ACCENT[1], HUI_ACCENT[2], HUI_ACCENT[3], 1)
+            trackFill:SetColorTexture(_G.DF_NS.VisualComp.RGB(HUI_ACCENT[1], HUI_ACCENT[2], HUI_ACCENT[3], 1))
         end)
     end
 
@@ -3076,7 +3083,7 @@ do
             ring.__texKind = mode
             ring:SetTexture(glow and RING_TEX_GLOW or RING_TEX)
         end
-        ring:SetVertexColor(color[1], color[2], color[3], ca)
+        ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3], ca))
         ring:SetAlpha(ta)
         if ring.SetDesaturated then ring:SetDesaturated(des) end
         ring:Show()

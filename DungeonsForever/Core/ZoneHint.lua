@@ -1715,10 +1715,7 @@ Z.Register("weapon", PWeapon)
 local function CDClassHex(cls)
     local c = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
     if not c then return nil end
-    return string.format("%02x%02x%02x",
-        math.floor((c.r or 1) * 255 + 0.5),
-        math.floor((c.g or 1) * 255 + 0.5),
-        math.floor((c.b or 1) * 255 + 0.5))
+    return _G.DF_NS.VisualComp.Hex6(c.r or 1, c.g or 1, c.b or 1)
 end
 
 local function CDReadyLine(nm, cls)
@@ -1923,18 +1920,6 @@ end
 
 local LEGACY_WARN_DEFAULT = 30
 
-local function legacyFmtLeft(sec)
-    if type(sec) ~= "number" or sec <= 0 then return L["冷却中"] end
-    local s = math.floor(sec)
-    local d = math.floor(s / 86400)
-    local h = math.floor((s % 86400) / 3600)
-    local m = math.floor((s % 3600) / 60)
-    if d > 0 then return string.format(L["%d 天 %d 小时"], d, h) end
-    if h > 0 then return string.format(L["%d 小时 %d 分"], h, m) end
-    if m > 0 then return string.format(L["%d 分钟"], m) end
-    return L["不到 1 分钟"]
-end
-
 local function legacyWatch()
     local api = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or (type(ns.ProfAPI) == "table" and ns.ProfAPI) or nil
     if type(api) == "table" and type(api.GetDelegate) == "function" then
@@ -1951,6 +1936,38 @@ local function legacyCfgMin()
     return math.floor(v)
 end
 
+local function legacyCastName()
+    local nm = ResolveLegacySpellName()
+    if type(nm) ~= "string" or nm == "" or nm:find("^Spell #", 1, true) then
+        return tostring(LEGACY_CD_SPELL)
+    end
+    return nm
+end
+
+local function legacyAskRemove(spell, key, name)
+    local d = legacyWatch()
+    if not (d and type(d.RemoveChar) == "function") then return false end
+    local function doRemove()
+        local d2 = legacyWatch()
+        if d2 and type(d2.RemoveChar) == "function" then d2.RemoveChar(spell, key) end
+        if ns.ZoneOrb and type(ns.ZoneOrb.Refresh) == "function" then pcall(ns.ZoneOrb.Refresh) end
+    end
+    if type(StaticPopupDialogs) == "table" and type(StaticPopup_Show) == "function" then
+        StaticPopupDialogs.DF_LEGACY_CD_REMOVE = StaticPopupDialogs.DF_LEGACY_CD_REMOVE or {
+            text = L["从潜心研究中删除角色「%s」？只删除这一条记录，该角色再次登录扫描后会重新出现。"],
+            button1 = L["删除"], button2 = L["取消"],
+            OnAccept = function(self, data)
+                if type(data) == "table" and type(data.act) == "function" then data.act() end
+            end,
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+        }
+        StaticPopup_Show("DF_LEGACY_CD_REMOVE", tostring(name or tostring(key)), nil, { act = doRemove })
+        return true
+    end
+    doRemove()
+    return true
+end
+
 local function PLegacyCD(ctx)
     local c = CFG()
     if c.legacycd == false then return nil end
@@ -1959,51 +1976,55 @@ local function PLegacyCD(ctx)
     local d = legacyWatch()
     if not d or type(d.LegacyAlert) ~= "function" then return nil end
     local warnMin = legacyCfgMin()
-    local okA, left, state, who, whoCls = pcall(d.LegacyAlert, warnMin)
+    local okA, left, state = pcall(d.LegacyAlert, warnMin)
     if not okA or state == nil then return nil end
-    if state ~= "ready" and state ~= "soon" and state ~= "cooling" then return nil end
-    if state == "cooling" then return nil end
+    if state ~= "ready" and state ~= "soon" then return nil end
+    if type(d.LegacyChars) ~= "function" then return nil end
+    local okC, chars = pcall(d.LegacyChars)
+    if not okC or type(chars) ~= "table" or #chars == 0 then return nil end
     local nm = ResolveLegacySpellName()
     local ic = ResolveLegacySpellIcon()
-    local sub, actLabel, actTip
-    if state == "ready" then
-        local whoName = (type(who) == "string" and who ~= "") and who or nil
-        if whoName then
-            local hex = CDClassHex(whoCls)
-            if hex then whoName = "|cff" .. hex .. whoName .. "|r" end
-            sub = string.format(L["%s · 可做"], whoName)
-        else
-            sub = L["可做"]
+    local castName = legacyCastName()
+    local list, seen = {}, {}
+    for i = 1, #chars do
+        local ch = chars[i]
+        if type(ch) == "table" and type(ch.key) == "string" and ch.key ~= "" and not seen[ch.key] then
+            seen[ch.key] = true
+            local name = tostring(ch.name or ch.key)
+            local hex = CDClassHex(ch.cls)
+            local nameCol = hex and ("|cff" .. hex .. name .. "|r") or name
+            local ready = ch.free == true
+            local row = {
+                id = LEGACY_CD_SPELL, base = LEGACY_CD_SPELL,
+                ikey = key, ikind = "legacycd",
+                name = nameCol, icon = ic,
+                sub = ready and L["可做"] or string.format(L["剩余 %s"], tostring(ch.text or "")),
+                desc = "",
+                note = ch.cur and L["当前"] or nil,
+                charKey = ch.key,
+                tipHint = L["点行尾 × 可删除该角色"],
+                del = {
+                    title = L["删除角色"],
+                    desc = L["从潜心研究中删除该角色（只删除这一条记录）"],
+                    act = function() legacyAskRemove(LEGACY_CD_SPELL, ch.key, name) end,
+                },
+            }
+            if ch.cur and ready then
+                row.actLabel = L["使用"]
+                row.actTip = string.format(L["左键施放「%s」"], nm)
+                row.useMacro = "/cast " .. castName
+            elseif ready then
+                row.actLabel = L["可做"]
+            end
+            list[#list + 1] = row
         end
-        actLabel = L["使用"]
-        actTip = string.format(L["左键施放「%s」"], nm)
-    else
-        local whoName = (type(who) == "string" and who ~= "") and who or L["未知角色"]
-        local hex = CDClassHex(whoCls)
-        if hex then whoName = "|cff" .. hex .. whoName .. "|r" end
-        sub = string.format(L["%s · 剩余 %s"], whoName, legacyFmtLeft(left))
-        actLabel = L["冷却中"]
-        actTip = L["冷却中"]
     end
-    local castName = nm
-    if type(castName) ~= "string" or castName == "" or castName:find("^Spell #", 1, true) then
-        castName = tostring(LEGACY_CD_SPELL)
-    end
-    local row = {
-        id = LEGACY_CD_SPELL, base = LEGACY_CD_SPELL,
-        ikey = key, ikind = "legacycd",
-        name = nm,
-        icon = ic,
-        sub = sub,
-        desc = "",
-        useMacro = "/cast " .. castName,
-        actLabel = actLabel,
-        actTip = actTip,
-    }
+    if #list == 0 then return nil end
     return {
-        kind = "legacycd", n = 1, keys = {}, list = { row },
+        kind = "legacycd", n = #list, keys = {}, list = list,
         title = L["传承 · 潜心研究"],
         text = nm,
+        cntText = string.format(L["%d 个角色"], #list),
     }
 end
 Z.Register("legacycd", PLegacyCD)
@@ -3650,7 +3671,7 @@ local SIM_USAGE = "/dfhint 4 3 8 · /dfhint spells 8 · /dfhint off"
 
 function Z.SimCommand(msg)
     local s = Trim(tostring(msg or "")):lower()
-    local head = "|cff46bf72[" .. L["无限副本手册"] .. "·模拟]|r "
+    local head = (_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "·模拟]|r "
     if s == "" then
         local res = Z.Collect(Z.Context())
         res.key = Z.Key(res.ctx)

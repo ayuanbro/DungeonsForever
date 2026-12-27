@@ -47,7 +47,7 @@ end
 local function Fs(parent, size, color)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(ns.FONT, size, "")
-    if color then fs:SetTextColor(color[1], color[2], color[3]) end
+    if color then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end
     return fs
 end
 
@@ -549,19 +549,19 @@ function QB:Render()
             if wantIcon then SetIcon(r.icon, sp.icon) end
             r.name:SetText(FitName(sp.text, NameW(wantIcon), self.FS_NAME, sp.act == "dungeon"))
             if sp.dead then
-                r.name:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
             elseif sp.gold then
-                r.name:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3]))
             elseif hereSlug and sp.act == "dungeon" and sp.id == hereSlug then
-                r.name:SetTextColor(Accent())
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Accent()))
             elseif sp.known then
-                r.name:SetTextColor(Accent())
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Accent()))
             else
-                r.name:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1], C_TEXT[2], C_TEXT[3]))
             end
             if sp.new and r.newtag then
                 local ar, ag, ab = Accent()
-                r.newtag:SetTextColor(ar, ag, ab)
+                r.newtag:SetTextColor(_G.DF_NS.VisualComp.RGB(ar, ag, ab))
                 r.newtag:Show()
             elseif r.newtag then
                 r.newtag:Hide()
@@ -703,7 +703,7 @@ end
 local function PaintChip(bt, on)
     Outline(bt, on)
     local c = on and C_TEXT or C_DIM
-    bt.label:SetTextColor(c[1], c[2], c[3])
+    bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
 end
 
 function QB:EnsureSettings()
@@ -758,7 +758,7 @@ function QB:EnsureSettings()
             ns.hui.BuildRoundedBG(tabCard, 8, ns.hui.layer.L2, "both", true, 1)
         else
             local bg = tabCard:CreateTexture(nil, "BACKGROUND")
-            bg:SetColorTexture(0.18, 0.19, 0.22, 1)
+            bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.18, 0.19, 0.22, 1))
             bg:SetPoint("TOPLEFT", tabCard, "TOPLEFT", 0, 0)
             bg:SetPoint("BOTTOMRIGHT", tabCard, "BOTTOMRIGHT", 0, 0)
         end
@@ -882,7 +882,7 @@ function QB:EnsureSettings()
             ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
         else
             local bg = card:CreateTexture(nil, "BACKGROUND")
-            bg:SetColorTexture(0.21, 0.22, 0.25, 1)
+            bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.21, 0.22, 0.25, 1))
             bg:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
             bg:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", 0, 0)
         end
@@ -1056,12 +1056,12 @@ function QB:EnsureSettings()
             bfs:SetText(Summary())
             if ns.QuickCfg().on then
                 bt:Enable()
-                bfs:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1], C_TEXT[2], C_TEXT[3]))
             else
                 bt:Disable()
-                bfs:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
             end
-            arw:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+            arw:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
         end
 
         local OpenGroup, MenuItems

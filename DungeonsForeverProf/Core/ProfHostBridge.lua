@@ -391,9 +391,9 @@ function B.TipAppendLines(lines)
         local ln = lines[i]
         if type(ln) == "table" and type(ln[1]) == "string" then
             if ln[7] ~= nil and type(GT.AddDoubleLine) == "function" then
-                GT:AddDoubleLine(ln[1], tostring(ln[7]), ln[2] or 1, ln[3] or 1, ln[4] or 1, ln[8] or 1, ln[9] or 1, ln[10] or 1)
+                _G.DF_NS.VisualComp.AddDoubleLine(GT, ln[1], tostring(ln[7]), ln[2] or 1, ln[3] or 1, ln[4] or 1, ln[8] or 1, ln[9] or 1, ln[10] or 1)
             else
-                GT:AddLine(ln[1], ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
+                _G.DF_NS.VisualComp.AddLine(GT, ln[1], ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
             end
         end
     end
@@ -412,7 +412,7 @@ function B.ShowItemTip(owner, it, extra, title)
     if id and type(GT.SetHyperlink) == "function" then
         pcall(GT.SetHyperlink, GT, "item:" .. tostring(id))
     elseif title and type(GT.AddLine) == "function" then
-        GT:AddLine(title, 1, 0.82, 0, true)
+        _G.DF_NS.VisualComp.AddLine(GT, title, 1, 0.82, 0, true)
     end
     if type(extra) == "table" and #extra > 0 then
         B.TipAppendLines(extra)

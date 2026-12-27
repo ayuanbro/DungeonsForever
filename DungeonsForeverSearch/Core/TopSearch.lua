@@ -52,7 +52,7 @@ drop:SetFrameLevel(900)
 drop:SetHeight(PAD * 2 + MAX * ROW_H)
 drop:EnableMouse(true)
 drop:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-drop:SetBackdropColor(DROP_BG[1], DROP_BG[2], DROP_BG[3], 1)
+drop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(DROP_BG[1], DROP_BG[2], DROP_BG[3], 1))
 if ns.hui and ns.hui.BuildRoundedBG then
     ns.hui.BuildRoundedBG(drop, RADIUS, DROP_BG, "both", true)
 end
@@ -85,7 +85,7 @@ for i = 1, MAX do
     r.type:SetJustifyH("LEFT")
     if r.type.SetWordWrap then r.type:SetWordWrap(false) end
     if r.type.SetMaxLines then r.type:SetMaxLines(1) end
-    r.type:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
+    r.type:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_SUB[1], COL_SUB[2], COL_SUB[3]))
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(16, 16)
     r.icon:SetPoint("LEFT", r, "LEFT", ICON_X, 0)
@@ -98,7 +98,7 @@ for i = 1, MAX do
     r.name:SetPoint("LEFT", r, "LEFT", NAME_X, 0)
     r.name:SetPoint("RIGHT", r, "RIGHT", -(TARGET_W + DIST_W + DIST_GAP + 12), 0)
     r.name:SetJustifyH("LEFT")
-    r.name:SetTextColor(COL_TEXT[1], COL_TEXT[2], COL_TEXT[3])
+    r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_TEXT[1], COL_TEXT[2], COL_TEXT[3]))
     r.dist = r:CreateFontString(nil, "OVERLAY")
     r.dist:SetFont(ns.FONT, 11, "")
     r.dist:SetPoint("RIGHT", r, "RIGHT", -(TARGET_W + 12), 0)
@@ -106,7 +106,7 @@ for i = 1, MAX do
     r.dist:SetJustifyH("RIGHT")
     if r.dist.SetWordWrap then r.dist:SetWordWrap(false) end
     if r.dist.SetMaxLines then r.dist:SetMaxLines(1) end
-    r.dist:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
+    r.dist:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_SUB[1], COL_SUB[2], COL_SUB[3]))
     r.target = r:CreateFontString(nil, "OVERLAY")
     r.target:SetFont(ns.FONT, 11, "")
     r.target:SetPoint("RIGHT", r, "RIGHT", -6, 0)
@@ -114,7 +114,7 @@ for i = 1, MAX do
     r.target:SetJustifyH("RIGHT")
     if r.target.SetWordWrap then r.target:SetWordWrap(false) end
     if r.target.SetMaxLines then r.target:SetMaxLines(1) end
-    r.target:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
+    r.target:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_SUB[1], COL_SUB[2], COL_SUB[3]))
     r:SetScript("OnEnter", function()
         T.sel = i
         T.Render()
@@ -125,6 +125,16 @@ for i = 1, MAX do
     r:Hide()
     rows[i] = r
 end
+_G.DF_NS.VisualComp.OnRefresh(function()
+    drop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(DROP_BG[1], DROP_BG[2], DROP_BG[3], 1))
+    for i = 1, #rows do
+        local r = rows[i]
+        r.type:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_SUB[1], COL_SUB[2], COL_SUB[3]))
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_TEXT[1], COL_TEXT[2], COL_TEXT[3]))
+        r.dist:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_SUB[1], COL_SUB[2], COL_SUB[3]))
+        r.target:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_SUB[1], COL_SUB[2], COL_SUB[3]))
+    end
+end)
 
 local function itemIcon(id)
     local f = C_Item and C_Item.GetItemInfoInstant
@@ -187,11 +197,11 @@ function T.Render()
                 end
                 local c = qColor(st)
                 r.icon:SetTexture(CHECK_DISC)
-                r.icon:SetVertexColor(c[1], c[2], c[3], 1)
+                r.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3], 1))
                 r.icon:Show()
                 local ink = Q_INK[st] or Q_INK.todo
                 r.iconMark:SetTexture(Q_MARK[st] or Q_MARK.todo)
-                r.iconMark:SetVertexColor(ink[1], ink[2], ink[3], 1)
+                r.iconMark:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
                 r.iconMark:Show()
             elseif e.kind == "item" then
                 local ic = e.icon or itemIcon(e.id)
@@ -209,7 +219,7 @@ function T.Render()
                 r.iconMark:Hide()
             end
             if i == T.sel then
-                r.sel:SetColorTexture(ar, ag, ab, 0.20)
+                r.sel:SetColorTexture(_G.DF_NS.VisualComp.RGB(ar, ag, ab, 0.20))
                 r.sel:Show()
             else
                 r.sel:Hide()

@@ -83,7 +83,7 @@ local function PaintSolidPill(pill, fs, ink)
     ns.hui.PaintSolidFill(pill.__fillPieces, ns.hui.ChipSolidBase(ink))
     if pill.__chipBorder then
         for _, t in ipairs(pill.__chipBorder) do
-            t:SetVertexColor(ink[1], ink[2], ink[3])
+            t:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
             t:SetAlpha(1)
         end
     end
@@ -602,8 +602,8 @@ local function StepTip(owner, on, label, area, x, y)
     if GameTooltip.ClearLines then GameTooltip:ClearLines() end
     GameTooltip:AddLine(label or "", 1, 1, 1, false)
     local zone = CG.ZoneName(area, area or "?")
-    GameTooltip:AddLine(has and format("%s %.1f, %.1f", zone, x, y) or zone, 0.7, 0.75, 0.82, false)
-    GameTooltip:AddLine(has and L["点击在世界地图标记"] or L["点击打开该区域地图"], 0.55, 0.78, 1, false)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, has and format("%s %.1f, %.1f", zone, x, y) or zone, 0.7, 0.75, 0.82, false)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, has and L["点击在世界地图标记"] or L["点击打开该区域地图"], 0.55, 0.78, 1, false)
     if GameTooltip.Show then GameTooltip:Show() end
 end
 
@@ -632,11 +632,11 @@ local function StepSeg(d, k)
     sg:SetScript("OnEnter", function(self)
         local m = self.__mark
         if not m then return end
-        self.tx:SetTextColor(Unpack(C_STEP_LINK_HI))
+        self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_STEP_LINK_HI)))
         StepTip(self, true, m[1], m[2], m[3], m[4])
     end)
     sg:SetScript("OnLeave", function(self)
-        if self.__mark then self.tx:SetTextColor(Unpack(C_STEP_LINK)) end
+        if self.__mark then self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_STEP_LINK))) end
         StepTip(self, false)
     end)
     sg:SetScript("OnClick", function(self)
@@ -688,10 +688,10 @@ local function PaintSteps(d, rec, topY, maxW)
                 sg:SetPoint("TOPLEFT", d.panel, "TOPLEFT", PAD + x, y)
                 if m then
                     sg:EnableMouse(true)
-                    sg.tx:SetTextColor(Unpack(C_STEP_LINK))
+                    sg.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_STEP_LINK)))
                 else
                     sg:EnableMouse(false)
-                    sg.tx:SetTextColor(Unpack(C_TEXT))
+                    sg.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
                 end
                 sg:Show()
                 x = x + w
@@ -716,16 +716,16 @@ local function PaintRow(r, rec)
             local fcol = (fac and PET_FAC_COL[fac]) or PET_FAC_DUAL_COL
             local dk = PET_DIFF_TXT[diff] and diff or "easy"
             r.src:SetText(format("%s · %s", ftxt, PET_DIFF_TXT[dk]))
-            r.src:SetTextColor(Unpack(fcol))
+            r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(fcol)))
         else
             local g = rec[4]
             r.src:SetText(GROUP_TXT[g] or g)
-            r.src:SetTextColor(Unpack(GROUP_COL[g] or C_GREY))
+            r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(GROUP_COL[g] or C_GREY)))
         end
         local isCollected = (r.__pet and PetCollected(rec)) and true or false
         if r.chk then
             if isCollected then
-                r.chk.disc:SetVertexColor(Unpack(C_GREEN))
+                r.chk.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREEN)))
                 r.chk.tick:SetVertexColor(1, 1, 1, 1)
                 r.chk:Show()
             else
@@ -748,9 +748,9 @@ local function PaintRow(r, rec)
             for _, t in ipairs(r.__hover) do t:Hide() end
         end
         if selOn then
-            r.name:SetTextColor(SelNameRGB())
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(SelNameRGB()))
         else
-            r.name:SetTextColor(Unpack(C_TEXT))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         end
     else
         r.__rec = nil
@@ -780,7 +780,7 @@ end
             sg:SetWidth(w + 2)
             sg:ClearAllPoints()
             sg:SetPoint("TOPLEFT", d.panel, "TOPLEFT", PAD + x, y)
-            sg.tx:SetTextColor(Unpack(sg.__npcID and C_STEP_LINK or C_TEXT))
+            sg.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(sg.__npcID and C_STEP_LINK or C_TEXT)))
             sg:EnableMouse(sg.__npcID ~= nil)
             sg:Show()
             x = x + w
@@ -854,14 +854,14 @@ local function PaintDetail()
         d.name:SetText(RecName(rec, true))
         d.pillTxt:SetText(ftxt)
         if not PaintSolidPill(d.pill, d.pillTxt, fcol) then
-            d.pillTxt:SetTextColor(Unpack(fcol))
+            d.pillTxt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(fcol)))
         end
         d.pill:Show()
         local dk = PET_DIFF_TXT[diff] and diff or "easy"
         if d.pill2 then
             d.pill2Txt:SetText(PET_DIFF_TXT[dk])
             if not PaintSolidPill(d.pill2, d.pill2Txt, PET_DIFF_COL[dk]) then
-                d.pill2Txt:SetTextColor(Unpack(PET_DIFF_COL[dk]))
+                d.pill2Txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(PET_DIFF_COL[dk])))
             end
             d.pill2:Show()
         end
@@ -979,7 +979,7 @@ local function PaintDetail()
         local c = GROUP_COL[g] or C_GREY
         d.pillTxt:SetText(GROUP_TXT[g] or g)
         if not PaintSolidPill(d.pill, d.pillTxt, c) then
-            d.pillTxt:SetTextColor(Unpack(c))
+            d.pillTxt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(c)))
         end
         d.pill:Show()
         if d.pill2 then d.pill2:Hide() end
@@ -1494,8 +1494,8 @@ local function BuildListPanel(page)
             r.tx:SetPoint("LEFT", r, "LEFT", 4, 0)
             r.cnt = MakeFS(r, 12, C_GREY, "RIGHT")
             r.cnt:SetPoint("RIGHT", r, "RIGHT", -4, 0)
-            r:SetScript("OnEnter", function(self) self.tx:SetTextColor(1, 0.82, 0) end)
-            r:SetScript("OnLeave", function(self) self.tx:SetTextColor(Unpack(C_TEXT)) end)
+            r:SetScript("OnEnter", function(self) self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end)
+            r:SetScript("OnLeave", function(self) self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT))) end)
             r:SetScript("OnClick", function(self) if self.__fn then self.__fn() end end)
             menu.rows[i] = r
         end
@@ -1638,7 +1638,7 @@ local function BuildListPanel(page)
                     if sel then
                         fs:SetTextColor(1, 1, 1, 1)
                     else
-                        fs:SetTextColor(Unpack(C_GREY))
+                        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                     end
                 end
                 bt:Show()
@@ -1730,7 +1730,7 @@ local function BuildListPanel(page)
     thumb:SetScript("OnEnter", function()
         if tp then
             local L5 = ns.hui.layer.L5
-            for _, t in ipairs(tp) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.45)
         end
@@ -1738,7 +1738,7 @@ local function BuildListPanel(page)
     thumb:SetScript("OnLeave", function()
         if tp then
             local L4 = ns.hui.layer.L4
-            for _, t in ipairs(tp) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L4[1], L4[2], L4[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.30)
         end
@@ -2000,8 +2000,8 @@ local function BuildDetailPanel(page)
     zoneHit:SetScript("OnClick", function()
         if zoneTx.__area then CG.MarkPoint(zoneTx.__area, zoneTx.__x, zoneTx.__y) end
     end)
-    zoneHit:SetScript("OnEnter", function(self) zoneTx:SetTextColor(Unpack(C_LINK)) end)
-    zoneHit:SetScript("OnLeave", function(self) zoneTx:SetTextColor(Unpack(C_GREY)) end)
+    zoneHit:SetScript("OnEnter", function(self) zoneTx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_LINK))) end)
+    zoneHit:SetScript("OnLeave", function(self) zoneTx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY))) end)
     zoneHit:Hide()
     local locChip = CreateFrame("Button", nil, p, "BackdropTemplate")
     if ns.hui and ns.hui.BuildRoundedBG then
@@ -2016,7 +2016,7 @@ local function BuildDetailPanel(page)
             edgeSize = 1,
         })
         locChip:SetBackdropColor(0, 0, 0, 0.25)
-        locChip:SetBackdropBorderColor(0.55, 0.78, 1, 0.35)
+        locChip:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.55, 0.78, 1, 0.35))
     end
     locChip:SetPoint("TOPRIGHT", p, "TOPRIGHT", -PAD, -(8 + MODEL_H + 42))
     locChip:SetSize(84, 20)
@@ -2089,7 +2089,7 @@ local function BuildDetailPanel(page)
     gotoText:SetText(L["查看获取详情 →"])
     gotoBtn:SetWidth(gotoText:GetStringWidth() + 8)
     gotoBtn:SetScript("OnEnter", function(self) gotoText:SetTextColor(1, 1, 1) end)
-    gotoBtn:SetScript("OnLeave", function(self) gotoText:SetTextColor(Unpack(C_LINK)) end)
+    gotoBtn:SetScript("OnLeave", function(self) gotoText:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_LINK))) end)
     gotoBtn:SetScript("OnClick", function()
         local rec = CG.sel
         ns.OpenPage("Explore")
@@ -2111,11 +2111,11 @@ local function BuildDetailPanel(page)
         sg.tx = fs
         sg:SetScript("OnEnter", function(self)
             if not self.__npcID then return end
-            self.tx:SetTextColor(Unpack(C_STEP_LINK_HI))
+            self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_STEP_LINK_HI)))
             DG.ShowNpcTip(self, self.__npcID)
         end)
         sg:SetScript("OnLeave", function(self)
-            self.tx:SetTextColor(Unpack(self.__npcID and C_STEP_LINK or C_TEXT))
+            self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(self.__npcID and C_STEP_LINK or C_TEXT)))
             TipOff()
         end)
         sg:SetScript("OnClick", function(self)

@@ -114,9 +114,14 @@ local Q_GREEN = { 0x6F / 255, 0xBF / 255, 0x5A / 255 }
 local Q_RED = { 0xC7 / 255, 0x4A / 255, 0x3C / 255 }
 local Q_PIN = "Interface\\AddOns\\DungeonsForever\\Media\\Pins\\EntryPin"
 local Q_ROWSEL = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\DF_RowSelGradFac"
-local Q_INK_DIM = "|cff9a9a9a"
-local Q_INK_GREY = "|cff8c8c8c"
-local Q_INK_GOLD = "|cffffd100"
+local Q_INK_DIM = (_G.DF_NS.VisualComp.Code("9a9a9a"))
+local Q_INK_GREY = (_G.DF_NS.VisualComp.Code("8c8c8c"))
+local Q_INK_GOLD = (_G.DF_NS.VisualComp.Code("ffd100"))
+_G.DF_NS.VisualComp.OnRefresh(function()
+    Q_INK_DIM = _G.DF_NS.VisualComp.Text(Q_INK_DIM)
+    Q_INK_GREY = _G.DF_NS.VisualComp.Text(Q_INK_GREY)
+    Q_INK_GOLD = _G.DF_NS.VisualComp.Text(Q_INK_GOLD)
+end)
 local Q_END = "|r"
 
 local function Cfg()
@@ -291,7 +296,7 @@ end
 function FV:ShowQMTip(owner)
     if not GameTooltip then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(L["点击：在地图上标记军需官位置"], 1, 0.82, 0)
+    GameTooltip:AddLine(L["点击：在地图上标记军需官位置"],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
     local x = FacBySel(Cfg().sel)
     local npc, mapID, qx, qy = QMLoc(x)
     if npc then
@@ -300,9 +305,9 @@ function FV:ShowQMTip(owner)
             local ok, mi = pcall(C_Map.GetMapInfo, mapID)
             if ok and type(mi) == "table" and type(mi.name) == "string" then zn = mi.name .. " " end
         end
-        GameTooltip:AddLine(zn .. format("%.1f, %.1f", qx, qy), 0.75, 0.75, 0.75)
+        GameTooltip:AddLine(zn .. format("%.1f, %.1f", qx, qy),_G.DF_NS.VisualComp.RGB( 0.75, 0.75, 0.75))
     else
-        GameTooltip:AddLine(L["未收录该阵营的军需官位置"], 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(L["未收录该阵营的军需官位置"],_G.DF_NS.VisualComp.RGB( 0.6, 0.6, 0.6))
     end
     GameTooltip:Show()
 end
@@ -699,7 +704,7 @@ local function RoundBG(f, r, color)
     f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
     f.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
     f.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-    f.bg:SetColorTexture(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+    f.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     return nil, nil
 end
 
@@ -732,7 +737,7 @@ local function PaintChip(f, text, color)
         ns.hui.PaintSolidFill(f.__chipFill, ns.hui.ChipSolidBase(ink))
         if f.__chipBorder then
             for _, t in ipairs(f.__chipBorder) do
-                t:SetVertexColor(ink[1], ink[2], ink[3])
+                t:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
                 t:SetAlpha(1)
             end
         end
@@ -740,12 +745,12 @@ local function PaintChip(f, text, color)
         return
     end
     if f.__border and color then
-        for _, t in ipairs(f.__border) do t:SetVertexColor(color[1], color[2], color[3]) end
+        for _, t in ipairs(f.__border) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end
     end
     if color then
-        f.txt:SetTextColor(color[1], color[2], color[3])
+        f.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
     else
-        f.txt:SetTextColor(Unpack(C_TEXT))
+        f.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
     end
 end
 
@@ -911,7 +916,7 @@ end
 
 local function Hex(c)
     if DG and DG.Hex then return DG.Hex(c) end
-    return format("|cff%02x%02x%02x", floor(c[1] * 255), floor(c[2] * 255), floor(c[3] * 255))
+    return _G.DF_NS.VisualComp.CodeRGB(c[1], c[2], c[3])
 end
 
 local function StageOf(list)
@@ -993,12 +998,12 @@ local function MakeScrollBar(sc, ch, host)
     thumb:SetScript("OnEnter", function()
         local c5 = ns.hui and ns.hui.layer and ns.hui.layer.L5
         if not (tp and c5) then return end
-        for _, t in ipairs(tp) do t:SetVertexColor(c5[1], c5[2], c5[3]) end
+        for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c5[1], c5[2], c5[3])) end
     end)
     thumb:SetScript("OnLeave", function()
         local c4 = ns.hui and ns.hui.layer and ns.hui.layer.L4
         if not (tp and c4) then return end
-        for _, t in ipairs(tp) do t:SetVertexColor(c4[1], c4[2], c4[3]) end
+        for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c4[1], c4[2], c4[3])) end
     end)
     thumb:SetPoint("TOP", bar, "TOP", 0, -1)
     local function Update()
@@ -1120,7 +1125,7 @@ local function MakeQNpc(parent)
     f.btn:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(L["在地图上标记该 NPC"], 1, 0.82, 0)
+        GameTooltip:AddLine(L["在地图上标记该 NPC"],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
         GameTooltip:Show()
     end)
     f.btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1164,7 +1169,7 @@ local function MakeQGoal(parent)
     f.dot = f:CreateTexture(nil, "ARTWORK")
     f.dot:SetSize(4, 4)
     f.dot:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -8)
-    f.dot:SetColorTexture(0.55, 0.55, 0.55, 1)
+    f.dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55, 1))
     f.txt = MakeFS(f, 14, C_TEXT, "LEFT")
     f.txt:SetPoint("TOPLEFT", f, "TOPLEFT", 10, 0)
     f.txt:SetWidth(FV.QTXT - 12)
@@ -1240,7 +1245,7 @@ function FV:PaintQItem(cd, id)
         cd.name:SetText((DG and DG.FitText and DG.FitText(nm, 14, budget)) or nm)
         if DG and DG.QColor and DG.QualOf then
             local qr, qg, qb = DG.QColor(DG.QualOf(id))
-            if qr then cd.name:SetTextColor(qr, qg, qb) end
+            if qr then cd.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
     else
         NameWaitAdd(id)
@@ -1411,13 +1416,13 @@ FV.Build = function(page)
         if not vtp then return end
         local c5 = ns.hui.layer and ns.hui.layer.L5
         if not c5 then return end
-        for _, t in ipairs(vtp) do t:SetVertexColor(c5[1], c5[2], c5[3]) end
+        for _, t in ipairs(vtp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c5[1], c5[2], c5[3])) end
     end)
     vthumb:SetScript("OnLeave", function()
         if not vtp then return end
         local c4 = ns.hui.layer and ns.hui.layer.L4
         if not c4 then return end
-        for _, t in ipairs(vtp) do t:SetVertexColor(c4[1], c4[2], c4[3]) end
+        for _, t in ipairs(vtp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c4[1], c4[2], c4[3])) end
     end)
     vthumb:SetPoint("TOP", vbar, "TOP", 0, -1)
     local function UpdateLeftBar()
@@ -1514,13 +1519,13 @@ FV.Build = function(page)
     else
         FV.barTrack.bg = FV.barTrack:CreateTexture(nil, "BACKGROUND")
         FV.barTrack.bg:SetAllPoints(FV.barTrack)
-        FV.barTrack.bg:SetColorTexture(0x0A / 255, 0x0C / 255, 0x10 / 255, 1)
+        FV.barTrack.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 1))
     end
     FV.segs = {}
     for i = 1, #STANDINGS do
         local seg = FV.barTrack:CreateTexture(nil, "BORDER")
         seg:SetHeight(8)
-        seg:SetColorTexture(STANDINGS[i].color[1], STANDINGS[i].color[2], STANDINGS[i].color[3])
+        seg:SetColorTexture(_G.DF_NS.VisualComp.RGB(STANDINGS[i].color[1], STANDINGS[i].color[2], STANDINGS[i].color[3]))
         seg:Hide()
         FV.segs[i] = seg
     end
@@ -1530,9 +1535,9 @@ FV.Build = function(page)
         tk:SetSize(1, 8)
         local dv = HUI and ns.hui.layer and ns.hui.layer.DIV
         if dv then
-            tk:SetColorTexture(dv[1], dv[2], dv[3], dv[4] or 1)
+            tk:SetColorTexture(_G.DF_NS.VisualComp.RGB(dv[1], dv[2], dv[3], dv[4] or 1))
         else
-            tk:SetColorTexture(0x1B / 255, 0x20 / 255, 0x29 / 255, 1)
+            tk:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x1B / 255, 0x20 / 255, 0x29 / 255, 1))
         end
         tk:Hide()
         FV.ticks[i] = tk
@@ -1542,7 +1547,7 @@ FV.Build = function(page)
     FV.labMax = MakeFS(dChild, 14, C_DIM, "RIGHT")
     FV.cursor = FV.barTrack:CreateTexture(nil, "OVERLAY")
     FV.cursor:SetSize(3, 22)
-    FV.cursor:SetColorTexture(GOLD[1], GOLD[2], GOLD[3])
+    FV.cursor:SetColorTexture(_G.DF_NS.VisualComp.RGB(GOLD[1], GOLD[2], GOLD[3]))
     FV.cursor:Hide()
     coroutine.yield()
 
@@ -1693,7 +1698,7 @@ FV.Build = function(page)
     FV.qdSep:SetSize(FV.QTXT, 1)
     local sline = FV.qdSep:CreateTexture(nil, "BACKGROUND")
     sline:SetAllPoints(FV.qdSep)
-    sline:SetColorTexture(0x1B / 255, 0x20 / 255, 0x29 / 255, 1)
+    sline:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x1B / 255, 0x20 / 255, 0x29 / 255, 1))
     FV.qdSep:Hide()
     FV.qdState = MakeFS(dqChild, 14, C_GREY, "LEFT")
     FV.qdState:Hide()
@@ -1725,7 +1730,7 @@ FV.Build = function(page)
     fb:SetScript("OnEnter", function(self)
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(L["点击：收藏该阵营并置顶显示"], 1, 0.82, 0)
+            GameTooltip:AddLine(L["点击：收藏该阵营并置顶显示"],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
             GameTooltip:Show()
         end
     end)
@@ -1829,10 +1834,10 @@ function FV:SyncPopup()
         bt.disc:SetShown(on)
         bt.tick:SetShown(on)
         if on then
-            bt.disc:SetVertexColor(0.91, 0.78, 0.42)
+            bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
             bt.tick:SetVertexColor(1, 1, 1, 1)
         else
-            bt.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
+            bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
         end
         if on then n = n + 1 end
     end
@@ -2029,13 +2034,13 @@ function FV:PaintList()
             local __lv = LiveValue(x.id) or x.start
             local __ti = StandingIdx(__lv)
             local __sc = STANDINGS[__ti].color
-            r.name:SetTextColor(__sc[1], __sc[2], __sc[3])
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(__sc[1], __sc[2], __sc[3]))
             local __side = SIDE_INFO[x.side] or SIDE_INFO.neutral
             r.sub:SetText(__side.text .. L["阵营"])
-            r.sub:SetTextColor(__side.color[1], __side.color[2], __side.color[3])
+            r.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(__side.color[1], __side.color[2], __side.color[3]))
             r.badge:SetText(STANDINGS[__ti].label .. " " .. NumStr(__lv - STANDINGS[__ti].bottom)
                 .. "/" .. NumStr(STANDINGS[__ti].span))
-            r.badge:SetTextColor(__sc[1], __sc[2], __sc[3])
+            r.badge:SetTextColor(_G.DF_NS.VisualComp.RGB(__sc[1], __sc[2], __sc[3]))
             local sel = (c.sel == x.id)
             r.__selActive = sel and true or nil
             if HUI and r.__huiCard and ns.hui.HuiCardState then
@@ -2162,7 +2167,7 @@ function FV:PaintRewardCard(f, id, fam, key)
         FitNameFS(f.name, nm, budget)
         if DG.QColor and DG.QualOf then
             local qr, qg, qb = DG.QColor(DG.QualOf(id))
-            if qr then f.name:SetTextColor(qr, qg, qb) end
+            if qr then f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
     else
         NameWaitAdd(id)
@@ -2188,7 +2193,7 @@ function FV:PaintRewardCard(f, id, fam, key)
         fs:ClearAllPoints()
         fs:SetPoint("TOPLEFT", tex, "TOPRIGHT", 3, 0)
         fs:SetText(format("%d", cNum))
-        fs:SetTextColor(Unpack(GOLD))
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(GOLD)))
         fs:Show()
         for i = 2, #f.priceTex do
             f.priceTex[i]:Hide()
@@ -2206,7 +2211,7 @@ function FV:PaintRewardCard(f, id, fam, key)
         local meta = ""
         if DG and DG.ItemMeta then meta = DG.ItemMeta(id) or "" end
         f.meta:SetText(type(meta) == "string" and meta or "")
-        f.meta:SetTextColor(Unpack(C_GREY))
+        f.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         f.meta:Show()
     end
     if DG and DG.ItemIcon then
@@ -2230,7 +2235,7 @@ function FV:PaintSellCard(f, id, sell, key)
         FitNameFS(f.name, nm, budget)
         if DG.QColor and DG.QualOf then
             local qr, qg, qb = DG.QColor(DG.QualOf(id))
-            if qr then f.name:SetTextColor(qr, qg, qb) end
+            if qr then f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
     else
         NameWaitAdd(id)
@@ -2271,7 +2276,7 @@ function FV:PaintSellCard(f, id, sell, key)
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", tex, "TOPRIGHT", 3, 0)
             fs:SetText(format("×%d", cNum))
-            fs:SetTextColor(Unpack(GOLD))
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(GOLD)))
             fs:Show()
             x = x + costW
         end
@@ -2291,7 +2296,7 @@ function FV:PaintSellCard(f, id, sell, key)
         local meta = ""
         if DG and DG.ItemMeta then meta = DG.ItemMeta(id) or "" end
         f.meta:SetText(type(meta) == "string" and meta or "")
-        f.meta:SetTextColor(Unpack(C_GREY))
+        f.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         f.meta:Show()
     end
     if DG and DG.ItemIcon then
@@ -2307,7 +2312,7 @@ function FV:PaintSellLab(f, grp)
     local nS = 0
     for _, ids in ipairs(grp.slots or {}) do nS = nS + #ids end
     f:SetText(format(L["%s · %d 个部位 %d 张"], grp.title, #(grp.slots or {}), nS))
-    f:SetTextColor(Unpack(C_GREY))
+    f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
 end
 
 function FV:NudgeItem(itemID)
@@ -2550,9 +2555,9 @@ function FV:PaintDetail()
             s.__vh = 20
             s:ClearAllPoints()
             s:SetPoint("TOPLEFT", FV.dChild, "TOPLEFT", 14, -y)
-            s.line:SetColorTexture(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3], 0.55)
+            s.line:SetColorTexture(_G.DF_NS.VisualComp.RGB(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3], 0.55))
             s.label:SetText(STANDINGS[ti].label)
-            s.label:SetTextColor(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3])
+            s.label:SetTextColor(_G.DF_NS.VisualComp.RGB(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3]))
             s:Show()
             FV.dCull[#FV.dCull + 1] = s
             y = y + 24
@@ -2603,9 +2608,9 @@ function FV:PaintDetail()
                 s.__vh = 20
                 s:ClearAllPoints()
                 s:SetPoint("TOPLEFT", FV.dChild, "TOPLEFT", 14, -y)
-                s.line:SetColorTexture(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3], 0.55)
+                s.line:SetColorTexture(_G.DF_NS.VisualComp.RGB(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3], 0.55))
                 s.label:SetText(STANDINGS[ti].label .. L[" · 军需官出售"])
-                s.label:SetTextColor(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3])
+                s.label:SetTextColor(_G.DF_NS.VisualComp.RGB(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3]))
                 s:Show()
                 FV.dCull[#FV.dCull + 1] = s
                 y = y + 24
@@ -2698,7 +2703,7 @@ function FV:PaintQuestList()
                 if q.tier == bt.__key then n = n + 1 end
             end
         end
-        bt:SetText(format("%s |cff5a6274%d|r", QT_BTN[bt.__key], n))
+        bt:SetText(format(("%s " .. _G.DF_NS.VisualComp.Code("5a6274") .. "%d|r"), QT_BTN[bt.__key], n))
         local on = (bt.__key == stage)
         SetButtonSelected(bt, on, "tab")
         local fs = bt.GetFontString and bt:GetFontString()
@@ -2707,7 +2712,7 @@ function FV:PaintQuestList()
                 fs:SetTextColor(1, 1, 1)
             else
                 local col = QT_COLOR[bt.__key]
-                fs:SetTextColor(col[1], col[2], col[3])
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
             end
         end
     end
@@ -2742,11 +2747,11 @@ function FV:PaintQuestList()
     head:ClearAllPoints()
     head:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, 0)
     head.lab:SetText(QT_LABEL[stage])
-    head.lab:SetTextColor(hcol[1], hcol[2], hcol[3])
+    head.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(hcol[1], hcol[2], hcol[3]))
     head.line:ClearAllPoints()
     head.line:SetPoint("LEFT", head.lab, "RIGHT", 6, 0)
     head.line:SetPoint("RIGHT", head, "RIGHT", 0, 0)
-    head.line:SetColorTexture(hcol[1], hcol[2], hcol[3], 0.5)
+    head.line:SetColorTexture(_G.DF_NS.VisualComp.RGB(hcol[1], hcol[2], hcol[3], 0.5))
     head:Show()
     head.__active = true
     head.__vtop = 0
@@ -2784,9 +2789,9 @@ function FV:PaintQuestList()
         if sel then
             r.name:SetTextColor(1, 1, 1)
         elseif own and own > 0 and not q.rp then
-            r.name:SetTextColor(Unpack(C_TEXT))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         else
-            r.name:SetTextColor(Unpack(C_GREY))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         end
         local bits = {}
         if own then bits[#bits + 1] = format("%s%d", own > 0 and "+" or "", own) end
@@ -2794,9 +2799,9 @@ function FV:PaintQuestList()
         if q.rp then bits[#bits + 1] = L["可重复"] end
         r.sub:SetText(table.concat(bits, " · "))
         local dc, gtex, gc = QBadgeSpec(QStateOf(qid))
-        r.stDisc:SetVertexColor(dc[1], dc[2], dc[3], 1)
+        r.stDisc:SetVertexColor(_G.DF_NS.VisualComp.RGB(dc[1], dc[2], dc[3], 1))
         r.stGlyph:SetTexture(gtex)
-        r.stGlyph:SetVertexColor(gc[1], gc[2], gc[3], 1)
+        r.stGlyph:SetVertexColor(_G.DF_NS.VisualComp.RGB(gc[1], gc[2], gc[3], 1))
         if HUI and r.__huiCard and ns.hui.HuiCardState then
             ns.hui.HuiCardState(r, "norm")
             r.__hst = "norm"
@@ -2869,14 +2874,14 @@ function FV:PaintQuestDetail()
         local f = FV.qdLab[nLab]
         if not f then return end
         f:SetText(text)
-        f:SetTextColor(Unpack(C_TEXT))
+        f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         f:SetWidth(W)
         put(f, 20)
     end
 
     if not q then
         FV.qdName:SetText(L["点左侧任务查看详情"])
-        FV.qdName:SetTextColor(Unpack(C_GREY))
+        FV.qdName:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         FV.qdName:SetWidth(W)
         put(FV.qdName, 24)
         child:SetHeight(60)
@@ -2886,7 +2891,7 @@ function FV:PaintQuestDetail()
 
     local qid = q.id[1]
     FV.qdName:SetText(QName(q))
-    FV.qdName:SetTextColor(Unpack(C_GOLD))
+    FV.qdName:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
     FV.qdName:SetWidth(W)
     put(FV.qdName, 22)
 
@@ -3058,7 +3063,7 @@ function FV:PaintQuestDetail()
 
     local st = QStateOf(qid)
     FV.qdState:SetText(Q_STATE_TXT[st] or Q_STATE_TXT.todo)
-    FV.qdState:SetTextColor(Unpack(QStateCol(st)))
+    FV.qdState:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(QStateCol(st))))
     FV.qdState:SetWidth(W)
     put(FV.qdState, 20)
 

@@ -191,7 +191,7 @@ local function RoundBG(f, lv)
     end
     if f.SetBackdrop then
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.086, 0.102, 0.133, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.086, 0.102, 0.133, 1))
         f:SetBackdropBorderColor(1, 1, 1, 0.10)
     end
 end
@@ -497,9 +497,9 @@ local function Build()
                     GameTooltip:ClearLines()
                     GameTooltip:AddLine(d[2] or "", 1, 1, 1)
                     if d[4] and d[4] ~= "" then
-                        GameTooltip:AddLine(d[4], 0.85, 0.85, 0.85, true)
+                        _G.DF_NS.VisualComp.AddLine(GameTooltip, d[4], 0.85, 0.85, 0.85, true)
                     end
-                    GameTooltip:AddLine("技能 #" .. tostring(d[1]), 0.55, 0.55, 0.55)
+                    GameTooltip:AddLine("技能 #" .. tostring(d[1]),_G.DF_NS.VisualComp.RGB( 0.55, 0.55, 0.55))
                     GameTooltip:Show()
                 end
             end)
@@ -737,7 +737,7 @@ local function PaintRight(p)
                 r.itName:ClearAllPoints()
                 r.itName:SetPoint("LEFT", r.itBtn, "RIGHT", 4, 0)
                 r.itName:SetText(ItemName(kUse))
-                r.itName:SetTextColor(ir, ig, ib)
+                r.itName:SetTextColor(_G.DF_NS.VisualComp.RGB(ir, ig, ib))
                 r.itBtn:Show()
                 r.itName:Show()
                 PlaceHover(r.nhb, r.itName, kUse)
@@ -827,9 +827,9 @@ local function PaintRight(p)
             local fill = LG_STATE_FILL[mk] or LG_STATE_FILL.todo
             local ink = LG_STATE_MARK_INK[mk] or LG_STATE_MARK_INK.todo
             f.disc:SetTexture(LG_STATE_DISC)
-            if f.disc.SetVertexColor then f.disc:SetVertexColor(fill[1], fill[2], fill[3], 1) end
+            if f.disc.SetVertexColor then f.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(fill[1], fill[2], fill[3], 1)) end
             f.mark:SetTexture(LG_STATE_MARK[mk] or LG_STATE_MARK.todo)
-            if f.mark.SetVertexColor then f.mark:SetVertexColor(ink[1], ink[2], ink[3], 1) end
+            if f.mark.SetVertexColor then f.mark:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1)) end
             local fromRow, toRow = nil, nil
             local rest = {}
             for k = 1, #(st.rows or {}) do
@@ -843,7 +843,7 @@ local function PaintRight(p)
                 if not rv then fs:Hide() return end
                 local nm, loc = rv[2] or "", rv[3] or ""
                 local lab = rv[1] or ""
-                fs:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", lab, nm, loc))
+                fs:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), lab, nm, loc))
                 fs:Show()
             end
             paintFromTo(f.fromFS, fromRow)
@@ -896,7 +896,7 @@ local function PaintRight(p)
                         rf.itName:ClearAllPoints()
                         rf.itName:SetPoint("LEFT", rf.itBtn, "RIGHT", 4, 0)
                         rf.itName:SetText(ItemName(showItem))
-                        rf.itName:SetTextColor(ir, ig, ib)
+                        rf.itName:SetTextColor(_G.DF_NS.VisualComp.RGB(ir, ig, ib))
                         rf.itBtn:Show()
                         rf.itName:Show()
                         PlaceHover(rf.nhb, rf.itName, showItem)
@@ -927,7 +927,7 @@ local function PaintRight(p)
                             rf.itName:ClearAllPoints()
                             rf.itName:SetPoint("LEFT", rf.itBtn, "RIGHT", 4, 0)
                             rf.itName:SetText(ItemName(dnum))
-                            rf.itName:SetTextColor(dr, dg, db)
+                            rf.itName:SetTextColor(_G.DF_NS.VisualComp.RGB(dr, dg, db))
                             rf.itBtn:Show()
                             rf.itName:Show()
                             PlaceHover(rf.nhb, rf.itName, dnum)
@@ -1018,7 +1018,7 @@ local function PaintRight(p)
                             r.nm:SetPoint("LEFT", r.btn, "RIGHT", 5, 0)
                             r.nm:SetWidth(colW - 21)
                             r.nm:SetText(skd2[2] or "")
-                            r.nm:SetTextColor(1, 0.82, 0)
+                            r.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
                             r.nm:Show()
                             if r.hb then
                                 local hw = r.nm.GetStringWidth and (r.nm:GetStringWidth() or 0) or 0
@@ -1032,9 +1032,9 @@ local function PaintRight(p)
                                         GameTooltip:ClearLines()
                                         GameTooltip:AddLine(skd2[2] or "", 1, 1, 1)
                                         if skd2[4] and skd2[4] ~= "" then
-                                            GameTooltip:AddLine(skd2[4], 0.85, 0.85, 0.85, true)
+                                            _G.DF_NS.VisualComp.AddLine(GameTooltip, skd2[4], 0.85, 0.85, 0.85, true)
                                         end
-                                        GameTooltip:AddLine("技能 #" .. tostring(skd2[1]), 0.55, 0.55, 0.55)
+                                        GameTooltip:AddLine("技能 #" .. tostring(skd2[1]),_G.DF_NS.VisualComp.RGB( 0.55, 0.55, 0.55))
                                         GameTooltip:Show()
                                     end
                                 end)
@@ -1128,7 +1128,7 @@ local function PaintRight(p)
                             m.nm:ClearAllPoints()
                             m.nm:SetPoint("LEFT", m.btn, "RIGHT", 4, 0)
                             m.nm:SetText(ItemName(mid))
-                            m.nm:SetTextColor(mr, mg, mb)
+                            m.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(mr, mg, mb))
                             m.nm:Show()
                             PlaceHover(m.hb, m.nm, mid)
                             m.cnt:ClearAllPoints()
@@ -1184,7 +1184,7 @@ local function PaintRight(p)
                             q.nm:ClearAllPoints()
                             q.nm:SetPoint("LEFT", q.btn, "RIGHT", 4, 0)
                             q.nm:SetText(ItemName(qid))
-                            q.nm:SetTextColor(qr, qg, qb)
+                            q.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb))
                             q.nm:Show()
                             PlaceHover(q.hb, q.nm, qid)
                             if qcnt and qcnt > 0 then
@@ -1243,7 +1243,7 @@ local function PaintRight(p)
                 c.rnm:ClearAllPoints()
                 c.rnm:SetPoint("LEFT", c.rbtn, "RIGHT", 4, 0)
                 c.rnm:SetText(ItemName(cd.rareid))
-                c.rnm:SetTextColor(rr2, rg2, rb2)
+                c.rnm:SetTextColor(_G.DF_NS.VisualComp.RGB(rr2, rg2, rb2))
                 c.rbtn:Show()
                 c.rnm:Show()
                 PlaceHover(c.rhb, c.rnm, cd.rareid)
