@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>圆圆的无限副本手册 · 优化修复方案</title>
+<style>
+:root{--ink:#172d38;--green:#106956;--dim:#546876;--border:#dbe4e5;--light:#eef6f3;--paper:#f5f7f8}
+*{box-sizing:border-box}body{margin:0;font:16px/1.75 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);background:var(--paper)}header{background:#112e39;color:white;border-bottom:5px solid #50b995}
+main,.head{max-width:1160px;margin:auto;padding:24px 32px 52px}.head{padding-top:36px;padding-bottom:30px}
+h1{font-size:clamp(23px,3vw,35px);margin:.3em 0;line-height:1.4}h2{margin:1.35em 0 .6em;line-height:1.45;font-size:23px}
+h3{font-size:18px;margin:.9em 0 .3em}p{margin:.45em 0 .8em}a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:3px}header a,.eyebrow{color:#9be3cf}header p{color:#deeaea;margin-bottom:.5em;max-width:880px}
+.eyebrow{font-size:14px;font-weight:bold}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}button,input,select{font:inherit;color:inherit;background:white;padding:7px 12px;border:1px solid #bac9cf;border-radius:7px}button,select,summary{cursor:pointer}button:hover{background:#e8f3f1}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #39a88a;outline-offset:2px}.card{text-align:left;display:block;padding:13px 17px;border:1px solid var(--border);border-radius:10px}.card b,.card span{display:block}.card small{color:#08735c;font-weight:700}.card b{font-size:17px;margin:2px 0}.card span{font-size:14px;line-height:1.6;color:var(--dim)}.card.chosen{background:#e3f4ee;border-color:#168366}
+details{border:1px solid var(--border);border-radius:8px;background:white;margin:8px 0}summary{padding:12px 16px;font-weight:600}details[open]>summary{color:var(--green);border-bottom:1px solid var(--border)}.body{padding:10px 20px 15px}.info{background:var(--light);padding:14px 17px;border-left:4px solid #39a88a}.body h2:first-child{margin-top:10px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:.8em 0}td,th{padding:9px 12px;border:1px solid var(--border);text-align:left;vertical-align:top}th{background:var(--light)}td:first-child{min-width:110px}
+.controls{position:sticky;top:0;z-index:2;background:var(--paper);padding:12px 0;border-bottom:1px solid #ccdadc}.filters{display:flex;gap:8px;flex-wrap:wrap}input{min-width:170px;flex:1}.sub{font-size:14px;color:var(--dim);margin-top:8px}#total{color:var(--green);font-weight:700}.group{margin-bottom:20px}.tag{display:inline-block;font:700 13px/1.65 Consolas,monospace;color:#174666;background:#e8f2f7;border-radius:4px;padding:1px 8px;margin:0 10px 0 4px}.P1{color:#a23724;background:#ffede8}.P3{color:#51676a;background:#edf1f1}.key{color:var(--green);font:bold 15px Consolas,monospace;display:inline-block;min-width:58px}small{font-size:13px;color:var(--dim)}.dim{color:var(--dim)}.note{font-size:14px;padding-top:14px}.body p:last-child{margin-bottom:2px}.body li{margin-bottom:9px}footer{border-top:1px solid var(--border);margin-top:35px;padding-top:12px}code{overflow-wrap:anywhere}strong{color:#123f48}[hidden]{display:none!important}
+@media(max-width:780px){.head,main{padding:18px 14px}.cards{grid-template-columns:1fr 1fr;gap:7px}.card{padding:8px}.card b{font-size:15px}.card span{display:none}.controls{position:static}body{font-size:15px}input{flex-basis:100%}.body{padding:8px 12px}summary{padding:10px 9px}td,th{min-width:105px}}
+@media print{header{background:white;color:#142a34}header p,.eyebrow,header a{color:#142a34}main,.head{padding:0}body{font-size:10pt;background:white}.controls,.cards,.note{display:none}details{break-inside:avoid}details.overview{break-inside:auto}h2,h3{break-after:avoid}.scroll{overflow:visible}}
+</style></head><body>
+<header><div class="head"><div class="eyebrow">无限服 16001　 /　 简体中文　 /　 2.2.86　 /　 2026-12-27</div>
+<h1>无限副本手册 · 优化修复方案</h1><p>优先保护天赋方案、物品和玩家已有设置。首批 9 项，任何未经确认的写入都应拦截。</p>
+<p>依据 <a href="https://github.com/ayuanbro/DungeonsForever/blob/e4b2f967dd7cfb84f0ca24d5f7f92f7ba6619322/docs/audits/2.2.83/round-4.md">2.2.83 第四轮复核</a>　对照 <a href="https://github.com/ayuanbro/DungeonsForever/tree/596a04c842ee60e90e9f494de5ea4d756e984f84">2.2.86 原仓库源码</a>　共 65 项 · 6 批</p></div></header>
+<main>
+<h2>建议交付顺序</h2><p class="dim">选择一个批次可筛选下方清单。每批分别验证和回退。</p><div class="cards"><button type="button" class="card" data-b="A" aria-pressed="false"><small>第 1 批　·　9 项</small><b>先保护已保存内容</b><span>原有方案可恢复，未经确认的摧毁、替换、编辑和换装请求均为零。</span></button><button type="button" class="card" data-b="B" aria-pressed="false"><small>第 2 批　·　8 项</small><b>校验天赋与操作入口</b><span>导入失败保留草稿，预览与目标一致，不能把未知结果报为成功。</span></button><button type="button" class="card" data-b="C" aria-pressed="false"><small>第 3 批　·　10 项</small><b>修复设置重置和地图</b><span>只改目标字段。设置、运行态、重开页面及重载四处读数相符。</span></button><button type="button" class="card" data-b="D" aria-pressed="false"><small>第 4 批　·　15 项</small><b>找得到，也跳得对</b><span>冷搜与热搜的精确命中一致，过期查询不覆盖新选择。</span></button><button type="button" class="card" data-b="E" aria-pressed="false"><small>第 5 批　·　8 项</small><b>对齐任务和物品来源</b><span>五类反查保持一致，已证实的关系能显示，冲突项有来源和处理记录。</span></button><button type="button" class="card" data-b="G" aria-pressed="false"><small>第 6 批　·　15 项</small><b>降低重复开销并实测</b><span>隐藏页无无效重画，任务可结束，池规模稳定，功能结果与优化前一致。</span></button></div>
+<details class="overview"><summary>版本变化和随包数据对照　·　查看剩余 11 对奖励差异</summary>
+<div class="body"><p><strong>基线</strong>　2026-12-27 · 无限服 16001 简体中文 · Lua 5.1。依据 <a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/e4b2f967dd7cfb84f0ca24d5f7f92f7ba6619322/docs/audits/2.2.83/round-4.md">2.2.83 四审最终结论</a>，对照 <a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/tree/596a04c842ee60e90e9f494de5ea4d756e984f84">原仓库 master 的 2.2.86</a>。页面数、源码入口与测试样本按新版本调整。未对新版做第五轮全量审计。</p>
+<p><strong>范围</strong>　前三轮 44 项里，22 项成立、15 项有触发条件、6 项已修正表述、1 项仅观察。第四轮新增 21 项。下文沿用原优先级 P1 共 9 项、P2 共 45 项、P3 共 11 项。65 项是核对清单，不能据此认定有 65 个已复现的故障。</p>
+<h2>先看新版有什么变化</h2>
+<div class="scroll">
+<table>
+<tr><th>范围</th><th>复核结果</th><th>本次决策</th></tr>
+<tr><td>天赋方案</td><td>指南仍在超过 20 条时删除首条，原生页和职业库用 40 条。迁移先按不同来源整理，后合并大小写键，可能提前截断。</td><td>先保护旧存档，再统一两端保存。</td></tr>
+<tr><td>背包和动作条</td><td>批量确认后仍调用 BC.Get(true) 重新组队列。动作条仍缺逐槽原值，登录卡仍缺 bestId。</td><td>先做写入保护，后接通登录卡。</td></tr>
+<tr><td>配置重置</td><td>仍有 11 页 30 标签。增强页由五项变四项，外观多了画面补偿。原先的增强第五项空重置已不适用。</td><td>复查快捷栏与模块开关、提示框第 5 和第 6 项、全部重置回报。</td></tr>
+<tr><td>任务查询</td><td>P2-2 已有重试和重置，T06 已补 Starts 与 Finisher，F17 已增加职业、种族、等级与状态分组。区域详情分行加载和首次建索引仍是两段处理。</td><td>三项先回归，能通过就保留上游实现。T10 单独计时。</td></tr>
+<tr><td>来源冲突</td><td>五类反查与要求表逐对相符。旧 NPC 资料与要求表仍有差异，详情已优先读新字段。</td><td>F15 重点查缺失时的回退。F16 对照三份奖励资料，不把旧缺口直接写回新版。</td></tr></table></div>
+<h2>新版随包数据复算</h2>
+<p>离线读取两个固定提交的简中搜索 TOC 及静态 Lua 数据，解压后按编号与关系去重。未执行插件。可查看<a target="_blank" rel="noopener" href="search-diff.json">完整数据差异</a>。</p>
+<div class="scroll">
+<table>
+<tr><th>指标</th><th>2.2.83</th><th>2.2.86</th></tr>
+<tr><td>任务名称 ID</td><td>6,111</td><td>6,134</td></tr>
+<tr><td>NPC 发放 / 交付关系</td><td>5,414 / 5,791</td><td>5,449 / 5,831</td></tr>
+<tr><td>物体发放 / 交付关系</td><td>392 / 264</td><td>392 / 263</td></tr>
+<tr><td>物品发放关系</td><td>4</td><td>422</td></tr>
+<tr><td>旧 questStartEnd 与 QREQ 两端有差异的任务数</td><td>91</td><td>112</td></tr>
+<tr><td>静态奖励 / QuestRew / ITEMQ 的 w 关系</td><td>3,982 / 3,954 / 3,954</td><td>3,982 / 3,954 / 4,508</td></tr>
+<tr><td>静态奖励独有 / ITEMQ 奖励独有，双方互比</td><td>28 / 0</td><td>11 / 537</td></tr></table></div>
+<p>旧版 28 对差异中，新版 ITEMQ 已包含 17 对，包括 17726 对应的 6984、7045。压缩奖励表 QuestRew 与新版 ITEMQ 之间还差 554 对，方向为仅 ITEMQ 有。各表覆盖范围可能不同，先确认生成源、资料版本及用途。禁止将差集整体追加或删除。下表的“缺名”表示该版主名称表没有提供名称。</p>
+<div class="scroll">
+<table>
+<tr><th>物品 ID</th><th>物品</th><th>任务 ID</th><th>任务</th></tr>
+<tr><td>217274</td><td>设计图：金鳞护手</td><td>80241</td><td>锻造的本源</td></tr>
+<tr><td>8404</td><td>图样：蛮皮外衣</td><td>82656</td><td>蛮皮外衣</td></tr>
+<tr><td>274020</td><td>护甲制造印记</td><td>96344</td><td>善意的忠告</td></tr>
+<tr><td>277718</td><td>鬼灵熊的缰绳</td><td>96385</td><td>缺名</td></tr>
+<tr><td>275968</td><td>见习者的残暴印记</td><td>97235</td><td>宝石之戒</td></tr>
+<tr><td>275969</td><td>见习者的光辉印记</td><td>97235</td><td>宝石之戒</td></tr>
+<tr><td>275970</td><td>见习者的决意印记</td><td>97235</td><td>宝石之戒</td></tr>
+<tr><td>275971</td><td>见习者的警戒印记</td><td>97235</td><td>宝石之戒</td></tr>
+<tr><td>276502</td><td>暗矛军服</td><td>98916</td><td>全盘掌控</td></tr>
+<tr><td>276504</td><td>塞拉摩军服</td><td>98917</td><td>制霸暗矛群岛</td></tr>
+<tr><td>294110</td><td>缺名</td><td>99602</td><td>荒野之王必须死</td></tr></table></div></div></details>
+<details class="overview"><summary>存档保护、实测边界与回退流程</summary>
+<div class="body">
+<h2>实施边界和五个重点用例</h2>
+<ol><li><strong>迁移之前</strong>，留存主库 DungeonsForeverDB 与职业库 DungeonsForeverClassDB 的可恢复副本。分别检查主库旧键、职业库新旧键、临时表和 moved 标志。按职业小写键汇总，保留现有顺序，重复名字不代表重复方案。两个库同序号放不同点数，不能递归拼成一条。</li><li><strong>存档格式</strong>建议将职业方案版本从 3 升为 4，仅在需要新增稳定 ID 时采用。先在副本上试迁移，统计原始、去重、有效、超额及异常记录，校验每条去向。第 41 条进入可查看和恢复的溢出区，不自动清理。未来版本只读。核对完成再标已迁移，失败保持原档，禁止用降版代码读写新格式。</li><li><strong>物品与真实操作</strong>，确认后新增同 ID 同数量的物品也不能自动获得授权。有可靠实例标识就核对，否则在来源槽发生不可解释的变动时取消。光标状态、受保护调用、换装、宏作用域、天赋提交与回滚在 16001 均待实机核实。先让替身只记录请求，真实客户端只预览或取消，不执行破坏性测试。</li><li><strong>重置与预览</strong>，从未打开真实地图就进设置再退出，初值为空也要恢复。页面缓存和持久化分别核对。对每个标签写不同哨兵值，检查非目标字段没有变化。预览、筛选、快捷栏的临时状态不得覆盖存档。</li><li><strong>异步完成</strong>，让 A 查询先发、B 后发，关闭页面再打开 C，最后才返回 A 的数据。A 可以补公共缓存，不能覆盖 C 的列表、选择和详情。释放前取消旧任务。清缓存后同词重查的结果须与首次完整加载一致。</li></ol>
+<h2>执行和验收</h2>
+<ol><li>每个小组先把下列用例固化到独立离线测试目录。拟新增脚本按各组所列路径命名，不写入插件 TOC。用 Lua 5.1 运行对应脚本，先记旧版实际结果。预期已由上游解决的用例直接留作回归，不为制造失败修改实现。</li><li>只处理能复现的差异，修后重跑同组与依赖组。脚本断言全部通过、无意外写请求后，复核改动范围、Lua 5.1 编译、10 份 TOC 的引用和加载顺序。每个独立改动分开留档。下文脚本名是拟建测试，当前未运行。</li><li>客户端使用隔离存档，覆盖新档、旧档、重载、模块未加载、切换角色、开关窗口及进出战斗。以 16001 简中为验收目标，新增提示通过现有本地化入口，检查繁中和英文回退。共享代码保留其他客户端分支，不推断泰坦服行为。</li><li>性能组先验证计时准确性，再用同角色、同开关、同输入对照前后两版。建议预热 5 次，重复 50 次，分记首次与热查、每次耗时中位数与 P95、创建数、在途计时器、扫描、重画和内存。隐藏 60 秒、重新打开、连续 30 分钟后各取样一次。单次高水位不足以证明泄漏。</li><li>任一用例出现非目标写入、存档丢项、旧回调改新页面或搜索结果缺失，停止该组交付。撤回对应改动，涉及迁移时退出游戏，用同一时间点的程序与两份存档恢复，再核对方案 ID 和数量。不得用旧备份覆盖测试后新增的玩家记录。</li><li>实施从届时最新主分支另开修复分支，核对上游变化。每组附复现、修后结果、待实测项及回退方式。本次仅提交方案供评审，未改动插件源码、版本或玩家存档。</li></ol>
+<h3>仍需实测或作者确认</h3>
+<p>一键加点默认目标、40 条满额处理和地图缩放边界属于建议。宏归属、跨角色恢复、战斗限制、旧菜单能否点击、资料冲突的权威来源及团本帧耗均需另验。暂不改登录加载策略、不引入全局 GC 调参、不增加常驻轮询。性能项优先验行为计数，待同条件采样再判断实际收益。</p></div></details>
+<h2>逐项修复和验收</h2><div class="info">当前为实施建议，尚未修改插件。判定沿用四审口径，新增指第四轮首次记录。新版已调整的路径先复验，测试通过即可保留上游实现。</div><div class="controls"><div class="filters"><input type="search" aria-label="搜索清单" id="q" placeholder="查编号、问题、样本或文件，如 1200"><select id="pr" aria-label="优先级"><option value="">全部优先级</option><option value="P1">P1 · 9 项</option><option value="P2">P2 · 45 项</option><option value="P3">P3 · 11 项</option></select><select id="verdict" aria-label="四审判定"><option value="">全部判定</option><option>成立</option><option>限定</option><option>修正</option><option>观察</option><option>新增</option></select><button id="clear">清除筛选</button><button id="expand">展开条目</button></div><div class="sub" id="total" role="status">全部 65 项</div></div>
+<section class="group">
+<h3>第 1 批　/　天赋存档与菜单</h3><p class="dim">沿用 ns.TalentBuildStore()。新增统一保存入口，输入职业、点数副本、目标 ID 和修订号，输出已追加、待替换、目标过期或未写入。通用合并只为职业方案列表分流。</p><div class="sub">Core、ModuleDB、职业包 ModuleInit、TierUI、TalentTabUI、NativeTalentPage</div>
+<details class="row" id="T01" data-b="A" data-p="P1" data-v="成立" open><summary><span class="tag P1">P1</span><span class="key">T01</span>同一份职业天赋方案有两个容量上限</summary>
+<div class="body"><p><strong>处理建议　</strong>指南与原生页共用每职业 40 条上限。移除自动删首条，满额只提供取消或明确选择替换对象，默认取消。</p>
+<p><strong>验收　</strong>每次从 19、20、21、39、40 条起步交替保存。未满只追加，满额取消后原 ID、名称、顺序和点数均不变。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/TalentTabUI.lua#L1558">TalentTabUI.lua 第 1558 行</a>　　拟建测试 · talent_store.lua</small></div></details>
+<details class="row" id="T02" data-b="A" data-p="P1" data-v="限定" open><summary><span class="tag P1">P1</span><span class="key">T02</span>新旧存档同时存在时，迁移可能丢失不同的方案</summary>
+<div class="body"><p><strong>处理建议　</strong>在通用补缺与 moved 清理前取出方案列表。先合并同职业来源，再按完整内容辨别重复，保留冲突及超额副本。</p>
+<p><strong>验收　</strong>同序号不同方案、39 条加重复甲和新乙、41 条唯一、版本过新、中途失败及两次重载。无拼接、无丢项、无二次导入。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/ModuleInit.lua#L65">ModuleInit.lua 第 65 行</a>　　拟建测试 · talent_store.lua</small></div></details>
+<details class="row" id="F01" data-b="A" data-p="P1" data-v="新增" ><summary><span class="tag P1">P1</span><span class="key">F01</span>切换职业后可把旧点数保存到另一职业</summary>
+<div class="body"><p><strong>处理建议　</strong>按职业分别保存草稿、选择类别和目标。切职业时撤销旧确认，禁止沿用别的职业的模拟或相同预设序号。</p>
+<p><strong>验收　</strong>圣骑士 5-- → 战士 → 圣骑士。战士不出现 5/3，返回后圣骑士草稿仍为 5--。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/TalentTabUI.lua#L1831">TalentTabUI.lua 第 1831 行</a>　　拟建测试 · talent_store.lua</small></div></details>
+<details class="row" id="F02" data-b="A" data-p="P1" data-v="新增" ><summary><span class="tag P1">P1</span><span class="key">F02</span>指南的旧菜单可能把删除或改名指向下一条</summary>
+<div class="body"><p><strong>处理建议　</strong>菜单和弹窗捕获职业、方案 ID 与列表修订号。列表变更即关菜单，过期回调终止并提示重选。</p>
+<p><strong>验收　</strong>同名甲乙、菜单展开后新增或删除、确认前切职业。旧回调不能改乙，另在客户端核对菜单可达性。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/TalentTabUI.lua#L788">TalentTabUI.lua 第 788 行</a>　　拟建测试 · talent_store.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 1 批　/　物品清单与双击确认</h3><p class="dim">让卡片、单行和全选共用快照与资格判定。批量调用只消费确认时的只读清单和单次确认标记，不能重新扩大集合。</p><div class="sub">BagCleanup、BagCleanupUI、ZoneOrb、SettingsUI</div>
+<details class="row" id="P1-1" data-b="A" data-p="P1" data-v="限定" ><summary><span class="tag P1">P1</span><span class="key">P1-1</span>批量摧毁</summary>
+<div class="body"><p><strong>处理建议　</strong>展示确认框前冻结候选清单。执行时逐格重验身份、数量、灰色品质、锁定、任务保护、阈值、保留名单和战斗状态。光标状态或拾取结果不明即停。</p>
+<p><strong>验收　</strong>打开后新增灰物、同 ID 换堆、锁定、改保护、拾取异常、光标已有内容。新增目标请求数为零，未知状态禁止清光标或继续摧毁。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/BagCleanup.lua#L292">BagCleanup.lua 第 292 行</a>　　拟建测试 · bag_guard.lua</small></div></details>
+<details class="row" id="N02" data-b="A" data-p="P1" data-v="成立" ><summary><span class="tag P1">P1</span><span class="key">N02</span>两次点击的目标可能不同</summary>
+<div class="body"><p><strong>处理建议　</strong>卡片和管理行两次点击须对应同一候选快照。目标、数量、保护设置或名单变化使第一次点击失效。</p>
+<p><strong>验收　</strong>0.5 秒内重绘、换物、开关双击或重置再点均不执行旧请求。固定目标在有效时窗仅通过一次。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/BagCleanup.lua#L163">BagCleanup.lua 第 163 行</a>　　拟建测试 · bag_guard.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 1 批　/　动作条、宏和饰品</h3><p class="dim">三类操作各用自己的预检和回读，分三次独立交付。保护校验失败就跳过，不在出战后自动重放旧确认。</p><div class="sub">SpellRank、SpellRankUI、ClassCombatUI、ExploreDarkmoon、ZoneHint、ZoneOrb</div>
+<details class="row" id="P1-2" data-b="A" data-p="P1" data-v="修正" ><summary><span class="tag P1">P1</span><span class="key">P1-2</span>管理窗替换动作条</summary>
+<div class="body"><p><strong>处理建议　</strong>扫描时保存每个槽的原类型与法术 ID，复核当前等级目标、保护与战斗状态。写前核对、写后回读，分别记录成功、跳过和失败。</p>
+<p><strong>验收　</strong>单行和批量排队中把第二格改为宏、移除第一格或进战斗。新动作保留，成功数只计已确认写入。</p><small>四审判定 · 修正　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSpell/Core/SpellRank.lua#L552">SpellRank.lua 第 552 行</a>　　拟建测试 · protected_writes.lua</small></div></details>
+<details class="row" id="P1-3" data-b="A" data-p="P1" data-v="修正" ><summary><span class="tag P1">P1</span><span class="key">P1-3</span>同名宏和暗月宏</summary>
+<div class="body"><p><strong>处理建议　</strong>把新名、旧名、猎人模板和暗月宏都纳入归属检查。核对账号或角色范围、有效索引和上次生成内容，冲突时只预览差异或另存。</p>
+<p><strong>验收　</strong>只有角色同名、两端同名、用户编辑过和原模板四组。无凭据不改写，不以 0 为目标，不自动删除同名宏。</p><small>四审判定 · 修正　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/ClassCombatUI.lua#L210">ClassCombatUI.lua 第 210 行</a>　　拟建测试 · protected_writes.lua</small></div></details>
+<details class="row" id="N01" data-b="A" data-p="P1" data-v="限定" ><summary><span class="tag P1">P1</span><span class="key">N01</span>饰品换回可能跨角色</summary>
+<div class="body"><p><strong>处理建议　</strong>按角色标识与饰品类型分开记录。换装前只记意图，确认实际槽位后才保存恢复记录，无归属旧记录不自动套用。</p>
+<p><strong>验收　</strong>甲换入，乙登录、手动换装、换装失败和原槽为空。乙不恢复或清除甲的记录，手动改装后不强行覆盖。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/ZoneHint.lua#L2576">ZoneHint.lua 第 2576 行</a>　　拟建测试 · protected_writes.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 2 批　/　草稿和整树合法性</h3><p class="dim">依赖 A1。两页共用输入为职业和候选点数的只读检查，返回合法状态及首个失败节点。预设数据只作样本。</p><div class="sub">TalentTabUI、NativeTalentPage、Data_TalentTrees、Data_TalentPlans</div>
+<details class="row" id="T12" data-b="B" data-p="P2" data-v="修正" ><summary><span class="tag P2">P2</span><span class="key">T12</span>两套天赋导入都能接受无效文本并清空当前模拟</summary>
+<div class="body"><p><strong>处理建议　</strong>两个入口先解析到临时点数表，校验格式、职业、上限、层级、依赖后再换入。将主动清空与错误输入分开。</p>
+<p><strong>验收　</strong>abc、战士 5--、合法 1--、明确清空 --。失败时选中项、草稿、命名列表、重载恢复值均保留。</p><small>四审判定 · 修正　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/TalentTabUI.lua#L894">TalentTabUI.lua 第 894 行</a>　　拟建测试 · talent_draft.lua</small></div></details>
+<details class="row" id="F03" data-b="B" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F03</span>原生页载入自定义方案后，再进页面可能撤销编辑</summary>
+<div class="body"><p><strong>处理建议　</strong>自定义方案 ID 与预设序号分别保存。进入页面优先恢复当前职业的有效编辑，不让旧 selPts 回写。</p>
+<p><strong>验收　</strong>战士自定义 1-- 改成 2--，切出再进并重载。草稿仍为 2--，未主动保存的命名方案保持 1--。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/NativeTalentPage.lua#L363">NativeTalentPage.lua 第 363 行</a>　　拟建测试 · talent_draft.lua</small></div></details>
+<details class="row" id="F05" data-b="B" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F05</span>手动模拟可绕过前置天赋并保存</summary>
+<div class="body"><p><strong>处理建议　</strong>增减点、导入和保存共用整树校验，层级只计较低层。减点破坏后续依赖时拒绝提交并定位节点。</p>
+<p><strong>验收　</strong>战士武器前三格 3、5、2，跳过第 5 格点第 7 格，以及先点后回退前置，均拦截。另回放当前包所有预设。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/NativeTalentPage.lua#L627">NativeTalentPage.lua 第 627 行</a>　　拟建测试 · talent_draft.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 2 批　/　一键加点的预览与结果</h3><p class="dim">依赖 B1。确认时重算实时差异，配置标识、职业、节点和点数与预览不一致就重新确认。无可核实接口时只保留预览。</p><div class="sub">TalentTabUI、NativeTalentPage</div>
+<details class="row" id="F04" data-b="B" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F04</span>保存和导出的模拟与一键加点的目标可能不同</summary>
+<div class="body"><p><strong>处理建议　</strong>建议以当前有效模拟作为应用目标。编辑、清空或切职业后废止旧序列，没有可验证顺序时只给预览。确认框列出目标与实时差异。</p>
+<p><strong>验收　</strong>选择“武器·升级”后清空，旧方案不可应用。手改或导入后，导出点数、确认目标一致。客户端查看后取消。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/TalentTabUI.lua#L620">TalentTabUI.lua 第 620 行</a>　　拟建测试 · talent_apply.lua</small></div></details>
+<details class="row" id="T11" data-b="B" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">T11</span>职业指南一键加点可能把异常提示成成功</summary>
+<div class="body"><p><strong>处理建议　</strong>接受确认时重新读取职业、配置、节点和可用点。区分异常、业务拒绝、结果未知及已核实成功。失败后先核实当前状态，回滚未经确认不得报成功。</p>
+<p><strong>验收　</strong>替身注入抛错、返回 false、节点缺失、配置改变、回滚不可用。后续请求停止，无假成功或假回滚。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverClass/Core/TalentTabUI.lua#L1037">TalentTabUI.lua 第 1037 行</a>　　拟建测试 · talent_apply.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 2 批　/　恢复三个操作入口</h3><p class="dim">依赖 A2、A3。登录卡、名单按钮和饰品控制器只转发已验证的目标。分开验证正常与不可操作状态。</p><div class="sub">SpellRankUI、BagCleanupUI、SettingsUI、ZoneHint、ZoneOrb</div>
+<details class="row" id="N03" data-b="B" data-p="P2" data-v="限定" ><summary><span class="tag P2">P2</span><span class="key">N03</span>登录卡缺 bestId</summary>
+<div class="body"><p><strong>处理建议　</strong>仅在动作条保护生效后，登录卡复用管理窗候选，完整带入 bestId 与逐槽快照，失效时要求重新扫描。</p>
+<p><strong>验收　</strong>正常注册、延迟注册、显示前进战斗、确认前替换动作。缺快照时不能调用写入。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSpell/Core/SpellRankUI.lua#L877">SpellRankUI.lua 第 877 行</a>　　拟建测试 · action_entry.lua</small></div></details>
+<details class="row" id="N04" data-b="B" data-p="P3" data-v="成立" ><summary><span class="tag P3">P3</span><span class="key">N04</span>清空白名单按钮缺点击脚本</summary>
+<div class="body"><p><strong>处理建议　</strong>管理窗、设置页、区域菜单共用清空确认。确认后撤销旧候选和双击状态，普通重置保留名单。</p>
+<p><strong>验收　</strong>三个入口分别取消及确认，名单只在明确确认后清空一次，空名单不重复提示。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/BagCleanupUI.lua#L272">BagCleanupUI.lua 第 272 行</a>　　拟建测试 · action_entry.lua</small></div></details>
+<details class="row" id="T03" data-b="B" data-p="P2" data-v="限定" ><summary><span class="tag P2">P2</span><span class="key">T03</span>银色黎明饰品的“自动”按钮可能切换坐骑饰品</summary>
+<div class="body"><p><strong>处理建议　</strong>用行上的饰品类型选择控制器，分开表示是否允许恢复。缺记录时不触发另一类型的自动开关。</p>
+<p><strong>验收　</strong>银色黎明已佩戴且无记录、已崇拜、区域外手动佩戴。银色操作不改变坐骑开关。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/ZoneOrb.lua#L3431">ZoneOrb.lua 第 3431 行</a>　　拟建测试 · action_entry.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 3 批　/　按标签重置</h3><p class="dim">使用稳定标签键和字段清单，输出已恢复、未变化、需专用入口、失败。多标签共同字段只有一个所有者，全部重置最后一次性刷新受影响页面。</p><div class="sub">SettingsUI、Core、DungeonUI、MainFrame</div>
+<details class="row" id="T04" data-b="C" data-p="P2" data-v="修正" ><summary><span class="tag P2">P2</span><span class="key">T04</span>设置页重置会改动其他标签，部分标签空操作也提示成功</summary>
+<div class="body"><p><strong>处理建议　</strong>以现有 11 页 30 标签重新列字段归属。增强现为四项，旧版第五项已不存在。重点保护 quick.tabs、名单和按键，逐项汇总成功、跳过和失败。</p>
+<p><strong>验收　</strong>各标签写入哨兵值后单页及全部重置。提示框第 5、6 项和模块、全局搜索、快捷键不得静默报成功。重开缓存页、重载均核对。</p><small>四审判定 · 修正　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/SettingsUI.lua#L2168">SettingsUI.lua 第 2168 行</a>　　拟建测试 · settings_reset.lua</small></div></details>
+<details class="row" id="T05" data-b="C" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">T05</span>“显示已完成任务”在设置和详情页使用两种值</summary>
+<div class="body"><p><strong>处理建议　</strong>读写统一归一到 all 或 todo，兼容旧布尔值。跳到已完成任务只临时放开筛选，不改长期偏好。</p>
+<p><strong>验收　</strong>设置关后重载、详情关再开设置、临时定位完成任务后返回，三个结果一致。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/SettingsUI.lua#L5872">SettingsUI.lua 第 5872 行</a>　　拟建测试 · settings_reset.lua</small></div></details>
+<details class="row" id="F10" data-b="C" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F10</span>小地图按钮重置后可能仍然写旧表</summary>
+<div class="body"><p><strong>处理建议　</strong>保持已注册的小地图配置表引用，原位恢复默认并通知图标库刷新。未加载时延至首次注册。</p>
+<p><strong>验收　</strong>按钮已建和未建两种初态，重置、拖动、设置移动再重载，位置和显示状态一致。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/MainFrame.lua#L2403">MainFrame.lua 第 2403 行</a>　　拟建测试 · settings_reset.lua</small></div></details>
+<details class="row" id="F11" data-b="C" data-p="P3" data-v="新增" ><summary><span class="tag P3">P3</span><span class="key">F11</span>按钮音效关闭没有持久化</summary>
+<div class="body"><p><strong>处理建议　</strong>建议将按钮音效按账号持久化。缺省开启，显式关闭不可被初始化覆盖，只由所属页重置。</p>
+<p><strong>验收　</strong>关闭音效后切页、重载、重置其他页均保持关闭，重置所属页后恢复默认。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/Core.lua#L384">Core.lua 第 384 行</a>　　拟建测试 · settings_reset.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 3 批　/　地图应用与预览退出</h3><p class="dim">依赖 C1 的字段归属。设置和地图共用默认值与应用入口。关闭预览时按会话恢复现场，预览不持久化真实地图状态。</p><div class="sub">SettingsUI、MapUI、MapWindow、MapOnWorld、RouteDraw</div>
+<details class="row" id="P2-1" data-b="C" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">P2-1</span>路线样式回调</summary>
+<div class="body"><p><strong>处理建议　</strong>将样式菜单中的前向引用改走已导出的路线刷新函数，确保运行时可用。粗细、设置、世界地图保留各自入口。</p>
+<p><strong>验收　</strong>有路线且有有效楼层时从四个入口分别改样式和粗细，均生效且无全局函数报错。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/MapUI.lua#L3695">MapUI.lua 第 3695 行</a>　　拟建测试 · map_state.lua</small></div></details>
+<details class="row" id="P2-5" data-b="C" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">P2-5</span>预览干扰副本小地图</summary>
+<div class="body"><p><strong>处理建议　</strong>预览只在真正进入时保存现场，退出恢复初始空 ID、父级、锚点、楼层、缩放及外壳和子框显隐。</p>
+<p><strong>验收　</strong>从未开图、已在二层、打开设置但无预览、预览后切区。退出不丢现场，未预览不改真实地图。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/MapWindow.lua#L1946">MapWindow.lua 第 1946 行</a>　　拟建测试 · map_state.lua</small></div></details>
+<details class="row" id="F06" data-b="C" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F06</span>重置图钉后，新输入的大小和层级可能被覆盖</summary>
+<div class="body"><p><strong>处理建议　</strong>通用和专用重置共用图钉初始化，补齐版本标记和 scope 默认值再接受编辑。</p>
+<p><strong>验收　</strong>先设大小 32 和 Questie 下层再开图，对照先开图再编辑。两种顺序结果一致。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/MapUI.lua#L5701">MapUI.lua 第 5701 行</a>　　拟建测试 · map_state.lua</small></div></details>
+<details class="row" id="F07" data-b="C" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F07</span>已重置的路线配色和序号大小可被写回</summary>
+<div class="body"><p><strong>处理建议　</strong>重置时同步运行态路线颜色和序号大小，图钉只保存自身字段。默认取绘制端与设置共用值。</p>
+<p><strong>验收　</strong>改配色与序号大小后重置，分别直接重载和先切首领图钉再重载，旧值不回写。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/SettingsUI.lua#L2205">SettingsUI.lua 第 2205 行</a>　　拟建测试 · map_state.lua</small></div></details>
+<details class="row" id="F08" data-b="C" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F08</span>路线精度档位没有接入实际采样</summary>
+<div class="body"><p><strong>处理建议　</strong>将低、中、高档明确传到两张地图的绘制器，按样式控制实际采样，起终点和楼层分段不变。</p>
+<p><strong>验收　</strong>固定路线、相同缩放下逐档统计线段、星点、圆点数量。长路线有可解释的密度变化，重载档位不变。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/SettingsUI.lua#L2433">SettingsUI.lua 第 2433 行</a>　　拟建测试 · map_state.lua</small></div></details>
+<details class="row" id="F09" data-b="C" data-p="P3" data-v="新增" ><summary><span class="tag P3">P3</span><span class="key">F09</span>大地图允许填 150%，实际只应用到 130%</summary>
+<div class="body"><p><strong>处理建议　</strong>建议先遵守现有窗口 70%–130% 的可用范围，控件与应用函数共用边界。旧越界值显示实际效果，待用户确认才改写。</p>
+<p><strong>验收　</strong>70%、75%、130%、135%、150%，新建和复用窗口、重载后，标签与真实比例一致。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/MapWindow.lua#L24">MapWindow.lua 第 24 行</a>　　拟建测试 · map_state.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 4 批　/　数据就绪和补全</h3><p class="dim">每个数据源有未请求、等待、构建中、已就绪状态。到货只唤醒当前查询，失败允许下一次重试，保留本地名字。</p><div class="sub">ModuleSearch、SearchStore、QuestSearchUI、LocalQuestDB</div>
+<details class="row" id="N05" data-b="D" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">N05</span>八类顶部索引可能永久等候</summary>
+<div class="body"><p><strong>处理建议　</strong>判断构建函数是否真正启动，区分数据未就绪、构建中、已完成和异常。只在数据到货或新查询时重试，每类最多一个任务。</p>
+<p><strong>验收　</strong>八类索引分别冷搜、热搜、首次返回 false、异常再恢复。无永久等待、无重复挂起，结果与预热一致。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/ModuleSearch.lua#L295">ModuleSearch.lua 第 295 行</a>　　拟建测试 · search_ready.lua</small></div></details>
+<details class="row" id="N08" data-b="D" data-p="P2" data-v="限定" ><summary><span class="tag P2">P2</span><span class="key">N08</span>补充任务依赖访问顺序</summary>
+<div class="body"><p><strong>处理建议　</strong>为补充任务提供可枚举的 ID 与别名，避免只遍历已访问缓存。96265 同号异名保留来源，暂不改原始名称。</p>
+<p><strong>验收　</strong>冷搜、先访问补表再搜、同词重搜。96265 用“深穴的秘密”和“腐化的宝石”均能定位同一编号。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L812">QuestSearchUI.lua 第 812 行</a>　　拟建测试 · search_ready.lua</small></div></details>
+<details class="row" id="T07" data-b="D" data-p="P2" data-v="限定" ><summary><span class="tag P2">P2</span><span class="key">T07</span>未取得真实任务名时，数字检索可能把占位符当成命中</summary>
+<div class="body"><p><strong>处理建议　</strong>区分接口调用成功、名字可用和占位字符串。未就绪仅记待补，过期查询不接收迟到回填。</p>
+<p><strong>验收　</strong>构造本地无结果的合法编号，依次返回占位、真实名，再测一直缺名。不能把占位计作正式结果。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L711">QuestSearchUI.lua 第 711 行</a>　　拟建测试 · search_ready.lua</small></div></details>
+<details class="row" id="F13" data-b="D" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F13</span>补表有同名任务时，可能删掉主表中的其他有效 ID</summary>
+<div class="body"><p><strong>处理建议　</strong>主表与补表先按 ID 并集，同名不同任务保留。客户端空结果不具有删除本地候选的含义。</p>
+<p><strong>验收　</strong>“最后的奖赏”在无额外筛选时保留 34 个主表 ID，预热补表且客户端空返回也不能缩成 8 个。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L736">QuestSearchUI.lua 第 736 行</a>　　拟建测试 · search_ready.lua</small></div></details>
+<details class="row" id="F18" data-b="D" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F18</span>首次搜索未得到藏品名称，后续仍可能漏掉入口</summary>
+<div class="body"><p><strong>处理建议　</strong>坐骑和宠物未取名时记录待补 ID，名称到货时只补受影响的藏品入口。</p>
+<p><strong>验收　</strong>4401 首次无名后到货，宠物入口可用且去重。普通物品入口出现不能替代宠物入口验收。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/ModuleSearch.lua#L632">ModuleSearch.lua 第 632 行</a>　　拟建测试 · search_ready.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 4 批　/　编号、候选与目的页</h3><p class="dim">依赖 D1。候选用类别和编号标识，另存目的页。先精确匹配，再保留有上限的普通候选。始终显示原始名称。</p><div class="sub">LocalQuestDB、TopSearch、QuestSearchUI、ModuleSearch、BisUI</div>
+<details class="row" id="N06" data-b="D" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">N06</span>普通 NPC 数字查询漏项</summary>
+<div class="body"><p><strong>处理建议　</strong>每类先按完整数字查本地 ID，再追加名称候选。只把全数字输入作为编号，规范前导零。</p>
+<p><strong>验收　</strong>196 和 0196 均可找到普通 NPC 196。名称含数字的其他 NPC 不能挤掉它。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/LocalQuestDB.lua#L1038">LocalQuestDB.lua 第 1038 行</a>　　拟建测试 · search_match.lua</small></div></details>
+<details class="row" id="F12" data-b="D" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F12</span>名称中含有数字，反而挡住同号任务或物品</summary>
+<div class="body"><p><strong>处理建议　</strong>独立页精确任务和物品候选不再依赖整类是否为空。客户端补名只填缺失的那个 ID。</p>
+<p><strong>验收　</strong>1200 应命中任务本身，另保留 7940、7981。711 应命中物品本身，另保留 8524。关掉客户端补名再测。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L736">QuestSearchUI.lua 第 736 行</a>　　拟建测试 · search_match.lua</small></div></details>
+<details class="row" id="T08" data-b="D" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">T08</span>完整复制带空格的中文名称仍可能漏搜</summary>
+<div class="body"><p><strong>处理建议　</strong>主名、别名和查询共用同一种规范化，保留显示原文和英文分词，避免每次输入复制全库。</p>
+<p><strong>验收　</strong>“敏捷卷轴 II”“治疗结界 V”“荆棘谷的青山 - 第一章”分别带空格、去空格、带引号测试。英文与纯数字不退化。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/TopSearch.lua#L238">TopSearch.lua 第 238 行</a>　　拟建测试 · search_match.lua</small></div></details>
+<details class="row" id="N07" data-b="D" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">N07</span>先截断再排序</summary>
+<div class="body"><p><strong>处理建议　</strong>各类保留精确 ID、完整同名的优先席位，再用有界列表筛前缀和子串。近期加分不能压过精确命中。</p>
+<p><strong>验收　</strong>衬衣 223323、召唤 1713、月亮井 177232 在原有 16、16、8 上限中均能入围，记录截断前与最终顺序。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/TopSearch.lua#L396">TopSearch.lua 第 396 行</a>　　拟建测试 · search_match.lua</small></div></details>
+<details class="row" id="F14" data-b="D" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F14</span>独立搜索已找到物体，却没有物体标签可选</summary>
+<div class="body"><p><strong>处理建议　</strong>独立页与顶部共用类别定义，增加物体标签。重查只在当前类别无有效结果时切走。</p>
+<p><strong>验收　</strong>独立页搜索“石狮子”能选物体 31，顶部跳入、同词重查、清空再搜均可达。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L52">QuestSearchUI.lua 第 52 行</a>　　拟建测试 · search_match.lua</small></div></details>
+<details class="row" id="F21" data-b="D" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F21</span>装备和 BIS 候选共用去重键，BIS 打开函数还指向装备页</summary>
+<div class="body"><p><strong>处理建议　</strong>保留物品、装备和 BIS 的不同目的地。列表可合并显示，选择 BIS 时先切正确页，建页完成再定位。</p>
+<p><strong>验收　</strong>7230 从三条路径打开各自页面。单独命中 BIS、未加载模块和已打开装备页都要覆盖。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/TopSearch.lua#L326">TopSearch.lua 第 326 行</a>　　拟建测试 · search_match.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 4 批　/　异步选择与跳转</h3><p class="dim">依赖 D2。查询序号和已提交导航序号分开。点击后收起下拉框只终止搜索，新导航或主动取消才撤销先前的跳转。</p><div class="sub">TopSearch、SearchBar、ModuleSearch、IntentSearch、QuestSearchUI、SettingsUI、RaidUI</div>
+<details class="row" id="N09" data-b="D" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">N09</span>设置检索启动与地图预览耦合</summary>
+<div class="body"><p><strong>处理建议　</strong>让设置索引基于标签和字段元数据构建，与地图预览、快捷栏实例分离。两个搜索入口共用同一个就绪通知。</p>
+<p><strong>验收　</strong>先真实快捷栏再搜设置，与先顶部搜后开设置对照。真实面板引用、预览宿主和跳转位置不变。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/SettingsUI.lua#L903">SettingsUI.lua 第 903 行</a>　　拟建测试 · search_navigation.lua</small></div></details>
+<details class="row" id="P2-3" data-b="D" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">P2-3</span>回车可能跳错行</summary>
+<div class="body"><p><strong>处理建议　</strong>同一查询直接提交当前选中项身份。输入变化先等待新批次结果，禁止用旧列表或重置后的首行提交。</p>
+<p><strong>验收　</strong>方向键选第二行回车、改词立即回车、首屏异步未完成，各次只导航一次且目标正确。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/TopSearch.lua#L571">TopSearch.lua 第 571 行</a>　　拟建测试 · search_navigation.lua</small></div></details>
+<details class="row" id="P2-4" data-b="D" data-p="P2" data-v="限定" ><summary><span class="tag P2">P2</span><span class="key">P2-4</span>关闭和延时跳转</summary>
+<div class="body"><p><strong>处理建议　</strong>关闭、清空、换词和选新目标分别使旧查询或旧导航失效。模型、地图和延时选择回调核对可见性和目标。</p>
+<p><strong>验收　</strong>快速 NPC → 物品、换词后清空、打开后立即关闭。让最旧请求最后完成，旧内容不能回写或抢焦点。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/TopSearch.lua#L447">TopSearch.lua 第 447 行</a>　　拟建测试 · search_navigation.lua</small></div></details>
+<details class="row" id="F19" data-b="D" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F19</span>顶部团本首领结果只把玩家带到团本</summary>
+<div class="body"><p><strong>处理建议　</strong>团本跳转保存团本和首领键，详情就绪后消费一次。已在同一团本也要重新定位。</p>
+<p><strong>验收　</strong>有映射时连续点击深穴的寒嚎和翁布里诺斯，分别命中两个首领。快速连点以最后一次为准。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/ModuleSearch.lua#L511">ModuleSearch.lua 第 511 行</a>　　拟建测试 · search_navigation.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 5 批　/　任务双向关系</h3><p class="dim">沿用新版关系字段，先回归再补缺。任务 ID、实体类型、实体 ID 和关系方向共同确定一条关系。将未就绪与空结果分开。</p><div class="sub">LocalQuestDB、QuestSearchUI、SearchStore</div>
+<details class="row" id="P2-2" data-b="E" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">P2-2</span>接交任务反查</summary>
+<div class="body"><p><strong>处理建议　</strong>新版已有失败重排、120 次阈值及重置逻辑。先验超时后可恢复、释放后旧回调不参与新队列，仅在失败处补处理。</p>
+<p><strong>验收　</strong>NPC 196、物体 31、任务 248 比较首次未解码、超时后到货、释放再查和热查，五表结果一致。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/LocalQuestDB.lua#L722">LocalQuestDB.lua 第 722 行</a>　　拟建测试 · quest_links.lua</small></div></details>
+<details class="row" id="T06" data-b="E" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">T06</span>任务详情未接通物体和物品来源</summary>
+<div class="body"><p><strong>处理建议　</strong>新版已构造 Starts 和 Finisher。先验证任务详情的物体、物品、NPC 混合来源，再查物品详情是否消费发放关系。</p>
+<p><strong>验收　</strong>248 显示物体 31 到 76，94 显示 NPC 313 到物体 31，4903 同时有 9077 和 12563。另查 12563 发放 4903。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/LocalQuestDB.lua#L962">LocalQuestDB.lua 第 962 行</a>　　拟建测试 · quest_links.lua</small></div></details>
+<details class="row" id="F15" data-b="E" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F15</span>任务详情与反向检索采用的 NPC 关系存在差异</summary>
+<div class="body"><p><strong>处理建议　</strong>当前优先用 QREQ 提供的关系，缺项仍有回退。对差异标明取值来源，统一正查和反查的缺行策略，保留争议资料。</p>
+<p><strong>验收　</strong>687、7562、78124、60860 分测多来源、冲突与回退。复核新清单 112 个任务，不将其计为 112 个错误。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L4973">QuestSearchUI.lua 第 4973 行</a>　　拟建测试 · quest_links.lua</small></div></details>
+<details class="row" id="F17" data-b="E" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F17</span>区域“可接取”筛选会放过明确不满足条件的任务</summary>
+<div class="body"><p><strong>处理建议　</strong>新版已有职业、种族、等级和任务状态分类，按新版分组验证。数据未到时保留未知，必要时补刷新。</p>
+<p><strong>验收　</strong>低等级人类法师查 6721 不进可接取。对照合格猎人、已接、已完成、可重复、条件晚到。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L5673">QuestSearchUI.lua 第 5673 行</a>　　拟建测试 · quest_links.lua</small></div></details>
+<details class="row" id="T09" data-b="E" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">T09</span>任务等级字段在读写两端名称不一致</summary>
+<div class="body"><p><strong>处理建议　</strong>任务等级统一读取 questLevel，接取要求保留 requiredLevel。列表、详情和发送链接各用对应语义。</p>
+<p><strong>验收　</strong>关闭其他补全来源后，33 号任务最低等级 1、任务等级 2，链接不写成 0。再开启补全复测。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L220">QuestSearchUI.lua 第 220 行</a>　　拟建测试 · quest_links.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 5 批　/　奖励、发放与收集</h3><p class="dim">依赖 E1。解码完成事件只更新受影响的查询。生成资料的差异另存清单，未经证实不覆盖原表。</p><div class="sub">LocalQuestDB、QuestSearchUI、TipLines、Data_QuestRewards、搜索包 TOC</div>
+<details class="row" id="T13" data-b="E" data-p="P2" data-v="修正" ><summary><span class="tag P2">P2</span><span class="key">T13</span>物品关联任务分帧完成后只通知了顶部搜索</summary>
+<div class="body"><p><strong>处理建议　</strong>新版会提前启动 ITEMQ，解析完成仍需验证独立页。只对同一代查询和仍选中的物品合并更新列表与相关任务。</p>
+<p><strong>验收　</strong>强制解析跨帧，物品 182 应补出任务 6 的收集关系。切至其他物品后旧结果不覆盖。6076 仅作奖励对照。</p><small>四审判定 · 修正　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/LocalQuestDB.lua#L863">LocalQuestDB.lua 第 863 行</a>　　拟建测试 · item_sources.lua</small></div></details>
+<details class="row" id="F16" data-b="E" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F16</span>同件物品的奖励来源与相关任务数量可能不一致</summary>
+<div class="body"><p><strong>处理建议　</strong>按数据版本比较静态奖励、压缩奖励和 ITEMQ 的 w 关系。先查生成源和例外，避免通过无条件合并制造假来源。</p>
+<p><strong>验收　</strong>17726 已含 6984、7045，作为已补对照。复查 217274 与 80241 等剩余 11 对及反向差异，每项保留来源或处理依据。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L5068">QuestSearchUI.lua 第 5068 行</a>　　拟建测试 · item_sources.lua</small></div></details>
+<details class="row" id="F20" data-b="E" data-p="P2" data-v="新增" ><summary><span class="tag P2">P2</span><span class="key">F20</span>物品头部的来源分类读取了本地库未提供的字段</summary>
+<div class="body"><p><strong>处理建议　</strong>让标题、列表和正文共用来源判定。区分发放、奖励、收集和副本掉落，缺坐标不推断为世界掉落。</p>
+<p><strong>验收　</strong>12563 发放、6076 奖励、7230 副本掉落。分别查三处，来源字段缺失显示待补。</p><small>四审判定 · 新增　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L1166">QuestSearchUI.lua 第 1166 行</a>　　拟建测试 · item_sources.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 6 批　/　可见性、控件复用与局部刷新</h3><p class="dim">在 A2、C1、D3 的回归样本通过后逐个优化。计数分开收集创建、唤醒、扫描、实际绘制和在用引用。</p><div class="sub">Hui、SettingsUI、TalentTabUI、QuestSearchUI、BagCleanup、BagCleanupUI、SpellRankUI</div>
+<details class="row" id="N10" data-b="G" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">N10</span>重复建框及样品引用滞留</summary>
+<div class="body"><p><strong>处理建议　</strong>设置页按现有最大可见行复用按钮和样品。正文失效时解除旧提示框引用。同一开关操作合并为一次实际刷新。</p>
+<p><strong>验收　</strong>预热后重复切页、关闭重开和重建提示框页面 50 次。引用数回到可见池范围，开关一次只触发一次有效刷新。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/SettingsUI.lua#L1625">SettingsUI.lua 第 1625 行</a>　　拟建测试 · ui_lifecycle.lua</small></div></details>
+<details class="row" id="P2-7" data-b="G" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">P2-7</span>共享菜单重复建框</summary>
+<div class="body"><p><strong>处理建议　</strong>复用共享菜单、子菜单和指南方案行。每次重新绑定前清旧回调、父级和不可见行状态。</p>
+<p><strong>验收　</strong>交替长短列表及子菜单 50 次，同等最大行数下不再持续建框，点当前行不执行旧回调。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/Hui.lua#L1478">Hui.lua 第 1478 行</a>　　拟建测试 · ui_lifecycle.lua</small></div></details>
+<details class="row" id="N11" data-b="G" data-p="P2" data-v="成立" ><summary><span class="tag P2">P2</span><span class="key">N11</span>隐藏后的任务详情检查</summary>
+<div class="body"><p><strong>处理建议　</strong>仅在独立搜索页实际可见且选中任务时启用详情检查，切走停止，回到页面时追一次最新签名。</p>
+<p><strong>验收　</strong>保留选中任务隐藏 60 秒，签名查询与绘制均为 0。恢复后有变化只刷新一次。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L6293">QuestSearchUI.lua 第 6293 行</a>　　拟建测试 · ui_lifecycle.lua</small></div></details>
+<details class="row" id="P2-8" data-b="G" data-p="P2" data-v="限定" ><summary><span class="tag P2">P2</span><span class="key">P2-8</span>背包事件与重画</summary>
+<div class="body"><p><strong>处理建议　</strong>按待补物品 ID 过滤信息事件，合并刷新。已建但隐藏的管理窗只标记变化，提醒仍按需更新，执行前实时校验保留。</p>
+<p><strong>验收　</strong>无关物品到货不触发扫描，隐藏管理窗绘制为 0，重新打开只补一轮。扫描次数与绘制次数分别统计。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/BagCleanup.lua#L395">BagCleanup.lua 第 395 行</a>　　拟建测试 · ui_lifecycle.lua</small></div></details>
+<details class="row" id="T14" data-b="G" data-p="P3" data-v="成立" ><summary><span class="tag P3">P3</span><span class="key">T14</span>技能书入口在同一轮更新重复刷新</summary>
+<div class="body"><p><strong>处理建议　</strong>已有入口时只让一处执行刷新。文字未变不重新量宽，保留战斗与禁用分支。</p>
+<p><strong>验收　</strong>显示、隐藏、禁用、战斗四态下分别数计时唤醒、入口刷新和动作条扫描。单轮刷新至多一次。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSpell/Core/SpellRankUI.lua#L1119">SpellRankUI.lua 第 1119 行</a>　　拟建测试 · ui_lifecycle.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 6 批　/　分帧、释放、队列</h3><p class="dim">依赖 D1、E2。释放和重新打开都更新代次，过期工作不可发布结果。只使用现有调度入口，关窗不强制全量回收。</p><div class="sub">QuestSearchUI、SearchStore、LocalQuestDB、Core、DungeonUI、ModulePaint、ProfPaint</div>
+<details class="row" id="T10" data-b="G" data-p="P2" data-v="限定" ><summary><span class="tag P2">P2</span><span class="key">T10</span>区域索引首次构建可在一次回调中遍历 6,111 个任务</summary>
+<div class="body"><p><strong>处理建议　</strong>区域行分批渲染与区域索引是两段逻辑。名称及要求表就绪后按预算构建一次索引，完成只重查当前请求。</p>
+<p><strong>验收　</strong>6,134 个名称的冷查、仅要求表晚到、回调乱序、热查。不能同帧全量重建，最终区域集合与离线结果相同。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/QuestSearchUI.lua#L3712">QuestSearchUI.lua 第 3712 行</a>　　拟建测试 · work_queue.lua</small></div></details>
+<details class="row" id="P2-6" data-b="G" data-p="P2" data-v="限定" ><summary><span class="tag P2">P2</span><span class="key">P2-6</span>搜索缓存与全量 GC</summary>
+<div class="body"><p><strong>处理建议　</strong>统一释放入口，区分静态资料、衍生索引和在途任务。清理同步失效相关缓存，消除重复强制全量回收，不改变全局 GC 参数。</p>
+<p><strong>验收　</strong>页签隐藏、整窗关闭、45 秒内重开、超时再开。释放一次只清一次，奖励结果可重建，跟踪真实回收调用数。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverSearch/Core/SearchStore.lua#L411">SearchStore.lua 第 411 行</a>　　拟建测试 · work_queue.lua</small></div></details>
+<details class="row" id="P3-1" data-b="G" data-p="P3" data-v="限定" ><summary><span class="tag P3">P3</span><span class="key">P3-1</span>可选预构建残留任务</summary>
+<div class="body"><p><strong>处理建议　</strong>可选预构建只用一种续排方式。完成后明确退出，等待窗口变化时只保留一个计时器。</p>
+<p><strong>验收　</strong>dfPrebuild 关和开分别测持续隐藏、途中显示、完成后再开。无重复建页，结束后队列回到基线。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/DungeonUI.lua#L14317">DungeonUI.lua 第 14317 行</a>　　拟建测试 · work_queue.lua</small></div></details>
+<details class="row" id="P3-3" data-b="G" data-p="P3" data-v="限定" ><summary><span class="tag P3">P3</span><span class="key">P3-3</span>预算与 GC 拆分</summary>
+<div class="body"><p><strong>处理建议　</strong>紧急任务执行完再查战斗状态与剩余预算，普通任务满足条件才运行。分开记录各队列和回收开销。</p>
+<p><strong>验收　</strong>紧急队列为空、未排空、刚排空及中途进战斗。战斗时普通任务不越界，出战后仅恢复有效任务。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/Core.lua#L1489">Core.lua 第 1489 行</a>　　拟建测试 · work_queue.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 6 批　/　诊断与加载策略</h3><p class="dim">性能对照前先独立核实采样准确性。诊断与正常模式分开跑，关闭时只撤回自己安装的包装。加载策略暂不改。</p><div class="sub">Core、DungeonUI、GearUI、ModulePaint</div>
+<details class="row" id="P3-4" data-b="G" data-p="P3" data-v="限定" ><summary><span class="tag P3">P3</span><span class="key">P3-4</span>自动诊断与首绘</summary>
+<div class="body"><p><strong>处理建议　</strong>按页面和请求序号分别记录起点、可见、完成和超时。诊断结束或异常时恢复自己安装的包装，使用实际时间差。</p>
+<p><strong>验收　</strong>外层打开装备页、内层再开页、迟到完成、超时、异常退出。样本不串页，原函数引用可恢复。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/Core.lua#L1665">Core.lua 第 1665 行</a>　　拟建测试 · profiling.lua</small></div></details>
+<details class="row" id="P3-2" data-b="G" data-p="P3" data-v="观察" ><summary><span class="tag P3">P3</span><span class="key">P3-2</span>登录模块加载</summary>
+<div class="body"><p><strong>处理建议　</strong>保持当前登录加载策略。固定模块开关和存档，拆分文件加载、初始化与首次打开，取得实测再决定是否改成延迟加载。</p>
+<p><strong>验收　</strong>冷登录、重载、首开和二次打开分记，确认开关不被快捷栏重置改变。无可重复收益则保持原状。</p><small>四审判定 · 观察　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/Core.lua#L245">Core.lua 第 245 行</a>　　拟建测试 · profiling.lua</small></div></details>
+<details class="row" id="N12" data-b="G" data-p="P3" data-v="限定" ><summary><span class="tag P3">P3</span><span class="key">N12</span>手柄检测与公共提示</summary>
+<div class="body"><p><strong>处理建议　</strong>断连或超时停止手柄探测。只控制本插件自己的提示，不注销公共错误事件。</p>
+<p><strong>验收　</strong>连接、断连、重连、禁用手柄，活动计时器至多一个，结束归零。区分 FORBIDDEN 与 BLOCKED。</p><small>四审判定 · 限定　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/Core.lua#L1057">Core.lua 第 1057 行</a>　　拟建测试 · profiling.lua</small></div></details>
+</section>
+<section class="group">
+<h3>第 6 批　/　独立的小修复</h3><p class="dim">三个问题分别提交和回退。校验名称返回值、字面前缀与局部变量作用域，不顺手改资料。</p><div class="sub">ProfessionUI、ProfHostBridge、DungeonUI、ZoneHint、GearUI、LegendaryUI、TierUI</div>
+<details class="row" id="P2-9" data-b="G" data-p="P2" data-v="修正" ><summary><span class="tag P2">P2</span><span class="key">P2-9</span>专业物品回填</summary>
+<div class="body"><p><strong>处理建议　</strong>修正 SweepNames 实际调用点的多返回接收，按缺名 ID 补查。单数常规路径与复数备用字段分开处理。</p>
+<p><strong>验收　</strong>模拟首次缺名后补齐，只有受影响行更新。正常 unpricedMat 与专门构造的 unpricedMats 分开验。</p><small>四审判定 · 修正　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverProf/Core/ProfessionUI.lua#L9935">ProfessionUI.lua 第 9935 行</a>　　拟建测试 · fallbacks.lua</small></div></details>
+<details class="row" id="T15" data-b="G" data-p="P3" data-v="成立" ><summary><span class="tag P3">P3</span><span class="key">T15</span>两处带起始符的字面查找不会按前缀匹配</summary>
+<div class="body"><p><strong>处理建议　</strong>在副本任务和传承技能处做字面前缀比较。技能占位名保持待补，避免进入正式缓存。</p>
+<p><strong>验收　</strong>92415 在符合路径时进入物品分组。1225469 从占位换成真名后刷新，不执行真实施法。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForever/Core/DungeonUI.lua#L9971">DungeonUI.lua 第 9971 行</a>　　拟建测试 · fallbacks.lua</small></div></details>
+<details class="row" id="P3-5" data-b="G" data-p="P3" data-v="成立" ><summary><span class="tag P3">P3</span><span class="key">P3-5</span>变量作用域</summary>
+<div class="body"><p><strong>处理建议　</strong>提前声明货币名称并显式传递传奇步骤发光函数。只在效果完成后记录状态，检查意外全局写入。</p>
+<p><strong>验收　</strong>商人 227853 与货币 3469 分开验价格和获取说明。传奇步骤框与发光独立核对。</p><small>四审判定 · 成立　　<a target="_blank" rel="noopener" href="https://github.com/ayuanbro/DungeonsForever/blob/596a04c842ee60e90e9f494de5ea4d756e984f84/DungeonsForeverGear/Core/GearUI.lua#L1098">GearUI.lua 第 1098 行</a>　　拟建测试 · fallbacks.lua</small></div></details>
+</section>
+<footer><p class="dim">离线评审版 · <a href="README.md">Markdown 版</a>　<a href="search-diff.json">两版关系差异明细</a></p></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), all=s=>Array.from(document.querySelectorAll(s)), cards=all('.card'), rows=all('details.row'), groups=all('.group')
+let batch=''
+function draw(){
+ const terms=$('q').value.trim().toLowerCase().split(/\s+/), p=$('pr').value, v=$('verdict').value
+ cards.forEach(b=>{const on=batch===b.dataset.b;b.classList.toggle('chosen',on);b.setAttribute('aria-pressed',String(on))})
+ let n=0
+ for(const row of rows){
+  const d=row.dataset
+  const txt=(row.textContent+' '+row.parentNode.querySelector('h3').textContent).toLowerCase()
+  row.hidden=!!((batch&&d.b!==batch)||(p&&p!==d.p)||(v&&v!==d.v)||!terms.every(t=>txt.includes(t)))
+  if(!row.hidden)n++
+ }
+ groups.forEach(g=>g.hidden=!g.querySelector('details.row:not([hidden])'))
+ const title=batch?cards.find(c=>c.dataset.b===batch).querySelector('b').textContent:'全部批次'
+ $('total').textContent=title+'　·　'+n+' / 65 项'+(n?'':'　可清除筛选后重试')
+ $('expand').disabled=!n
+ $('expand').textContent=rows.some(r=>!r.hidden&&!r.open)?'展开条目':'折叠条目'
+}
+for(const b of cards)b.onclick=()=>{batch=(batch===b.dataset.b?'':b.dataset.b);draw()}
+$('q').oninput=$('pr').onchange=$('verdict').onchange=draw
+$('clear').onclick=()=>{batch='';$('q').value=$('pr').value=$('verdict').value='';draw()}
+$('expand').onclick=()=>{let open=rows.some(r=>!r.hidden&&!r.open);rows.forEach(r=>{if(!r.hidden)r.open=open});draw()}
+for(const r of rows)r.ontoggle=()=>{$('expand').textContent=rows.some(t=>!t.hidden&&!t.open)?'展开条目':'折叠条目'}
+draw()
+</script></body></html>
