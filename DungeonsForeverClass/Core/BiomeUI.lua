@@ -313,6 +313,7 @@ end
 local PaintItems, PaintZones, PaintZoneitems, PaintCreatures, PaintUtilities
 
 local BUILD_BUDGET_MS = 4
+local SYNC_DRAW_MAX = 100
 
 local function CancelBuild()
     local b = BI.build
@@ -1408,6 +1409,24 @@ PaintUtilities = function(db)
     end
     local keepScroll = BI.pendingScroll
     BI.pendingScroll = nil
+    if #sorted <= SYNC_DRAW_MAX then
+        for i = 1, #measure do
+            local idx = measure[i]
+            local id = sorted[idx][1]
+            local eff = TipKeyword(c.kw, id) or "查看客户端物品详情"
+            effs[idx] = eff
+            hs[idx] = TDY + LH + LH + 4 + TextH(eff, TW) + 2
+        end
+        Layout()
+        for r = 1, #jobs do
+            BuildRow(jobs[r])
+        end
+        if BI.sc and keepScroll and keepScroll > 0 then
+            local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.sc:GetHeight() or 0))
+            BI.sc:SetVerticalScroll(math.min(keepScroll, mx))
+        end
+        return
+    end
     table.insert(allJobs, 1, MeasureChunk)
     StartBuild(allJobs, function()
         if BI.sc and keepScroll and keepScroll > 0 then
