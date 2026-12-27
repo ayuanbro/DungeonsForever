@@ -630,6 +630,7 @@ local function KnownSlug(s)
 end
 
 local SPEC_ALIAS = { druid = { feral = "cat" } }
+local SRC_NAME_ZH = { Kormok = "库尔莫克", ["Lord Valthalak"] = "瓦塔拉克公爵" }
 
 local BIS_TIER_ZH = { L["最佳"], L["优异"], L["良好"], L["备选"], L["其他"] }
 local BIS_TIER_HEX = { (_G.DF_NS.VisualComp.Code("f2c72b")), (_G.DF_NS.VisualComp.Code("b87aff")), (_G.DF_NS.VisualComp.Code("59adff")), (_G.DF_NS.VisualComp.Code("73d98c")), (_G.DF_NS.VisualComp.Code("9e9ea6")) }
@@ -841,12 +842,20 @@ local CLASS_HEX = {
     shaman = (_G.DF_NS.VisualComp.Code("0070de")),
 }
 
+local function SrcZhText(txt)
+    if type(txt) ~= "string" then return txt end
+    local z = SRC_NAME_ZH[txt]
+    if z then return z end
+    return txt
+end
+
 local function TierText(tier, planTab, tag)
     if tier < 1 then tier = 1 elseif tier > #BIS_TIER_ZH then tier = #BIS_TIER_ZH end
     local name = planTab
     if type(name) ~= "string" or name == "" then
         name = L["团本"]
     end
+    name = SrcZhText(name)
     if tag == "pre" then
         local tagInk = (ns.VisualComp and ns.VisualComp.Code("a8adbd")) or ""
         return tagInk .. L["团前"] .. "|r" .. BIS_TIER_HEX[tier] .. name .. " " .. BIS_TIER_ZH[tier] .. "|r"

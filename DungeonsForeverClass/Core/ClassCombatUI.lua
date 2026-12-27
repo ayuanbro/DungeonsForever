@@ -899,6 +899,7 @@ CB.TIER_INK = {
     { 0.45, 0.85, 0.55 }, { 0.62, 0.62, 0.68 },
 }
 
+CB.SRC_NAME_ZH = { Kormok = "库尔莫克", ["Lord Valthalak"] = "瓦塔拉克公爵" }
 CB.SRC_CAT = {
     ["专业制作"] = "c", ["任务奖励"] = "q", ["商人"] = "v",
     ["世界掉落"] = "w", ["首领掉落"] = "b", ["任何敌人"] = "b",
@@ -1000,6 +1001,10 @@ function CB.GearSrc(id)
         if t ~= "" then segs[#segs + 1] = t end
     end
     if #segs == 0 then return nil end
+    for i = 1, #segs do
+        local z = CB.SRC_NAME_ZH and CB.SRC_NAME_ZH[segs[i]]
+        if z and z ~= "" then segs[i] = z end
+    end
     local kind, detail = nil, nil
     for i = 1, #segs do
         local s = segs[i]
@@ -3118,6 +3123,10 @@ function CB.SrcLine(it)
         end
     end
     if k == "b" then
+        local zn = CB.SRC_NAME_ZH and CB.SRC_NAME_ZH[p3]
+        if zn then p3 = zn end
+        local zn4 = CB.SRC_NAME_ZH and CB.SRC_NAME_ZH[p4]
+        if zn4 then p4 = zn4 end
         if p4 and p4 ~= "" then return tostring(p3) .. " · " .. tostring(p4) end
         return tostring(p3 or "")
     elseif k == "q" then
