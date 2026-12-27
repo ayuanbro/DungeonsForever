@@ -1396,6 +1396,7 @@ local function Ensure()
         end)
         th:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
         th:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+        if ns.ForeverSkin then ns.ForeverSkin.Scroll(tr, th) end
         tr:Hide()
         th:Hide()
         CB.optTrack = tr

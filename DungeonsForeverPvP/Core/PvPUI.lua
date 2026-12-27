@@ -516,7 +516,8 @@ function PV.NewCard(parent)
     f:SetSize(PV.CARD_W, PV.CARD_H)
     local layer = ns.hui and ns.hui.layer
     if ns.hui and ns.hui.BuildRoundedBG and layer then
-        ns.hui.BuildRoundedBG(f, 6, layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(f, 6, layer.L2, "both", true, 1)
+        if ns.ForeverSkin then ns.ForeverSkin.Card(f,base,border) end
     else
         f.edge = f:CreateTexture(nil, "BACKGROUND")
         f.edge:SetAllPoints(f)
@@ -562,6 +563,7 @@ function PV.NewCard(parent)
         if Host.DG and Host.DG.ItemShiftClick then Host.DG.ItemShiftClick({ __it = it }, button) end
     end)
     ForwardWheel(f)
+    if ns.ForeverSkin then ns.ForeverSkin.CardMouse(f,f.hover) end
     return f
 end
 
@@ -576,15 +578,62 @@ function PV.TakeChip(idx)
     return c
 end
 
+-- 装备名和价格分两行。物品资料异步返回后，按实际价格重新留位。
+local function LayoutCardText(f, native)
+    local width = f.name.__pw or (PV.CARD_W - PV.CARD_TX - 7)
+    if native then
+        f.name:SetText(f.__title)
+        ns.ForeverSkin.FitLabel(f.name,width,14,12)
+        local reserved = 0
+        if f.cost:IsShown() then
+            local cost = math.min(width - 38, math.ceil(f.cost:GetStringWidth())+2)
+            f.cost:SetWidth(math.max(1,cost))
+            reserved = cost + 6
+        end
+        ns.ForeverSkin.FitLabel(f.meta,width-reserved,12,11)
+        f.__fit = true
+    else
+        if f.__fit then
+            local path, size, flags = f.name:GetFont()
+            if size ~= 14 then f.name:SetFont(path,14,flags or "") end
+            path, size, flags = f.meta:GetFont()
+            if size ~= 12 then f.meta:SetFont(path,12,flags or "") end
+            f.meta:SetWidth(0)
+            f.cost:SetWidth(0)
+            f.__fit = nil
+        end
+        f.name:SetText(Host.DG.FitText and Host.DG.FitText(f.__title,14,width) or f.__title)
+    end
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        if not (PV.built and ns.PageVisible(PV.page)) then return end
+        local function refresh(pool)
+            for _, f in ipairs(pool or {}) do
+                if f.__title and f:IsShown() then
+                    if native and f.__levelPending then
+                        PV.PaintCard(f, f.__id, true)
+                    else
+                        f.cost:SetWidth(0)
+                        LayoutCardText(f,native)
+                    end
+                end
+            end
+        end
+        refresh(PV.cards)
+        refresh(PV.eliteCards)
+        if PV.rankPop and PV.rankPop:IsShown() then refresh(PV.rankPop.cards) end
+        if PV.sealPop and PV.sealPop:IsShown() then refresh(PV.sealPop.cards) end
+    end)
+end
+
 function PV.PaintCard(f, id, showLvl)
     f.__id = id
+    f.__showLvl, f.__levelPending = showLvl, nil
     local nm, ok
     if Host.DG and Host.DG.ItemName then nm, ok = Host.DG.ItemName(id) end
-    local txt = (ok and nm) or format(L["物品 #%d"], id or 0)
-    if Host.DG and Host.DG.FitText then
-        txt = Host.DG.FitText(txt, 14, f.name.__pw or (PV.CARD_W - PV.CARD_TX - 7))
-    end
-    f.name:SetText(txt)
+    f.__title = (ok and nm) or format(L["物品 #%d"], id or 0)
     f.meta:SetText("")
     if ok then
         if Host.DG.QColor and Host.DG.QualOf then
@@ -701,7 +750,7 @@ function PV.RankTipLines(rank, id)
     return { { head, 1, 0.82, 0 } }
 end
 
-function PV.PaintCardCost(f)
+local function FillCardCost(f)
     if not f.cost then return end
     local spec = f.__cost
     if type(spec) ~= "table" then
@@ -743,6 +792,14 @@ function PV.PaintCardCost(f)
     end
     f.cost:SetText(txt)
     f.cost:Show()
+end
+
+function PV.PaintCardCost(f)
+    if not f.cost then return end
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    if native then f.cost:SetWidth(0) end
+    FillCardCost(f)
+    if f.__title then LayoutCardText(f,native) end
 end
 
 function PV.SetCardCost(tier, k, blueId)
@@ -875,6 +932,7 @@ local function MakeScrollBar(sc, ch, host)
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(bar, thumb) end
     return bar, Update
 end
 
@@ -962,6 +1020,8 @@ end
 
 function PV.OnItemData(itemID)
     if not PV.built then return end
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    if native and not ns.PageVisible(PV.page) then return end
     for i = 1, PV.nChip do
         local c = PV.chips[i]
         if c and c.__id == itemID and c:IsShown() then
@@ -977,7 +1037,10 @@ function PV.OnItemData(itemID)
         if f and f:IsShown() then
             local cs = f.__cost
             if f.__id == itemID then
-                PV.PaintCard(f, itemID)
+                -- 原版资料回填不附加等级。仅当该卡仍是战场装备，切回无限时才补齐。
+                local level = f.__showLvl
+                PV.PaintCard(f, itemID, native and level)
+                if level and not native then f.__showLvl, f.__levelPending = true, true end
             elseif type(cs) == "table" and (cs.mark == itemID or cs.blueId == itemID) then
                 PV.PaintCardCost(f)
             end
@@ -1117,7 +1180,8 @@ function PV.Build(page)
         local r1, g1, b1 = 0x10, 0x13, 0x1A
         if inner then r1, g1, b1 = 0x16, 0x1A, 0x22 end
         if ns.hui and ns.hui.BuildRoundedBG and layer then
-            ns.hui.BuildRoundedBG(f, 6, inner and layer.L2 or layer.L1, "both", true, 1)
+            local base, border = ns.hui.BuildRoundedBG(f, 6, inner and layer.L2 or layer.L1, "both", true, 1)
+            if ns.ForeverSkin then ns.ForeverSkin.Card(f,base,border,nil,true) end
         else
             f.edge = f:CreateTexture(nil, "BACKGROUND")
             f.edge:SetAllPoints(f)
@@ -1326,6 +1390,7 @@ function PV.Build(page)
         bt.hover:Hide()
         bt:SetScript("OnEnter", function(self)
             if self.__sel then return end
+            if self.__dfLook and self.__dfLook.role=="sideRow" and ns.ForeverSkin.IsActive() then return end
             if self.__hov then
                 for _, t in ipairs(self.__hov) do t:Show() end
             elseif self.hover then
@@ -1333,6 +1398,7 @@ function PV.Build(page)
             end
         end)
         bt:SetScript("OnLeave", function(self)
+            if self.__dfLook and self.__dfLook.role=="sideRow" and ns.ForeverSkin.IsActive() then return end
             if self.__sel then
                 if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "norm") end
                 return
@@ -1349,6 +1415,10 @@ function PV.Build(page)
             PV.Render()
         end)
         ForwardWheel(bt)
+        if ns.ForeverSkin and bt.__huiCard then
+            ns.ForeverSkin.SideRow(bt)
+            ns.ForeverSkin.Suppress(bt,bt.__huiCard.fill,bt.__huiCard.border,bt.__hov)
+        end
         PV.setRows[i] = bt
         if i % 4 == 0 then coroutine.yield() end
     end
@@ -1402,6 +1472,10 @@ function PV.Build(page)
             end
             GameTooltip:Hide()
         end)
+        if ns.ForeverSkin and bt.__huiCard then
+            ns.ForeverSkin.Card(bt,bt.__huiCard.fill,bt.__huiCard.border,bt.__hov)
+            ns.ForeverSkin.CardMouse(bt)
+        end
         PV.markChips[i] = bt
     end
     local arHost = CreateFrame("Frame", nil, child)
@@ -2297,12 +2371,15 @@ function PV.RenderSets()
             -(y + (i - 1) * (PV.ROW_H + PV.ROW_GAP)))
         row.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack((PV.selSet == i) and C_WHITE or C_TEXT)))
         row.__sel = (PV.selSet == i)
+        if ns.ForeverSkin then ns.ForeverSkin.Select(row,row.__sel) end
         PaintSetRow(row)
         if ns.hui and ns.hui.PaintRowSelect then
             ns.hui.PaintRowSelect(row, row.__sel)
             if row.__huiRowSelTex then row.__huiRowSelTex:Hide() end
         end
-        if ns.hui and ns.hui.HuiCardState then
+        if row.__dfLook and row.__dfLook.role=="sideRow" and ns.ForeverSkin.IsActive() then
+            ns.ForeverSkin.Suppress(row,row.__huiCard.fill,row.__huiCard.border,row.__hov)
+        elseif ns.hui and ns.hui.HuiCardState then
             ns.hui.HuiCardState(row, "norm")
         end
         row:Show()

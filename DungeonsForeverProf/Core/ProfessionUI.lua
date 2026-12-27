@@ -2175,6 +2175,7 @@ PD.PC_TAG_GAP = 6
 PD.PC_TAG_H = 16
 PD.PC_ACCENT = { 0.25, 0.44, 0.85, 1 }
 PD.PC_WARN = { 0.93, 0.76, 0.35, 1 }
+PD.PC_BRONZE = { 0.47, 0.37, 0.22 }
 
 PD.RECIPE_NAME_PAD = 16
 PD.RECIPE_BADGE_W = 26
@@ -2599,6 +2600,7 @@ end
 function PD.SetRowHover(r, on)
     on = on and true or false
     r.__hlOn = on
+    if gns and gns.ForeverSkin then gns.ForeverSkin.CardHover(r,on) end
     if on then
         if getHui() and getHui().layer then
             local c4 = getHui().layer.L4
@@ -2739,6 +2741,7 @@ function PD.Row(i)
         bgFile = "Interface\\Buttons\\WHITE8x8",
     })
     r.__hlOn = false
+    if gns and gns.ForeverSkin then gns.ForeverSkin.Register(r,"listRow") end
     PD.SetRowHover(r, false)
     r:EnableMouse(true)
     if type(r.SetHyperlinksEnabled) == "function" then pcall(r.SetHyperlinksEnabled, r, true) end
@@ -3082,6 +3085,7 @@ function PD.PCEnsure(r)
     if not (hui and hui.HuiCardFX and hui.HuiCardFX(bg, 1, 2)) then
         PD.PCSolid(bg, PD.PC_RAD, hui and hui.layer and hui.layer.L2, 1, true)
     end
+    if gns and gns.ForeverSkin then gns.ForeverSkin.LargeCard(bg) end
     r.__pcBg = bg
     r.__pcNumBg = CreateFrame("Frame", nil, r)
     r.__pcNumBg:SetSize(PD.PC_ICON, PD.PC_ICON)
@@ -3167,12 +3171,20 @@ function PD.PCWipe(r)
     end
     if r.__pcDiv then r.__pcDiv:Hide() end
     if r.pcRowName then
-        for k = 1, PD.PC_ROW_MAX do
+        -- 冷却管理可以为每个角色增加一行。还原或复用后不能留下第五行以后的删除按钮。
+        local clearAll = r.__watchNative or PD.NativeSkin()
+        local count = clearAll and r.__pcRowCount or PD.PC_ROW_MAX
+        for k = 1, count do
             r.pcRowName[k]:SetText("")
             r.pcRowName[k]:Hide()
             if r.pcRowChip[k] then r.pcRowChip[k]:Hide() end
-            if r.pcRowDel and r.pcRowDel[k] then r.pcRowDel[k]:Hide() end
+            local del = r.pcRowDel and r.pcRowDel[k]
+            if del then
+                del:Hide()
+                if clearAll then del.__act, del.__tip = nil, nil end
+            end
         end
+        r.__watchNative = nil
     end
     if r.pcBtn then
         for k = 1, 2 do
@@ -3217,7 +3229,30 @@ function PD.PCAccent()
     return { 0x46 / 255, 0xbf / 255, 0x72 / 255, 1 }
 end
 
+function PD.NativeSkin()
+    return gns and gns.ForeverSkin and gns.ForeverSkin.IsActive()
+end
+
+-- 说明、注释和测量用同一种行距，切回手册默认风格时还原。
+function PD.PCSpacing(fs)
+    if PD.NativeSkin() then
+        if fs.__pcSpacing == nil then
+            fs.__pcSpacing = fs:GetSpacing()
+            fs:SetSpacing(2)
+        end
+    elseif fs.__pcSpacing ~= nil then
+        fs:SetSpacing(fs.__pcSpacing)
+        fs.__pcSpacing = nil
+    end
+end
+
 function PD.PC_TxDy(d)
+    if PD.NativeSkin() then
+        if d.flat then return PD.PC_INSET + PD.PC_PAD end
+        local y = PD.PC_INSET + PD.PC_PAD + PD.PC_ICON + 8
+        if (d.maxLv or 0) > 0 then y = y + PD.PC_ChipH() + 8 end
+        return y
+    end
     if d.flat then return PD.PC_PAD end
     if (d.maxLv or 0) > 0 then return PD.PC_LV_DY + PD.PC_ChipH() + PD.PC_TAG_GAP + 2 end
     return PD.PC_TX_DY_NOLV
@@ -3241,6 +3276,7 @@ function PD.PCTextHeight(text, w, fs)
             mfs:SetJustifyV("TOP")
             PD.__pcMeasureFS[fontSz] = mfs
         end
+        PD.PCSpacing(mfs)
         mfs:SetWidth(innerW)
         mfs:SetText(text)
         local ok, sh = pcall(mfs.GetStringHeight, mfs)
@@ -3249,6 +3285,7 @@ function PD.PCTextHeight(text, w, fs)
         end
     end
     local lines = PD.PCLines(text, w, fontSz)
+    if PD.NativeSkin() then return lines * (PD.PC_LH + 2) end
     return lines * ((fontSz == PD.PC_FS_SM and lines == 1) and PD.PC_TAG_H or PD.PC_LH)
 end
 
@@ -3260,6 +3297,13 @@ function PD.PCHeight(d, w)
         return h
     end
     local txH = PD.PCTextHeight(d.tx, w, PD.PC_FS_TX)
+    -- 在卡片创建时一次算出各级最长说明，点击等级时不改整行的高度。
+    if PD.NativeSkin() and d.lvText then
+        for k = 1, math.min(d.maxLv or 0, PD.PC_MAXLV) do
+            local text = d.lvText(k)
+            if text ~= d.tx then txH = math.max(txH, PD.PCTextHeight(text, w, PD.PC_FS_TX)) end
+        end
+    end
     local tagH = PD.PCTextHeight(d.tags, w, PD.PC_FS_SM)
     local h = PD.PC_TxDy(d) + txH
     if tagH > 0 then
@@ -3274,6 +3318,8 @@ function PD.PCLvInk(k, lv, hov)
     local base
     if k == lv then
         base = PD.PCAccent()
+    elseif PD.NativeSkin() then
+        base = PD.PC_BRONZE
     else
         local hui = getHui()
         base = (hui and hui.CTRL_BORDER) or (hui and hui.layer and hui.layer.L5) or { 0.35, 0.38, 0.44 }
@@ -3292,6 +3338,7 @@ function PD.PCLvPaint(r, hovK)
     local n = d.maxLv or 0
     local lv = d.lv or n
     local cx = PD.PC_INSET + PD.PC_PAD
+    local dy = PD.NativeSkin() and (cx + PD.PC_ICON + 8) or PD.PC_LV_DY
     local hui = getHui()
     for k = 1, PD.PC_MAXLV do
         local f = r.pcChips[k]
@@ -3299,7 +3346,7 @@ function PD.PCLvPaint(r, hovK)
             local on = (k == lv)
             local hov = (hovK == k) or (f.__hov and f:IsMouseOver() and true or false)
             f.__lv = k
-            f.__onLv = function(v) PD.PCSetLv(r, v) end
+            f.__onLv = f.__onLv or function(v) PD.PCSetLv(r, v) end
             local lbl = on and format(L["等级%d"], k) or tostring(k)
             if hui and hui.PaintSolidChip then
                 hui.PaintSolidChip(f, lbl, PD.PCLvInk(k, lv, hov), nil, PD.PC_CHIP_FS)
@@ -3307,7 +3354,7 @@ function PD.PCLvPaint(r, hovK)
                 f.t:SetText(lbl)
             end
             f:ClearAllPoints()
-            f:SetPoint("TOPLEFT", r, "TOPLEFT", cx, -PD.PC_LV_DY)
+            f:SetPoint("TOPLEFT", r, "TOPLEFT", cx, -dy)
             cx = cx + (f:GetWidth() or 0) + PD.PC_CHIP_GAP
             f:Show()
         else
@@ -3396,7 +3443,7 @@ function PD.FitName(str, maxw, fs)
     return str
 end
 
-function PD.PCApply(r, spec, w, h)
+function PD.PCApply(r, spec, w, h, reflow)
     PD.PCEnsure(r)
     r.__pcSpec = spec
     r.__noHover = true
@@ -3512,7 +3559,7 @@ function PD.PCApply(r, spec, w, h)
     r.__pcLeft = nil
     local hBtnSpec = d.headerBtn
     local hBtnW = 0
-    if r.pcBtn then
+    if r.pcBtn and not reflow then
         local btn1 = r.pcBtn[1]
         if btn1 and type(hBtnSpec) == "table" then
             btn1:SetText(hBtnSpec.text or "")
@@ -3592,7 +3639,13 @@ function PD.PCApply(r, spec, w, h)
         nx = pad
     end
     r.__pcRight:ClearAllPoints()
-    r.__pcRight:SetPoint("TOPRIGHT", r, "TOPRIGHT", -pad, -PD.PC_NAME_DY)
+    local native = PD.NativeSkin()
+    local stacked = native and not d.flat and hBtnW == 0 and (d.right or "") ~= ""
+    if stacked then
+        r.__pcRight:SetPoint("TOPLEFT", r, "TOPLEFT", nx, -(pad + 18))
+    else
+        r.__pcRight:SetPoint("TOPRIGHT", r, "TOPRIGHT", -pad, -PD.PC_NAME_DY)
+    end
     local rfs = d.rightFs or PD.PC_FS_SM
     if r.__rfs ~= rfs then
         r.__rfs = rfs
@@ -3602,26 +3655,34 @@ function PD.PCApply(r, spec, w, h)
     local rc = d.rightColor
     if rc then
         r.__pcRight:SetTextColor(_G.DF_NS.VisualComp.RGB(rc[1], rc[2], rc[3]))
+    elseif native then
+        r.__pcRight:SetTextColor(_G.DF_NS.VisualComp.RGB(0.79, 0.69, 0.50))
     else
         r.__pcRight:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREY[1], C_GREY[2], C_GREY[3]))
     end
-    r.__pcRight:SetText((hBtnW > 0) and "" or (d.right or ""))
+    r.__pcRight:SetText(stacked and PD.Fit(d.right, rfs, w - nx - pad) or ((hBtnW > 0) and "" or (d.right or "")))
     local rw = hBtnW
     if hBtnW == 0 and (d.right or "") ~= "" then
         r.__pcRight:Show()
-        local okw, ww = pcall(r.__pcRight.GetStringWidth, r.__pcRight)
-        if okw and type(ww) == "number" and ww > 0 then rw = ww end
+        if not stacked then
+            local okw, ww = pcall(r.__pcRight.GetStringWidth, r.__pcRight)
+            if okw and type(ww) == "number" and ww > 0 then rw = ww end
+        end
     else
         r.__pcRight:Hide()
     end
     local nmMax = math.max(w - nx - pad - math.max(rw + 8, 24), 52)
     local nameDy = (hBtnW > 0 and (d.maxLv or 0) == 0) and (pad + 8) or PD.PC_NAME_DY
+    if native and hBtnW == 0 then
+        nameDy = stacked and pad or pad + 8
+        nmMax = w - nx - pad
+    end
     r.a:ClearAllPoints()
     r.a:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.PC_FS_NAME, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
     r.a:SetPoint("TOPLEFT", r, "TOPLEFT", nx, -nameDy)
     r.a:SetWidth(nmMax)
     r.a:SetJustifyH("LEFT")
-    r.a:SetText(PD.FitName(d.name, nmMax, PD.PC_FS_NAME))
+    r.a:SetText(native and PD.Fit(d.name, PD.PC_FS_NAME, nmMax) or PD.FitName(d.name, nmMax, PD.PC_FS_NAME))
     r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(d.nameColor and d.nameColor[1] or C_WHITE[1],
                      d.nameColor and d.nameColor[2] or C_WHITE[2],
                      d.nameColor and d.nameColor[3] or C_WHITE[3]))
@@ -3631,7 +3692,14 @@ function PD.PCApply(r, spec, w, h)
     end
     local txDy = PD.PC_TxDy(d)
     local innerW = math.max(w - 2 * pad, 80)
-    local hasTx = (d.tx or "") ~= ""
+    local hasTx = (d.tx or "") ~= "" or (native and n > 0 and d.lvText ~= nil)
+    PD.PCSpacing(r.__pcTx)
+    PD.PCSpacing(r.__pcTags)
+    if native then
+        r.__pcTags:SetTextColor(_G.DF_NS.VisualComp.RGB(0.76, 0.70, 0.59))
+    else
+        r.__pcTags:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+    end
     r.__pcTx:ClearAllPoints()
     r.__pcTx:SetPoint("TOPLEFT", r, "TOPLEFT", pad, -txDy)
     r.__pcTx:SetWidth(innerW)
@@ -3659,6 +3727,7 @@ function PD.PCApply(r, spec, w, h)
         local accent = PD.PCAccent()
         local mute = { 0.62, 0.62, 0.68, 1 }
         local rowCount = #d.rows
+        if native then r.__watchNative = true end
         PD.PCRowEnsure(r, rowCount)
         for k = 1, rowCount do
             local nm, chip = r.pcRowName[k], r.pcRowChip[k]
@@ -3733,7 +3802,7 @@ function PD.PCApply(r, spec, w, h)
     r.__noTip = (d.tipLines == nil and not (d.itemTip and d.it)) and true or false
     r.__tipTitle = nil
     r.__tipExtra = nil
-    r.__act = d.act and function() d.act() end or nil
+    if not reflow then r.__act = d.act and function() d.act() end or nil end
 end
 
 function PD.RowHeight(spec)
@@ -3890,6 +3959,23 @@ function PD.FlushPendingRows()
     st.Run()
 end
 
+-- 卡片本身没有换数据，但前几行的文字高度可能已变。离屏时只记下重排需求。
+function PD.ReflowOverviewRow(r, spec)
+    r.__pcMoved = nil
+    r.__top = spec.__gtop
+    r:SetPoint("TOPLEFT", PD.child, "TOPLEFT", spec.__gx, -spec.__gtop)
+    r:SetSize(spec.__gw, spec.__gh)
+    if spec.kind == "pcard" then
+        if spec.pc.headerBtn then
+            if PD.NativeSkin() then r.__watchNative = true end
+        elseif not spec.pc.compact then
+            PD.PCApply(r, spec, spec.__gw, spec.__gh, true)
+        end
+    elseif spec.kind == "head" then
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(PD.NativeSkin() and C_GOLD or C_WHITE)))
+    end
+end
+
 function PD.CullRows()
     local sc = PD.scroll
     if not (sc and PD.visMode and PD.curRows) then return end
@@ -3907,6 +3993,11 @@ function PD.CullRows()
             local r = PD.rows[i]
             if (spec.__gtop + spec.__gh) > vT and spec.__gtop < vB then
                 if r and r.__spec == spec and r.IsShown and not r:IsShown() then
+                    if r.__pcMoved then PD.ReflowOverviewRow(r, spec) end
+                    if spec.recipeCols and spec.recipe and r.__recipePad
+                        and (not not r.__recipeNative) ~= (not not PD.NativeSkin()) then
+                        PD.PlaceRecipeTitle(r,spec)
+                    end
                     r:Show()
                     if spec.kind == "rechead" then
                         PD.SetRowHover(r, false)
@@ -4023,7 +4114,40 @@ function PD.PaintSide(list)
     end
 end
 
-function PD.PaintRows(rows)
+-- 仅重排已生成的总览卡片，换肤不触发专业数据重扫。同一组三列仍然等高。
+function PD.RefreshPCLayout()
+    if not PD.curRows or not pageVisible(PD.page) then return end
+    if PD.wantTrainerBoard and PD.trainerBoard then
+        if PD.trainerBoard.__native ~= PD.NativeSkin() then
+            if PD.__inRender then PD.__pend = true; return end
+            PD.PaintRows(PD.curRows, true)
+        end
+        return
+    end
+    if not PD.pcSpanAll then return end
+    if PD.__inRender then PD.__pend = true; return end
+    local native = PD.NativeSkin()
+    -- 冷却管理为空时只有标题和说明，没有卡片可以判断是否已换肤。
+    local rows, i, changed = PD.curRows, 1, PD.__pcNative ~= native
+    while i <= #rows do
+        local s = rows[i]
+        if s.kind ~= "pcard" or s.pcNative == native then
+            i = i + 1
+        else
+            local j, h = i, 0
+            repeat
+                local sp = rows[j]
+                h = math.max(h, PD.PCHeight(sp.pc, sp.colw or (PD.GRID_W - PD.SEC_IN)))
+                j = j + 1
+            until not rows[j] or rows[j].kind ~= "pcard" or rows[j].col == 1
+            for k = i, j - 1 do rows[k].h, rows[k].pcNative = h, native end
+            changed, i = true, j
+        end
+    end
+    if changed then PD.PaintRows(rows, true) end
+end
+
+function PD.PaintRows(rows, reflow)
     local y0 = PD.hasSecs and PD.SEC_PAD or 0
     local y = { y0, y0, y0, y0, y0, y0 }
     local bb = {}
@@ -4058,6 +4182,7 @@ function PD.PaintRows(rows)
     end
     PD.visMode = vis
     PD.curRows, PD.curN = rows, n
+    if PD.pcSpanAll then PD.__pcNative = PD.NativeSkin() end
     PD.__rowGen = (PD.__rowGen or 0) + 1
     local gen = PD.__rowGen
     for i = 1, n do
@@ -4148,7 +4273,10 @@ function PD.PaintRows(rows)
                 sideSpecs[#sideSpecs + 1] = spec
                 if r and r.IsShown and r:IsShown() then r:Hide() end
             elseif (not vis) or ((top + h) > vTop and top < vBot) then
-                if r and ((not vis) or i <= syncN) then
+                if reflow and PD.pcSpanAll and r and r.__spec == spec then
+                    PD.ReflowOverviewRow(r, spec)
+                    r:Show()
+                elseif r and ((not vis) or i <= syncN) then
                     r:ClearAllPoints()
                     r:SetPoint("TOPLEFT", PD.child, "TOPLEFT", x, -top)
                     r:SetSize(w, h)
@@ -4158,8 +4286,9 @@ function PD.PaintRows(rows)
                     PD.__pendRows[#PD.__pendRows + 1] =
                         { idx = i, spec = spec, x = x, w = w, top = top, h = h, gen = gen }
                 end
-            elseif r and r.IsShown and r:IsShown() then
-                r:Hide()
+            elseif r then
+                if reflow and PD.pcSpanAll and r.__spec == spec then r.__pcMoved = true end
+                if r.IsShown and r:IsShown() then r:Hide() end
             end
             if spec.sec then
                 local b = bb[spec.sec]
@@ -4306,6 +4435,7 @@ end
 
 function PD.RowBorder(r, on)
     local show = on and true or false
+    if gns and gns.ForeverSkin then gns.ForeverSkin.Select(r,show) end
     r.bT:SetShown(show)
     r.bB:SetShown(show)
     r.bL:SetShown(show)
@@ -4355,6 +4485,7 @@ function PD.BindRow(r, spec, h)
         PD.MaterializeRecipeSpec(spec)
     end
     r.__wiped = nil
+    r.__recipeNative, r.__recipePad, r.__pcMoved = nil, nil, nil
     if spec.kind == "pcard" then
             PD.WipeRow(r, true)
         PD.PCApply(r, spec, r:GetWidth(), h)
@@ -4502,7 +4633,8 @@ function PD.BindRow(r, spec, h)
     end
 
     if spec.kind == "head" then
-        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
+        local heading = PD.pcSpanAll and PD.NativeSkin() and C_GOLD or C_WHITE
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(heading)))
         r.a:SetText(spec.text or "")
         if PD.curHeadW == nil then
             local okw, ww = pcall(r.a.GetStringWidth, r.a)
@@ -5899,6 +6031,8 @@ end
 function PD.FillTrainerBoard()
     local root = PD.trainerBoard
     if not root then return 0 end
+    local native = PD.NativeSkin()
+    root.__native = native
     local ds = getDS()
     local function TrLocAndInst(npc, sp)
         local instAid, instType
@@ -6032,6 +6166,7 @@ function PD.FillTrainerBoard()
     end
     local function ChipHover(f, on)
         if not (f and f.__hov) then return end
+        if PD.NativeSkin() and f.__dfLook then on = false end
         for _, t in ipairs(f.__hov) do t:SetShown(on and true or false) end
     end
     local function ChipNorm(f)
@@ -6178,6 +6313,24 @@ function PD.FillTrainerBoard()
             c.xy:SetText("")
         end
         c.xy:Show()
+        -- 长名字与副本名独立换行，坐标始终在右侧。出现条件排在地点之后。
+        if native then
+            local inner = math.max(1, chipW - 16)
+            c.n:SetWidth(inner)
+            c.l:SetWidth(math.max(1, inner - FSW(c.xy) - 6))
+            local locY = math.max(22, 8 + math.ceil(c.n:GetStringHeight()))
+            c.l:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -locY)
+            c.xy:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -locY)
+            local condY = locY + math.max(15, math.ceil(c.l:GetStringHeight()) + 3)
+            if #evTexts > 0 then c.cond:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -condY) end
+            cardH = cardH + condY - 37
+            c:SetHeight(cardH)
+            gns.ForeverSkin.Refresh(c)
+        elseif c.__trainerNative then
+            c.n:SetWidth(0)
+            c.l:SetWidth(0)
+        end
+        c.__trainerNative = native
         c.__tr = tr
         c:SetScript("OnClick", function()
             if sp and sp.uiMapID and sp.x and sp.y and PD.MarkVendorLoc then
@@ -6621,6 +6774,7 @@ function PD.SetCardHover(c, on)
     c.__hlOn = on
     if c.__hov then
         for _, t in ipairs(c.__hov) do t:SetShown(on) end
+        if gns and gns.ForeverSkin then gns.ForeverSkin.CardHover(c,on) end
     elseif on then
         local edgeH = hostConst("LOOT_CARD_EDGE_HOVER", 0.25)
         c:SetBackdropColor(1, 1, 1, hostConst("LOOT_CARD_BG_HOVER", 0.08))
@@ -6671,10 +6825,11 @@ function PD.BuildIndexGrid(parent)
             local gi = ixGroupOf(p)
             local c = CreateFrame("Button", nil, root, "BackdropTemplate")
             if getHui() and getHui().layer and getHui().BuildRoundedBG and getHui().BuildCapsule then
-                local _, bord = getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
+                local base, bord = getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
                 c.__ixBorder = bord
                 c.__hov = getHui().BuildCapsule(c, 6, getHui().layer.L4, 1, 2)
                 for _, ht in ipairs(c.__hov) do ht:Hide() end
+                if gns and gns.ForeverSkin then gns.ForeverSkin.Card(c,base,bord,c.__hov) end
             else
                 c:SetBackdrop({
                     bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -6767,7 +6922,8 @@ function PD.GCEnsure(i)
     if i > 64 or not PD.gcRoot then return nil end
     c = CreateFrame("Frame", nil, PD.gcRoot)
     if getHui() and getHui().layer and getHui().BuildRoundedBG then
-        getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
+        local base, border = getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
+        if gns and gns.ForeverSkin then gns.ForeverSkin.Card(c,base,border,nil,true) end
     else
         c:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -7132,6 +7288,7 @@ function PD.PaintIndexCards()
         if c.__ixKey ~= key then
             c.__ixKey = key
             c.__ixLearned = lv and true or false
+            if gns and gns.ForeverSkin then gns.ForeverSkin.Select(c,c.__ixLearned) end
             local r, g, b = PD.NavAccent()
             if lv then
                 c.name:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b, 1))
@@ -7166,7 +7323,8 @@ end
 function PD.MakeCard(f)
     local c = CreateFrame("Frame", nil, f, "BackdropTemplate")
     if getHui() and getHui().layer and getHui().BuildRoundedBG then
-        getHui().BuildRoundedBG(c, 6, getHui().layer.L1, "both", true, 1)
+        local base, border = getHui().BuildRoundedBG(c, 6, getHui().layer.L1, "both", true, 1)
+        if gns and gns.ForeverSkin then gns.ForeverSkin.Card(c,base,border,nil,true) end
     else
         c:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -7240,6 +7398,7 @@ function PD.Build(page)
         bt.__lv:SetPoint("RIGHT", bt, "RIGHT", -6, 0)
         bt.__lv:Hide()
         bt:SetScript("OnClick", function() PD.Show(key) end)
+        if gns and gns.ForeverSkin then gns.ForeverSkin.SideRow(bt) end
         PD.nav[#PD.nav + 1] = bt
         PD.navKey[key] = bt
         navY = navY + PD.NAV_ITEM_H + PD.NAV_GAP
@@ -7284,6 +7443,7 @@ function PD.Build(page)
             lab:SetPoint("TOPLEFT", page, "TOPLEFT", PD.NAV_X + 5,
                          -(PD.NAV_TOP + navY + 6))
             lab:SetText(g.label)
+            if gns and gns.ForeverSkin then gns.ForeverSkin.Register(lab, "rowLabel") end
             navY = navY + PD.NAV_GROUP_H
             for _, slug in ipairs(list) do
                 local p = profEntryOf(slug)
@@ -7296,6 +7456,29 @@ function PD.Build(page)
     coroutine.yield()
     if getHui() and getHui().OnThemeChange then
         getHui().OnThemeChange(function() if PD.built then pcall(PD.PickNav) end end)
+    end
+
+    if gns and gns.ForeverSkin then
+        -- 保留原来的文字锚点，只将新皮肤图标向内收，给选中条及上下缘留白。
+        local function applyNav(native)
+            for _, bt in ipairs(PD.nav) do
+                local size = native and math.min(PD.NAV_ICON, PD.NAV_ITEM_H - 6) or PD.NAV_ICON
+                bt.__icon:SetSize(size, size)
+                bt.__icon:SetPoint("LEFT", bt, "LEFT", native and 7 or 5, 0)
+            end
+            PD.RefreshPCLayout()
+            if PD.tab == "recipe" and PD.rows then
+                for _, row in pairs(PD.rows) do
+                    local s = row.__spec
+                    if s and s.recipeCols and s.recipe and row.__recipePad and row:IsShown() then
+                        PD.PlaceRecipeTitle(row,s)
+                    end
+                end
+            end
+        end
+        applyNav(PD.NativeSkin())
+        gns.ForeverSkin.OnChange(applyNav)
+        page:HookScript("OnShow", PD.RefreshPCLayout)
     end
 
     PD.subBtns = {}
@@ -7829,6 +8012,7 @@ function PD.Build(page)
     seb:SetText(PD.searchQ or "")
     SyncPh()
     PD.searchBox = sb
+    if gns and gns.ForeverSkin then gns.ForeverSkin.Register(seb, "search") end
     coroutine.yield()
 
     local fb = CreateFrame("Button", nil, page, "BackdropTemplate")
@@ -8180,6 +8364,7 @@ function PD.Build(page)
     end)
     sideThumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     sideThumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if gns and gns.ForeverSkin then gns.ForeverSkin.Scroll(sideTrack, sideThumb) end
     coroutine.yield()
 
     local track = CreateFrame("Frame", nil, page, "BackdropTemplate")
@@ -8289,6 +8474,7 @@ function PD.Build(page)
     thumb:SetScript("OnHide", function(self)
         self:SetScript("OnUpdate", nil)
     end)
+    if gns and gns.ForeverSkin then gns.ForeverSkin.Scroll(track, thumb) end
     coroutine.yield()
 
     local hlAcc = 0
@@ -8461,8 +8647,9 @@ PD.NavAccent = NavAccent
 
 function PD.PickNav()
     local learned = PD.ProfLearned()
+    local native = PD.NativeSkin()
     local function paint(bt, sel, lv)
-        local key = (sel and "1" or "0") .. "|" .. (lv and (lv.cur .. "/" .. lv.max) or "")
+        local key = (native and "f" or "") .. (sel and "1" or "0") .. "|" .. (lv and (lv.cur .. "/" .. lv.max) or "")
         if bt.__pnKey == key then return end
         bt.__pnKey = key
         SetButtonSelected(bt, sel)
@@ -8478,6 +8665,10 @@ function PD.PickNav()
         else
             bt.__lv:Hide()
             bt:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(sel and C_GOLD or C_DIM)))
+        end
+        if native then
+            if sel then bt:GetFontString():SetTextColor(1, 1, 1)
+            elseif not lv then bt:GetFontString():SetTextColor(0.80, 0.73, 0.60) end
         end
         bt.__icon:SetDesaturated(not sel and not lv)
     end
@@ -8836,7 +9027,7 @@ function PD.PaintTool(list, handler, yoff)
                         .. tostring(def.tone) .. "|" .. text .. "|" .. tostring(def.right)
                         .. "|" .. tostring(def.icon) .. "|" .. tostring(def.glow)
                         .. "|" .. tostring(def.subRow) .. "|" .. tostring(def.disabled)
-                        .. "|" .. tostring(def.plain)
+                        .. "|" .. tostring(def.plain) .. (def.dd and "|dd" or "")
             bt.__tipLines = def.tip
             bt.__disabled = def.disabled and true or nil
             if def.tip and not bt.__tipHooked then
@@ -8846,11 +9037,15 @@ function PD.PaintTool(list, handler, yoff)
                 end)
                 bt:HookScript("OnLeave", function() GameTooltip:Hide() end)
             end
-            if bt.__ptk ~= key then
+            local rebind = bt.__ptk ~= key
+            if rebind then
                 bt.__ptk = key
                 local _m0 = _T0 and _T0()
                 local _g0 = _m0
                 if _AD then _AD("闸-已显", bt:IsShown() and 1 or 0) end
+                if bt.__ddArr and not def.dd and gns and gns.ForeverSkin then
+                    gns.ForeverSkin.Dropdown(bt, false)
+                end
                 bt:SetSize(w, PD.TOOL_H)
                 if _MK then _MK("闸-尺寸", _m0) end
                 _m0 = _T0 and _T0()
@@ -8959,6 +9154,10 @@ function PD.PaintTool(list, handler, yoff)
             else
                 if bt.__icon then bt.__icon:Hide() end
                 if getHui() and getHui().SetButtonFrameless then getHui().SetButtonFrameless(bt, def.plain and true or false) end
+                -- 同一槽位可能刚用作无边框图标，先恢复底图，再让皮肤记录其原始显隐状态。
+                if rebind and def.dd and bt.__ddArr and gns and gns.ForeverSkin then
+                    gns.ForeverSkin.Dropdown(bt, bt.__ddArr, nil, bt:GetFontString())
+                end
             end
             if def.plain then
                 local wz = PD.WarnChip(bt, true)
@@ -10065,7 +10264,7 @@ function PD.PushCardRow(rows, list, cols, colw)
         for k = 0, cols - 1 do
             local d = list[i + k]
             if d then
-                rows[#rows + 1] = { kind = "pcard", col = k + 1, h = h, pc = d,
+                rows[#rows + 1] = { kind = "pcard", col = k + 1, h = h, pc = d, pcNative = PD.NativeSkin(),
                                     noHover = true, noSpan = true,
                                     cols = cols, colw = W }
             end
@@ -10077,7 +10276,7 @@ end
 function PD.PushWideCard(rows, d)
     local w = PD.GRID_W - PD.SEC_IN
     rows[#rows + 1] = { kind = "pcard", col = 1, span = true, h = PD.PCHeight(d, w),
-                        pc = d, noHover = true }
+                        pc = d, noHover = true, pcNative = PD.NativeSkin() }
 end
 
 function PD.PushPerkCards(rows, slug)
@@ -13742,7 +13941,8 @@ function PD.VendorPickToggle(zone, ents, title)
         pick.__shield = shield
         local hui = getHui()
         if hui and hui.BuildRoundedBG and hui.layer then
-            hui.BuildRoundedBG(pick, 6, hui.layer.L3, "both", true, 1)
+            local fill, border, covers = hui.BuildRoundedBG(pick, 6, hui.layer.L3, "both", true, 1)
+            if gns and gns.ForeverSkin then gns.ForeverSkin.Menu(pick, {fill, border, covers}) end
         end
         pick.title = MakeFS(pick, 11, C_GOLD, "LEFT")
         pick.title:SetPoint("TOPLEFT", pick, "TOPLEFT", PICK_PAD + 4, -PICK_PAD)
@@ -13775,6 +13975,7 @@ function PD.VendorPickToggle(zone, ents, title)
                     for _, ht in ipairs(self.__hov) do ht:Hide() end
                 end
             end)
+            if gns and gns.ForeverSkin then gns.ForeverSkin.MenuRow(r, r.__hov, r.txt) end
             rows[k] = r
         end
         r.txt:SetText(e.zone and e.zone ~= ""
@@ -14369,9 +14570,31 @@ function PD.MaterializeRecipeSpec(spec)
     return spec
 end
 
+-- 名称实际从 REC_NAME_X 开始，不能按图标所在的左边距计算宽度。
+function PD.PlaceRecipeTitle(r,s)
+    if PD.NativeSkin() then
+        r.a:SetText(s.disp or s._fullText or s.text or "")
+        gns.ForeverSkin.FitLabel(r.a, PD.MAT_X - PD.REC_NAME_X - 8, s.fs or PD.REC_FS, 12)
+        r.__recipeNative = true
+    else
+        if r.__recipeNative then
+            local path, size, flags = r.a:GetFont()
+            if size ~= (s.fs or PD.REC_FS) then r.a:SetFont(path, s.fs or PD.REC_FS, flags or "") end
+            r.a:SetText(s.disp or s.text or "")
+            r.__recipeNative = nil
+        end
+        r.a:SetWidth(math.max(1, PD.MAT_X - 8 - r.__recipePad))
+    end
+end
+
 function PD.BoundRecipeColumns(r,spec,padL)
     local nameWidth=math.max(1,PD.MAT_X-8-padL)
-    r.a:SetWidth(nameWidth)
+    if spec.recipe and gns and gns.ForeverSkin then
+        r.__recipePad = padL
+        PD.PlaceRecipeTitle(r,spec)
+    else
+        r.a:SetWidth(nameWidth)
+    end
     local subX=padL
     local point,relative,relativePoint,x=r.b:GetPoint(1)
     if relative==r and type(x)=="number" then subX=x end

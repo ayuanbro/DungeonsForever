@@ -933,6 +933,7 @@ local function Build(EG, page)
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) UpdateBar() end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
 
     EG.dmScroll, EG.dmChild, EG.dmThumbUpdate = sc, child, UpdateBar
 

@@ -488,6 +488,7 @@ local function Build(EG, page)
             update()
         end)
         thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+        if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
         return update
     end
 

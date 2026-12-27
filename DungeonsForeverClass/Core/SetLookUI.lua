@@ -156,6 +156,7 @@ local function MakeBar(parent, sc)
     thumb:SetWidth(SL.BAR_W - 2)
     thumb:SetHeight(24)
     thumb:SetPoint("TOP", track, "TOP", 0, -1)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
     return track, thumb
 end
 
@@ -260,6 +261,7 @@ function SL.Left(page)
             if self.nm then self.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
             if self.sp then self.sp:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
         end)
+        if ns.ForeverSkin then ns.ForeverSkin.SideRow(r) end
         SL.rows[i] = r
     end
 end
@@ -526,7 +528,36 @@ function SL.PlaceCellSel(owner)
     sel:Show()
 end
 
+local function PlaceSetRow(r, native)
+    if native then
+        local w = SL.ch:GetWidth()
+        r:SetPoint("TOPLEFT", SL.ch, "TOPLEFT", 0, -((r.__i - 1) * (SL.ROW_H + SL.ROW_GAP)))
+        local room = w - SL.ROW_TEXT_X - SL.ROW_ICON - 6 - SL.PAD - 8 - r.sp:GetStringWidth()
+        ns.ForeverSkin.FitLabel(r.nm, room, SL.TEXT_FS, 12)
+    elseif r.__setNative then
+        r:SetPoint("TOPLEFT", SL.ch, "TOPLEFT", 10, -((r.__i - 1) * (SL.ROW_H + SL.ROW_GAP)))
+        local path, size, flags = r.nm:GetFont()
+        if size ~= SL.TEXT_FS then r.nm:SetFont(path, SL.TEXT_FS, flags or "") end
+        r.nm:SetWidth(0)
+    end
+    r.__setNative = native
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        if not SL.built then return end
+        for _, r in ipairs(SL.rows) do
+            if r:IsShown() and r.__setID then
+                PlaceSetRow(r, native)
+                if not native and r.__sel then SL.PlaceSel(r) end
+            end
+        end
+        if native and SL.navSel then SL.navSel:Hide() end
+    end)
+end
+
 function SL.PaintList()
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local _, list = SL.Current()
     if list then
         if SL.RegisterSetPieces then pcall(SL.RegisterSetPieces, list) end
@@ -550,10 +581,11 @@ function SL.PaintList()
             r.__setID = rec.id
             local on = (rec.id == Tier().lookSel)
             r.__sel = on
+            if ns.ForeverSkin then ns.ForeverSkin.Select(r, on) end
             local cr, cg, cb = ClassColor(rec.class)
             r.__ink = { cr, cg, cb }
             if on then
-                SL.PlaceSel(r)
+                if not native then SL.PlaceSel(r) end
                 r.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
                 r.sp:SetTextColor(1, 1, 1)
             else
@@ -564,6 +596,7 @@ function SL.PaintList()
             r.nm:SetText(SL.SetName(rec))
 
             r.sp:SetText(rec.spec or "")
+            PlaceSetRow(r, native)
         end
     end
     local n = #list

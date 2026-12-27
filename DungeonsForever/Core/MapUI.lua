@@ -4530,7 +4530,78 @@ function M.ShowPinMenu(owner)
     ns.hui.ShowMenu(items, { owner = owner, anchor = owner })
 end
 
-local function layoutLootRow(r, it, y, rowW)
+-- 地图窗口、世界地图也共用这些控件。只重排手册详情里的侧栏。
+local function layoutMapLoot(r, native)
+    local width = r:GetWidth() - M.CARD_ICON - 12
+    if native then
+        local tag = r.tag:IsShown() and (r.tag:GetStringWidth() + 6) or 0
+        ns.ForeverSkin.FitLabel(r.name,width - r.ch:GetStringWidth() - 12,M.CARD_FS_NAME,11)
+        ns.ForeverSkin.FitLabel(r.tp,width - tag - 6,M.CARD_FS_META,11)
+    else
+        r.name:SetWidth(width - 34)
+        r.name:SetFont(FPath(r.name),M.CARD_FS_NAME,FFlags(r.name,""))
+        r.tp:SetWidth(0)
+        r.tp:SetWordWrap(true)
+    end
+end
+
+local function layoutMapBoss(r, native)
+    local pad = r.rare and r.rare:IsShown() and (12 + r.rare:GetWidth()) or 6
+    local split = native and r.npc:IsShown()
+    r.fs:ClearAllPoints()
+    r.npc:ClearAllPoints()
+    if native then
+        ns.ForeverSkin.FitLabel(r.fs,r:GetWidth()-44-pad,14,12)
+        if split then
+            r.fs:SetPoint("TOPLEFT", r, "TOPLEFT", 44, -3)
+            r.npc:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 44, 3)
+        else
+            r.fs:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
+        end
+    else
+        r.fs:SetFont(FPath(r.fs),14,FFlags(r.fs,""))
+        r.fs:SetWidth(0)
+        r.fs:SetWordWrap(true)
+        r.fs:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
+        r.fs:SetPoint("RIGHT", r, "RIGHT", -pad, 0)
+        r.npc:SetPoint("LEFT", r.fs, "LEFT", r.fs:GetStringWidth() + 6, 0)
+    end
+end
+
+local function mapTitleHeight(frame, native)
+    local fs = frame.detName
+    fs:SetWordWrap(native)
+    if not native then fs:SetWidth(frame.innerW - 90) return 26 end
+    fs:SetWidth(math.max(1,frame.innerW - frame.detBack:GetWidth() - 8))
+    return math.max(30,fs:GetStringHeight() + 8)
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        local f = M.frame
+        if not (f and f.__rowsReady and f.detName) then return end
+        for _,r in ipairs(f.listRows) do
+            if r.__en then layoutMapBoss(r,native) end
+        end
+        for _,r in ipairs(f.lootRows) do
+            if r.__it then layoutMapLoot(r,native) end
+        end
+        if not f.detScroll:IsShown() then return end
+        -- 不请求物品、不重载首领模型，只按现有区块高度移动锚点。
+        local y = mapTitleHeight(f,native)
+        for _,blk in ipairs({f.blkLoot,f.blkSkill,f.blkGuide}) do
+            if blk:IsShown() then
+                blk:SetPoint("TOPLEFT",f.detChild,"TOPLEFT",0,-y)
+                y = y + blk:GetHeight() + M.BLK_GAP
+            end
+        end
+        f.detChild:SetHeight(math.max(30,y-M.BLK_GAP+10))
+        DG.ClampScroll(f.detScroll,f.detChild,f.detScroll:GetVerticalScroll())
+        M.SyncScrollBar(f.detScroll)
+    end)
+end
+
+local function layoutLootRow(r, it, y, rowW, native)
     local id = it[1]
     r.icon:SetTexture(DG.ItemIcon(id))
     if ns.hui and ns.hui.SetIconRing then
@@ -4551,6 +4622,7 @@ local function layoutLootRow(r, it, y, rowW)
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", r:GetParent(), "TOPLEFT", M.BLK_PAD, y)
     r:SetSize(rowW, M.CARD_H)
+    if native then layoutMapLoot(r,true) end
     r:Show()
 end
 
@@ -4680,6 +4752,7 @@ function M.SyncSide(forceFrame, force)
         return
     end
     local id, sideD, detailEn, mapFrame = SideCtx(frame)
+    local handbook = frame == M.frame and ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local bosses = M.BossesFor(id)
     if force then
         frame.sideQuests = nil
@@ -4874,6 +4947,7 @@ function M.SyncSide(forceFrame, force)
             frame.detName:ClearAllPoints()
             frame.detName:SetPoint("TOPLEFT", frame.detChild, "TOPLEFT", 0, -1)
             frame.detName:SetWidth(frame.innerW - 90)
+            if frame == M.frame and ns.ForeverSkin then frame.detName:SetWordWrap(not not handbook) end
 
             local rowW = frame.detChildW or (frame.innerW - M.BLK_PAD * 2)
             local closed = M.CardClosed()
@@ -4954,7 +5028,7 @@ function M.SyncSide(forceFrame, force)
             local skH = closed.skill and M.BLK_MIN_H or (M.BLK_HDR + skContentH + M.BLK_PAD)
             local gdH = closed.guide and M.BLK_MIN_H or (M.BLK_HDR + gdTextH + M.BLK_PAD)
 
-            local y = -26
+            local y = handbook and -mapTitleHeight(frame,true) or -26
             local by
             local blkLoot = frame.blkLoot
             blkLoot:ClearAllPoints()
@@ -4967,7 +5041,7 @@ function M.SyncSide(forceFrame, force)
             frame.detLtCnt:SetText((L["%d 件"] or "%d 件"):format(#(items or {})))
             by = -M.BLK_HDR
             for i = 1, (closed.loot and 0 or nLoot) do
-                layoutLootRow(frame.lootRows[i], items[i], by, rowW)
+                layoutLootRow(frame.lootRows[i], items[i], by, rowW, handbook)
                 by = by - (M.CARD_H + M.ROW_GAP)
             end
             for i = (closed.loot and 1 or nLoot + 1), M.MAX_LOOT do frame.lootRows[i]:Hide() end
@@ -5099,6 +5173,7 @@ function M.SyncSide(forceFrame, force)
         else
             r.fs:SetPoint("RIGHT", r, "RIGHT", -6, 0)
         end
+        if handbook then layoutMapBoss(r,true) end
         local cr, cg, cb = M.BossColor(id, bosses[i].en)
         bpPaint(r.__av, bpDisp(id, bosses[i].en), cr, cg, cb, 32)
         bpDead(r.__av, bossKilled(id, bosses[i].en), 32)

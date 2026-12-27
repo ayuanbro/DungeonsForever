@@ -363,6 +363,7 @@ local function Build()
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
 
     local ttl = MakeFS(ch, 18, C_WHITE, "LEFT")
     ttl:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, -4)

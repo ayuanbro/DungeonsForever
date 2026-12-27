@@ -3,6 +3,7 @@ local _, ns = ...
 if not ns.IsTitan then return end
 
 local L = ns.L
+local skin = ns.ForeverSkin
 
 local W, H = 1000, 708
 
@@ -213,10 +214,16 @@ subtitle:SetFont(ns.FONT, 11, "")
 subtitle:SetPoint("LEFT", title, "RIGHT", 10, 0)
 subtitle:SetText("DungeonsForever" .. (DF_VERSION and (" v" .. DF_VERSION) or ""))
 subtitle:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.62, 0.70))
-_G.DF_NS.VisualComp.OnRefresh(function()
+local function PaintHeaderText()
+    if skin and skin.IsActive() then
+        skin.Refresh(title)
+        subtitle:SetTextColor(_G.DF_NS.VisualComp.RGB(0.71, 0.63, 0.51))
+        return
+    end
     title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
     subtitle:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.62, 0.70))
-end)
+end
+_G.DF_NS.VisualComp.OnRefresh(PaintHeaderText)
 
 local close = CreateFrame("Button", nil, f, "BackdropTemplate")
 close:SetSize(32, 32)
@@ -236,6 +243,10 @@ do
     end)
     close:HookScript("OnEnter", function() it:SetVertexColor(1, 1, 1) end)
     close:HookScript("OnLeave", function() it:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray)) end)
+    if skin then
+        skin.Register(close, "close")
+        skin.Suppress(close, it)
+    end
 end
 close:SetScript("OnClick", function()
     ns.PlaySound(1)
@@ -251,6 +262,8 @@ local function SyncAboutGlyph()
     if not aboutGlyph then return end
     if about and about:IsShown() then
         aboutGlyph:SetVertexColor(1, 1, 1)
+    elseif skin and skin.IsActive() then
+        aboutGlyph:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51))
     else
         aboutGlyph:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.56, 0.63, 0.72))
     end
@@ -440,6 +453,7 @@ function BuildAbout()
     brand:SetText(L["无限副本手册"])
     brand:SetPoint("CENTER", left, "CENTER", 0, 72 + AB_LIFT)
     brand:SetTextColor(_G.DF_NS.VisualComp.RGB(C_AB_HEAD[1], C_AB_HEAD[2], C_AB_HEAD[3]))
+    if skin then skin.Register(brand, "title") end
 
     local sub = left:CreateFontString(nil, "OVERLAY")
     sub:SetFont(ns.FONT, 14, "")
@@ -789,6 +803,11 @@ function BuildAbout()
         ci:SetVertexColor(_G.DF_NS.VisualComp.RGB(cg, cg, cg))
         close:SetScript("OnEnter", function() ci:SetVertexColor(1, 1, 1) end)
         close:SetScript("OnLeave", function() ci:SetVertexColor(_G.DF_NS.VisualComp.RGB(cg, cg, cg)) end)
+        if skin then
+            skin.Register(t, "title")
+            skin.Register(close, "close")
+            skin.Suppress(close, ci)
+        end
         close:SetScript("OnClick", function()
             ns.PlaySound(1)
             shade:Hide()
@@ -990,16 +1009,21 @@ end
 
 local function PaintAppearance()
     local key = CurTheme()
-    local ac = ThemeAccent(key)
+    local native = skin and skin.IsActive()
+    local ac = native and ns.hui.ACCENT or ThemeAccent(key)
     if appearanceDot then appearanceDot:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3])) end
     if appearanceArrow then appearanceArrow:SetTextColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3])) end
     if appearanceBtn then
         local fs = appearanceBtn:GetFontString()
         if fs then
-            fs:SetText(ThemeName(key))
+            fs:SetText(native and L["魔兽世界：无限"] or ThemeName(key))
             fs:SetTextColor(1, 1, 1)
         end
         ns.hui.SetButtonSelected(appearanceBtn, true)
+        if skin then
+            appearanceArrow:SetShown(not native)
+            appearanceBtn:SetEnabled(not native)
+        end
     end
 end
 
@@ -1024,6 +1048,10 @@ end
 
 local function SyncSettingsGlyph()
     if not settingsGlyph then return end
+    if skin and skin.IsActive() and not (settingsPop and settingsPop:IsShown()) then
+        settingsGlyph:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51))
+        return
+    end
     local c = (settingsPop and settingsPop:IsShown()) and ns.SET_ICON_ON or ns.SET_ICON_IDLE
     settingsGlyph:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
 end
@@ -1042,6 +1070,51 @@ do
     g:SetVertexColor(_G.DF_NS.VisualComp.RGB(ns.SET_ICON_IDLE[1], ns.SET_ICON_IDLE[2], ns.SET_ICON_IDLE[3]))
     settingsGlyph = g
     _G.DF_NS.VisualComp.OnRefresh(function() SyncSettingsGlyph() end)
+end
+if skin then
+    skin.Register(f, "window")
+    skin.Register(title, "title", {size = 14})
+    skin.Register(settingsBtn, "icon")
+    skin.Register(aboutBtn, "icon")
+    local function PlaceHeaderButton(bt, native, x, oldX)
+        local isClose = bt == close
+        local size = native and (isClose and 28 or 20) or 32
+        local hit = native and (isClose and 0 or -1) or -3
+        bt:SetSize(size, size)
+        bt:SetHitRectInsets(hit, hit, hit, hit)
+        bt:ClearAllPoints()
+        bt:SetPoint("TOPRIGHT", f, "TOPRIGHT", native and x or oldX, native and (isClose and 3 or -1) or -4)
+    end
+    local function PaintHeader()
+        local native = skin.IsActive()
+        title:ClearAllPoints()
+        subtitle:ClearAllPoints()
+        title:SetDrawLayer("OVERLAY", native and 4 or 0)
+        subtitle:SetDrawLayer("OVERLAY", native and 4 or 0)
+        about:ClearAllPoints()
+        if native then
+            title:SetPoint("TOP", f, "TOP", 0, -4)
+            subtitle:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -5)
+            about:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -21)
+            about:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 5)
+        else
+            about:SetAllPoints(f)
+            title:SetPoint("TOPLEFT", f, "TOPLEFT", 18, -4)
+            subtitle:SetPoint("LEFT", title, "RIGHT", 10, 0)
+        end
+        PaintHeaderText()
+        PlaceHeaderButton(close, native, 0, -4)
+        PlaceHeaderButton(aboutBtn, native, -30, -34)
+        PlaceHeaderButton(settingsBtn, native, -60, -66)
+        SyncAboutGlyph()
+        SyncSettingsGlyph()
+        if appearanceCard then
+            PaintAppearance()
+            PaintRingMode()
+        end
+    end
+    skin.OnChange(PaintHeader)
+    if skin.IsActive() then PaintHeader() end
 end
 settingsBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -1163,6 +1236,7 @@ function BuildAppearanceCard()
     hd:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -8)
     hd:SetText(L["外观"])
     hd:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TIP_DIM[1], C_TIP_DIM[2], C_TIP_DIM[3]))
+    if skin then skin.Register(hd, "title") end
 
     local bt = ns.CreateButton(card)
     bt:SetHeight(24)
@@ -2206,6 +2280,21 @@ local function RevealUI()
     revealText:SetFont(ns.FONT, 11, "")
     revealText:SetPoint("TOP", f, "TOP", 0, -9)
     revealText:SetTextColor(_G.DF_NS.VisualComp.RGB(0.7, 0.76, 0.84))
+    if skin then
+        local function placeProgress(native)
+            revealText:ClearAllPoints()
+            if native then
+                revealText:SetPoint("LEFT", subtitle, "RIGHT", 14, 0)
+            else
+                revealText:SetPoint("TOP", f, "TOP", 0, -9)
+            end
+            revealBar:SetPoint("TOPLEFT", f, "TOPLEFT", 8, native and -20 or 0)
+            revealBar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, native and -20 or 0)
+            revealBar:SetHeight(native and 2 or 3)
+        end
+        skin.OnChange(placeProgress)
+        if skin.IsActive() then placeProgress(true) end
+    end
     revealBar:Hide()
 end
 
@@ -2528,6 +2617,7 @@ function ns.OpenChipCalib()
         title:SetText(L["卡片对齐校准"])
         title:SetPoint("TOPLEFT", p, "TOPLEFT", 16, -14)
         title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
+        if skin then skin.Register(title, "title") end
 
         local desc = p:CreateFontString(nil, "OVERLAY")
         desc:SetFont(ns.FONT, 13, "")

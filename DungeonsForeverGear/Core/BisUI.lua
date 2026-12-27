@@ -2914,7 +2914,8 @@ local function BuildPanels(page)
     for i = 1, 5 do
         local p = CreateFrame("Frame", nil, page, BT)
         if ns.hui and ns.hui.BuildRoundedBG then
-            ns.hui.BuildRoundedBG(p, 8, ns.hui.layer.L1, "both", true, 1)
+            local base, border = ns.hui.BuildRoundedBG(p, 8, ns.hui.layer.L1, "both", true, 1)
+            if ns.ForeverSkin then ns.ForeverSkin.Card(p,base,border,nil,true) end
         else
             Cardify(p, 0.05, 0.12)
         end
@@ -3960,6 +3961,29 @@ local function PaintTopbar()
     BG.head:SetText(format("%s · %s", ClassName(BG.cls), TSpecLabel()))
 end
 
+-- 纸娃娃两侧镜像，共用图标以外的文字宽度。相同装备重绘无需重新量字。
+function BG.FitSlot(cell, native)
+    if native then
+        local width = cell:GetWidth() - 52
+        local name, ench = cell.name:GetText(), cell.ench:GetText()
+        if cell.__dfName ~= name then
+            ns.ForeverSkin.FitLabel(cell.name, width, 14, 12)
+            cell.__dfName = name
+        end
+        if cell.__dfEnch ~= ench or cell.ench:GetWidth() ~= width then
+            ns.ForeverSkin.FitLabel(cell.ench, width, 12, 11)
+            cell.__dfEnch = ench
+        end
+    else
+        cell.__dfName, cell.__dfEnch = nil, nil
+        cell.ench:SetWidth(0)
+        local path, size, flags = cell.name:GetFont()
+        if size ~= 14 then cell.name:SetFont(path, 14, flags or "") end
+        path, size, flags = cell.ench:GetFont()
+        if size ~= 12 then cell.ench:SetFont(path, 12, flags or "") end
+    end
+end
+
 local function PaintDoll()
     ns.__yslice()
     local sp = SpecRec()
@@ -4021,6 +4045,7 @@ local function PaintDoll()
             BG.__dollEnchQ[key] = tx
             cell.ench:SetText(tx)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then BG.FitSlot(cell,true) end
         if _G.DF_PROBE and __en0 then local __d = debugprofilestop() - __en0; if __d > (_G.DF_PROBE.enchTextMax or 0) then _G.DF_PROBE.enchTextMax = __d end end
         if __d0 then local __dd = debugprofilestop() - __d0; if __dd > (_G.DF_PROBE.dDataMax or 0) then _G.DF_PROBE.dDataMax = __dd end end
         ns.__yslice()
@@ -5430,6 +5455,68 @@ local function CullBwRows()
     if BG.needNames or BG.needScores then BG.ScheduleSweep() end
 end
 
+-- 备选栏只有 301 宽。名称单占第一行，装绑和持有标志放到来源行末。
+-- 右侧的心愿星标和两枚评分徽标始终各有自己的空间。
+function BG.FitCandidate(r, native)
+    if not native and not r.__dfFitted then return end
+    r.__dfFitted = native
+    local room = r:GetParent():GetWidth() - 46
+    local scoreW = 62
+    if native then
+        if r.chip2:IsShown() then scoreW = math.max(scoreW, r.chip2.lab:GetStringWidth()+8) end
+        if r.chipCur:IsShown() then scoreW = math.max(scoreW, r.chipCur.lab:GetStringWidth()+8) end
+        scoreW = math.min(90, math.ceil(scoreW))
+    end
+    r.chip2:SetWidth(scoreW)
+    r.chipCur:SetWidth(scoreW)
+    r.chip2:SetPoint("RIGHT",r,"RIGHT",-6,native and 9 or 7)
+    r.chipCur:SetPoint("RIGHT",r,"RIGHT",-6,native and -9 or -7)
+    r.wishBt:SetPoint("RIGHT",r,"RIGHT",-scoreW-10,0)
+    r.chip3:ClearAllPoints()
+    r.ownTag:ClearAllPoints()
+    if native then
+        local right = (r.chip2:IsShown() or r.chipCur:IsShown() or r.wishBt:IsShown()) and scoreW+10 or 6
+        if r.wishBt:IsShown() then right = right+26 end
+        ns.ForeverSkin.FitLabel(r.name,room-right,14,12)
+        r.chip3:SetPoint("TOPRIGHT",r,"TOPRIGHT",-right,-26)
+        if r.chip3:IsShown() then right = right + r.chip3:GetWidth() + 5 end
+        r.ownTag:SetPoint("TOPRIGHT",r,"TOPRIGHT",-right,-27)
+        if r.ownTag:IsShown() then right = right + r.ownTag:GetStringWidth() + 5 end
+        r.src:SetPoint("RIGHT",r,"RIGHT",-right,0)
+    else
+        r.name:SetWidth(100)
+        local path, size, flags = r.name:GetFont()
+        if size ~= 14 then r.name:SetFont(path,14,flags or "") end
+        r.chip3:SetPoint("LEFT",r.name,"RIGHT",6,0)
+        r.ownTag:SetPoint("LEFT",r.chip3:IsShown() and r.chip3 or r.name,"RIGHT",6,0)
+        r.src:SetPoint("RIGHT",r,"RIGHT",-92,0)
+    end
+end
+
+function BG.FitEnchantment(r,native)
+    if native then
+        local room = r:GetParent():GetWidth() - 16
+        local level = r.lvl:GetStringWidth()
+        ns.ForeverSkin.FitLabel(r.name,room - (level>0 and level+8 or 0),14,12)
+        r.note:SetWidth(room)
+    else
+        local path, size, flags = r.name:GetFont()
+        if size ~= 14 then r.name:SetFont(path,14,flags or "") end
+        r.name:SetWidth(0)
+        r.note:SetWidth(230)
+    end
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        for _, c in pairs(BG.dollCells or {}) do BG.FitSlot(c,native) end
+        for _, r in ipairs(BG.enchRows or {}) do BG.FitEnchantment(r,native) end
+        for _, r in ipairs(BG.bwRows or {}) do
+            if r.__painted or r.__dfFitted then BG.FitCandidate(r,native) end
+        end
+    end)
+end
+
 function BG.BindEnchWindow(first)
     local rows = BG.enchRows
     local list = BG.enchList or {}
@@ -5465,6 +5552,7 @@ function BG.BindEnchWindow(first)
                 r.lvl:SetText(e.lvl and format(L["附魔 %d"], e.lvl) or "")
             end
             r.note:SetText(e.eff or "")
+            if ns.ForeverSkin and ns.ForeverSkin.IsActive() then BG.FitEnchantment(r,true) end
             r.note:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(over and C_DIM or C_TEXT)))
             local sel = CurEnch(sp, dk, capLv) == EnchToken(e)
             r.__sel = sel
@@ -5625,6 +5713,7 @@ function FillBwRow(r)
         r.detBt:Hide()
         r.__detQid = nil
         r.__nmMiss = nil
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then BG.FitCandidate(r,true) end
         r.__painted = true
         return
     end
@@ -5730,6 +5819,7 @@ function FillBwRow(r)
     else
         r.wishBt:Hide()
     end
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then BG.FitCandidate(r,true) end
     r.__painted = true
 end
 
@@ -5787,7 +5877,7 @@ local function PaintBrowser()
     if BG.sel then
         BG.bwTitle:SetText(SLOT_NAMES[BG.sel] or BG.sel)
     else
-        BG.bwTitle:SetText(L["点左侧部位查看备选"])
+        BG.bwTitle:SetText(ns.ForeverSkin and ns.ForeverSkin.IsActive() and L["备选"] or L["点左侧部位查看备选"])
     end
     _G.DF_SECDISP = "bwA"
     local list = {}
@@ -6013,6 +6103,7 @@ local function PaintEnchs()
         r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
         r.lvl:SetText("")
         r.note:SetText("")
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then BG.FitEnchantment(r,true) end
         if r.__huiCard then ns.hui.HuiCardState(r, "norm") end
         r:SetPoint("TOPLEFT", BG.enchChild, "TOPLEFT", 0, 0)
         r:SetPoint("RIGHT", BG.enchChild, "RIGHT", 0, 0)
@@ -6596,6 +6687,7 @@ local function MakeCell(parent, w, slotLabel, mirror)
     c.name:SetWordWrap(false)
     c.ench = MakeFS(c, 12, C_GREEN, "LEFT")
     c.ench:SetWordWrap(false)
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then c.ench:SetWidth(w-52) end
     c.dot = c:CreateTexture(nil, "OVERLAY")
     c.dot:SetSize(5, 5)
     c.dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.94, 0.71, 0.24, 1))
@@ -6646,7 +6738,8 @@ local function MakeCell(parent, w, slotLabel, mirror)
         local sp = SpecRec()
         local id = CurItem(sp, self.__key)
         if id and not (self.__key == "off" and BG.MainDisp(sp) == "two-hand") then
-            ItemTip(self, id)
+            local clipped = ns.ForeverSkin and ns.ForeverSkin.IsActive() and self.ench:IsTruncated()
+            ItemTip(self, id, clipped and { self.ench:GetText() } or nil)
             if self.detBt then self.detBt:Show() end
         elseif self.detBt then
             self.detBt:Hide()
@@ -6793,6 +6886,7 @@ local function BuildVBar(scroll, child, extra)
     thumb:SetScript("OnHide", function(self)
         self:SetScript("OnUpdate", nil)
     end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
     return bar
 end
 
@@ -6801,6 +6895,7 @@ local function BuildSpecRow(parent, yt)
     local dd = NewButton(parent, ClassName(BG.cls), 91, 24, 14)
     dd:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
     dd.lbl = dd:GetFontString()
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(dd, nil, nil, dd.lbl) end
     dd.lbl:ClearAllPoints()
     dd.lbl:SetPoint("LEFT", dd, "LEFT", 27, 0)
     local rc0 = RAID_CLASS_COLORS and RAID_CLASS_COLORS[CLASS_FILE[BG.cls] or ""]
@@ -7257,6 +7352,15 @@ local function BuildBrowser(parent)
         if BG.OpenBwFilter then BG.OpenBwFilter() end
     end)
     BG.filterBtn = filterBtn
+    if ns.ForeverSkin then
+        local function fitBar(native)
+            eb:SetWidth(native and 112 or 150)
+            BG.bwTitle:SetWidth(native and 64 or w-16-258)
+            if not BG.sel then BG.bwTitle:SetText(native and L["备选"] or L["点左侧部位查看备选"]) end
+        end
+        ns.ForeverSkin.OnChange(fitBar)
+        if ns.ForeverSkin.IsActive() then fitBar(true) end
+    end
 
     local tabDefs = {
         { nil, L["全部"] }, { "boss", L["副本"] }, { "quest", L["任务"] }, { "craft", L["制造"] },
@@ -7577,6 +7681,7 @@ local function BuildEnchCard(parent)
     fbtn:SetPoint("RIGHT", eb2, "LEFT", -8, 0)
     fbtn.lbl = fbtn:GetFontString()
     BG.enchFilterBtn = fbtn
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(fbtn) end
     fbtn:SetScript("OnClick", function(self)
         local defs = {
             { key = nil, label = L["全部"] or "全部" },
@@ -8003,6 +8108,7 @@ function BG.BuildGenPop()
     wbtn:SetPoint("TOPLEFT", pop, "TOPLEFT", 16, -466)
     local wbtnFs = wbtn:GetFontString()
     BG.genWLabel = wbtnFs
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(wbtn) end
     wbtn:SetScript("OnClick", function(self)
         ns.PlaySound(1)
         local items = { { text = L["默认（自动探测）"], func = function()
@@ -8665,6 +8771,7 @@ function BG.BuildWeightModal()
         if BG.OpenWeightStr then BG.OpenWeightStr("export") end
     end)
 
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(BG.wSchBtn) end
     BG.wSchBtn:SetScript("OnClick", function(self)
         ns.PlaySound(1)
         local items = { { text = L["默认（自动探测）"], func = function()
@@ -8817,6 +8924,7 @@ function BG.BuildWeightModal()
         local sel = MkBtn(paAlloc, L["默认（自动探测）"], 180)
         sel:SetPoint("TOPLEFT", paAlloc, "TOPLEFT", 180, rowY + 6)
         local key = sr.key
+        if ns.ForeverSkin then ns.ForeverSkin.Dropdown(sel) end
         sel:SetScript("OnClick", function(self)
             ns.PlaySound(1)
             local items = { { text = L["默认（自动探测）"], func = function()

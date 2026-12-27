@@ -2,12 +2,14 @@ local ns = _G.DF_NS or {}
 if not ns or not ns.IsTitan or not ns.MainFrame then return end
 
 local L = ns.L
+local skin = ns.ForeverSkin
 
 local S = {}
 ns.GlobalSearch = S
 
 local BAR_H = 32
 local BAR_GAP = 8
+local MIN_H, MIN_GAP = 24, 3
 local STACK_GAP = 8
 local RADIUS = 14
 local ICON = "Interface\\Common\\UI-Searchbox-Icon"
@@ -19,6 +21,7 @@ local COL_PLACE = { 0.50, 0.55, 0.62 }
 local COL_ICON = { 0.58, 0.64, 0.72 }
 local COL_TAG = { 0.40, 0.45, 0.52 }
 local COL_CLEAR = { 0.62, 0.66, 0.72 }
+local SAND = { 174 / 255, 157 / 255, 129 / 255 }
 
 local function AccentRGB()
     local h = ns.hui and ns.hui.ACCENT
@@ -90,13 +93,17 @@ function S.Build()
         if S.icon then S.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(c1, c2, c3, 1)) end
     end
     local function PaintFocus(focused)
+        local native = skin and skin.IsActive()
         if focused then
             local r, g, b = AccentRGB()
+            if native then S.tag:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b, 1)) end
             PaintBorder({ r, g, b, 1 })
             PaintIcon(r, g, b)
         else
             PaintBorder(edgeCol)
-            PaintIcon(COL_ICON[1], COL_ICON[2], COL_ICON[3])
+            if native then S.tag:SetTextColor(_G.DF_NS.VisualComp.RGB(SAND[1], SAND[2], SAND[3], 1)) end
+            local tint = native and SAND or COL_ICON
+            PaintIcon(tint[1], tint[2], tint[3])
         end
     end
 
@@ -154,7 +161,7 @@ function S.Build()
         local text = edit:GetText() or ""
         local has = text ~= ""
         Show(ph, not has)
-        Show(tag, not has)
+        Show(tag, not has and not S.compact)
         Show(clear, has)
     end
 
@@ -182,6 +189,51 @@ function S.Build()
     end)
 
     S.frame = bar
+    if skin then
+        -- 两边均无处放搜索条时，借用标题与设置按钮之间的空位。
+        -- 继续使用同一个输入框，避免换位时丢失焦点、选区或检索内容。
+        function S.SetCompact(on)
+            if (not not S.compact)==on then return end
+            S.compact = on
+            local size = on and 14 or 18
+            icon:SetSize(size,size)
+            icon:SetPoint("LEFT",bar,"LEFT",on and 5 or 14,0)
+            edit:SetPoint("LEFT",icon,"RIGHT",on and 5 or 10,0)
+            edit:SetPoint("RIGHT",bar,"RIGHT",on and -24 or -110,0)
+            ph:SetText(on and TAG_TEXT or PH_TEXT)
+            clear:SetPoint("RIGHT",bar,"RIGHT",on and -2 or -10,0)
+            clear:SetSize(on and 16 or 20,on and 16 or 20)
+            Sync()
+        end
+        skin.Register(bar, "search", { edit = edit })
+        skin.Suppress(bar, border)
+        local function paintSearch(native)
+            ph:ClearAllPoints()
+            ph:SetPoint("LEFT", edit, "LEFT", 1, 0)
+            if native then ph:SetPoint("RIGHT", edit, "RIGHT", -1, 0) end
+            ph:SetWordWrap(not native)
+            local c = native and SAND or dimCol
+            ph:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3], 1))
+            c = native and COL_TEXT or dimCol
+            edit:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3], 1))
+            if not native then tag:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_TAG[1], COL_TAG[2], COL_TAG[3], 1)) end
+            PaintFocus(edit:HasFocus())
+        end
+        if skin.IsActive() then paintSearch(true) end
+        skin.OnChange(function(native)
+            paintSearch(native)
+            S.ApplyConfig()
+        end)
+        local function fit()
+            if skin.IsActive() then S.ApplyConfig() end
+        end
+        bar:HookScript("OnShow", fit)
+        f:HookScript("OnDragStop", fit)
+        _G.hooksecurefunc(f, "SetScale", fit)
+        bar:RegisterEvent("UI_SCALE_CHANGED")
+        bar:RegisterEvent("DISPLAY_SIZE_CHANGED")
+        bar:SetScript("OnEvent", fit)
+    end
     Sync()
 
     if ns.hui and ns.hui.AddRepaint then
@@ -193,6 +245,28 @@ function S.Build()
     if type(ns.SetTopToastOffset) == "function" then
         ns.SetTopToastOffset(BAR_GAP + BAR_H + STACK_GAP)
     end
+end
+
+-- 将屏幕边界换算到手册坐标。只收紧搜索条，保留主窗拖动位置和用户设置。
+local function FitBar(f, pos, gap)
+    local screen = _G.UIParent
+    local scale = f:GetEffectiveScale()
+    local top, bottom = f:GetTop(), f:GetBottom()
+    local high, low = screen:GetTop(), screen:GetBottom()
+    if not (top and bottom and high and low and scale and scale > 0) then return pos, gap, BAR_H end
+    local ratio = screen:GetEffectiveScale() / scale
+    -- 为描边和缩放取整留出两个单位，避免最外一行贴在屏幕边缘。
+    local above = math.floor(high * ratio - top) - 2
+    local below = math.floor(bottom - low * ratio) - 2
+    local room, other = above, below
+    if pos == "bottom" then room, other = below, above end
+    local minGap = math.min(gap, MIN_GAP)
+    if room < MIN_H + minGap then
+        if other < MIN_H + minGap then return "compact",0,18 end
+        pos, room = pos == "bottom" and "top" or "bottom", other
+    end
+    gap = math.max(minGap, math.min(gap, room - BAR_H))
+    return pos, gap, math.max(MIN_H, math.min(BAR_H, room - gap))
 end
 
 function S.ApplyConfig()
@@ -207,8 +281,21 @@ function S.ApplyConfig()
     local pos = db.gsPos or "top"
     local side = db.gsSide or "right"
     local fw = f:GetWidth() or 1000
+    local height = BAR_H
+    S.dropOverride = nil
+    if skin and skin.IsActive() then
+        local preferred = pos
+        pos, gap, height = FitBar(f, pos, math.max(0, gap))
+        if pos ~= preferred then S.dropOverride = pos == "bottom" and "up" or "down" end
+    end
+    if skin then S.SetCompact(pos=="compact") end
+    bar:SetHeight(height)
+    S.edit:SetHeight(S.compact and 16 or height - 8)
     bar:ClearAllPoints()
-    if width == "half" then
+    if S.compact then
+        bar:SetWidth(310)
+        bar:SetPoint("TOPRIGHT",f,"TOPRIGHT",-92,-2)
+    elseif width == "half" then
         bar:SetWidth(fw / 2)
         if pos == "bottom" then
             if side == "right" then bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -gap)
@@ -227,10 +314,10 @@ function S.ApplyConfig()
         end
     end
     if type(ns.SetTopToastOffset) == "function" then
-        if pos == "top" then ns.SetTopToastOffset(gap + BAR_H + STACK_GAP) else ns.SetTopToastOffset(8) end
+        if pos == "top" then ns.SetTopToastOffset(gap + height + STACK_GAP) else ns.SetTopToastOffset(8) end
     end
     if ns.TopSearch and type(ns.TopSearch.SetDropDirection) == "function" then
-        pcall(ns.TopSearch.SetDropDirection, db.gsDrop or "down")
+        pcall(ns.TopSearch.SetDropDirection, S.dropOverride or db.gsDrop or "down")
     end
 end
 
