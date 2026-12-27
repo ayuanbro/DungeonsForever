@@ -455,10 +455,10 @@ local function BuildNav(page)
     end)
     TT.navBtn = bt
 
-    local pb = NewButton(page, L["团本前推荐任务"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
+    local pb = NewButton(page, L["团前任务"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
     pb:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD, -TT.NAV_PREP_Y)
     SetButtonSelected(pb, false, "tab")
-    pb.__name = L["团本前推荐任务"]
+    pb.__name = L["团前任务"]
     local pfs = pb:GetFontString()
     pfs:ClearAllPoints()
     pfs:SetPoint("LEFT", pb, "LEFT", 5 + TT.NAV_ICON + 5, 0)
@@ -1047,7 +1047,7 @@ function PREP.BuildHeader()
 
     PREP.title = MakeFS(host, 16, C_WHITE, "LEFT")
     PREP.title:SetPoint("LEFT", TT.page, "TOPLEFT", TT.RIGHT_X, -(PREP_HDR_Y + PREP_HDR_H / 2))
-    PREP.title:SetText(L["团本前推荐任务"])
+    PREP.title:SetText(L["团前任务"])
     PREP.title:SetWordWrap(false)
 
     host:EnableMouseWheel(true)

@@ -816,6 +816,8 @@ CB.OPT_MIN_H = 46
 CB.OPT_MAX_H = 53
 CB.BOX_MIN = 140
 CB.TIER_F = 8
+CB.TAG_F = 9
+CB.TAG_ZH = { pre = T("团前", "团前") }
 CB.KV_MAX = 7
 CB.GAP = 8
 CB.LABEL_W = 68
@@ -1410,7 +1412,8 @@ local function Ensure()
         Card(bt, 6, 2)
         bt.rk = MakeFS2(bt, 11, DIM, "LEFT")
         bt.rk:SetPoint("LEFT", bt, "LEFT", 10, 0)
-        bt.rk:SetWidth(34)
+        bt.rk:SetWidth(38)
+        if bt.rk.SetWordWrap then bt.rk:SetWordWrap(true) end
         bt.ic = bt:CreateTexture(nil, "ARTWORK")
         bt.ic:SetSize(CB.ICON, CB.ICON)
         bt.ic:SetPoint("LEFT", bt, "LEFT", 46, 0)
@@ -1739,7 +1742,7 @@ function CB.PresetIsRaid(preset)
     if type(preset) ~= "table" then return false end
     local tab = preset.tab or preset.label
     if type(tab) ~= "string" or tab == "" then return false end
-    local base = T("团本推荐", "Raid Recommended")
+    local base = T("团本", "Raid Recommended")
     if tab == base then return true end
     local short = T("团本", "Raid")
     if tab == short then return true end
@@ -1825,7 +1828,7 @@ function CB.GuidePresetFromRank(slug, specKey)
         end
     end
     if next(items) == nil then return nil end
-    return { id = "guide", label = T("团本推荐", "Raid Recommended"), level = 60, items = items, missingSlots = missing, incomplete = false, __guide = true }
+    return { id = "guide", label = T("团本", "Raid Recommended"), level = 60, items = items, missingSlots = missing, incomplete = false, __guide = true }
 end
 
 function CB.RankList(slug, specKey, slotKey)
@@ -1879,14 +1882,14 @@ function CB.ClassUsable(id)
 end
 
 function CB.PresetLabel(preset)
-    if type(preset) ~= "table" then return T("团本前推荐", "Pre-Raid Recommended") end
+    if type(preset) ~= "table" then return T("团前", "Pre-Raid Recommended") end
     if type(preset.label) == "string" and preset.label ~= "" then
         return preset.label
     end
     if type(preset.tab) == "string" and preset.tab ~= "" then
         return preset.tab
     end
-    return T("团本前推荐", "Pre-Raid Recommended")
+    return T("团前", "Pre-Raid Recommended")
 end
 
 function CB.PresetCols(preset)
@@ -2713,6 +2716,7 @@ function CB.Paint()
                 end
                 CB.FixRec(rec)
                 rec[CB.TIER_F] = tonumber(r[2]) or 5
+                rec[CB.TAG_F] = type(r[3]) == "string" and r[3] or nil
                 list2[#list2 + 1] = rec
             end
         end
@@ -2837,7 +2841,13 @@ function CB.Paint()
             local nm = NameOf(it[1])
             local cr, cg, cb = QColor(it[6])
             local tier = tonumber(it[CB.TIER_F]) or 5
-            bt.rk:SetText(CB.TIER_ZH[tier] or CB.TIER_ZH[5])
+            local tierTxt = CB.TIER_ZH[tier] or CB.TIER_ZH[5]
+            local tagTxt = CB.TAG_ZH[it[CB.TAG_F]]
+            if tagTxt then
+                bt.rk:SetText(tagTxt .. "\n" .. tierTxt)
+            else
+                bt.rk:SetText(tierTxt)
+            end
             local ink = CB.TIER_INK[tier] or CB.TIER_INK[5]
             bt.rk:SetTextColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
             bt.nm:ClearAllPoints()

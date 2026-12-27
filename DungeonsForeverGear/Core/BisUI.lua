@@ -4904,7 +4904,7 @@ local function PresetList()
     local guideHasPre = false
     if type(gp) == "table" then
         for i = 1, #gp do
-            if gp[i].tab == L["团本前推荐"] then guideHasPre = true break end
+            if gp[i].tab == L["团前"] then guideHasPre = true break end
         end
     end
     local __pr = nil
@@ -4922,7 +4922,7 @@ local function PresetList()
         for i = 1, #gp do
             local g = gp[i]
             local dup = false
-            if __pr and g.tab == L["团本前推荐"] then dup = true end
+            if __pr and g.tab == L["团前"] then dup = true end
             if not dup then
                 out[#out + 1] = { guide = g.id, gtab = g.tab, lv = 60,
                                   gitems = g.items, gmissing = g.missing }
@@ -4943,7 +4943,7 @@ end
 
 local function PresetText(pe)
     if pe.guide then return pe.gtab end
-    if pe.fixed then return L["团本前推荐"] end
+    if pe.fixed then return L["团前"] end
     if pe.manual then return pe.type end
     if pe.auto then return format(L["%d级 自动方案"], pe.lv) end
     return pe.type
@@ -9755,7 +9755,7 @@ function BG.PreRaidPlan()
         end
     end
     if n < 1 then return nil end
-    local p = { name = L["团本前推荐"], vol = 60, tspec = BG.tspec, items = items,
+    local p = { name = L["团前"], vol = 60, tspec = BG.tspec, items = items,
                 fixed = "preraid", noEnch = true }
     if slotOk then BG.__preVal = p else BG.__preKey = nil end
     return p
@@ -9846,7 +9846,7 @@ function BG.UseGuidePlan(pe)
     local items = {}
     for k, v in pairs(pe.gitems) do items[k] = v end
     if next(items) == nil then return false end
-    local p = { name = tostring(pe.gtab or L["团本前推荐"]), vol = 60, tspec = BG.tspec,
+    local p = { name = tostring(pe.gtab or L["团前"]), vol = 60, tspec = BG.tspec,
                 items = items, guide = tostring(pe.guide or "guide"), noEnch = true }
     BG.UsePlan(p)
     BG.cur = items

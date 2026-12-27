@@ -674,8 +674,14 @@ local function BisIndex()
                                         end
                                         local bySpec = e[slug]
                                         if not bySpec then bySpec = {} e[slug] = bySpec end
+                                        local tag = (type(row) == "table" and type(row[3]) == "string" and row[3] ~= "") and row[3] or nil
                                         local cur = bySpec[specKey]
-                                        if cur == nil or tier < cur then bySpec[specKey] = tier end
+                                        local curTier = type(cur) == "table" and cur.tier or cur
+                                        if cur == nil or tier < curTier then
+                                            bySpec[specKey] = { tier = tier, tag = tag }
+                                        elseif tier == curTier and type(cur) == "table" and cur.tag and not tag then
+                                            bySpec[specKey] = { tier = tier, tag = nil }
+                                        end
                                         if primary then
                                             local p = e.__p
                                             if p == nil or tier < p then e.__p = tier end
@@ -760,9 +766,11 @@ function TL.BisHits(id)
                 if not bucket then bucket = {} others = bucket end
             end
             if bucket then
-                for specKey, tier in pairs(bySpec) do
+                for specKey, val in pairs(bySpec) do
+                    local tier, tag = val, nil
+                    if type(val) == "table" then tier, tag = val.tier, val.tag end
                     if type(tier) == "number" then
-                        bucket[#bucket + 1] = { spec = specKey, tier = tier, cls = slug }
+                        bucket[#bucket + 1] = { spec = specKey, tier = tier, tag = tag, cls = slug }
                     end
                 end
             end
@@ -833,13 +841,17 @@ local CLASS_HEX = {
     shaman = (_G.DF_NS.VisualComp.Code("0070de")),
 }
 
-local function TierText(tier, planTab)
+local function TierText(tier, planTab, tag)
     if tier < 1 then tier = 1 elseif tier > #BIS_TIER_ZH then tier = #BIS_TIER_ZH end
     local name = planTab
     if type(name) ~= "string" or name == "" then
-        name = L["团本推荐"]
+        name = L["团本"]
     end
-    return BIS_TIER_HEX[tier] .. format(L["%s-%s"], name, BIS_TIER_ZH[tier]) .. "|r"
+    if tag == "pre" then
+        local tagInk = (ns.VisualComp and ns.VisualComp.Code("a8adbd")) or ""
+        return tagInk .. L["团前"] .. "|r" .. BIS_TIER_HEX[tier] .. name .. " " .. BIS_TIER_ZH[tier] .. "|r"
+    end
+    return BIS_TIER_HEX[tier] .. name .. " " .. BIS_TIER_ZH[tier] .. "|r"
 end
 
 local C_SC_HEAD = { 0.66, 0.68, 0.74 }
@@ -1616,6 +1628,18 @@ function TL.LinesCompute(id, link, title, opts)
     local cfg = Cfg()
     local out
     local scoreN = 0
+    local stackMul = 1
+    if type(opts) == "table" then
+        local sn = tonumber(opts.stack)
+        if sn and sn > 1 and not IsSecret(sn) then stackMul = math.floor(sn) end
+    end
+    local function StackMoney(v)
+        return DisenMoney(v * stackMul)
+    end
+    local function StackLabel(text)
+        if stackMul > 1 then return text .. "×" .. tostring(stackMul) end
+        return text
+    end
     local function add(text, col, cont, mark)
         if not out then out = {} end
         out[#out + 1] = { text, col[1], col[2], col[3], cont, mark }
@@ -1668,21 +1692,21 @@ function TL.LinesCompute(id, link, title, opts)
         if tokHits then
             for i = 1, #tokHits do
                 local h = tokHits[i]
-                local txt = TierText(h.tier, h.cat)
+                local txt = TierText(h.tier, h.cat, h.tag)
                 if type(h.spec) == "string" and h.spec ~= "" then
                     local ink = CLASS_HEX[h.cls] or ""
                     local zh = SpecZh(h.spec, h.cls) or h.spec
                     local specTxt = ink ~= "" and (ink .. zh .. "|r") or zh
                     txt = format("%s · %s", specTxt, txt)
                 end
-                add(txt, C_WHITE, i > 1)
+                add(txt, C_WHITE, true)
             end
         end
         local hits = TL.BisHits(id)
         if hits then
             for i = 1, #hits do
                 local h = hits[i]
-                local txt = TierText(h.tier, h.cat)
+                local txt = TierText(h.tier, h.cat, h.tag)
                 if h.inst then
                     txt = format(L["本专精 · %s"], txt)
                 elseif type(h.spec) == "string" and h.spec ~= "" then
@@ -1691,7 +1715,7 @@ function TL.LinesCompute(id, link, title, opts)
                     local specTxt = ink ~= "" and (ink .. zh .. "|r") or zh
                     txt = format("%s · %s", specTxt, txt)
                 end
-                add(txt, C_WHITE, i > 1)
+                add(txt, C_WHITE, true)
             end
         end
     end
@@ -1798,7 +1822,7 @@ function TL.LinesCompute(id, link, title, opts)
         end
         if type(sell) == "number" and sell > 0 then
             if not out then out = {} end
-            out[#out + 1] = { L["卖商人价格"], C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, DisenMoney(sell), C_WHITE[1], C_WHITE[2], C_WHITE[3] }
+            out[#out + 1] = { StackLabel(L["卖商人价格"]), C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, StackMoney(sell), C_WHITE[1], C_WHITE[2], C_WHITE[3] }
         end
     end
     if cfg.ahPrice and not dupPrice then
@@ -1806,7 +1830,7 @@ function TL.LinesCompute(id, link, title, opts)
         if v then
             local label = (cfg.ahFiltered ~= false) and L["拍卖行价格（滤）"] or L["拍卖行价格"]
             if not out then out = {} end
-            out[#out + 1] = { label, C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, DisenMoney(v), C_WHITE[1], C_WHITE[2], C_WHITE[3] }
+            out[#out + 1] = { StackLabel(label), C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, StackMoney(v), C_WHITE[1], C_WHITE[2], C_WHITE[3] }
         end
     end
     if cfg.ahQty and not dupPrice then
@@ -1860,10 +1884,10 @@ function TL.PriceLines(id, title)
     return PackRows(rows, 0)
 end
 
-function TL.TipLines(id, link, title)
+function TL.TipLines(id, link, title, opts)
     local cfg = Cfg()
     if not cfg.global then return nil end
-    return TL.Lines(id, link, title)
+    return TL.Lines(id, link, title, opts)
 end
 
 local EXCLUDE = {
@@ -1901,6 +1925,56 @@ local function TipTitle(tt)
     return nil
 end
 
+TL.StackCountOf = function(tt)
+    if not tt then return nil end
+    local function SlotCount(bag, slot)
+        if type(bag) ~= "number" or type(slot) ~= "number" then return nil end
+        local C = _G.C_Container
+        local get = type(C) == "table" and C.GetContainerItemInfo or nil
+        if type(get) ~= "function" then get = _G.GetContainerItemInfo end
+        if type(get) ~= "function" then return nil end
+        local ok, info = pcall(get, bag, slot)
+        if not ok or type(info) ~= "table" then return nil end
+        local n = tonumber(info.stackCount)
+        if not n or n < 1 or IsSecret(n) then return nil end
+        return math.floor(n)
+    end
+    local info
+    if type(tt.GetPrimaryTooltipInfo) == "function" then
+        local ok, v = pcall(tt.GetPrimaryTooltipInfo, tt)
+        if ok and type(v) == "table" then info = v end
+    end
+    if info and info.getterName == "GetBagItem" and type(info.getterArgs) == "table" then
+        local n = SlotCount(info.getterArgs[1], info.getterArgs[2])
+        if n and n > 1 then return n end
+    end
+    local owner
+    if type(tt.GetOwner) == "function" then
+        local ok, v = pcall(tt.GetOwner, tt)
+        if ok then owner = v end
+    end
+    if type(owner) == "table" then
+        local bag, slot
+        if type(owner.GetSlotAndBagID) == "function" then
+            local ok, b, s = pcall(owner.GetSlotAndBagID, owner)
+            if ok and type(b) == "number" and type(s) == "number" then bag, slot = b, s end
+        end
+        if not bag and type(owner.GetBagID) == "function" and type(owner.GetID) == "function" then
+            local okb, b = pcall(owner.GetBagID, owner)
+            local oks, s = pcall(owner.GetID, owner)
+            if okb and oks and type(b) == "number" and type(s) == "number" then bag, slot = b, s end
+        end
+        if not bag and type(owner.bag) == "number" and type(owner.slot) == "number" then
+            bag, slot = owner.bag, owner.slot
+        end
+        if bag then
+            local n = SlotCount(bag, slot)
+            if n and n > 1 then return n end
+        end
+    end
+    return nil
+end
+
 local function Augment(tt, data)
     if not tt then return end
     if tt.__dfOwn then return end
@@ -1918,13 +1992,38 @@ local function Augment(tt, data)
     end
     augStamp[tt] = id
     tt.__dfAugId = id
-    local lines, scoreN = TL.TipLines(id, link, TipTitle(tt))
+    local shiftOn = type(IsShiftKeyDown) == "function" and IsShiftKeyDown() and true or false
+    local stackN = 1
+    if cfg.vendorPrice or cfg.ahPrice then
+        local sn = TL.StackCountOf(tt)
+        if sn and sn > 1 then stackN = sn end
+    end
+    local tipOpts = (shiftOn and stackN > 1) and { stack = stackN } or nil
+    local lines, scoreN = TL.TipLines(id, link, TipTitle(tt), tipOpts)
     local written, appended = Append(tt, lines, 0, scoreN)
     if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
     local n = type(lines) == "table" and #lines or 0
     tt.__dfAugN = n
     tt.__dfScoreN = tonumber(appended) or 0
     tt.__dfScoreShown = tt.__dfScoreN > 0
+    local priceHit = false
+    if type(lines) == "table" then
+        local sellLbl = L["卖商人价格"]
+        local ahLbl = L["拍卖行价格"]
+        local ahfLbl = L["拍卖行价格（滤）"]
+        for i = 1, #lines do
+            local ln = lines[i]
+            if type(ln) == "table" and type(ln[1]) == "string" and type(ln[7]) == "string" then
+                local label = ln[1]
+                if label:sub(1, #sellLbl) == sellLbl or label:sub(1, #ahLbl) == ahLbl or label:sub(1, #ahfLbl) == ahfLbl then
+                    priceHit = true
+                    break
+                end
+            end
+        end
+    end
+    tt.__dfStack = priceHit and stackN or nil
+    tt.__dfShift = shiftOn
     if cfg.global and cfg.bisScore and C_Timer and C_Timer.After and not tt.__dfScoreShown then
         tt.__dfAugTries = 3
         local function Retry()
@@ -1936,7 +2035,7 @@ local function Augment(tt, data)
             local rows = ScoreRows(id, link)
             if rows then
                 if (tt.__dfAugN or 0) == 0 then
-                    local ls, sN = TL.TipLines(id, link, TipTitle(tt))
+                    local ls, sN = TL.TipLines(id, link, TipTitle(tt), tipOpts)
                     local _, got = Append(tt, ls, 0, sN)
                     tt.__dfAugN = type(ls) == "table" and #ls or 0
                     tt.__dfScoreN = (tt.__dfScoreN or 0) + (tonumber(got) or 0)
@@ -1972,6 +2071,8 @@ local function HookTip(tt, withSetItem)
         self.__dfScoreN = nil
         self.__dfAugTries = nil
         self.__dfScoreShown = nil
+        self.__dfStack = nil
+        self.__dfShift = nil
     end)
     if withSetItem ~= false then
         pcall(tt.HookScript, tt, "OnTooltipSetItem", function() Augment(tt) end)
@@ -2362,4 +2463,26 @@ do
         end
     end
     pcall(EnsureMidDrop)
+end
+
+do
+    local ev = CreateFrame("Frame")
+    if ev.RegisterEvent then
+        ev:RegisterEvent("MODIFIER_STATE_CHANGED")
+        ev:SetScript("OnEvent", function(_, event, key)
+            if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+            local tt = _G.GameTooltip
+            if not (tt and type(tt.IsShown) == "function" and tt:IsShown()) then return end
+            local down = type(IsShiftKeyDown) == "function" and IsShiftKeyDown() and true or false
+            if (tt.__dfShift and true or false) == down then return end
+            local n = tonumber(tt.__dfStack) or 1
+            if n <= 1 then return end
+            if type(tt.RefreshData) ~= "function" then return end
+            if tt.__dfRefreshing then return end
+            tt.__dfRefreshing = true
+            pcall(tt.RefreshData, tt)
+            tt.__dfRefreshing = nil
+        end)
+        TL.__stackEvt = ev
+    end
 end
