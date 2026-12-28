@@ -517,7 +517,7 @@ function PV.NewCard(parent)
     local layer = ns.hui and ns.hui.layer
     if ns.hui and ns.hui.BuildRoundedBG and layer then
         local base, border = ns.hui.BuildRoundedBG(f, 6, layer.L2, "both", true, 1)
-        if ns.ForeverSkin then ns.ForeverSkin.Card(f,base,border) end
+        if ns.ForeverSkin then ns.ForeverSkin.Card(f,base,border,nil,true) end
     else
         f.edge = f:CreateTexture(nil, "BACKGROUND")
         f.edge:SetAllPoints(f)
@@ -564,6 +564,7 @@ function PV.NewCard(parent)
     end)
     ForwardWheel(f)
     if ns.ForeverSkin then ns.ForeverSkin.CardMouse(f,f.hover) end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
     return f
 end
 
@@ -1111,9 +1112,15 @@ function PV.Build(page)
     headCard:SetSize(PV.W, PV.HEAD_H)
     headCard:SetPoint("TOPLEFT", page, "TOPLEFT", PV.X, -PV.HEAD_TOP)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(headCard, 6, ns.hui.layer.L1, "both", false)
+        local headFill = ns.hui.BuildRoundedBG(headCard, 6, ns.hui.layer.L1, "both", false)
+        local headBorder, headCovers
         if ns.hui.BuildRoundBorder then
-            ns.hui.BuildRoundBorder(headCard, 6, ns.hui.CARD_BORDER, headCard, "OVERLAY", "both", 1)
+            headBorder, headCovers = ns.hui.BuildRoundBorder(headCard, 6, ns.hui.CARD_BORDER, headCard, "OVERLAY", "both", 1)
+        end
+        if ns.ForeverSkin and headFill then
+            ns.ForeverSkin.Card(headCard, headFill, headBorder, nil, true)
+            ns.ForeverSkin.Suppress(headCard, headCovers)
+            ns.ForeverSkin.Chamfer(headCard, 6)
         end
     else
         headCard.edge = headCard:CreateTexture(nil, "BACKGROUND")
@@ -1126,7 +1133,18 @@ function PV.Build(page)
     end
     headCard.art = headCard:CreateTexture(nil, "BACKGROUND")
     headCard.art:SetDrawLayer("BACKGROUND", 2)
-    headCard.art:SetAllPoints(headCard)
+    local function LayoutHeadArt(native)
+        if native == nil and ns.ForeverSkin then native = ns.ForeverSkin.IsActive() end
+        headCard.art:ClearAllPoints()
+        if native and headCard.__dfLook and headCard.__dfLook.role == "card" then
+            headCard.art:SetPoint("TOPLEFT", headCard, "TOPLEFT", 6, -6)
+            headCard.art:SetPoint("BOTTOMRIGHT", headCard, "BOTTOMRIGHT", -6, 6)
+        else
+            headCard.art:SetAllPoints(headCard)
+        end
+    end
+    LayoutHeadArt()
+    if ns.ForeverSkin then ns.ForeverSkin.OnChange(LayoutHeadArt) end
     if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(headCard.art) end
     headCard.art:SetTexture(PV.HEAD_ART)
     headCard.art:SetTexCoord(PV.HEAD_TEX[1], PV.HEAD_TEX[2], PV.HEAD_TEX[3], PV.HEAD_TEX[4])
@@ -1179,7 +1197,11 @@ function PV.Build(page)
         if inner then r1, g1, b1 = 0x16, 0x1A, 0x22 end
         if ns.hui and ns.hui.BuildRoundedBG and layer then
             local base, border = ns.hui.BuildRoundedBG(f, 6, inner and layer.L2 or layer.L1, "both", true, 1)
-            if ns.ForeverSkin then ns.ForeverSkin.Card(f,base,border,nil,true) end
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Card(f,base,border,nil,true)
+                if not inner then ns.ForeverSkin.Chamfer(f,6) end
+                if inner and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+            end
         else
             f.edge = f:CreateTexture(nil, "BACKGROUND")
             f.edge:SetAllPoints(f)
@@ -1471,8 +1493,9 @@ function PV.Build(page)
             GameTooltip:Hide()
         end)
         if ns.ForeverSkin and bt.__huiCard then
-            ns.ForeverSkin.Card(bt,bt.__huiCard.fill,bt.__huiCard.border,bt.__hov)
+            ns.ForeverSkin.Card(bt,bt.__huiCard.fill,bt.__huiCard.border,bt.__hov,true)
             ns.ForeverSkin.CardMouse(bt)
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(bt) end
         end
         PV.markChips[i] = bt
     end
@@ -1719,8 +1742,9 @@ function PV.Build(page)
     pop:SetFrameStrata("DIALOG")
     pop:SetFrameLevel(page:GetFrameLevel() + 30)
     pop:EnableMouse(true)
+    local popFill
     if ns.hui and ns.huiTheme == "hui" and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(pop, 8, "both", ns.hui.layer.L1)
+        popFill = ns.hui.SkinPopup(pop, 8, "both", ns.hui.layer.L1)
         if ns.hui.SkinShadow then ns.hui.SkinShadow(pop, nil, nil, 8) end
     elseif ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
         ns.hui.BuildRoundedBG(pop, 8, ns.hui.layer.L1, "both", true, 1)
@@ -1728,6 +1752,10 @@ function PV.Build(page)
         local b = pop:CreateTexture(nil, "BACKGROUND")
         b:SetAllPoints(pop)
         b:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x0A/255, 0x0C/255, 0x10/255, 0.97))
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        if popFill then pop.__dfWindowFill = popFill end
+        ns.ForeverSkin.Register(pop, "hudWindow")
     end
     pop.title = MakeFS(pop, 16, C_GOLD, "LEFT")
     pop.title:SetPoint("TOPLEFT", pop, "TOPLEFT", 12, -12)
@@ -1755,11 +1783,7 @@ function PV.Build(page)
         if pop:IsShown() then pop:Hide() end
     end)
 
-    local escReady = false
-    for i = 1, #UISpecialFrames do
-        if UISpecialFrames[i] == "DungeonsForeverPvPRankPop" then escReady = true end
-    end
-    if not escReady then tinsert(UISpecialFrames, "DungeonsForeverPvPRankPop") end
+    ns.RegisterSpecialFrame("DungeonsForeverPvPRankPop")
 
     pop:Hide()
     PV.rankPop = pop
@@ -1770,8 +1794,9 @@ function PV.Build(page)
     spop:SetFrameStrata("DIALOG")
     spop:SetFrameLevel(page:GetFrameLevel() + 30)
     spop:EnableMouse(true)
+    local spopFill
     if ns.hui and ns.huiTheme == "hui" and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(spop, 8, "both", ns.hui.layer.L1)
+        spopFill = ns.hui.SkinPopup(spop, 8, "both", ns.hui.layer.L1)
         if ns.hui.SkinShadow then ns.hui.SkinShadow(spop, nil, nil, 8) end
     elseif ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
         ns.hui.BuildRoundedBG(spop, 8, ns.hui.layer.L1, "both", true, 1)
@@ -1779,6 +1804,10 @@ function PV.Build(page)
         local sb = spop:CreateTexture(nil, "BACKGROUND")
         sb:SetAllPoints(spop)
         sb:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 0.97))
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        if spopFill then spop.__dfWindowFill = spopFill end
+        ns.ForeverSkin.Register(spop, "hudWindow")
     end
     spop.title = MakeFS(spop, 16, C_GOLD, "LEFT")
     spop.title:SetPoint("TOPLEFT", spop, "TOPLEFT", 12, -12)
@@ -1825,11 +1854,7 @@ function PV.Build(page)
     page:HookScript("OnHide", function()
         if spop:IsShown() then spop:Hide() end
     end)
-    local sesc = false
-    for i = 1, #UISpecialFrames do
-        if UISpecialFrames[i] == "DungeonsForeverPvPSealPop" then sesc = true end
-    end
-    if not sesc then tinsert(UISpecialFrames, "DungeonsForeverPvPSealPop") end
+    ns.RegisterSpecialFrame("DungeonsForeverPvPSealPop")
 
     local eliteCard = NewRoundCard(PV.W, PV.VIEW_H)
     eliteCard:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)

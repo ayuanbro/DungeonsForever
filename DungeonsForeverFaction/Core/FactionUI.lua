@@ -87,8 +87,14 @@ FV.QDET = FV.RW - 28 - FV.QCOL - GUTTER
 FV.QBAR = 7
 FV.QTXT = FV.QDET - FV.QBAR - 8
 FV.QTOP = 40
+FV.QTOOL_H = 28
+FV.QFILTER_W = 88
+FV.QSEARCH_W = FV.QCOL - FV.QFILTER_W - 12
 FV.QROW_H = 40
 FV.QROW_PITCH = 42
+FV.QGROUP_H_NATIVE = 25
+FV.QLEAF_H_NATIVE = 34
+FV.QROW_GAP_NATIVE = 1
 FV.QROW_W = FV.QCOL - FV.QBAR
 FV.QHEAD_H = 22
 FV.QST_H = (ns.hui and ns.hui.ChipH and ns.hui.ChipH(14)) or 13.7
@@ -929,7 +935,7 @@ function FV:FillQuestObj(q)
 end
 
 function FV:ScheduleHydrate()
-    if FV.__hydTimer then return end
+    if FV.__hydTimer or FV.__hydChecking then return end
     local n = tonumber(FV.__hydTries) or 0
     if n >= 30 then return end
     FV.__hydTries = n + 1
@@ -938,7 +944,22 @@ function FV:ScheduleHydrate()
         C_Timer.After(0.5, function()
             FV.__hydTimer = nil
             if FV.built and FV.page and FV.page.IsShown and FV.page:IsShown() then
-                FV.RequestRender()
+                local before = tonumber(FV.__hydSeq) or 0
+                local fid = Cfg().sel
+                local list = type(ns.FactionQuests) == "table" and ns.FactionQuests[fid] or nil
+                FV.__hydChecking = true
+                if type(list) == "table" then
+                    for i = 1, #list do
+                        local row = list[i]
+                        if type(row) == "table" then FV:HydrateRow(row) end
+                    end
+                end
+                FV.__hydChecking = nil
+                if (tonumber(FV.__hydSeq) or 0) ~= before then
+                    FV.RequestRender()
+                else
+                    FV:ScheduleHydrate()
+                end
             end
         end)
     else
@@ -999,13 +1020,10 @@ function FV:ScheduleDetailRefresh(q)
             FV.__qdT = nil
             if FV.__qdRef ~= q then return end
             if not (FV.built and FV.page and FV.page.IsShown and FV.page:IsShown() and FV:Tab() == "quest") then return end
-            local changed = false
-            if not q.__hyd then
-                FV:HydrateRow(q)
-                changed = true
-            end
-            if q.obj == nil and FV:FillQuestObj(q) then changed = true end
-            if changed then FV:PaintQuestDetail() end
+            local before = tonumber(FV.__hydSeq) or 0
+            if not q.__hyd then FV:HydrateRow(q) end
+            if q.obj == nil and FV:FillQuestObj(q) then FV.__hydSeq = (tonumber(FV.__hydSeq) or 0) + 1 end
+            if (tonumber(FV.__hydSeq) or 0) ~= before then FV:PaintQuestDetail() end
             if (not q.__hyd) or q.obj == nil then FV:ScheduleDetailRefresh(q) end
         end)
     else
@@ -1019,8 +1037,14 @@ function FV:HydrateRow(q)
         if q.__hydVer ~= ver then
             q.__hyd = nil
         else
-            if q.obj == nil and not FV:FillQuestObj(q) then
-                if q.__auto then FV:ScheduleDetailRefresh(q) else FV:ScheduleHydrate() end
+            if q.obj == nil then
+                if FV:FillQuestObj(q) then
+                    FV.__hydSeq = (tonumber(FV.__hydSeq) or 0) + 1
+                elseif q.__auto then
+                    FV:ScheduleDetailRefresh(q)
+                else
+                    FV:ScheduleHydrate()
+                end
             end
             return
         end
@@ -1147,6 +1171,7 @@ function FV:HydrateRow(q)
     end
     q.__hydVer = ver
     q.__hyd = true
+    FV.__hydSeq = (tonumber(FV.__hydSeq) or 0) + 1
 end
 
 function FV:HydrateQuests(list)
@@ -1598,6 +1623,18 @@ local function MakeQRow(parent)
     if HUI and ns.hui.HuiCardFX then
         ns.hui.HuiCardFX(r, 6, 2)
     end
+    r.tog = MakeFS(r, 16, C_GOLD, "RIGHT")
+    r.tog:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+    r.tog:SetWidth(16)
+    r.tog:SetWordWrap(false)
+    r.tog:Hide()
+    r.togTex = r:CreateTexture(nil, "OVERLAY")
+    r.togTex:SetSize(13, 13)
+    r.togTex:SetPoint("RIGHT", r, "RIGHT", -10, 0)
+    r.togTex:Hide()
+    r.rule = r:CreateTexture(nil, "ARTWORK")
+    r.rule:SetHeight(1)
+    r.rule:Hide()
     r.stDisc = r:CreateTexture(nil, "ARTWORK")
     r.stDisc:SetSize(FV.QST_H, FV.QST_H)
     r.stDisc:SetPoint("RIGHT", r, "RIGHT", -8, 0)
@@ -1712,6 +1749,7 @@ local function MakeQItem(parent)
     if HUI and ns.hui.HuiCardFX then
         ns.hui.HuiCardFX(cd, 12, 2)
     end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(cd) end
     cd.iconTex = cd:CreateTexture(nil, "ARTWORK")
     cd.iconTex:SetSize(32, 32)
     cd.iconTex:SetPoint("LEFT", cd, "LEFT", 6, 0)
@@ -1847,6 +1885,7 @@ if ns.ForeverSkin then
         if not (FV.built and ns.PageVisible(FV.page)) then return end
         for _, row in ipairs(FV.rows or {}) do FitFactionRow(row,native) end
         if FV:Tab() == "quest" then
+            FV:PaintQuestList()
             FV:PaintQuestDetail()
         else
             for _, f in ipairs(FV.rCards or {}) do
@@ -1872,6 +1911,7 @@ FV.Build = function(page)
     leftCard:SetPoint("TOPLEFT", page, "TOPLEFT", FV.X, -FV.CARD_TOP)
     leftCard:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", FV.X + FV.LW, FV.CARD_BOT)
     RoundBG(leftCard, 6, HUI and ns.hui.layer.L1 or nil)
+    if ns.ForeverSkin then ns.ForeverSkin.Chamfer(leftCard,6) end
     FV.leftCard = leftCard
     coroutine.yield()
 
@@ -1879,6 +1919,7 @@ FV.Build = function(page)
     rightCard:SetPoint("TOPLEFT", page, "TOPLEFT", FV.X + FV.LW + GUTTER, -FV.CARD_TOP)
     rightCard:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -FV.X, FV.CARD_BOT)
     RoundBG(rightCard, 6, HUI and ns.hui.layer.L1 or nil)
+    if ns.ForeverSkin then ns.ForeverSkin.Chamfer(rightCard,6) end
     FV.rightCard = rightCard
     coroutine.yield()
 
@@ -1903,7 +1944,10 @@ FV.Build = function(page)
     FV.searchPH = MakeFS(sb, 14, C_DIM, "LEFT")
     FV.searchPH:SetPoint("LEFT", sb, "LEFT", 8, 0)
     FV.searchPH:SetText(L["搜索阵营…"])
-    if ns.ForeverSkin then ns.ForeverSkin.Register(sb, "search", { edit = eb }) end
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Register(sb, "search", { edit = eb })
+        if ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(sb, eb, FV.searchPH) end
+    end
     coroutine.yield()
 
     local fb = NewButton(leftCard, FilterCaption(), 88, 24, 14)
@@ -2191,6 +2235,76 @@ FV.Build = function(page)
     qPage:Hide()
     FV.qPage = qPage
 
+    FV.__qFilter = FV.__qFilter or "all"
+    local qs = CreateFrame("Frame", nil, qPage)
+    qs:SetSize(FV.QSEARCH_W, 24)
+    qs:SetPoint("TOPLEFT", qPage, "TOPLEFT", 4, 0)
+    RoundBG(qs, 8, HUI and ns.hui.layer.L2 or nil)
+    FV.qSearchBox = qs
+    local qeb = CreateFrame("EditBox", nil, qs)
+    qeb:SetAllPoints()
+    qeb:SetFont(ns.FONT, 11, "")
+    qeb:SetTextInsets(6, 6, 0, 0)
+    qeb:SetAutoFocus(false)
+    qeb:SetMaxLetters(30)
+    qeb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    qeb:SetScript("OnTextChanged", function(self)
+        local txt = self:GetText() or ""
+        FV.__qSearch = string.lower(txt)
+        if FV.qSearchPH then FV.qSearchPH:SetShown(txt == "") end
+        if FV.qScroll and FV.qScroll.SetVerticalScroll then FV.qScroll:SetVerticalScroll(0) end
+        FV:PaintQuestList()
+    end)
+    FV.qSearchEdit = qeb
+    FV.qSearchPH = MakeFS(qs, 14, C_DIM, "LEFT")
+    FV.qSearchPH:SetPoint("LEFT", qs, "LEFT", 8, 0)
+    FV.qSearchPH:SetText(L["搜索"] .. "…")
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Register(qs, "search", { edit = qeb })
+        if ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(qs, qeb, FV.qSearchPH) end
+    end
+    coroutine.yield()
+
+    local qfb = NewButton(qPage, L["过滤器"], FV.QFILTER_W, 24, 14)
+    qfb:SetPoint("TOPRIGHT", qPage, "TOPLEFT", FV.QCOL - 4, 0)
+    SetButtonSelected(qfb, false)
+    qfb:SetScript("OnClick", function(self)
+        ns.PlaySound(1)
+        local list = QuestListOf(Cfg().sel)
+        local auto = type(list) == "table" and list.__auto == true
+        local items = {}
+        if auto then
+            local cur = FV.__qFilter or "all"
+            local defs = {
+                { key = "all", text = L["全部"] },
+                { key = "todo", text = L["未完成"] },
+                { key = "done", text = L["已完成"] },
+            }
+            for i = 1, #defs do
+                local d = defs[i]
+                local key = d.key
+                items[#items + 1] = { text = d.text, checked = (cur == key), func = function()
+                    FV.__qFilter = key
+                    if FV.qScroll and FV.qScroll.SetVerticalScroll then FV.qScroll:SetVerticalScroll(0) end
+                    FV:PaintQuestList()
+                end }
+            end
+        else
+            local cur = StageOf(list)
+            for _, key in ipairs(FV.QTIERS) do
+                local tierKey = key
+                items[#items + 1] = { text = QT_BTN[tierKey], checked = (cur == tierKey), func = function()
+                    FV:SetStage(tierKey)
+                end }
+            end
+        end
+        if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = self, anchor = self }) end
+    end)
+    FV.qFilterBtn = qfb
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(qfb) end
+    if ns.ForeverSkin and ns.ForeverSkin.LegacyDropdown then ns.ForeverSkin.LegacyDropdown(qfb) end
+    coroutine.yield()
+
     FV.stageBtns = {}
     local sx = 0
     for i, key in ipairs(FV.QTIERS) do
@@ -2203,13 +2317,14 @@ FV.Build = function(page)
             FV:SetStage(self.__key)
         end)
         FV.stageBtns[i] = bt
+        bt:Hide()
         sx = sx + FV.QTIER_W[i] + 2
         coroutine.yield()
     end
     coroutine.yield()
 
     local qScroll = CreateFrame("ScrollFrame", nil, qPage)
-    qScroll:SetPoint("TOPLEFT", qPage, "TOPLEFT", 0, -28)
+    qScroll:SetPoint("TOPLEFT", qPage, "TOPLEFT", 0, -FV.QTOOL_H)
     qScroll:SetPoint("BOTTOMRIGHT", qPage, "BOTTOMLEFT", FV.QCOL, 0)
     qScroll:EnableMouseWheel(true)
     qScroll:SetScript("OnMouseWheel", function(_, delta)
@@ -2224,7 +2339,7 @@ FV.Build = function(page)
     coroutine.yield()
 
     local dqScroll = CreateFrame("ScrollFrame", nil, qPage)
-    dqScroll:SetPoint("TOPLEFT", qPage, "TOPLEFT", FV.QCOL + FV.QGAP, 0)
+    dqScroll:SetPoint("TOPLEFT", qPage, "TOPLEFT", FV.QCOL + FV.QGAP, -FV.QTOOL_H)
     dqScroll:SetPoint("BOTTOMRIGHT", qPage, "BOTTOMRIGHT", -FV.QBAR, 0)
     dqScroll:EnableMouseWheel(true)
     dqScroll:SetScript("OnMouseWheel", function(_, delta)
@@ -2410,6 +2525,7 @@ end
 
 function FV:CardHover(f, on)
     if not (f and f.__huiCard and ns.hui and ns.hui.HuiCardState) then return end
+    if f.__qGroup and not (ns.ForeverSkin and ns.ForeverSkin.IsActive()) then return end
     local st = (on and not f.__selActive) and "hover" or "norm"
     if f.__hst == st then return end
     ns.hui.HuiCardState(f, st)
@@ -2487,6 +2603,11 @@ function FV:PaintTab()
 end
 
 function FV:SelectFaction(fid)
+    FV.__qSearch = ""
+    if FV.qSearchEdit then
+        if (FV.qSearchEdit:GetText() or "") ~= "" then FV.qSearchEdit:SetText("") end
+        if FV.qSearchEdit.ClearFocus then FV.qSearchEdit:ClearFocus() end
+    end
     Cfg().sel = fid
     FV.__qnTries = 0
     FV.__qdRef = nil
@@ -3016,6 +3137,7 @@ function FV:MakeRewardCard(cardW)
     if HUI and ns.hui.HuiCardFX then
         ns.hui.HuiCardFX(cd, 12, 2)
     end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(cd) end
     cd.iconTex = cd:CreateTexture(nil, "ARTWORK")
     cd.iconTex:SetSize(32, 32)
     cd.iconTex:SetPoint("LEFT", cd, "LEFT", 6, 0)
@@ -3332,6 +3454,8 @@ local AUTO_CAT_LABEL = {
 local AUTO_OPEN_DEFAULT = { log = true, available = true, repeatable = true }
 
 function FV:AutoGroupOpen(key, defaultOpen)
+    if type(FV.__qSearch) == "string" and FV.__qSearch ~= "" then return true end
+    if (FV.__qFilter or "all") ~= "all" then return true end
     local v = FV.__qtreeOpen and FV.__qtreeOpen[key]
     if v == nil then return defaultOpen == true end
     return v == true
@@ -3413,29 +3537,11 @@ function FV:PaintQuestList()
     local cull = {}
     FV.qCull = cull
     if FV.qScroll and FV.qPage then
-        FV.qScroll:SetPoint("TOPLEFT", FV.qPage, "TOPLEFT", 0, auto and 0 or -28)
+        FV.qScroll:SetPoint("TOPLEFT", FV.qPage, "TOPLEFT", 0, -FV.QTOOL_H)
     end
 
     for _, bt in ipairs(FV.stageBtns or {}) do
-        bt:SetShown(not auto)
-        local n = 0
-        if not auto and type(list) == "table" then
-            for _, q in ipairs(list) do
-                if q.tier == bt.__key then n = n + 1 end
-            end
-        end
-        bt:SetText(format(("%s " .. _G.DF_NS.VisualComp.Code("5a6274") .. "%d|r"), QT_BTN[bt.__key], n))
-        local on = (not auto and bt.__key == stage)
-        SetButtonSelected(bt, on, "tab")
-        local fs = bt.GetFontString and bt:GetFontString()
-        if fs then
-            if on then
-                fs:SetTextColor(1, 1, 1)
-            else
-                local col = QT_COLOR[bt.__key]
-                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
-            end
-        end
+        bt:Hide()
     end
 
     for i = 1, #FV.qRows do
@@ -3450,24 +3556,46 @@ function FV:PaintQuestList()
     if type(list) ~= "table" then
         FV.qEmpty:ClearAllPoints()
         FV.qEmpty:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, 0)
+        FV.qEmpty:SetText(L["本阵营暂无任务数据"])
         FV.qEmpty:Show()
         FV.qChild:SetHeight(24)
         FV:CullQuestList()
         return
     end
 
+    local needle = type(FV.__qSearch) == "string" and FV.__qSearch or ""
+    local stateFilter = type(FV.__qFilter) == "string" and FV.__qFilter or "all"
+    local work = list
+    if needle ~= "" or (auto and stateFilter ~= "all") then
+        work = {}
+        for _, q in ipairs(list) do
+            local keep = true
+            if auto and stateFilter == "done" and q.state ~= "completed" then keep = false end
+            if auto and stateFilter == "todo" and q.state == "completed" then keep = false end
+            if keep and needle ~= "" then
+                local qn = string.lower(QName(q) or "")
+                local id1 = q.id and q.id[1]
+                local hit = string.find(qn, needle, 1, true) ~= nil
+                if not hit and id1 ~= nil then hit = string.find(tostring(id1), needle, 1, true) ~= nil end
+                if not hit then keep = false end
+            end
+            if keep then work[#work + 1] = q end
+        end
+    end
+
     local rows
     if auto then
-        rows = FV:AutoTreeRows(fid, list)
+        rows = FV:AutoTreeRows(fid, work)
     else
         rows = {}
-        for _, q in ipairs(list) do
+        for _, q in ipairs(work) do
             if q.tier == stage then rows[#rows + 1] = q end
         end
     end
     local cur = SelQuestOf(fid, list, stage)
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local headH = auto and 0 or FV.QHEAD_H
-    local rowY0 = auto and 2 or headH + 4
+    local rowY0 = auto and (native and 5 or 2) or headH + (native and 5 or 4)
 
     if not auto then
         local head = FV.qHead
@@ -3491,11 +3619,35 @@ function FV:PaintQuestList()
     if n == 0 then
         FV.qEmpty:ClearAllPoints()
         FV.qEmpty:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, -rowY0)
+        if needle ~= "" or (auto and stateFilter ~= "all") then
+            FV.qEmpty:SetText(L["没有符合条件的任务"])
+        else
+            FV.qEmpty:SetText(L["本阵营暂无任务数据"])
+        end
         FV.qEmpty:Show()
     end
 
-    local pitch = FV.QROW_PITCH
-    local totalH = rowY0 + n * pitch + 4
+    local tops, hs = {}, {}
+    local ycur = rowY0
+    local gap = native and FV.QROW_GAP_NATIVE or 2
+    for i = 1, n do
+        local q = rows[i]
+        local h
+        if native then
+            h = (q.kind == "group") and FV.QGROUP_H_NATIVE or FV.QLEAF_H_NATIVE
+        else
+            h = FV.QROW_H
+        end
+        tops[i] = ycur
+        hs[i] = h
+        ycur = ycur + h + gap
+    end
+    local totalH
+    if n > 0 then
+        totalH = tops[n] + hs[n] + gap + (native and 5 or 4)
+    else
+        totalH = rowY0 + (native and 5 or 4)
+    end
     FV.qChild:SetHeight(max(10, totalH))
     local viewH = tonumber(FV.qScroll.GetHeight and FV.qScroll:GetHeight()) or 0
     if viewH <= 0 then viewH = 600 end
@@ -3509,15 +3661,21 @@ function FV:PaintQuestList()
 
     local first, last = 1, 0
     if n > 0 then
-        first = floor((v - rowY0) / pitch) + 1
-        if first < 1 then first = 1 end
-        last = floor((v + viewH - rowY0) / pitch) + 1
-        if last > n then last = n end
-        first = first - 4
-        if first < 1 then first = 1 end
-        last = last + 4
-        if last > n then last = n end
-        if last < first then first, last = 1, 0 end
+        local fi, li = nil, nil
+        local vtop, vbot = v - 2, v + viewH + 2
+        for i = 1, n do
+            local top = tops[i]
+            if (top + hs[i]) > vtop and top < vbot then
+                if not fi then fi = i end
+                li = i
+            end
+        end
+        if fi then
+            first = fi - 4
+            if first < 1 then first = 1 end
+            last = li + 4
+            if last > n then last = n end
+        end
     end
 
     local used = 0
@@ -3536,8 +3694,9 @@ function FV:PaintQuestList()
         r.__open = nil
         if q.kind == "group" then
             local isZone = q.group == "zone"
-            local col = isZone and C_TEXT or C_GOLD
+            local col = (isZone and not native) and C_TEXT or C_GOLD
             local x = isZone and 22 or 12
+            r.__qGroup = true
             r.__qid = nil
             r.__selActive = nil
             r.__kind = "group"
@@ -3546,21 +3705,64 @@ function FV:PaintQuestList()
             r.__tip = L["点击折叠 / 展开该组"]
             r.name:ClearAllPoints()
             r.name:SetPoint("LEFT", r, "LEFT", x, 0)
-            r.name:SetWidth(FV.QROW_W - x - 16)
-            r.name:SetText((q.open and "- " or "+ ") .. q.title .. "  "
+            r.name:SetWidth(FV.QROW_W - x - 28)
+            r.name:SetText(q.title .. "  "
                 .. _G.DF_NS.VisualComp.Code("5a6274") .. "(" .. q.count .. ")|r")
             r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
             r.sub:SetText("")
             r.stDisc:Hide()
             r.stGlyph:Hide()
+            if r.tog then
+                if native then
+                    r.tog:Hide()
+                else
+                    r.tog:ClearAllPoints()
+                    r.tog:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+                    r.tog:SetText(q.open and "-" or "+")
+                    r.tog:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
+                    r.tog:Show()
+                end
+            end
+            if r.togTex then
+                if native then
+                    r.togTex:SetAtlas(q.open and "common-button-list-minus" or "common-button-list-plus", true)
+                    r.togTex:SetVertexColor(1, 1, 1, 1)
+                    r.togTex:Show()
+                else
+                    r.togTex:Hide()
+                end
+            end
+            if native then
+                if r.rule then r.rule:Hide() end
+            else
+                local tw = r.name:GetStringWidth() or 0
+                if type(tw) ~= "number" or tw < 0 then tw = 0 end
+                if r.rule and x + tw + 10 < FV.QROW_W - 26 then
+                    r.rule:ClearAllPoints()
+                    r.rule:SetPoint("LEFT", r, "LEFT", x + tw + 8, 0)
+                    r.rule:SetPoint("RIGHT", r, "RIGHT", -24, 0)
+                    r.rule:SetHeight(1)
+                    r.rule:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], isZone and 0.18 or 0.36))
+                    r.rule:Show()
+                elseif r.rule then
+                    r.rule:Hide()
+                end
+            end
+            if ns.ForeverSkin and ns.ForeverSkin.LegacyCard then
+                ns.ForeverSkin.LegacyCard(r, "header", false)
+            end
             if HUI and r.__huiCard and ns.hui.HuiCardState then
-                ns.hui.HuiCardState(r, "norm")
-                r.__hst = "norm"
+                ns.hui.HuiCardState(r, native and "norm" or "flat")
+                r.__hst = native and "norm" or "flat"
             end
             if HUI and ns.hui.PaintRowSelect then
                 ns.hui.PaintRowSelect(r, false, Q_ROWSEL)
             end
         else
+            r.__qGroup = nil
+            if r.tog then r.tog:Hide() end
+            if r.togTex then r.togTex:Hide() end
+            if r.rule then r.rule:Hide() end
             local qid = q.id[1]
             local sel = false
             if cur then
@@ -3583,11 +3785,23 @@ function FV:PaintQuestList()
             r.sub:SetWidth(FV.QROW_W - 12 - nest - FV.QST_H - 14)
             r.stDisc:Show()
             r.stGlyph:Show()
+            if native then
+                r.name:ClearAllPoints()
+                r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 12 + nest, -2)
+                r.sub:ClearAllPoints()
+                r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", 12 + nest, -20)
+            end
             local qn = QName(q)
             r.name:SetText(qn)
             if qn == format(L["任务 #%d"], qid) then needName = true end
             if sel then
                 r.name:SetTextColor(1, 1, 1)
+            elseif native then
+                if q.state == "completed" or q.state == "inelig" then
+                    r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+                else
+                    r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
+                end
             elseif own and own > 0 and not q.rp then
                 r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             else
@@ -3602,21 +3816,29 @@ function FV:PaintQuestList()
             r.stDisc:SetVertexColor(_G.DF_NS.VisualComp.RGB(dc[1], dc[2], dc[3], 1))
             r.stGlyph:SetTexture(gtex)
             r.stGlyph:SetVertexColor(_G.DF_NS.VisualComp.RGB(gc[1], gc[2], gc[3], 1))
+            if ns.ForeverSkin and ns.ForeverSkin.LegacyCard then
+                ns.ForeverSkin.LegacyCard(r, "leaf", sel)
+            end
             if HUI and r.__huiCard and ns.hui.HuiCardState then
                 ns.hui.HuiCardState(r, "norm")
                 r.__hst = "norm"
             end
             if HUI and ns.hui.PaintRowSelect then
-                ns.hui.PaintRowSelect(r, sel, Q_ROWSEL)
+                ns.hui.PaintRowSelect(r, (not native) and sel, Q_ROWSEL)
+            end
+            if native and r.__huiRowSelTex then
+                r.__huiRowSelTex:Hide()
             end
         end
-        local y = rowY0 + (i - 1) * pitch
+        local y = tops[i]
+        local h = hs[i]
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, -y)
+        r:SetHeight(h)
         r:Show()
         r.__active = true
         r.__vtop = y
-        r.__vh = FV.QROW_H
+        r.__vh = h
         cull[#cull + 1] = r
         if used % 6 == 0 then PY() end
     end

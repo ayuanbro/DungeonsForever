@@ -143,6 +143,7 @@ local function plate()
         f:SetBackdropColor(1, 1, 1, 0.04)
         f:SetBackdropBorderColor(1, 1, 1, 0.07)
     end
+    if ns.ForeverSkin then ns.ForeverSkin.Chamfer(f, 6) end
     f:Hide()
     return f
 end

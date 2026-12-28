@@ -356,6 +356,7 @@ local function Ensure()
             fr.bg:SetAllPoints()
             fr.bg:SetColorTexture(1, 1, 1, 0.04)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(fr) end
         local tile = CreateFrame("Frame", nil, fr)
         tile:SetSize(CU.ICON, CU.ICON)
         tile:SetPoint("TOPLEFT", fr, "TOPLEFT", CU.PAD, -4)
@@ -411,6 +412,7 @@ local function Ensure()
         else
             Skin(fr, 6, ns.hui and ns.hui.layer.L2)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(fr) end
         local tile = CreateFrame("Frame", nil, fr)
         tile:SetSize(CU.CARD_ICON, CU.CARD_ICON)
         tile:SetPoint("TOPLEFT", fr, "TOPLEFT", CU.CARD_PAD, -CU.CARD_PAD)
@@ -441,7 +443,11 @@ local function Ensure()
         what:SetWidth(CARD_IN)
         local box = CreateFrame("Frame", nil, fr)
         box:Hide()
-        Skin(box, 5, ns.hui and ns.hui.layer.L1)
+        if ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(box, nil, 1) then
+            if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(box) end
+        else
+            Skin(box, 5, ns.hui and ns.hui.layer.L1)
+        end
         local body = MakeFS(box, 14, CU.CODE, "LEFT")
         body:SetPoint("TOPLEFT", box, "TOPLEFT", 8, -8)
         body:SetWordWrap(true)
@@ -1200,6 +1206,7 @@ local function Card(fr, r, base)
         fr:SetBackdropColor(1, 1, 1, 0.04)
         fr:SetBackdropBorderColor(1, 1, 1, 0.10)
     end
+    if (r or 6) == 6 and ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(fr) end
 end
 
 local function Ensure()

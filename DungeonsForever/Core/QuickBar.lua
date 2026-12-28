@@ -477,8 +477,11 @@ function QB:Ensure()
     f:SetFrameLevel(512)
     f:EnableMouse(true)
     f:SetScript("OnMouseWheel", function() end)
-    if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(f, 8, nil, ns.hui.layer.L0) end
+    local fill
+    if ns.hui and ns.hui.SkinPopup and ns.hui.layer then fill = ns.hui.SkinPopup(f, 8, nil, ns.hui.layer.L0) end
+    if fill then f.__dfWindowFill = fill end
     if ns.hui and ns.hui.SkinShadow then ns.hui.SkinShadow(f) end
+    if skin then skin.Register(f, "hudWindow") end
     self.frame = f
 
     local scroll = CreateFrame("ScrollFrame", nil, f)
@@ -511,7 +514,7 @@ local function PaintGroup(fs,native,content)
         local rule = content:CreateTexture(nil,"BACKGROUND")
         rule:SetPoint("LEFT",fs,"RIGHT",6,0)
         rule:SetPoint("RIGHT",content,"RIGHT",-3,0)
-        rule:SetColorTexture(0.47,0.35,0.16,0.74)
+        rule:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.47,0.35,0.16,0.74))
         skin.RegisterStrip(rule,"h")
         fs.__rule = rule
     end

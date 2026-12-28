@@ -1468,13 +1468,7 @@ local function BuildFeeForm()
     cancelBtn:SetScript("OnClick", function() closeForm() end)
     eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() submit() end)
     eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() closeForm() end)
-    if type(UISpecialFrames) == "table" then
-        local listed = false
-        for i = 1, #UISpecialFrames do
-            if UISpecialFrames[i] == "DungeonsForeverFeeForm" then listed = true break end
-        end
-        if not listed then table.insert(UISpecialFrames, "DungeonsForeverFeeForm") end
-    end
+    if _G.DF_NS and _G.DF_NS.RegisterSpecialFrame then _G.DF_NS.RegisterSpecialFrame("DungeonsForeverFeeForm") end
     return f
 end
 
@@ -1587,13 +1581,7 @@ local function BuildBudgetForm()
     cancelBtn:SetScript("OnClick", function() closeForm() end)
     eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() submit() end)
     eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() closeForm() end)
-    if type(UISpecialFrames) == "table" then
-        local listed = false
-        for i = 1, #UISpecialFrames do
-            if UISpecialFrames[i] == "DungeonsForeverBudgetForm" then listed = true break end
-        end
-        if not listed then table.insert(UISpecialFrames, "DungeonsForeverBudgetForm") end
-    end
+    if _G.DF_NS and _G.DF_NS.RegisterSpecialFrame then _G.DF_NS.RegisterSpecialFrame("DungeonsForeverBudgetForm") end
     return f
 end
 
@@ -2621,6 +2609,12 @@ end
 function PD.SyncHover()
     if not PD.rows then return end
     local function one(r)
+        local bg = r.__pcBg
+        if bg and bg.__dfLook and bg.__dfLook.role == "card"
+            and gns and gns.ForeverSkin and gns.ForeverSkin.CardHover then
+            local over = (r.IsMouseOver and r:IsMouseOver()) and true or false
+            if over ~= (bg.__dfLook.over and true or false) then gns.ForeverSkin.CardHover(bg, over) end
+        end
         if r.__noHover then
             if r.__hlOn then PD.SetRowHover(r, false) end
         else
@@ -3085,7 +3079,10 @@ function PD.PCEnsure(r)
     if not (hui and hui.HuiCardFX and hui.HuiCardFX(bg, 1, 2)) then
         PD.PCSolid(bg, PD.PC_RAD, hui and hui.layer and hui.layer.L2, 1, true)
     end
-    if gns and gns.ForeverSkin then gns.ForeverSkin.LargeCard(bg) end
+    if gns and gns.ForeverSkin then
+        gns.ForeverSkin.LargeCard(bg)
+        if gns.ForeverSkin.WardrobeCard then gns.ForeverSkin.WardrobeCard(bg) end
+    end
     r.__pcBg = bg
     r.__pcNumBg = CreateFrame("Frame", nil, r)
     r.__pcNumBg:SetSize(PD.PC_ICON, PD.PC_ICON)
@@ -6144,6 +6141,7 @@ function PD.FillTrainerBoard()
     local RAmod = getRA()
     local function ChipFX(f)
         if hui.HuiCardFX then hui.HuiCardFX(f, 6, 2) end
+        if gns and gns.ForeverSkin and gns.ForeverSkin.WardrobeCard then gns.ForeverSkin.WardrobeCard(f) end
         if hui.layer and hui.BuildCapsule and not f.__hov then
             local hp = hui.BuildCapsule(f, 6, hui.layer.L3, 1, 2)
             if hp then
@@ -6160,7 +6158,10 @@ function PD.FillTrainerBoard()
     end
     local function ChipHover(f, on)
         if not (f and f.__hov) then return end
-        if PD.NativeSkin() and f.__dfLook then on = false end
+        if PD.NativeSkin() and f.__dfLook then
+            local shortWardrobe = f.__dfLook.wardrobe and (tonumber(f:GetHeight()) or 0) < 40
+            if not shortWardrobe then on = false end
+        end
         for _, t in ipairs(f.__hov) do t:SetShown(on and true or false) end
     end
     local function ChipNorm(f)
@@ -6915,7 +6916,10 @@ function PD.GCEnsure(i)
     c = CreateFrame("Frame", nil, PD.gcRoot)
     if getHui() and getHui().layer and getHui().BuildRoundedBG then
         local base, border = getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
-        if gns and gns.ForeverSkin then gns.ForeverSkin.Card(c,base,border,nil,true) end
+        if gns and gns.ForeverSkin then
+            gns.ForeverSkin.Card(c,base,border,nil,true)
+            if gns.ForeverSkin.WardrobeCard then gns.ForeverSkin.WardrobeCard(c) end
+        end
     else
         c:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -7316,7 +7320,10 @@ function PD.MakeCard(f)
     local c = CreateFrame("Frame", nil, f, "BackdropTemplate")
     if getHui() and getHui().layer and getHui().BuildRoundedBG then
         local base, border = getHui().BuildRoundedBG(c, 6, getHui().layer.L1, "both", true, 1)
-        if gns and gns.ForeverSkin then gns.ForeverSkin.Card(c,base,border,nil,true) end
+        if gns and gns.ForeverSkin then
+            gns.ForeverSkin.Card(c,base,border,nil,true)
+            gns.ForeverSkin.Chamfer(c,6)
+        end
     else
         c:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -7625,6 +7632,15 @@ function PD.Build(page)
     end)
     PD.jumpBtn = jumpBtn
     coroutine.yield()
+    local overLvl = (page:GetFrameLevel() or 0) + 5
+    for _, bt in ipairs(PD.nav) do bt:SetFrameLevel(overLvl) end
+    for _, bt in pairs(PD.subBtns) do bt:SetFrameLevel(overLvl) end
+    for _, bt in pairs(PD.sub2Btns) do bt:SetFrameLevel(overLvl) end
+    for _, bt in pairs(PD.trFacBtns) do bt:SetFrameLevel(overLvl) end
+    for _, bt in ipairs(PD.toolBtns) do bt:SetFrameLevel(overLvl) end
+    for _, bt in ipairs({ PD.setGear, PD.recipeGear, PD.revertBt, PD.hudBtn, PD.jumpBtn }) do
+        if bt then bt:SetFrameLevel(overLvl) end
+    end
     local actDiv = CreateFrame("Frame", nil, page)
     actDiv:SetFrameLevel(page:GetFrameLevel() + 60)
     actDiv:SetSize(1, 16)
@@ -7636,9 +7652,17 @@ function PD.Build(page)
     coroutine.yield()
     local setCard = CreateFrame("Frame", nil, page, "BackdropTemplate")
     setCard:SetSize(PD.SET_CARD_W, PD.LV_TILE_H)
+    setCard:SetFrameLevel(overLvl)
     local hui = getHui()
+    local setPieces, setBord
     if hui and hui.BuildRoundedBG and hui.layer then
-        hui.BuildRoundedBG(setCard, 8, hui.layer.L1, "both", true, 1)
+        setPieces, setBord = hui.BuildRoundedBG(setCard, 8, hui.layer.L1, "both", true, 1)
+    end
+    local boxSkin = gns and gns.ForeverSkin
+    if boxSkin and boxSkin.Card and boxSkin.WardrobeCard and C_Texture and C_Texture.GetAtlasInfo
+        and C_Texture.GetAtlasInfo("transmog-wardrobe-border-collected") then
+        boxSkin.Card(setCard, setPieces, setBord, nil, true)
+        boxSkin.WardrobeCard(setCard)
     end
     setCard:Hide()
     PD.setCard = setCard
@@ -7655,9 +7679,11 @@ function PD.Build(page)
     }) do
         local tf = CreateFrame("Button", nil, setCard, "BackdropTemplate")
         tf:SetSize(90, PD.SET_CHIP_H)
+        tf.__huiKeepTextColor = true
+        local tfBase
         local bord
         if hui and hui.BuildRoundedBG and hui.layer then
-            _, bord = hui.BuildRoundedBG(tf, 6, hui.layer.L2, "both", true, 1)
+            tfBase, bord = hui.BuildRoundedBG(tf, 6, hui.layer.L2, "both", true, 1)
         end
         tf.__border = bord or {}
         if hui and hui.BuildCapsule and hui.layer then
@@ -7672,6 +7698,11 @@ function PD.Build(page)
         tf.val = MakeFS(tf, 16, C_WHITE, "CENTER")
         tf.val:SetWordWrap(false)
         tf.val:SetPoint("CENTER", tf, "CENTER", 0, 0)
+        tf:SetFontString(tf.val)
+        if gns and gns.ForeverSkin then
+            gns.ForeverSkin.Register(tf, "button", { mouse = true })
+            gns.ForeverSkin.Suppress(tf, tfBase, bord, tf.__hov)
+        end
         tf:EnableMouseWheel(true)
         tf:SetScript("OnMouseWheel", function(self, delta)
             local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
@@ -7680,13 +7711,20 @@ function PD.Build(page)
     end
     local resCard = CreateFrame("Frame", nil, page, "BackdropTemplate")
     resCard:SetSize(240, PD.LV_TILE_H)
+    resCard:SetFrameLevel(overLvl)
     resCard:EnableMouse(true)
     resCard:EnableMouseWheel(true)
     resCard:SetScript("OnMouseWheel", function(self, delta)
         local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
     end)
+    local resPieces, resBord
     if hui and hui.BuildRoundedBG and hui.layer then
-        hui.BuildRoundedBG(resCard, 8, hui.layer.L1, "both", true, 1)
+        resPieces, resBord = hui.BuildRoundedBG(resCard, 8, hui.layer.L1, "both", true, 1)
+    end
+    if boxSkin and boxSkin.Card and boxSkin.WardrobeCard and C_Texture and C_Texture.GetAtlasInfo
+        and C_Texture.GetAtlasInfo("transmog-wardrobe-border-collected") then
+        boxSkin.Card(resCard, resPieces, resBord, nil, true)
+        boxSkin.WardrobeCard(resCard)
     end
     resCard.label = MakeFS(resCard, 14, C_GREY, "LEFT")
     resCard.label:SetWordWrap(false)
@@ -8003,7 +8041,10 @@ function PD.Build(page)
     seb:SetText(PD.searchQ or "")
     SyncPh()
     PD.searchBox = sb
-    if gns and gns.ForeverSkin then gns.ForeverSkin.Register(seb, "search") end
+    if gns and gns.ForeverSkin then
+        gns.ForeverSkin.Register(seb, "search")
+        if gns.ForeverSkin.SearchIcon then gns.ForeverSkin.SearchIcon(seb, seb, seb.ph) end
+    end
     coroutine.yield()
 
     local fb = CreateFrame("Button", nil, page, "BackdropTemplate")
@@ -8659,7 +8700,7 @@ function PD.PickNav()
         end
         if native then
             if sel then bt:GetFontString():SetTextColor(1, 1, 1)
-            elseif not lv then bt:GetFontString():SetTextColor(0.80, 0.73, 0.60) end
+            elseif not lv then bt:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(0.80, 0.73, 0.60)) end
         end
         bt.__icon:SetDesaturated(not sel and not lv)
     end
@@ -9484,11 +9525,11 @@ end
 
 function PD.TipTile(tf, lines)
     tf:SetScript("OnEnter", function()
-        if tf.__hov then for _, t in ipairs(tf.__hov) do t:Show() end end
+        if tf.__hov and not PD.NativeSkin() then for _, t in ipairs(tf.__hov) do t:Show() end end
         PD.TipShow(tf, lines)
     end)
     tf:SetScript("OnLeave", function()
-        if tf.__hov then for _, t in ipairs(tf.__hov) do t:Hide() end end
+        if tf.__hov and not PD.NativeSkin() then for _, t in ipairs(tf.__hov) do t:Hide() end end
         GameTooltip:Hide()
     end)
 end
@@ -19749,13 +19790,7 @@ function PD.BuildRouteHistoryPopup()
             if self.__gone > 0.4 then PD.HistTrace("page-gone") PD.HideRouteHistory() end
         end
     end)
-    if UISpecialFrames then
-        local listed = false
-        for i = 1, #UISpecialFrames do
-            if UISpecialFrames[i] == "DungeonsForeverRouteHistory" then listed = true break end
-        end
-        if not listed then table.insert(UISpecialFrames, "DungeonsForeverRouteHistory") end
-    end
+    if _G.DF_NS and _G.DF_NS.RegisterSpecialFrame then _G.DF_NS.RegisterSpecialFrame("DungeonsForeverRouteHistory") end
     PD.histPopup = f
     return f
 end

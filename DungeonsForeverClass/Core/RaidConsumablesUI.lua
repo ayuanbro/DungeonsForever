@@ -1055,7 +1055,12 @@ local function Build()
     leftCard:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(BODY - HDR_Y))
     leftCard:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 0, 0)
     leftCard:SetWidth(leftW)
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, leftCard, 6, nil, hui.layer.L1) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, leftCard, nil, 1)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(leftCard) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, leftCard, 6, nil, hui.layer.L1)
+    end
     R.leftCard = leftCard
 
     local lt = MakeFS(leftCard, 14, C_GREEN, "LEFT")
@@ -1237,7 +1242,7 @@ local function LayoutListRow(r, native)
         local room = width
         if r.item then
             room = width - (r.abBg:GetWidth() + 32) - (78 + 52 + 6)
-            r.abBg:SetColorTexture(0.20, 0.14, 0.05, 1)
+            r.abBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.20, 0.14, 0.05, 1))
         end
         r.nm:SetWidth(math.max(1, room))
         r.nm:SetWordWrap(true)
@@ -1406,6 +1411,7 @@ local function MakeRow(parent, i)
     local r = CreateFrame("Button", nil, parent)
     r:SetHeight(ROW_H)
     if hui and hui.HuiCardFX then hui.HuiCardFX(r, 6, 2) end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
     r.ck = CreateFrame("Frame", nil, r)
     r.ck:SetSize(16, 16)
     r.ck:SetPoint("LEFT", 6, 0)
@@ -1459,9 +1465,13 @@ local function MakeRow(parent, i)
     end)
     r.qeb:Hide()
     r:SetScript("OnEnter", function(self)
+        if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "hover") end
         if self.item then ShowItemTip(self, self.item) end
     end)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r:SetScript("OnLeave", function(self)
+        if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "norm") end
+        GameTooltip:Hide()
+    end)
     r:SetScript("OnClick", function(self)
         if self.__onPick then self.__onPick() end
     end)

@@ -731,8 +731,35 @@ local function HuiRowFX(f, rad, hovR)
         f.__hov = ns.hui.BuildCapsule(f, hovR, ns.hui.layer.L4, 1, 2)
         for _, t in ipairs(f.__hov) do t:Hide() end
     end
-    if ns.ForeverSkin then ns.ForeverSkin.Card(f,fill,border,f.__hov) end
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Card(f,fill,border,f.__hov)
+        if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+        if ns.ForeverSkin.CardMouse then ns.ForeverSkin.CardMouse(f) end
+    end
     return true
+end
+
+local function CardFX(f, baseN)
+    if not f then return false end
+    if ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, nil, baseN or 2) then
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+        return true
+    end
+    if ns.hui and ns.hui.SkinPopup then
+        local layers = ns.hui.layer or {}
+        local color = (baseN == 3 and layers.L3) or (baseN == 1 and layers.L1) or layers.L2
+        ns.hui.SkinPopup(f, 6, nil, color)
+    elseif f.SetBackdrop then
+        f:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8x8",
+            edgeFile = "Interface\\Buttons\\WHITE8x8",
+            edgeSize = 1,
+        })
+        f:SetBackdropColor(1, 1, 1, 0.03)
+        f:SetBackdropBorderColor(1, 1, 1, 0.05)
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+    return false
 end
 
 local function HuiPillFX(p, rad, edgeCol)
@@ -2192,7 +2219,11 @@ function EG.TakeStepRow(i)
     if ns.hui and ns.hui.BuildRoundedBG then
         local fill, border = ns.hui.BuildRoundedBG(st, 6, ns.hui.layer.L2, "both", true, 1)
         st.__huiCard = { fill = fill, border = border }
-        if ns.ForeverSkin then ns.ForeverSkin.Card(st,fill,border) end
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Card(st,fill,border)
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(st) end
+            if ns.ForeverSkin.CardMouse then ns.ForeverSkin.CardMouse(st) end
+        end
     end
     st:EnableMouse(true)
     local i3 = i
@@ -2202,9 +2233,8 @@ function EG.TakeStepRow(i)
     st.no = CreateFrame("Frame", nil, st)
     st.no:SetSize(20, 20)
     st.no:SetPoint("TOPLEFT", st, "TOPLEFT", 8, -8)
-    if ns.hui and ns.hui.SkinPopup then
-        ns.hui.SkinPopup(st.no, 6, nil, ns.hui.layer.L3)
-    end
+    CardFX(st.no, 3)
+    if ns.ForeverSkin and ns.ForeverSkin.SmallCard then ns.ForeverSkin.SmallCard(st.no) end
     st.noTx = MakeFS(st.no, 14, C_DIM, "CENTER")
     st.noTx:SetAllPoints()
     st.act = MakeFS(st, 14, C_TEXT, "LEFT")
@@ -3571,9 +3601,7 @@ local function BuildPets(page)
         })
         card:SetBackdropColor(1, 1, 1, 0.035)
         card:SetBackdropBorderColor(1, 1, 1, 0.08)
-        if ns.hui and ns.hui.SkinPopup then
-            ns.hui.SkinPopup(card, 8, nil, ns.hui.layer.L2)
-        end
+        CardFX(card, 2)
 
         card.icon = card:CreateTexture(nil, "ARTWORK")
         card.icon:SetSize(EG.PET_ICON, EG.PET_ICON)
@@ -4017,6 +4045,7 @@ function EG.FocusPet(itemID)
         return
     end
     local pieces = card.__huiBorderPieces
+    if not pieces and type(card.__huiCard) == "table" then pieces = card.__huiCard.border end
     local function PulseEdge(on)
         local ac = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
         if pieces then
@@ -4515,6 +4544,10 @@ function EG.Build(page)
         ns.hui.SkinPopup(listCard, 6)
         ns.hui.SkinPopup(navCard, 6)
     end
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Chamfer(listCard,6)
+        ns.ForeverSkin.Chamfer(navCard,6)
+    end
     coroutine.yield()
     do
         local cardLvl = listCard:GetFrameLevel()
@@ -4685,17 +4718,7 @@ function EG.Build(page)
                 local ox = PADX + (ti - 1) * (CW + GAP)
                 card:SetPoint("TOPLEFT", rw, "TOPLEFT", ox, -y)
                 card:SetPoint("TOPRIGHT", rw, "TOPLEFT", ox + CW, -y)
-                if ns.hui and ns.hui.SkinPopup then
-                    ns.hui.SkinPopup(card, 6, nil, ns.hui.layer.L2)
-                else
-                    card:SetBackdrop({
-                        bgFile = "Interface\\Buttons\\WHITE8x8",
-                        edgeFile = "Interface\\Buttons\\WHITE8x8",
-                        edgeSize = 1,
-                    })
-                    card:SetBackdropColor(1, 1, 1, 0.03)
-                    card:SetBackdropBorderColor(1, 1, 1, 0.05)
-                end
+                CardFX(card, 2)
                 local hd = MakeFS(card, 14, C_WHITE, "LEFT")
                 hd:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -10)
                 hd.__tier = ti
@@ -4746,17 +4769,7 @@ function EG.Build(page)
             local card = CreateFrame("Frame", nil, rw, "BackdropTemplate")
             card:SetPoint("TOPLEFT", rw, "TOPLEFT", PADX, -y)
             card:SetPoint("TOPRIGHT", rw, "TOPRIGHT", -PADX, -y)
-            if ns.hui and ns.hui.SkinPopup then
-                ns.hui.SkinPopup(card, 6, nil, ns.hui.layer.L2)
-            else
-                card:SetBackdrop({
-                    bgFile = "Interface\\Buttons\\WHITE8x8",
-                    edgeFile = "Interface\\Buttons\\WHITE8x8",
-                    edgeSize = 1,
-                })
-                card:SetBackdropColor(1, 1, 1, 0.03)
-                card:SetBackdropBorderColor(1, 1, 1, 0.05)
-            end
+            CardFX(card, 2)
             EG.howCard = card
             local HT = ns.ExploreHowTo or {}
             local iw = EG.RIGHT_W - 2 * PADX - 26
@@ -4833,17 +4846,7 @@ function EG.Build(page)
                     local tc = CreateFrame("Button", nil, rw, "BackdropTemplate")
                     tc:SetSize(tw, TH)
                     tc:SetPoint("TOPLEFT", rw, "TOPLEFT", PADX + (i - 1) * (tw + TGAP), -y)
-                    if ns.hui and ns.hui.SkinPopup then
-                        ns.hui.SkinPopup(tc, 6, nil, ns.hui.layer.L2)
-                    else
-                        tc:SetBackdrop({
-                            bgFile = "Interface\\Buttons\\WHITE8x8",
-                            edgeFile = "Interface\\Buttons\\WHITE8x8",
-                            edgeSize = 1,
-                        })
-                        tc:SetBackdropColor(1, 1, 1, 0.03)
-                        tc:SetBackdropBorderColor(1, 1, 1, 0.05)
-                    end
+                    CardFX(tc, 2)
                     tc.__loc = o
                     local head = MakeFS(tc, 16, C_WHITE, "LEFT")
                     head:SetPoint("TOPLEFT", tc, "TOPLEFT", 13, -10)
@@ -4876,6 +4879,7 @@ function EG.Build(page)
                         local loc = self.__loc
                         if loc then EG.MarkPoint(loc.area, loc.x, loc.y) end
                     end)
+                    if ns.ForeverSkin and ns.ForeverSkin.CardMouse then ns.ForeverSkin.CardMouse(tc) end
                     EG.turnCards[i] = tc
                 end
                 EG.turnCard = EG.turnCards[1] or nil
@@ -5080,7 +5084,7 @@ function EG.Build(page)
             det:SetWidth(RWd)
             det:SetPoint("TOPLEFT", bag, "TOPLEFT", LW + 8, -BODY_Y)
             det:SetPoint("BOTTOMRIGHT", bag, "BOTTOMRIGHT", 0, EG.bagNoteH + 8)
-            ns.hui.SkinPopup(det, 8, nil, ns.hui.layer.L2)
+            CardFX(det, 2)
             local rs, rc
             det:EnableMouseWheel(true)
             det:SetScript("OnMouseWheel", function(_, delta)
@@ -5396,7 +5400,7 @@ function EG.Build(page)
             tot:SetWidth(RWd)
             tot:SetPoint("TOPLEFT", bag, "TOPLEFT", LW + 8, -BODY_Y)
             tot:SetPoint("BOTTOMRIGHT", bag, "BOTTOMRIGHT", 0, EG.bagNoteH + 8)
-            ns.hui.SkinPopup(tot, 8, nil, ns.hui.layer.L2)
+            CardFX(tot, 2)
             local ts, tc
             tot:EnableMouseWheel(true)
             tot:SetScript("OnMouseWheel", function(_, delta)
@@ -5428,7 +5432,7 @@ function EG.Build(page)
             local fcard = CreateFrame("Frame", nil, tot)
             fcard:SetSize(RWd - 16, 84)
             fcard:SetPoint("TOPLEFT", tot, "TOPLEFT", 8, -32)
-            ns.hui.SkinPopup(fcard, 8, nil, ns.hui.layer.L3)
+            CardFX(fcard, 3)
             local fIcon = fcard:CreateTexture(nil, "ARTWORK")
             fIcon:SetSize(36, 36)
             fIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -5559,7 +5563,7 @@ function EG.Build(page)
             chain:SetPoint("TOPLEFT", bm, "TOPLEFT", 8, -62)
             chain:SetPoint("TOPRIGHT", bm, "TOPRIGHT", -8, -62)
             Y()
-            ns.hui.SkinPopup(chain, 8, nil, ns.hui.layer.L2)
+            CardFX(chain, 2)
             EG.bmChain = chain
             EG.bmNodes, EG.bmArrows = {}, {}
             for i = 1, 5 do
@@ -5627,7 +5631,7 @@ function EG.Build(page)
             dsf:SetPoint("TOPLEFT", bm, "TOPLEFT", 8, -142)
             dsf:SetPoint("BOTTOMRIGHT", bm, "BOTTOMRIGHT", -8, -8)
             Y()
-            ns.hui.SkinPopup(dsf, 8, nil, ns.hui.layer.L2)
+            CardFX(dsf, 2)
             EG.bmDetail, EG.bmDChild = dsf, dcc
             EG.bmSteps = {}
             for i = 1, 5 do
@@ -5697,7 +5701,7 @@ function EG.Build(page)
             tc:SetPoint("TOPLEFT", ov, "TOPLEFT", 8, -78)
             tc:SetPoint("TOPRIGHT", ov, "TOPRIGHT", -8, -78)
             tc:SetHeight(8 + 20 + 2 + #BM_TIERS * 36 - 2 + 6)
-            ns.hui.SkinPopup(tc, 8, nil, ns.hui.layer.L2)
+            CardFX(tc, 2)
             EG.bmOvCard = tc
             local oh = MakeFS(tc, 14, C_GREY, "LEFT")
             oh:SetPoint("TOPLEFT", tc, "TOPLEFT", 16, -6)
@@ -5770,7 +5774,7 @@ function EG.Build(page)
             bd:SetHeight(bdh)
             bd:SetPoint("TOPLEFT", tc, "BOTTOMLEFT", 0, -8)
             bd:SetPoint("TOPRIGHT", tc, "BOTTOMRIGHT", 0, -8)
-            ns.hui.SkinPopup(bd, 8, nil, ns.hui.layer.L2)
+            CardFX(bd, 2)
             EG.bmBundle = bd
             local bh = MakeFS(bd, 14, C_GREY, "LEFT")
             bh:SetPoint("TOPLEFT", bd, "TOPLEFT", 8, -6)
@@ -6062,7 +6066,7 @@ Y()
         lc:SetWidth(RT_LIST_W)
         lc:SetPoint("TOPLEFT", root, "TOPLEFT", 0, -32)
         lc:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", 0, 0)
-        ns.hui.SkinPopup(lc, 6, nil, ns.hui.layer.L1)
+        CardFX(lc, 1)
         EG.rtList = lc
         EG.rtListHead = MakeFS(lc, 14, C_GREY, "LEFT")
         EG.rtListHead:SetPoint("TOPLEFT", lc, "TOPLEFT", 8, -8)
@@ -6110,6 +6114,7 @@ Y()
             end)
             if ns.ForeverSkin and r.__huiCard then
                 ns.ForeverSkin.Card(r,r.__huiCard.fill,r.__huiCard.border,r.__hov)
+                if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
                 ns.ForeverSkin.CardMouse(r)
             end
             r:Hide()
@@ -6121,7 +6126,7 @@ Y()
         bd:SetPoint("TOPLEFT", root, "TOPLEFT", RT_LIST_W + EG.RT_GAP, -32)
         bd:SetPoint("TOPRIGHT", root, "TOPRIGHT", 0, -32)
         bd:SetHeight(EG.RT_BODY_H)
-        ns.hui.SkinPopup(bd, 6, nil, ns.hui.layer.L1)
+        CardFX(bd, 1)
         EG.rtBody = bd
 
         EG.rtTitle = MakeFS(bd, 16, C_TEXT, "LEFT")
@@ -6272,7 +6277,7 @@ Y()
         local mp = CreateFrame("Frame", nil, root)
         mp:SetPoint("TOPLEFT", bd, "BOTTOMLEFT", 0, -EG.RT_GAP)
         mp:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", 0, 0)
-        ns.hui.SkinPopup(mp, 6, nil, ns.hui.layer.L1)
+        CardFX(mp, 1)
         EG.rtMap = mp
         EG.rtMapCap = MakeFS(mp, 14, C_GREY, "LEFT")
         EG.rtMapCap:SetPoint("TOPLEFT", mp, "TOPLEFT", 8, -8)
@@ -6395,7 +6400,7 @@ Y()
         local eh = CreateFrame("Frame", nil, root)
         eh:SetPoint("TOPLEFT", bd, "TOPLEFT", 0, 0)
         eh:SetPoint("BOTTOMRIGHT", bd, "BOTTOMRIGHT", 0, 0)
-        ns.hui.SkinPopup(eh, 6, nil, ns.hui.layer.L1)
+        CardFX(eh, 1)
         eh:Hide()
         EG.rtEmptyHost = eh
         local eic = eh:CreateTexture(nil, "ARTWORK")

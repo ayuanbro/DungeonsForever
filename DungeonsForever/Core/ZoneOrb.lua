@@ -5851,13 +5851,13 @@ function O.Init()
         Close()
     end)
 
-    if UISpecialFrames then
+    if UISpecialFrames and not (type(InCombatLockdown) == "function" and InCombatLockdown()) then
         for i = #UISpecialFrames, 1, -1 do
             local n = UISpecialFrames[i]
             if n == "DFZoneOrbPanel" or n == "DFZoneOrbEscProxy" then table.remove(UISpecialFrames, i) end
         end
-        table.insert(UISpecialFrames, "DFZoneOrbEscProxy")
     end
+    ns.RegisterSpecialFrame("DFZoneOrbEscProxy")
     panel:HookScript("OnHide", function()
         if FoodMenuClose then FoodMenuClose() end
         O.ArmGhost()

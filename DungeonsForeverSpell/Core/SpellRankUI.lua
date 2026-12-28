@@ -531,7 +531,7 @@ local function BuildWin()
     pop:Hide()
     if ns.hui and ns.hui.SkinPopup then ns.hui.SkinPopup(pop, 8) end
     if ns.hui and ns.hui.SkinShadow then ns.hui.SkinShadow(pop) end
-    tinsert(UISpecialFrames, "DungeonsForeverSpellRankSettings")
+    ns.RegisterSpecialFrame("DungeonsForeverSpellRankSettings")
 
     local catcher = CreateFrame("Frame", nil, f)
     catcher:SetAllPoints(UIParent)
@@ -617,7 +617,7 @@ local function BuildWin()
 
     f:HookScript("OnHide", function() CloseSetPop() end)
     f:Hide()
-    tinsert(UISpecialFrames, "DungeonsForeverSpellRankFrame")
+    ns.RegisterSpecialFrame("DungeonsForeverSpellRankFrame")
     win = f
     return f
 end

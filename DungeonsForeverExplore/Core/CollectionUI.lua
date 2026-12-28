@@ -1455,6 +1455,7 @@ function MakeRow(parent)
     end)
     if ns.ForeverSkin and r.__huiCard then
         ns.ForeverSkin.Card(r,r.__huiCard.fill,r.__huiCard.border,r.__hover)
+        if ns.ForeverSkin.SmallCard then ns.ForeverSkin.SmallCard(r) end
         ns.ForeverSkin.CardMouse(r)
     end
     r:Hide()
@@ -1469,7 +1470,10 @@ local function BuildListPanel(page)
     local p = CreateFrame("Frame", nil, page, BT)
     if ns.hui and ns.hui.BuildRoundedBG then
         local base, border = ns.hui.BuildRoundedBG(p, 8, ns.hui.layer.L1, "both", true, 1)
-        if ns.ForeverSkin then ns.ForeverSkin.Card(p,base,border,nil,true) end
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Card(p,base,border,nil,true)
+            ns.ForeverSkin.Chamfer(p,6)
+        end
     else
         Cardify(p, 0.05, 0.12)
     end
@@ -1534,7 +1538,10 @@ local function BuildListPanel(page)
         CG.RequestRender()
     end)
     CG.searchBox, CG.searchPH = eb, ph
-    if ns.ForeverSkin then ns.ForeverSkin.Register(sb, "search", { edit = eb }) end
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Register(sb, "search", { edit = eb })
+        if ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(sb, eb, ph) end
+    end
 
     CG.filterBtns = {}
     for i = 1, #FILTERS do
@@ -1921,7 +1928,10 @@ local function BuildDetailPanel(page)
     local p = CreateFrame("Frame", nil, page, BT)
     if ns.hui and ns.hui.BuildRoundedBG then
         local base, border = ns.hui.BuildRoundedBG(p, 8, ns.hui.layer.L1, "both", true, 1)
-        if ns.ForeverSkin then ns.ForeverSkin.Card(p,base,border,nil,true) end
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Card(p,base,border,nil,true)
+            ns.ForeverSkin.Chamfer(p,6)
+        end
     else
         Cardify(p, 0.05, 0.12)
     end

@@ -975,6 +975,7 @@ local function Card(parent, x, y, w, h)
     f:SetSize(w, h)
     if hui and hui.SkinPopup and hui.layer then
         pcall(hui.SkinPopup, f, 6, nil, hui.layer.L1)
+        if ns.ForeverSkin then ns.ForeverSkin.Chamfer(f,6) end
     else
         f:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -1547,7 +1548,7 @@ local function MakeRow(parent)
                 local tip = _G.GameTooltip
                 tip:SetOwner(r,"ANCHOR_RIGHT")
                 r.__dfTip = true
-                tip:SetText(r.name:GetText(),1,0.82,0,1,true)
+                tip:SetText(r.name:GetText(),_G.DF_NS.VisualComp.RGB(1,0.82,0))
                 if r.sub:IsTruncated() then tip:AddLine(r.sub:GetText(),1,1,1,true) end
                 if detail then tip:AddLine(r.chip.t:GetText(),1,1,1,true) end
                 tip:Show()
@@ -1617,6 +1618,7 @@ local function BuildSearchCard(page)
     ph:SetPoint("LEFT", eb, "LEFT", 16, 0)
     ph:SetText(L["搜索任务、NPC 或物品的名称与编号"])
     QS.ph = ph
+    if ns.ForeverSkin and ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(eb, eb, ph) end
 
     eb:SetScript("OnTextChanged", function(self)
         local t = self:GetText() or ""
@@ -5572,7 +5574,7 @@ function TB.ShowClippedRow(r)
         or (r.c5:IsShown() and r.c5:IsTruncated())) then return end
     local tip = _G.GameTooltip
     tip:SetOwner(r,"ANCHOR_RIGHT")
-    tip:SetText(r.name:GetText() or "",1,0.82,0,1,true)
+    tip:SetText(r.name:GetText() or "",_G.DF_NS.VisualComp.RGB(1,0.82,0))
     local function add(text)
         if text and text ~= "" then tip:AddLine(text,1,1,1,true) end
     end

@@ -15,6 +15,7 @@ local C_GREEN = Host.C_GREEN or { 0.25, 0.85, 0.35 }
 local FALLBACK = Host.FALLBACK_ICON
 local L = ns.L
 local format = string.format
+local BT = BackdropTemplateMixin and "BackdropTemplate" or nil
 
 local BI = {}
 ns.BiomeUI = BI
@@ -138,6 +139,8 @@ BI.objs = {}
 BI.objsN = 0
 BI.btns = {}
 BI.btnsN = 0
+BI.cards = {}
+BI.cardsN = 0
 BI.chips = {}
 BI.chipsN = 0
 
@@ -257,6 +260,12 @@ local function HideAll()
         local o = BI.btns[i]
         if o and o.bt and o.bt.Hide then o.bt:Hide() end
     end
+    local cardsMax = PoolMax(BI.cards)
+    if cardsMax < #BI.cards then cardsMax = #BI.cards end
+    for i = 1, cardsMax do
+        local o = BI.cards[i]
+        if o and o.bt and o.bt.Hide then o.bt:Hide() end
+    end
     local chipsMax = PoolMax(BI.chips)
     if chipsMax < #BI.chips then chipsMax = #BI.chips end
     for i = 1, chipsMax do
@@ -265,6 +274,7 @@ local function HideAll()
     end
     BI.objsN = 0
     BI.btnsN = 0
+    BI.cardsN = 0
     BI.chipsN = 0
     if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
 end
@@ -310,6 +320,41 @@ local function Btn(parent, text, w, h, size, dropdown)
     o.dropdown = dropdown
     o.bt:Show()
     return o.bt
+end
+
+local function CardBtn(parent, w, h)
+    BI.cardsN = BI.cardsN + 1
+    local o = BI.cards[BI.cardsN]
+    if not o then
+        local bt = CreateFrame("Button", nil, parent or BI.ch, BT)
+        o = { bt = bt }
+        BI.cards[BI.cardsN] = o
+        local hfx = ns.hui and ns.hui.HuiCardFX or nil
+        if not (hfx and hfx(bt, 6, 2)) then
+            if bt.SetBackdrop then
+                bt:SetBackdrop({
+                    bgFile = "Interface\\Buttons\\WHITE8x8",
+                    edgeFile = "Interface\\Buttons\\WHITE8x8",
+                    edgeSize = 1,
+                })
+                bt:SetBackdropColor(1, 1, 1, 0.035)
+                bt:SetBackdropBorderColor(1, 1, 1, 0.09)
+            end
+        end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(bt) end
+    end
+    local bt = o.bt
+    bt:SetParent(parent or BI.ch)
+    bt:ClearAllPoints()
+    bt:SetSize(w, h)
+    bt:SetScript("OnEnter", nil)
+    bt:SetScript("OnLeave", nil)
+    bt:SetScript("OnClick", nil)
+    bt.__id = nil
+    bt.__it = nil
+    if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(bt, "norm") end
+    bt:Show()
+    return bt
 end
 
 local PaintItems, PaintZones, PaintZoneitems, PaintCreatures, PaintUtilities
@@ -472,6 +517,7 @@ end
 local function SetItemTip(btn)
     btn:EnableMouse(true)
     btn:SetScript("OnEnter", function(self)
+        if self.__huiCard and ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "hover") end
         if self.__id and GameTooltip then
             if DG and type(DG.ShowItemTip) == "function" then
                 DG.ShowItemTip(self, { self.__id })
@@ -482,7 +528,10 @@ local function SetItemTip(btn)
             end
         end
     end)
-    btn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    btn:SetScript("OnLeave", function(self)
+        if self.__huiCard and ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "norm") end
+        if GameTooltip then GameTooltip:Hide() end
+    end)
     btn:SetScript("OnClick", function(self, button)
         if self.__id and button == "LeftButton" and IsShiftKeyDown and IsShiftKeyDown() and DG and DG.ItemShiftClick then
             self.__it = { self.__id }
@@ -608,7 +657,7 @@ PaintItems = function(db)
             local it = list[i]
             if it then
                 local cx = (col - 1) * (CW + GAP)
-                local btn = Btn(BI.ch, "", CW, rowH, 14)
+                local btn = CardBtn(BI.ch, CW, rowH)
                 btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
                 btn.__id = it[1]
                 SetItemTip(btn)
@@ -1001,10 +1050,14 @@ PaintZones = function(db)
         local cx = col * (CW + GAP)
         local cy = y + (zOffsets[row] or 0)
         local cardH = zRowHeights[row] or CH
-        local btn = Btn(BI.ch, "", CW, cardH, 14)
+        local btn = CardBtn(BI.ch, CW, cardH)
         btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
-        btn:SetScript("OnEnter", nil)
-        btn:SetScript("OnLeave", nil)
+        btn:SetScript("OnEnter", function(self)
+            if self.__huiCard and ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "hover") end
+        end)
+        btn:SetScript("OnLeave", function(self)
+            if self.__huiCard and ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "norm") end
+        end)
         btn:SetScript("OnClick", nil)
         local s = Sub(btn)
         HideSubs(s)
@@ -1096,7 +1149,7 @@ PaintZoneitems = function(db)
     for i = 1, #zs do
         local z = zs[i]
         local ry = y + (rowY[i] or 0)
-        local btn = Btn(BI.ch, "", W, rowH[i] or 44, 14)
+        local btn = CardBtn(BI.ch, W, rowH[i] or 44)
         btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", 0, -ry)
         btn.__id = z[1]
         SetItemTip(btn)
@@ -1333,7 +1386,7 @@ PaintUtilities = function(db)
             local id = sorted[i] and sorted[i][1]
             if id then
                 local cx = (col - 1) * (CW + GAP)
-                local btn = Btn(BI.ch, "", CW, rowH, 14)
+                local btn = CardBtn(BI.ch, CW, rowH)
                 btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
                 btn.__id = id
                 SetItemTip(btn)
@@ -1604,7 +1657,7 @@ PaintCreatures = function(db)
             local id = sorted[i] and sorted[i][1]
             if id then
                 local cx = (col - 1) * (CW + GAP)
-                local btn = Btn(BI.ch, "", CW, rowH, 14)
+                local btn = CardBtn(BI.ch, CW, rowH)
                 btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
                 btn.__id = id
                 SetItemTip(btn)

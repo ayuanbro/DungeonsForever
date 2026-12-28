@@ -432,12 +432,17 @@ local function bpDisp(id, en)
     return (t and en and t[en]) or nil
 end
 
+local LEGACY_RING_TEX = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\DFLegacyRing.tga"
+
 local function bpBuild(host)
     if host.__bpBuilt then return end
     host.__bpBuilt = true
     host.avRing = host:CreateTexture(nil, "OVERLAY", nil, 1)
     host.avBase = host:CreateTexture(nil, "OVERLAY", nil, 2)
-    host.avFace = host:CreateTexture(nil, "OVERLAY", nil, 3)
+    host.avLegacyRing = host:CreateTexture(nil, "OVERLAY", nil, 3)
+    host.avLegacyRing:SetTexture(LEGACY_RING_TEX)
+    host.avLegacyRing:Hide()
+    host.avFace = host:CreateTexture(nil, "OVERLAY", nil, 4)
     bpMask(host.avRing)
     bpMask(host.avBase)
     bpMask(host.avFace)
@@ -448,9 +453,22 @@ local function bpPaint(host, disp, cr, cg, cb, size)
     local b = size >= 36 and 2 or 1
     local bc = bpBaseColor()
     host:SetSize(size, size)
-    host.avRing:SetColorTexture(_G.DF_NS.VisualComp.RGB(cr, cg, cb, 1))
-    host.avRing:ClearAllPoints()
-    host.avRing:SetAllPoints(host)
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+        and ns.ForeverSkin.InHandbook and ns.ForeverSkin.InHandbook(host)
+    if native then
+        host.avRing:Hide()
+        host.avLegacyRing:ClearAllPoints()
+        host.avLegacyRing:SetPoint("CENTER", host, "CENTER", 0, 0)
+        host.avLegacyRing:SetSize(size + 4, size + 4)
+        host.avLegacyRing:SetAlpha(1)
+        host.avLegacyRing:Show()
+    else
+        host.avLegacyRing:Hide()
+        host.avRing:Show()
+        host.avRing:SetColorTexture(_G.DF_NS.VisualComp.RGB(cr, cg, cb, 1))
+        host.avRing:ClearAllPoints()
+        host.avRing:SetAllPoints(host)
+    end
     host.avBase:SetColorTexture(_G.DF_NS.VisualComp.RGB(bc[1], bc[2], bc[3], bc[4] or 1))
     host.avBase:ClearAllPoints()
     host.avBase:SetPoint("TOPLEFT", host, "TOPLEFT", b, -b)
@@ -487,13 +505,13 @@ local function bpDead(host, dead, size, mini)
     local s = (size or M.PIN_MIN) * cfg.r
     if s < cfg.min then s = cfg.min elseif s > cfg.max then s = cfg.max end
     if not host.__deadBuilt then
-        rim = host:CreateTexture(nil, "OVERLAY", nil, 4)
+        rim = host:CreateTexture(nil, "OVERLAY", nil, 5)
         rim:SetTexture(DEAD_DISC_TEX)
         rim:SetVertexColor(0, 0, 0, 0.55)
-        disc = host:CreateTexture(nil, "OVERLAY", nil, 5)
+        disc = host:CreateTexture(nil, "OVERLAY", nil, 6)
         disc:SetTexture(DEAD_DISC_TEX)
         disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(DEAD_DISC_RGB[1], DEAD_DISC_RGB[2], DEAD_DISC_RGB[3], DEAD_DISC_RGB[4]))
-        mark = host:CreateTexture(nil, "OVERLAY", nil, 6)
+        mark = host:CreateTexture(nil, "OVERLAY", nil, 7)
         mark:SetTexture(DEAD_X_TEX)
         mark:SetVertexColor(_G.DF_NS.VisualComp.RGB(DEAD_X_RGB[1], DEAD_X_RGB[2], DEAD_X_RGB[3]))
         host.avDeadRim, host.avDead, host.avDeadX = rim, disc, mark
@@ -522,6 +540,7 @@ local function bpDim(host, a)
     if host.avRing then host.avRing:SetAlpha(a) end
     if host.avBase then host.avBase:SetAlpha(a) end
     if host.avFace then host.avFace:SetAlpha(a) end
+    if host.avLegacyRing then host.avLegacyRing:SetAlpha(a) end
 end
 
 M.PaintBossDim = bpDim
@@ -1812,6 +1831,27 @@ local function BuildPins()
     if ns.MapPlayer then ns.MapPlayer.Attach(frame) end
 end
 
+local function StyleMapBossRow(r, bronze, hover)
+    if not (r and r.__handbookRow) then return end
+    if bronze then
+        PiecesSetShown(r.__borderPieces, false)
+        if r.__card then PiecesSetShown(r.__card, false) end
+        if ns.ForeverSkin and ns.ForeverSkin.CardState then
+            ns.ForeverSkin.CardState(r, hover and "hover" or "norm")
+        end
+    else
+        PiecesSetShown(r.__borderPieces, true)
+        local c = r.__bossColor
+        if c then
+            for _, t in ipairs(r.__borderPieces or {}) do
+                t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
+            end
+        end
+        if ns.ForeverSkin and ns.ForeverSkin.CardState then ns.ForeverSkin.CardState(r, "norm") end
+        PiecesSetShown(r.__hl, hover and true or false)
+    end
+end
+
 local function BuildListRows(host)
     local frame = host or M.SideHost or M.frame
     if not frame or frame.__listReady then return end
@@ -1857,16 +1897,29 @@ local function BuildListRows(host)
                 { 1, 1, 1, DG.LOOT_CARD_BG_HOVER }, "both"))
             PiecesSetShown(r.__hl, false)
         end
+        if not frame.__mapWin and ns.ForeverSkin and ns.ForeverSkin.Register then
+            ns.ForeverSkin.Register(r, "card", { plain = true })
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
+            r.__handbookRow = true
+        end
         r.__idx = idx
         r.__frame = frame
         r:SetScript("OnClick", function(self) M.Select(self.__en, self.__frame) end)
         r:SetScript("OnEnter", function(self)
             U.dungeonMapHover = self
-            PiecesSetShown(self.__hl, true)
+            self.__over = true
+            if self.__handbookRow and ns.ForeverSkin then
+                PiecesSetShown(self.__hl, not ns.ForeverSkin.IsActive())
+                StyleMapBossRow(self, ns.ForeverSkin.IsActive(), true)
+            else
+                PiecesSetShown(self.__hl, true)
+            end
         end)
         r:SetScript("OnLeave", function(self)
             if U.dungeonMapHover == self then U.dungeonMapHover = nil end
+            self.__over = false
             PiecesSetShown(self.__hl, false)
+            if self.__handbookRow and ns.ForeverSkin then StyleMapBossRow(self, ns.ForeverSkin.IsActive(), false) end
         end)
         r:Hide()
         return r
@@ -4581,7 +4634,10 @@ if ns.ForeverSkin then
         if not (f and f.__rowsReady and f.detName) then return end
         for _,r in ipairs(f.listRows) do
             if r.__en then layoutMapBoss(r,native) end
+            if r.__handbookRow then StyleMapBossRow(r, f == M.frame and native and true or false, false) end
         end
+        if M.SyncPins then M.SyncPins() end
+        if M.SyncSide then M.SyncSide(f) end
         for _,r in ipairs(f.lootRows) do
             if r.__it then layoutMapLoot(r,native) end
         end
@@ -5175,13 +5231,21 @@ function M.SyncSide(forceFrame, force)
         local cr, cg, cb = M.BossColor(id, bosses[i].en)
         bpPaint(r.__av, bpDisp(id, bosses[i].en), cr, cg, cb, 32)
         bpDead(r.__av, bossKilled(id, bosses[i].en), 32)
-        if r.__card then PiecesSetShown(r.__card, nativeRow) end
-        if nativeRow then
-            for _, t in ipairs(r.__borderPieces or {}) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.32, 0.20)) end
+        if r.__handbookRow then r.__bossColor = { cr, cg, cb } end
+        if r.__handbookRow and handbook then
+            if r.__card then PiecesSetShown(r.__card, false) end
+            PiecesSetShown(r.__hl, false)
+            StyleMapBossRow(r, true, false)
         else
-            for _, t in ipairs(r.__borderPieces or {}) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb)) end
+            if r.__card then PiecesSetShown(r.__card, nativeRow) end
+            if nativeRow then
+                for _, t in ipairs(r.__borderPieces or {}) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.32, 0.20)) end
+            else
+                for _, t in ipairs(r.__borderPieces or {}) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb)) end
+            end
+            PiecesSetShown(r.__hl, false)
+            if r.__handbookRow then StyleMapBossRow(r, false, false) end
         end
-        PiecesSetShown(r.__hl, false)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", frame.listChild, "TOPLEFT", 0, y)
         r:Show()

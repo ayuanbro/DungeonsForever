@@ -552,7 +552,12 @@ end
 local function BuildMap(parent)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     f:SetHeight(MAP_MAX_H)
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, f, 6, nil, hui.layer.L2) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, f, nil, 2)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, f, 6, nil, hui.layer.L2)
+    end
     local lbl = MakeFS(f, 14, C_TEXT, "LEFT")
     lbl:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -6)
     local cnt = MakeFS(f, 14, C_GREY, "LEFT")
@@ -842,7 +847,12 @@ local function Build()
     local right = CreateFrame("Frame", nil, host, "BackdropTemplate")
     right:SetPoint("TOPLEFT", host, "TOPLEFT", LEFT_W + GAP, -(BODY - HDR_Y))
     right:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, right, 6, nil, hui.layer.L1) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, right, nil, 1)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(right) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, right, 6, nil, hui.layer.L1)
+    end
     E.right = right
 
     E.cards = {}
@@ -858,6 +868,7 @@ local function Build()
         c:EnableMouse(true)
         c:EnableMouseWheel(true)
         if hui and hui.HuiCardFX then hui.HuiCardFX(c, 6, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
         c.no = MakeFS(c, 14, C_GOLD, "LEFT")
         c.no:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -10)
         c.nm = MakeFS(c, 14, C_WHITE, "LEFT")
@@ -911,6 +922,7 @@ local function Build()
     E.librCard:SetHeight(46)
     E.librCard:EnableMouse(true)
     if hui and hui.HuiCardFX then hui.HuiCardFX(E.librCard, 6, 2) end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(E.librCard) end
     E.librIcon = E.librCard:CreateTexture(nil, "ARTWORK")
     E.librIcon:SetSize(26, 26)
     E.librIcon:SetPoint("TOPLEFT", E.librCard, "TOPLEFT", 8, -10)
@@ -922,8 +934,8 @@ local function Build()
     E.librPrice = MakeFS(E.librCard, 14, C_GOLD, "RIGHT")
     E.librPrice:SetPoint("TOPRIGHT", E.librCard, "TOPRIGHT", -8, -8)
     E.librPrice:Hide()
-    E.librCard:SetScript("OnEnter", function(self) ItemTip(self, self.__mid) end)
-    E.librCard:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    E.librCard:SetScript("OnEnter", function(self) CardState(self, false, true) ItemTip(self, self.__mid) end)
+    E.librCard:SetScript("OnLeave", function(self) CardState(self, false, false) if GameTooltip then GameTooltip:Hide() end end)
 
     E.npcBtn = NewButton(right, L["兑换NPC"], 108, 24, 14)
     if E.npcBtn.SetPushedTextOffset then E.npcBtn:SetPushedTextOffset(0, 0) end
@@ -948,6 +960,7 @@ local function Build()
         c:SetHeight(74)
         c:EnableMouse(true)
         if hui and hui.HuiCardFX then hui.HuiCardFX(c, 6, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
         local ic = c:CreateTexture(nil, "ARTWORK")
         ic:SetSize(24, 24)
         ic:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -8)
@@ -1006,7 +1019,12 @@ local function Build()
     E.dunSel = E.dunSel or {}
 
     E.qCard = CreateFrame("Frame", nil, right, "BackdropTemplate")
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, E.qCard, 6, nil, hui.layer.L2) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, E.qCard, nil, 2)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(E.qCard) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, E.qCard, 6, nil, hui.layer.L2)
+    end
     E.qTitle = MakeFS(E.qCard, 16, C_GOLD, "LEFT")
     E.qMeta = MakeFS(E.qCard, 14, C_GREY, "LEFT")
     E.qTags = {}
@@ -1035,6 +1053,7 @@ local function Build()
         c:EnableMouse(true)
         c:SetHeight(36)
         if hui and hui.HuiCardFX then hui.HuiCardFX(c, 6, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
         local ic = c:CreateTexture(nil, "ARTWORK")
         ic:SetSize(24, 24)
         ic:SetPoint("TOPLEFT", c, "TOPLEFT", 7, -6)
@@ -1047,6 +1066,7 @@ local function Build()
         c.__item = nil
         c.__mobs = nil
         c:SetScript("OnEnter", function(self)
+            if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "hover") end
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
@@ -1059,7 +1079,10 @@ local function Build()
             if self.__mobs then _G.DF_NS.VisualComp.AddLine(GameTooltip, L["掉落："] .. self.__mobs, 0.72, 0.76, 0.85, true) end
             GameTooltip:Show()
         end)
-        c:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        c:SetScript("OnLeave", function(self)
+            if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "norm") end
+            if GameTooltip then GameTooltip:Hide() end
+        end)
         c:Hide()
         E.qObjCards[i] = { frame = c, icon = ic, name = nm, cnt = cnt }
     end
@@ -1071,6 +1094,7 @@ local function Build()
         c:EnableMouse(true)
         c:SetHeight(36)
         if hui and hui.HuiCardFX then hui.HuiCardFX(c, 6, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
         local ic = c:CreateTexture(nil, "ARTWORK")
         ic:SetSize(24, 24)
         ic:SetPoint("TOPLEFT", c, "TOPLEFT", 7, -6)
@@ -1082,6 +1106,7 @@ local function Build()
         cnt:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -9)
         c.__title = nil
         c:SetScript("OnEnter", function(self)
+            if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "hover") end
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
@@ -1094,7 +1119,10 @@ local function Build()
             end
             GameTooltip:Show()
         end)
-        c:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        c:SetScript("OnLeave", function(self)
+            if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "norm") end
+            if GameTooltip then GameTooltip:Hide() end
+        end)
         c:Hide()
         E.qRewCards[i] = { frame = c, icon = ic, name = nm, cnt = cnt }
     end
@@ -1107,7 +1135,12 @@ local MAPEMB_H = 200
 
 local function BuildDunMapCard(parent)
     local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, c, 6, nil, hui.layer.L2) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, c, nil, 2)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, c, 6, nil, hui.layer.L2)
+    end
     c:EnableMouse(false)
     local stage = CreateFrame("Frame", nil, c)
     stage:SetClipsChildren(true)

@@ -685,6 +685,53 @@ local function WishBucketOf(id, e)
     return "misc", L["其他来源"], 400000
 end
 
+function G.WishBossDisp(boss, items)
+    if type(boss) ~= "string" or boss == "" then return nil end
+    local firstId = items and items[1] and items[1].id
+    local key = boss .. "|" .. tostring(firstId or "")
+    local cache = G.wishBossDispCache
+    if not cache then cache = {}; G.wishBossDispCache = cache end
+    local hit = cache[key]
+    if hit ~= nil then return hit or nil end
+    local loot = ns.DungeonLoot or {}
+    local models = ns.BossModelDisplay or {}
+    local function rowDisp(b, mdl)
+        if type(b) ~= "table" or b[2] ~= boss then return nil end
+        local disp = mdl[b[1]] or tonumber(b[4])
+        if type(disp) ~= "number" or disp <= 0 then return nil end
+        return disp
+    end
+    local function hasItem(b, id)
+        local its = b[5]
+        if type(its) ~= "table" then return false end
+        for k = 1, #its do
+            local it = its[k]
+            if type(it) == "table" and it[1] == id then return true end
+        end
+        return false
+    end
+    local found
+    for pass = 1, 2 do
+        for slug, rows in pairs(loot) do
+            local mdl = models[slug]
+            if type(rows) == "table" and type(mdl) == "table" then
+                for i = 1, #rows do
+                    local b = rows[i]
+                    local disp = rowDisp(b, mdl)
+                    if disp and (pass == 2 or (firstId and hasItem(b, firstId))) then
+                        found = disp
+                        break
+                    end
+                end
+            end
+            if found then break end
+        end
+        if found then break end
+    end
+    cache[key] = found or false
+    return found
+end
+
 local function WishViewEntries()
     local out = {}
     local groups, gorder = {}, {}
@@ -696,7 +743,7 @@ local function WishViewEntries()
                 local key, label, ord = WishBucketOf(id, e)
                 local g = groups[key]
                 if not g then
-                    g = { label = label, ord = ord, items = {} }
+                    g = { label = label, ord = ord, boss = e.boss or "", items = {} }
                     groups[key] = g
                     gorder[#gorder + 1] = key
                 end
@@ -712,7 +759,9 @@ local function WishViewEntries()
     for _, key in ipairs(gorder) do
         local g = groups[key]
         table.sort(g.items, function(a, b) return a.id < b.id end)
-        out[#out + 1] = { hdr = format(L["%s · %d 件"], g.label, #g.items) }
+        local hdr = { hdr = format(L["%s · %d 件"], g.label, #g.items) }
+        if g.boss ~= "" then hdr.bossDisp = G.WishBossDisp(g.boss, g.items) end
+        out[#out + 1] = hdr
         for _, e in ipairs(g.items) do out[#out + 1] = e end
     end
     return out
@@ -1274,7 +1323,7 @@ local function SetsViewEntries()
 end
 
 local function EstRowH(e)
-    if e.hdr then return 26 end
+    if e.hdr then return e.bossDisp and 38 or 26 end
     if e.kind == "bonus" then
         local text = e.n > 0 and format(L["%d 件：%s"], e.n, e.text or "") or (e.text or "")
         local wide = 0
@@ -1586,6 +1635,8 @@ end
 
 local function IconTex(ic)
     if type(ic) == "number" then return ic end
+    local n = tonumber(ic)
+    if n then return n end
     return "Interface\\Icons\\" .. ic
 end
 
@@ -1631,6 +1682,7 @@ local function PaintRow(r)
         return
     end
     r:Show()
+    if r.bossIcon then r.bossIcon:Hide() end
     local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     if native or r.__dfFitted then
         if r.__dfFitted then
@@ -1671,12 +1723,30 @@ local function PaintRow(r)
     if e.hdr then
         r.icon:SetShown(false)
         if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, nil) end
+        local disp = e.bossDisp
+        if disp and r.bossIcon then
+            local tex = r.bossIcon
+            tex:SetTexCoord(0, 1, 0, 1)
+            local ok = type(SetPortraitTextureFromCreatureDisplayID) == "function"
+                and pcall(SetPortraitTextureFromCreatureDisplayID, tex, disp)
+            if not ok then
+                tex:SetTexture(FALLBACK_ICON)
+                tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+            end
+            tex:Show()
+        end
         r.star:SetAlpha(0)
         SetTextC(r.name, e.hdr)
         if native then r.name:SetWidth(math.max(180,r:GetWidth()-2*CARD_PAD-40)) end
         r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         r.name:ClearAllPoints()
-        r.name:SetPoint("TOPLEFT", r, "TOPLEFT", CARD_PAD + 40, -6)
+        if disp then
+            r.name:SetPoint("LEFT", r, "LEFT", CARD_PAD + 40, 0)
+            r.__h = 38
+        else
+            r.name:SetPoint("TOPLEFT", r, "TOPLEFT", CARD_PAD + 40, -6)
+            r.__h = 26
+        end
         SetTextC(r.meta, "")
         SetTextC(r.req, "")
         SetTextC(r.ilvl, "")
@@ -1689,7 +1759,6 @@ local function PaintRow(r)
         SetTextC(r.src, "")
         if r.facIcon then r.facIcon:Hide() end
         if r.srcQ then r.srcQ:SetText("") r.srcQ:Hide() end
-        r.__h = 26
         RowDivState(r)
         return
     end
@@ -2341,6 +2410,10 @@ local POP_WATCH, POP_WATCH_EVT = {}, nil
 
 local function PopEscape(name)
     if type(UISpecialFrames) ~= "table" then return end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        ns.RegisterSpecialFrame(name)
+        return
+    end
     for i = #UISpecialFrames, 1, -1 do
         if UISpecialFrames[i] == name then table.remove(UISpecialFrames, i) end
     end
@@ -2730,6 +2803,12 @@ local function BuildRow(parent)
     r.icon:SetPoint("LEFT", CARD_PAD, 0)
     r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.icon) end
+    r.bossIcon = r:CreateTexture(nil, "ARTWORK")
+    r.bossIcon:SetSize(32, 32)
+    r.bossIcon:SetPoint("LEFT", CARD_PAD, 0)
+    r.bossIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.bossIcon) end
+    r.bossIcon:Hide()
     r.name = MakeFS(r, 14, C_TEXT, "LEFT")
     r.name:SetPoint("TOPLEFT", CARD_PAD + 40, -ROW_TOP_PAD)
     r.name:SetWidth(180)
@@ -4590,6 +4669,7 @@ function G.Build(page)
 
     local left = CreateFrame("Frame", nil, page)
     Cardify(left, nil, 1)
+    if ns.ForeverSkin then ns.ForeverSkin.Chamfer(left,6) end
     left:SetPoint("TOPLEFT", page, "TOPLEFT", PAGE_INSET, -py)
     left:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", PAGE_INSET + LEFT_W, pb)
     coroutine.yield()
@@ -4625,6 +4705,7 @@ function G.Build(page)
     end)
     G.searchClear = sclr
     search:SetTextInsets(5, 24, 0, 0)
+    if ns.ForeverSkin and ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(search, search, nil) end
     search:SetScript("OnTextChanged", function(self)
         local txt = self:GetText() or ""
         G.search = txt:lower()
@@ -4653,6 +4734,7 @@ function G.Build(page)
     local rightX = PAGE_INSET + LEFT_W + CARD_GAP
     local right = CreateFrame("Frame", nil, page)
     Cardify(right, nil, 1)
+    if ns.ForeverSkin then ns.ForeverSkin.Chamfer(right,6) end
     right:SetPoint("TOPLEFT", page, "TOPLEFT", rightX, -py)
     right:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -PAGE_INSET, pb)
     coroutine.yield()

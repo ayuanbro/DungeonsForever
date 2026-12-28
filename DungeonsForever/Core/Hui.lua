@@ -1419,7 +1419,7 @@ do
         end
         local function repaintFill()
             local look = f.__dfLook
-            local masked = look and look.applied and (look.role == "window" or look.role == "menu")
+            local masked = look and look.applied and (look.role == "window" or look.role == "hudWindow" or look.role == "menu")
             for _, tex in ipairs(pieces) do
                 if not masked then tex:Show() end
                 GlassPaint(tex)
@@ -2948,9 +2948,10 @@ do
         bt.__huiAnim = true
     end
 
-    function ns.hui.ReskinToggle(bt, w, h)
+    function ns.hui.ReskinToggle(bt, w, h, opts)
         if bt.__huiToggle then return end
         local TW, TH = w or 36, h or 20
+        local keepPill = type(opts) == "table" and opts.keepPill
         local KNOB = TH - 6
         bt.__huiW, bt.__huiKnob = TW, KNOB
         bt.__huiToggle = true
@@ -3098,7 +3099,7 @@ do
         bt:HookScript("OnEnable", SyncOnShow)
         bt:HookScript("OnDisable", SyncOnShow)
         SafePurge()
-        if skin then
+        if skin and not keepPill then
             skin.Register(bt, "check", {host = track})
             skin.Suppress(bt, trackTex, knob)
         end

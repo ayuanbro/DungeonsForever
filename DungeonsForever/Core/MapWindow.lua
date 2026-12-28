@@ -1064,7 +1064,7 @@ local function ensure()
         pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnHide", function() miniStrata("MEDIUM") end)
     end
 
-    tinsert(UISpecialFrames, "DungeonsForeverMapWindow")
+    ns.RegisterSpecialFrame("DungeonsForeverMapWindow")
     if f.HookScript then
         pcall(f.HookScript, f, "OnShow", function()
             if applySkin and win.__appliedSkin ~= SKIN then applySkin(SKIN) end

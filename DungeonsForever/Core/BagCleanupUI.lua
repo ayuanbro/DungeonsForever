@@ -308,13 +308,7 @@ local function Build()
         SavePos()
     end)
 
-    if UISpecialFrames then
-        local found = false
-        for i = 1, #UISpecialFrames do
-            if UISpecialFrames[i] == "DFBagCleanupPanel" then found = true break end
-        end
-        if not found then table.insert(UISpecialFrames, "DFBagCleanupPanel") end
-    end
+    ns.RegisterSpecialFrame("DFBagCleanupPanel")
 end
 
 local function Gather(page)

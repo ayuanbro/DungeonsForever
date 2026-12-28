@@ -1572,6 +1572,7 @@ local function createSettings()
     end
     f:Hide()
     if ns.hui and ns.hui.SkinPopup then ns.hui.SkinPopup(f, 8, "both", ns.hui.layer.L0) end
+    if ns.ForeverSkin and ns.ForeverSkin.Chamfer then ns.ForeverSkin.Chamfer(f, 6) end
     if ns.hui and ns.hui.SkinShadow then ns.hui.SkinShadow(f) end
 
     local title = setFs(f, 16, C_WHT)

@@ -80,31 +80,182 @@ do
     local toast
     local toastText
     local holdWanted
+    local promo
+    local promoText
+    local promoButtons
+    local promoHuiPieces
+    local promoHuiBorder
+    local promoHuiCovers
+    local promoFallbackBackdrop
+    local toastHuiPieces
+    local toastHuiBorder
+    local toastHuiCovers
+    local toastFallbackBackdrop
+    local PROMO_H = 40
+    local PROMO_GAP = 8
+    local TOAST_H = 40
+    local PROMO_AMBER = { 0.30, 0.21, 0.06, 0.97 }
+
+    local function PlaceToast()
+        if not toast then return end
+        local ty = ns.topToastOffset or 8
+        if promo and promo:IsShown() then ty = ty + PROMO_H + PROMO_GAP end
+        local native = skin and skin.IsActive and skin.IsActive()
+        local inset = native and 3 or 0
+        toast:ClearAllPoints()
+        toast:SetPoint("BOTTOMLEFT", f, "TOPLEFT", inset, ty)
+        toast:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -inset, ty)
+    end
+
+    local function PlacePromo()
+        if not promo then return end
+        local ty = ns.topToastOffset or 8
+        local native = skin and skin.IsActive and skin.IsActive()
+        local inset = native and 3 or 0
+        promo:ClearAllPoints()
+        promo:SetPoint("BOTTOMLEFT", f, "TOPLEFT", inset, ty)
+        promo:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -inset, ty)
+    end
+
+    local function BuildPromo()
+        if promo then return promo end
+        promo = CreateFrame("Frame", nil, f, "BackdropTemplate")
+        promo:SetHeight(PROMO_H)
+        promo:SetFrameLevel(f:GetFrameLevel() + 200)
+        promo:EnableMouse(true)
+        if ns.hui and ns.hui.BuildRoundedBG then
+            promoHuiPieces, promoHuiBorder, promoHuiCovers = ns.hui.BuildRoundedBG(promo, 8, PROMO_AMBER, "both", true)
+        else
+            promoFallbackBackdrop = true
+            promo:SetBackdrop({
+                bgFile = "Interface\\Buttons\\WHITE8x8",
+                edgeFile = "Interface\\Buttons\\WHITE8x8",
+                edgeSize = 1,
+            })
+        end
+        if skin and skin.Register then skin.Register(promo, "hudWindow") end
+        promoText = promo:CreateFontString(nil, "OVERLAY")
+        promoText:SetFont(ns.FONT, 13, "")
+        promoText:SetPoint("LEFT", promo, "LEFT", 16, 0)
+        promoText:SetJustifyH("LEFT")
+        promoText:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.90, 0.62))
+        promoButtons = {}
+        if ns.RefreshTopNoticeSkin then ns.RefreshTopNoticeSkin() end
+        PlacePromo()
+        promo:Hide()
+        return promo
+    end
+
+    local function SetShownList(list, show)
+        if type(list) ~= "table" then return end
+        for _, t in ipairs(list) do
+            if t and t.SetShown then t:SetShown(show) end
+        end
+    end
+
+    function ns.RefreshTopNoticeSkin()
+        if not promo or not promoText then return end
+        local native = skin and skin.IsActive and skin.IsActive()
+        SetShownList(promoHuiPieces, not native)
+        SetShownList(promoHuiBorder, not native)
+        SetShownList(promoHuiCovers, not native)
+        if native then
+            local font = ns.FONT
+            if skin and skin.Font then
+                local ok, got = pcall(skin.Font)
+                if ok and type(got) == "string" and got ~= "" then font = got end
+            end
+            promoText:SetFont(font, 14, "")
+            promoText:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
+        else
+            promoText:SetFont(ns.FONT, 13, "")
+            promoText:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.90, 0.62))
+        end
+        promoText:SetShadowColor(0, 0, 0, 1)
+        promoText:SetShadowOffset(1, -1)
+        if promoFallbackBackdrop then
+            if native then
+                promo:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0, 0, 0, 0))
+                promo:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0, 0, 0, 0))
+            else
+                promo:SetBackdropColor(_G.DF_NS.VisualComp.RGB(PROMO_AMBER[1], PROMO_AMBER[2], PROMO_AMBER[3], PROMO_AMBER[4]))
+                promo:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.35, 0.9))
+            end
+        end
+        PlacePromo()
+        return native and true or false
+    end
+
+    function ns.RefreshTopToastSkin()
+        if not toast or not toastText then return end
+        local native = skin and skin.IsActive and skin.IsActive()
+        SetShownList(toastHuiPieces, not native)
+        SetShownList(toastHuiBorder, not native)
+        SetShownList(toastHuiCovers, not native)
+        if native then
+            local font = ns.FONT
+            if skin and skin.Font then
+                local ok, got = pcall(skin.Font)
+                if ok and type(got) == "string" and got ~= "" then font = got end
+            end
+            toastText:SetFont(font, 14, "")
+            toastText:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
+        else
+            toastText:SetFont(ns.FONT, 13, "")
+            toastText:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.90, 0.62))
+        end
+        toastText:SetShadowColor(0, 0, 0, 1)
+        toastText:SetShadowOffset(1, -1)
+        if toastFallbackBackdrop then
+            if native then
+                toast:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0, 0, 0, 0))
+                toast:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0, 0, 0, 0))
+            else
+                toast:SetBackdropColor(_G.DF_NS.VisualComp.RGB(PROMO_AMBER[1], PROMO_AMBER[2], PROMO_AMBER[3], PROMO_AMBER[4]))
+                toast:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.35, 0.9))
+            end
+        end
+        PlaceToast()
+        return native and true or false
+    end
+
+    if skin and skin.OnChange then
+        skin.OnChange(function()
+            ns.RefreshTopNoticeSkin()
+            ns.RefreshTopToastSkin()
+        end)
+    end
+
+    local function PromoButton(i)
+        local btn = promoButtons[i]
+        if btn then return btn end
+        btn = ns.CreateButton(promo)
+        btn:SetHeight(24)
+        btn:SetPushedTextOffset(0, 0)
+        promoButtons[i] = btn
+        return btn
+    end
 
     function ns.ShowTopToast(text)
         if not f then return end
         if type(text) ~= "string" or text == "" then return end
         if not toast then
             toast = CreateFrame("Frame", nil, f, "BackdropTemplate")
-            toast:SetHeight(28)
-            local ty = ns.topToastOffset or 8
-            toast:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 10, ty)
-            toast:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -10, ty)
+            toast:SetHeight(TOAST_H)
             toast:SetFrameLevel(f:GetFrameLevel() + 200)
             toast:EnableMouse(false)
             toast:SetAlpha(0)
-            local amber = { 0.30, 0.21, 0.06, 0.97 }
             if ns.hui and ns.hui.BuildRoundedBG then
-                ns.hui.BuildRoundedBG(toast, 8, amber, "both", true)
+                toastHuiPieces, toastHuiBorder, toastHuiCovers = ns.hui.BuildRoundedBG(toast, 8, PROMO_AMBER, "both", true)
             else
+                toastFallbackBackdrop = true
                 toast:SetBackdrop({
                     bgFile = "Interface\\Buttons\\WHITE8x8",
                     edgeFile = "Interface\\Buttons\\WHITE8x8",
                     edgeSize = 1,
                 })
-                toast:SetBackdropColor(_G.DF_NS.VisualComp.RGB(amber[1], amber[2], amber[3], amber[4]))
-                toast:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.35, 0.9))
             end
+            if skin and skin.Register then skin.Register(toast, "hudWindow") end
             toastText = toast:CreateFontString(nil, "OVERLAY")
             toastText:SetFont(ns.FONT, 13, "")
             toastText:SetPoint("LEFT", toast, "LEFT", 16, 0)
@@ -122,7 +273,9 @@ do
                 end
                 self:SetAlpha(a)
             end)
+            if ns.RefreshTopToastSkin then ns.RefreshTopToastSkin() end
         end
+        if ns.RefreshTopToastSkin then ns.RefreshTopToastSkin() else PlaceToast() end
         toast.__ver = (toast.__ver or 0) + 1
         local ver = toast.__ver
         if holdWanted then toast.__hold = true end
@@ -178,12 +331,244 @@ do
     function ns.SetTopToastOffset(y)
         y = tonumber(y) or 8
         ns.topToastOffset = y
-        if toast then
-            toast:ClearAllPoints()
-            toast:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 10, y)
-            toast:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -10, y)
-        end
+        PlaceToast()
+        PlacePromo()
     end
+
+    function ns.ShowTopNotice(text, buttons)
+        if not f then return end
+        if type(text) ~= "string" or text == "" then return end
+        BuildPromo()
+        promoText:SetText(text)
+        local n = type(buttons) == "table" and #buttons or 0
+        for i = 1, #promoButtons do promoButtons[i]:Hide() end
+        local right = -16
+        for i = n, 1, -1 do
+            local spec = buttons[i]
+            local btn = PromoButton(i)
+            local label = tostring(spec.text or "")
+            btn:SetText(label)
+            local w = 0
+            local fs = btn:GetFontString()
+            if fs then
+                local okw, got = pcall(fs.GetStringWidth, fs)
+                if okw and type(got) == "number" and got > 0 then w = got end
+            end
+            if w <= 0 then w = #label * 14 end
+            w = math.floor(w + 18)
+            btn:SetWidth(w)
+            btn:ClearAllPoints()
+            btn:SetPoint("RIGHT", promo, "RIGHT", right, 0)
+            right = right - (w + 8)
+            btn.__action = spec.onClick
+            btn:SetScript("OnClick", function(self)
+                if ns.PlaySound then pcall(ns.PlaySound, 1) end
+                if type(self.__action) == "function" then self.__action() end
+            end)
+            btn:Show()
+        end
+        promoText:ClearAllPoints()
+        promoText:SetPoint("LEFT", promo, "LEFT", 16, 0)
+        if n > 0 then
+            promoText:SetPoint("RIGHT", promoButtons[1], "LEFT", -8, 0)
+        else
+            promoText:SetPoint("RIGHT", promo, "RIGHT", -16, 0)
+        end
+        promoText:SetWordWrap(false)
+        promo:Show()
+        if ns.RefreshTopNoticeSkin then ns.RefreshTopNoticeSkin() end
+        PlacePromo()
+        PlaceToast()
+    end
+
+    function ns.HideTopNotice()
+        if promo then promo:Hide() end
+        PlaceToast()
+    end
+
+    function ns.TopNoticeShown()
+        return promo ~= nil and promo:IsShown()
+    end
+end
+
+do
+    local SKIN_PROMO_MIN = "2.2.91"
+
+    local function VerNum(s)
+        if type(s) ~= "string" then return nil end
+        local a, b, c = s:match("^(%d+)%.(%d+)%.(%d+)")
+        if not a then return nil end
+        return tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c)
+    end
+
+    local function AddonVersion()
+        local v
+        if type(C_AddOns) == "table" and type(C_AddOns.GetAddOnMetadata) == "function" then
+            local ok, got = pcall(C_AddOns.GetAddOnMetadata, "DungeonsForever", "Version")
+            if ok then v = got end
+        end
+        if (type(v) ~= "string" or v == "") and type(GetAddOnMetadata) == "function" then
+            local ok, got = pcall(GetAddOnMetadata, "DungeonsForever", "Version")
+            if ok then v = got end
+        end
+        if type(v) ~= "string" or v == "" then return nil end
+        return v
+    end
+
+    local function PromoDone()
+        local ok, db = pcall(ns.DB)
+        if not ok or type(db) ~= "table" then return false end
+        local ui = db.ui
+        return type(ui) == "table" and ui.skinPromoDone == true
+    end
+
+    local function FinishPromo()
+        local ok, db = pcall(ns.DB)
+        if not ok or type(db) ~= "table" then return end
+        if type(db.ui) ~= "table" then db.ui = {} end
+        db.ui.skinPromoDone = true
+    end
+
+    local function ShouldShowPromo()
+        if PromoDone() then return false end
+        local cur = VerNum(AddonVersion())
+        local min = VerNum(SKIN_PROMO_MIN)
+        if not (cur and min) then return false end
+        return cur >= min
+    end
+
+    local previewRestoreWanted = false
+    local previewRegen
+
+    local function StopPreviewWatch()
+        if not previewRegen then return end
+        previewRegen:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        previewRegen = nil
+    end
+
+    local function EnsurePreviewWatch()
+        if previewRegen then return end
+        previewRegen = CreateFrame("Frame")
+        previewRegen:RegisterEvent("PLAYER_REGEN_ENABLED")
+        previewRegen:SetScript("OnEvent", function(self)
+            self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+            previewRegen = nil
+            if previewRestoreWanted and ns.RestoreSkinPromoPreview then
+                pcall(ns.RestoreSkinPromoPreview)
+            end
+        end)
+    end
+
+    local function ClearPreview()
+        previewRestoreWanted = false
+        StopPreviewWatch()
+        local ok, db = pcall(ns.DB)
+        if not ok or type(db) ~= "table" or type(db.ui) ~= "table" then return end
+        db.ui.skinPromoPreviewFrom = nil
+    end
+
+    function ns.RestoreSkinPromoPreview()
+        local ok, db = pcall(ns.DB)
+        if not ok or type(db) ~= "table" or type(db.ui) ~= "table" then return false end
+        local from = db.ui.skinPromoPreviewFrom
+        if from == nil then
+            previewRestoreWanted = false
+            return false
+        end
+        local skin = ns.ForeverSkin
+        if not (skin and type(skin.SetActive) == "function" and type(skin.IsActive) == "function") then
+            previewRestoreWanted = true
+            EnsurePreviewWatch()
+            return false
+        end
+        if skin.IsActive() == from then
+            ClearPreview()
+            return true
+        end
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then
+            previewRestoreWanted = true
+            EnsurePreviewWatch()
+            return false
+        end
+        if not skin.SetActive(from) then
+            previewRestoreWanted = true
+            EnsurePreviewWatch()
+            return false
+        end
+        ClearPreview()
+        return true
+    end
+
+    local function PreviewNativeSkin()
+        local skin = ns.ForeverSkin
+        if not (skin and type(skin.SetActive) == "function" and type(skin.IsActive) == "function") then return end
+        if skin.IsActive() then return end
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then
+            if ns.ShowTopToast then ns.ShowTopToast(L["战斗结束后再切换皮肤"]) end
+            return
+        end
+        local before = skin.IsActive()
+        if not skin.SetActive(true) then
+            if ns.ShowTopToast then ns.ShowTopToast(L["未能切换皮肤，已保留原来的外观"]) end
+            return
+        end
+        local ok, db = pcall(ns.DB)
+        if not ok or type(db) ~= "table" then return end
+        if type(db.ui) ~= "table" then db.ui = {} end
+        db.ui.skinPromoPreviewFrom = before
+    end
+
+    local function ChooseSkin(native)
+        local skin = ns.ForeverSkin
+        if not skin or type(skin.SetActive) ~= "function" then return end
+        if skin.IsActive() == native then
+            ClearPreview()
+            FinishPromo()
+            if ns.HideTopNotice then ns.HideTopNotice() end
+            return
+        end
+        if not skin.SetActive(native) then
+            if type(InCombatLockdown) == "function" and InCombatLockdown() then
+                if ns.ShowTopToast then ns.ShowTopToast(L["战斗结束后再切换皮肤"]) end
+            elseif ns.ShowTopToast then
+                ns.ShowTopToast(L["未能切换皮肤，已保留原来的外观"])
+            end
+            return
+        end
+        ClearPreview()
+        FinishPromo()
+        if ns.HideTopNotice then ns.HideTopNotice() end
+    end
+
+    function ns.CheckSkinPromo()
+        if not ShouldShowPromo() then
+            if ns.TopNoticeShown and ns.TopNoticeShown() and ns.HideTopNotice then ns.HideTopNotice() end
+            return
+        end
+        if type(ns.ShowTopNotice) ~= "function" then return end
+        if ns.TopNoticeShown and ns.TopNoticeShown() then return end
+        if not (ns.ForeverSkin and type(ns.ForeverSkin.IsActive) == "function") then return end
+        ns.ShowTopNotice(L["本次更新新增了「原生皮肤」，请选择要使用的界面皮肤："], {
+            { text = L["预览原生皮肤"], onClick = function() PreviewNativeSkin() end },
+            { text = L["使用原生皮肤"], onClick = function() ChooseSkin(true) end },
+            { text = L["使用手册默认风格"], onClick = function() ChooseSkin(false) end },
+            { text = L["不再提醒"], onClick = function()
+                FinishPromo()
+                if ns.HideTopNotice then ns.HideTopNotice() end
+            end },
+        })
+    end
+
+    ns.Init(function()
+        ns.RestoreSkinPromoPreview()
+        f:HookScript("OnShow", function()
+            ns.RestoreSkinPromoPreview()
+            ns.CheckSkinPromo()
+        end)
+        f:HookScript("OnHide", function()
+            ns.RestoreSkinPromoPreview()
+        end)
+    end)
 end
 
 do
@@ -771,7 +1156,7 @@ function BuildAbout()
         shBg:SetColorTexture(0, 0, 0, 0.52)
         shade:SetScript("OnClick", function() shade:Hide() end)
         shade:Hide()
-        table.insert(UISpecialFrames, "DungeonsForeverFeedback")
+        ns.RegisterSpecialFrame("DungeonsForeverFeedback")
 
         local pop = CreateFrame("Frame", nil, shade, "BackdropTemplate")
         pop:SetSize(352, 372)
@@ -1016,7 +1401,7 @@ local function PaintAppearance()
     if appearanceBtn then
         local fs = appearanceBtn:GetFontString()
         if fs then
-            fs:SetText(native and L["魔兽世界：无限"] or ThemeName(key))
+            fs:SetText(native and L["原生风格（水果版）"] or ThemeName(key))
             fs:SetTextColor(1, 1, 1)
         end
         ns.hui.SetButtonSelected(appearanceBtn, true)
@@ -2456,12 +2841,14 @@ end)
 function ns.Open()
     if not f:IsShown() then
         f:Show()
+        if ns.RestoreSkinPromoPreview then ns.RestoreSkinPromoPreview() end
         if reveal.on and reveal.bg then
             reveal.bg = nil
             if revealBar then revealBar:Show() end
         end
         RevealStart()
     end
+    if ns.CheckSkinPromo then ns.CheckSkinPromo() end
     f:Raise()
 end
 

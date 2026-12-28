@@ -132,11 +132,60 @@ function G.Name(id)
     return n
 end
 
+local function normIcon(ic)
+    if type(ic) == "string" and ic ~= "" then
+        local n = tonumber(ic)
+        if n ~= nil then return n end
+    end
+    return ic
+end
+
+local function badIcon(ic)
+    local n = type(ic) == "string" and tonumber(ic) or nil
+    if n ~= nil then ic = n end
+    if ic == nil or ic == "" or ic == 0 or ic == 134400 then return true end
+    if type(ic) == "string" then
+        local s = ic:lower()
+        return s == "inv_misc_questionmark" or s == "interface\\icons\\inv_misc_questionmark"
+    end
+    return false
+end
+
+local iconAsked = {}
+
+local function liveIcon(id)
+    if type(id) ~= "number" then return nil end
+    if C_Item and type(C_Item.GetItemIconByID) == "function" then
+        local ok, ic = pcall(C_Item.GetItemIconByID, id)
+        if ok and not badIcon(ic) then return ic end
+    end
+    local info = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+    if type(info) == "function" then
+        local ok, nm, _, _, _, _, _, _, _, _, ic = pcall(info, id)
+        if ok and type(nm) == "string" and nm ~= "" and not badIcon(ic) then return ic end
+    end
+    if not iconAsked[id] then
+        iconAsked[id] = true
+        if C_Item and type(C_Item.RequestLoadItemDataByID) == "function" then
+            pcall(C_Item.RequestLoadItemDataByID, id)
+        end
+    end
+    return nil
+end
+
 function G.Icon(id)
     local c = iconCache[id]
     if c ~= nil then return c end
     local rec = G.Get(id)
-    local ic = rec and rec.icon or ""
+    local ic = normIcon(rec and rec.icon or "")
+    if badIcon(ic) then
+        local live = liveIcon(id)
+        if live ~= nil then
+            iconCache[id] = live
+            return live
+        end
+        return ic
+    end
     iconCache[id] = ic
     return ic
 end

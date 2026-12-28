@@ -15,6 +15,44 @@ ns.IsRetail = (ver >= 120000 and ver < 130000)
 ns.LoadForeverPages = ns.IsForever or ns.IsRetail
 _G.DF_NS = ns
 
+local escPending, escPendingSeen = {}, {}
+local escFlushFrame
+local function FlushPendingSpecialFrames()
+    if type(UISpecialFrames) ~= "table" then return end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+    if escFlushFrame then escFlushFrame:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+    local names = escPending
+    escPending, escPendingSeen = {}, {}
+    for i = 1, #names do
+        local name = names[i]
+        local exists = false
+        for j = 1, #UISpecialFrames do
+            if UISpecialFrames[j] == name then exists = true break end
+        end
+        if not exists then table.insert(UISpecialFrames, name) end
+    end
+end
+
+function ns.RegisterSpecialFrame(name)
+    if type(name) ~= "string" or type(UISpecialFrames) ~= "table" then return end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        if not escPendingSeen[name] then
+            escPendingSeen[name] = true
+            escPending[#escPending + 1] = name
+        end
+        if not escFlushFrame then
+            escFlushFrame = CreateFrame("Frame")
+            escFlushFrame:SetScript("OnEvent", FlushPendingSpecialFrames)
+        end
+        escFlushFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
+    for i = 1, #UISpecialFrames do
+        if UISpecialFrames[i] == name then return end
+    end
+    table.insert(UISpecialFrames, name)
+end
+
 ns.VisualComp = ns.VisualComp or {}
 ns.VisualComp.DEFAULTS = { gamma = 1.0, brightness = 50, contrast = 50 }
 ns.VisualComp.K_SCALE = 0.0045
@@ -800,7 +838,7 @@ local function BuildGpWarn()
 
     shade:SetScript("OnClick", Close)
     shade:Hide()
-    table.insert(UISpecialFrames, "DungeonsForeverGamepadWarn")
+    ns.RegisterSpecialFrame("DungeonsForeverGamepadWarn")
     gpWarnFrame = shade
     return shade
 end

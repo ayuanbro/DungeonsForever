@@ -706,7 +706,7 @@ function DG.PaintListHeader(ui)
     if native then
         color = ui.__hasEntries and C_WHITE or C_DIM
         if ui.hit.__key=="rec" and ui.__hasEntries then color = C_GOLD end
-        ui.div:SetColorTexture(0.46,0.35,0.18,ui.__hasEntries and 0.78 or 0.44)
+        ui.div:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.46,0.35,0.18,ui.__hasEntries and 0.78 or 0.44))
     else
         ui.div:SetColorTexture(_G.DF_NS.VisualComp.RGB(color[1],color[2],color[3],0.30))
     end
@@ -831,7 +831,7 @@ function DG.NewCard(parent)
         end
     end
     if skin then
-        skin.Register(card,"poster")
+        skin.Register(card,"poster",{legacyCard=true})
         skin.Suppress(card,card.__rborder,card.__rshade)
         for _,layer in ipairs(card.__rglow or {}) do skin.Suppress(card,layer[1]) end
     end
@@ -1342,7 +1342,7 @@ function DG.BuildDungeons()
     if IsHui() and ns.hui and ns.hui.BuildRoundedBG then
         local border, covers = select(2, ns.hui.BuildRoundedBG(listCard, 6, ns.hui.layer.L1, "both", true, 1))
         if skin then
-            skin.Register(listCard, "panel")
+            skin.Register(listCard, "panel", { chamfer = 6 })
             skin.Suppress(listCard, border, covers)
         end
     end
@@ -1422,7 +1422,10 @@ function DG.BuildDungeons()
     local ph = MakeFS(sb, 12, C_DIM, "LEFT")
     ph:SetPoint("LEFT", sb, "LEFT", 8, 0)
     ph:SetText(L["搜索副本名称"])
-    if skin then skin.Register(sb, "search", { edit = eb }) end
+    if skin then
+        skin.Register(sb, "search", { edit = eb })
+        if skin.SearchIcon then skin.SearchIcon(sb, eb, ph) end
+    end
     eb:SetScript("OnTextChanged", function(self)
         U.dungeonSearchText = string.lower(self:GetText() or "")
         ph:SetShown(self:GetText() == "")
@@ -2231,17 +2234,14 @@ function DG.EnsureQuestLane()
     local detail = U.dungeonDetail
     if not detail then return end
     U.questLaneBuilt = true
-    local ilc = CreateFrame("Frame", nil, detail, "BackdropTemplate")
-    ilc:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = 1,
-    })
-    if not HuiCardFX(ilc, nil, 1) then
-        ilc:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG)
-        ilc:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
-    end
-    ilc:SetFrameLevel(U.dungeonDetailBase + 1)
+    local ilc = CreateFrame("Frame", nil, detail)
+    local sep = ilc:CreateTexture(nil, "ARTWORK")
+    sep:SetPoint("TOPLEFT", ilc, "TOPLEFT", 0, 0)
+    sep:SetPoint("TOPRIGHT", ilc, "TOPRIGHT", 0, 0)
+    sep:SetHeight(1)
+    sep:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.40, 0.31, 0.17, 1))
+    ilc.sep = sep
+    ilc:SetFrameLevel(U.dungeonDetailBase + 4)
     ilc:SetPoint("TOPLEFT", detail, "TOPLEFT", 8, -(DG.FILTER_Y + DG.Q_HEAD_H))
     ilc:SetPoint("BOTTOMRIGHT", detail, "BOTTOMLEFT", DG.Q_LIST_W - 8, 8)
     ilc:Hide()
@@ -2263,19 +2263,6 @@ function DG.EnsureQuestLane()
     U.dungeonQuestChild = qchild
     U.dungeonQuestPool = { hdr = {}, row = {} }
     U.dungeonQMask = DG.DetailTopMask(DG.FILTER_Y)
-    if IsHui() and ns.hui and ns.hui.layer and ns.hui.layer.L1 and ns.hui.GlassZoneColor then
-        local tm = CreateFrame("Frame", nil, detail)
-        tm:SetFrameLevel(U.dungeonDetailBase + 2)
-        tm:SetPoint("TOPLEFT", detail, "TOPLEFT", 1, -(DG.FILTER_Y + 1))
-        tm:SetPoint("BOTTOMRIGHT", detail, "TOPLEFT", DG.Q_LIST_W - 1, -(DG.FILTER_Y + DG.Q_HEAD_H))
-        local ttex = tm:CreateTexture(nil, "OVERLAY")
-        ttex:SetAllPoints()
-        ttex:SetTexture("Interface\\Buttons\\WHITE8x8")
-        local gr, gg, gb = ns.hui.GlassZoneColor(ns.hui.layer.L1, "top")
-        ttex:SetVertexColor(_G.DF_NS.VisualComp.RGB(gr, gg, gb, 1))
-        tm:Hide()
-        U.dungeonQTrackMask = tm
-    end
     DG.RaiseDetailChrome()
     U.dungeonQuestSum = MakeFS(qchild, 14, C_GOLD, "LEFT")
     U.dungeonQuestNote = MakeFS(qchild, 14, C_GREY, "LEFT")
@@ -2446,6 +2433,7 @@ function DG.EnsureQuestLane()
             p:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG)
             p:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
         end
+        if skin then skin.Chamfer(p, 6) end
         p:Hide()
         return p
     end
@@ -2472,6 +2460,7 @@ function DG.EnsureQuestLane()
         card:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG)
         card:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
     end
+    if skin then skin.Chamfer(card, 6) end
     card:SetPoint("TOPLEFT", detail, "TOPLEFT", 8, -ovTop)
     card:SetPoint("BOTTOMRIGHT", detail, "BOTTOMLEFT", DG.Q_LIST_W - 8, 8)
     card:SetFrameLevel(U.dungeonDetailBase + 1)
@@ -4887,6 +4876,7 @@ function DG.ApplyDetailChrome(cur)
     local isQuest = (cur == "quest")
     local isGuide = (cur == "guide")
     local isMap   = (cur == "map")
+    local native  = (skin and skin.IsActive()) and true or false
     if #(U.dungeonLootViewBtns or {}) > 0 then
         if cur == "loot" then U:RefreshLootViewBtns() end
         for i = 1, #U.dungeonLootViewBtns do
@@ -4928,8 +4918,9 @@ function DG.ApplyDetailChrome(cur)
         for i = 1, #(U.dungeonFilterBtns or {}) do
             local bt = U.dungeonFilterBtns[i]
             if bt then
-                local bx = DG.Q_PAD
-                for k = 1, i - 1 do bx = bx + ((k <= 2) and 92 or 50) end
+                local gap = native and 4 or 8
+                local bx = DG.Q_PAD + (native and 12 or 0)
+                for k = 1, i - 1 do bx = bx + ((k <= 2) and 84 or 42) + gap end
                 bt:ClearAllPoints()
                 bt:SetPoint("TOPLEFT", plateL, "TOPLEFT", bx, -DG.Q_PAD)
                 bt:SetWidth((i <= 2) and 84 or 42)
@@ -4952,7 +4943,7 @@ function DG.ApplyDetailChrome(cur)
         if isQuest and U.dungeonQPlateL then
             local plateL = U.dungeonQPlateL
             tg:ClearAllPoints()
-            tg:SetPoint("TOPRIGHT", plateL, "TOPRIGHT", -DG.Q_PAD, -DG.Q_PAD - 2)
+            tg:SetPoint("TOPRIGHT", plateL, "TOPRIGHT", -DG.Q_PAD - (native and 12 or 0), -DG.Q_PAD - 2)
             tg:SetFrameLevel(plateL:GetFrameLevel() + 5)
             tg:Show()
         else
@@ -4963,7 +4954,7 @@ function DG.ApplyDetailChrome(cur)
         local tg = U.dungeonQuestPinTg
         if isQuest and U.dungeonQDoneTg then
             tg:ClearAllPoints()
-            tg:SetPoint("RIGHT", U.dungeonQDoneTg.label, "LEFT", -8, 0)
+            tg:SetPoint("RIGHT", U.dungeonQDoneTg.label, "LEFT", -(native and 4 or 8), 0)
             tg:SetFrameLevel(U.dungeonQDoneTg:GetFrameLevel())
             tg:Show()
         else
@@ -4974,7 +4965,7 @@ function DG.ApplyDetailChrome(cur)
         local bt = U.dungeonQuestPinCfg
         if isQuest and U.dungeonQuestPinTg then
             bt:ClearAllPoints()
-            bt:SetPoint("RIGHT", U.dungeonQuestPinTg.label, "LEFT", -6, 0)
+            bt:SetPoint("RIGHT", U.dungeonQuestPinTg.label, "LEFT", -(native and 4 or 6), 0)
             bt:SetFrameLevel(U.dungeonQuestPinTg:GetFrameLevel())
             bt:Show()
         else
@@ -7496,6 +7487,7 @@ function U:RenderDungeonLoot()
             edgeSize = 1,
         })
         HuiCardFX(r, 12)
+        if skin and skin.WardrobeCard then skin.WardrobeCard(r) end
         r:EnableMouse(true)
         r:EnableMouseWheel(true)
         r:SetScript("OnMouseWheel", function(self, delta)
@@ -11771,6 +11763,7 @@ function U:RenderQuestDetail(layoutOnly)
                 edgeSize = 1,
             })
             HuiCardFX(r, 10, 2)
+            if skin and skin.WardrobeCard then skin.WardrobeCard(r) end
             r:EnableMouse(true)
             r:EnableMouseWheel(true)
             r:SetScript("OnMouseWheel", function(_, delta)
@@ -13520,6 +13513,7 @@ function U:RenderDungeonGuide()
                 c:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG)
                 c:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
             end
+            if skin and skin.WardrobeCard then skin.WardrobeCard(c) end
             if fullW then
                 local inner = CreateFrame("ScrollFrame", nil, c)
                 inner:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0)
@@ -14470,7 +14464,6 @@ function U:RenderDungeonTab()
             and (DG.CurQuestFlow(U.dungeonDetailCur) ~= nil))
     end
     if U.dungeonQMask then U.dungeonQMask:SetShown(isQuest) end
-    if U.dungeonQTrackMask then U.dungeonQTrackMask:SetShown(isQuest) end
     if U.dungeonGMask then U.dungeonGMask:SetShown(isGuide) end
     if U.dungeonLMask then U.dungeonLMask:SetShown(not isQuest and not isGuide and not isMap) end
     do
@@ -14551,7 +14544,7 @@ local function BuildSubTabs()
         prev = bt
         btns[#btns + 1] = bt
         tab.button = bt
-        if skin then skin.Register(bt, "tab", {tabRow = true}) end
+        if skin then skin.Register(bt, "tab", {tabRow = true, talent = true}) end
         bt:SetScript("OnClick", function()
             U:SwitchSub(tab.key)
             ns.PlaySound(1)
@@ -14560,7 +14553,6 @@ local function BuildSubTabs()
     if ctrl then ctrl:AttachButtons(btns) end
     U.subTabs = defs
     U.subCtrl = ctrl
-    if skin then skin.Register(host,"divider",{extend = 0}) end
     ns.ApplyTabVisibility()
 end
 
@@ -14568,43 +14560,54 @@ function ns.ApplyTabVisibility(layoutOnly)
     if not U.subTabs then return end
     local cfg = ns.QuickCfg().tabs or {}
     local native = skin and skin.IsActive()
-    local BTN_H = native and 26 or IsHui() and 20 or 26
-    local GAP = native and 3 or IsHui() and 0 or 6
-    local totalW, prev, firstVis = 0, nil, nil
+    local BTN_H = native and (skin.TAB_HEIGHT or 30) or IsHui() and 20 or 26
+    local GAP = native and (skin.TAB_GAP or 0) or IsHui() and 0 or 6
+    local vis = {}
     for _, tab in ipairs(U.subTabs) do
         local bt = tab.button
         if bt then
             local show = (cfg[tab.key] ~= false) and ns.ModuleOn(tab.key)
             bt:SetShown(show)
-            local width = native and 82 or tab.width
-            if skin then bt:SetSize(width,BTN_H) end
-            if show then
-                bt:ClearAllPoints()
-                if prev then
-                    bt:SetPoint("LEFT", prev, "RIGHT", GAP, 0)
-                    totalW = totalW + GAP
-                else
-                    bt:SetPoint("TOPLEFT", bt:GetParent(), "TOPLEFT", 0, 0)
-                end
-                totalW = totalW + width
-                prev = bt
-                firstVis = firstVis or tab.key
-            end
+            if show then vis[#vis + 1] = tab end
         end
     end
-    if not prev then return end
-    local host = prev:GetParent()
+    if #vis == 0 then return end
+    local host = vis[1].button:GetParent()
+    local padL = native and (skin.TAB_PAD_LEFT or 0) or 0
+    local padR = native and (skin.TAB_PAD_RIGHT or 0) or 0
+    local fillW = native and (DG.CHILD_W + padL + padR) or 0
+    local width = native and (fillW - GAP * (#vis - 1)) / #vis or 0
+    local totalW, prev, firstVis = 0, nil, nil
+    for _, tab in ipairs(vis) do
+        local bt = tab.button
+        local w = native and width or tab.width
+        if skin then bt:SetSize(w, BTN_H) end
+        bt:ClearAllPoints()
+        if prev then
+            bt:SetPoint("LEFT", prev, "RIGHT", GAP, 0)
+            totalW = totalW + GAP
+        else
+            bt:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+        end
+        totalW = totalW + w
+        prev = bt
+        firstVis = firstVis or tab.key
+    end
+    if native then totalW = fillW end
     if host and host.SetSize then host:SetSize(totalW, BTN_H) end
     if skin then
         U.panel:SetPoint("TOP", ns.TalentSimFrame, "TOP", 0, native and -53 or -44)
-        host:SetPoint("TOP", U.panel, "TOP", 0, native and 29 or DG.CAPSULE_LIFT - ROW_SUB)
+        host:ClearAllPoints()
+        if native then
+            host:SetPoint("BOTTOMLEFT", U.panel, "TOPLEFT", PAGE_INSET - padL, 0)
+        else
+            host:SetPoint("TOP", U.panel, "TOP", 0, DG.CAPSULE_LIFT - ROW_SUB)
+        end
     end
     if U.subCtrl then
-        local vis = {}
-        for _, tab in ipairs(U.subTabs) do
-            if cfg[tab.key] ~= false and ns.ModuleOn(tab.key) and tab.button then vis[#vis + 1] = tab.button end
-        end
-        U.subCtrl:AttachButtons(vis)
+        local btns = {}
+        for _, tab in ipairs(vis) do btns[#btns + 1] = tab.button end
+        U.subCtrl:AttachButtons(btns)
     end
     local cur = U.curSub
     if layoutOnly ~= true and cur and (cfg[cur] == false or not ns.ModuleOn(cur)) then
@@ -14783,6 +14786,7 @@ if skin then
     end
 
     skin.OnChange(function()
+        if U.dungeonDetail and U.dungeonDetailCur then DG.ApplyDetailChrome(U.dungeonTab or "loot") end
         if U.dungeonLootBossDd then PaintBossLabel(U.dungeonLootBossDd) end
         DG.RG.PaintPickerLabel(DG.RG.bar)
         DG.ApplyLootDropdownChrome(true)
@@ -14981,7 +14985,6 @@ function U:Build()
     U.dungeonQSide = nil
     U.dungeonQView = nil
     U.dungeonQMask = nil
-    U.dungeonQTrackMask = nil
     U.dungeonGMask = nil
     U.dungeonLMask = nil
     U.dungeonDetailBase = nil

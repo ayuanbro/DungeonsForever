@@ -219,6 +219,10 @@ local function Build(EG, page)
     EG.sgFrame = root
 
     local function Skin(f, base, rad)
+        if H and H.HuiCardFX and H.HuiCardFX(f, nil, 2) then
+            if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+            return
+        end
         if H and H.SkinPopup then
             H.SkinPopup(f, rad or 8, nil, base)
         elseif f.SetBackdrop then
@@ -230,6 +234,7 @@ local function Build(EG, page)
             f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(base[1], base[2], base[3], base[4] or 1))
             f:SetBackdropBorderColor(1, 1, 1, 0.08)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
     end
 
     local title = MakeFS(root, 16, C_WHITE, "LEFT")
@@ -350,11 +355,16 @@ local function Build(EG, page)
         if H and H.BuildRoundedBG then
             r:SetBackdropColor(0, 0, 0, 0)
             r:SetBackdropBorderColor(0, 0, 0, 0)
-            H.BuildRoundedBG(r, 10, CL2, "both", true, 1)
+            local fill, border = H.BuildRoundedBG(r, 10, CL2, "both", true, 1)
             r.__huiCard = true
             if H.BuildCapsule then
                 r.__hov = H.BuildCapsule(r, 10, LV.L4, 1, 2)
                 for _, t in ipairs(r.__hov) do t:Hide() end
+            end
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Card(r, fill, border, r.__hov)
+                if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
+                if ns.ForeverSkin.CardMouse then ns.ForeverSkin.CardMouse(r) end
             end
         else
             r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
@@ -644,11 +654,16 @@ local function Build(EG, page)
         if H and H.BuildRoundedBG then
             c:SetBackdropColor(0, 0, 0, 0)
             c:SetBackdropBorderColor(0, 0, 0, 0)
-            H.BuildRoundedBG(c, 6, CL3, "both", true, 1)
+            local fill, border = H.BuildRoundedBG(c, 6, CL3, "both", true, 1)
             c.__huiCard = true
             if H.BuildCapsule then
                 c.__hov = H.BuildCapsule(c, 6, LV.L4, 1, 2)
                 for _, t in ipairs(c.__hov) do t:Hide() end
+            end
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Card(c, fill, border, c.__hov)
+                if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
+                if ns.ForeverSkin.CardMouse then ns.ForeverSkin.CardMouse(c) end
             end
         else
             c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8",

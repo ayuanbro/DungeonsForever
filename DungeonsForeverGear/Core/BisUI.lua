@@ -2915,7 +2915,10 @@ local function BuildPanels(page)
         local p = CreateFrame("Frame", nil, page, BT)
         if ns.hui and ns.hui.BuildRoundedBG then
             local base, border = ns.hui.BuildRoundedBG(p, 8, ns.hui.layer.L1, "both", true, 1)
-            if ns.ForeverSkin then ns.ForeverSkin.Card(p,base,border,nil,true) end
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Card(p,base,border,nil,true)
+                ns.ForeverSkin.Chamfer(p,6)
+            end
         else
             Cardify(p, 0.05, 0.12)
         end
@@ -6674,6 +6677,7 @@ local function MakeCell(parent, w, slotLabel, mirror)
     c:SetSize(w, 44)
     local hfx = ns.hui and ns.hui.HuiCardFX or nil
     if not (hfx and hfx(c, 6, 2)) then Cardify(c) end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
     c.icon = c:CreateTexture(nil, "ARTWORK")
     c.icon:SetSize(32, 32)
     c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -7306,6 +7310,7 @@ local function BuildBrowser(parent)
     local ph = MakeFS(eb, 14, C_DIM, "LEFT")
     ph:SetPoint("LEFT", eb, "LEFT", 8, 0)
     ph:SetText(L["搜索物品…"])
+    if ns.ForeverSkin and ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(eb, eb, ph) end
     eb:SetScript("OnTextChanged", function(self)
         BG.search = string.lower(self:GetText() or "")
         ph:SetShown(self:GetText() == "")
@@ -7431,6 +7436,7 @@ local function BuildBrowser(parent)
         r:SetHeight(ROW_H)
         local hfx = ns.hui and ns.hui.HuiCardFX or nil
         if not (hfx and hfx(r, 6, 2)) then Cardify(r) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
         r.icon = r:CreateTexture(nil, "ARTWORK")
         r.icon:SetSize(32, 32)
         r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -7669,6 +7675,7 @@ local function BuildEnchCard(parent)
     local ph2 = MakeFS(eb2, 14, C_DIM, "LEFT")
     ph2:SetPoint("LEFT", eb2, "LEFT", 8, 0)
     ph2:SetText(L["搜索附魔…"])
+    if ns.ForeverSkin and ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(eb2, eb2, ph2) end
     eb2:SetScript("OnTextChanged", function(self)
         BG.enchSearch = string.lower(self:GetText() or "")
         ph2:SetShown(self:GetText() == "")

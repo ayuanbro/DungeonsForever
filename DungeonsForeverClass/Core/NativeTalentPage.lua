@@ -2424,14 +2424,7 @@ ShowPlanMenu = function(anchor)
         NP.planMenu = nil
         NP.planCatcher = nil
     end)
-    if UISpecialFrames then
-        local nm = f:GetName()
-        local found = false
-        for i = 1, #UISpecialFrames do
-            if UISpecialFrames[i] == nm then found = true break end
-        end
-        if not found then UISpecialFrames[#UISpecialFrames + 1] = nm end
-    end
+    if UISpecialFrames then ns.RegisterSpecialFrame(f:GetName()) end
     NP.planMenu = f
     f:Show()
 end

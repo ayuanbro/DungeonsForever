@@ -592,8 +592,11 @@ function H.row(card, spec, w)
     elseif kind == "button" then rf = H.button(card, spec, w)
     elseif kind == "swatch" then rf = H.swatch(card, spec, w)
     else rf = H.note(card, spec, w) end
-    if Skin and rf and rf.__labelFS and not (H.building and H.building.capture) then
-        Skin.Register(rf.__labelFS, "rowLabel", {size = 14})
+    if rf and rf.__labelFS then
+        rf.__labelFS:SetJustifyH("LEFT")
+        if Skin and not (H.building and H.building.capture) then
+            Skin.Register(rf.__labelFS, "rowLabel", {size = 14})
+        end
     end
     if rf and spec.dim then
         rf:SetAlpha(0.40)
@@ -1495,7 +1498,83 @@ local function fitSetting(r, native)
     return h
 end
 
+local function chamferPanelBoxes(f, depth)
+    if depth > 8 then return end
+    for _, c in ipairs({f:GetChildren()}) do
+        local r = c.__dfLook
+        if r and r.role == "panel" then Skin.Chamfer(c,6) end
+        chamferPanelBoxes(c, depth + 1)
+    end
+end
+
+local function rowDivider(card, field, i)
+    local list = card[field]
+    if not list then
+        list = {}
+        card[field] = list
+    end
+    local t = list[i]
+    if not t then
+        t = card:CreateTexture(nil, "BORDER", nil, 1)
+        H.divc(t)
+        t:SetAlpha(0.42)
+        list[i] = t
+    end
+    t:Show()
+    return t
+end
+
+local function layoutCardRows(card, measure)
+    local blocks = card.__rowBlocks or {}
+    local y = -(card.__rowHdr or 36)
+    local bounds = {}
+    for bi, block in ipairs(blocks) do
+        local rowH = 0
+        for _, rf in ipairs(block.rows) do
+            local h = measure(rf)
+            if h > rowH then rowH = h end
+        end
+        for _, rf in ipairs(block.rows) do
+            rf:SetHeight(rowH)
+            rf:SetPoint("TOPLEFT", card, "TOPLEFT", rf.__rowX, y)
+        end
+        y = y - rowH
+        if bi < #blocks then bounds[bi] = y end
+    end
+    local height = (-y) + PAD
+    card:SetHeight(height)
+    for bi = 1, math.max(#blocks - 1, 0) do
+        local t = rowDivider(card, "__hDivs", bi)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, bounds[bi])
+        t:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, bounds[bi])
+        t:SetHeight(1)
+    end
+    if card.__hDivs then
+        for i = math.max(#blocks, 1), #card.__hDivs do card.__hDivs[i]:Hide() end
+    end
+    local used = 0
+    for _, block in ipairs(blocks) do
+        if #block.rows > used then used = #block.rows end
+    end
+    local ncols = card.__cols or 1
+    local count = (ncols > 1 and used > 1) and (ncols - 1) or 0
+    for i = 1, count do
+        local x = PAD + i * (card.__colW + GAP) - GAP / 2
+        local t = rowDivider(card, "__vDivs", i)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", card, "TOPLEFT", x, -((card.__rowHdr or 36) - 8))
+        t:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", x, PAD + 4)
+        t:SetWidth(1)
+    end
+    if card.__vDivs then
+        for i = count + 1, #card.__vDivs do card.__vDivs[i]:Hide() end
+    end
+    return height
+end
+
 function H.layoutSettings(pf, native)
+    if Skin and pf then chamferPanelBoxes(pf, 0) end
     local body = pf.__body
     if not body or not body.__sections then return end
     if (pf.__nativeRows or false) == native and (not native or pf.__layoutGen == H.layoutGen) then return end
@@ -1505,18 +1584,7 @@ function H.layoutSettings(pf, native)
         local x = card.__x
         local dy = card:GetWidth() == body:GetWidth() and growth or (shifts[x] or 0)
         card:SetPoint("TOPLEFT", body, "TOPLEFT", x, card.__y - dy)
-        local heights = {}
-        for j=1,card.__cols do heights[j] = 36 end
-        for _,r in ipairs(card.__rows) do
-            local h = fitSetting(r,native)
-            local col = r.__column
-            local y = col and heights[col] or math.max(unpack(heights))
-            r:SetPoint("TOPLEFT",card,"TOPLEFT",r.__rowX,-y)
-            if col then heights[col] = y+h
-            else for j=1,#heights do heights[j] = y+h end end
-        end
-        local height = math.max(unpack(heights)) + PAD
-        card:SetHeight(height)
+        local height = layoutCardRows(card, function(r) return fitSetting(r,native) end)
         shifts[x] = dy + height - card.__baseH
         growth = math.max(growth,shifts[x])
     end
@@ -1524,6 +1592,21 @@ function H.layoutSettings(pf, native)
     pf.__growth = growth
     body:SetHeight(body:GetHeight()+delta)
     pf:SetHeight(pf:GetHeight()+delta)
+end
+
+local masterPills = setmetatable({}, { __mode = "k" })
+local function placeMasterPill(cb, card)
+    cb:ClearAllPoints()
+    if Skin and Skin.IsActive() then
+        cb:SetPoint("RIGHT", card, "TOPRIGHT", -(PAD + 4), -10)
+    else
+        cb:SetPoint("TOPRIGHT", card, "TOPRIGHT", -(PAD + 4), -8)
+    end
+end
+if Skin and Skin.OnChange then
+    Skin.OnChange(function()
+        for cb, card in pairs(masterPills) do placeMasterPill(cb, card) end
+    end)
 end
 
 function H.section(pf, y, w, sec, xoff)
@@ -1534,8 +1617,9 @@ function H.section(pf, y, w, sec, xoff)
     if sec.masterGet then
         local cb = CreateFrame("CheckButton", nil, card)
         cb:SetSize(36, 20)
-        if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(cb, 36, 20) end
-        cb:SetPoint("TOPRIGHT", card, "TOPRIGHT", -(PAD + 4), -8)
+        if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(cb, 36, 20, { keepPill = true }) end
+        masterPills[cb] = card
+        placeMasterPill(cb, card)
         cb:SetChecked(sec.masterGet() and true or false)
         cb:SetScript("OnClick", function(self)
             ping()
@@ -1554,38 +1638,37 @@ function H.section(pf, y, w, sec, xoff)
         pf.__sections[#pf.__sections + 1] = card
         card.__x, card.__y, card.__cols, card.__rows = xoff or 0, y, ncols, {}
     end
-    local colY = {}
-    for i = 1, ncols do colY[i] = -hdrH end
-    local idx = 0
-    for _, spec in ipairs(sec.rows) do
-        if spec.full then
-            local top = colY[1]
-            for i = 2, ncols do if colY[i] < top then top = colY[i] end end
-            local rf = H.row(card, spec, w - PAD * 2)
-            if card.__rows then
-                card.__rows[#card.__rows+1] = rf
-                rf.__rowX = PAD
-            end
-            rf:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, top)
-            for i = 1, ncols do colY[i] = top - rf.__h end
-        else
-            idx = idx + 1
-            local col = ((idx - 1) % ncols) + 1
-            local x = PAD + (col - 1) * (colW + GAP)
-            local rf = H.row(card, spec, colW)
-            if card.__rows then
-                card.__rows[#card.__rows+1] = rf
-                rf.__rowX, rf.__column = x, col
-            end
-            rf:SetPoint("TOPLEFT", card, "TOPLEFT", x, colY[col])
-            colY[col] = colY[col] - rf.__h
+    card.__cols, card.__colW, card.__rowHdr = ncols, colW, hdrH
+    local blocks = {}
+    local open
+    local function flush()
+        if open then
+            blocks[#blocks + 1] = open
+            open = nil
         end
     end
-    local bottom = colY[1]
-    for i = 2, ncols do if colY[i] < bottom then bottom = colY[i] end end
-    local height = (-bottom) + PAD
+    for _, spec in ipairs(sec.rows) do
+        if spec.full then
+            flush()
+            local rf = H.row(card, spec, w - PAD * 2)
+            if card.__rows then card.__rows[#card.__rows+1] = rf end
+            rf.__rowX = PAD
+            blocks[#blocks + 1] = { rows = { rf }, full = true }
+        else
+            if not open then open = { rows = {} } end
+            local col = #open.rows + 1
+            local x = PAD + (col - 1) * (colW + GAP)
+            local rf = H.row(card, spec, colW)
+            if card.__rows then card.__rows[#card.__rows+1] = rf end
+            rf.__rowX, rf.__column = x, col
+            open.rows[col] = rf
+            if col >= ncols then flush() end
+        end
+    end
+    flush()
+    card.__rowBlocks = blocks
+    local height = layoutCardRows(card, function(r) return r.__h end)
     if card.__rows then card.__baseH = height end
-    card:SetHeight(height)
     return y - height - 8
 end
 
@@ -2998,11 +3081,7 @@ function H.showQuickDunPopup(anchorBtn)
             end)
             Skin.OnChange(H.closeQuickPicker)
         end
-        if UISpecialFrames then
-            local has = false
-            for _, n in ipairs(UISpecialFrames) do if n == "DFQuickDunPop" then has = true end end
-            if not has then table.insert(UISpecialFrames, "DFQuickDunPop") end
-        end
+        ns.RegisterSpecialFrame("DFQuickDunPop")
     end
     local list = {}
     for _, d in ipairs((ns.DungeonData and ns.DungeonData.dungeons) or {}) do
@@ -3204,7 +3283,7 @@ local function skinChoice(row, x, width, native, name)
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(34, 34)
     icon:SetPoint("TOPLEFT", b, "TOPLEFT", 13, -13)
-    icon:SetTexture(native and "Interface\\Icons\\INV_Shield_01"
+    icon:SetTexture(native and "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\logo_Fruit.tga"
         or "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp")
     local title = H.fs(b, 16, C.white)
     title:SetPoint("LEFT", icon, "RIGHT", 12, 0)
@@ -3233,22 +3312,22 @@ local function skinChoice(row, x, width, native, name)
         local accent = native and C.native or palette.ACCENT
         local r, g, blue = ns.VisualComp.RGB(accent[1], accent[2], accent[3])
         local a = selected and 1 or (b.hover and 0.78 or 0.34)
-        b:SetBackdropBorderColor(r, g, blue, a)
+        b:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(r, g, blue, a))
         if native then
-            b:SetBackdropColor(0.04, 0.03, 0.01, 1)
-            samples[1]:SetColorTexture(ns.VisualComp.RGB(0.17, 0.11, 0.04))
-            samples[2]:SetColorTexture(ns.VisualComp.RGB(0.51, 0.37, 0.18))
-            samples[4]:SetColorTexture(ns.VisualComp.RGB(0.83, 0.75, 0.58))
+            b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.04, 0.03, 0.01, 1))
+            samples[1]:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.17, 0.11, 0.04))
+            samples[2]:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.51, 0.37, 0.18))
+            samples[4]:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.83, 0.75, 0.58))
         else
             local layer = palette.L1
-            samples[1]:SetColorTexture(ns.VisualComp.RGB(unpack(palette.L3)))
-            samples[2]:SetColorTexture(ns.VisualComp.RGB(unpack(palette.L5)))
-            samples[4]:SetColorTexture(ns.VisualComp.RGB(0.89, 0.90, 0.92))
-            b:SetBackdropColor(ns.VisualComp.RGB(layer[1], layer[2], layer[3], 1))
+            samples[1]:SetColorTexture(_G.DF_NS.VisualComp.RGB(unpack(palette.L3)))
+            samples[2]:SetColorTexture(_G.DF_NS.VisualComp.RGB(unpack(palette.L5)))
+            samples[4]:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.89, 0.90, 0.92))
+            b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(layer[1], layer[2], layer[3], 1))
         end
-        samples[3]:SetColorTexture(r, g, blue)
-        line:SetColorTexture(r, g, blue, a)
-        if selected then title:SetTextColor(1, 1, 1) else title:SetTextColor(r, g, blue) end
+        samples[3]:SetColorTexture(_G.DF_NS.VisualComp.RGB(r, g, blue))
+        line:SetColorTexture(_G.DF_NS.VisualComp.RGB(r, g, blue, a))
+        if selected then title:SetTextColor(1, 1, 1) else title:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, blue)) end
         mark:SetShown(selected)
     end
     b:SetScript("OnEnter", function() b.hover = true; paint() end)
@@ -3298,8 +3377,8 @@ P.appearanceTheme = function(pf, w)
     local paint
     if Skin then
         local spec = {
-            kind = "select", label = "界面皮肤", options = { { false, "手册默认风格" }, { true, "魔兽世界：无限" } },
-            get = Skin.IsActive, alias = "魔兽世界无限 游戏皮肤 现代皮肤 原生皮肤 手册默认风格 风格 forever skin hui pifu",
+            kind = "select", label = "界面皮肤", options = { { false, "手册默认风格" }, { true, "原生风格（水果版）" } },
+            get = Skin.IsActive, alias = "原生风格 原生风格（水果版） 水果版 水果 魔兽世界无限 游戏皮肤 现代皮肤 原生皮肤 手册默认风格 风格 forever skin hui pifu",
         }
         if H.building and H.building.capture then
             H.building.section = spec.label
@@ -7510,7 +7589,7 @@ local function setActiveNav(key)
         if Skin then Skin.Select(b, k == key) end
         if b.fs and not native then
             if k == key then b.fs:SetTextColor(1, 1, 1)
-            else b.fs:SetTextColor(ns.VisualComp.RGB(C.nav[1], C.nav[2], C.nav[3])) end
+            else b.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C.nav[1], C.nav[2], C.nav[3])) end
         end
     end
     local sel = navButtons[key]
@@ -7631,7 +7710,7 @@ local function buildWindow()
     win:Hide()
     if not win.__escReg then
         win.__escReg = true
-        tinsert(UISpecialFrames, "DungeonsForeverSettingsFrame")
+        ns.RegisterSpecialFrame("DungeonsForeverSettingsFrame")
     end
     win:SetScript("OnHide", function()
         H.closeOverlays()
@@ -7685,7 +7764,7 @@ local function buildWindow()
     H.pageMasterLabel:SetPoint("LEFT", H.pageMaster, "LEFT", 0, 0)
     H.pageMasterTog = CreateFrame("CheckButton", nil, H.pageMaster)
     H.pageMasterTog:SetSize(40, 20)
-    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(H.pageMasterTog, 36, 20) end
+    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(H.pageMasterTog, 36, 20, { keepPill = true }) end
     H.pageMasterTog:SetPoint("LEFT", H.pageMasterLabel, "RIGHT", 10, 0)
     H.pageMasterTog:SetScript("OnClick", function(self)
         local m = currentPage and H.PAGE_MASTERS[currentPage.key]
@@ -7843,9 +7922,9 @@ local function buildWindow()
             stone:SetAtlas("UI-Background-Rock-Brown", false)
             stone:SetDesaturated(true)
         else
-            stone:SetColorTexture(0.08, 0.08, 0.08, 1)
+            stone:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.08, 0.08, 0.08, 1))
         end
-        stone:SetVertexColor(0.43, 0.43, 0.41)
+        stone:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.43, 0.43, 0.41))
         stone:SetAlpha(0.62)
         local emblem = win:CreateTexture(nil, "ARTWORK")
         emblem:SetPoint("TOPLEFT", win, "TOPLEFT", 15, -25)
@@ -7876,8 +7955,8 @@ local function buildWindow()
             titleFS:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + 20, native and -24 or -14)
             subFS:SetPoint("TOPLEFT", titleFS, "BOTTOMLEFT", 0, native and -3 or -4)
             if native then
-                vline:SetColorTexture(0.68,0.61,0.5,0.35)
-                footLine:SetColorTexture(0.68,0.61,0.5,0.35)
+                vline:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.68,0.61,0.5,0.35))
+                footLine:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.68,0.61,0.5,0.35))
             else
                 H.divc(vline)
                 H.divc(footLine)

@@ -370,7 +370,11 @@ local function HyperTip(frame, link)
     GameTooltip:Show()
 end
 
-local function Cardify(frame, alpha)
+local function Cardify(frame, alpha, asCard)
+    if asCard and ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(frame, nil, 2) then
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(frame) end
+        return
+    end
     if ns.hui and ns.hui.SkinPopup then
         ns.hui.SkinPopup(frame, 6, nil, ns.hui.layer.L2)
     elseif frame.SetBackdrop then
@@ -858,7 +862,10 @@ local function PrepList(side)
 end
 
 local function PrepCardBG(f, lvl, hover)
-    if ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, hover and 6 or nil, lvl) then return end
+    if ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, hover and 6 or nil, lvl) then
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+        return
+    end
     Cardify(f, 0.03)
 end
 
@@ -1419,7 +1426,7 @@ end
 function PREP.BuildRight()
     if PREP.rs then return end
     local card = CreateFrame("Frame", nil, TT.page, "BackdropTemplate")
-    Cardify(card)
+    Cardify(card, 0.03, true)
     card:SetPoint("TOPLEFT", TT.page, "TOPLEFT", PREP_DX, -PREP_BODY)
     card:SetPoint("BOTTOMRIGHT", TT.page, "BOTTOMRIGHT", -(TT.EDGE + TT.INSET), TT.EDGE + TT.INSET)
     card:EnableMouse(true)
@@ -2033,7 +2040,7 @@ local function BuildCards(parent)
     for i = 1, 5 do
         local card = CreateFrame("Frame", nil, parent)
         card:SetWidth(TT.CARD_W)
-        Cardify(card, 0.03)
+        Cardify(card, 0.03, true)
         local badge = CreateFrame("Frame", nil, card, "BackdropTemplate")
         badge:SetSize(TT.BADGE_W, TT.EMPTY_H)
         local badgeColor = { 1, 1, 1, 1 }
@@ -2049,7 +2056,11 @@ local function BuildCards(parent)
         else
             PatchBadge(badge)
         end
-        local letter = MakeFS(badge, 16, TT.BADGE_TEXT, "CENTER")
+        if ns.ForeverSkin and ns.ForeverSkin.Register then
+            ns.ForeverSkin.Register(badge, "card", { plain = true })
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(badge) end
+        end
+        local letter = MakeFS(badge, 18, TT.BADGE_TEXT, "CENTER")
         letter:SetAllPoints()
         local empty = MakeFS(card, 14, C_GREY, "LEFT")
         empty:SetText(L["本档为空"])
@@ -2120,6 +2131,7 @@ local function BuildSpecHero(page)
     local topCard = CreateFrame("Frame", nil, page, "BackdropTemplate")
     if ns.hui and ns.hui.SkinPopup then
         ns.hui.SkinPopup(topCard, 6, nil, ns.hui.layer.L2)
+        if ns.ForeverSkin then ns.ForeverSkin.Chamfer(topCard,6) end
     else
         topCard:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -2198,7 +2210,10 @@ local function BuildSpecPool(parent)
         if i % 2 == 0 then coroutine.yield() end
         local fr = CreateFrame("Frame", nil, child)
         fr:SetWidth(TT.FULL_W)
-        if ns.ForeverSkin then ns.ForeverSkin.Register(fr,"panel") end
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Register(fr, "card", { plain = true })
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(fr) end
+        end
         fr:Hide()
         local title = MakeFS(fr, 14, C_WHITE, "LEFT")
         title:SetPoint("TOPLEFT", fr, "TOPLEFT", TT.CARD_PAD, -TT.CARD_PAD)
@@ -2239,6 +2254,10 @@ local function BuildSpecPool(parent)
         cf:SetHeight(TT.CHIP_H)
         cf:Hide()
         SkinChip(cf)
+        if ns.ForeverSkin and ns.ForeverSkin.Register then
+            ns.ForeverSkin.Register(cf, "card", { plain = true })
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(cf) end
+        end
         local cfs = MakeFS(cf, 14, C_TEXT, "CENTER")
         cfs:SetPoint("CENTER", cf, "CENTER", 0, 0)
         TT.chipPool[i] = { frame = cf, fs = cfs }
@@ -3139,6 +3158,10 @@ function TT.Build(page)
         if ns.hui and ns.hui.SkinPopup then
             ns.hui.SkinPopup(navCard, 6)
             ns.hui.SkinPopup(contentCard, 6)
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Chamfer(navCard,6)
+                ns.ForeverSkin.Chamfer(contentCard,6)
+            end
         else
             for _, f in ipairs({ navCard, contentCard }) do
                 f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -3590,8 +3613,8 @@ local function PlaceTier(ui, tier, y, native)
     ui.frame:SetPoint("TOPLEFT", TT.page, "TOPLEFT", TT.RIGHT_X, -(TT.BODY_TOP + y))
     ui.badge:ClearAllPoints()
     if native then
-        ui.badge:SetSize(36, 36)
-        ui.badge:SetPoint("LEFT", ui.frame, "LEFT", 8, 0)
+        ui.badge:SetSize(48, 48)
+        ui.badge:SetPoint("LEFT", ui.frame, "LEFT", 4, 0)
     else
         ui.badge:SetSize(TT.BADGE_W, h - 2 * TT.LIST_PAD)
         ui.badge:SetPoint("TOPLEFT", ui.frame, "TOPLEFT", TT.LIST_PAD, -TT.LIST_PAD)

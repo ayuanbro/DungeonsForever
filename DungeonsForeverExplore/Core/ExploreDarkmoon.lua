@@ -413,6 +413,10 @@ local function Build(EG, page)
     EG.dmFrame = root
 
     local function SkinBox(f, base, rad)
+        if H and H.HuiCardFX and H.HuiCardFX(f, nil, 2) then
+            if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+            return
+        end
         if H and H.SkinPopup then
             H.SkinPopup(f, rad or 6, nil, base)
         elseif f.SetBackdrop then
@@ -424,6 +428,7 @@ local function Build(EG, page)
             f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(base[1], base[2], base[3], base[4] or 1))
             f:SetBackdropBorderColor(1, 1, 1, 0.1)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
     end
 
     local function SplitCoord(str)
@@ -726,6 +731,7 @@ local function Build(EG, page)
             edgeSize = 1,
         })
         if H and H.HuiCardFX then H.HuiCardFX(bt, 12, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(bt) end
 
         local ic = bt:CreateTexture(nil, "ARTWORK")
         ic:SetSize(LC_ICON, LC_ICON)

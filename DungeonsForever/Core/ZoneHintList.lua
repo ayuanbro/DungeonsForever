@@ -376,13 +376,7 @@ local function Build()
     end)
     frame:SetScript("OnHide", MenuClose)
 
-    if UISpecialFrames then
-        local found = false
-        for i = 1, #UISpecialFrames do
-            if UISpecialFrames[i] == "DFZoneHintListPanel" then found = true break end
-        end
-        if not found then table.insert(UISpecialFrames, "DFZoneHintListPanel") end
-    end
+    ns.RegisterSpecialFrame("DFZoneHintListPanel")
 end
 
 local function Gather()

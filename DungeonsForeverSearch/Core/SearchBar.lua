@@ -66,8 +66,9 @@ function S.Build()
     local bgCol = (ns.hui and ns.hui.layer and ns.hui.layer.L0) or COL_BG
     local edgeCol = (ns.hui and ns.hui.CARD_BORDER) or COL_EDGE
     local dimCol = (ns.ProfHost and ns.ProfHost.C_DIM) or { 0.63, 0.63, 0.63 }
+    local fillPieces
     if ns.hui and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(bar, RADIUS, bgCol, "both", false)
+        fillPieces = ns.hui.BuildRoundedBG(bar, RADIUS, bgCol, "both", false)
     else
         bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
         bar:SetBackdropColor(_G.DF_NS.VisualComp.RGB(bgCol[1], bgCol[2], bgCol[3], bgCol[4]))
@@ -203,8 +204,9 @@ function S.Build()
             clear:SetSize(on and 16 or 20,on and 16 or 20)
             Sync()
         end
-        skin.Register(bar, "search", { edit = edit })
-        skin.Suppress(bar, border)
+        skin.Register(bar, "hudWindow")
+        skin.Suppress(bar, border, fillPieces)
+        bar:HookScript("OnSizeChanged", function() skin.Refresh(bar) end)
         local function paintSearch(native)
             ph:ClearAllPoints()
             ph:SetPoint("LEFT", edit, "LEFT", 1, 0)
@@ -278,6 +280,8 @@ function S.ApplyConfig()
     local side = db.gsSide or "right"
     local fw = f:GetWidth() or 1000
     local height = BAR_H
+    local native = skin and skin.IsActive and skin.IsActive()
+    local edgeInset = native and 3 or 0
     S.dropOverride = nil
     if skin and skin.IsActive() then
         local preferred = pos
@@ -290,23 +294,23 @@ function S.ApplyConfig()
     bar:ClearAllPoints()
     if S.compact then
         bar:SetWidth(310)
-        bar:SetPoint("TOPRIGHT",f,"TOPRIGHT",-92,-2)
+        bar:SetPoint("TOPRIGHT",f,"TOPRIGHT",-92-edgeInset,-2)
     elseif width == "half" then
         bar:SetWidth(fw / 2)
         if pos == "bottom" then
-            if side == "right" then bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -gap)
-            else bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -gap) end
+            if side == "right" then bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -edgeInset, -gap)
+            else bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", edgeInset, -gap) end
         else
-            if side == "right" then bar:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, gap)
-            else bar:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, gap) end
+            if side == "right" then bar:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -edgeInset, gap)
+            else bar:SetPoint("BOTTOMLEFT", f, "TOPLEFT", edgeInset, gap) end
         end
     else
         if pos == "bottom" then
-            bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -gap)
-            bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", 0, -gap)
+            bar:SetPoint("TOPLEFT", f, "BOTTOMLEFT", edgeInset, -gap)
+            bar:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -edgeInset, -gap)
         else
-            bar:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, gap)
-            bar:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, gap)
+            bar:SetPoint("BOTTOMLEFT", f, "TOPLEFT", edgeInset, gap)
+            bar:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -edgeInset, gap)
         end
     end
     if type(ns.SetTopToastOffset) == "function" then

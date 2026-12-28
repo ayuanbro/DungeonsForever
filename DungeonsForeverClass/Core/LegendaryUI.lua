@@ -182,7 +182,10 @@ end
 
 local function RoundBG(f, lv)
     if hui and hui.HuiCardFX then
-        if hui.HuiCardFX(f, 6, lv or 2) then return end
+        if hui.HuiCardFX(f, 6, lv or 2) then
+            if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+            return
+        end
     end
     if hui and hui.SkinPopup then
         if hui.SkinPopup(f, 6, nil, hui.layer["L" .. tostring(lv or 2)]) then return end

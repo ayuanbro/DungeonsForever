@@ -11,6 +11,14 @@ local edge, dark = {0.40, 0.31, 0.17}, {0.027, 0.021, 0.014}
 local white = {1, 1, 1}
 local nativeFont
 local createColor = _G.CreateColor
+local TALENT_H = 28
+local TALENT_LEFT_W = 35
+local TALENT_RIGHT_W = 37
+local TALENT_OFFSET = 6
+S.TAB_GAP = 0
+S.TAB_HEIGHT = TALENT_H
+S.TAB_PAD_LEFT = 3.5
+S.TAB_PAD_RIGHT = 5.7
 
 function S.TabFont()
     return _G.DF_Locale()=="zhCN" and ns.FONT or S.Font()
@@ -147,7 +155,7 @@ local function paint(t, name, fallback, a)
         t:SetAlpha(a or 1)
     else
         t.__dfAtlas = nil
-        t:SetColorTexture(fallback[1], fallback[2], fallback[3], a or 1)
+        t:SetColorTexture(_G.DF_NS.VisualComp.RGB(fallback[1], fallback[2], fallback[3], a or 1))
         t:SetAlpha(1)
     end
 end
@@ -182,6 +190,44 @@ local function outline(f, r, color, pad)
             t.__dfPositioned = true
         end
         paint(t, nil, color)
+    end
+end
+
+local function chamferOutline(f, r, color, size)
+    size = tonumber(size) or 6
+    local edges = {
+        {"TOPLEFT", "TOPRIGHT", size, 0, -size, 0, "h"},
+        {"BOTTOMLEFT", "BOTTOMRIGHT", size, 0, -size, 0, "h"},
+        {"TOPLEFT", "BOTTOMLEFT", 0, -size, 0, size, "w"},
+        {"TOPRIGHT", "BOTTOMRIGHT", 0, -size, 0, size, "w"},
+    }
+    for i, edge in ipairs(edges) do
+        local t = part(f, r, "line"..i, "BORDER", 2)
+        t:ClearAllPoints()
+        t:SetPoint(edge[1], f, edge[1], edge[3], edge[4])
+        t:SetPoint(edge[2], f, edge[2], edge[5], edge[6])
+        if not t.__huiStripAxis then S.RegisterStrip(t, edge[7]) end
+        paint(t, nil, color)
+    end
+    local cuts = {
+        {"TOPLEFT", 0, -size, size, 0},
+        {"TOPRIGHT", -size, 0, 0, -size},
+        {"BOTTOMLEFT", 0, size, size, 0},
+        {"BOTTOMRIGHT", -size, 0, 0, size},
+    }
+    for i, cut in ipairs(cuts) do
+        local line = r.art["cut"..i]
+        if not line then
+            line = f:CreateLine(nil, "BORDER", nil, 2)
+            line.__huiPiece = true
+            r.art["cut"..i] = line
+            S.RegisterStrip(line, "line")
+        end
+        line:ClearAllPoints()
+        line:SetStartPoint(cut[1], f, cut[2], cut[3])
+        line:SetEndPoint(cut[1], f, cut[4], cut[5])
+        line:SetColorTexture(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3], 1))
+        line:Show()
     end
 end
 
@@ -237,7 +283,7 @@ local function section(f, r)
         cut:SetStartPoint(pos[1],f,pos[2],pos[3])
         cut:SetEndPoint(pos[1],f,pos[4],pos[5])
         S.RegisterStrip(cut,"line")
-        cut:SetColorTexture(edge[1],edge[2],edge[3],1)
+        cut:SetColorTexture(_G.DF_NS.VisualComp.RGB(edge[1],edge[2],edge[3],1))
         r.art["cut"..i] = cut
     end
     r.sectionBuilt = true
@@ -282,7 +328,7 @@ local function window(f, r)
         light:SetPoint("TOPRIGHT",f,"TOPRIGHT",-4,-19)
         light:SetHeight(f == ns.MainFrame and 43 or 76)
         light:SetColorTexture(1,1,1,1)
-        light:SetGradient("VERTICAL",CreateColor(0.12,0.06,0,0),CreateColor(0.32,0.20,0.06,0.36))
+        light:SetGradient("VERTICAL",CreateColor(_G.DF_NS.VisualComp.RGB(0.12,0.06,0,0)),CreateColor(_G.DF_NS.VisualComp.RGB(0.32,0.20,0.06,0.36)))
         light.__dfPositioned = true
     end
     if not r.metal then
@@ -296,6 +342,165 @@ local function window(f, r)
     for key, t in pairs(r.art) do
         if key:sub(1,5) == "metal" then t:SetShown(r.metal and key ~= "metalCenter") end
     end
+end
+
+local slimInfo
+local function slimAtlas()
+    if slimInfo ~= nil then return slimInfo end
+    slimInfo = false
+    local CT = _G.C_Texture
+    if not (CT and CT.GetAtlasInfo) then return slimInfo end
+    local ok, info = pcall(CT.GetAtlasInfo, "UI-HUD-ActionBar-Frame")
+    if not (ok and type(info) == "table" and info.file and (info.width or 0) > 0 and (info.height or 0) > 0) then return slimInfo end
+    local ml, mt, mr, mb = 16, 20, 16, 20
+    local sd, raw = info.sliceData, info.rawSize
+    if type(sd) == "table" and type(raw) == "table" and (raw.x or 0) > 0 then
+        local k = info.width / raw.x
+        ml = (sd.marginLeft or 32) * k
+        mr = (sd.marginRight or 32) * k
+        mt = (sd.marginTop or 40) * k
+        mb = (sd.marginBottom or 40) * k
+    end
+    slimInfo = { info.file, info.leftTexCoord or 0, info.rightTexCoord or 1, info.topTexCoord or 0, info.bottomTexCoord or 1, info.width, info.height, ml, mt, mr, mb }
+    return slimInfo
+end
+
+local function slimFrame(f, r, key, scale, out, noCentre)
+    local info = slimAtlas()
+    if not info then return false end
+    local file, l, rr, tp, bo, w, h, ml, mt, mr, mb = unpack(info)
+    scale = scale or 1
+    out = out or 3
+    local us = { { 0, ml / w }, { ml / w, 1 - mr / w }, { 1 - mr / w, 1 } }
+    local vs = { { 0, mt / h }, { mt / h, 1 - mb / h }, { 1 - mb / h, 1 } }
+    ml, mt, mr, mb = ml * scale, mt * scale, mr * scale, mb * scale
+    local du, dv = rr - l, bo - tp
+    local x0, y0, x1, y1 = -out, out, out, -out
+    local L = { { "LEFT", x0 }, { "LEFT", x0 + ml }, { "RIGHT", x1 - mr } }
+    local Rt = { { "LEFT", x0 + ml }, { "RIGHT", x1 - mr }, { "RIGHT", x1 } }
+    local T = { { "TOP", y0 }, { "TOP", y0 - mt }, { "BOTTOM", y1 + mb } }
+    local B = { { "TOP", y0 - mt }, { "BOTTOM", y1 + mb }, { "BOTTOM", y1 } }
+    local sig = string.format("%.3f:%.3f", scale, out)
+    local rebuild = r[key .. "Sig"] ~= sig
+    for row = 1, 3 do
+        for col = 1, 3 do
+            local i = (row - 1) * 3 + col
+            local t = part(f, r, key .. i, "BORDER", 1)
+            if i == 5 and noCentre then
+                t:Hide()
+            else
+                if rebuild then
+                    t:SetTexture(file)
+                    t:SetTexCoord(l + du * us[col][1], l + du * us[col][2], tp + dv * vs[row][1], tp + dv * vs[row][2])
+                    t:SetBlendMode("BLEND")
+                    t:ClearAllPoints()
+                    t:SetPoint("TOPLEFT", f, T[row][1] .. L[col][1], L[col][2], T[row][2])
+                    t:SetPoint("BOTTOMRIGHT", f, B[row][1] .. Rt[col][1], Rt[col][2], B[row][2])
+                end
+                t:Show()
+            end
+        end
+    end
+    r[key .. "Sig"] = sig
+    return true
+end
+
+local function hudGround(f, r, key)
+    local ground = part(f, r, key, "BACKGROUND", -6)
+    if not r[key] then
+        r[key] = true
+        ground:SetPoint("TOPLEFT", f, "TOPLEFT", 3, -3)
+        ground:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
+        ground:SetColorTexture(0, 0, 0, 1)
+        if ns.hui and ns.hui.IsMainUIFrame and ns.hui.IsMainUIFrame(f) and ns.hui.RegisterMainAlphaMultiplier then
+            ns.hui.RegisterMainAlphaMultiplier(f, function(k) ground:SetAlpha(math.min(1, 0.96 * k)) end)
+        else
+            ground:SetAlpha(0.96)
+        end
+    end
+    return ground
+end
+
+local function hudLines(f, r, color, show)
+    outline(f, r, color)
+    for i = 1, 4 do
+        local t = r.art["line" .. i]
+        if t then t:SetShown(show and true or false) end
+    end
+end
+
+local function hudWindow(f, r)
+    hudGround(f, r, "hudBody")
+    if not slimFrame(f, r, "hud", 1, 3, true) then
+        for i = 1, 9 do
+            local t = r.art["hud" .. i]
+            if t then t:Hide() end
+        end
+        hudLines(f, r, edge, true)
+        return
+    end
+    hudLines(f, r, edge, false)
+end
+
+local function searchField(f, r, hud)
+    if hasAtlas("common-search-border-left") and hasAtlas("common-search-border-middle")
+        and hasAtlas("common-search-border-right") then
+        local l = part(f, r, "searchL", "BACKGROUND", 6)
+        local m = part(f, r, "searchM", "BACKGROUND", 6)
+        local rr = part(f, r, "searchR", "BACKGROUND", 6)
+        if not r.searchBuilt then
+            r.searchBuilt = true
+            l:ClearAllPoints()
+            l:SetPoint("TOPLEFT", f, "TOPLEFT")
+            l:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT")
+            l:SetWidth(8)
+            rr:ClearAllPoints()
+            rr:SetPoint("TOPRIGHT", f, "TOPRIGHT")
+            rr:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
+            rr:SetWidth(8)
+            m:ClearAllPoints()
+            m:SetPoint("TOPLEFT", l, "TOPRIGHT")
+            m:SetPoint("BOTTOMRIGHT", rr, "BOTTOMLEFT")
+        end
+        paint(l, "common-search-border-left", edge)
+        paint(m, "common-search-border-middle", dark)
+        paint(rr, "common-search-border-right", edge)
+        if r.art.field then r.art.field:Hide() end
+        if hud then
+            if r.art.hudSBody then r.art.hudSBody:Hide() end
+            for i = 1, 9 do
+                if r.art["hudS" .. i] then r.art["hudS" .. i]:Hide() end
+            end
+        end
+        for i = 1, 4 do
+            if r.art["line" .. i] then r.art["line" .. i]:Hide() end
+        end
+        return
+    end
+    if hud then
+        local h = (f.GetHeight and f:GetHeight()) or 32
+        local scale = math.max(0.25, math.min(1, (h - 4) / 40))
+        hudGround(f, r, "hudSBody")
+        local accent = (ns.hui and ns.hui.ACCENT) or gold
+        if not slimFrame(f, r, "hudS", scale, 3, true) then
+            for i = 1, 9 do
+                local t = r.art["hudS" .. i]
+                if t then t:Hide() end
+            end
+            hudLines(f, r, r.focus and accent or edge, true)
+            return
+        end
+        for i = 1, 9 do
+            local t = r.art["hudS" .. i]
+            if t then
+                if r.focus then t:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.88, 0.42)) else t:SetVertexColor(1, 1, 1) end
+            end
+        end
+        hudLines(f, r, accent, false)
+        return
+    end
+    paint(fill(f, r, "field"), nil, dark, 0.98)
+    outline(f, r, r.focus and gold or edge)
 end
 
 local function split(f, r, left, middle, right, width, vertical, inset, alpha)
@@ -391,7 +596,7 @@ local function progress(f,r)
 end
 
 local function tint(fs, rgb)
-    fs:SetTextColor(ns.VisualComp.RGB(rgb[1], rgb[2], rgb[3]))
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(rgb[1], rgb[2], rgb[3]))
 end
 
 local function rowGlow(f,r,selected,over)
@@ -406,7 +611,40 @@ local function rowGlow(f,r,selected,over)
     elseif art.hot then art.hot:Hide() end
 end
 
+local legacyPanel
+local wardrobeCard
+local WARDROBE_CARD = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\DFWardrobeCard.tga"
+local wardrobeKeys = { "wbTL", "wbTC", "wbTR", "wbML", "wbMR", "wbBL", "wbBC", "wbBR", "wbC" }
+local wardrobeGlowKeys = { "wbHLTL", "wbHLTC", "wbHLTR", "wbHLML", "wbHLMR", "wbHLBL", "wbHLBC", "wbHLBR" }
+
 local function card(f,r)
+    if r.legacyRow then
+        for _,t in pairs(r.art) do t:Hide() end
+        local bg = fill(f,r,"base","BACKGROUND",0)
+        bg:ClearAllPoints()
+        bg:SetAllPoints(f)
+        if r.legacyRow == "header" then
+            paint(bg,"common-button-list-collapseExpand",dark,1)
+            bg:SetVertexColor(1,1,1,1)
+            if r.state == "hover" or r.over then
+                local hot = fill(f,r,"hot","BACKGROUND",6)
+                hot:ClearAllPoints()
+                hot:SetAllPoints(f)
+                paint(hot,"common-button-list-collapseExpand",gold,0.4)
+                hot:SetVertexColor(1,1,1,1)
+                hot:SetBlendMode("ADD")
+            elseif r.art.hot then
+                r.art.hot:Hide()
+            end
+        else
+            local atlas = (r.legacySelected or r.state == "hover" or r.over)
+                and "Legacy-Challenge-Left-Sub-Tab-selected" or "Legacy-Challenge-Left-Sub-Tab"
+            paint(bg,atlas,dark,1)
+            bg:SetVertexColor(1,1,1,1)
+            if r.art.hot then r.art.hot:Hide() end
+        end
+        return
+    end
     if r.state == "flat" then
         for _,t in pairs(r.art) do t:Hide() end
         return
@@ -415,7 +653,7 @@ local function card(f,r)
     if selected == nil then selected = f.__sel end
     local over = r.state == "hover" or r.over
     local bg = r.art.base
-    local solid = r.large or r.plain or f:GetHeight() > 42
+    local solid = not r.small and (r.large or r.plain or f:GetHeight() > 42)
     if not bg or r.solid ~= solid then
         r.solid = solid
         local first = not bg
@@ -437,7 +675,21 @@ local function card(f,r)
     else
         bg:Show()
     end
-    if not bg.__dfAtlas then outline(f,r,selected and gold or edge) end
+    if r.chamfer then
+        if not legacyPanel(f,r,selected) then chamferOutline(f,r,selected and gold or edge,r.chamfer) end
+    elseif r.wardrobe then
+        if not wardrobeCard(f,r,over) then
+            for _, key in ipairs(wardrobeKeys) do
+                local tex = r.art[key]
+                if tex then tex:Hide() end
+            end
+            for _, key in ipairs(wardrobeGlowKeys) do
+                local tex = r.art[key]
+                if tex then tex:Hide() end
+            end
+            if not bg.__dfAtlas then outline(f,r,selected and gold or edge) end
+        end
+    elseif not bg.__dfAtlas then outline(f,r,selected and gold or edge) end
     local own = f.__huiRowSelTex
     rowGlow(f,r,selected and not (own and own:IsShown()),over and not selected)
 end
@@ -472,6 +724,9 @@ local function sideRow(f,r)
     elseif art.hot then art.hot:Hide() end
 end
 
+local legacyFrame
+local LEGACY_BORDER, LEGACY_OUT, LEGACY_SRC
+
 local function poster(f,r)
     if f.plate then
         local shade = fill(f,r,"shade","ARTWORK",-1)
@@ -481,12 +736,302 @@ local function poster(f,r)
             shade.__dfFade = true
         end
     end
-    outline(f,r,(f.__hovOn or f.__hereOn) and gold or edge)
+    local legacy = r.legacyCard and legacyFrame(f,r) or false
+    if legacy then
+        for i = 1, 4 do
+            local line = r.art["line"..i]
+            if line then line:Hide() end
+        end
+    else
+        outline(f,r,(f.__hovOn or f.__hereOn) and gold or edge)
+    end
     if f.name then styleText(r,f.name) end
-    if f.__hovOn then
+    local selName = "Legacy-Challenge-Cards-Selected"
+    local sel = legacy and hasAtlas(selName)
+    if sel and (f.__hovOn or f.__hereOn) then
+        local s = fill(f,r,"legacySel","OVERLAY",7,LEGACY_OUT)
+        paint(s,selName,gold,1)
+    elseif r.art.legacySel then
+        r.art.legacySel:Hide()
+    end
+    if f.__hovOn and not sel then
         local t = fill(f,r,"shine","ARTWORK",5)
         paint(t,"common-button-list-small-hover",gold,hasAtlas("common-button-list-small-hover") and 0.5 or 0.09)
     elseif r.art.shine then r.art.shine:Hide() end
+end
+
+local legacyAtlases = {}
+LEGACY_BORDER = 4
+LEGACY_OUT = 2
+LEGACY_SRC = 12
+
+local function legacyAtlasInfo(name)
+    local cached = legacyAtlases[name]
+    if cached ~= nil then
+        if cached == false then return nil end
+        return cached
+    end
+    local CT = _G.C_Texture
+    if not (CT and CT.GetAtlasInfo) then
+        legacyAtlases[name] = false
+        return nil
+    end
+    local ok, info = pcall(CT.GetAtlasInfo, name)
+    if not (ok and type(info) == "table" and info.file
+        and (info.width or 0) > 0 and (info.height or 0) > 0
+        and type(info.leftTexCoord) == "number" and type(info.rightTexCoord) == "number"
+        and type(info.topTexCoord) == "number" and type(info.bottomTexCoord) == "number") then
+        legacyAtlases[name] = false
+        return nil
+    end
+    cached = { info = info }
+    legacyAtlases[name] = cached
+    return cached
+end
+
+local function legacyCrop(t, info, sx0, sy0, sx1, sy1)
+    local aw, ah = info.width, info.height
+    local u0 = info.leftTexCoord + (sx0 / aw) * (info.rightTexCoord - info.leftTexCoord)
+    local u1 = info.leftTexCoord + (sx1 / aw) * (info.rightTexCoord - info.leftTexCoord)
+    local v0 = info.topTexCoord + (sy0 / ah) * (info.bottomTexCoord - info.topTexCoord)
+    local v1 = info.topTexCoord + (sy1 / ah) * (info.bottomTexCoord - info.topTexCoord)
+    t:SetTexture(info.file)
+    t:SetTexCoord(u0, u1, v0, v1)
+    t:Show()
+end
+
+wardrobeCard = function(f, r, over)
+    for i = 1, 4 do
+        local oldLine = r.art["line"..i]
+        if oldLine then oldLine:Hide() end
+        local oldCut = r.art["cut"..i]
+        if oldCut then oldCut:Hide() end
+    end
+    local w, h = f:GetWidth() or 0, f:GetHeight() or 0
+    local c = math.min(30, w / 2)
+    if not r.wardrobeSizeHooked then
+        r.wardrobeSizeHooked = true
+        if f.HookScript then
+            f:HookScript("OnSizeChanged", function(self)
+                if active then S.Refresh(self) end
+            end)
+        end
+    end
+    if w < 20 or h < 20 then
+        for _, key in ipairs(wardrobeKeys) do
+            local tex = r.art[key]
+            if tex then tex:Hide() end
+        end
+        return false
+    end
+    local ch = math.min(c, h / 2)
+    local SX0, SY0, SX1, SY1 = 6, 3, 90, 113
+    local IW, IH = SX1 - SX0, SY1 - SY0
+    local TW, TH = 96, 122
+    local M = 30
+    local function piece(key, x, y, pw, ph, sx, sy, sw, sh)
+        local t = r.art[key]
+        if pw <= 0 or ph <= 0 or sw <= 0 or sh <= 0 then
+            if t then t:Hide() end
+            return
+        end
+        t = part(f, r, key, "BACKGROUND", 1)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", f, "TOPLEFT", x, y)
+        t:SetSize(pw, ph)
+        t:SetTexture(WARDROBE_CARD)
+        t:SetTexCoord(sx / TW, (sx + sw) / TW, sy / TH, (sy + sh) / TH)
+        t:SetVertexColor(1, 1, 1, 1)
+    end
+    piece("wbTL", 0, 0, c, ch, SX0, SY0, M, M)
+    piece("wbTR", w - c, 0, c, ch, SX1 - M, SY0, M, M)
+    piece("wbBL", 0, ch - h, c, ch, SX0, SY1 - M, M, M)
+    piece("wbBR", w - c, ch - h, c, ch, SX1 - M, SY1 - M, M, M)
+    piece("wbTC", c, 0, w - 2 * c, ch, SX0 + M, SY0, IW - 2 * M, M)
+    piece("wbBC", c, ch - h, w - 2 * c, ch, SX0 + M, SY1 - M, IW - 2 * M, M)
+    piece("wbML", 0, -ch, c, h - 2 * ch, SX0, SY0 + M, M, IH - 2 * M)
+    piece("wbMR", w - c, -ch, c, h - 2 * ch, SX1 - M, SY0 + M, M, IH - 2 * M)
+    piece("wbC", c, -ch, w - 2 * c, h - 2 * ch, SX0 + M, SY0 + M, IW - 2 * M, IH - 2 * M)
+    if r.art.base then r.art.base:Hide() end
+    if ns.hui and ns.hui.RegisterMainAlphaSurface then
+        local fresh
+        for _, key in ipairs(wardrobeKeys) do
+            local t = r.art[key]
+            if t and not t.__dfWardrobeAlpha then
+                t.__dfWardrobeAlpha = true
+                fresh = fresh or {}
+                fresh[#fresh + 1] = t
+            end
+        end
+        if fresh then ns.hui.RegisterMainAlphaSurface(f, fresh) end
+    end
+    local glow = over and legacyAtlasInfo("transmog-wardrobe-border-highlighted") or nil
+    local HC = 20
+    if glow and w >= 20 and h >= 20 then
+        local gc = math.min(HC, w / 2)
+        local gch = math.min(HC, h / 2)
+        local ginfo = glow.info
+        local function glowPiece(key, x, y, pw, ph, sx, sy, sw, sh)
+            local t = r.art[key]
+            if pw <= 0 or ph <= 0 or sw <= 0 or sh <= 0 then
+                if t then t:Hide() end
+                return
+            end
+            t = part(f, r, key, "ARTWORK", 4)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", f, "TOPLEFT", x, y)
+            t:SetSize(pw, ph)
+            legacyCrop(t, ginfo, sx, sy, sx + sw, sy + sh)
+            t:SetDesaturated(true)
+            t:SetBlendMode("ADD")
+            t:SetVertexColor(_G.DF_NS.VisualComp.RGB(gold[1], gold[2], gold[3], 1))
+        end
+        local GAW, GAH = ginfo.width, ginfo.height
+        glowPiece("wbHLTL", 0, 0, gc, gch, 0, 0, HC, HC)
+        glowPiece("wbHLTR", w - gc, 0, gc, gch, GAW - HC, 0, HC, HC)
+        glowPiece("wbHLBL", 0, gch - h, gc, gch, 0, GAH - HC, HC, HC)
+        glowPiece("wbHLBR", w - gc, gch - h, gc, gch, GAW - HC, GAH - HC, HC, HC)
+        glowPiece("wbHLTC", gc, 0, w - 2 * gc, gch, HC, 0, GAW - 2 * HC, HC)
+        glowPiece("wbHLBC", gc, gch - h, w - 2 * gc, gch, HC, GAH - HC, GAW - 2 * HC, HC)
+        glowPiece("wbHLML", 0, -gch, gc, h - 2 * gch, 0, HC, HC, GAH - 2 * HC)
+        glowPiece("wbHLMR", w - gc, -gch, gc, h - 2 * gch, GAW - HC, HC, HC, GAH - 2 * HC)
+    else
+        for _, key in ipairs(wardrobeGlowKeys) do
+            local tex = r.art[key]
+            if tex then tex:Hide() end
+        end
+    end
+    return true
+end
+
+legacyPanel = function(f,r,selected)
+    local cache = legacyAtlasInfo("Legacy-Tree-Frame-background")
+    if not cache then return false end
+    for i = 1, 4 do
+        local oldLine = r.art["line"..i]
+        if oldLine then oldLine:Hide() end
+        local oldCut = r.art["cut"..i]
+        if oldCut then oldCut:Hide() end
+    end
+    local info = cache.info
+    local w, h = f:GetWidth() or 0, f:GetHeight() or 0
+    local c = math.floor(math.min(w, h) / 2.2)
+    if c > 20 then c = 20 end
+    if c < 2 then c = 2 end
+    local SX0, SY0, SX1, SY1 = 121, 60, 810, 507
+    local M = 26
+    local tl = part(f,r,"legacyBgTL","BORDER",2)
+    tl:ClearAllPoints()
+    tl:SetPoint("TOPLEFT",f,"TOPLEFT",0,0)
+    tl:SetSize(c,c)
+    legacyCrop(tl,info,SX0,SY0,SX0+M,SY0+M)
+    local tr = part(f,r,"legacyBgTR","BORDER",2)
+    tr:ClearAllPoints()
+    tr:SetPoint("TOPRIGHT",f,"TOPRIGHT",0,0)
+    tr:SetSize(c,c)
+    legacyCrop(tr,info,SX1-M,SY0,SX1,SY0+M)
+    local bl = part(f,r,"legacyBgBL","BORDER",2)
+    bl:ClearAllPoints()
+    bl:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",0,0)
+    bl:SetSize(c,c)
+    legacyCrop(bl,info,SX0,SY1-M,SX0+M,SY1)
+    local br = part(f,r,"legacyBgBR","BORDER",2)
+    br:ClearAllPoints()
+    br:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",0,0)
+    br:SetSize(c,c)
+    legacyCrop(br,info,SX1-M,SY1-M,SX1,SY1)
+    local top = part(f,r,"legacyBgTop","BORDER",1)
+    top:ClearAllPoints()
+    top:SetPoint("TOPLEFT",f,"TOPLEFT",c,0)
+    top:SetPoint("TOPRIGHT",f,"TOPRIGHT",-c,0)
+    top:SetHeight(c)
+    legacyCrop(top,info,SX0+M,SY0,SX1-M,SY0+M)
+    local bottom = part(f,r,"legacyBgBottom","BORDER",1)
+    bottom:ClearAllPoints()
+    bottom:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",c,0)
+    bottom:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-c,0)
+    bottom:SetHeight(c)
+    legacyCrop(bottom,info,SX0+M,SY1-M,SX1-M,SY1)
+    local left = part(f,r,"legacyBgLeft","BORDER",1)
+    left:ClearAllPoints()
+    left:SetPoint("TOPLEFT",f,"TOPLEFT",0,-c)
+    left:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",0,c)
+    left:SetWidth(c)
+    legacyCrop(left,info,SX0,SY0+M,SX0+M,SY1-M)
+    local right = part(f,r,"legacyBgRight","BORDER",1)
+    right:ClearAllPoints()
+    right:SetPoint("TOPRIGHT",f,"TOPRIGHT",0,-c)
+    right:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",0,c)
+    right:SetWidth(c)
+    legacyCrop(right,info,SX1-M,SY0+M,SX1,SY1-M)
+    local center = part(f,r,"legacyBgCenter","BORDER",1)
+    center:ClearAllPoints()
+    center:SetPoint("TOPLEFT",f,"TOPLEFT",c,-c)
+    center:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-c,c)
+    legacyCrop(center,info,SX0+M,SY0+M,SX1-M,SY1-M)
+    if not r.legacySizeHooked then
+        r.legacySizeHooked = true
+        if f.HookScript then
+            f:HookScript("OnSizeChanged", function(self)
+                if active then S.Refresh(self) end
+            end)
+        end
+    end
+    return true
+end
+
+legacyFrame = function(f,r)
+    local name = f.__upcoming and "Legacy-Challenge-Cards-Disable" or "Legacy-Challenge-Cards"
+    local cache = legacyAtlasInfo(name)
+    if not cache then return false end
+    local info = cache.info
+    local aw, ah = info.width, info.height
+    local b, s, out = LEGACY_BORDER, LEGACY_SRC, LEGACY_OUT
+    local tl = part(f,r,"legacyTL","ARTWORK",4)
+    tl:ClearAllPoints()
+    tl:SetPoint("TOPLEFT",f,"TOPLEFT",-out,out)
+    tl:SetSize(b,b)
+    legacyCrop(tl,info,0,0,s,s)
+    local tr = part(f,r,"legacyTR","ARTWORK",4)
+    tr:ClearAllPoints()
+    tr:SetPoint("TOPRIGHT",f,"TOPRIGHT",out,out)
+    tr:SetSize(b,b)
+    legacyCrop(tr,info,aw-s,0,aw,s)
+    local bl = part(f,r,"legacyBL","ARTWORK",4)
+    bl:ClearAllPoints()
+    bl:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",-out,-out)
+    bl:SetSize(b,b)
+    legacyCrop(bl,info,0,ah-s,s,ah)
+    local br = part(f,r,"legacyBR","ARTWORK",4)
+    br:ClearAllPoints()
+    br:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",out,-out)
+    br:SetSize(b,b)
+    legacyCrop(br,info,aw-s,ah-s,aw,ah)
+    local top = part(f,r,"legacyTop","ARTWORK",4)
+    top:ClearAllPoints()
+    top:SetPoint("TOPLEFT",f,"TOPLEFT",-out+b,out)
+    top:SetPoint("TOPRIGHT",f,"TOPRIGHT",out-b,out)
+    top:SetHeight(b)
+    legacyCrop(top,info,s,0,aw-s,s)
+    local bottom = part(f,r,"legacyBottom","ARTWORK",4)
+    bottom:ClearAllPoints()
+    bottom:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",-out+b,-out)
+    bottom:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",out-b,-out)
+    bottom:SetHeight(b)
+    legacyCrop(bottom,info,s,ah-s,aw-s,ah)
+    local left = part(f,r,"legacyLeft","ARTWORK",4)
+    left:ClearAllPoints()
+    left:SetPoint("TOPLEFT",f,"TOPLEFT",-out,out-b)
+    left:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",-out,-out+b)
+    left:SetWidth(b)
+    legacyCrop(left,info,0,s,s,ah-s)
+    local right = part(f,r,"legacyRight","ARTWORK",4)
+    right:ClearAllPoints()
+    right:SetPoint("TOPRIGHT",f,"TOPRIGHT",out,out-b)
+    right:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",out,-out+b)
+    right:SetWidth(b)
+    legacyCrop(right,info,aw-s,s,aw,ah-s)
+    return true
 end
 
 local function menu(f,r)
@@ -516,6 +1061,13 @@ local function menuRow(f,r)
 end
 
 local function dropdown(f,r,enabled,over,down,alpha)
+    if r.legacyDropdown and hasAtlas("common-dropdown-b-button") then
+        local t = fill(f,r,"field","BACKGROUND",6,4)
+        paint(t,"common-dropdown-b-button",dark,alpha)
+        t:SetVertexColor(1,1,1,alpha)
+        if r.art.arrow then r.art.arrow:Hide() end
+        return
+    end
     local t = fill(f,r,"field","BACKGROUND",6,4)
     local state = not enabled and "common-dropdown-c-button-disabled"
         or down and "common-dropdown-c-button-pressed-1"
@@ -575,6 +1127,61 @@ local function tabStrip(f,r,selected,over,alpha)
     paint(body,nil,dark,selected and 1 or 0.72)
 end
 
+local function talentStrip(f, r, selected, over, alpha)
+    local prefix = selected and "uiframe-activetab-" or "uiframe-tab-"
+    local center = selected and "_uiframe-activetab-center" or "_uiframe-tab-center"
+    local height = TALENT_H
+    local left = part(f, r, "tL", "BORDER", 1)
+    local mid = part(f, r, "tM", "BORDER", 1)
+    local right = part(f, r, "tR", "BORDER", 1)
+    if not r.talentBuilt then
+        left:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+        mid:SetPoint("LEFT", right, "RIGHT", 0, 0)
+        mid:SetPoint("RIGHT", left, "LEFT", 0, 0)
+        if mid.SetHorizTile then mid:SetHorizTile(true) end
+        r.talentBuilt = true
+    end
+    right:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", -TALENT_OFFSET, 0)
+    left:SetSize(TALENT_LEFT_W, height)
+    right:SetSize(TALENT_RIGHT_W, height)
+    mid:SetHeight(height)
+    paint(left, prefix .. "left", edge, alpha)
+    paint(mid, center, edge, alpha)
+    paint(right, prefix .. "right", edge, alpha)
+    left:SetRotation(math.pi)
+    mid:SetRotation(math.pi)
+    right:SetRotation(math.pi)
+    local hotL = part(f, r, "tHL", "OVERLAY", 2)
+    local hotM = part(f, r, "tHM", "OVERLAY", 2)
+    local hotR = part(f, r, "tHR", "OVERLAY", 2)
+    if not r.hotBuilt then
+        hotL:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+        hotR:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", -TALENT_OFFSET, 0)
+        hotM:SetPoint("LEFT", hotR, "RIGHT", 0, 0)
+        hotM:SetPoint("RIGHT", hotL, "LEFT", 0, 0)
+        hotL:SetBlendMode("ADD")
+        hotM:SetBlendMode("ADD")
+        hotR:SetBlendMode("ADD")
+        if hotM.SetHorizTile then hotM:SetHorizTile(true) end
+        r.hotBuilt = true
+    end
+    hotL:SetSize(TALENT_LEFT_W, height)
+    hotR:SetSize(TALENT_RIGHT_W, height)
+    hotM:SetHeight(height)
+    if over then
+        paint(hotL, "uiframe-tab-left", edge, alpha * 0.4)
+        paint(hotM, "_uiframe-tab-center", edge, alpha * 0.4)
+        paint(hotR, "uiframe-tab-right", edge, alpha * 0.4)
+        hotL:SetRotation(math.pi)
+        hotM:SetRotation(math.pi)
+        hotR:SetRotation(math.pi)
+    else
+        hotL:Hide()
+        hotM:Hide()
+        hotR:Hide()
+    end
+end
+
 local function paintControl(f,r)
     local role = r.role
     if role == "title" or role == "label" or role == "legend" or role == "rowLabel" then
@@ -583,7 +1190,12 @@ local function paintControl(f,r)
         if role == "legend" then f:SetPoint("TOPLEFT",f:GetParent(),"TOPLEFT",21,-3) end
         tint(f, role == "legend" and white or role == "label" and sand or gold)
     elseif role == "window" then window(f,r)
-    elseif role == "panel" then outline(f,r,r.selected and gold or edge)
+    elseif role == "hudWindow" then hudWindow(f,r)
+    elseif role == "hudSearch" then searchField(f,r,true)
+    elseif role == "panel" then
+        if r.chamfer then
+            if not legacyPanel(f,r,r.selected) then chamferOutline(f,r,r.selected and gold or edge,r.chamfer) end
+        else outline(f,r,r.selected and gold or edge) end
     elseif role == "card" then card(f,r)
     elseif role == "sideRow" then sideRow(f,r)
     elseif role == "listRow" then rowGlow(f,r,r.selected,r.over)
@@ -604,9 +1216,7 @@ local function paintControl(f,r)
     elseif role == "slider" then slider(f,r)
     elseif role == "scroll" then scroll(f,r)
     elseif role == "progress" then progress(f,r)
-    elseif role == "search" then
-        paint(fill(f,r,"field"),nil,dark,0.98)
-        outline(f,r,r.focus and gold or edge)
+    elseif role == "search" then searchField(f,r)
     elseif role == "nav" then
         local t = fill(f,r,"nav")
         if r.selected or r.over then
@@ -650,24 +1260,61 @@ local function paintControl(f,r)
         local tab = role == "tab" or (role == "button" and f.__huiKind == "tab")
         if tab then
             if r.tabRow then
-                tabStrip(f,r,selected,over,alpha)
+                if r.talent then
+                    talentStrip(f, r, selected, over, alpha)
+                else
+                    tabStrip(f,r,selected,over,alpha)
+                end
+                if r.talent then
+                    if r.art.lit then r.art.lit:Hide() end
+                    if r.art.accent then r.art.accent:Hide() end
+                else
+                    local glow = fill(f,r,"lit","BACKGROUND",7)
+                    paint(glow,nil,gold,down and 0.16 or 0.09)
+                    glow:SetShown(enabled and over or false)
+                    local rule = part(f,r,"accent","BORDER",1)
+                    if not rule.__dfPositioned then
+                        rule:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",4,0)
+                        rule:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-4,0)
+                        S.RegisterStrip(rule,"h")
+                        rule.__dfPositioned = true
+                    end
+                    paint(rule,nil,gold,alpha)
+                    rule:SetShown(selected or false)
+                end
+                if r.art.face then r.art.face:Hide() end
             else
-                local prefix = selected and "Options_Tab_Active_" or "Options_Tab_"
-                split(f,r,prefix.."Left",prefix.."Middle",prefix.."Right",7,false,selected and 0 or 3,alpha)
+                local state = not enabled and "disabled" or down and "pressed" or selected and "selected"
+                    or over and "hover" or "normal"
+                local atlas = "common-button-tertiary-"..state.."-small"
+                if hasAtlas(atlas) then
+                    if r.art.a then r.art.a:Hide() end
+                    if r.art.b then r.art.b:Hide() end
+                    if r.art.c then r.art.c:Hide() end
+                    if r.art.lit then r.art.lit:Hide() end
+                    if r.art.accent then r.art.accent:Hide() end
+                    local face = fill(f,r,"face")
+                    paint(face, atlas, edge, alpha)
+                    if selected then face:SetVertexColor(_G.DF_NS.VisualComp.RGB(gold[1], gold[2], gold[3]))
+                    else face:SetVertexColor(1, 1, 1) end
+                else
+                    local prefix = selected and "Options_Tab_Active_" or "Options_Tab_"
+                    split(f,r,prefix.."Left",prefix.."Middle",prefix.."Right",7,false,selected and 0 or 3,alpha)
+                    if r.art.face then r.art.face:Hide() end
+                    local glow = fill(f,r,"lit","BACKGROUND",7)
+                    paint(glow,nil,gold,down and 0.16 or 0.09)
+                    glow:SetShown(enabled and over or false)
+                    local rule = part(f,r,"accent","BORDER",1)
+                    if not rule.__dfPositioned then
+                        rule:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",4,0)
+                        rule:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-4,0)
+                        S.RegisterStrip(rule,"h")
+                        rule.__dfPositioned = true
+                    end
+                    paint(rule,nil,gold,alpha)
+                    rule:SetShown(selected or false)
+                end
             end
-            local glow = fill(f,r,"lit","BACKGROUND",7)
-            paint(glow,nil,gold,down and 0.16 or 0.09)
-            glow:SetShown(enabled and over or false)
-            local rule = part(f,r,"accent","BORDER",1)
-            if not rule.__dfPositioned then
-                rule:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",4,0)
-                rule:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-4,0)
-                S.RegisterStrip(rule,"h")
-                rule.__dfPositioned = true
-            end
-            paint(rule,nil,gold,alpha)
-            rule:SetShown(selected or false)
-            if r.art.face then r.art.face:Hide() end
         elseif role == "dropdown" then
             dropdown(f,r,enabled,over,down,alpha)
         else
@@ -676,36 +1323,59 @@ local function paintControl(f,r)
                 if r.art.lit then r.art.lit:Hide() end
                 if r.art.accent then r.art.accent:Hide() end
             end
+            if r.art.legacyOverlay then r.art.legacyOverlay:Hide() end
             local state = not enabled and "disabled" or down and "pressed" or selected and "selected"
                 or over and "hover" or "normal"
             local atlas
             if role == "step" then
                 atlas = "common-button-tertiary-square-"..state
-            elseif role == "action" then
+            else
                 atlas = "common-button-tertiary-"..state.."-small"
             end
-            if not atlas or not hasAtlas(atlas) then
+            local tertiary = hasAtlas(atlas)
+            local listFallback = false
+            if not tertiary then
                 local suffix = (selected or down) and "-selected" or over and "-hover" or ""
                 atlas = "common-button-list-small"..suffix
                 if not hasAtlas(atlas) then atlas = "common-button-list-mid2"..suffix end
+                listFallback = true
             end
-            paint(fill(f,r,"face"),atlas,(selected or over) and edge or dark,alpha)
+            if listFallback and hasAtlas("common-button-list-small") then
+                paint(fill(f, r, "under", "BACKGROUND", 5), "common-button-list-small", dark, 1)
+            elseif r.art.under then
+                r.art.under:Hide()
+            end
+            local face = fill(f,r,"face")
+            paint(face, atlas, (selected or over) and edge or dark, alpha)
+            if tertiary and selected then face:SetVertexColor(_G.DF_NS.VisualComp.RGB(gold[1], gold[2], gold[3]))
+            else face:SetVertexColor(1, 1, 1) end
         end
         local fs = (f.__huiAction or tab) and not r.caption and not f.__huiKeepTextColor and f:GetFontString()
         if fs then
             styleText(r,fs,role=="tab" and 13 or r.size)
             if r.tabRow then
-                local offset = selected and 6 or 4
-                if offset ~= r.tabOffset then
-                    fs:ClearAllPoints()
-                    fs:SetPoint("BOTTOM",f,"BOTTOM",0,offset)
-                    r.tabOffset = offset
+                if r.talent then
+                    local offset = -4
+                    if offset ~= r.tabOffset then
+                        fs:ClearAllPoints()
+                        fs:SetPoint("CENTER", 0, offset)
+                        r.tabOffset = offset
+                    end
+                else
+                    local offset = selected and 6 or 4
+                    if offset ~= r.tabOffset then
+                        fs:ClearAllPoints()
+                        fs:SetPoint("BOTTOM",f,"BOTTOM",0,offset)
+                        r.tabOffset = offset
+                    end
                 end
             end
             if not r.color then r.color = {fs:GetTextColor()} end
-            if not enabled then fs:SetTextColor(0.5,0.5,0.5)
+            if not enabled then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.5,0.5,0.5))
+            elseif r.talent and r.tabRow then
+                if selected or over then fs:SetTextColor(1,1,1) else tint(fs,gold) end
             elseif selected or over then fs:SetTextColor(1,1,1)
-            else tint(fs,tab and sand or gold) end
+            else tint(fs,(tab and r.tabRow) and sand or gold) end
         end
     end
 end
@@ -732,12 +1402,12 @@ local function restore(f,r)
     if r.color then
         local fs = f.GetFontString and f:GetFontString() or f
         if f.__huiAction and not f.__huiKeepTextColor then
-            if not f:IsEnabled() then fs:SetTextColor(0.5,0.5,0.5)
+            if not f:IsEnabled() then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.5,0.5,0.5))
             elseif f.__huiSelected then fs:SetTextColor(1,1,1)
             elseif f.__huiHover then tint(fs,ns.hui.TEXT[1])
             else tint(fs,ns.hui.TEXT[3]) end
         elseif not f.__huiKeepTextColor then
-            fs:SetTextColor(unpack(r.color))
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(unpack(r.color)))
         end
         r.color = nil
     end
@@ -802,6 +1472,30 @@ function S.Select(f, on)
     S.Refresh(f)
 end
 
+local function hookButtonText(f, role, tabRow)
+    if role ~= "button" and role ~= "action" and role ~= "step"
+        and not (role == "tab" and not tabRow) then return end
+    if not f.GetFontString then return end
+    local fs = f:GetFontString()
+    if not fs or fs.__dfButtonColor then return end
+    fs.__dfButtonColor = true
+    hooksecurefunc(fs, "SetTextColor", function(self, r, g, b, a)
+        if not active then return end
+        local lk = f.__dfLook
+        if not lk or lk.caption or f.__huiKeepTextColor then return end
+        if lk.role ~= "button" and lk.role ~= "action" and lk.role ~= "step" and lk.role ~= "tab" then return end
+        if lk.role == "tab" and lk.tabRow then return end
+        if f.IsEnabled and not f:IsEnabled() then return end
+        if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return end
+        if r >= 0.85 or math.abs(r - g) > 0.06 or math.abs(g - b) > 0.06 then return end
+        if f.__huiSelected or f.__huiHover or f.__huiPress or lk.selected or lk.over or lk.down then
+            self:SetTextColor(1, 1, 1, a or 1)
+        else
+            self:SetTextColor(_G.DF_NS.VisualComp.RGB(gold[1], gold[2], gold[3], a or 1))
+        end
+    end)
+end
+
 function S.Register(f, role, opts)
     if not f then return end
     local r = f.__dfLook
@@ -816,8 +1510,11 @@ function S.Register(f, role, opts)
         restore(f,r)
     end
     r.role = role
+    r.chamfer = opts and opts.chamfer
     r.size = opts and opts.size
     r.tabRow = opts and opts.tabRow
+    r.talent = opts and opts.talent
+    r.legacyCard = opts and opts.legacyCard
     if role == "card" then
         r.plain = opts and opts.plain
     elseif role == "dropdown" then
@@ -830,10 +1527,17 @@ function S.Register(f, role, opts)
         r.legend = opts.legend
     elseif role == "divider" then
         r.extend = opts and opts.extend or 0
-    elseif role == "window" then
+    elseif role == "window" or role == "hudWindow" then
         suppress(r,f.__dfWindowFill)
-    elseif role == "search" then
+    elseif role == "search" or role == "hudSearch" then
         suppress(r, f.__dfFieldBorder)
+        if f.GetRegions then
+            for _, region in ipairs({ f:GetRegions() }) do
+                if region.GetObjectType and region:GetObjectType() == "Texture" and region.__huiGlass then
+                    suppress(r, region)
+                end
+            end
+        end
         local edit = opts and opts.edit or f
         if edit:GetObjectType() == "EditBox" then
             r.edit = edit
@@ -858,6 +1562,14 @@ function S.Register(f, role, opts)
             f:HookScript("OnMouseUp",release)
         end
     end
+    if opts and opts.mouse then
+        f:HookScript("OnEnter",enter)
+        f:HookScript("OnLeave",leave)
+        f:HookScript("OnHide",leave)
+        f:HookScript("OnMouseDown",press)
+        f:HookScript("OnMouseUp",release)
+    end
+    hookButtonText(f, role, r.tabRow)
     if active then draw(f,r) end
 end
 
@@ -884,6 +1596,89 @@ function S.LargeCard(f)
         r.large = true
         S.Refresh(f)
     end
+end
+
+function S.SmallCard(f)
+    local r = f and f.__dfLook
+    if r and r.role == "card" and not r.small then
+        r.small = true
+        S.Refresh(f)
+    end
+end
+
+function S.LegacyCard(f, kind, selected)
+    local r = f and f.__dfLook
+    if not r or r.role ~= "card" then return end
+    kind = kind == "header" and "header" or "leaf"
+    selected = selected and true or false
+    if r.legacyRow == kind and r.legacySelected == selected then return end
+    r.legacyRow = kind
+    r.legacySelected = selected
+    S.Refresh(f)
+end
+
+function S.LegacyDropdown(f)
+    local r = f and f.__dfLook
+    if not r or r.role ~= "dropdown" or r.legacyDropdown then return end
+    r.legacyDropdown = true
+    S.Refresh(f)
+end
+
+function S.WardrobeCard(f)
+    local r = f and f.__dfLook
+    if r and r.role == "card" and not r.wardrobe then
+        r.wardrobe = true
+        S.Refresh(f)
+    end
+end
+
+function S.Chamfer(f, size)
+    local r = f and f.__dfLook
+    if not r or (r.role ~= "panel" and r.role ~= "card") then return end
+    size = tonumber(size) or 6
+    if size <= 0 then size = nil end
+    if r.chamfer == size then return end
+    r.chamfer = size
+    if active and r.applied then S.Refresh(f) end
+end
+
+function S.SearchIcon(f, edit, placeholder)
+    if not f or not edit or f.__dfSearchIcon then return end
+    if not hasAtlas("common-search-magnifyingglass") then return end
+    local holder = CreateFrame("Frame", nil, f)
+    holder:SetAllPoints(f)
+    holder:SetFrameLevel((f:GetFrameLevel() or 0) + 5)
+    local icon = holder:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(13, 13)
+    icon:SetPoint("LEFT", holder, "LEFT", 9, 0)
+    icon:SetAtlas("common-search-magnifyingglass", false)
+    icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(sand[1], sand[2], sand[3], 0.85))
+    f.__dfSearchIcon = icon
+    local l, r, t, b = edit:GetTextInsets()
+    l, r, t, b = tonumber(l) or 0, tonumber(r) or 0, tonumber(t) or 0, tonumber(b) or 0
+    local pPoint, pRel, pRelPoint, pX, pY
+    if placeholder and placeholder.GetPoint then
+        pPoint, pRel, pRelPoint, pX, pY = placeholder:GetPoint()
+    end
+    local function apply(native)
+        local on = native and active
+        icon:SetShown(on)
+        if on then
+            edit:SetTextInsets(l + 20, r, t, b)
+            if placeholder and pPoint then
+                placeholder:ClearAllPoints()
+                placeholder:SetPoint(pPoint, pRel, pRelPoint, (pX or 0) + 20, pY or 0)
+            end
+        else
+            edit:SetTextInsets(l, r, t, b)
+            if placeholder and pPoint then
+                placeholder:ClearAllPoints()
+                placeholder:SetPoint(pPoint, pRel, pRelPoint, pX or 0, pY or 0)
+            end
+        end
+    end
+    apply(active)
+    S.OnChange(apply)
 end
 
 function S.SideRow(f)
@@ -939,7 +1734,11 @@ end
 
 function S.MenuRow(row,highlight,caption,checked,box)
     if row.__dfLook and row.__dfLook.role=="menuRow" then return end
-    local multi = not box and row.ring and row.disc and row.tick and row.ring:GetParent()
+    local multi
+    if not box and type(row.ring) ~= "function" and type(row.disc) ~= "function" and type(row.tick) ~= "function"
+        and row.ring and row.disc and row.tick then
+        multi = row.ring:GetParent()
+    end
     if multi and multi:GetParent() ~= row then multi = nil end
     S.Register(row,"menuRow",{caption=caption,checked=checked,box=box or multi,multi=multi})
     S.Suppress(row,highlight,multi)

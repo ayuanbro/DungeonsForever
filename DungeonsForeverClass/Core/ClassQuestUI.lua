@@ -572,7 +572,9 @@ local function Ensure()
         local f = CreateFrame("Frame", nil, page, "BackdropTemplate")
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8",
                         edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        if not (ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, nil, 1)) then
+        if ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, nil, 1) then
+            if ns.ForeverSkin then ns.ForeverSkin.Chamfer(f, 6) end
+        else
             f:SetBackdropColor(1, 1, 1, 0.04)
             f:SetBackdropBorderColor(1, 1, 1, 0.07)
         end
@@ -747,6 +749,7 @@ local function Ensure()
         if ns.hui and ns.hui.HuiCardFX then
             ns.hui.HuiCardFX(fr, 5, 2)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(fr) end
         HookSelRepaint(fr)
         fr.arrow = MakeFS(fr, 14, C_DIM, "CENTER")
         fr.arrow:SetPoint("LEFT", fr, "LEFT", 9, 0)
@@ -787,6 +790,7 @@ local function Ensure()
         if ns.hui and ns.hui.HuiCardFX then
             ns.hui.HuiCardFX(fr, 5, 2)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(fr) end
         HookSelRepaint(fr)
         fr.dot = fr:CreateTexture(nil, "ARTWORK")
         fr.dot:SetTexture(DOT_DONE)
@@ -832,6 +836,14 @@ end
 local function Hui(on, fr, st)
     if not (ns.hui and ns.hui.HuiCardState) then return end
     ns.hui.HuiCardState(fr, on and "hover" or (st or "norm"))
+end
+
+local function HuiSel(fr, sel)
+    if sel and ns.ForeverSkin and ns.ForeverSkin.IsActive() and ns.ForeverSkin.CardState then
+        ns.ForeverSkin.CardState(fr, "hover")
+        return
+    end
+    Hui(false, fr)
 end
 
 local function ResetRows()
@@ -981,6 +993,7 @@ local function TakeNode()
             r:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG or 0.04)
             r:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE or 0.10)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
         r.name = MakeFS(r, DET_FS, C_TEXT, "LEFT")
         r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -3)
         r.name:SetWidth(DetRowW() - 126)
@@ -1050,6 +1063,7 @@ local function TakeChip()
         r:SetSize(DetRowW(), 44)
         r:EnableMouse(true)
         if ns.hui and ns.hui.HuiCardFX then ns.hui.HuiCardFX(r, 12, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
         r:SetScript("OnEnter", function(self)
             if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "hover") end
             if self.__it then
@@ -1990,8 +2004,8 @@ function CQ.Render()
             fr.meta:SetText("")
             fr.lv:SetText("")
             if native or fr.__listNative then FitListName(fr, fr.__listWidth or 0, native) end
-            fr.__act = nil
-            fr.__sel = false
+        fr.__act = nil
+        fr.__sel = false
             fr:ClearAllPoints()
             fr:SetPoint("TOPLEFT", TT.child, "TOPLEFT", 0, y)
             fr:Show()
@@ -2020,7 +2034,7 @@ function CQ.Render()
         fr.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         fr.__sel = isSel
         PaintSel(fr, isSel)
-        Hui(false, fr)
+        HuiSel(fr, isSel)
         fr.__act = function()
             CQ.open[row.key] = not CQ.open[row.key]
             CQ.sel = { type = "chain", row = row }
@@ -2057,7 +2071,7 @@ function CQ.Render()
                 r.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                 r.__sel = qsel
                 PaintSel(r, qsel)
-                Hui(false, r)
+                HuiSel(r, qsel)
                 r.__act = function()
                     CQ.sel = { type = "quest", id = qid, chain = row }
                     CQ.ToDetailTop()

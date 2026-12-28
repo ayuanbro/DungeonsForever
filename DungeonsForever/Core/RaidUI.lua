@@ -238,7 +238,7 @@ function RU.NewCard(page)
     c.prog:Hide()
     c.__hovOn = false
     if skin then
-        skin.Register(c,"poster")
+        skin.Register(c,"poster",{legacyCard=true})
         skin.Suppress(c,c.__rborder)
     end
     c:SetScript("OnEnter", function(self)
@@ -282,6 +282,7 @@ end
 
 function RU.PaintCard(c, rec, ec, ea)
     c.rec = rec
+    c.__upcoming = not rec.first
     local det = RU.DETAILS[rec.name]
     c.name:SetText(rec.name or L["未定名团本"])
     PaintRaidName(c)
@@ -1199,7 +1200,10 @@ function RU.Build(page)
     card:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -RU.X, RU.CARD_BOTTOM)
     if ns.hui and ns.hui.BuildRoundedBG and layer then
         local base, border = ns.hui.BuildRoundedBG(card, 6, layer.L1, "both", true, 1)
-        if skin then skin.Card(card,base,border,nil,true) end
+        if skin then
+            skin.Card(card,base,border,nil,true)
+            skin.Chamfer(card,6)
+        end
     end
     local baseLv = page:GetFrameLevel() or 0
     card:SetFrameLevel(baseLv + 1)

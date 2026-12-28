@@ -135,7 +135,10 @@ local function StyleIcon(tex)
 end
 
 local function SkinCard(f, lvl)
-    if hui and hui.HuiCardFX and hui.HuiCardFX(f, nil, lvl or 2) then return f end
+    if hui and hui.HuiCardFX and hui.HuiCardFX(f, nil, lvl or 2) then
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+        return f
+    end
     if hui and hui.SkinPopup then
         hui.SkinPopup(f, SL.CARD_R, nil, (lvl == 1) and L1 or L2)
     end
@@ -278,7 +281,11 @@ function SL.Right(page)
     local cellW = (SL.RIGHT_W - 5 * SL.GUTTER) / 6
     for i = 1, 6 do
         local c = CreateFrame("Button", nil, host, "BackdropTemplate")
-        if hui and hui.SkinPopup then hui.SkinPopup(c, SL.CARD_R, nil, L2) end
+        if hui and hui.HuiCardFX and hui.HuiCardFX(c, 6, 2) then
+            if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
+        elseif hui and hui.SkinPopup then
+            hui.SkinPopup(c, SL.CARD_R, nil, L2)
+        end
         c:SetSize(cellW, SL.PARTS_H)
         c:SetPoint("TOPLEFT", host, "TOPLEFT", (i - 1) * (cellW + SL.GUTTER), 0)
         c:SetFrameLevel((host:GetFrameLevel() or 0) + 2)
@@ -301,6 +308,7 @@ function SL.Right(page)
 
         c:EnableMouse(true)
         c:SetScript("OnEnter", function(self)
+            if ns.ForeverSkin and ns.ForeverSkin.IsActive() and hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "hover") end
             local id = self.__itemID
             if not id then return end
             local host = SL.host
@@ -312,6 +320,7 @@ function SL.Right(page)
         end)
         c:SetScript("OnLeave", function(self)
             GameTooltip:Hide()
+            if ns.ForeverSkin and ns.ForeverSkin.IsActive() and hui and hui.HuiCardState then pcall(hui.HuiCardState, self, self.__sel and "hover" or "norm") end
             if not self.__sel then return end
             if hui and hui.SetButtonSelected then pcall(hui.SetButtonSelected, self, true, "tab") end
         end)
@@ -520,6 +529,7 @@ end
 function SL.PlaceCellSel(owner)
     local sel = SL.cellSel
     if not (sel and owner) then return end
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then sel:Hide() return end
     sel:ClearAllPoints()
     sel:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, 0)
     sel:SetSize(owner:GetWidth(), owner:GetHeight())
@@ -551,6 +561,13 @@ if ns.ForeverSkin then
                 if not native and r.__sel then SL.PlaceSel(r) end
             end
         end
+        for _, c in ipairs(SL.cells or {}) do
+            if hui and hui.HuiCardState and c.__huiCard then
+                pcall(hui.HuiCardState, c, (native and c.__sel) and "hover" or "norm")
+            end
+            if not native and c.__sel then SL.PlaceCellSel(c) end
+        end
+        if native and SL.cellSel then SL.cellSel:Hide() end
         if native and SL.navSel then SL.navSel:Hide() end
     end)
 end
@@ -670,6 +687,10 @@ function SL.PaintParts(rec, A)
             local selID = Tier().lookItem
             local on = (selID == id)
             c.__sel = on
+            if hui and hui.HuiCardState and c.__huiCard then
+                local st = (on and ns.ForeverSkin and ns.ForeverSkin.IsActive()) and "hover" or "norm"
+                pcall(hui.HuiCardState, c, st)
+            end
             if on then SL.PlaceCellSel(c) end
         end
     end
@@ -757,6 +778,7 @@ function SL.MakeItemCard(parent, kind)
     local r = CreateFrame(kind or "Button", nil, parent, "BackdropTemplate")
     r:SetSize(100, SL.ITEM_H)
     if hui and hui.HuiCardFX then pcall(hui.HuiCardFX, r, 6, 2) end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then pcall(ns.ForeverSkin.WardrobeCard, r) end
     r:EnableMouse(true)
 
     local icon = r:CreateTexture(nil, "ARTWORK")

@@ -146,7 +146,7 @@ for i = 1, MAX do
         if skin and skin.IsActive() and r.name:IsTruncated() then
             local tip = _G.GameTooltip
             tip:SetOwner(r,"ANCHOR_RIGHT")
-            tip:SetText(r.name:GetText(),1,0.82,0,1,true)
+            tip:SetText(r.name:GetText(),_G.DF_NS.VisualComp.RGB(1,0.82,0))
             tip:Show()
             r.__dfTip = true
         end
