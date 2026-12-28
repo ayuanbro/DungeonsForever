@@ -21,12 +21,12 @@ local DROP_NPC = {
     [9816]=true,[10429]=true,[10430]=true,[10363]=true,
     [10516]=true,[10808]=true,[11032]=true,[10997]=true,[10811]=true,[10813]=true,[11143]=true,[11058]=true,
     [10435]=true,[10436]=true,[10437]=true,[10438]=true,[10439]=true,[10440]=true,
-    [11490]=true,[13280]=true,[14327]=true,[11492]=true,
+    [11490]=true,[13280]=true,[14327]=true,[11492]=true,[14354]=true,
     [11489]=true,[11488]=true,[11487]=true,[11496]=true,[11486]=true,
     [11501]=true,
     [10506]=true,[10503]=true,[11622]=true,[10433]=true,[10432]=true,[10508]=true,[10505]=true,[11261]=true,[10901]=true,[10507]=true,[10504]=true,[10502]=true,[1853]=true,
     [247206]=true,[247198]=true,[247195]=true,[247209]=true,[247207]=true,[247231]=true,[247234]=true,
-    [253201]=true,[261813]=true,[261812]=true,[262127]=true,[253218]=true,[261809]=true,
+    [253201]=true,[261813]=true,[261812]=true,[262127]=true,[253218]=true,[261809]=true,[261974]=true,[262081]=true,[262297]=true,[272561]=true,
     [5721]=true,[5720]=true,[5710]=true,[5719]=true,[5722]=true,[5709]=true,[8443]=true,
 }
 
@@ -38,12 +38,12 @@ local DROP_NAMES = {
     "Pyroguard Emberseer","Warchief Rend Blackhand","The Beast","General Drakkisath",
     "The Unforgiven","Timmy the Cruel","Malor the Zealous","Cannon Master Willey","Archivist Galford","Balnazzar","Postmaster Malown","Ezra Grimm",
     "Magistrate Barthilas","Baroness Anastari","Nerub'enkan","Maleki the Pallid","Ramstein the Gorger","Baron Rivendare",
-    "Zevrim Thornhoof","Hydrospawn","Lethtendris","Alzzin the Wildshaper",
+    "Zevrim Thornhoof","Hydrospawn","Lethtendris","Alzzin the Wildshaper","Pusillin",
     "Tendris Warpwood","Illyanna Ravenoak","Magister Kalendris","Immol'thar","Prince Tortheldrin",
     "King Gordok",
     "Kirtonos the Herald","Jandice Barov","Rattlegore","Marduk Blackpool","Vectus","Ras Frostwhisper","Instructor Malicia","Doctor Theolen Krastinov","Lorekeeper Polkelt","The Ravenian","Lord Alexei Barov","Lady Illucia Barov","Darkmaster Gandling",
     "Impaan the Imprisoner","Bonesnout the Unbroken","Withermaw","Elder Shaman Bloodmane","Blackmaw Behemoth","Unbound Spirit","Varrox Bleakhoof",
-    "Titanosaur","Venomridge","Thunderhoof","Direhorn Matriarch","Izha'Rel and Tor'Rel","Nanaya",
+    "Titanosaur","Venomridge","Thunderhoof","Direhorn Matriarch","Izha'Rel and Tor'Rel","Nanaya","Cinder","Snowtalon","Bolt","Vitrix",
     "Dreamscythe & Weaver","Dreamscythe","Weaver","Jammal'an the Prophet","Morphaz & Hazzas","Morphaz","Hazzas","Shade of Eranikus","Avatar of Hakkar",
 }
 

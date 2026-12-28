@@ -688,6 +688,8 @@ local function card(f,r)
                 if tex then tex:Hide() end
             end
             if not bg.__dfAtlas then outline(f,r,selected and gold or edge) end
+        elseif r.wardrobeEdge then
+            chamferOutline(f,r,selected and gold or edge,r.wardrobeEdge)
         end
     elseif not bg.__dfAtlas then outline(f,r,selected and gold or edge) end
     local own = f.__huiRowSelTex
@@ -1583,7 +1585,7 @@ function S.InHandbook(f, root)
     return false
 end
 function S.Card(f,base,border,hover,plain)
-    if f.__dfLook or not S.InHandbook(f) then return end
+    if f.__dfLook or not (S.InHandbook(f) or (S.settings and S.InHandbook(f, S.settings))) then return end
     S.Register(f,"card",{plain=plain})
     if not f.__dfLook then return end
     S.Suppress(f,base,border,hover)
@@ -1630,6 +1632,16 @@ function S.WardrobeCard(f)
         r.wardrobe = true
         S.Refresh(f)
     end
+end
+
+function S.WardrobeEdge(f, size)
+    local r = f and f.__dfLook
+    if not r or r.role ~= "card" then return end
+    size = tonumber(size) or 3
+    if size <= 0 then size = 3 end
+    if r.wardrobeEdge == size then return end
+    r.wardrobeEdge = size
+    if active and r.applied then S.Refresh(f) end
 end
 
 function S.Chamfer(f, size)

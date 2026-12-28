@@ -373,7 +373,11 @@ local function PaintVoiceBtn()
         voiceBtn.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.32, 0.32, 0.98))
     else
         voiceBtn.tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_voice_on.tga")
-        voiceBtn.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH, 1))
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+            voiceBtn.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51, 1))
+        else
+            voiceBtn.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH, 1))
+        end
     end
 end
 
@@ -629,6 +633,15 @@ O.MakeCard = function(i, parent, bg)
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
         ns.hui.SkinPopup(card, 8, "both", bg or ns.hui.layer.L1)
     end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        if host == UIParent then
+            ns.ForeverSkin.Register(card, "hudWindow")
+        else
+            ns.ForeverSkin.Register(card, "card", { plain = true })
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(card) end
+            if ns.ForeverSkin.WardrobeEdge then ns.ForeverSkin.WardrobeEdge(card, 3) end
+        end
+    end
     card.icon = card:CreateTexture(nil, "ARTWORK")
     card.icon:SetSize(32, 32)
     card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
@@ -712,21 +725,23 @@ O.MakeCard = function(i, parent, bg)
     card.status:SetWidth(150)
     card.status:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
     card.status:Hide()
-    card.edit = CreateFrame("EditBox", nil, card, "BackdropTemplate")
-    card.edit:SetHeight(22)
+    card.editField = CreateFrame("Frame", nil, card, "BackdropTemplate")
+    card.editField:SetHeight(22)
+    card.editField:SetPoint("TOPLEFT", card, "TOPLEFT", 50, -30)
+    card.editField:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -30)
+    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+        ns.hui.BuildRoundedBG(card.editField, 5, ns.hui.layer.L2, "both", true, 1)
+    end
+    card.edit = CreateFrame("EditBox", nil, card.editField)
+    card.edit:SetAllPoints(card.editField)
     card.edit:SetAutoFocus(false)
     card.edit:SetFont(ns.FONT, 12, "")
     card.edit:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
     card.edit:SetTextInsets(6, 6, 0, 0)
-    card.edit:SetPoint("TOPLEFT", card, "TOPLEFT", 50, -30)
-    card.edit:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -30)
-    if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(card.edit, 6, "both", ns.hui.layer.L1)
-    end
-    card.edit.ph = card.edit:CreateFontString(nil, "OVERLAY")
+    card.edit.ph = card.editField:CreateFontString(nil, "OVERLAY")
     card.edit.ph:SetFont(ns.FONT, 12, "")
-    card.edit.ph:SetPoint("LEFT", card.edit, "LEFT", 7, 0)
-    card.edit.ph:SetTextColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
+    card.edit.ph:SetPoint("LEFT", card.editField, "LEFT", 8, 0)
+    card.edit.ph:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
     card.edit.ph:SetText(L["输入目标名字"])
     card.edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     card.edit:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -750,7 +765,11 @@ O.MakeCard = function(i, parent, bg)
         end
         if O.SyncPing then O.SyncPing() end
     end)
-    card.edit:Hide()
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(card.editField, "search", { edit = card.edit })
+        if ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(card.editField, card.edit, card.edit.ph) end
+    end
+    card.editField:Hide()
     card.guide = card:CreateFontString(nil, "OVERLAY")
     card.guide:SetFont(ns.FONT, 12, "")
     card.guide:SetPoint("TOPLEFT", card, "TOPLEFT", 50, -56)
@@ -765,6 +784,7 @@ O.MakeCard = function(i, parent, bg)
 end
 
 local function PaintStatusCard(card, it)
+    if card.editField then card.editField:Show() end
     local eb = card.edit
     if eb and eb.HasFocus and eb:HasFocus() then
         eb:Show()
@@ -856,9 +876,6 @@ local function PaintStatusCard(card, it)
     eb:SetText(name)
     eb.__dfSet = false
     if name == "" then eb.ph:Show() else eb.ph:Hide() end
-    eb:ClearAllPoints()
-    eb:SetPoint("TOPLEFT", card, "TOPLEFT", 50, -30)
-    eb:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -30)
     eb:Show()
     if card.rareBtn then
         if card.rareBtn.t2 then card.rareBtn.t2:SetText(hasRare and "稀有" or "目标") end
@@ -1041,6 +1058,19 @@ O.BossRoundMask = function(tex)
     if pcall(tex.AddMaskTexture, tex, m) then tex.__bossMask = m end
 end
 
+O.BossAvatarRing = function(av)
+    if not (av and av.legacyRing) then return end
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        if av.ring then av.ring:Hide() end
+        av.legacyRing:SetSize((av:GetWidth() or BOSS_CELL) + 4, (av:GetHeight() or BOSS_CELL) + 4)
+        av.legacyRing:SetAlpha(1)
+        av.legacyRing:Show()
+    else
+        av.legacyRing:Hide()
+        if av.ring then av.ring:Show() end
+    end
+end
+
 O.PaintBossSection = function(card, slug, bosses, topOffset)
     if not card.bossSec then
         local sec = CreateFrame("Frame", nil, card)
@@ -1136,6 +1166,11 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
             av.portrait:SetPoint("BOTTOMRIGHT", av, "BOTTOMRIGHT", -1, 1)
             av.portrait:SetTexCoord(0, 1, 0, 1)
             O.BossRoundMask(av.portrait)
+            av.legacyRing = av:CreateTexture(nil, "ARTWORK", nil, 1)
+            av.legacyRing:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\DFLegacyRing.tga")
+            av.legacyRing:SetPoint("CENTER", av, "CENTER", 0, 0)
+            av.legacyRing:SetSize(cell + 4, cell + 4)
+            av.legacyRing:Hide()
             av.kill = av:CreateTexture(nil, "OVERLAY")
             av.kill:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CrossMark")
             av.kill:SetPoint("CENTER", av, "CENTER", 0, 0)
@@ -1160,6 +1195,7 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
         av.kill:SetSize(cell - 4, cell - 4)
         BossPortraitSet(av.portrait, boss.disp)
         av.ring:SetColorTexture(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 0.45))
+        O.BossAvatarRing(av)
         if kd and kd(slug, boss.en) then
             av.kill:Show()
             av.portrait:SetDesaturated(true)
@@ -1187,6 +1223,22 @@ O.PaintBossSection = function(card, slug, bosses, topOffset)
     end
     for i = idx + 1, #sec.avs do sec.avs[i]:Hide() end
     return h + 6
+end
+
+O.RefreshBossRings = function()
+    if type(cards) ~= "table" then return end
+    for _, card in pairs(cards) do
+        local sec = card and card.bossSec
+        if sec and sec.avs then
+            for _, av in ipairs(sec.avs) do
+                if av.legacyRing then O.BossAvatarRing(av) end
+            end
+        end
+    end
+end
+
+if ns.ForeverSkin and ns.ForeverSkin.OnChange then
+    ns.ForeverSkin.OnChange(function() O.RefreshBossRings() end)
 end
 
 fmtNum = function(n)
@@ -3139,7 +3191,7 @@ local function MarkOnMap(it)
         if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
-        if C_Map.OpenWorldMap then pcall(C_Map.OpenWorldMap, mapID) end
+        ns.OpenWorldMapSafe(mapID)
         return true
     end
     if it.qid and ns.MapModule and ns.MapModule.GotoQuest then
@@ -3182,6 +3234,11 @@ local function NewRowFrame(parent, interactive)
     local fx = ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(r, 6, 1)
     if not fx and ns.hui and ns.hui.SkinPopup and ns.hui.layer then
         ns.hui.SkinPopup(r, 8, "both", ns.hui.layer.L1)
+    end
+    if parent == panel and ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(r, "card", { plain = true })
+        if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
+        if ns.ForeverSkin.WardrobeEdge then ns.ForeverSkin.WardrobeEdge(r, 3) end
     end
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(32, 32)
@@ -3272,7 +3329,11 @@ local function MakeRow(i)
     end)
     r:SetScript("OnEnter", function()
         HoverOn()
-        if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(r, "hover") end
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() and ns.ForeverSkin.CardState then
+            ns.ForeverSkin.CardState(r, "hover")
+        elseif ns.hui and ns.hui.HuiCardState then
+            ns.hui.HuiCardState(r, "hover")
+        end
         r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
         if r.tipFn then r.tipFn(r) return end
         local sub = r.sub:GetText()
@@ -3294,7 +3355,11 @@ local function MakeRow(i)
     end)
     r:SetScript("OnLeave", function()
         HoverOff()
-        if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(r, "norm") end
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() and ns.ForeverSkin.CardState then
+            ns.ForeverSkin.CardState(r, "norm")
+        elseif ns.hui and ns.hui.HuiCardState then
+            ns.hui.HuiCardState(r, "norm")
+        end
         r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(TEXT[1], TEXT[2], TEXT[3]))
         HideTip()
     end)
@@ -4042,7 +4107,7 @@ local function Layout(res)
                 end
             end
             card.__dfStatusShown = nil
-            if card.edit and not (it and it.statuscard) then card.edit:Hide() end
+            if card.editField and not (it and it.statuscard) then card.editField:Hide() end
             if card.status and not (it and it.statuscard) then card.status:Hide() end
             if card.guide and not (it and it.statuscard) then card.guide:Hide() end
             if card.title and not (it and it.statuscard) then card.title:SetWidth(PANEL_W - PAD * 2 - 60) end
@@ -4624,10 +4689,11 @@ function O.Hide()
 end
 
 local function InitVoiceBtn()
-    voiceBtn = CreateFrame("Button", nil, panel)
+    voiceBtn = CreateFrame("Button", nil, panel, "BackdropTemplate")
     voiceBtn:SetSize(SIDE_S, SIDE_S)
     voiceBtn:SetPoint("CENTER", panel, "TOPRIGHT", -100, -22)
     voiceBtn:SetFrameLevel(panel:GetFrameLevel() + 4)
+    if ns.hui and ns.hui.SkinButton then ns.hui.SkinButton(voiceBtn, { noFrame = true }) end
     voiceBtn.hover = false
     voiceBtn.tex = voiceBtn:CreateTexture(nil, "ARTWORK")
     voiceBtn.tex:SetSize(19, 19)
@@ -4650,6 +4716,53 @@ local function InitVoiceBtn()
     voiceBtn:SetScript("OnLeave", function()
         HideTip()
     end)
+    if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(voiceBtn, "icon") end
+    PaintVoiceBtn()
+end
+
+O.PaintTodoHeader = function()
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    local function place(bt, size, x, y, hit, center)
+        if not bt then return end
+        bt:SetSize(size, size)
+        bt:SetHitRectInsets(hit, hit, hit, hit)
+        bt:ClearAllPoints()
+        if center then
+            bt:SetPoint("CENTER", panel, "TOPRIGHT", x, y)
+        else
+            bt:SetPoint("TOPRIGHT", panel, "TOPRIGHT", x, y)
+        end
+    end
+    if native then
+        place(closeBtn, 28, 0, 3, 0, false)
+        place(manage, 20, -30, -1, -1, false)
+        place(gear, 20, -60, -1, -1, false)
+        place(voiceBtn, 20, -90, -1, -1, false)
+    else
+        place(closeBtn, CLOSE_S, -22, -22, -3, true)
+        place(manage, MANAGE_S, -48, -22, -3, true)
+        place(gear, SIDE_S, -74, -22, -3, true)
+        place(voiceBtn, SIDE_S, -100, -22, -3, true)
+    end
+    if closeBtn and closeBtn.tex then closeBtn.tex:SetShown(not native) end
+    local gs = native and 14 or 19
+    if gear and gear.tex then
+        gear.tex:SetSize(gs, gs)
+        if gear:IsMouseOver() then
+            gear.tex:SetVertexColor(1, 1, 1)
+        elseif native then
+            gear.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51, 1))
+        else
+            gear.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH, 1))
+        end
+    end
+    if voiceBtn and voiceBtn.tex then voiceBtn.tex:SetSize(gs, gs) end
+    if manage and manage.paint then manage.paint((manage:IsMouseOver() and 1) or GLYPH) end
+    if panel and panel.title then
+        panel.title:SetFont(ns.FONT, native and 15 or 16, "")
+        panel.title:ClearAllPoints()
+        panel.title:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, native and -5 or -12)
+    end
     PaintVoiceBtn()
 end
 
@@ -4757,7 +4870,11 @@ function O.Init()
     end)
     panel:Hide()
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(panel, 10, "both", ns.hui.layer.L0)
+        local fill = ns.hui.SkinPopup(panel, 10, "both", ns.hui.layer.L0)
+        if fill then panel.__dfWindowFill = fill end
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(panel, "window")
     end
 
     panel.hoverCatch = CreateFrame("Frame", nil, panel)
@@ -4798,6 +4915,7 @@ function O.Init()
     ct:SetSize(32, 32)
     ct:SetPoint("CENTER", closeBtn, "CENTER", 0, 0.4)
     ct:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH))
+    closeBtn.tex = ct
     closeBtn:SetScript("OnClick", function()
         if InCombatLockdown and InCombatLockdown() then
             print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["战斗中无法关闭，脱战后自动收起"])
@@ -4843,27 +4961,33 @@ function O.Init()
     end)
     btnBlock:HookScript("OnLeave", HideTip)
 
-    manage = CreateFrame("Button", nil, panel)
+    manage = CreateFrame("Button", nil, panel, "BackdropTemplate")
     manage:SetSize(MANAGE_S, MANAGE_S)
     manage:SetPoint("CENTER", panel, "TOPRIGHT", -48, -22)
     manage:SetFrameLevel(panel:GetFrameLevel() + 4)
+    if ns.hui and ns.hui.SkinButton then ns.hui.SkinButton(manage, { noFrame = true }) end
     manage.tex = {}
     local function paintManage(v)
-        for i = 1, #manage.tex do manage.tex[i]:SetColorTexture(_G.DF_NS.VisualComp.RGB(v, v, v, 1)) end
+        local r, g, b = v, v, v
+        if v ~= 1 and ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+            r, g, b = 0.80, 0.69, 0.51
+        end
+        for i = 1, #manage.tex do manage.tex[i]:SetColorTexture(_G.DF_NS.VisualComp.RGB(r, g, b, 1)) end
     end
+    manage.paint = paintManage
     do
         local g = GLYPH
         for i = 1, 3 do
-            local yy = 6.3 - (i - 1) * 6.3
+            local yy = 4.5 - (i - 1) * 4.5
             local dot = manage:CreateTexture(nil, "ARTWORK")
             dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(g, g, g, 1))
-            dot:SetSize(2.7, 2.7)
-            dot:SetPoint("CENTER", manage, "CENTER", -6.3, yy)
+            dot:SetSize(2.2, 2.2)
+            dot:SetPoint("CENTER", manage, "CENTER", -4.2, yy)
             manage.tex[#manage.tex + 1] = dot
             local bar = manage:CreateTexture(nil, "ARTWORK")
             bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(g, g, g, 1))
-            bar:SetSize(10, 1.8)
-            bar:SetPoint("CENTER", manage, "CENTER", 0.9, yy)
+            bar:SetSize(7.2, 1.5)
+            bar:SetPoint("CENTER", manage, "CENTER", 0.8, yy)
             manage.tex[#manage.tex + 1] = bar
         end
     end
@@ -4881,17 +5005,27 @@ function O.Init()
         if ns.ZoneHintList and ns.ZoneHintList.Open then ns.ZoneHintList.Open() end
     end)
 
-    gear = CreateFrame("Button", "DFZoneOrbGear", panel)
+    gear = CreateFrame("Button", "DFZoneOrbGear", panel, "BackdropTemplate")
     gear:SetSize(SIDE_S, SIDE_S)
     gear:SetPoint("CENTER", panel, "TOPRIGHT", -74, -22)
     gear:SetFrameLevel(panel:GetFrameLevel() + 4)
+    if ns.hui and ns.hui.SkinButton then ns.hui.SkinButton(gear, { noFrame = true }) end
     local gt = gear:CreateTexture(nil, "ARTWORK")
     gt:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\DF_Settings")
     gt:SetSize(19, 19)
     gt:SetPoint("CENTER")
     gt:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH, 1))
+    gear.tex = gt
 
     InitVoiceBtn()
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(closeBtn, "close")
+        if ns.ForeverSkin.Suppress then ns.ForeverSkin.Suppress(closeBtn, closeBtn.tex) end
+        ns.ForeverSkin.Register(manage, "icon")
+        ns.ForeverSkin.Register(gear, "icon")
+        if ns.ForeverSkin.OnChange then ns.ForeverSkin.OnChange(function() O.PaintTodoHeader() end) end
+    end
+    if O.PaintTodoHeader then O.PaintTodoHeader() end
     opts = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     O.__opts = opts
     opts:SetSize(750, 330)
@@ -5678,7 +5812,11 @@ function O.Init()
         Tip(gear, L["提醒设置"], L["选择要提醒的内容"])
     end)
     gear:SetScript("OnLeave", function()
-        gt:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH))
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+            gt:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51))
+        else
+            gt:SetVertexColor(_G.DF_NS.VisualComp.RGB(GLYPH, GLYPH, GLYPH))
+        end
         HideTip()
     end)
 
@@ -5893,10 +6031,13 @@ function O.SaySwap()
     local swapBox = O.__swapBox
     if not swapBox then
         swapBox = CreateFrame("Frame", nil, UIParent)
-        swapBox:SetHeight(32)
+        swapBox:SetHeight(40)
+        swapBox:SetClampedToScreen(true)
         if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-            ns.hui.SkinPopup(swapBox, 8, "both", ns.hui.layer.L1)
+            local fill = ns.hui.SkinPopup(swapBox, 8, "both", ns.hui.layer.L1)
+            if fill then swapBox.__dfWindowFill = fill end
         end
+        if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(swapBox, "hudWindow") end
         local fs = swapBox:CreateFontString(nil, "OVERLAY")
         fs:SetFont(ns.FONT, 14, "")
         fs:SetPoint("CENTER", swapBox, "CENTER", 0, 0)
@@ -5914,8 +6055,8 @@ function O.SaySwap()
             end
         end)
     end
-    local w = (swapBox.fs:GetStringWidth() or 60) + 30
-    if w < 70 then w = 70 end
+    local w = (swapBox.fs:GetStringWidth() or 60) + 60
+    if w < 120 then w = 120 end
     swapBox:SetWidth(w)
     swapBox:ClearAllPoints()
     swapBox:SetPoint("BOTTOM", orb, "TOP", 0, 10)
@@ -5969,7 +6110,11 @@ function O.ShowNewInstance(p)
         local b = CreateFrame("Frame", "DFNewInstBox", UIParent)
         b:SetSize(PANEL_W + 60, 56)
         b:SetClampedToScreen(true)
-        if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1) end
+        if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
+            local fill = ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+            if fill then b.__dfWindowFill = fill end
+        end
+        if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(b, "hudWindow") end
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetSize(36, 36)
         b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -10)
@@ -6095,7 +6240,11 @@ function O.SayReal(kind, bossName, qty)
         local b = CreateFrame("Frame", nil, UIParent)
         b:SetSize(PANEL_W + 60, 56)
         b:SetClampedToScreen(true)
-        if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1) end
+        if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
+            local fill = ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+            if fill then b.__dfWindowFill = fill end
+        end
+        if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(b, "hudWindow") end
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetSize(36, 36)
         b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -10)

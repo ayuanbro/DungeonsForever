@@ -188,6 +188,7 @@ end
 
 local function PickUpMacroSlot(slot)
     if type(PickupMacro) ~= "function" then return false end
+    if InCombat() then return false end
     if type(ClearCursor) == "function" then pcall(ClearCursor) end
     if not pcall(PickupMacro, slot) then return false end
     local kind = CursorKind()
@@ -3113,7 +3114,7 @@ function CB.ModClick(bt, button)
         DG.TryOn(it[1])
         return true
     end
-    if type(DressUpItemLink) == "function" then
+    if not InCombat() and type(DressUpItemLink) == "function" then
         DressUpItemLink("item:" .. tostring(it[1]) .. ":0:0:0:0:0:0:0")
     end
     return true

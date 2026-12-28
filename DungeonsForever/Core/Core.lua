@@ -53,6 +53,43 @@ function ns.RegisterSpecialFrame(name)
     table.insert(UISpecialFrames, name)
 end
 
+function ns.OpenWorldMapSafe(mapID)
+    if mapID == nil then return false end
+    local function OpenNow(id)
+        if type(C_Map) == "table" and type(C_Map.OpenWorldMap) == "function" then
+            pcall(C_Map.OpenWorldMap, id)
+            return true
+        end
+        if type(OpenWorldMap) == "function" then
+            pcall(OpenWorldMap, id)
+            return true
+        end
+        return false
+    end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        local state = ns.__openMapState
+        if not state then
+            state = { frame = CreateFrame("Frame") }
+            ns.__openMapState = state
+            state.frame:SetScript("OnEvent", function(self)
+                self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+                if type(InCombatLockdown) == "function" and InCombatLockdown() then
+                    self:RegisterEvent("PLAYER_REGEN_ENABLED")
+                    return
+                end
+                local id = state.pending
+                state.pending = nil
+                if id ~= nil and state.open then state.open(id) end
+            end)
+        end
+        state.open = OpenNow
+        state.pending = mapID
+        state.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return false
+    end
+    return OpenNow(mapID)
+end
+
 ns.VisualComp = ns.VisualComp or {}
 ns.VisualComp.DEFAULTS = { gamma = 1.0, brightness = 50, contrast = 50 }
 ns.VisualComp.K_SCALE = 0.0045
@@ -1093,6 +1130,7 @@ do
     guard:RegisterEvent("PLAYER_LOGIN")
     guard:RegisterEvent("PLAYER_ENTERING_WORLD")
     guard:RegisterEvent("GAME_PAD_CONNECTED")
+    guard:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
     guard:SetScript("OnEvent", function(self, event)
         if event == "PLAYER_LOGIN" then self:UnregisterEvent("PLAYER_LOGIN") end
         if event == "PLAYER_ENTERING_WORLD" then self:UnregisterEvent("PLAYER_ENTERING_WORLD") end
@@ -1359,7 +1397,7 @@ do
                 end
             end)
         end
-        if DungeonsForeverDB and DungeonsForeverDB.dfAutoTest
+        if _G.DF_DEV_AUTOTEST == true and DungeonsForeverDB and DungeonsForeverDB.dfAutoTest
            and C_Timer and C_Timer.After then
             DungeonsForeverDB.dfAutoTest = nil
             pcall(function()

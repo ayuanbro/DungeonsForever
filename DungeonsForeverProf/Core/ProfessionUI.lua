@@ -10819,10 +10819,11 @@ end
 
 local function OpenBlizzWorldMap(mapID)
     if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
+        ns.OpenWorldMapSafe(mapID)
     elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
+        ns.OpenWorldMapSafe(mapID)
     elseif WorldMapFrame and WorldMapFrame.SetMapID then
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
         if WorldMapFrame.Show then pcall(WorldMapFrame.Show, WorldMapFrame) end
         pcall(WorldMapFrame.SetMapID, WorldMapFrame, mapID)
     end

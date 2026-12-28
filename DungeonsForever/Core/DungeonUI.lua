@@ -4758,10 +4758,12 @@ function DG.EnsureDetailBuilt()
             if av:IsShown() then
                 if av.__state == "killed" then
                     av.ring:SetAlpha(k)
+                    if av.legacyRing then av.legacyRing:SetAlpha(k) end
                     av.base:SetAlpha(k)
                     av.face:SetAlpha(k)
                 else
                     if av.ring:GetAlpha() ~= 1 then av.ring:SetAlpha(1) end
+                    if av.legacyRing and av.legacyRing:GetAlpha() ~= 1 then av.legacyRing:SetAlpha(1) end
                     if av.base:GetAlpha() ~= 1 then av.base:SetAlpha(1) end
                     if av.face:GetAlpha() ~= 1 then av.face:SetAlpha(1) end
                 end
@@ -5869,6 +5871,7 @@ end
 
 function DG.TryOn(id)
     if id == nil then return false end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return false end
     if type(DressUpItemLink) ~= "function" then return false end
     local link = DG.ItemLink(id)
     if link == nil then return false end
@@ -6709,6 +6712,8 @@ function DG.NewStatChip(rov)
     return f
 end
 
+local REAL_LEGACY_RING_TEX = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\DFLegacyRing.tga"
+
 function DG.NewRealAvatar(rov)
     local S = DG.REAL_AV
     local av = CreateFrame("Frame", nil, rov)
@@ -6717,6 +6722,11 @@ function DG.NewRealAvatar(rov)
     av.ring = av:CreateTexture(nil, "ARTWORK")
     av.ring:SetAllPoints()
     av.ring:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\LibHUI\\HUICircle")
+    av.legacyRing = av:CreateTexture(nil, "OVERLAY", nil, 0)
+    av.legacyRing:SetTexture(REAL_LEGACY_RING_TEX)
+    av.legacyRing:SetPoint("CENTER", av, "CENTER", 0, 0)
+    av.legacyRing:SetSize(S + 4, S + 4)
+    av.legacyRing:Hide()
     av.base = av:CreateTexture(nil, "ARTWORK")
     av.base:SetPoint("TOPLEFT", 2, -2)
     av.base:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -6776,6 +6786,18 @@ function DG.PaintRealAvatar(av, d, g, b1, state)
     av.__zh = (b1 and (b1.zh or b1.en)) or en
     av.__lv = b1 and b1.lv or nil
     av.__state = state
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+        and ns.ForeverSkin.InHandbook and ns.ForeverSkin.InHandbook(av)
+    if native then
+        av.ring:Hide()
+        if av.legacyRing then
+            av.legacyRing:SetSize((av:GetWidth() or DG.REAL_AV) + 4, (av:GetHeight() or DG.REAL_AV) + 4)
+            av.legacyRing:Show()
+        end
+    else
+        if av.legacyRing then av.legacyRing:Hide() end
+        av.ring:Show()
+    end
     local face = av.face
     local okp = false
     if disp and type(SetPortraitTextureFromCreatureDisplayID) == "function" then
@@ -9958,8 +9980,8 @@ function DG.FilterBranchHeads(list, side)
 end
 
 DG.Q_FAC_ICON = {
-    A = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance",
-    H = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde",
+    A = "Interface\\FriendsFrame\\PlusManz-Alliance",
+    H = "Interface\\FriendsFrame\\PlusManz-Horde",
 }
 DG.Q_FAC_ICON_SZ = 16
 
@@ -10655,11 +10677,7 @@ function DG.MarkNPC(npcID, locOverride)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
 end
 
 function DG.ShowNpcTip(owner, npcID, locOverride, inDungeon)
@@ -10705,11 +10723,7 @@ function DG.MarkEntrance(dungeonID)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
 end
 
 function DG.ShowEntranceTip(owner, dungeonID)
@@ -10789,11 +10803,7 @@ function DG.MarkEntranceAt(dungeonID, idx)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, p.mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, p.mapID)
-    end
+    ns.OpenWorldMapSafe(p.mapID)
 end
 
 function DG.ShowEntrancePointTip(owner, idx)
@@ -11841,6 +11851,7 @@ function U:RenderQuestDetail(layoutOnly)
                 edgeSize = 1,
             })
             if not r.__huiCard then HuiCardFX(r, 6, 2) end
+            if skin and skin.WardrobeCard then skin.WardrobeCard(r) end
             r:EnableMouse(true)
             r:EnableMouseWheel(true)
             r:SetScript("OnMouseWheel", function(_, delta)
@@ -14787,6 +14798,7 @@ if skin then
 
     skin.OnChange(function()
         if U.dungeonDetail and U.dungeonDetailCur then DG.ApplyDetailChrome(U.dungeonTab or "loot") end
+        if U.dungeonDetailCur then DG.PaintRealOverview(U.dungeonDetailCur) end
         if U.dungeonLootBossDd then PaintBossLabel(U.dungeonLootBossDd) end
         DG.RG.PaintPickerLabel(DG.RG.bar)
         DG.ApplyLootDropdownChrome(true)

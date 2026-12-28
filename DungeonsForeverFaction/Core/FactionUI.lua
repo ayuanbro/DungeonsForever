@@ -52,9 +52,9 @@ local TIER_OF_KEY = { friendly = 5, honored = 6, revered = 7, exalted = 8, neutr
 
 local SIDE_INFO = {
     alliance = { text = L["联盟"], color = { 0x3F / 255, 0x7F / 255, 0xA0 / 255 },
-        icon = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance" },
+        icon = "Interface\\FriendsFrame\\PlusManz-Alliance" },
     horde = { text = L["部落"], color = { 0xC7 / 255, 0x4A / 255, 0x3C / 255 },
-        icon = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde" },
+        icon = "Interface\\FriendsFrame\\PlusManz-Horde" },
     neutral = { text = L["中立"], color = { 0xD9 / 255, 0xB9 / 255, 0x3C / 255 } },
 }
 
@@ -273,11 +273,7 @@ function FV:MarkQM()
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
 end
 
 function FV:SyncFav()
@@ -1794,11 +1790,7 @@ function FV:MarkNpc(nid, loc)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
 end
 
 local function AwaitItem(card, id)

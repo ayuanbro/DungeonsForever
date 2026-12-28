@@ -4,6 +4,7 @@ if not ns.IsTitan then return end
 
 local L = ns.L
 local skin = ns.ForeverSkin
+local BuildKeybindRow
 
 local W, H = 1000, 708
 
@@ -1600,7 +1601,8 @@ function BuildAppearanceCard()
     end
     local card = CreateFrame("Frame", nil, settingsPop, "BackdropTemplate")
     if ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        if skin then skin.Card(card, base, border, nil, true) end
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
@@ -1853,7 +1855,8 @@ function BuildEnhCard()
     end
     local card = CreateFrame("Frame", nil, settingsPop, "BackdropTemplate")
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        if skin then skin.Card(card, base, border, nil, true) end
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
@@ -1969,6 +1972,7 @@ end
 local function JumpKeybinds()
     local cat = BINDING_HEADER_DUNGEONSFOREVER
     if not (cat and Settings and Settings.KEYBINDINGS_CATEGORY_ID and Settings.OpenToCategory) then
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
         if KeyBindingFrame_LoadUI then KeyBindingFrame_LoadUI() end
         if KeyBindingFrame then ShowUIPanel(KeyBindingFrame) end
         return
@@ -2013,7 +2017,7 @@ end
 
 ns.OpenKeybindSettings = JumpKeybinds
 
-function BuildKeybindRow()
+BuildKeybindRow = function()
     if keybindBtn then
         AnchorKeybindRow()
         return
@@ -2068,7 +2072,8 @@ function BuildTipCard()
     if not ns.TipLines then return end
     local card = CreateFrame("Frame", nil, settingsPop, "BackdropTemplate")
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        if skin then skin.Card(card, base, border, nil, true) end
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))

@@ -123,9 +123,5 @@ function WM.MarkNPC(tr)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, tr.uiMapId)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, tr.uiMapId)
-    end
+    ns.OpenWorldMapSafe(tr.uiMapId)
 end

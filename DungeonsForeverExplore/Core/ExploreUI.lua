@@ -304,8 +304,8 @@ local C_RW_HI = { 0.87, 0.65, 0.98 }
 
 EG.FILTERS = {
     { key = "all",       text = L["全部"] },
-    { key = "ally",      text = L["联盟领地"], icon = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance" },
-    { key = "horde",     text = L["部落领地"], icon = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde" },
+    { key = "ally",      text = L["联盟领地"], icon = "Interface\\FriendsFrame\\PlusManz-Alliance" },
+    { key = "horde",     text = L["部落领地"], icon = "Interface\\FriendsFrame\\PlusManz-Horde" },
     { key = "contested", text = L["争夺中的领地"] },
     { key = "todo",      text = L["只看没找到"] },
 }
@@ -693,18 +693,14 @@ function EG.MarkPoint(areaID, x, y)
         return
     end
     if type(x) == "number" and type(y) == "number"
-       and C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D then
+        and C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D then
         local pt = { uiMapID = mapID, position = _G.CreateVector2D(x / 100, y / 100) }
         pcall(C_Map.SetUserWaypoint, pt)
         if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
 end
 
 function EG.ZoneName(areaID, fallback)
@@ -1570,8 +1566,8 @@ end
 
 local BAG_FAC_COL = { A = { 0.45, 0.68, 0.98 }, H = { 0.95, 0.5, 0.45 } }
 local BAG_FAC_ICON = {
-    A = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance",
-    H = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde",
+    A = "Interface\\FriendsFrame\\PlusManz-Alliance",
+    H = "Interface\\FriendsFrame\\PlusManz-Horde",
 }
 
 local function BagRowTint(r)
@@ -2335,18 +2331,14 @@ end
 
 function RtGo(mapID, x, y)
     if type(x) == "number" and type(y) == "number"
-       and C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D then
+        and C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D then
         local pt = { uiMapID = mapID, position = _G.CreateVector2D(x / 100, y / 100) }
         pcall(C_Map.SetUserWaypoint, pt)
         if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
     ns.PlaySound(1)
 end
 EG.RtGo = RtGo
@@ -5906,8 +5898,8 @@ Y()
 
         EG.rtFacBtns = {}
         local FAC_BG = {
-            h = "icon\\FACTION\\FactionIcon_Horde",
-            a = "icon\\FACTION\\FactionIcon_Alliance",
+            h = "Interface\\FriendsFrame\\PlusManz-Horde",
+            a = "Interface\\FriendsFrame\\PlusManz-Alliance",
         }
         for ki, fk in ipairs({ "h", "a" }) do
             local bt = NewButton(root, fk == "h" and L["部落"] or L["联盟"], 76, 24, 14)
@@ -5915,7 +5907,7 @@ Y()
             local icon = bt:CreateTexture(nil, "OVERLAY")
             icon:SetSize(16, 16)
             icon:SetPoint("LEFT", bt, "LEFT", 7, 0)
-            icon:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\" .. FAC_BG[fk])
+            icon:SetTexture(FAC_BG[fk])
             if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(icon) end
             local bfs = bt:GetFontString()
             bfs:ClearAllPoints()

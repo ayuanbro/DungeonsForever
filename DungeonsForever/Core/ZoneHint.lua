@@ -1292,11 +1292,7 @@ local function MarkTrainerMap(uiMapId, x, y)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, uiMapId)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, uiMapId)
-    end
+    ns.OpenWorldMapSafe(uiMapId)
     return true
 end
 

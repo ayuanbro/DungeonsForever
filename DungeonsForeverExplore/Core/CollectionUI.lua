@@ -2078,7 +2078,10 @@ local function BuildDetailPanel(page)
     for k = 1, 3 do
         local c = CreateFrame("Frame", nil, p, "BackdropTemplate")
         if ns.hui and ns.hui.BuildRoundedBG then
-            ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2)
+            local base, border = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2)
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Card(c, base, border, nil, true)
+            end
         else
             Cardify(c, 0.05, 0.10)
         end

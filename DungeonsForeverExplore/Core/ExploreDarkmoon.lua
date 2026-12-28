@@ -110,6 +110,7 @@ local function MakeMacro(name, body, icon)
         return
     end
     C_Timer.After(0, function()
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
         local live = MacroByName(name)
         if live > 0 then idx = live end
         if type(PickupMacro) == "function" then pcall(PickupMacro, idx) end

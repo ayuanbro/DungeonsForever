@@ -62,16 +62,36 @@ local function MakeCheck(parent, size)
     c.mark:SetAllPoints()
     c.mark:SetTexture(TEX.mark)
     c.on = false
+    function c:GetChecked()
+        return self.on
+    end
+    function c:SetChecked(v)
+        self:SetOn(v)
+    end
     function c:SetOn(v)
         self.on = v and true or false
-        self.ring:SetShown(not self.on)
-        self.disc:SetShown(self.on)
-        self.mark:SetShown(self.on)
+        local native = ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive()
+        if native and self.__dfLook then
+            if ns.ForeverSkin.Refresh then ns.ForeverSkin.Refresh(self) end
+        else
+            self.ring:SetShown(not self.on)
+            self.disc:SetShown(self.on)
+            self.mark:SetShown(self.on)
+        end
     end
     function c:IsOn()
         return self.on
     end
     c:SetOn(false)
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(c, "check", { host = c })
+        ns.ForeverSkin.Suppress(c, c.ring, c.disc, c.mark)
+        if ns.ForeverSkin.OnChange then
+            ns.ForeverSkin.OnChange(function()
+                if not ns.ForeverSkin.IsActive() then c:SetOn(c.on) end
+            end)
+        end
+    end
     return c
 end
 
@@ -310,6 +330,7 @@ local function CloseButton(parent)
     it:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray))
     close:HookScript("OnEnter", function() it:SetVertexColor(1, 1, 1) end)
     close:HookScript("OnLeave", function() it:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray)) end)
+    close.tex = it
     return close
 end
 
@@ -398,6 +419,7 @@ local function BuildWin()
         f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.039, 0.047, 0.063, 1))
         f:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(f, "window") end
     if not LoadPos(f, "winPos") then f:SetPoint("CENTER", UIParent, "CENTER", 0, 40) end
 
     f.logo = f:CreateTexture(nil, "ARTWORK")
@@ -427,6 +449,46 @@ local function BuildWin()
         ns.PlaySound(1)
         SR.ReportDiagnose()
     end)
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(f.title, "title", { size = 14 })
+        ns.ForeverSkin.Register(close, "close")
+        if close.tex then ns.ForeverSkin.Suppress(close, close.tex) end
+        ns.ForeverSkin.Register(f.gear, "icon")
+        local function PaintSpellHeader()
+            local native = ns.ForeverSkin.IsActive()
+            f.logo:SetShown(not native)
+            f.title:ClearAllPoints()
+            f.count:ClearAllPoints()
+            close:ClearAllPoints()
+            f.title:SetDrawLayer("OVERLAY", native and 4 or 0)
+            f.count:SetDrawLayer("OVERLAY", native and 4 or 0)
+            if native then
+                f.title:SetPoint("TOP", f, "TOP", 0, -4)
+                f.count:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -5)
+                f.count:SetTextColor(_G.DF_NS.VisualComp.RGB(0.71, 0.63, 0.51))
+                close:SetSize(28, 28)
+                close:SetHitRectInsets(0, 0, 0, 0)
+                close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 3)
+                f.gear:SetSize(20, 20)
+                f.gear:SetHitRectInsets(-1, -1, -1, -1)
+                f.gear.tex:SetSize(14, 14)
+                f.gear.tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51))
+            else
+                f.title:SetPoint("LEFT", f, "TOPLEFT", 50, -20)
+                f.count:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
+                f.count:SetTextColor(_G.DF_NS.VisualComp.RGB(GOLD[1], GOLD[2], GOLD[3]))
+                close:SetSize(32, 32)
+                close:SetHitRectInsets(-3, -3, -3, -3)
+                close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
+                f.gear:SetSize(32, 32)
+                f.gear:SetHitRectInsets(0, 0, 0, 0)
+                f.gear.tex:SetSize(16, 16)
+                f.gear.tex:SetVertexColor(1, 1, 1)
+            end
+        end
+        ns.ForeverSkin.OnChange(PaintSpellHeader)
+        if ns.ForeverSkin.IsActive() then PaintSpellHeader() end
+    end
 
     local holder = CreateFrame("Frame", nil, f)
     holder:SetSize(WIN_W - 24, LIST_H)
@@ -797,6 +859,7 @@ local function BuildCard()
         f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.039, 0.047, 0.063, 1))
         f:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(f, "window") end
     f.logo = f:CreateTexture(nil, "ARTWORK")
     f.logo:SetTexture(LOGO_TEX)
     f.logo:SetSize(30, 30)
@@ -808,6 +871,37 @@ local function BuildCard()
     f.sub:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
     local close = CloseButton(f)
     close:SetScript("OnClick", function() f:Hide() end)
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(f.title, "title", { size = 14 })
+        ns.ForeverSkin.Register(close, "close")
+        if close.tex then ns.ForeverSkin.Suppress(close, close.tex) end
+        local function PaintSpellHeader()
+            local native = ns.ForeverSkin.IsActive()
+            f.logo:SetShown(not native)
+            f.title:ClearAllPoints()
+            f.sub:ClearAllPoints()
+            close:ClearAllPoints()
+            f.title:SetDrawLayer("OVERLAY", native and 4 or 0)
+            f.sub:SetDrawLayer("OVERLAY", native and 4 or 0)
+            if native then
+                f.title:SetPoint("TOP", f, "TOP", 0, -4)
+                f.sub:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -5)
+                f.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(0.71, 0.63, 0.51))
+                close:SetSize(28, 28)
+                close:SetHitRectInsets(0, 0, 0, 0)
+                close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 3)
+            else
+                f.title:SetPoint("LEFT", f, "TOPLEFT", 50, -20)
+                f.sub:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
+                f.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(SUB[1], SUB[2], SUB[3]))
+                close:SetSize(32, 32)
+                close:SetHitRectInsets(-3, -3, -3, -3)
+                close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
+            end
+        end
+        ns.ForeverSkin.OnChange(PaintSpellHeader)
+        if ns.ForeverSkin.IsActive() then PaintSpellHeader() end
+    end
 
     f.host = CreateFrame("Frame", nil, f)
     f.host:SetSize(CARD_W - 24, 10)

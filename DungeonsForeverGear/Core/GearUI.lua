@@ -148,8 +148,8 @@ local function QuestFac(id)
     return GD_SRC_RACE[qid]
 end
 local FAC_TEX = {
-    a = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance",
-    h = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde",
+    a = "Interface\\FriendsFrame\\PlusManz-Alliance",
+    h = "Interface\\FriendsFrame\\PlusManz-Horde",
 }
 local QN_MARK = _G.DF_NS.VisualComp.CodeRGB(C_TEXT[1] or 1, C_TEXT[2] or 1, C_TEXT[3] or 1)
 _G.DF_NS.VisualComp.OnRefresh(function()
@@ -1683,6 +1683,7 @@ local function PaintRow(r)
     end
     r:Show()
     if r.bossIcon then r.bossIcon:Hide() end
+    if r.bossRing then r.bossRing:Hide() end
     local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     if native or r.__dfFitted then
         if r.__dfFitted then
@@ -1734,6 +1735,7 @@ local function PaintRow(r)
                 tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
             end
             tex:Show()
+            if r.bossRing then r.bossRing:SetShown(native) end
         end
         r.star:SetAlpha(0)
         SetTextC(r.name, e.hdr)
@@ -2107,11 +2109,7 @@ local function MarkQuest(qid, loc)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, loc[1])
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, loc[1])
-    end
+    ns.OpenWorldMapSafe(loc[1])
 end
 
 local CQF = nil
@@ -2478,7 +2476,9 @@ local function ChainPopup(qid)
         pop:SetFrameLevel(baseLv + 41)
         pop:EnableMouse(true)
         pop:Hide()
-        if ns.hui and ns.hui.BuildRoundedBG then
+        if ns.hui and ns.hui.SkinPopup then
+            ns.hui.SkinPopup(pop, 6, "both", ns.hui.layer.L0)
+        elseif ns.hui and ns.hui.BuildRoundedBG then
             ns.hui.BuildRoundedBG(pop, 6, ns.hui.layer.L0, "both", true, 1)
         else
             Cardify(pop, nil, 2)
@@ -2601,11 +2601,7 @@ local function GearMarkVendor(loc)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
 end
 
 local function GearZoneName(aid)
@@ -2809,6 +2805,11 @@ local function BuildRow(parent)
     r.bossIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.bossIcon) end
     r.bossIcon:Hide()
+    r.bossRing = r:CreateTexture(nil, "OVERLAY")
+    r.bossRing:SetSize(36, 36)
+    r.bossRing:SetPoint("CENTER", r.bossIcon, "CENTER", 0, 0)
+    r.bossRing:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\DFLegacyRing.tga")
+    r.bossRing:Hide()
     r.name = MakeFS(r, 14, C_TEXT, "LEFT")
     r.name:SetPoint("TOPLEFT", CARD_PAD + 40, -ROW_TOP_PAD)
     r.name:SetWidth(180)

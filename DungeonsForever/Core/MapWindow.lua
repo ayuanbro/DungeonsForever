@@ -598,6 +598,7 @@ local function backToNative()
     end
     local WM = WorldMapFrame
     if not WM then return end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
     if ShowUIPanel then
         pcall(ShowUIPanel, WM)
     else
@@ -1124,6 +1125,10 @@ applySkin = function(mode)
         view.routeBtn = win.routeBtn
         view.pinBtn = isHui and hs.pin or nat.pin
         view.routeSetBtn = win.routeSetBtn
+    end
+    if view then
+        view.__listSig = nil
+        view.__syncSig = nil
     end
     if layout then layout() end
     if MW.Sync then MW.Sync() end
@@ -2420,7 +2425,8 @@ function MW.Open(id, layer)
     if not (id and Rl.hasArt(id)) then return end
     local MWm = ns.MapModule
     if MWm and MWm.SetMapSuppress then pcall(MWm.SetMapSuppress, true) end
-    if WorldMapFrame and WorldMapFrame.Hide then
+    if WorldMapFrame and WorldMapFrame.Hide
+        and not (type(InCombatLockdown) == "function" and InCombatLockdown()) then
         local okW, shown = pcall(WorldMapFrame.IsShown, WorldMapFrame)
         if okW and shown then pcall(WorldMapFrame.Hide, WorldMapFrame) end
     end
@@ -2515,6 +2521,7 @@ if type(hooksecurefunc) == "function" then
         if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
         if WorldMapFrame and WorldMapFrame:IsShown() then
             C_Timer.After(0, function()
+                if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
                 if WorldMapFrame and WorldMapFrame:IsShown() then
                     pcall(HideUIPanel, WorldMapFrame)
                     if WorldMapFrame and WorldMapFrame:IsShown() then

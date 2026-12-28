@@ -45,6 +45,7 @@ local CONTENT_W = Host.CONTENT_W
 local FALLBACK_ICON = Host.FALLBACK_ICON
 
 local BIS, VOLS, N_PRESET
+local UsableCap
 local SPEC_DEFS = { { id = "pve", label = L["副本"] }, { id = "pvp", label = L["战场"] },
                     { id = "tank", label = L["坦克"] } }
 local function EnsureBIS()
@@ -7653,7 +7654,11 @@ local function BuildEnchCard(parent)
     clip:SetPoint("BOTTOMRIGHT", parent, "TOPLEFT", x + w - 8, -(8 + 24 + 8))
     clip:SetFrameLevel(baseLv + 6)
     if ns.hui and ns.hui.GlassPlate then
-        ns.hui.GlassPlate(clip, ns.hui.layer.L1, "top")
+        local glass = ns.hui.GlassPlate(clip, ns.hui.layer.L1, "top")
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Register(clip, "card")
+            ns.ForeverSkin.Suppress(clip, glass)
+        end
     else
         Cardify(clip, 0.05, 0.12)
     end
@@ -9004,9 +9009,9 @@ function BG.BuildWeightModal()
         strPop:EnableMouse(true)
         strPop:SetMovable(true)
         strPop:Hide()
-        if ns.hui and ns.hui.SkinPopup then ns.hui.SkinPopup(strPop, 8, "both", ns.hui.layer.L0) end
-        if ns.hui and ns.hui.SkinShadow then ns.hui.SkinShadow(strPop) end
-        local tb = CreateFrame("Frame", nil, strPop)
+    if ns.hui and ns.hui.SkinPopup then ns.hui.SkinPopup(strPop, 8, "both", ns.hui.layer.L0) end
+    if ns.hui and ns.hui.SkinShadow then ns.hui.SkinShadow(strPop) end
+    local tb = CreateFrame("Frame", nil, strPop)
         tb:SetPoint("TOPLEFT", strPop, "TOPLEFT", 0, 0)
         tb:SetPoint("TOPRIGHT", strPop, "TOPRIGHT", 0, 0)
         tb:SetHeight(30)

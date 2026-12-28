@@ -1576,6 +1576,7 @@ function PREP.BuildRight()
     hookWheel(ch.jumpBtn)
     ch.jumpBtn:Hide()
 
+    if coroutine.running and coroutine.running() then coroutine.yield() end
     ch.steps = {}
     for i = 1, 40 do
         local f = CreateFrame("Frame", nil, ch)
@@ -1620,6 +1621,7 @@ function PREP.BuildRight()
             f.rw[k] = b
         end
         ch.steps[i] = f
+        if coroutine.running and coroutine.running() then coroutine.yield() end
     end
 
     ch.note = MakeFS(ch, 14, C_DIM, "LEFT")
@@ -1807,7 +1809,7 @@ function PREP.PaintRight()
     for i = 1, 40 do
         local f = ch.steps[i]
         local s = flow[i]
-        if s then
+        if s and f then
             local ist = istates[i] or PrepQuestState(s.id)
             local mk = PREP_MARK[ist] and ist or "todo"
             local fill = PREP_FILL[mk] or PREP_FILL.todo
@@ -1890,9 +1892,10 @@ function PREP.PaintRight()
             f:Show()
             SetStepGlow(f, i == curIdx)
             y = y - h - 8
-        else
+        elseif f then
             f:Hide()
         end
+        if s and (i % 4 == 0) and coroutine.running and coroutine.running() then coroutine.yield() end
     end
 
     ch.note:ClearAllPoints()

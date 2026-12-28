@@ -36,8 +36,8 @@ W.EUIMapSkin = euiMapSkin
 
 local function applyMap(id)
     if not id or not WorldMapFrame then return end
-    if C_Map and C_Map.OpenWorldMap and WorldMapFrame:IsShown() then
-        pcall(C_Map.OpenWorldMap, id)
+    if (C_Map and C_Map.OpenWorldMap or OpenWorldMap) and WorldMapFrame:IsShown() then
+        ns.OpenWorldMapSafe(id)
         return
     end
     if WorldMapFrame.SetMapID then

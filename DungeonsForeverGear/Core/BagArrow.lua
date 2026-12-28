@@ -7,6 +7,56 @@ local L = ns.L
 local A = {}
 ns.BagArrow = A
 
+local SCROLL_TAG = {
+    [274947] = { "火伤", "白色" },
+    [275067] = { "减速", "白色" },
+    [275069] = { "魔宠", "白色" },
+    [277490] = { "合成", "橙色" },
+    [277489] = { "火冲", "绿色" },
+    [277488] = { "冻结", "绿色" },
+    [277485] = { "冰伤", "绿色" },
+    [277486] = { "飞弹", "绿色" },
+    [277487] = { "火炕", "绿色" },
+    [277483] = { "魔宠", "绿色" },
+    [277484] = { "减伤", "绿色" },
+    [277498] = { "法力", "蓝色" },
+    [277494] = { "命中", "蓝色" },
+    [277495] = { "魔杖", "蓝色" },
+    [277496] = { "冰抗", "蓝色" },
+    [277497] = { "火伤", "蓝色" },
+    [277491] = { "法伤", "蓝色" },
+    [277492] = { "开锁", "蓝色" },
+    [277493] = { "魔宠", "蓝色" },
+    [277504] = { "合成", "橙色" },
+    [277499] = { "AOE", "紫色" },
+    [277500] = { "火伤", "紫色" },
+    [277501] = { "冰伤", "紫色" },
+    [277502] = { "法爆", "紫色" },
+    [277503] = { "火伤", "紫色" },
+    [213548] = { "传送", "紫色" },
+    [213550] = { "变形", "绿色" },
+    [213564] = { "唤醒", "绿色" },
+    [215257] = { "理解", "绿色" },
+    [217495] = { "AOE", "绿色" },
+}
+
+local SCROLL_TAG_COLOR = {
+    ["白色"] = { 1, 1, 1 },
+    ["橙色"] = { 1, 0.5, 0 },
+    ["绿色"] = { 0.12, 1, 0 },
+    ["蓝色"] = { 0, 0.44, 0.87 },
+    ["紫色"] = { 0.64, 0.21, 0.93 },
+}
+
+local SCROLL_OUTLINE_OFFSETS = {
+    { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 },
+    { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 },
+}
+
+A.SCROLL_TAG = SCROLL_TAG
+A.SCROLL_TAG_COLOR = SCROLL_TAG_COLOR
+A.SCROLL_OUTLINE_OFFSETS = SCROLL_OUTLINE_OFFSETS
+
 local cache, queued = {}, {}
 local coinCache = {}
 local coinCfgStamp = nil
@@ -19,7 +69,6 @@ local YuiRefresh
 local yuiRefreshing = false
 local yuiRefreshPending = false
 local yuiView, yuiWrapper
-local yuiCoins = setmetatable({}, { __mode = "k" })
 local yuiBadgeMoved = setmetatable({}, { __mode = "k" })
 local nativeRefreshing = false
 
@@ -54,6 +103,10 @@ end
 
 function A.CoinOn()
     return DB().coin ~= false
+end
+
+function A.ScrollTagOn()
+    return DB().scrollTag == true
 end
 
 function A.YuiOn()
@@ -118,8 +171,7 @@ local function NativeOpen()
 end
 
 local nativeShown = setmetatable({}, { __mode = "k" })
-local nativeArrows = setmetatable({}, { __mode = "k" })
-local nativeCoins = setmetatable({}, { __mode = "k" })
+local nativeOverlays = setmetatable({}, { __mode = "k" })
 local nativeHookedFrames = setmetatable({}, { __mode = "k" })
 
 local function NativeLink(bag, slot)
@@ -137,60 +189,156 @@ local function NativeLink(bag, slot)
     return nil
 end
 
-local function NativeArrow(button)
-    local f = nativeArrows[button]
-    if f then return f end
+local function NativeOverlay(button)
     if type(button) ~= "table" or type(CreateFrame) ~= "function" then return nil end
+    local o = nativeOverlays[button]
+    if o then return o end
     local ok, frame = pcall(CreateFrame, "Frame", nil, button)
     if not ok or type(frame) ~= "table" then return nil end
+    if type(frame.SetAllPoints) == "function" then pcall(frame.SetAllPoints, frame, button) end
     if type(frame.SetFrameLevel) == "function" and type(button.GetFrameLevel) == "function" then
         local okl, lv = pcall(button.GetFrameLevel, button)
         if okl then
-            local okn, n = pcall(function() return lv + 2 end)
+            local okn, n = pcall(function() return lv + 3 end)
             if okn and type(n) == "number" then pcall(frame.SetFrameLevel, frame, n) end
         end
     end
     if type(frame.EnableMouse) == "function" then pcall(frame.EnableMouse, frame, false) end
-    if type(frame.SetPoint) == "function" then
-        pcall(frame.SetPoint, frame, "BOTTOMLEFT", button, "CENTER", 2, 2)
-        pcall(frame.SetPoint, frame, "TOPRIGHT", button, "TOPRIGHT", -2, -2)
+    o = { button = button, frame = frame }
+    pcall(frame.Hide, frame)
+    nativeOverlays[button] = o
+    return o
+end
+
+local function SyncNativeOverlay(button)
+    local o = nativeOverlays[button]
+    if not o then return end
+    local on = o.arrowOn or o.coinOn or o.scrollOn
+    if on then
+        if type(o.frame.Show) == "function" then pcall(o.frame.Show, o.frame) end
+    elseif type(o.frame.Hide) == "function" then
+        pcall(o.frame.Hide, o.frame)
     end
-    local okt, tex = pcall(frame.CreateTexture, frame, nil, "OVERLAY")
-    if okt and type(tex) == "table" then
-        pcall(tex.SetTexture, tex, "Interface\\AddOns\\DungeonsForever\\Media\\Common\\ArrowUp")
-        if type(tex.SetAllPoints) == "function" then pcall(tex.SetAllPoints, tex) end
+end
+
+function A.NativeFrame(button)
+    local o = nativeOverlays[button]
+    return o and o.frame or nil
+end
+
+local function NativeArrow(button)
+    local o = NativeOverlay(button)
+    if not o then return nil end
+    if o.arrow then return o.arrow end
+    if type(o.frame.CreateTexture) ~= "function" then return nil end
+    local ok, tex = pcall(o.frame.CreateTexture, o.frame, nil, "OVERLAY")
+    if not ok or type(tex) ~= "table" then return nil end
+    if type(tex.SetTexture) == "function" then pcall(tex.SetTexture, tex, "Interface\\AddOns\\DungeonsForever\\Media\\Common\\ArrowUp") end
+    if type(tex.SetPoint) == "function" then
+        pcall(tex.SetPoint, tex, "BOTTOMLEFT", o.frame, "CENTER", 2, 2)
+        pcall(tex.SetPoint, tex, "TOPRIGHT", o.frame, "TOPRIGHT", -2, -2)
     end
-    if type(frame.Hide) == "function" then pcall(frame.Hide, frame) end
-    nativeArrows[button] = frame
-    return frame
+    if type(tex.Hide) == "function" then pcall(tex.Hide, tex) end
+    o.arrow = tex
+    return tex
 end
 
 local function NativeCoin(button)
-    local tex = nativeCoins[button]
-    if tex then return tex end
-    if type(button) ~= "table" or type(button.CreateTexture) ~= "function" then return nil end
-    local ok, t = pcall(button.CreateTexture, button, nil, "OVERLAY", nil, 5)
-    if not ok or type(t) ~= "table" then return nil end
-    if type(t.SetTexture) == "function" then pcall(t.SetTexture, t, "Interface\\MoneyFrame\\UI-GoldIcon") end
-    if type(t.SetSize) == "function" then pcall(t.SetSize, t, 16, 16) end
-    if type(t.SetPoint) == "function" then pcall(t.SetPoint, t, "TOPLEFT", button, "TOPLEFT", 2, -2) end
-    if type(t.Hide) == "function" then pcall(t.Hide, t) end
-    nativeCoins[button] = t
-    return t
+    local o = NativeOverlay(button)
+    if not o then return nil end
+    if o.coin then return o.coin end
+    if type(o.frame.CreateTexture) ~= "function" then return nil end
+    local ok, tex = pcall(o.frame.CreateTexture, o.frame, nil, "OVERLAY", nil, 6)
+    if not ok or type(tex) ~= "table" then return nil end
+    if type(tex.SetTexture) == "function" then pcall(tex.SetTexture, tex, "Interface\\MoneyFrame\\UI-GoldIcon") end
+    if type(tex.SetSize) == "function" then pcall(tex.SetSize, tex, 16, 16) end
+    if type(tex.SetPoint) == "function" then pcall(tex.SetPoint, tex, "TOPLEFT", o.frame, "TOPLEFT", 2, -2) end
+    if type(tex.Hide) == "function" then pcall(tex.Hide, tex) end
+    o.coin = tex
+    return tex
 end
 
 local function NativeCoinUpdate(button, show)
-    local tex = nativeCoins[button]
+    local o = nativeOverlays[button]
+    local tex = o and o.coin
     if not show and not tex then return end
     if show and not tex then
         tex = NativeCoin(button)
         if not tex then return end
+        o = nativeOverlays[button]
     end
+    if o then o.coinOn = show and true or false end
     if show then
         if type(tex.Show) == "function" then pcall(tex.Show, tex) end
     elseif type(tex.Hide) == "function" then
         pcall(tex.Hide, tex)
     end
+    SyncNativeOverlay(button)
+end
+
+local function NativeScrollText(button)
+    local o = NativeOverlay(button)
+    if not o then return nil, nil end
+    if o.scroll then return o.scroll, o.outlines end
+    if type(o.frame.CreateFontString) ~= "function" then return nil, nil end
+    local outs = {}
+    for i = 1, #SCROLL_OUTLINE_OFFSETS do
+        local off = SCROLL_OUTLINE_OFFSETS[i]
+        local ok2, g = pcall(o.frame.CreateFontString, o.frame, nil, "OVERLAY")
+        if ok2 and type(g) == "table" then
+            if type(g.SetFont) == "function" then pcall(g.SetFont, g, ns.FONT or "Fonts\\FRIZQT__.TTF", 12, "") end
+            if type(g.SetPoint) == "function" then pcall(g.SetPoint, g, "TOP", o.frame, "TOP", off[1], -3 + off[2]) end
+            if type(g.SetJustifyH) == "function" then pcall(g.SetJustifyH, g, "CENTER") end
+            if type(g.SetWordWrap) == "function" then pcall(g.SetWordWrap, g, false) end
+            if type(g.SetDrawLayer) == "function" then pcall(g.SetDrawLayer, g, "ARTWORK") end
+            if type(g.Hide) == "function" then pcall(g.Hide, g) end
+            outs[#outs + 1] = g
+        end
+    end
+    local ok, f = pcall(o.frame.CreateFontString, o.frame, nil, "OVERLAY")
+    if not ok or type(f) ~= "table" then
+        for i = 1, #outs do if type(outs[i].Hide) == "function" then pcall(outs[i].Hide, outs[i]) end end
+        return nil, nil
+    end
+    if type(f.SetFont) == "function" then pcall(f.SetFont, f, ns.FONT or "Fonts\\FRIZQT__.TTF", 12, "") end
+    if type(f.SetPoint) == "function" then pcall(f.SetPoint, f, "TOP", o.frame, "TOP", 0, -3) end
+    if type(f.SetJustifyH) == "function" then pcall(f.SetJustifyH, f, "CENTER") end
+    if type(f.SetWordWrap) == "function" then pcall(f.SetWordWrap, f, false) end
+    if type(f.Hide) == "function" then pcall(f.Hide, f) end
+    o.scroll = f
+    o.outlines = outs
+    return f, outs
+end
+
+local function NativeScrollTextUpdate(button, tag)
+    local o = nativeOverlays[button]
+    if not tag or not A.ScrollTagOn() then
+        if not o then return end
+        o.scrollOn = false
+        local fs = o.scroll
+        local outs = o.outlines
+        if fs and type(fs.Hide) == "function" then pcall(fs.Hide, fs) end
+        if outs then for i = 1, #outs do if type(outs[i].Hide) == "function" then pcall(outs[i].Hide, outs[i]) end end end
+        SyncNativeOverlay(button)
+        return
+    end
+    local fs, outs = NativeScrollText(button)
+    if not fs then return end
+    o = nativeOverlays[button]
+    pcall(fs.SetText, fs, tag[1])
+    if type(fs.SetTextColor) == "function" then pcall(fs.SetTextColor, fs, _G.DF_NS.VisualComp.RGB(1, 1, 1)) end
+    local c = SCROLL_TAG_COLOR[tag[2]] or SCROLL_TAG_COLOR["白色"]
+    if c and outs then
+        for i = 1, #outs do
+            local g = outs[i]
+            pcall(g.SetText, g, tag[1])
+            if type(g.SetTextColor) == "function" then pcall(g.SetTextColor, g, _G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
+            if type(g.Show) == "function" then pcall(g.Show, g) end
+        end
+    end
+    if type(fs.Show) == "function" then pcall(fs.Show, fs) end
+    if o then o.scrollOn = true end
+    SyncNativeOverlay(button)
 end
 
 local function NativeUpdate(button)
@@ -209,13 +357,21 @@ local function NativeUpdate(button)
         rec = okc and vc == true
     end
     NativeCoinUpdate(button, rec)
-    local f = nativeArrows[button]
-    if not up and not f then return end
-    if not f then
-        f = NativeArrow(button)
-        if not f then return end
+    local tag = id and SCROLL_TAG[id] or nil
+    NativeScrollTextUpdate(button, tag)
+    local o = nativeOverlays[button]
+    if up then
+        local tex = NativeArrow(button)
+        if tex then
+            if type(tex.Show) == "function" then pcall(tex.Show, tex) end
+            o = nativeOverlays[button]
+            if o then o.arrowOn = true end
+        end
+    elseif o then
+        o.arrowOn = false
+        if o.arrow and type(o.arrow.Hide) == "function" then pcall(o.arrow.Hide, o.arrow) end
     end
-    if up then f:Show() else f:Hide() end
+    SyncNativeOverlay(button)
 end
 
 local function NativePaint(button, link)
@@ -439,6 +595,12 @@ function A.SetCoin(v)
     if YuiRefresh then YuiRefresh(true) end
 end
 
+function A.SetScrollTag(v)
+    DB().scrollTag = v and true or false
+    A.Refresh()
+    if YuiRefresh then YuiRefresh(true) end
+end
+
 function A.SetYui(v)
     DB().yui = v and true or false
     A.HookYui()
@@ -593,6 +755,7 @@ function A.CoinWant(id, link)
         id = type(link) == "string" and tonumber(string.match(link, "item:(%d+)")) or nil
     end
     if not id then return false end
+    if SCROLL_TAG[id] then return false end
     local stamp = CoinCfgStamp()
     if stamp ~= coinCfgStamp then
         coinCfgStamp = stamp
@@ -687,29 +850,12 @@ end
 
 local function YuiCoin(button, id, link)
     if type(button) ~= "table" then return end
-    local tex = yuiCoins[button]
     local show = false
     if A.CoinOn() and id then
         local ok, v = pcall(A.CoinWant, id, link)
         show = ok and v == true
     end
-    if not show and not tex then return end
-    if show and not tex then
-        if type(button.CreateTexture) ~= "function" then return end
-        local okc, t = pcall(button.CreateTexture, button, nil, "OVERLAY", nil, 6)
-        if not okc or type(t) ~= "table" then return end
-        if type(t.SetTexture) == "function" then pcall(t.SetTexture, t, "Interface\\MoneyFrame\\UI-GoldIcon") end
-        if type(t.SetSize) == "function" then pcall(t.SetSize, t, 16, 16) end
-        if type(t.SetPoint) == "function" then pcall(t.SetPoint, t, "TOPLEFT", button, "TOPLEFT", 2, -2) end
-        if type(t.Hide) == "function" then pcall(t.Hide, t) end
-        yuiCoins[button] = t
-        tex = t
-    end
-    if show then
-        if type(tex.Show) == "function" then pcall(tex.Show, tex) end
-    elseif type(tex.Hide) == "function" then
-        pcall(tex.Hide, tex)
-    end
+    NativeCoinUpdate(button, show)
     YuiBadgeShift(button, show)
 end
 
@@ -731,6 +877,8 @@ local function YuiBadge(self, orig, button, w, data, item, slotSize)
     local link = type(item) == "table" and type(item.link) == "string" and item.link ~= "" and item.link or nil
     if not id and link then id = tonumber(string.match(link, "item:(%d+)")) end
     YuiCoin(button, id, link)
+    local tag = id and SCROLL_TAG[id] or nil
+    NativeScrollTextUpdate(button, tag)
     if not on then return text end
     local base = YuiStrip(text)
     local up = false
@@ -772,7 +920,7 @@ function A.HookYui()
 end
 
 YuiRefresh = function(force)
-    if not force and not A.YuiOn() and not A.CoinOn() then return end
+    if not force and not A.YuiOn() and not A.CoinOn() and not A.ScrollTagOn() then return end
     if yuiRefreshing then return end
     if YuiCombat() then
         yuiRefreshPending = true

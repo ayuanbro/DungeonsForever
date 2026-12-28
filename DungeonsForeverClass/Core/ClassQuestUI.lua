@@ -70,8 +70,8 @@ local RACE_ZH = {
 }
 
 local FAC_TEX = {
-    A = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance",
-    H = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde",
+    A = "Interface\\FriendsFrame\\PlusManz-Alliance",
+    H = "Interface\\FriendsFrame\\PlusManz-Horde",
 }
 
 local RACE_FAC = {

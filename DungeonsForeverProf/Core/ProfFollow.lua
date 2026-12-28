@@ -709,6 +709,7 @@ local function profLineMatches(info, targetLine, targetSlug)
 end
 
 local function openProfPanel(slug)
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return false end
     local eng = getEngine()
     local profName = eng and eng.ProfName(slug) or slug
     local api = getAPI()

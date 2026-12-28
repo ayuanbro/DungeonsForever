@@ -2555,11 +2555,12 @@ function H.resetTab(pageKey, ti)
         elseif ti == 4 then
             local gdb = ns.GearDB and ns.GearDB()
             local arr = gdb and gdb.gear and gdb.gear.arrow
-            if type(arr) == "table" then arr.on = nil; arr.scope = nil; arr.yui = nil; arr.coin = nil end
+            if type(arr) == "table" then arr.on = nil; arr.scope = nil; arr.yui = nil; arr.coin = nil; arr.scrollTag = nil end
             if ns.BagArrow then
                 if ns.BagArrow.SetYui then pcall(ns.BagArrow.SetYui, false) end
                 if ns.BagArrow.SetOn then pcall(ns.BagArrow.SetOn, true) end
                 if ns.BagArrow.SetCoin then pcall(ns.BagArrow.SetCoin, true) end
+                if ns.BagArrow.SetScrollTag then pcall(ns.BagArrow.SetScrollTag, false) end
                 if ns.BagArrow.Refresh then pcall(ns.BagArrow.Refresh) end
             end
         end
@@ -5524,9 +5525,10 @@ function H.enhBagPreview(body, x, y, w)
     end
     local eqItem = demoItem(11122, 134010)
     local sellItem = demoItem(7972, 134437)
+    local scrollItem = demoItem(213548, 4549171)
     local tileW, tileH, gap = 46, 46, 44
-    local startX = math.max(8, math.floor((cw - (tileW * 2 + gap)) / 2))
-    local function tile(parent, sx, sy, it, badgeTex, badgeAnchor, badgeDX, badgeDY, caption, getOn)
+    local startX = math.max(8, math.floor((cw - (tileW * 3 + gap * 2)) / 2))
+    local function tile(parent, sx, sy, it, badgeTex, badgeAnchor, badgeDX, badgeDY, caption, getOn, tagText, tagColor)
         local cell = CreateFrame("Frame", nil, parent, "BackdropTemplate")
         cell:SetSize(tileW, tileH)
         cell:SetPoint("TOPLEFT", parent, "TOPLEFT", sx, sy)
@@ -5554,6 +5556,32 @@ function H.enhBagPreview(body, x, y, w)
         badge:SetPoint(badgeAnchor, cell, badgeAnchor, badgeDX, badgeDY)
         badge:SetTexture(badgeTex)
         badge:Hide()
+        local tag = nil
+        local tagOutlines = {}
+        if tagText then
+            local tcol = tagColor or { 1, 1, 1 }
+            local offs = ns.BagArrow and ns.BagArrow.SCROLL_OUTLINE_OFFSETS or {}
+            for i = 1, #offs do
+                local g = cell:CreateFontString(nil, "OVERLAY")
+                g:SetFont(ns.FONT, 12, "")
+                g:SetPoint("TOP", cell, "TOP", offs[i][1], -3 + offs[i][2])
+                g:SetJustifyH("CENTER")
+                g:SetWordWrap(false)
+                g:SetDrawLayer("ARTWORK")
+                g:SetText(tagText)
+                g:SetTextColor(_G.DF_NS.VisualComp.RGB(tcol[1], tcol[2], tcol[3]))
+                g:SetShown(false)
+                tagOutlines[#tagOutlines + 1] = g
+            end
+            tag = cell:CreateFontString(nil, "OVERLAY")
+            tag:SetFont(ns.FONT, 12, "")
+            tag:SetPoint("TOP", cell, "TOP", 0, -3)
+            tag:SetJustifyH("CENTER")
+            tag:SetWordWrap(false)
+            tag:SetText(tagText)
+            tag:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 1, 1))
+            tag:SetShown(false)
+        end
         local cap = H.fs(cell, 11, C.hdr)
         cap:SetPoint("TOP", cell, "BOTTOM", 0, -6)
         cap:SetJustifyH("CENTER")
@@ -5572,7 +5600,7 @@ function H.enhBagPreview(body, x, y, w)
         cell:SetScript("OnEnter", tipShow)
         cell:SetScript("OnLeave", tipHide)
         cell:SetScript("OnHide", tipHide)
-        return { cell = cell, icon = ic, qbg = qbg, badge = badge, cap = cap, it = it, getOn = getOn }
+        return { cell = cell, icon = ic, qbg = qbg, badge = badge, tag = tag, tagOutlines = tagOutlines, cap = cap, it = it, getOn = getOn }
     end
     local eqTile = tile(win1, startX, -32, eqItem, "Interface\\AddOns\\DungeonsForever\\Media\\Common\\ArrowUp", "TOPRIGHT", -3, -3, "装备提升", function()
         return (ns.BagArrow and ns.BagArrow.On and ns.BagArrow.On()) and true or false
@@ -5580,6 +5608,11 @@ function H.enhBagPreview(body, x, y, w)
     local sellTile = tile(win1, startX + tileW + gap, -32, sellItem, "Interface\\MoneyFrame\\UI-GoldIcon", "TOPLEFT", 3, -3, "直接卖店", function()
         return (ns.BagArrow and ns.BagArrow.CoinOn and ns.BagArrow.CoinOn()) and true or false
     end)
+    local scrollTag = ns.BagArrow and ns.BagArrow.SCROLL_TAG and ns.BagArrow.SCROLL_TAG[213548]
+    local scrollColor = scrollTag and ns.BagArrow.SCROLL_TAG_COLOR and ns.BagArrow.SCROLL_TAG_COLOR[scrollTag[2]]
+    local scrollTile = tile(win1, startX + (tileW + gap) * 2, -32, scrollItem, nil, "TOPRIGHT", -3, -3, "法师卷轴", function()
+        return (ns.BagArrow and ns.BagArrow.ScrollTagOn and ns.BagArrow.ScrollTagOn()) and true or false
+    end, scrollTag and scrollTag[1] or "传送", scrollColor or { 0.64, 0.21, 0.93 })
     local foot = H.fs(card, 11, C.note)
     foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - h1 - 8)
     foot:SetWidth(cw)
@@ -5599,6 +5632,8 @@ function H.enhBagPreview(body, x, y, w)
         t.qbg:SetAlpha(on and 1 or 0.35)
         pcall(t.qbg.SetDesaturated, t.qbg, not on)
         t.badge:SetShown(on)
+        if t.tag then t.tag:SetShown(on) end
+        if t.tagOutlines then for i = 1, #t.tagOutlines do t.tagOutlines[i]:SetShown(on) end end
         local col = on and C.hdr or C.dim
         t.cap:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
     end
@@ -5606,8 +5641,9 @@ function H.enhBagPreview(body, x, y, w)
         scopeTxt:SetText("作用范围：" .. scopeName())
         apply(eqTile)
         apply(sellTile)
+        apply(scrollTile)
     end
-    ns.BagPreview = { equip = eqTile, sell = sellTile, paint = paint }
+    ns.BagPreview = { equip = eqTile, sell = sellTile, scroll = scrollTile, paint = paint }
     paint()
     card:SetHeight(196)
     return (y or 0) - 196, paint
@@ -5851,6 +5887,9 @@ P.enhanceBag = function(body, w)
     rows[#rows + 1] = { kind = "toggle", label = "推荐卖商人金币图标", help = "提示框提示「推荐直接卖商人」时，在背包物品图标左上角显示金币", tag = ENH_NOW,
       get = function() return ns.BagArrow and ns.BagArrow.CoinOn and ns.BagArrow.CoinOn() end,
       set = function(v) if ns.BagArrow and ns.BagArrow.SetCoin then ns.BagArrow.SetCoin(v) end; paint() end }
+    rows[#rows + 1] = { kind = "toggle", label = "法师卷轴缩写", help = "在背包的法师卷轴图标内上方居中显示缩写文字", tag = ENH_NOW,
+      get = function() return ns.BagArrow and ns.BagArrow.ScrollTagOn and ns.BagArrow.ScrollTagOn() end,
+      set = function(v) if ns.BagArrow and ns.BagArrow.SetScrollTag then ns.BagArrow.SetScrollTag(v) end; paint() end }
     local y = H.section(body, -2, rightW, { title = "背包界面", single = true, rows = rows }, xr)
     if not H.indexing and pageFrame and type(pageFrame.SetScript) == "function" then
         local shownRow = yuiRow
@@ -6516,7 +6555,8 @@ function H.remCard(parent, it, w, y, x)
     c:SetSize(w, 56)
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", x or 0, y)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(c, 8, ns.hui.layer.L1, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(c, 8, ns.hui.layer.L1, "both", true, 1)
+        if Skin then Skin.Card(c, base, border, nil, true) end
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 1))
@@ -6692,7 +6732,8 @@ function H.remItemInline(parent, it, w, y)
     c:SetSize(w, rowH)
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        if Skin then Skin.Card(c, base, border, nil, true) end
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
@@ -6776,7 +6817,8 @@ function H.instCard(parent, w, y, withBoss)
     local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        if Skin then Skin.Card(c, base, border, nil, true) end
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
@@ -6871,7 +6913,8 @@ function H.targetCard(parent, w, y)
     c:SetSize(w, 78)
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        if Skin then Skin.Card(c, base, border, nil, true) end
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
@@ -6904,7 +6947,8 @@ function H.targetCard(parent, w, y)
     box:SetSize(w - 60, 22)
     box:SetPoint("TOPLEFT", c, "TOPLEFT", 50, -30)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(box, 6, ns.hui.layer.L3, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(box, 6, ns.hui.layer.L3, "both", true, 1)
+        if Skin then Skin.Card(box, base, border, nil, true) end
     else
         box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         box:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.06, 0.07, 0.09, 1))
@@ -6924,11 +6968,13 @@ function H.newInstBox(parent, x, y, w)
     b:SetSize(w, 56)
     b:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+        local fill = ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+        if fill then b.__dfWindowFill = fill end
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 0.98))
     end
+    if Skin and Skin.Register then Skin.Register(b, "hudWindow") end
     local zone = (GetRealZoneText and GetRealZoneText()) or "当前副本"
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(36, 36)
@@ -6957,11 +7003,13 @@ function H.realBox(parent, x, y, w)
     b:SetSize(w, 56)
     b:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+        local fill = ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+        if fill then b.__dfWindowFill = fill end
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 0.98))
     end
+    if Skin and Skin.Register then Skin.Register(b, "hudWindow") end
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(36, 36)
     icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -10)
@@ -7146,7 +7194,10 @@ function H.bossEmbed(host, w, icon, yBase)
     local btn = CreateFrame("Frame", nil, host, "BackdropTemplate")
     btn:SetSize(40, 30)
     if icon then btn:SetPoint("TOP", icon, "BOTTOM", 0, -2) else btn:SetPoint("TOPLEFT", host, "TOPLEFT", 10, yBase) end
-    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then ns.hui.BuildRoundedBG(btn, 5, ns.hui.layer.L1, "both", true, 1) end
+    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+        local base, border = ns.hui.BuildRoundedBG(btn, 5, ns.hui.layer.L1, "both", true, 1)
+        if Skin then Skin.Card(btn, base, border, nil, true) end
+    end
     local b1 = H.fs(btn, 12, { 0x46 / 255, 0xbf / 255, 0x72 / 255 })
     b1:SetPoint("TOP", btn, "TOP", 0, -4); b1:SetText("Boss")
     local b2 = H.fs(btn, 12, { 0x46 / 255, 0xbf / 255, 0x72 / 255 })
@@ -7256,33 +7307,110 @@ function H.remDrawer(pf, x, y, w, items, cards)
     panel:SetSize(panelW, total)
     panel:SetPoint("TOPLEFT", pf, "TOPLEFT", panelX, y)
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
+        local fill = ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
+        if fill then panel.__dfWindowFill = fill end
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
         panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         panel:SetBackdropBorderColor(1, 1, 1, 0.1)
+    end
+    if Skin and Skin.Register then
+        Skin.Register(panel, "window")
     end
     local zone = (GetZoneText and GetZoneText()) or ""
     if zone == "" then zone = "当前地图" end
     local title = H.fs(panel, 14, { 0.95, 0.96, 0.98 })
     title:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -9)
     title:SetText(zone .. "   本图待办 " .. onCount)
-    local function hdrTex(path, xoff, sz)
-        local tx = panel:CreateTexture(nil, "ARTWORK")
-        tx:SetTexture(path)
-        tx:SetSize(sz, sz)
-        tx:SetPoint("TOPRIGHT", panel, "TOPRIGHT", xoff, -8)
-        tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78))
+    H.__remHdrTitle = title
+    local hdrBtns = {}
+    H.__remHdr = hdrBtns
+    local function pvBtn(role, xoff, yoff, size)
+        local bt = CreateFrame("Button", nil, panel, "BackdropTemplate")
+        bt:SetSize(size, size)
+        bt:SetPoint("TOPRIGHT", panel, "TOPRIGHT", xoff, yoff)
+        bt:EnableMouse(false)
+        if ns.hui and ns.hui.SkinButton then ns.hui.SkinButton(bt, { noFrame = true }) end
+        if role == "close" then
+            local old = bt:CreateTexture(nil, "ARTWORK")
+            old:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
+            old:SetSize(18, 18)
+            old:SetPoint("CENTER")
+            old:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78))
+            if Skin and Skin.Register then
+                Skin.Register(bt, "close")
+                if Skin.Suppress then Skin.Suppress(bt, old) end
+            end
+        elseif Skin and Skin.Register then
+            Skin.Register(bt, role)
+        end
+        hdrBtns[#hdrBtns + 1] = bt
+        return bt
     end
-    hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close", -10, 18)
-    hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\textures\\DF_Settings", -48, 16)
-    hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_voice_on.tga", -66, 16)
+    pvBtn("close", 0, 3, 28)
+    local manageHdr = pvBtn("icon", -30, -1, 20)
+    manageHdr.tex = {}
+    manageHdr.solid = true
     for i = 1, 3 do
-        local bar = panel:CreateTexture(nil, "ARTWORK")
-        bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78, 1))
-        bar:SetSize(11, 1.6)
-        bar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -28, -7 - (i - 1) * 4)
+        local yy = 4.5 - (i - 1) * 4.5
+        local dot = manageHdr:CreateTexture(nil, "ARTWORK")
+        dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51, 1))
+        dot:SetSize(2.2, 2.2)
+        dot:SetPoint("CENTER", manageHdr, "CENTER", -4.2, yy)
+        manageHdr.tex[#manageHdr.tex + 1] = dot
+        local bar = manageHdr:CreateTexture(nil, "ARTWORK")
+        bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51, 1))
+        bar:SetSize(7.2, 1.5)
+        bar:SetPoint("CENTER", manageHdr, "CENTER", 0.8, yy)
+        manageHdr.tex[#manageHdr.tex + 1] = bar
     end
+    local function pvGlyph(bt, path)
+        local tx = bt:CreateTexture(nil, "ARTWORK")
+        tx:SetTexture(path)
+        tx:SetSize(14, 14)
+        tx:SetPoint("CENTER")
+        tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51, 1))
+        bt.tex = { tx }
+    end
+    pvGlyph(pvBtn("icon", -60, -1, 20), "Interface\\AddOns\\DungeonsForever\\Media\\textures\\DF_Settings")
+    local voiceOn = false
+    if ns.ZoneHint and ns.ZoneHint.CFG then voiceOn = ns.ZoneHint.CFG().voice == true end
+    local voiceHdr = pvBtn("icon", -90, -1, 20)
+    pvGlyph(voiceHdr, voiceOn and "Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_voice_on.tga" or "Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_mute.tga")
+    voiceHdr.muted = not voiceOn
+    if not H.remPaintHeader then
+        H.remPaintHeader = function()
+            local native = Skin and Skin.IsActive()
+            local r = native and 0.80 or 0.72
+            local g = native and 0.69 or 0.74
+            local b = native and 0.51 or 0.78
+            for _, bt in ipairs(H.__remHdr or {}) do
+                if bt.tex then
+                    for _, tx in ipairs(bt.tex) do
+                        if bt.solid then
+                            tx:SetColorTexture(_G.DF_NS.VisualComp.RGB(r, g, b, 1))
+                        else
+                            if bt.muted then
+                                tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.32, 0.32, 0.98))
+                            else
+                                tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, 1))
+                            end
+                            tx:SetSize(native and 14 or 16, native and 14 or 16)
+                        end
+                    end
+                end
+            end
+            local t = H.__remHdrTitle
+            if t then
+                local host = t:GetParent()
+                t:SetFont(ns.FONT, native and 15 or 14, "")
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", host, "TOPLEFT", 12, native and -5 or -9)
+            end
+        end
+        if Skin and Skin.OnChange then Skin.OnChange(function() if H.remPaintHeader then H.remPaintHeader() end end) end
+    end
+    H.remPaintHeader()
     local line = panel:CreateTexture(nil, "ARTWORK")
     H.divc(line)
     line:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -31)

@@ -16,11 +16,29 @@ local ACC = (ns.hui and ns.hui.ACCENT) or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
 
 local frame, rows, emptyText, countText
 local filterBtn, filterFs
+local filterPop, filterRows, filterEvent
 local clearKindBtn, clearKindFs
 local track, thumb
 local scrollOffset = 0
 local menuDefs = {}
 local listMaxOff = 0
+
+local function SkinHintButton(bt, base, border)
+    if not (ns.ForeverSkin and ns.ForeverSkin.Register and ns.ForeverSkin.Refresh and ns.ForeverSkin.IsActive) then return end
+    ns.ForeverSkin.Register(bt, "button")
+    if ns.ForeverSkin.Suppress then ns.ForeverSkin.Suppress(bt, base, border) end
+    local function setState(key, on)
+        local r = bt.__dfLook
+        if r and ns.ForeverSkin.IsActive() then
+            r[key] = on and true or nil
+            ns.ForeverSkin.Refresh(bt)
+        end
+    end
+    bt:HookScript("OnEnter", function() setState("over", true) end)
+    bt:HookScript("OnLeave", function() setState("over", false); setState("down", false) end)
+    bt:HookScript("OnMouseDown", function() setState("down", true) end)
+    bt:HookScript("OnMouseUp", function() setState("down", false) end)
+end
 
 local function Cfg()
     local db = ns.DB()
@@ -29,6 +47,161 @@ local function Cfg()
     if type(c.listPos) ~= "table" then c.listPos = {} end
     if type(c.listFilter) ~= "string" or c.listFilter == "" then c.listFilter = "all" end
     return c
+end
+
+local function FilterBuild()
+    if filterPop then return filterPop end
+    local pop = CreateFrame("Frame", "DFZoneHintListFilterPop", frame, "BackdropTemplate")
+    pop:SetSize(170, 100)
+    pop:SetFrameLevel(frame:GetFrameLevel() + 20)
+    pop:EnableMouse(true)
+    pop:Hide()
+    local fill, border, covers
+    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+        fill, border, covers = ns.hui.BuildRoundedBG(pop, 6, ns.hui.layer.L3, "both", true, 1)
+    else
+        pop:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+        pop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.04, 0.04, 0.04, 0.98))
+        pop:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.40, 0.31, 0.17, 1))
+    end
+    if fill and ns.ForeverSkin and ns.ForeverSkin.Menu then ns.ForeverSkin.Menu(pop, { fill, border, covers }) end
+    local title = pop:CreateFontString(nil, "OVERLAY")
+    title:SetFont(ns.FONT, 14, "")
+    title:SetPoint("TOPLEFT", pop, "TOPLEFT", 10, -8)
+    title:SetText(L["过滤器"])
+    title:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
+    filterRows = {}
+    filterPop = pop
+    if ns.ForeverSkin and ns.ForeverSkin.OnChange then
+        ns.ForeverSkin.OnChange(function()
+            local native = ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive()
+            for _, bt in ipairs(filterRows or {}) do
+                local r = bt.__dfLook
+                local hovered = r and r.over
+                if not hovered and bt.IsVisible and bt:IsVisible() and bt.IsMouseOver then
+                    hovered = bt:IsMouseOver()
+                end
+                if native then
+                    if r then
+                        r.over = false
+                        if r.art and r.art.hot then r.art.hot:Hide() end
+                    end
+                end
+                if bt.gold then bt.gold:SetShown((native and hovered) and true or false) end
+                if bt.hl then
+                    if (not native) and hovered and bt:IsShown() then
+                        bt.hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 0.16))
+                    else
+                        bt.hl:SetColorTexture(0, 0, 0, 0)
+                    end
+                end
+            end
+        end)
+    end
+    filterEvent = CreateFrame("Frame")
+    filterEvent:RegisterEvent("GLOBAL_MOUSE_DOWN")
+    filterEvent:SetScript("OnEvent", function()
+        if not (filterPop and filterPop:IsShown()) then return end
+        if filterPop:IsMouseOver() then return end
+        if filterBtn and filterBtn:IsMouseOver() then return end
+        filterPop:Hide()
+    end)
+    if ns.RegisterSpecialFrame then ns.RegisterSpecialFrame("DFZoneHintListFilterPop") end
+    return pop
+end
+
+local function FilterPaintRow(bt, on)
+    local look = bt.__dfLook
+    if look then
+        look.checked = on and true or false
+        if ns.ForeverSkin and ns.ForeverSkin.Refresh then ns.ForeverSkin.Refresh(bt) end
+    end
+    bt.ring:SetShown(not on)
+    bt.disc:SetShown(on)
+    bt.tick:SetShown(on)
+    if on then
+        bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 1))
+        bt.tick:SetVertexColor(1, 1, 1, 1)
+    else
+        bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+    end
+    bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
+end
+
+local function FilterSync()
+    if not filterPop then return end
+    local fkind = Cfg().listFilter
+    local n = #menuDefs
+    for i = 1, n do
+        local d = menuDefs[i]
+        local bt = filterRows[i]
+        if not bt then
+            bt = CreateFrame("Button", nil, filterPop)
+            bt:SetSize(156, 26)
+            bt:SetPoint("TOPLEFT", filterPop, "TOPLEFT", 7, -32 - (i - 1) * 26)
+            bt.hl = bt:CreateTexture(nil, "BACKGROUND")
+            bt.hl:SetAllPoints()
+            bt.hl:SetColorTexture(0, 0, 0, 0)
+            bt.gold = bt:CreateTexture(nil, "BACKGROUND", nil, 7)
+            bt.gold:SetAllPoints()
+            bt.gold:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+            bt.gold:SetBlendMode("ADD")
+            bt.gold:Hide()
+            local box = CreateFrame("Frame", nil, bt)
+            box:SetSize(18, 18)
+            box:SetPoint("LEFT", bt, "LEFT", 4, 0)
+            bt.ring = box:CreateTexture(nil, "ARTWORK")
+            bt.ring:SetAllPoints()
+            bt.ring:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckRing")
+            bt.disc = box:CreateTexture(nil, "ARTWORK")
+            bt.disc:SetAllPoints()
+            bt.disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
+            bt.tick = box:CreateTexture(nil, "OVERLAY")
+            bt.tick:SetAllPoints()
+            bt.tick:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark")
+            bt.label = bt:CreateFontString(nil, "OVERLAY")
+            bt.label:SetFont(ns.FONT, 14, "")
+            bt.label:SetPoint("LEFT", box, "RIGHT", 7, 0)
+            bt.label:SetJustifyH("LEFT")
+            bt:SetScript("OnEnter", function()
+                if not (ns.ForeverSkin and ns.ForeverSkin.IsActive()) then
+                    bt.hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3], 0.16))
+                end
+            end)
+            bt:SetScript("OnLeave", function()
+                bt.gold:Hide()
+                bt.hl:SetColorTexture(0, 0, 0, 0)
+            end)
+            bt:SetScript("OnHide", function()
+                bt.gold:Hide()
+                bt.hl:SetColorTexture(0, 0, 0, 0)
+            end)
+            if ns.ForeverSkin and ns.ForeverSkin.MenuRow then ns.ForeverSkin.MenuRow(bt, bt.hl, bt.label) end
+            bt:HookScript("OnEnter", function()
+                if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+                    local r = bt.__dfLook
+                    if r then
+                        r.over = false
+                        if r.art and r.art.hot then r.art.hot:Hide() end
+                    end
+                    bt.gold:Show()
+                end
+            end)
+            filterRows[i] = bt
+        end
+        bt.label:SetText(d.label)
+        local key = d.k
+        bt:SetScript("OnClick", function()
+            Cfg().listFilter = key
+            scrollOffset = 0
+            if filterPop then filterPop:Hide() end
+            B.Refresh()
+        end)
+        FilterPaintRow(bt, d.k == fkind)
+        bt:Show()
+    end
+    for i = n + 1, #filterRows do filterRows[i]:Hide() end
+    filterPop:SetHeight(32 + n * 26 + 15)
 end
 
 local function ChipW(label)
@@ -88,6 +261,7 @@ local function Build()
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
         ns.hui.SkinPopup(frame, 10, "both", ns.hui.layer.L0)
     end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(frame, "window") end
     ApplyPos()
 
     local title = frame:CreateFontString(nil, "OVERLAY")
@@ -104,8 +278,9 @@ local function Build()
     filterBtn = CreateFrame("Button", nil, frame, "BackdropTemplate")
     filterBtn:SetHeight(22)
     filterBtn:SetPoint("LEFT", title, "RIGHT", 8, -1)
+    local filterBase, filterBorder
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(filterBtn, 6, ns.hui.layer.L1, "both", true, 1)
+        filterBase, filterBorder = ns.hui.BuildRoundedBG(filterBtn, 6, ns.hui.layer.L1, "both", true, 1)
     end
     filterFs = filterBtn:CreateFontString(nil, "OVERLAY")
     filterFs:SetFont(ns.FONT, 12, "")
@@ -142,6 +317,31 @@ local function Build()
         ct:SetVertexColor(_G.DF_NS.VisualComp.RGB(FAINT[1], FAINT[2], FAINT[3]))
         HideTip()
     end)
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(title, "title", { size = 14 })
+        ns.ForeverSkin.Register(close, "close")
+        ns.ForeverSkin.Suppress(close, ct)
+        local function PaintListHeader()
+            local native = ns.ForeverSkin.IsActive()
+            title:ClearAllPoints()
+            filterBtn:ClearAllPoints()
+            close:ClearAllPoints()
+            title:SetDrawLayer("OVERLAY", native and 4 or 0)
+            if native then
+                title:SetPoint("TOP", frame, "TOP", 0, -4)
+                filterBtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 14, -4)
+                close:SetSize(28, 28)
+                close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 3)
+            else
+                title:SetPoint("TOPLEFT", frame, "TOPLEFT", 14, -12)
+                filterBtn:SetPoint("LEFT", title, "RIGHT", 8, -1)
+                close:SetSize(CLOSE_S, CLOSE_S)
+                close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -4)
+            end
+        end
+        ns.ForeverSkin.OnChange(PaintListHeader)
+        if ns.ForeverSkin.IsActive() then PaintListHeader() end
+    end
 
     rows = {}
     for i = 1, VISIBLE_ROWS do
@@ -359,6 +559,9 @@ local function Build()
     clearKindBtn:SetScript("OnEnter", function() clearKindFs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.55, 0.50)) end)
     clearKindBtn:SetScript("OnLeave", function() clearKindFs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.89, 0.30, 0.29)) end)
     clearKindBtn:Hide()
+    SkinHintButton(filterBtn, filterBase, filterBorder)
+    SkinHintButton(clear)
+    SkinHintButton(clearKindBtn)
 
     local done = ns.CreateButton(frame)
     done:SetSize(80, 24)
@@ -375,6 +578,7 @@ local function Build()
         SavePos()
     end)
     frame:SetScript("OnHide", MenuClose)
+    frame:HookScript("OnHide", function() if filterPop then filterPop:Hide() end end)
 
     ns.RegisterSpecialFrame("DFZoneHintListPanel")
 end
@@ -413,28 +617,13 @@ end
 
 function B.ToggleMenu()
     if not frame or not filterBtn then return end
-    local items = {}
-    local fkind = Cfg().listFilter
-    local selMix = ACC[1] + (1 - ACC[1]) * 0.42
-    for i = 1, #menuDefs do
-        local d = menuDefs[i]
-        local sel = (d.k == fkind)
-        items[#items + 1] = {
-            text = d.label,
-            func = function()
-                Cfg().listFilter = d.k
-                scrollOffset = 0
-                B.Refresh()
-            end,
-            selected = sel,
-            hlColor = ACC,
-            color = sel and { selMix, ACC[2] + (1 - ACC[2]) * 0.42, ACC[3] + (1 - ACC[3]) * 0.42 } or nil,
-        }
-    end
-    if #items == 0 then return end
-    if ns.hui and ns.hui.ShowMenu then
-        ns.hui.ShowMenu(items, { owner = filterBtn, anchor = filterBtn })
-    end
+    if filterPop and filterPop:IsShown() then filterPop:Hide() return end
+    if #menuDefs == 0 then return end
+    FilterBuild()
+    FilterSync()
+    filterPop:ClearAllPoints()
+    filterPop:SetPoint("TOPLEFT", filterBtn, "BOTTOMLEFT", 0, -4)
+    filterPop:Show()
 end
 
 function B.Refresh(_, wheel)
@@ -543,6 +732,7 @@ function B.Refresh(_, wheel)
         track:Hide()
         thumb:Hide()
     end
+    if filterPop and filterPop:IsShown() then FilterSync() end
 end
 
 function B.Notify()

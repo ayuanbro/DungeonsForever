@@ -828,7 +828,8 @@ function QB:EnsureSettings()
     do
         local tabCard = CreateFrame("Frame", nil, pop)
         if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-            ns.hui.BuildRoundedBG(tabCard, 8, ns.hui.layer.L2, "both", true, 1)
+            local base, border = ns.hui.BuildRoundedBG(tabCard, 8, ns.hui.layer.L2, "both", true, 1)
+            if skin then skin.Card(tabCard, base, border, nil, true) end
         else
             local bg = tabCard:CreateTexture(nil, "BACKGROUND")
             bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.18, 0.19, 0.22, 1))
@@ -952,7 +953,8 @@ function QB:EnsureSettings()
     if not self.cardBg then
         local card = CreateFrame("Frame", nil, pop)
         if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-            ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+            local base, border = ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+            if skin then skin.Card(card, base, border, nil, true) end
         else
             local bg = card:CreateTexture(nil, "BACKGROUND")
             bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.21, 0.22, 0.25, 1))

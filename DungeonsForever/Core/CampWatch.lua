@@ -463,6 +463,7 @@ function C.AskTarget(name)
 end
 
 local function SendAsk(who)
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return false end
     if type(SendChatMessage) ~= "function" then return false end
     local ok = pcall(SendChatMessage, C.AskText(), "WHISPER", nil, who)
     if not ok then return false end

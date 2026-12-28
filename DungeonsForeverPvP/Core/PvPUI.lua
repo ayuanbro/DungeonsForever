@@ -38,8 +38,8 @@ PV.WEEK_CARD_W = PV.W - 2 * PV.WEEK_PAD
 PV.HEAD_ART = 131883
 PV.HEAD_TEX = { 0.0, 1.0, 0.36, 0.455 }
 PV.FAC_ICON = {
-    a = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance",
-    h = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde",
+    a = "Interface\\FriendsFrame\\PlusManz-Alliance",
+    h = "Interface\\FriendsFrame\\PlusManz-Horde",
 }
 
 PV.ROW_H = 30
