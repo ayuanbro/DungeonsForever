@@ -358,6 +358,11 @@ local nativeShown = setmetatable({}, { __mode = "k" })
 local nativeOverlays = setmetatable({}, { __mode = "k" })
 local nativeHookedFrames = setmetatable({}, { __mode = "k" })
 
+local nativeWarmDeferred = false
+local function NativeInCombat()
+    return type(InCombatLockdown) == "function" and InCombatLockdown() == true
+end
+
 local function NativeLink(bag, slot)
     if not bag or not slot then return nil end
     local C = _G.C_Container
@@ -377,6 +382,10 @@ local function NativeOverlay(button)
     if type(button) ~= "table" or type(CreateFrame) ~= "function" then return nil end
     local o = nativeOverlays[button]
     if o then return o end
+    if NativeInCombat() then
+        nativeWarmDeferred = true
+        return nil
+    end
     local ok, frame = pcall(CreateFrame, "Frame", nil, button)
     if not ok or type(frame) ~= "table" then return nil end
     if type(frame.SetAllPoints) == "function" then pcall(frame.SetAllPoints, frame, button) end
@@ -414,6 +423,10 @@ local function NativeArrow(button)
     local o = NativeOverlay(button)
     if not o then return nil end
     if o.arrow then return o.arrow end
+    if NativeInCombat() then
+        nativeWarmDeferred = true
+        return nil
+    end
     if type(o.frame.CreateTexture) ~= "function" then return nil end
     local ok, tex = pcall(o.frame.CreateTexture, o.frame, nil, "OVERLAY")
     if not ok or type(tex) ~= "table" then return nil end
@@ -431,6 +444,10 @@ local function NativeCoin(button)
     local o = NativeOverlay(button)
     if not o then return nil end
     if o.coin then return o.coin end
+    if NativeInCombat() then
+        nativeWarmDeferred = true
+        return nil
+    end
     if type(o.frame.CreateTexture) ~= "function" then return nil end
     local ok, tex = pcall(o.frame.CreateTexture, o.frame, nil, "OVERLAY", nil, 6)
     if not ok or type(tex) ~= "table" then return nil end
@@ -464,6 +481,10 @@ local function NativeScrollText(button)
     local o = NativeOverlay(button)
     if not o then return nil, nil end
     if o.scroll then return o.scroll, o.outlines end
+    if NativeInCombat() then
+        nativeWarmDeferred = true
+        return nil, nil
+    end
     if type(o.frame.CreateFontString) ~= "function" then return nil, nil end
     local outs = {}
     for i = 1, #SCROLL_OUTLINE_OFFSETS do
@@ -1002,6 +1023,10 @@ end
 local function YuiBadgeShift(button, on)
     local badge = type(button) == "table" and button.badge or nil
     if type(badge) ~= "table" then return end
+    if YuiCombat() then
+        yuiRefreshPending = true
+        return
+    end
     local moved = yuiBadgeMoved[button]
     if on then
         if type(badge.GetPoint) ~= "function" or type(badge.SetPoint) ~= "function" then return end
@@ -1183,6 +1208,10 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         if yuiRefreshPending then
             yuiRefreshPending = false
             YuiRefresh(true)
+        end
+        if nativeWarmDeferred then
+            nativeWarmDeferred = false
+            NativeRefresh()
         end
         return
     end

@@ -5916,7 +5916,42 @@ local function wpDlv()
     return m
 end
 
+local deferWpPinRegen
+local wpScheduleWorldPins
+do
+    local regenFrame
+    local pinDefer = false
+    local schedPending = false
+    local function flushWpRegen(self)
+        self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        if not pinDefer then return end
+        pinDefer = false
+        M.SyncWorldQuestPins()
+    end
+    deferWpPinRegen = function()
+        pinDefer = true
+        if not regenFrame then
+            regenFrame = CreateFrame("Frame")
+            regenFrame:SetScript("OnEvent", flushWpRegen)
+        end
+        regenFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    end
+    wpScheduleWorldPins = function()
+        if schedPending then return end
+        schedPending = true
+        local function run()
+            schedPending = false
+            M.SyncWorldQuestPins()
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
+    end
+end
+
 function M.SyncWorldQuestPins()
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        deferWpPinRegen()
+        return
+    end
     if not (WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()
             and WorldMapFrame.GetMapID) then return end
     if not M.QuestPinsOn() or M.PinsHidden() then
@@ -6197,10 +6232,10 @@ end
 local function wpInit()
     if not WorldMapFrame then return end
     if hooksecurefunc then
-        pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", M.SyncWorldQuestPins)
+        pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", wpScheduleWorldPins)
     end
     if type(hooksecurefunc) == "function" then
-        pcall(hooksecurefunc, WorldMapFrame, "Show", M.SyncWorldQuestPins)
+        pcall(hooksecurefunc, WorldMapFrame, "Show", wpScheduleWorldPins)
     end
     local wpRedrawAt
     local function wpRedrawSoon()
@@ -6218,12 +6253,9 @@ local function wpInit()
             wpRedrawAt = nil
         end
     end
-    if hooksecurefunc then
-        pcall(hooksecurefunc, WorldMapFrame, "OnShow", wpRedrawSoon)
-    end
     if WorldMapFrame.OnCanvasScaleChanged then
         pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", function()
-            M.SyncWorldQuestPins()
+            wpScheduleWorldPins()
             wpRedrawSoon()
         end)
     end

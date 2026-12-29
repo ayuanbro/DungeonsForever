@@ -83,7 +83,15 @@ function O.SyncPing()
         return
     end
     orb.pingDirty = nil
-    if orb.SetAttribute then orb:SetAttribute("macrotext", orb.pingMacro) end
+    if orb.SetAttribute then
+        orb:SetAttribute("type", nil)
+        orb:SetAttribute("macrotext", nil)
+        orb:SetAttribute("*type2", orb.pingMacro and "macro" or nil)
+        orb:SetAttribute("*macrotext2", orb.pingMacro)
+        for _, sp in ipairs({ "shift-", "ctrl-shift-", "alt-shift-", "alt-ctrl-shift-" }) do
+            orb:SetAttribute(sp .. "type2", "")
+        end
+    end
 end
 
 function O.CurDungeonId()
@@ -3379,21 +3387,7 @@ local function ActBtn(host, key)
     if not okc or not btn then return nil end
     btn:RegisterForClicks("AnyUp", "AnyDown")
     btn:SetAttribute("useOnKeyDown", (GetCVarBool and GetCVarBool("ActionButtonUseKeyDown")) or false)
-    btn:SetScript("PreClick", function(self, mouse)
-        if mouse == "LeftButton" then
-            if self.actKind == "item" then
-                self:SetAttribute("type", "item")
-                self:SetAttribute("macrotext", nil)
-                self:SetAttribute("item", self.actValue)
-            elseif self.actKind == "macro" then
-                self:SetAttribute("type", "macro")
-                self:SetAttribute("item", nil)
-                self:SetAttribute("macrotext", self.actValue)
-            end
-        elseif self:GetAttribute("type") then
-            self:SetAttribute("type", nil)
-        end
-    end)
+    btn:SetScript("PreClick", nil)
     btn:SetScript("OnEnter", function(self)
         HoverOn()
         if self.tipText then Tip(self, self.tipText, nil) end
@@ -3411,26 +3405,24 @@ local function ActPlace(btn, target, tipText, kind, value, h, inset, onRight)
     if not (btn and target) or InCombatLockdown() then return false end
     btn.tipText = tipText
     btn.onRight = onRight
-    btn:SetAttribute("type1", nil)
-    btn:SetAttribute("item1", nil)
-    btn:SetAttribute("macrotext1", nil)
+    btn:SetAttribute("type", nil)
+    btn:SetAttribute("item", nil)
+    btn:SetAttribute("macrotext", nil)
+    btn:SetAttribute("*type1", nil)
+    btn:SetAttribute("*item1", nil)
+    btn:SetAttribute("*macrotext1", nil)
     if value then
         if kind == "item" then
             btn.actKind, btn.actValue = "item", value
-            btn:SetAttribute("type", "item")
-            btn:SetAttribute("macrotext", nil)
-            btn:SetAttribute("item", value)
+            btn:SetAttribute("*type1", "item")
+            btn:SetAttribute("*item1", value)
         else
             btn.actKind, btn.actValue = "macro", value
-            btn:SetAttribute("type", "macro")
-            btn:SetAttribute("item", nil)
-            btn:SetAttribute("macrotext", value)
+            btn:SetAttribute("*type1", "macro")
+            btn:SetAttribute("*macrotext1", value)
         end
     else
         btn.actKind, btn.actValue = nil, nil
-        btn:SetAttribute("type", nil)
-        btn:SetAttribute("item", nil)
-        btn:SetAttribute("macrotext", nil)
     end
     local d = inset or 0
     btn:ClearAllPoints()
@@ -5853,23 +5845,7 @@ function O.Init()
     ApplyOrbSize()
     orb:RegisterForClicks("AnyUp", "AnyDown")
     orb:SetAttribute("useOnKeyDown", (GetCVarBool and GetCVarBool("ActionButtonUseKeyDown")) or false)
-    orb:SetScript("PreClick", function(self, mouse)
-        if mouse == "RightButton" then
-            if type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
-                self:SetAttribute("type", nil)
-                return
-            end
-            local name = self.pingTarget or ""
-            if name == "" then
-                self:SetAttribute("type", nil)
-                return
-            end
-            self:SetAttribute("macrotext", self.pingMacro or PingMacroFor(name))
-            self:SetAttribute("type", "macro")
-        elseif self:GetAttribute("type") then
-            self:SetAttribute("type", nil)
-        end
-    end)
+    orb:SetScript("PreClick", nil)
     orb:HookScript("OnClick", function(self, btn, down)
         if down then return end
         ns.PlaySound(1)

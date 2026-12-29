@@ -912,6 +912,33 @@ function TP.MatRows()
     return out
 end
 
+local function tpPageVisible()
+    local ok, vis = pcall(function()
+        local pf = _G.ProfessionsFrame
+        local cp = pf and pf.CraftingPage
+        local sf = findSchematic()
+        if not (pf and cp and sf) then return false end
+        if not (pf:IsShown() and cp:IsShown()) then return false end
+        if type(sf.IsVisible) == "function" then return sf:IsVisible() and true or false end
+        return sf:IsShown() and true or false
+    end)
+    return ok and vis and true or false
+end
+
+local visWatch = CreateFrame("Frame")
+visWatch:Hide()
+visWatch:SetScript("OnUpdate", function(self, e)
+    local dt = (self.__acc or 0) + (e or 0)
+    if dt < 0.1 then self.__acc = dt return end
+    self.__acc = 0
+    if not tpPageVisible() or not (TP.Enabled() or TP.MatEnabled() or craftTimeEnabled()) then
+        hideAll()
+        hideAllMatPrices()
+        if hideCraftTime then hideCraftTime() end
+        self:Hide()
+    end
+end)
+
 function TP.Refresh()
     local on, matOn = TP.Enabled(), TP.MatEnabled()
     if not on then hideAll() end
@@ -922,6 +949,7 @@ function TP.Refresh()
         if hideCraftTime then hideCraftTime() end
         return
     end
+    visWatch:Show()
     pcall(paintCraftTime, sf)
     if matOn then
         pcall(paintMatPrices, sf)
@@ -1079,22 +1107,19 @@ function TP.CraftTimeText()
     return format("制作时间 %s · 材料不足", d.perText or "?")
 end
 
+local tradePriceHookedPf
 function TP.Install()
     local pf = _G.ProfessionsFrame
     if type(pf) ~= "table" then return false end
     local sf = findSchematic()
     if type(sf) ~= "table" then return false end
-    if pf.__dfTradePriceHooked then return true end
-    pf.__dfTradePriceHooked = true
+    if tradePriceHookedPf == pf then return true end
+    tradePriceHookedPf = pf
     if type(sf.Update) == "function" then
         hooksecurefunc(sf, "Update", function() pcall(TP.Refresh) end)
     end
     if type(sf.Init) == "function" then
         hooksecurefunc(sf, "Init", function() pcall(TP.Refresh) end)
-    end
-    if type(sf.HookScript) == "function" then
-        sf:HookScript("OnShow", function() pcall(TP.Refresh) end)
-        sf:HookScript("OnHide", function() hideAll() end)
     end
     return true
 end

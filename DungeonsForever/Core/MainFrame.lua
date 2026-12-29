@@ -1954,7 +1954,7 @@ ns.SyncZoneHintCard = SyncEnhCard
 
 local keybindBtn
 local keybindReopen
-local keybindHooked
+local keybindWatchGen = 0
 
 local function AnchorKeybindRow()
     if not keybindBtn then return end
@@ -2001,16 +2001,29 @@ local function JumpKeybinds()
         end)
     end
     local win = SettingsPanel or KeyBindingFrame
-    if wasShown and win and win:IsShown() then
+    if wasShown and win and win:IsShown() and C_Timer and C_Timer.After then
+        keybindWatchGen = (keybindWatchGen or 0) + 1
+        local gen = keybindWatchGen
         keybindReopen = true
-        if not keybindHooked then
-            keybindHooked = true
-            win:HookScript("OnHide", function()
-                if keybindReopen and f then ns.Open() end
+        local elapsed = 0
+        local function pollClose()
+            if gen ~= keybindWatchGen or not keybindReopen then return end
+            local ok, shown = pcall(win.IsShown, win)
+            if not ok or shown ~= true then
                 keybindReopen = false
-            end)
+                if f then ns.Open() end
+                return
+            end
+            elapsed = elapsed + 0.2
+            if elapsed >= 30 then
+                keybindReopen = false
+                return
+            end
+            C_Timer.After(0.2, pollClose)
         end
+        C_Timer.After(0.2, pollClose)
     elseif wasShown then
+        keybindReopen = false
         f:Show()
     end
 end

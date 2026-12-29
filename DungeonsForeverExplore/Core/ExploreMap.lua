@@ -1043,7 +1043,62 @@ local function miniRefresh()
     return active and MINI_MOVE_TICK or MINI_IDLE_TICK
 end
 
+local deferExMapRegen
+local scheduleExPinRefresh
+local scheduleExShowWork
+local runShowAuto
+do
+    local regenFrame
+    local pinDefer, showDefer = false, false
+    local pinSched, showSched = false, false
+    local function flushExMapRegen(self)
+        self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        local p, s = pinDefer, showDefer
+        pinDefer, showDefer = false, false
+        if s and runShowAuto then pcall(runShowAuto) end
+        if p and ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+    end
+    deferExMapRegen = function(which)
+        if which == "show" then showDefer = true else pinDefer = true end
+        if not regenFrame then
+            regenFrame = CreateFrame("Frame")
+            regenFrame:SetScript("OnEvent", flushExMapRegen)
+        end
+        regenFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    end
+    scheduleExPinRefresh = function()
+        if pinSched then return end
+        pinSched = true
+        local function run()
+            pinSched = false
+            if type(InCombatLockdown) == "function" and InCombatLockdown() then
+                deferExMapRegen("pin")
+                return
+            end
+            if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
+    end
+    scheduleExShowWork = function()
+        if showSched then return end
+        showSched = true
+        local function run()
+            showSched = false
+            if type(InCombatLockdown) == "function" and InCombatLockdown() then
+                deferExMapRegen("show")
+                return
+            end
+            if runShowAuto then pcall(runShowAuto) end
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
+    end
+end
+
 function ns.ExploreMapRefresh()
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        deferExMapRegen("pin")
+        return
+    end
     refreshAuto()
     if ns.MapWorldModule and ns.MapWorldModule.Active and ns.MapWorldModule.Active() then
         releasePins()
@@ -2205,11 +2260,11 @@ local function Init()
     end
     if hooksecurefunc then
         pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", function()
-            ns.ExploreMapRefresh()
+            scheduleExPinRefresh()
         end)
         if WorldMapFrame.OnCanvasScaleChanged then
             pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", function()
-                ns.ExploreMapRefresh()
+                scheduleExPinRefresh()
             end)
         end
     end
@@ -2235,21 +2290,22 @@ local function Init()
             miniPool[#miniPool + 1] = p
         end
     end
+    runShowAuto = function()
+        if EG and EG.__scanDirty == true and EG.ScanAuto then
+            pcall(EG.ScanAuto)
+            if EG.PersistAutoFound then pcall(EG.PersistAutoFound) end
+        elseif not EG._auto and EG.ScanAuto then
+            pcall(EG.ScanAuto)
+        end
+        refreshAuto()
+        ns.ExploreMapRefresh()
+        if armExploreDrive then armExploreDrive() end
+        if cfg().autoRoute and not routeOn and not manualOff then
+            ns.ExploreMapToggle(true)
+        end
+    end
     if WorldMapFrame and type(hooksecurefunc) == "function" then
-        pcall(hooksecurefunc, WorldMapFrame, "Show", function()
-            if EG and EG.__scanDirty == true and EG.ScanAuto then
-                pcall(EG.ScanAuto)
-                if EG.PersistAutoFound then pcall(EG.PersistAutoFound) end
-            elseif not EG._auto and EG.ScanAuto then
-                pcall(EG.ScanAuto)
-            end
-            refreshAuto()
-            ns.ExploreMapRefresh()
-            if armExploreDrive then armExploreDrive() end
-            if cfg().autoRoute and not routeOn and not manualOff then
-                ns.ExploreMapToggle(true)
-            end
-        end)
+        pcall(hooksecurefunc, WorldMapFrame, "Show", scheduleExShowWork)
     end
 end
 

@@ -2243,28 +2243,6 @@ function W.UpdateTaskBtn()
     bt:SetShown(W.Active() and true or false)
 end
 
-local function hookPanelToggle()
-    local wmf = WorldMapFrame
-    local spt = wmf and wmf.SidePanelToggle
-    if not (spt and spt.OpenButton and spt.CloseButton) then return end
-    if spt.__dfToggleHook then return end
-    spt.__dfToggleHook = true
-    for _, b in ipairs({ spt.OpenButton, spt.CloseButton }) do
-        local orig = b.GetScript and b:GetScript("OnClick") or nil
-        if b.SetScript then
-            b:SetScript("OnClick", function(bs, ...)
-                if W.Active() then
-                    local sk = _G.SOUNDKIT
-                    if sk then pcall(PlaySound, sk.IG_MAINMENU_OPTION_CHECKBOX_ON) end
-                    foldTogglePanel()
-                    return
-                end
-                if orig then orig(bs, ...) end
-            end)
-        end
-    end
-end
-
 function W.OpenDungeon(id)
     if not enabled() then return end
     if not (id and hasArt(id)) then return end

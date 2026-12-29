@@ -3221,7 +3221,6 @@ end
 
 local function UsableAt(id, lv, catReq)
     GearSrcReady()
-    if BG.IsT05(id) and (UnitLevel("player") or 60) < 60 then return false end
     if type(lv) == "number" and lv < 60 and BG.IsT05(id) then return false end
     local _, _, _, _, req = DG.ItemInfo(id)
     if type(req) == "number" and req > 0 and req > lv then return false end
