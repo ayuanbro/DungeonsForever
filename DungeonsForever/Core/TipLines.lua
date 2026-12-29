@@ -1901,17 +1901,74 @@ end
 
 local EXCLUDE = {
     TFItemScanTip = true,
+    DFScanTip = true,
 }
-local COMPARE_TIPS = {
-    "ShoppingTooltip1", "ShoppingTooltip2",
-    "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2",
-}
-local augStamp = {}
+local tipState = setmetatable({}, { __mode = "k" })
+local previewTip
+TL.__tipState = tipState
+
+local function HasDfTipLines(tt)
+    local ok, found = pcall(function()
+        local nm = tt.GetName and tt:GetName()
+        if type(nm) ~= "string" or nm == "" then return false end
+        if type(tt.NumLines) ~= "function" then return false end
+        local n = tt:NumLines()
+        if type(n) ~= "number" or IsSecret(n) then return false end
+        local logoLen = #LOGO
+        for i = 1, n do
+            local fs = _G[nm .. "TextLeft" .. i]
+            if fs and type(fs.GetText) == "function" then
+                local txt = fs:GetText()
+                if type(txt) == "string" and not IsSecret(txt) and txt:sub(1, logoLen) == LOGO then
+                    return true
+                end
+            end
+        end
+        return false
+    end)
+    return ok and found == true
+end
+
+local function TipUsable(tt)
+    if type(tt) ~= "table" and type(tt) ~= "userdata" then return false end
+    local ok, okAll = pcall(function()
+        if type(tt.IsForbidden) == "function" then
+            local fb = tt:IsForbidden()
+            if not IsSecret(fb) and fb == true then return false end
+        end
+        if type(tt.GetWidth) ~= "function" then return false end
+        local w = tt:GetWidth()
+        if w == nil or IsSecret(w) then return false end
+        return true
+    end)
+    return ok and okAll == true
+end
+
+local function TipIsItem(tt)
+    if type(tt.IsTooltipType) ~= "function" then return true end
+    local T = Enum and Enum.TooltipDataType
+    if not (T and T.Item ~= nil) then return true end
+    local ok, v = pcall(tt.IsTooltipType, tt, T.Item)
+    if not ok or IsSecret(v) then return false end
+    return v == true
+end
 
 local function TipItemID(tt)
-    if type(tt.GetItem) ~= "function" then return nil end
-    local ok, _, link = pcall(tt.GetItem, tt)
-    if ok and type(link) == "string" and not IsSecret(link) then return tonumber(link:match("item:(%d+)")), link end
+    if type(tt.GetItem) == "function" then
+        local ok, _, link = pcall(tt.GetItem, tt)
+        if ok and type(link) == "string" and not IsSecret(link) then
+            local id = tonumber(link:match("item:(%d+)"))
+            if id then return id, link end
+        end
+    end
+    local TU = _G.TooltipUtil
+    if TU and type(TU.GetDisplayedItem) == "function" then
+        local ok, _, link = pcall(TU.GetDisplayedItem, tt)
+        if ok and type(link) == "string" and not IsSecret(link) then
+            local id = tonumber(link:match("item:(%d+)"))
+            if id then return id, link end
+        end
+    end
     return nil
 end
 
@@ -1984,23 +2041,54 @@ TL.StackCountOf = function(tt)
     return nil
 end
 
-local function Augment(tt, data)
-    if not tt then return end
-    if tt.__dfOwn then return end
-    local DG = ns.DungeonModule
-    if DG and DG.__tipBusy then return end
-    local nm = tt.GetName and tt:GetName()
-    if nm and EXCLUDE[nm] then return end
-    local cfg = Cfg()
-    if not cfg.global then return end
-    local id, link = TipItemID(tt)
-    if type(data) == "table" and type(data.id) == "number" then id = data.id; if type(data.hyperlink) == "string" then link = data.hyperlink end end
-    if not id then return end
-    if augStamp[tt] == id then
-        return
+local function ScheduleRetry(tt, st, id, link)
+    local myGen = st.gen
+    st.tries = 1
+    local function Tick()
+        local cur = tipState[tt]
+        if not cur or cur.gen ~= myGen or cur.processing or cur.retrying then return end
+        local DG = ns.DungeonModule
+        if DG and DG.__tipBusy then return end
+        if not TipUsable(tt) then return end
+        if type(tt.IsShown) ~= "function" then return end
+        local okS, sh = pcall(tt.IsShown, tt)
+        if not okS or IsSecret(sh) or sh ~= true then return end
+        if not TipIsItem(tt) then return end
+        local curId = TipItemID(tt)
+        if curId and curId ~= id then return end
+        local rows = ScoreRows(id, link)
+        if type(rows) == "table" and #rows > 0 then
+            if type(tt.RefreshData) == "function" then
+                cur.retrying = true
+                pcall(tt.RefreshData, tt)
+                cur.retrying = nil
+            else
+                local added = 0
+                for i = 1, #rows do
+                    local r = rows[i]
+                    _G.DF_NS.VisualComp.AddLine(tt, LOGO_GAP .. r[1], r[2][1], r[2][2], r[2][3], true)
+                    added = added + 1
+                end
+                cur.scoreShown = added > 0
+            end
+        elseif (tonumber(cur.tries) or 1) < 3 then
+            cur.tries = (tonumber(cur.tries) or 1) + 1
+            C_Timer.After(0.6, Tick)
+        end
     end
-    augStamp[tt] = id
-    tt.__dfAugId = id
+    C_Timer.After(0.6, Tick)
+end
+
+local function RunAugment(tt, data, st)
+    local id, link = TipItemID(tt)
+    if type(data) == "table" and type(data.id) == "number" and not IsSecret(data.id) then
+        id = data.id
+        if type(data.hyperlink) == "string" and not IsSecret(data.hyperlink) then link = data.hyperlink end
+    end
+    if not id then st.scoreShown = false return false end
+    st.id = id
+    st.link = link
+    local cfg = Cfg()
     local shiftOn = type(IsShiftKeyDown) == "function" and IsShiftKeyDown() and true or false
     local stackN = 1
     if cfg.vendorPrice or cfg.ahPrice then
@@ -2009,12 +2097,11 @@ local function Augment(tt, data)
     end
     local tipOpts = (shiftOn and stackN > 1) and { stack = stackN } or nil
     local lines, scoreN = TL.TipLines(id, link, TipTitle(tt), tipOpts)
-    local written, appended = Append(tt, lines, 0, scoreN)
-    if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
+    local _, appended = Append(tt, lines, 0, scoreN)
     local n = type(lines) == "table" and #lines or 0
-    tt.__dfAugN = n
-    tt.__dfScoreN = tonumber(appended) or 0
-    tt.__dfScoreShown = tt.__dfScoreN > 0
+    st.n = n
+    st.scoreN = tonumber(appended) or 0
+    st.scoreShown = st.scoreN > 0
     local priceHit = false
     if type(lines) == "table" then
         local sellLbl = L["卖商人价格"]
@@ -2031,65 +2118,59 @@ local function Augment(tt, data)
             end
         end
     end
-    tt.__dfStack = priceHit and stackN or nil
-    tt.__dfShift = shiftOn
-    if cfg.global and cfg.bisScore and C_Timer and C_Timer.After and not tt.__dfScoreShown then
-        tt.__dfAugTries = 3
-        local function Retry()
-            local DG2 = ns.DungeonModule
-            if tt.__dfOwn or augStamp[tt] ~= id then return end
-            if DG2 and DG2.__tipBusy then return end
-            if tt.__dfAugId ~= id then return end
-            if tt.__dfScoreShown then return end
-            local rows = ScoreRows(id, link)
-            if rows then
-                if (tt.__dfAugN or 0) == 0 then
-                    local ls, sN = TL.TipLines(id, link, TipTitle(tt), tipOpts)
-                    local _, got = Append(tt, ls, 0, sN)
-                    tt.__dfAugN = type(ls) == "table" and #ls or 0
-                    tt.__dfScoreN = (tt.__dfScoreN or 0) + (tonumber(got) or 0)
-                else
-                    local addedN = 0
-                    for i = 1, #rows do
-                        local r = rows[i]
-                        _G.DF_NS.VisualComp.AddLine(tt, LOGO_GAP .. r[1], r[2][1], r[2][2], r[2][3], true)
-                        tt.__dfAugN = (tt.__dfAugN or 0) + 1
-                        addedN = addedN + 1
-                    end
-                    tt.__dfScoreN = (tt.__dfScoreN or 0) + addedN
-                end
-                tt.__dfScoreShown = (tt.__dfScoreN or 0) > 0
-                if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
-            elseif tt.__dfAugTries > 0 then
-                tt.__dfAugTries = tt.__dfAugTries - 1
-                C_Timer.After(0.6, Retry)
-            end
+    st.stack = priceHit and stackN or nil
+    st.shift = shiftOn
+    return st.scoreShown
+end
+
+local function Augment(tt, data)
+    if not TipUsable(tt) then return end
+    local st = tipState[tt]
+    if st and st.processing then return end
+    if previewTip and tt == previewTip then return end
+    local DG = ns.DungeonModule
+    if DG and DG.__tipBusy then return end
+    local nm = tt.GetName and tt:GetName()
+    if nm and EXCLUDE[nm] then return end
+    local cfg = Cfg()
+    if not cfg.global then return end
+    if not TipIsItem(tt) then return end
+    if HasDfTipLines(tt) then return end
+    local wasRetrying = (st and st.retrying) and true or false
+    st = st or {}
+    tipState[tt] = st
+    if not wasRetrying then
+        TL.__retrySeq = (TL.__retrySeq or 0) + 1
+        st.gen = TL.__retrySeq
+        st.tries = 0
+    end
+    st.processing = true
+    st.scoreShown = false
+    local ok, err = pcall(RunAugment, tt, data, st)
+    st.processing = nil
+    if not ok then
+        if not TL.__augErrReported then
+            TL.__augErrReported = true
+            local h = _G.geterrorhandler and _G.geterrorhandler()
+            if type(h) == "function" then pcall(h, err) end
         end
-        C_Timer.After(0.6, Retry)
+        return
+    end
+    if not wasRetrying and cfg.global and cfg.bisScore and C_Timer and C_Timer.After and not st.scoreShown and st.id then
+        ScheduleRetry(tt, st, st.id, st.link)
     end
 end
 
-local function HookTip(tt, withSetItem)
-    if not tt or tt.__dfAugHooked then return end
-    if not tt.HookScript then return end
-    tt.__dfAugHooked = true
-    pcall(tt.HookScript, tt, "OnTooltipCleared", function(self)
-        augStamp[self] = nil
-        self.__dfAugId = nil
-        self.__dfAugN = nil
-        self.__dfScoreN = nil
-        self.__dfAugTries = nil
-        self.__dfScoreShown = nil
-        self.__dfStack = nil
-        self.__dfShift = nil
-    end)
-    if withSetItem ~= false then
-        pcall(tt.HookScript, tt, "OnTooltipSetItem", function() Augment(tt) end)
-    end
-end
-
-TL.HookTip = HookTip
 TL.Augment = Augment
+function TL.ExcludeTip(tipOrName)
+    local nm = tipOrName
+    if type(tipOrName) == "table" or type(tipOrName) == "userdata" then
+        nm = type(tipOrName.GetName) == "function" and tipOrName:GetName() or nil
+    end
+    if type(nm) ~= "string" or nm == "" then return false end
+    EXCLUDE[nm] = true
+    return true
+end
 
 local SAMPLE_CAP_WISH = 64
 local SAMPLE_CAP_CUR = 64
@@ -2186,16 +2267,15 @@ svbFrame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 svbFrame:SetScript("OnEvent", function()
     svbHit = {}
     svbN = 0
-    augStamp = {}
     lineCache = {}
     lineCacheTick = 0
     local tt = _G.GameTooltip
-    if tt and tt.ClearLines then
-        local haveO = type(tt.GetOwner) == "function"
-        local okO, owner = true, nil
-        if haveO then okO, owner = pcall(tt.GetOwner, tt) end
-        if not haveO or not okO or owner ~= nil then pcall(tt.ClearLines, tt) end
-    end
+    if not TipUsable(tt) then return end
+    if type(tt.IsShown) ~= "function" or type(tt.RefreshData) ~= "function" then return end
+    local okS, sh = pcall(tt.IsShown, tt)
+    if not okS or IsSecret(sh) or sh ~= true then return end
+    if not TipIsItem(tt) then return end
+    pcall(tt.RefreshData, tt)
 end)
 
 local function SvbVersion(BG)
@@ -2348,10 +2428,8 @@ end
 TL.EnsureTierFs = EnsureMidDrop
 
 local PREVIEW_W = 340
-local previewTip
 local previewCard
 local previewOn = false
-local previewId
 
 function TL.EnsurePreview(card)
     if previewTip then return previewTip end
@@ -2360,34 +2438,11 @@ function TL.EnsurePreview(card)
     if not ok or not tip then return nil end
     previewTip = tip
     previewCard = card
-    tip.__dfOwn = true
     tip:EnableMouse(true)
     if card.GetFrameStrata and tip.SetFrameStrata then
         pcall(tip.SetFrameStrata, tip, card:GetFrameStrata())
     end
     tip:SetFrameLevel(card:GetFrameLevel() + 20)
-    pcall(tip.HookScript, tip, "OnTooltipCleared", function(self)
-        augStamp[self] = nil
-    end)
-    pcall(tip.HookScript, tip, "OnTooltipSetItem", function(self)
-        if not previewOn then return end
-        if augStamp[self] == previewId then
-            return
-        end
-        local id = previewId
-        local link
-        if type(self.GetItem) == "function" then
-            local ok2, _, l = pcall(self.GetItem, self)
-            if ok2 and type(l) == "string" and not IsSecret(l) then
-                link = l
-                if not id then id = tonumber(l:match("item:(%d+)")) end
-            end
-        end
-        if not id then return end
-        augStamp[self] = id
-        local ls, sN = TL.TipLines(id, link)
-        Append(self, ls, 0, sN)
-    end)
     tip:Hide()
     return tip
 end
@@ -2410,9 +2465,7 @@ function TL.RefreshPreview()
     tip:ClearAllPoints()
     tip:SetPoint("TOPRIGHT", card, "TOPLEFT", -8, 40)
     local id = TL.SampleItem()
-    previewId = id
     if not id then
-        augStamp[tip] = nil
         tip:ClearLines()
         _G.DF_NS.VisualComp.AddLine(tip, L["没有可预览的物品"], 0.6, 0.6, 0.6, true)
         tip:Show()
@@ -2428,7 +2481,6 @@ function TL.RefreshPreview()
         if ok and type(v) == "number" then n = v end
     end
     if not okh or n <= 1 then
-        augStamp[tip] = nil
         tip:ClearLines()
         local DG = ns.DungeonModule
         local nm, has
@@ -2440,11 +2492,8 @@ function TL.RefreshPreview()
             _G.DF_NS.VisualComp.AddLine(tip, format(L["物品 #%d"], id), 0.6, 0.6, 0.6, true)
         end
     end
-    if augStamp[tip] ~= id then
-        augStamp[tip] = id
-        local ls, sN = TL.TipLines(id)
-        Append(tip, ls, 0, sN)
-    end
+    local ls, sN = TL.TipLines(id)
+    Append(tip, ls, 0, sN)
     tip:Show()
     local w = PlainWidth(tip) or 0
     if w > PREVIEW_W then tip:SetScale(PREVIEW_W / w) end
@@ -2460,15 +2509,11 @@ function TL.PreviewShown()
 end
 
 do
-    HookTip(_G.GameTooltip)
-    HookTip(_G.ItemRefTooltip)
-    for i = 1, #COMPARE_TIPS do
-        HookTip(_G[COMPARE_TIPS[i]], false)
-    end
-    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+    if not TL.__postCallReg and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
         local td = Enum and Enum.TooltipDataType
         if td and td.Item ~= nil then
-            pcall(TooltipDataProcessor.AddTooltipPostCall, td.Item, function(tt, data) Augment(tt, data) end)
+            local okReg = pcall(TooltipDataProcessor.AddTooltipPostCall, td.Item, function(tt, data) Augment(tt, data) end)
+            if okReg then TL.__postCallReg = true end
         end
     end
     pcall(EnsureMidDrop)
@@ -2481,16 +2526,18 @@ do
         ev:SetScript("OnEvent", function(_, event, key)
             if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
             local tt = _G.GameTooltip
-            if not (tt and type(tt.IsShown) == "function" and tt:IsShown()) then return end
+            if not TipUsable(tt) then return end
+            if type(tt.IsShown) ~= "function" then return end
+            local okS, sh = pcall(tt.IsShown, tt)
+            if not okS or IsSecret(sh) or sh ~= true then return end
+            local st = tipState[tt]
+            if not st or st.processing then return end
             local down = type(IsShiftKeyDown) == "function" and IsShiftKeyDown() and true or false
-            if (tt.__dfShift and true or false) == down then return end
-            local n = tonumber(tt.__dfStack) or 1
+            if (st.shift and true or false) == down then return end
+            local n = tonumber(st.stack) or 1
             if n <= 1 then return end
             if type(tt.RefreshData) ~= "function" then return end
-            if tt.__dfRefreshing then return end
-            tt.__dfRefreshing = true
             pcall(tt.RefreshData, tt)
-            tt.__dfRefreshing = nil
         end)
         TL.__stackEvt = ev
     end

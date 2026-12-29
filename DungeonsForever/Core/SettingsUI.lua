@@ -1880,7 +1880,6 @@ function H.previewTip(pf, y, w)
             tt:SetAlpha(0)
             tt:ClearAllPoints()
             tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
-            if ns.TipLines and ns.TipLines.HookTip then pcall(ns.TipLines.HookTip, tt) end
             if not tt.__reg then
                 tt.__reg = true
                 pf.__tips[#pf.__tips + 1] = tt
@@ -1994,7 +1993,6 @@ function H.previewSample(body, x, y, w, itemOrKind, pageFrame)
     tt:SetAlpha(0)
     tt:ClearAllPoints()
     tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
-    if ns.TipLines and ns.TipLines.HookTip then pcall(ns.TipLines.HookTip, tt) end
     if not tt.__reg then
         tt.__reg = true
         pageFrame.__tips[#pageFrame.__tips + 1] = tt
@@ -2044,7 +2042,6 @@ function H.previewArea(body, x, y, w, ids, pageFrame, cardH)
         tt:SetAlpha(0)
         tt:ClearAllPoints()
         tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
-        if ns.TipLines and ns.TipLines.HookTip then pcall(ns.TipLines.HookTip, tt) end
         if not tt.__reg then
             tt.__reg = true
             pageFrame.__tips[#pageFrame.__tips + 1] = tt
