@@ -64,6 +64,7 @@ end
 local function StatusName()
     local db = ns.DB and ns.DB()
     if db and db.ui and db.ui.statusCard and type(db.ui.statusCard.targetName) == "string" then
+        if ns.IsSecretOrBlocked(db.ui.statusCard.targetName) then return "" end
         return db.ui.statusCard.targetName
     end
     return ""
@@ -151,6 +152,7 @@ function O.RotateRare()
     db.ui.statusCard = db.ui.statusCard or {}
     local sc = db.ui.statusCard
     local cur = sc.targetName or ""
+    if ns.IsSecretOrBlocked(cur) then cur = "" end
     local idx
     for i = 1, #O.rareList do
         if O.rareList[i] == cur then idx = i break end
@@ -215,7 +217,8 @@ function O.FillRare(name)
 end
 
 function O.ImportTarget(name)
-    if type(name) ~= "string" or name == "" then return end
+    if ns.IsSecretOrBlocked(name) then return false end
+    if type(name) ~= "string" or name == "" then return false end
     local db = ns.DB and ns.DB()
     if db then
         db.ui = db.ui or {}
@@ -223,13 +226,17 @@ function O.ImportTarget(name)
         local sc = db.ui.statusCard
         sc.targetName = name
         sc.iconKind = "guid"
-        sc.iconGuid = (type(UnitGUID) == "function") and UnitGUID("target") or nil
+        local guid = (type(UnitGUID) == "function") and UnitGUID("target") or nil
+        if ns.IsSecretOrBlocked(guid) then guid = nil end
+        if guid ~= nil and type(guid) ~= "string" then guid = nil end
+        sc.iconGuid = guid
         sc.iconUnit = name
         sc.iconDisp = nil
     end
     if O.SyncPing then O.SyncPing() end
     if O.Refresh then O.Refresh() end
     if ns.MainFrame and ns.MainFrame.SyncZoneHintCard then ns.MainFrame.SyncZoneHintCard() end
+    return true
 end
 
 local function InCombat()
@@ -606,10 +613,16 @@ local function MakeRareBtn(card)
         ns.PlaySound(1)
         local list = O.rareList
         if not (type(list) == "table" and #list > 0) then
-            local tn = (type(UnitName) == "function") and UnitName("target") or nil
-            tn = tostring(tn or ""):match("^%s*(.-)%s*$") or ""
+            local rawName = (type(UnitName) == "function") and UnitName("target") or nil
+            local blocked = ns.IsSecretOrBlocked(rawName) and true or false
+            local tn = ""
+            if not blocked and type(rawName) == "string" then
+                tn = rawName:match("^%s*(.-)%s*$") or ""
+            end
             if tn ~= "" then
                 O.ImportTarget(tn)
+            elseif blocked then
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r 当前环境目标名字受限，暂时无法导入"))
             else
                 print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r 请先选中一个目标再导入"))
             end
@@ -821,6 +834,7 @@ local function PaintStatusCard(card, it)
         card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
         local db = ns.DB and ns.DB()
         local sc = db and db.ui and db.ui.statusCard
+        if sc and ns.IsSecretOrBlocked(sc.targetName) then sc.targetName = nil end
         local kind = sc and sc.iconKind
         local disp = sc and sc.iconDisp
         if (not kind) and sc and type(sc.targetName) == "string" and sc.targetName ~= "" and sc.iconDispTried ~= sc.targetName then
@@ -2267,10 +2281,7 @@ O.AskBossLootItems = function()
     end
     if not missing then return end
     if not O.__bossItemEvt then
-        local ev = CreateFrame("Frame")
-        ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-        pcall(ev.RegisterEvent, ev, "ITEM_DATA_LOAD_RESULT")
-        ev:SetScript("OnEvent", function()
+        local function scheduleBossItemRefresh()
             if bossLoot and bossLoot:IsShown() then
                 if O.__bossItemT then return end
                 O.__bossItemT = true
@@ -2284,8 +2295,18 @@ O.AskBossLootItems = function()
                     PaintBossLootRows()
                 end
             end
-        end)
-        O.__bossItemEvt = ev
+        end
+        local bagBus = _G.DF_NS and _G.DF_NS.BagBus
+        if bagBus and type(bagBus.OnItemData) == "function" then
+            bagBus.OnItemData("ZoneOrb.bossLoot", scheduleBossItemRefresh)
+            O.__bossItemEvt = true
+        else
+            local ev = CreateFrame("Frame")
+            ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+            pcall(ev.RegisterEvent, ev, "ITEM_DATA_LOAD_RESULT")
+            ev:SetScript("OnEvent", scheduleBossItemRefresh)
+            O.__bossItemEvt = ev
+        end
     end
 end
 
@@ -4496,6 +4517,7 @@ function O.Update(res)
                     local sc = db.ui.statusCard
                     if #O.rareList > 0 then
                         local cur = sc.targetName or ""
+                        if ns.IsSecretOrBlocked(cur) then cur = "" end
                         local idx
                         for i = 1, #O.rareList do
                             if O.rareList[i] == cur then idx = i break end

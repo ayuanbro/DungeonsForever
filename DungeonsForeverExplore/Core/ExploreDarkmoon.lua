@@ -1984,17 +1984,25 @@ local function Build(EG, page)
     C_Timer.After(0.5, function() pcall(RefreshNames) end)
 
     if not EG.dmNameWatch then
-        local w = CreateFrame("Frame")
-        w:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-        w:SetScript("OnEvent", function()
+        local function scheduleDarkmoonNames()
+            if EG.dmCalcHidden or not ns.PageVisible(EG.page) then return end
             if EG.dmNameTimer then return end
             EG.dmNameTimer = true
             C_Timer.After(0.25, function()
                 EG.dmNameTimer = nil
+                if EG.dmCalcHidden or not ns.PageVisible(EG.page) then return end
                 if EG.dmRefreshNames then pcall(EG.dmRefreshNames) end
             end)
-        end)
-        EG.dmNameWatch = w
+        end
+        if ns.BagBus and type(ns.BagBus.OnItemData) == "function" then
+            ns.BagBus.OnItemData("ExploreDarkmoon.names", scheduleDarkmoonNames)
+            EG.dmNameWatch = true
+        else
+            local w = CreateFrame("Frame")
+            w:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+            w:SetScript("OnEvent", scheduleDarkmoonNames)
+            EG.dmNameWatch = w
+        end
     end
 
     if not EG.dmCalWatch then

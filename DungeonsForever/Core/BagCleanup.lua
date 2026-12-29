@@ -75,11 +75,6 @@ function BC.Scan()
     local b = DB()
     local limit = tonumber(b.minValue) or 10000
     local free = 0
-    local calc = BagFn("CalculateTotalNumberOfFreeBagSlots")
-    if type(calc) == "function" then
-        local ok, v = pcall(calc)
-        if ok and tonumber(v) then free = math.floor(tonumber(v)) end
-    end
     local numSlots = BagFn("GetContainerNumSlots")
     local getInfo = Con() and Con().GetContainerItemInfo
     local getQuest = Con() and Con().GetContainerItemQuestInfo
@@ -87,38 +82,59 @@ function BC.Scan()
     local items = {}
     local totalSlots = 0
     local totalValue = 0
-    local nb = tonumber(NUM_BAG_SLOTS) or 4
-    if type(numSlots) == "function" and type(getInfo) == "function" then
-        for bag = 0, nb do
-            local okN, n = pcall(numSlots, bag)
-            n = (okN and tonumber(n)) or 0
-            totalSlots = totalSlots + n
-            for slot = 1, n do
-                local okI, info = pcall(getInfo, bag, slot)
-                if okI and type(info) == "table" and info.itemID then
-                    local id = info.itemID
-                    if info.quality == 0 and not keep[id] and not info.isLocked then
-                        local isQuest = false
-                        if type(getQuest) == "function" then
-                            local okQ, q = pcall(getQuest, bag, slot)
-                            if okQ and type(q) == "table" and q.isQuestItem then isQuest = true end
-                        end
-                        if not isQuest then
-                            local unit = ItemUnitPrice(id)
-                            if unit ~= nil then
-                                local cnt = tonumber(info.stackCount) or 1
-                                local value = unit * cnt
-                                if limit <= 0 or value < limit then
-                                    items[#items + 1] = {
-                                        bag = bag, slot = slot, id = id,
-                                        name = info.itemName or tostring(id),
-                                        count = cnt, unit = unit, value = value,
-                                        icon = info.iconFileID or info.icon or 134400,
-                                    }
-                                    totalValue = totalValue + value
-                                end
-                            end
-                        end
+    local function pickOne(bag, slot, id, quality, isLocked, cnt, name, icon)
+        if quality ~= 0 or keep[id] or isLocked then return end
+        local isQuest = false
+        if type(getQuest) == "function" then
+            local okQ, q = pcall(getQuest, bag, slot)
+            if okQ and type(q) == "table" and q.isQuestItem then isQuest = true end
+        end
+        if isQuest then return end
+        local unit = ItemUnitPrice(id)
+        if unit == nil then return end
+        local value = unit * cnt
+        if limit <= 0 or value < limit then
+            items[#items + 1] = {
+                bag = bag, slot = slot, id = id,
+                name = name or tostring(id),
+                count = cnt, unit = unit, value = value,
+                icon = icon or 134400,
+            }
+            totalValue = totalValue + value
+        end
+    end
+    local BCa = ns.BagCache
+    local usedSnap = false
+    if BCa and type(BCa.Slots) == "function" then
+        local okS, snap = pcall(BCa.Slots)
+        if okS and type(snap) == "table" and type(snap.list) == "table" then
+            usedSnap = true
+            free = snap.free or 0
+            totalSlots = snap.baseTotalSlots or snap.totalSlots or 0
+            local maxCleanBag = tonumber(NUM_BAG_SLOTS) or 4
+            for _, it in ipairs(snap.list) do
+                if it.bag <= maxCleanBag then
+                    pickOne(it.bag, it.slot, it.itemID, it.quality, it.isLocked, it.count or 1, it.name, it.icon)
+                end
+            end
+        end
+    end
+    if not usedSnap then
+        local calc = BagFn("CalculateTotalNumberOfFreeBagSlots")
+        if type(calc) == "function" then
+            local ok, v = pcall(calc)
+            if ok and tonumber(v) then free = math.floor(tonumber(v)) end
+        end
+        local nb = tonumber(NUM_BAG_SLOTS) or 4
+        if type(numSlots) == "function" and type(getInfo) == "function" then
+            for bag = 0, nb do
+                local okN, n = pcall(numSlots, bag)
+                n = (okN and tonumber(n)) or 0
+                totalSlots = totalSlots + n
+                for slot = 1, n do
+                    local okI, info = pcall(getInfo, bag, slot)
+                    if okI and type(info) == "table" and info.itemID and not (ns.IsSecretOrBlocked and (ns.IsSecretOrBlocked(info.itemID) or ns.IsSecretOrBlocked(info.quality) or ns.IsSecretOrBlocked(info.isLocked))) then
+                        pickOne(bag, slot, info.itemID, info.quality, info.isLocked == true, tonumber(info.stackCount) or 1, info.itemName, info.iconFileID or info.icon)
                     end
                 end
             end
@@ -393,12 +409,13 @@ end
 
 local bagQueued = false
 local function DoBagScan()
+    if not BC.On() then return end
     BC.Get(true)
     RefreshBag()
     RefreshUI()
 end
 local function ScheduleBagScan()
-    if bagQueued then return end
+    if not BC.On() or bagQueued then return end
     bagQueued = true
     if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
         C_Timer.After(0.3, function() bagQueued = false; DoBagScan() end)
@@ -408,11 +425,18 @@ local function ScheduleBagScan()
     end
 end
 
-if not BC.__drv then
-    local drv = CreateFrame("Frame")
-    drv:RegisterEvent("BAG_UPDATE_DELAYED")
-    drv:RegisterEvent("PLAYER_ENTERING_WORLD")
-    drv:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    drv:SetScript("OnEvent", function() ScheduleBagScan() end)
-    BC.__drv = drv
+if ns.BagBus and ns.EvtBus and not BC.__busBound then
+    BC.__busBound = true
+    ns.BagBus.OnChanged("BagCleanup.bag", function() ScheduleBagScan() end)
+    ns.BagBus.OnItemData("BagCleanup.itemdata", function() ScheduleBagScan() end)
+    ns.EvtBus.Register("PLAYER_ENTERING_WORLD", "BagCleanup.pew", function() ScheduleBagScan() end)
+else
+    if not BC.__drv then
+        local drv = CreateFrame("Frame")
+        drv:RegisterEvent("BAG_UPDATE_DELAYED")
+        drv:RegisterEvent("PLAYER_ENTERING_WORLD")
+        drv:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+        drv:SetScript("OnEvent", function() ScheduleBagScan() end)
+        BC.__drv = drv
+    end
 end

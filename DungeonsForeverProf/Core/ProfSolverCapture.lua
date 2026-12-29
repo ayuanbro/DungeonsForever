@@ -2480,7 +2480,11 @@ function E.BagInventoryChanged(result)
     return changed, unknown
 end
 
-if type(_G.CreateFrame) == "function" then
+if type(gns) == "table" and type(gns.EvtBus) == "table" and type(gns.EvtBus.Register) == "function" then
+    local function bumpBagRevision() bagRevision = bagRevision + 1 end
+    gns.EvtBus.Register("BAG_UPDATE_DELAYED", "ProfSolver.bagRev", bumpBagRevision, { mode = "now" })
+    gns.EvtBus.Register("PLAYER_ENTERING_WORLD", "ProfSolver.pew", bumpBagRevision, { mode = "now" })
+elseif type(_G.CreateFrame) == "function" then
     local ok, bagEvents = pcall(_G.CreateFrame, "Frame")
     if ok and type(bagEvents) == "table" then
         bagEvents:RegisterEvent("BAG_UPDATE_DELAYED")

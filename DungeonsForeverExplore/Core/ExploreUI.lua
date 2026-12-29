@@ -526,6 +526,9 @@ end
 local QUESTS = ns.ExploreBookQuests or {}
 
 function EG.CountInBags(id)
+    if ns.BagCache and type(ns.BagCache.Count) == "function" then
+        return ns.BagCache.Count(id, "bankR")
+    end
     local checked = false
     if type(_G.GetItemCount) == "function" then
         local ok, c = pcall(_G.GetItemCount, id)
@@ -583,7 +586,21 @@ function EG.ScanAuto(force)
         EG.__scanAt = nil
         EG.__scanCache = false
     else
-        if (EG.__scanCache and EG.__scanDirty ~= true) or (EG.__scanAt and (now - EG.__scanAt) < 1.0) then return end
+        if EG.__scanCache and EG.__scanDirty ~= true then return end
+        if EG.__scanAt and (now - EG.__scanAt) < 1.0 then
+            if type(C_Timer) == "table" and type(C_Timer.After) == "function" and not EG.__scanRetryPend then
+                local wait = math.max(0.05, 1.0 - (now - EG.__scanAt))
+                EG.__scanRetryPend = true
+                C_Timer.After(wait, function()
+                    EG.__scanRetryPend = false
+                    local t2 = GetTime and GetTime() or 0
+                    if EG.__scanDirty and EG.__scanAt and (t2 - EG.__scanAt) >= 0.95 then
+                        EG.ScanAuto(true)
+                    end
+                end)
+            end
+            return
+        end
     end
     EG.__scanDirty = false
     EG.__scanAt = now
@@ -1283,7 +1300,7 @@ end
 function EG.OnItemData(itemID)
     if not EG.built or not itemID then return end
     if not ns.PageVisible(EG.page) then return end
-    EG._sweepFails = 0
+    if EG.needNames then EG._sweepFails = 0 end
     if EG.sgRefreshNames then pcall(EG.sgRefreshNames) end
     if not EG.needNames or EG._itemRepaint then return end
     EG._itemRepaint = true
@@ -6441,21 +6458,22 @@ Y()
 
     EG.built = true
     EG.building = false
-    ns.EvtPool = ns.EvtPool or {}
-    if not ns.EvtPool.exploreBag then
-        local ev = CreateFrame("Frame")
-        ns.EvtPool.exploreBag = ev
-        if ev.RegisterEvent then
-            pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
-            pcall(ev.RegisterEvent, ev, "QUEST_LOG_UPDATE")
-            ev:SetScript("OnEvent", function(_, event)
-                if event == "BAG_UPDATE_DELAYED" then EG.__scanDirty = true end
-                C_Timer.After(0, function()
-                    if not EG.built or not ns.PageVisible(EG.page) then return end
-                    EG.ScanAuto()
-                    EG.RequestRender()
-                end)
+    if not EG.__bagBusBound then
+        EG.__bagBusBound = true
+        if ns.BagBus and type(ns.BagBus.OnChanged) == "function" then
+            ns.BagBus.OnChanged("ExploreUI.bag", function()
+                EG.__scanDirty = true
+                if not EG.built or not ns.PageVisible(EG.page) then return end
+                EG.ScanAuto()
+                EG.RequestRender()
             end)
+        end
+        if ns.EvtBus and type(ns.EvtBus.Register) == "function" then
+            ns.EvtBus.Register("QUEST_LOG_UPDATE", "ExploreUI.bagQuest", function()
+                if not EG.built or not ns.PageVisible(EG.page) then return end
+                EG.ScanAuto()
+                EG.RequestRender()
+            end, { mode = "now" })
         end
     end
     EG.Render()

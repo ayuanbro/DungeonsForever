@@ -1763,9 +1763,8 @@ if ns.ForeverSkin then
 end
 
 local watcher = CreateFrame("Frame")
-watcher:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 watcher:RegisterEvent("BAG_UPDATE")
-watcher:SetScript("OnEvent", function()
+local function scheduleEnchantRender()
     if not PageLive() then return end
     if E.__pend then return end
     E.__pend = true
@@ -1778,7 +1777,13 @@ watcher:SetScript("OnEvent", function()
         E.__pend = false
         E.Render()
     end
-end)
+end
+watcher:SetScript("OnEvent", function() scheduleEnchantRender() end)
+if ns.BagBus and type(ns.BagBus.OnItemData) == "function" then
+    ns.BagBus.OnItemData("EnchantUI.itemdata", scheduleEnchantRender)
+else
+    watcher:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+end
 
 if WorldMapFrame then
     if type(hooksecurefunc) == "function" then

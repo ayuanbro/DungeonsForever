@@ -4300,9 +4300,6 @@ end
 function G.EnsureListener()
     ns.EvtPool = ns.EvtPool or {}
     if ns.EvtPool.gearItem then return end
-    local ev = CreateFrame("Frame")
-    ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    pcall(ev.RegisterEvent, ev, "QUEST_DATA_LOAD_RESULT")
     local pendIds, pendQ, queued = {}, false, nil
     local function flush()
         queued = nil
@@ -4316,6 +4313,15 @@ function G.EnsureListener()
             pendIds = {}
         end
     end
+    local function armFlush()
+        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            if not queued then queued = C_Timer.After(0, flush) end
+        else
+            flush()
+        end
+    end
+    local ev = CreateFrame("Frame")
+    pcall(ev.RegisterEvent, ev, "QUEST_DATA_LOAD_RESULT")
     ev:SetScript("OnEvent", function(_, event, arg1, success)
         if event == "QUEST_DATA_LOAD_RESULT" then
             if not arg1 then return end
@@ -4324,12 +4330,19 @@ function G.EnsureListener()
             if success == false or not arg1 then return end
             pendIds[#pendIds + 1] = arg1
         end
-        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-            if not queued then queued = C_Timer.After(0, flush) end
-        else
-            flush()
-        end
+        armFlush()
     end)
+    if ns.BagBus and type(ns.BagBus.OnItemData) == "function" then
+        ns.BagBus.OnItemData("GearUI.itemdata", function(_, idMap)
+            if type(idMap) ~= "table" then return end
+            for id in pairs(idMap) do
+                if id then pendIds[#pendIds + 1] = id end
+            end
+            armFlush()
+        end)
+    else
+        pcall(ev.RegisterEvent, ev, "GET_ITEM_INFO_RECEIVED")
+    end
     ns.EvtPool.gearItem = ev
 end
 

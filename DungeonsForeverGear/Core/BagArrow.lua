@@ -64,6 +64,8 @@ local coinCfgStamp = nil
 local coinHooked = false
 local pumping = false
 local cooling = false
+local pendingCoinReset = false
+local pendingIds = nil
 local cacheGen = nil
 local Pump
 local YuiRefresh
@@ -738,7 +740,9 @@ local function NativeScan()
 end
 
 local function NativeRepaint()
-    for btn in pairs(nativeShown) do NativeUpdate(btn) end
+    for btn, s in pairs(nativeShown) do
+        if s and NativeFrameShown(btn) then NativeUpdate(btn) end
+    end
 end
 
 local function NativeRefresh()
@@ -937,31 +941,32 @@ function A.Refresh()
     end
 end
 
-function A.Revalidate()
+function A.Revalidate(resetCoin, idMap)
+    if resetCoin then pendingCoinReset = true end
+    if type(idMap) == "table" then
+        if type(pendingIds) ~= "table" then pendingIds = {} end
+        for id in pairs(idMap) do
+            local n = tonumber(id)
+            if n then pendingIds[n] = true end
+        end
+    end
     if cooling then return end
     cooling = true
-    if C_Timer and C_Timer.After then
-        C_Timer.After(0.2, function()
-            cooling = false
-            local gen = CacheGen()
-            if gen ~= cacheGen then ResetCache(); cacheGen = gen end
-            ResetCoinCache()
-            A.HookYui()
-            A.HookNative()
-            A.HookBagnon()
-            local ok, open = pcall(IsBagOpen)
-            if ok and open then
-                NativeRefresh()
-                BtnRefresh()
-                YuiRefresh()
-                if Pump then Pump() end
-            end
-        end)
-    else
+    local function runPass()
         cooling = false
+        local doCoin = pendingCoinReset
+        local ids = pendingIds
+        pendingCoinReset = false
+        pendingIds = nil
         local gen = CacheGen()
         if gen ~= cacheGen then ResetCache(); cacheGen = gen end
-        ResetCoinCache()
+        if doCoin then ResetCoinCache() end
+        if type(ids) == "table" then
+            for key in pairs(cache) do
+                local cid = tonumber(string.match(key, "item:(%d+)"))
+                if cid and ids[cid] then queued[key] = true end
+            end
+        end
         A.HookYui()
         A.HookNative()
         A.HookBagnon()
@@ -970,8 +975,13 @@ function A.Revalidate()
             NativeRefresh()
             BtnRefresh()
             YuiRefresh()
-            if Pump then Pump() end
+            if next(queued) and Pump then Pump() end
         end
+    end
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.2, runPass)
+    else
+        runPass()
     end
 end
 
@@ -1078,10 +1088,14 @@ Pump = function()
     pumping = true
     local function step()
         local n = 0
+        local changed = false
         for key in pairs(queued) do
             queued[key] = nil
+            local oldV = cache[key]
             local ok, v = pcall(Eval, key)
-            cache[key] = (ok and v) and true or false
+            local newV = (ok and v) and true or false
+            cache[key] = newV
+            if oldV ~= newV then changed = true end
             n = n + 1
             if n >= 20 then break end
         end
@@ -1093,9 +1107,11 @@ Pump = function()
             end
         else
             pumping = false
-            NativeRefresh()
-            BtnRefresh()
-            YuiRefresh()
+            if changed then
+                NativeRefresh()
+                BtnRefresh()
+                YuiRefresh()
+            end
         end
     end
     if C_Timer and C_Timer.After then
@@ -1334,7 +1350,6 @@ function A.Register()
 end
 
 local ev = CreateFrame("Frame")
-ev:RegisterEvent("BAG_UPDATE_DELAYED")
 ev:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 ev:RegisterEvent("PLAYER_LEVEL_UP")
 ev:RegisterEvent("TRAIT_CONFIG_UPDATED")
@@ -1346,7 +1361,7 @@ ev:RegisterEvent("CHARACTER_POINTS_CHANGED")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-ev:SetScript("OnEvent", function(_, event, arg1)
+ev:SetScript("OnEvent", function(_, event, arg1, success)
     if event == "ADDON_LOADED" then
         A.HookYui()
         A.HookNative()
@@ -1365,12 +1380,17 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         end
         return
     end
+    if event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
+        if success ~= false and arg1 ~= nil then A.Revalidate(true, { [arg1] = true }) end
+        return
+    end
     if event ~= "BAG_UPDATE_DELAYED" and event ~= "PLAYER_EQUIPMENT_CHANGED" then
         local BG = ns.BisModule
         if BG and BG.InvalidateSpec then BG.InvalidateSpec() end
     end
     A.Revalidate()
 end)
+A.__evtFrame = ev
 
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
@@ -1398,6 +1418,16 @@ if A.Register() or hooked or native then A.Revalidate() end
 
 A.SyncScrollTags()
 
-if ns.OnItemData then
-    ns.OnItemData(function() A.Revalidate() end)
+if ns.BagBus and type(ns.BagBus.OnChanged) == "function" then
+    ns.BagBus.OnChanged("BagArrow.bag", function() A.Revalidate() end)
+else
+    pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
+end
+if ns.BagBus and type(ns.BagBus.OnItemData) == "function" then
+    ns.BagBus.OnItemData("BagArrow.itemdata", function(_, idMap)
+        if type(idMap) == "table" then A.Revalidate(true, idMap) end
+    end)
+else
+    pcall(ev.RegisterEvent, ev, "GET_ITEM_INFO_RECEIVED")
+    pcall(ev.RegisterEvent, ev, "ITEM_DATA_LOAD_RESULT")
 end

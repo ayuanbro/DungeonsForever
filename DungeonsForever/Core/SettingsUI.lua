@@ -6321,8 +6321,13 @@ function H.BuildScrollAbbr()
             end
         end)
     end
-    f:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    f:SetScript("OnEvent", function(self) if self:IsShown() then self:Refresh() end end)
+    local bagBus = _G.DF_NS and _G.DF_NS.BagBus
+    if bagBus and type(bagBus.OnItemData) == "function" then
+        bagBus.OnItemData("SettingsUI.scrollAbbr", function() if f and f:IsShown() then f:Refresh() end end)
+    else
+        f:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+        f:SetScript("OnEvent", function(self) if self:IsShown() then self:Refresh() end end)
+    end
     f:SetScript("OnShow", function() f:Refresh() end)
     f.Refresh = RefreshRows
     f.addBox = addBox

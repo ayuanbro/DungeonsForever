@@ -1481,6 +1481,7 @@ local function hookButtonText(f, role, tabRow)
     local fs = f:GetFontString()
     if not fs or fs.__dfButtonColor then return end
     fs.__dfButtonColor = true
+    local isSecFn, canAccFn = _G.issecretvalue, _G.canaccessvalue
     hooksecurefunc(fs, "SetTextColor", function(self, r, g, b, a)
         if not active then return end
         local lk = f.__dfLook
@@ -1488,6 +1489,8 @@ local function hookButtonText(f, role, tabRow)
         if lk.role ~= "button" and lk.role ~= "action" and lk.role ~= "step" and lk.role ~= "tab" then return end
         if lk.role == "tab" and lk.tabRow then return end
         if f.IsEnabled and not f:IsEnabled() then return end
+        if isSecFn and (isSecFn(r) or isSecFn(g) or isSecFn(b) or isSecFn(a)) then return end
+        if canAccFn and (not canAccFn(r) or not canAccFn(g) or not canAccFn(b) or not canAccFn(a)) then return end
         if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return end
         if r >= 0.85 or math.abs(r - g) > 0.06 or math.abs(g - b) > 0.06 then return end
         if f.__huiSelected or f.__huiHover or f.__huiPress or lk.selected or lk.over or lk.down then

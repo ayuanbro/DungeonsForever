@@ -1975,3 +1975,432 @@ do
         if C_Timer and C_Timer.After then C_Timer.After(0.2, Check) end
     end)
 end
+
+local _isSecretValueFn = _G.issecretvalue
+local _canAccessValueFn = _G.canaccessvalue
+local _isSecretTableFn = _G.issecrettable
+
+function ns.IsSecretOrBlocked(v)
+    if v == nil then return false end
+    if _isSecretValueFn and _isSecretValueFn(v) then return true end
+    if _canAccessValueFn and not _canAccessValueFn(v) then return true end
+    if type(v) == "table" and _isSecretTableFn and _isSecretTableFn(v) then return true end
+    return false
+end
+
+function ns.Plain(v)
+    if ns.IsSecretOrBlocked(v) then return nil end
+    return v
+end
+
+function ns.ReadablePlainString(v)
+    if ns.IsSecretOrBlocked(v) then return nil, false end
+    if v == nil then return nil, true end
+    if type(v) ~= "string" then return nil, false end
+    if v == "" then return nil, true end
+    return v, true
+end
+
+function ns.SafeTableKey(v, fallback)
+    if ns.IsSecretOrBlocked(v) then return fallback end
+    local t = type(v)
+    if t ~= "string" and t ~= "number" and t ~= "boolean" then return fallback end
+    if t == "string" and v == "" then return fallback end
+    return v
+end
+
+(function()
+    local ns = _G.DF_NS
+    if type(ns) ~= "table" or type(CreateFrame) ~= "function" then return end
+    local unpackFn = unpack or (type(table) == "table" and table.unpack)
+
+    local E = ns.EvtBus or {}
+    ns.EvtBus = E
+    local rt = E.__rt
+    if not rt then
+        rt = {
+            frame = CreateFrame("Frame"),
+            lists = {},
+            byKey = {},
+            stats = {},
+            raw = {},
+            emits = {},
+            internal = {},
+        }
+        E.__rt = rt
+    end
+    local busFrame = rt.frame
+
+    local function blocked(v)
+        if type(ns.IsSecretOrBlocked) == "function" then return ns.IsSecretOrBlocked(v) end
+        if type(issecretvalue) == "function" and issecretvalue(v) then return true end
+        if type(canaccessvalue) == "function" and not canaccessvalue(v) then return true end
+        return false
+    end
+
+    local function invoke(event, entry, ...)
+        rt.stats[event] = rt.stats[event] or {}
+        local st = rt.stats[event][entry.key]
+        if not st then
+            st = { n = 0, total = 0, max = 0, last = 0 }
+            rt.stats[event][entry.key] = st
+        end
+        st.n = st.n + 1
+        local t0 = (type(debugprofilestop) == "function") and debugprofilestop() or nil
+        entry.fn(event, ...)
+        if t0 then
+            local dt = debugprofilestop() - t0
+            st.last = dt
+            st.total = st.total + dt
+            if dt > st.max then st.max = dt end
+        end
+    end
+
+    local function runDeferred(event, entry)
+        if rt.byKey[event] and rt.byKey[event][entry.key] == entry then
+            local a = entry.args or {}
+            invoke(event, entry, unpackFn(a, 1, entry.argc or 0))
+        end
+    end
+
+    local function dispatch(event, ...)
+        local list = rt.lists[event]
+        if not list then return end
+        local n = #list
+        local snap = {}
+        for i = 1, n do snap[i] = list[i] end
+        for i = 1, n do
+            local entry = snap[i]
+            if entry and rt.byKey[event] and rt.byKey[event][entry.key] == entry then
+                local mode = entry.opts.mode
+                if mode == "defer" then
+                    local args = { ... }
+                    entry.args = args
+                    entry.argc = select("#", ...)
+                    if not entry.pend then
+                        entry.pend = true
+                        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+                            C_Timer.After(0, function()
+                                entry.pend = false
+                                runDeferred(event, entry)
+                            end)
+                        else
+                            entry.pend = false
+                            runDeferred(event, entry)
+                        end
+                    end
+                elseif mode == "debounce" then
+                    entry.args = { ... }
+                    entry.argc = select("#", ...)
+                    entry.gen = (entry.gen or 0) + 1
+                    local g = entry.gen
+                    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+                        C_Timer.After(entry.opts.delay or 0.1, function()
+                            if entry.gen == g then runDeferred(event, entry) end
+                        end)
+                    else
+                        runDeferred(event, entry)
+                    end
+                else
+                    invoke(event, entry, ...)
+                end
+            end
+        end
+    end
+
+    busFrame:SetScript("OnEvent", function(_, event, ...)
+        rt.raw[event] = (rt.raw[event] or 0) + 1
+        dispatch(event, ...)
+    end)
+
+    function E.Register(event, key, fn, opts)
+        if type(event) ~= "string" or type(key) ~= "string" or key == "" or type(fn) ~= "function" then
+            return false, "bad_args"
+        end
+        if opts ~= nil and type(opts) ~= "table" then return false, "bad_opts" end
+        opts = opts or {}
+        local isInternal = (opts.internal == true) or (event:sub(1, 3) == "DF_")
+        local byK = rt.byKey[event]
+        if byK and byK[key] then
+            local entry = byK[key]
+            entry.fn = fn
+            entry.opts = opts
+            return true
+        end
+        if not isInternal then
+            local ok, err = pcall(busFrame.RegisterEvent, busFrame, event)
+            if not ok then return false, tostring(err) end
+        end
+        local list = rt.lists[event]
+        if not list then
+            list = {}
+            rt.lists[event] = list
+        end
+        if not byK then
+            byK = {}
+            rt.byKey[event] = byK
+        end
+        local entry = { key = key, fn = fn, opts = opts, pend = false, gen = 0 }
+        list[#list + 1] = entry
+        byK[key] = entry
+        if rt.internal[event] == nil then rt.internal[event] = isInternal end
+        return true
+    end
+
+    function E.Unregister(event, key)
+        local byK = rt.byKey[event]
+        local entry = byK and byK[key]
+        if not entry then return false end
+        byK[key] = nil
+        entry.gen = (entry.gen or 0) + 1
+        entry.pend = false
+        entry.args = nil
+        local list = rt.lists[event]
+        if list then
+            for i = #list, 1, -1 do
+                if list[i] == entry then table.remove(list, i) end
+            end
+            if #list == 0 then
+                rt.lists[event] = nil
+                rt.byKey[event] = nil
+                if not rt.internal[event] then pcall(busFrame.UnregisterEvent, busFrame, event) end
+                rt.internal[event] = nil
+            end
+        end
+        return true
+    end
+
+    function E.Emit(topic, ...)
+        rt.emits[topic] = (rt.emits[topic] or 0) + 1
+        dispatch(topic, ...)
+    end
+
+    function E.RegisteredCount(event)
+        local list = rt.lists[event]
+        return list and #list or 0
+    end
+
+    function E.IsRegistered(event, key)
+        local byK = rt.byKey[event]
+        return not not (byK and byK[key])
+    end
+
+    function E.Stats(event)
+        if event then return rt.stats[event] or {} end
+        return rt.stats
+    end
+
+    function E.RawCounts() return rt.raw end
+    function E.EmitCounts() return rt.emits end
+
+    function E.ResetStats()
+        for _, tbl in pairs(rt.stats) do
+            for _, st in pairs(tbl) do
+                st.n, st.total, st.max, st.last = 0, 0, 0, 0
+            end
+        end
+        rt.raw = {}
+        rt.emits = {}
+        return true
+    end
+
+    local BC = ns.BagCache or {}
+    ns.BagCache = BC
+    BC.bagRev = BC.bagRev or 0
+    BC.itemDataRev = BC.itemDataRev or 0
+
+    local cntCache = { rev = -1, [1] = {}, [2] = {}, [3] = {} }
+    local slotsCache = nil
+
+    local function toNum(v)
+        if v == nil then return nil end
+        if type(v) == "number" then
+            if (_isSecretValueFn and _isSecretValueFn(v)) or (_canAccessValueFn and not _canAccessValueFn(v)) then return nil end
+            return v
+        end
+        if blocked(v) then return nil end
+        local ok, n = pcall(tonumber, v)
+        if ok and type(n) == "number" and not blocked(n) then return n end
+        return nil
+    end
+
+    local function plainVal(v)
+        if v == nil then return nil end
+        if (_isSecretValueFn and _isSecretValueFn(v)) or (_canAccessValueFn and not _canAccessValueFn(v)) then return nil end
+        return v
+    end
+
+    function BC.InvalidateAll()
+        cntCache.rev = -1
+        cntCache[1] = {}; cntCache[2] = {}; cntCache[3] = {}
+        slotsCache = nil
+    end
+
+    function BC.Count(itemID, mode)
+        if type(itemID) ~= "number" or blocked(itemID) then return 0 end
+        local ci = _G.C_Item
+        if type(ci) ~= "table" or type(ci.GetItemCount) ~= "function" then return 0 end
+        local slot = 1
+        local b, r = false, false
+        if mode == "bank" then
+            slot = 2; b = true
+        elseif mode == "bankR" then
+            slot = 3; b = true; r = true
+        end
+        if cntCache.rev ~= BC.bagRev then
+            cntCache.rev = BC.bagRev
+            cntCache[1] = {}; cntCache[2] = {}; cntCache[3] = {}
+        end
+        local t = cntCache[slot]
+        local hit = t[itemID]
+        if hit ~= nil then return hit end
+        local ok, v = pcall(ci.GetItemCount, itemID, b, false, r, false)
+        local n = (ok and toNum(v)) or 0
+        if n < 0 then n = 0 end
+        t[itemID] = n
+        return n
+    end
+
+    function BC.Slots()
+        if slotsCache and slotsCache.rev == BC.bagRev then return slotsCache end
+        local list = {}
+        local totalSlots, free = 0, 0
+        local c = _G.C_Container
+        local getNum = (type(c) == "table") and c.GetContainerNumSlots or nil
+        local getInfo = (type(c) == "table") and c.GetContainerItemInfo or nil
+        local getFree = (type(c) == "table") and c.CalculateTotalNumberOfFreeBagSlots or nil
+        if type(getFree) == "function" then
+            local okF, f = pcall(getFree)
+            free = (okF and toNum(f)) or 0
+        end
+        local bagSlots, baseTotalSlots = {}, 0
+        if type(getNum) == "function" and type(getInfo) == "function" then
+            local baseBags = toNum(_G.NUM_BAG_SLOTS) or 4
+            local nb = math.max(baseBags, toNum(_G.NUM_TOTAL_EQUIPPED_BAG_SLOTS) or 0)
+            for bag = 0, nb do
+                local okN, n = pcall(getNum, bag)
+                local slots = (okN and toNum(n)) or 0
+                bagSlots[bag] = slots
+                totalSlots = totalSlots + slots
+                if bag <= baseBags then baseTotalSlots = baseTotalSlots + slots end
+                for s = 1, slots do
+                    local okI, info = pcall(getInfo, bag, s)
+                    if okI and type(info) == "table" and not blocked(info) and not (_isSecretTableFn and _isSecretTableFn(info)) then
+                        local id = toNum(info.itemID)
+                        if id then
+                            list[#list + 1] = {
+                                bag = bag,
+                                slot = s,
+                                itemID = id,
+                                id = id,
+                                count = toNum(info.stackCount) or 1,
+                                quality = toNum(info.quality) or -1,
+                                isLocked = (info.isLocked == true),
+                                link = plainVal(info.hyperlink),
+                                name = plainVal(info.itemName),
+                                icon = plainVal(info.iconFileID) or plainVal(info.icon),
+                            }
+                        end
+                    end
+                end
+            end
+        end
+        slotsCache = { rev = BC.bagRev, list = list, free = free, totalSlots = totalSlots, baseTotalSlots = baseTotalSlots > 0 and baseTotalSlots or totalSlots, bagSlots = bagSlots, count = #list }
+        return slotsCache
+    end
+
+    local TOPIC_BAG = "DF_BAG_CHANGED"
+    local TOPIC_ITEM = "DF_ITEM_DATA"
+    local CORE_BAG_KEY = "@BagCore.changed"
+    local CORE_ITEM_KEY = "@BagCore.item"
+    local bagCoreOn = false
+    local itemCoreOn = false
+    local bagEmitPend = false
+    local itemEmitPend = false
+    local pendIds = {}
+
+    local BB = ns.BagBus or {}
+    ns.BagBus = BB
+
+    local function ensureBagCore()
+        if bagCoreOn then return end
+        bagCoreOn = true
+        local ok = E.Register("BAG_UPDATE_DELAYED", CORE_BAG_KEY, function()
+            BC.bagRev = BC.bagRev + 1
+            if not bagEmitPend then
+                bagEmitPend = true
+                if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+                    C_Timer.After(0, function()
+                        bagEmitPend = false
+                        E.Emit(TOPIC_BAG, BC.bagRev)
+                    end)
+                else
+                    bagEmitPend = false
+                    E.Emit(TOPIC_BAG, BC.bagRev)
+                end
+            end
+        end, { mode = "now" })
+        if not ok then bagCoreOn = false end
+    end
+
+    local function flushItemData()
+        local cur = pendIds
+        pendIds = {}
+        itemEmitPend = false
+        E.Emit(TOPIC_ITEM, cur, BC.itemDataRev)
+    end
+
+    local function onItemCore(_, itemID, success)
+        if success == false or itemID == nil or blocked(itemID) or type(itemID) ~= "number" then return end
+        BC.itemDataRev = BC.itemDataRev + 1
+        pendIds[itemID] = true
+        if not itemEmitPend then
+            itemEmitPend = true
+            if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+                C_Timer.After(0, flushItemData)
+            else
+                flushItemData()
+            end
+        end
+    end
+
+    local function ensureItemCore()
+        if itemCoreOn then return end
+        itemCoreOn = true
+        local ok1 = E.Register("GET_ITEM_INFO_RECEIVED", CORE_ITEM_KEY, onItemCore, { mode = "now" })
+        local ok2 = E.Register("ITEM_DATA_LOAD_RESULT", CORE_ITEM_KEY, onItemCore, { mode = "now" })
+        if not ok1 and not ok2 then itemCoreOn = false end
+    end
+
+    function BB.OnChanged(key, fn)
+        ensureBagCore()
+        return E.Register(TOPIC_BAG, key, fn, { mode = "now" })
+    end
+
+    function BB.OffChanged(key)
+        local ok = E.Unregister(TOPIC_BAG, key)
+        if E.RegisteredCount(TOPIC_BAG) == 0 and bagCoreOn then
+            E.Unregister("BAG_UPDATE_DELAYED", CORE_BAG_KEY)
+            bagCoreOn = false
+        end
+        return ok
+    end
+
+    function BB.OnItemData(key, fn)
+        ensureItemCore()
+        return E.Register(TOPIC_ITEM, key, fn, { mode = "now" })
+    end
+
+    function BB.OffItemData(key)
+        local ok = E.Unregister(TOPIC_ITEM, key)
+        if E.RegisteredCount(TOPIC_ITEM) == 0 and itemCoreOn then
+            E.Unregister("GET_ITEM_INFO_RECEIVED", CORE_ITEM_KEY)
+            E.Unregister("ITEM_DATA_LOAD_RESULT", CORE_ITEM_KEY)
+            itemCoreOn = false
+        end
+        return ok
+    end
+
+    function BB.Rev() return BC.bagRev end
+    function BB.ItemRev() return BC.itemDataRev end
+end)()

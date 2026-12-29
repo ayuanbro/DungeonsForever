@@ -1898,6 +1898,7 @@ end
 local EXCLUDE = {
     TFItemScanTip = true,
     DFScanTip = true,
+    DFBisDpsTip = true,
 }
 local tipState = setmetatable({}, { __mode = "k" })
 local previewTip

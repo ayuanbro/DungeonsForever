@@ -1162,13 +1162,12 @@ if type(_G.CreateFrame) == "function" then
             "QUEST_TURNED_IN",
             "QUEST_LOG_UPDATE",
             "QUEST_ACCEPTED",
-            "BAG_UPDATE_DELAYED",
             "PLAYER_EQUIPMENT_CHANGED",
             "MERCHANT_CLOSED",
         }) do
             pcall(frame.RegisterEvent, frame, ev)
         end
-        frame:SetScript("OnEvent", function(_, event)
+        local function onSupplyEvent(event)
             local dirty = false
             if not event or DISCOUNT_EVENTS[event] then
                 local sig = M.DiscountSignature()
@@ -1195,7 +1194,13 @@ if type(_G.CreateFrame) == "function" then
                     pcall(ra.NotifyPricesChanged)
                 end
             end
-        end)
+        end
+        frame:SetScript("OnEvent", function(_, event) onSupplyEvent(event) end)
+        if type(gns) == "table" and gns.BagBus and type(gns.BagBus.OnChanged) == "function" then
+            gns.BagBus.OnChanged("ProfSupply.bag", function() onSupplyEvent("BAG_UPDATE_DELAYED") end)
+        else
+            pcall(frame.RegisterEvent, frame, "BAG_UPDATE_DELAYED")
+        end
         M.EventFrame = frame
     end
 end

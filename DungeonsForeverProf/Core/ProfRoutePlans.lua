@@ -1810,24 +1810,31 @@ local function initialize()
         local ok, frame = pcall(_G.CreateFrame, "Frame")
         if ok and type(frame) == "table" and type(frame.RegisterEvent) == "function" and type(frame.SetScript) == "function" then
             pcall(frame.RegisterEvent, frame, "PLAYER_LOGOUT")
-            pcall(frame.RegisterEvent, frame, "BAG_UPDATE_DELAYED")
+            local function refreshPlansBagFreshness()
+                for _, result in pairs(results) do
+                    if result.useBagMaterials then
+                        refreshFreshness(result, result.slug, result.executionOptions or {})
+                    end
+                end
+                local xp = getExecution()
+                local E = getEconomy()
+                if xp and type(xp.GetPlan) == "function" then
+                    for _, slug in ipairs((E and E.PrimaryOrder) or {}) do
+                        local okP, plan = pcall(xp.GetPlan, slug)
+                        if okP and plan and plan.useBagMaterials then
+                            refreshFreshness(plan, slug, plan.executionOptions or {})
+                        end
+                    end
+                end
+            end
+            if type(gns) == "table" and gns.BagBus and type(gns.BagBus.OnChanged) == "function" then
+                gns.BagBus.OnChanged("ProfRoutePlans.bag", refreshPlansBagFreshness)
+            else
+                pcall(frame.RegisterEvent, frame, "BAG_UPDATE_DELAYED")
+            end
             pcall(frame.SetScript, frame, "OnEvent", function(_, event)
                 if event == "BAG_UPDATE_DELAYED" then
-                    for _, result in pairs(results) do
-                        if result.useBagMaterials then
-                            refreshFreshness(result, result.slug, result.executionOptions or {})
-                        end
-                    end
-                    local xp = getExecution()
-                    local E = getEconomy()
-                    if xp and type(xp.GetPlan) == "function" then
-                        for _, slug in ipairs((E and E.PrimaryOrder) or {}) do
-                            local okP, plan = pcall(xp.GetPlan, slug)
-                            if okP and plan and plan.useBagMaterials then
-                                refreshFreshness(plan, slug, plan.executionOptions or {})
-                            end
-                        end
-                    end
+                    refreshPlansBagFreshness()
                     return
                 end
                 for _, job in pairs(jobs) do

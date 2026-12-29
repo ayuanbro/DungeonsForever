@@ -2155,27 +2155,7 @@ local function mapSignature()
 end
 
 local function Init()
-    ns.EvtPool = ns.EvtPool or {}
-    if not ns.EvtPool.exploreAutoBoot then
-        local bootEv = CreateFrame("Frame")
-        ns.EvtPool.exploreAutoBoot = bootEv
-        if bootEv.RegisterEvent then
-            pcall(bootEv.RegisterEvent, bootEv, "BAG_UPDATE_DELAYED")
-            pcall(bootEv.RegisterEvent, bootEv, "QUEST_LOG_UPDATE")
-            pcall(bootEv.RegisterEvent, bootEv, "QUEST_TURNED_IN")
-            pcall(bootEv.RegisterEvent, bootEv, "PLAYER_ENTERING_WORLD")
-            bootEv:SetScript("OnEvent", function()
-                if EG then EG.__scanDirty = true end
-                refreshAutoLater()
-            end)
-        end
-    end
     if not WorldMapFrame then return end
-    local autoEv = ns.EvtPool.exploreAuto
-    if not autoEv then
-        autoEv = CreateFrame("Frame")
-        ns.EvtPool.exploreAuto = autoEv
-    end
     local tickAcc = 0
     local gateAcc = 0
     local ticker = CreateFrame("Frame")
@@ -2234,29 +2214,38 @@ local function Init()
         end
     end
     armExploreDrive()
-    if autoEv.RegisterEvent then
-        pcall(autoEv.RegisterEvent, autoEv, "BAG_UPDATE_DELAYED")
-        pcall(autoEv.RegisterEvent, autoEv, "QUEST_LOG_UPDATE")
-        pcall(autoEv.RegisterEvent, autoEv, "PLAYER_ENTERING_WORLD")
-        pcall(autoEv.RegisterEvent, autoEv, "ZONE_CHANGED_NEW_AREA")
-        pcall(autoEv.RegisterEvent, autoEv, "QUEST_TURNED_IN")
-        autoEv:SetScript("OnEvent", function(_, event)
-            if EG and (event == "BAG_UPDATE_DELAYED" or event == "QUEST_TURNED_IN"
-                    or event == "QUEST_LOG_UPDATE" or event == "PLAYER_ENTERING_WORLD") then
-                EG.__scanDirty = true
-            end
-            if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
-                miniCache, miniLastSig = nil, nil
-                miniLastX, miniLastY = nil, nil
-            end
-            miniKick()
-            if WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
-                if event == "BAG_UPDATE_DELAYED" then refreshAuto() end
-                ns.ExploreMapRefresh()
-                return
-            end
+    local function onBagAuto()
+        if EG then EG.__scanDirty = true end
+        miniKick()
+        if mapShown() then
+            refreshAuto()
+            ns.ExploreMapRefresh()
+        else
             refreshAutoLater()
-        end)
+        end
+    end
+    local function onQuestOrZoneAuto(event)
+        if event == "QUEST_LOG_UPDATE" or event == "PLAYER_ENTERING_WORLD" or event == "QUEST_TURNED_IN" then
+            if EG then EG.__scanDirty = true end
+        end
+        if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+            miniCache, miniLastSig = nil, nil
+            miniLastX, miniLastY = nil, nil
+        end
+        miniKick()
+        if mapShown() then
+            ns.ExploreMapRefresh()
+        else
+            refreshAutoLater()
+        end
+    end
+    if ns.BagBus and type(ns.BagBus.OnChanged) == "function" then
+        ns.BagBus.OnChanged("ExploreMap.bagAuto", onBagAuto)
+    end
+    if ns.EvtBus and type(ns.EvtBus.Register) == "function" then
+        for _, evName in ipairs({ "QUEST_LOG_UPDATE", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "QUEST_TURNED_IN" }) do
+            ns.EvtBus.Register(evName, "ExploreMap.mapAuto", onQuestOrZoneAuto, { mode = "now" })
+        end
     end
     if hooksecurefunc then
         pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", function()

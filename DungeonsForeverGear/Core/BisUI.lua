@@ -608,6 +608,7 @@ local function EnsureDpsTip()
     local ok, tip = pcall(CreateFrame, "GameTooltip", "DFBisDpsTip", UIParent, "GameTooltipTemplate")
     if ok and tip then
         BG.dpsTip = tip
+        if ns.TipLines and type(ns.TipLines.ExcludeTip) == "function" then pcall(ns.TipLines.ExcludeTip, tip) end
         pcall(tip.SetAlpha, tip, 0)
         if tip.SetOwner then pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE") end
     else
@@ -5608,6 +5609,19 @@ local function ScanOwned()
         local id = GetInventoryItemID and GetInventoryItemID("player", slot)
         if id and id > 0 then t[id] = true end
     end
+    local BC = ns.BagCache
+    if BC and type(BC.Slots) == "function" then
+        local okS, snap = pcall(BC.Slots)
+        if okS and type(snap) == "table" and type(snap.list) == "table" then
+            for _, it in ipairs(snap.list) do
+                local iid = type(it) == "table" and it.itemID or nil
+                if type(iid) == "number" and iid > 0 and not (ns.IsSecretOrBlocked and ns.IsSecretOrBlocked(iid)) then
+                    t[iid] = true
+                end
+            end
+            return t
+        end
+    end
     for bag = 0, 11 do
         for s = 1, 32 do
             local iid
@@ -5625,12 +5639,21 @@ local function ScanOwned()
 end
 
 ns.GearBisOwnedDrop = function() BG.__ownedCache = nil end
-ns.EvtPool = ns.EvtPool or {}
-if not ns.EvtPool.bisOwned then
-    ns.EvtPool.bisOwned = CreateFrame("Frame")
-    ns.EvtPool.bisOwned:RegisterEvent("BAG_UPDATE_DELAYED")
-    ns.EvtPool.bisOwned:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-    ns.EvtPool.bisOwned:SetScript("OnEvent", function() if ns.GearBisOwnedDrop then ns.GearBisOwnedDrop() end end)
+local function dropOwnedCache()
+    if ns.GearBisOwnedDrop then ns.GearBisOwnedDrop() end
+end
+if ns.BagBus and type(ns.BagBus.OnChanged) == "function" then
+    ns.BagBus.OnChanged("BisUI.owned", dropOwnedCache)
+else
+    ns.EvtPool = ns.EvtPool or {}
+    if not ns.EvtPool.bisOwned then
+        ns.EvtPool.bisOwned = CreateFrame("Frame")
+        ns.EvtPool.bisOwned:RegisterEvent("BAG_UPDATE_DELAYED")
+        ns.EvtPool.bisOwned:SetScript("OnEvent", dropOwnedCache)
+    end
+end
+if ns.EvtBus and type(ns.EvtBus.Register) == "function" then
+    ns.EvtBus.Register("PLAYER_EQUIPMENT_CHANGED", "BisUI.owned", dropOwnedCache, { mode = "now" })
 end
 function BG.Owned()
     if BG.__ownedCache then return BG.__ownedCache end
@@ -6499,6 +6522,10 @@ function BG.SweepNames()
         BG._sweepQueued = false
         return
     end
+    if not ns.PageVisible(BG.page) then
+        BG._sweepQueued = false
+        return
+    end
     BG.needNames = false
     BG.needScores = false
     local dpsScanN = BG.__swDps or 0
@@ -6647,13 +6674,42 @@ function BG.ScheduleSweep()
     end)
 end
 
-function BG.OnItemData()
+local function IsTrackedBisItem(itemID)
+    if type(itemID) ~= "number" then return true end
+    if askedItem and askedItem[itemID] then return true end
+    if BG.baseId == itemID then return true end
+    local sp = SpecRec()
+    if sp then
+        for _, key in ipairs(ALL_SLOT_KEYS) do
+            if CurItem(sp, key) == itemID or CurEnch(sp, key) == itemID then return true end
+        end
+    end
+    local pool = BG.__pPool
+    if type(pool) ~= "table" or #pool == 0 then pool = BG.pool end
+    for i = 1, #(pool or {}) do
+        local r = pool[i]
+        local rid = type(r) == "table" and (r.item or r.id or r[1]) or nil
+        if rid == itemID then return true end
+    end
+    for _, r in ipairs(BG.enchRows or {}) do
+        if r.__ench and r.__ench.item == itemID then return true end
+    end
+    return false
+end
+
+function BG.OnItemData(itemID)
     if not BG.built then return end
+    if not ns.PageVisible(BG.page) then return end
+    if type(itemID) == "number" then
+        if not IsTrackedBisItem(itemID) then return end
+        scoreCache[itemID] = nil
+        statCache[itemID] = nil
+    else
+        if BG.ClearScoreCache then BG.ClearScoreCache() end
+    end
     BG.needNames = true
     BG.needScores = true
     BG._sweepFails = 0
-    if BG.ClearScoreCache then BG.ClearScoreCache() end
-    if not ns.PageVisible(BG.page) then return end
     if BG._itemRepaint then return end
     local nowMs = 0
     if type(debugprofilestop) == "function" then nowMs = debugprofilestop() end

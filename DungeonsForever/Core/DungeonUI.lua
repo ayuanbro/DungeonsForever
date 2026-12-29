@@ -8819,6 +8819,9 @@ end
 
 function DG.BagItemCount(itemID)
     if type(itemID) ~= "number" then return 0 end
+    if ns.BagCache and type(ns.BagCache.Count) == "function" then
+        return ns.BagCache.Count(itemID, "bank")
+    end
     local gen = DG.__bagGen or 0
     local cache = DG.__bagCnt
     if not cache or cache.gen ~= gen then
@@ -9035,6 +9038,13 @@ end
 
 function DG.EnsureQuestListener()
     if DG.__questEvt then return DG.__questEvt end
+    if ns.BagBus and type(ns.BagBus.OnChanged) == "function" then
+        ns.BagBus.OnChanged("DungeonUI.questBag", function()
+            DG.__bagGen = (DG.__bagGen or 0) + 1
+            DG.SyncItemDone()
+            if U.RefreshQuestRows then U.RefreshQuestRows() end
+        end)
+    end
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("QUEST_TURNED_IN")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -9042,7 +9052,9 @@ function DG.EnsureQuestListener()
     ev:RegisterEvent("QUEST_LOG_UPDATE")
     pcall(ev.RegisterEvent, ev, "QUEST_ACCEPTED")
     pcall(ev.RegisterEvent, ev, "QUEST_REMOVED")
-    pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
+    if not (ns.BagBus and type(ns.BagBus.OnChanged) == "function") then
+        pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
+    end
     ev:SetScript("OnEvent", function(_, event, arg1)
         C_Timer.After(0, function()
             if event == "QUEST_TURNED_IN" then
@@ -9060,7 +9072,7 @@ function DG.EnsureQuestListener()
                 DG.InvalidateQuestDone()
             elseif event == "QUEST_REMOVED" then
                 DG.InvalidateQuestDone()
-            elseif event == "BAG_UPDATE_DELAYED" then
+            elseif event == "BAG_UPDATE_DELAYED" and not (ns.BagBus and type(ns.BagBus.OnChanged) == "function") then
                 DG.__bagGen = (DG.__bagGen or 0) + 1
                 DG.SyncItemDone()
             else

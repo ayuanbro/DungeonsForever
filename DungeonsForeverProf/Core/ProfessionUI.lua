@@ -2380,11 +2380,8 @@ function PD.ItemIcon(id)
 end
 
 function PD.EnsureTipNameRefresh()
-    if PD.__nmEvt or type(_G.CreateFrame) ~= "function" then return end
-    local ev = CreateFrame("Frame")
-    ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    pcall(ev.RegisterEvent, ev, "ITEM_DATA_LOAD_RESULT")
-    ev:SetScript("OnEvent", function(_, _, itemID, success)
+    if PD.__nmEvt then return end
+    local function processItemDataId(itemID, success)
         if itemID == nil or success == false then return end
         local ex = getEX()
         if ex and type(ex.ClearItemNegative) == "function" then ex.ClearItemNegative(itemID) end
@@ -2414,6 +2411,23 @@ function PD.EnsureTipNameRefresh()
                 PD.ShowSpellTip(rr, extra)
             end)
         end
+    end
+    local mainNS = _G.DF_NS
+    local bagBus = type(mainNS) == "table" and mainNS.BagBus or nil
+    if bagBus and type(bagBus.OnItemData) == "function" then
+        bagBus.OnItemData("ProfUI.itemdata", function(_, idMap)
+            if type(idMap) ~= "table" then return end
+            for id in pairs(idMap) do processItemDataId(id, true) end
+        end)
+        PD.__nmEvt = true
+        return
+    end
+    if type(_G.CreateFrame) ~= "function" then return end
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    pcall(ev.RegisterEvent, ev, "ITEM_DATA_LOAD_RESULT")
+    ev:SetScript("OnEvent", function(_, _, itemID, success)
+        processItemDataId(itemID, success)
     end)
     PD.__nmEvt = ev
 end

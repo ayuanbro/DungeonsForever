@@ -497,17 +497,16 @@ end
 
 local function OwnItem(iid)
     if not iid then return false end
+    if ns.BagCache and type(ns.BagCache.Count) == "function" then
+        return ns.BagCache.Count(iid, "bagR") > 0
+    end
     local EG = ns.ExploreModule
     if EG and EG.CountInBags then
         local ok, n = pcall(EG.CountInBags, iid)
-        if ok and (n or 0) > 0 then return true end
-    end
-    if type(GetItemCount) == "function" then
-        local ok, n = pcall(GetItemCount, iid)
-        if ok and (n or 0) > 0 then return true end
+        if ok and type(n) == "number" then return n > 0 end
     end
     if type(C_Item) == "table" and type(C_Item.GetItemCount) == "function" then
-        local ok, n = pcall(C_Item.GetItemCount, iid, true, false, true)
+        local ok, n = pcall(C_Item.GetItemCount, iid, false, false, false)
         if ok and (n or 0) > 0 then return true end
     end
     return false
@@ -1905,37 +1904,6 @@ local function legacyLearned()
     return false
 end
 
-local function legacyLeft()
-    local api = _G.C_Spell
-    if type(api) == "table" and type(api.GetSpellCooldownDuration) == "function" then
-        local ok, obj = pcall(api.GetSpellCooldownDuration, LEGACY_CD_SPELL, true)
-        if ok and type(obj) == "table" then
-            local rem
-            if type(obj.GetRemainingDuration) == "function" then
-                local okR, r = pcall(obj.GetRemainingDuration, obj)
-                if okR and type(r) == "number" and r > 0 then rem = r end
-            end
-            if rem and rem <= 200000 then return rem end
-        end
-    end
-    if type(api) == "table" and type(api.GetSpellCooldown) == "function" then
-        local ok, sc = pcall(api.GetSpellCooldown, LEGACY_CD_SPELL)
-        if ok and type(sc) == "table" then
-            local rem = tonumber(sc.timeUntilEndOfStartRecovery) or tonumber(sc.duration)
-            if rem and rem > 0 and rem <= 200000 then return rem end
-        end
-    end
-    if type(GetSpellCooldown) == "function" then
-        local ok, st, du, en = pcall(GetSpellCooldown, LEGACY_CD_SPELL)
-        if ok and type(st) == "number" and type(du) == "number" and du > 0 and en ~= 0 and en ~= false then
-            local now = (GetTime and GetTime()) or 0
-            local rem = st + du - now
-            if rem > 0 and rem <= 200000 then return rem end
-        end
-    end
-    return nil
-end
-
 local LEGACY_WARN_DEFAULT = 30
 
 local function legacyWatch()
@@ -2182,7 +2150,6 @@ local function FoodList()
     if foodList and (now - foodListAt) < 2 then return foodList end
     foodListAt = now
     foodList = {}
-    if type(C_Container) ~= "table" or type(C_Container.GetContainerItemID) ~= "function" then return foodList end
     local drink, foodSpell
     if type(C_Spell) == "table" and type(C_Spell.GetSpellName) == "function" then
         local ok, n = pcall(C_Spell.GetSpellName, 430)
@@ -2191,28 +2158,49 @@ local function FoodList()
         if ok2 then foodSpell = n2 end
     end
     local seen = {}
+    local function considerFood(id, cnt, sic)
+        if not id then return end
+        local nm, _, _, ilvl, _, _, _, _, _, tex, _, cid, scid = ItemInfo(id)
+        if cid == 0 and scid == 5 then
+            local ok2, sn = pcall(C_Item.GetItemSpell, id)
+            if not (ok2 and drink and sn == drink) then
+                local e = seen[id]
+                if e then
+                    e.count = e.count + cnt
+                else
+                    e = { id = id, name = nm or tostring(id), ilvl = tonumber(ilvl) or 0,
+                          count = cnt, icon = sic or tex, meal = (ok2 and foodSpell and sn == foodSpell) and true or false }
+                    seen[id] = e
+                    foodList[#foodList + 1] = e
+                end
+            end
+        end
+    end
+    local BCa = ns.BagCache
+    if BCa and type(BCa.Slots) == "function" then
+        local okS, snap = pcall(BCa.Slots)
+        if okS and type(snap) == "table" and type(snap.list) == "table" then
+            local maxB = (type(NUM_BAG_SLOTS) == "number" and NUM_BAG_SLOTS) or 4
+            for _, it in ipairs(snap.list) do
+                if it.bag <= maxB then considerFood(it.itemID, it.count or 1, it.icon) end
+            end
+            table.sort(foodList, function(a, b)
+                if a.meal ~= b.meal then return a.meal end
+                if a.ilvl ~= b.ilvl then return a.ilvl > b.ilvl end
+                return a.id < b.id
+            end)
+            return foodList
+        end
+    end
+    if type(C_Container) ~= "table" or type(C_Container.GetContainerItemID) ~= "function" then return foodList end
     local bags = (type(NUM_BAG_SLOTS) == "number" and NUM_BAG_SLOTS) or 4
     for bag = 0, bags do
         local slots = C_Container.GetContainerNumSlots(bag) or 0
         for slot = 1, slots do
             local id = C_Container.GetContainerItemID(bag, slot)
             if id then
-                local nm, _, _, ilvl, _, _, _, _, _, tex, _, cid, scid = ItemInfo(id)
-                if cid == 0 and scid == 5 then
-                    local ok2, sn = pcall(C_Item.GetItemSpell, id)
-                    if not (ok2 and drink and sn == drink) then
-                        local cnt, sic = SlotInfo(bag, slot)
-                        local e = seen[id]
-                        if e then
-                            e.count = e.count + cnt
-                        else
-                            e = { id = id, name = nm or tostring(id), ilvl = tonumber(ilvl) or 0,
-                                  count = cnt, icon = sic or tex, meal = (ok2 and foodSpell and sn == foodSpell) and true or false }
-                            seen[id] = e
-                            foodList[#foodList + 1] = e
-                        end
-                    end
-                end
+                local cnt, sic = SlotInfo(bag, slot)
+                considerFood(id, cnt, sic)
             end
         end
     end
@@ -3661,7 +3649,9 @@ ns.Init(function()
     frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
     frame:RegisterEvent("ZONE_CHANGED")
     frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-    frame:RegisterEvent("BAG_UPDATE_DELAYED")
+    if not (ns.BagBus and type(ns.BagBus.OnChanged) == "function") then
+        frame:RegisterEvent("BAG_UPDATE_DELAYED")
+    end
     frame:RegisterEvent("QUEST_LOG_UPDATE")
     if frame.RegisterUnitEvent then
         frame:RegisterUnitEvent("UNIT_AURA", "player")
@@ -3716,11 +3706,12 @@ ns.Init(function()
             else
                 Z.ScheduleSoft(0.4)
             end
-        elseif event == "BAG_UPDATE_DELAYED" or event == "QUEST_LOG_UPDATE" then
+        elseif event == "BAG_UPDATE_DELAYED" then
+            Z.ScheduleSoft(0.6, true)
+        elseif event == "QUEST_LOG_UPDATE" then
             local EG = ns.ExploreModule
             if EG then
-                if EG.ScanAuto then pcall(EG.ScanAuto, true) end
-                if EG.PersistAutoFound then pcall(EG.PersistAutoFound) end
+                EG.__scanDirty = true
             end
             if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
             questCache.t = -1e9
@@ -3762,6 +3753,11 @@ ns.Init(function()
             Z.OnZoneChanged()
         end
     end)
+    if ns.BagBus and type(ns.BagBus.OnChanged) == "function" then
+        ns.BagBus.OnChanged("ZoneHint.bag", function()
+            Z.ScheduleSoft(0.6, true)
+        end)
+    end
     if ns.ZoneOrb and ns.ZoneOrb.Init then ns.ZoneOrb.Init() end
     if worldAt == nil then
         worldAt = (GetTime and GetTime()) or 0

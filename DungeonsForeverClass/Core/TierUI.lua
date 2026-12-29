@@ -1921,10 +1921,9 @@ function PREP.ResolveSide()
 end
 
 local prepWatch = CreateFrame("Frame")
-prepWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 prepWatch:RegisterEvent("QUEST_TURNED_IN")
 prepWatch:RegisterEvent("QUEST_LOG_UPDATE")
-prepWatch:SetScript("OnEvent", function()
+local function schedulePrepRepaint()
     if not PREP.shown or PREP.__repaint then return end
     PREP.__repaint = true
     if C_Timer and C_Timer.After then
@@ -1937,7 +1936,13 @@ prepWatch:SetScript("OnEvent", function()
             end
         end)
     end
-end)
+end
+prepWatch:SetScript("OnEvent", function() schedulePrepRepaint() end)
+if ns.BagBus and type(ns.BagBus.OnItemData) == "function" then
+    ns.BagBus.OnItemData("TierUI.itemdata", schedulePrepRepaint)
+else
+    prepWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+end
 
 function PREP.JumpToCurrent()
     local idx = PREP.curStep

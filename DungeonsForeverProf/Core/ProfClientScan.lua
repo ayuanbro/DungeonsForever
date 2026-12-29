@@ -1044,11 +1044,11 @@ if type(_G.CreateFrame) == "function" then
             "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED",
             "TRADE_SKILL_DETAILS_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE", "TRAINER_SHOW", "TRAINER_UPDATE",
             "SKILL_LINES_CHANGED", "SPELLS_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_LOGIN", "UPDATE_FACTION",
-            "QUEST_TURNED_IN", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED",
+            "QUEST_TURNED_IN", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "PLAYER_EQUIPMENT_CHANGED",
         }) do
             pcall(frame.RegisterEvent, frame, event)
         end
-        frame:SetScript("OnEvent", function(_, event)
+        local function onClientScanEvent(event)
             if type(E.QueueLearningObservationEvent) == "function" then
                 E.QueueLearningObservationEvent(event)
             end
@@ -1066,7 +1066,13 @@ if type(_G.CreateFrame) == "function" then
             else
                 flush()
             end
-        end)
+        end
+        frame:SetScript("OnEvent", function(_, event) onClientScanEvent(event) end)
+        if type(gns) == "table" and gns.BagBus and type(gns.BagBus.OnChanged) == "function" then
+            gns.BagBus.OnChanged("ProfClientScan.bag", function() onClientScanEvent("BAG_UPDATE_DELAYED") end)
+        else
+            pcall(frame.RegisterEvent, frame, "BAG_UPDATE_DELAYED")
+        end
         E.ClientInputFrame = frame
     end
 end

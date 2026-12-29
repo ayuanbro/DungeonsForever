@@ -4123,5 +4123,14 @@ nameWatch:SetScript("OnEvent", function(_, event, arg1)
     NameArrived()
 end)
 
-nameWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-nameWatch:RegisterEvent("ITEM_DATA_LOAD_RESULT")
+if ns.BagBus and type(ns.BagBus.OnItemData) == "function" then
+    ns.BagBus.OnItemData("ClassCombat.nameItem", function(_, idMap)
+        if type(idMap) ~= "table" then return end
+        for id in pairs(idMap) do
+            if type(id) == "number" then pcall(ReviveOnItem, id) end
+        end
+    end)
+else
+    nameWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    nameWatch:RegisterEvent("ITEM_DATA_LOAD_RESULT")
+end

@@ -416,9 +416,9 @@ function LF.GetStore()
     end
 
     local realm = (type(_G.GetRealmName) == "function" and _G.GetRealmName()) or nil
-    if type(realm) ~= "string" or realm == "" then realm = "未知服务器" end
+    if ns.IsSecretOrBlocked(realm) or type(realm) ~= "string" or realm == "" then realm = "未知服务器" end
     local char = (type(UnitName) == "function" and UnitName("player")) or nil
-    if type(char) ~= "string" or char == "" then char = "未知角色" end
+    if ns.IsSecretOrBlocked(char) or type(char) ~= "string" or char == "" then char = "未知角色" end
 
     local r = lf[realm]
     if type(r) ~= "table" then r = {}; lf[realm] = r end
