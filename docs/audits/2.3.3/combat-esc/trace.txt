@@ -1,0 +1,307 @@
+== base original default cold split map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	nil	clean
+cache at LOGIN	DungeonsForever
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	DungeonsForever
+before ESC	secure	DungeonsForever
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+Native refusal
+stack traceback:
+	replay.lua:106: in function 'DisplayInterfaceActionBlockedMessage'
+	parts/panels.lua:856: in function 'CheckProtectedFunctionsAllowed'
+	parts/panels.lua:920: in function 'HideUIPanel'
+	parts/panels.lua:1131: in function 'CloseSingleWindow'
+	parts/panels.lua:1147: in function 'CloseWindows'
+	parts/panels.lua:1177: in function <parts/panels.lua:1175>
+	[C]: in function 'securecallfunction'
+	parts/esc.lua:101: in function 'TryHandleGameMenuEsc'
+	parts/esc.lua:110: in function 'ToggleGameMenu'
+	parts/binding.lua:1: in function 'binding'
+	replay.lua:264: in function 'press'
+	replay.lua:270: in main chunk
+	[C]: in ?
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	DungeonsForever	visible
+ISOLATE	CloseAllBags	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	DungeonsForever	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	base	original	default	cold	split	map	DungeonsForever	blocked	blocked	closed	DungeonsForever	2 
+
+== master alone - cold split map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	nil	clean
+cache at LOGIN	DungeonsForeverGear
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	DungeonsForeverGear
+before ESC	secure	DungeonsForeverGear
+DisplayInterfaceActionBlockedMessage	DungeonsForeverGear
+Native refusal
+stack traceback:
+	replay.lua:106: in function 'DisplayInterfaceActionBlockedMessage'
+	parts/panels.lua:856: in function 'CheckProtectedFunctionsAllowed'
+	parts/panels.lua:920: in function 'HideUIPanel'
+	parts/panels.lua:1131: in function 'CloseSingleWindow'
+	parts/panels.lua:1147: in function 'CloseWindows'
+	parts/panels.lua:1177: in function <parts/panels.lua:1175>
+	[C]: in function 'securecallfunction'
+	parts/esc.lua:101: in function 'TryHandleGameMenuEsc'
+	parts/esc.lua:110: in function 'ToggleGameMenu'
+	parts/binding.lua:1: in function 'binding'
+	replay.lua:264: in function 'press'
+	replay.lua:270: in main chunk
+	[C]: in ?
+DisplayInterfaceActionBlockedMessage	DungeonsForeverGear
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	DungeonsForeverGear	visible
+ISOLATE	CloseAllBags	secure	DungeonsForeverGear	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	DungeonsForeverGear	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	DungeonsForeverGear	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	alone	-	cold	split	map	DungeonsForeverGear	blocked	blocked	closed	DungeonsForeverGear	2 
+
+== master aloneSafe - cold split map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	nil	clean
+cache at LOGIN	clean
+after PLAYER_ENTERING_WORLD + timers	containerFrames	nil	clean
+before ESC	secure	clean
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	secure	visible
+ISOLATE	CloseAllBags	secure	secure	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	secure	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	secure	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	aloneSafe	-	cold	split	map	clean	closed	closed	closed	-	0 
+
+== live original fruit cold split character ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	nil	clean
+cache at LOGIN	DungeonsForever
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	DungeonsForever
+before ESC	secure	DungeonsForever
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+Native refusal
+stack traceback:
+	replay.lua:106: in function 'DisplayInterfaceActionBlockedMessage'
+	parts/panels.lua:856: in function 'CheckProtectedFunctionsAllowed'
+	parts/panels.lua:920: in function 'HideUIPanel'
+	parts/panels.lua:1131: in function 'CloseSingleWindow'
+	parts/panels.lua:1147: in function 'CloseWindows'
+	parts/panels.lua:1177: in function <parts/panels.lua:1175>
+	[C]: in function 'securecallfunction'
+	parts/esc.lua:101: in function 'TryHandleGameMenuEsc'
+	parts/esc.lua:110: in function 'ToggleGameMenu'
+	parts/binding.lua:1: in function 'binding'
+	replay.lua:264: in function 'press'
+	replay.lua:270: in main chunk
+	[C]: in ?
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	DungeonsForever	visible
+ISOLATE	CloseAllBags	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	DungeonsForever	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	live	original	fruit	cold	split	character	DungeonsForever	blocked	blocked	closed	DungeonsForever	2 
+
+== master original default cold split map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	nil	clean
+cache at LOGIN	DungeonsForever
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	DungeonsForever
+before ESC	secure	DungeonsForever
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+Native refusal
+stack traceback:
+	replay.lua:106: in function 'DisplayInterfaceActionBlockedMessage'
+	parts/panels.lua:856: in function 'CheckProtectedFunctionsAllowed'
+	parts/panels.lua:920: in function 'HideUIPanel'
+	parts/panels.lua:1131: in function 'CloseSingleWindow'
+	parts/panels.lua:1147: in function 'CloseWindows'
+	parts/panels.lua:1177: in function <parts/panels.lua:1175>
+	[C]: in function 'securecallfunction'
+	parts/esc.lua:101: in function 'TryHandleGameMenuEsc'
+	parts/esc.lua:110: in function 'ToggleGameMenu'
+	parts/binding.lua:1: in function 'binding'
+	replay.lua:264: in function 'press'
+	replay.lua:270: in main chunk
+	[C]: in ?
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	DungeonsForever	visible
+ISOLATE	CloseAllBags	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	DungeonsForever	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	original	default	cold	split	map	DungeonsForever	blocked	blocked	closed	DungeonsForever	2 
+
+== master named default cold split map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	nil	clean
+cache at LOGIN	clean
+after PLAYER_ENTERING_WORLD + timers	containerFrames	nil	clean
+before ESC	secure	clean
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	secure	visible
+ISOLATE	CloseAllBags	secure	secure	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	secure	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	secure	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	named	default	cold	split	map	clean	closed	closed	closed	-	0 
+
+== master original default warm split map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	table	clean
+cache at LOGIN	clean
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	clean
+before ESC	secure	clean
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	secure	visible
+ISOLATE	CloseAllBags	secure	secure	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	secure	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	secure	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	original	default	warm	split	map	clean	closed	closed	closed	-	0 
+
+== master original default rewarm split map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	table	clean
+cache at LOGIN	clean
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	clean
+after USE_COMBINED_BAGS_CHANGED	containerFrames	nil	clean
+before ESC	secure	DungeonsForever
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+Native refusal
+stack traceback:
+	replay.lua:106: in function 'DisplayInterfaceActionBlockedMessage'
+	parts/panels.lua:856: in function 'CheckProtectedFunctionsAllowed'
+	parts/panels.lua:920: in function 'HideUIPanel'
+	parts/panels.lua:1131: in function 'CloseSingleWindow'
+	parts/panels.lua:1147: in function 'CloseWindows'
+	parts/panels.lua:1177: in function <parts/panels.lua:1175>
+	[C]: in function 'securecallfunction'
+	parts/esc.lua:101: in function 'TryHandleGameMenuEsc'
+	parts/esc.lua:110: in function 'ToggleGameMenu'
+	parts/binding.lua:1: in function 'binding'
+	replay.lua:264: in function 'press'
+	replay.lua:270: in main chunk
+	[C]: in ?
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	DungeonsForever	visible
+ISOLATE	CloseAllBags	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	DungeonsForever	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	original	default	rewarm	split	map	DungeonsForever	blocked	blocked	closed	DungeonsForever	2 
+
+== master original default late split map ==
+before PLAYER_LOGIN	containerFrames	nil	clean
+cache at LOGIN	DungeonsForever
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	DungeonsForever
+after delayed VARIABLES_LOADED	containerFrames	nil	DungeonsForever
+combined setting	false	DungeonsForever
+before ESC	secure	DungeonsForever
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+Native refusal
+stack traceback:
+	replay.lua:106: in function 'DisplayInterfaceActionBlockedMessage'
+	parts/panels.lua:856: in function 'CheckProtectedFunctionsAllowed'
+	parts/panels.lua:920: in function 'HideUIPanel'
+	parts/panels.lua:1131: in function 'CloseSingleWindow'
+	parts/panels.lua:1147: in function 'CloseWindows'
+	parts/panels.lua:1177: in function <parts/panels.lua:1175>
+	[C]: in function 'securecallfunction'
+	parts/esc.lua:101: in function 'TryHandleGameMenuEsc'
+	parts/esc.lua:110: in function 'ToggleGameMenu'
+	parts/binding.lua:1: in function 'binding'
+	replay.lua:264: in function 'press'
+	replay.lua:270: in main chunk
+	[C]: in ?
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+ISOLATE	CloseBackpack	secure	DungeonsForever	visible
+ISOLATE	CloseBag(1)	secure	DungeonsForever	visible
+ISOLATE	CloseAllBags	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	DungeonsForever	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	original	default	late	split	map	DungeonsForever	blocked	blocked	closed	DungeonsForever	2 
+
+== master original default dirtyCombat split map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	table	clean
+cache at LOGIN	clean
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	clean
+after USE_COMBINED_BAGS_CHANGED	containerFrames	nil	clean
+before ESC	secure	DungeonsForever
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+Native refusal
+stack traceback:
+	replay.lua:106: in function 'DisplayInterfaceActionBlockedMessage'
+	parts/panels.lua:856: in function 'CheckProtectedFunctionsAllowed'
+	parts/panels.lua:920: in function 'HideUIPanel'
+	parts/panels.lua:1131: in function 'CloseSingleWindow'
+	parts/panels.lua:1147: in function 'CloseWindows'
+	parts/panels.lua:1177: in function <parts/panels.lua:1175>
+	[C]: in function 'securecallfunction'
+	parts/esc.lua:101: in function 'TryHandleGameMenuEsc'
+	parts/esc.lua:110: in function 'ToggleGameMenu'
+	parts/binding.lua:1: in function 'binding'
+	replay.lua:264: in function 'press'
+	replay.lua:270: in main chunk
+	[C]: in ?
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	DungeonsForever	visible
+ISOLATE	CloseAllBags	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	DungeonsForever	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	original	default	dirtyCombat	split	map	DungeonsForever	blocked	blocked	closed	DungeonsForever	2 
+
+== master original default cold merged map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	nil	clean
+cache at LOGIN	DungeonsForever
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	DungeonsForever
+before ESC	secure	DungeonsForever
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	secure	visible
+ISOLATE	CloseAllBags	secure	secure	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	DungeonsForever	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	original	default	cold	merged	map	DungeonsForever	closed	closed	closed	-	0 
+
+== master original default cold mergedkey map ==
+after VARIABLES_LOADED	containerFrames	nil	clean
+before PLAYER_LOGIN	containerFrames	nil	clean
+cache at LOGIN	DungeonsForever
+after PLAYER_ENTERING_WORLD + timers	containerFrames	table	DungeonsForever
+before ESC	secure	DungeonsForever
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+Native refusal
+stack traceback:
+	replay.lua:106: in function 'DisplayInterfaceActionBlockedMessage'
+	parts/panels.lua:856: in function 'CheckProtectedFunctionsAllowed'
+	parts/panels.lua:920: in function 'HideUIPanel'
+	parts/panels.lua:1131: in function 'CloseSingleWindow'
+	parts/panels.lua:1147: in function 'CloseWindows'
+	parts/panels.lua:1177: in function <parts/panels.lua:1175>
+	[C]: in function 'securecallfunction'
+	parts/esc.lua:101: in function 'TryHandleGameMenuEsc'
+	parts/esc.lua:110: in function 'ToggleGameMenu'
+	parts/binding.lua:1: in function 'binding'
+	replay.lua:264: in function 'press'
+	replay.lua:270: in main chunk
+	[C]: in ?
+DisplayInterfaceActionBlockedMessage	DungeonsForever
+ISOLATE	CloseBackpack	secure	secure	visible
+ISOLATE	CloseBag(1)	secure	secure	visible
+ISOLATE	CloseAllBags	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_EnumerateContainerFrames	secure	DungeonsForever	visible
+ISOLATE	ContainerFrameUtil_GetShownFrameForID(1)	secure	DungeonsForever	visible
+ISOLATE	CloseWindows (without CloseAllBags)	secure	secure	hidden
+RESULT	master	original	default	cold	mergedkey	map	DungeonsForever	blocked	blocked	closed	DungeonsForever	2 
+

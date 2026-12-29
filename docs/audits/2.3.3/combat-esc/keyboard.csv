@@ -1,0 +1,11 @@
+﻿build,skin,case,propagate_in_combat,shown_after_escape
+live,default,race,false,false
+live,default,reset,true,false
+live,fruit,race,false,false
+live,fruit,reset,true,false
+master,default,race,false,false
+master,default,reset,true,false
+master,fruit,race,false,false
+master,fruit,reset,true,false
+base,default,race,false,false
+base,default,reset,true,false
