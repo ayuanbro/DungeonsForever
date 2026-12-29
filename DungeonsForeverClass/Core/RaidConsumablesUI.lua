@@ -120,23 +120,35 @@ end
 local DB, QtyOf
 local function ShowItemTip(owner, e)
     if not owner or not e then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    if e.id then
-        GameTooltip:SetItemByID(e.id)
-        if e.sub then
-            GameTooltip:AddLine(" ")
-            _G.DF_NS.VisualComp.AddLine(GameTooltip, e.sub, 0.7, 1, 0.7, true)
+    local T = ns.Tip
+    if not T then return end
+    local function drawQty(gt)
+        local d = DB()
+        local q = QtyOf(d, e)
+        if e.slot or e.cat == "protect" or e.cat == "rune" or e.cat == "bomb" or e.cat == "ammo" or e.page == "potion" then
+            gt:AddLine(format(L["需要 ×%d"], q),_G.DF_NS.VisualComp.RGB( 0.8, 0.8, 0.8))
         end
+    end
+    if e.id then
+        T.ShowItem(owner, e.id, {
+            fill = function(gt, id) if gt.SetItemByID then gt:SetItemByID(id) end return true end,
+            afterFill = function(gt)
+                if e.sub then
+                    gt:AddLine(" ")
+                    _G.DF_NS.VisualComp.AddLine(gt, e.sub, 0.7, 1, 0.7, true)
+                end
+                drawQty(gt)
+            end,
+        })
     else
-        GameTooltip:SetText(e.name or "?", 1, 1, 1)
-        if e.sub then _G.DF_NS.VisualComp.AddLine(GameTooltip, e.sub, 0.7, 1, 0.7, true) end
+        T.ShowText(owner, nil, nil, {
+            render = function(gt)
+                gt:SetText(e.name or "?", 1, 1, 1)
+                if e.sub then _G.DF_NS.VisualComp.AddLine(gt, e.sub, 0.7, 1, 0.7, true) end
+                drawQty(gt)
+            end,
+        })
     end
-    local d = DB()
-    local q = QtyOf(d, e)
-    if e.slot or e.cat == "protect" or e.cat == "rune" or e.cat == "bomb" or e.cat == "ammo" or e.page == "potion" then
-        GameTooltip:AddLine(format(L["需要 ×%d"], q),_G.DF_NS.VisualComp.RGB( 0.8, 0.8, 0.8))
-    end
-    GameTooltip:Show()
 end
 
 function DB()

@@ -886,7 +886,7 @@ local function nlNameMapNext()
     while st.pi < st.np and (debugprofilestop and (debugprofilestop() - t0) < budget or not debugprofilestop) do
         local pi = st.pi
         st.pi = pi + 1
-        local page = ns.__SearchStore("X-DFS-N-itemName-" .. pi)
+        local page = ns.__SearchStore("X-DFS-N-" .. (st.box or "itemName") .. "-" .. pi)
         if type(page) == "table" then
             local ids = page.ids or ""
             local blob = page.blob or ""
@@ -919,9 +919,17 @@ local function nlNameMapStart()
     if NL_MAP_STATE then return nil end
     local map = {}
     local man = ns.__SearchStore and ns.__SearchStore("X-DFS-NM") or nil
-    local e = type(man) == "table" and man.itemName or nil
+    local box = "itemName"
+    local locf = _G.DF_Locale
+    if type(locf) == "function" then
+        local ok, v = pcall(locf)
+        if ok and v == "zhTW" and type(man) == "table" and type(man.itemNameTW) == "table" then
+            box = "itemNameTW"
+        end
+    end
+    local e = type(man) == "table" and man[box] or nil
     local np = (type(e) == "table" and e.pages) or 0
-    NL_MAP_STATE = { map = map, pi = 0, np = np, done = false }
+    NL_MAP_STATE = { map = map, pi = 0, np = np, done = false, box = box }
     if np < 1 then
         NL_MAP_STATE.done = true
         NL_NAME_MAP = map

@@ -2538,3 +2538,273 @@ do
         TL.__stackEvt = ev
     end
 end
+
+(function()
+    local ns = _G.DF_NS
+    if type(ns) ~= "table" or type(ns.Tip) == "table" then return end
+    local T = {}
+    ns.Tip = T
+
+    local function AddLine(tt, text, r, g, b, wrap)
+        if _G.DF_NS and _G.DF_NS.VisualComp and _G.DF_NS.VisualComp.AddLine then
+            return _G.DF_NS.VisualComp.AddLine(tt, text, r, g, b, wrap)
+        end
+    end
+
+    local function AddDoubleLine(tt, left, right, r1, g1, b1, r2, g2, b2)
+        if _G.DF_NS and _G.DF_NS.VisualComp and _G.DF_NS.VisualComp.AddDoubleLine then
+            return _G.DF_NS.VisualComp.AddDoubleLine(tt, left, right, r1, g1, b1, r2, g2, b2)
+        end
+    end
+
+    local function TitleOk(v)
+        if type(v) ~= "string" then return false end
+        if type(issecretvalue) == "function" and issecretvalue(v) then return false end
+        if type(canaccessvalue) == "function" and not canaccessvalue(v) then return false end
+        return v ~= ""
+    end
+
+    local function SetOwner(tt, owner, anchor)
+        if type(tt.SetOwner) == "function" then
+            pcall(tt.SetOwner, tt, owner, anchor or "ANCHOR_RIGHT")
+        end
+    end
+
+    local function ClearLines(tt)
+        if type(tt.ClearLines) == "function" then pcall(tt.ClearLines, tt) end
+    end
+
+    local function ShowTip(tt)
+        if type(tt.Show) == "function" then pcall(tt.Show, tt) end
+    end
+
+    local function NumLinesOk(tt)
+        if type(tt.NumLines) ~= "function" then return true end
+        local ok, n = pcall(tt.NumLines, tt)
+        return ok and type(n) == "number" and n > 0
+    end
+
+    local function FlipLeft(tt, owner)
+        if type(tt.GetRight) ~= "function" then return end
+        local ok, r = pcall(tt.GetRight, tt)
+        if not ok or type(r) ~= "number" then return end
+        local sw = type(GetScreenWidth) == "function" and GetScreenWidth() or nil
+        if type(sw) ~= "number" or sw <= 0 or r <= sw - 4 then return end
+        if type(tt.ClearAllPoints) ~= "function" or type(tt.SetPoint) ~= "function" then return end
+        pcall(tt.ClearAllPoints, tt)
+        pcall(tt.SetPoint, tt, "TOPRIGHT", owner, "TOPLEFT", 0, 0)
+    end
+
+    local function RGBOf(c, dr, dg, db)
+        if type(c) == "table" then
+            local r = type(c[1]) == "number" and c[1] or dr
+            local g = type(c[2]) == "number" and c[2] or dg
+            local b = type(c[3]) == "number" and c[3] or db
+            return r, g, b
+        end
+        return dr, dg, db
+    end
+
+    local function FillExtra(tt, opts)
+        if type(opts.extraLines) ~= "table" then return end
+        if opts.extraSpacer and #opts.extraLines > 0 then
+            if type(tt.AddLine) == "function" then tt:AddLine(" ") end
+        end
+        local er, eg, eb = RGBOf(opts.extraColor, 0.55, 0.75, 0.55)
+        for _, ln in ipairs(opts.extraLines) do
+            if type(ln) == "string" then
+                AddLine(tt, ln, er, eg, eb, true)
+            elseif type(ln) == "table" then
+                local text = ln.text or ln[1]
+                if text ~= nil then
+                    local lr = ln.r
+                    if lr == nil then lr = ln[2] end
+                    if type(lr) ~= "number" then lr = er end
+                    local lg = ln.g
+                    if lg == nil then lg = ln[3] end
+                    if type(lg) ~= "number" then lg = eg end
+                    local lb = ln.b
+                    if lb == nil then lb = ln[4] end
+                    if type(lb) ~= "number" then lb = eb end
+                    local wrap = ln.wrap
+                    if wrap == nil then wrap = ln[5] end
+                    if wrap == nil then wrap = true end
+                    if type(ln.right) == "string" then
+                        AddDoubleLine(tt, text, ln.right, lr, lg, lb, ln.rr or 1, ln.rg or 1, ln.rb or 1)
+                    else
+                        AddLine(tt, text, lr, lg, lb, wrap)
+                    end
+                end
+            end
+        end
+    end
+
+    function T.ShowItem(owner, id, opts)
+        local gt = _G.GameTooltip
+        if not gt or not owner then return false end
+        opts = opts or {}
+        SetOwner(gt, owner, opts.anchor or "ANCHOR_RIGHT")
+        local ok = false
+        if type(opts.fill) == "function" then
+            local fok, res = pcall(opts.fill, gt, id)
+            ok = fok and res == true
+        elseif opts.useHyperlink then
+            local link = opts.link
+            if link == nil and type(opts.linkFn) == "function" then
+                local lok, l = pcall(opts.linkFn, id)
+                if lok then link = l end
+            end
+            if link and type(gt.SetHyperlink) == "function" then
+                ok = pcall(gt.SetHyperlink, gt, link) and NumLinesOk(gt)
+            end
+        elseif id ~= nil and type(gt.SetItemByID) == "function" then
+            if opts.fillMode == "pcallOnly" then
+                ok = pcall(gt.SetItemByID, gt, id)
+            else
+                ok = pcall(gt.SetItemByID, gt, id) and NumLinesOk(gt)
+            end
+        end
+        if not ok then
+            if type(opts.fallback) == "function" then
+                opts.fallback(gt, id)
+            elseif type(opts.fill) ~= "function" then
+                ClearLines(gt)
+                local cr, cg, cb = RGBOf(opts.fallbackColor, 1, 1, 1)
+                local fw = true
+                if opts.fallbackWrap ~= nil then fw = opts.fallbackWrap end
+                local name = opts.name
+                if name == nil then name = id ~= nil and ("#" .. tostring(id)) or "" end
+                AddLine(gt, name, cr, cg, cb, fw)
+            end
+        end
+        FillExtra(gt, opts)
+        if type(opts.afterFill) == "function" then
+            opts.afterFill(gt, ok)
+        end
+        ShowTip(gt)
+        if opts.flip then FlipLeft(gt, owner) end
+        return true
+    end
+
+    function T.ShowSpell(owner, id, opts)
+        local gt = _G.GameTooltip
+        if not gt or not owner then return false end
+        opts = opts or {}
+        SetOwner(gt, owner, opts.anchor or "ANCHOR_RIGHT")
+        local ok = false
+        if type(opts.fill) == "function" then
+            local fok, res = pcall(opts.fill, gt, id)
+            ok = fok and res == true
+        elseif id ~= nil and type(gt.SetSpellByID) == "function" then
+            if opts.fillMode == "pcallOnly" then
+                ok = pcall(gt.SetSpellByID, gt, id)
+            else
+                ok = pcall(gt.SetSpellByID, gt, id) and NumLinesOk(gt)
+            end
+        end
+        if not ok then
+            if type(opts.fallback) == "function" then
+                opts.fallback(gt, id)
+            elseif type(opts.fill) ~= "function" then
+                ClearLines(gt)
+                local cr, cg, cb = RGBOf(opts.fallbackColor, 1, 1, 1)
+                local fw = true
+                if opts.fallbackWrap ~= nil then fw = opts.fallbackWrap end
+                local name = opts.name
+                if name == nil then
+                    local fmt = ns.L and ns.L["法术 #%d"]
+                    if tonumber(id) and type(fmt) == "string" then
+                        name = string.format(fmt, id)
+                    else
+                        name = id ~= nil and ("#" .. tostring(id)) or "?"
+                    end
+                end
+                AddLine(gt, name, cr, cg, cb, fw)
+            end
+        end
+        FillExtra(gt, opts)
+        if type(opts.afterFill) == "function" then
+            opts.afterFill(gt, ok)
+        end
+        ShowTip(gt)
+        if opts.flip then FlipLeft(gt, owner) end
+        return true
+    end
+
+    function T.ShowText(owner, title, lines, opts)
+        local gt = _G.GameTooltip
+        if not gt or not owner then return false end
+        opts = opts or {}
+        SetOwner(gt, owner, opts.anchor or "ANCHOR_RIGHT")
+        ClearLines(gt)
+        if type(opts.render) == "function" then
+            opts.render(gt)
+        else
+            local wrapDefault = opts.wrap ~= false
+            if TitleOk(title) then
+                local tr, tg, tb = RGBOf(opts.titleColor, 1, 0.82, 0)
+                AddLine(gt, title, tr, tg, tb, wrapDefault)
+            end
+            if type(lines) == "table" then
+                for _, l in ipairs(lines) do
+                    if type(l) == "string" then
+                        local cr, cg, cb = RGBOf(opts.color, 1, 1, 1)
+                        AddLine(gt, l, cr, cg, cb, wrapDefault)
+                    elseif type(l) == "table" then
+                        local text = l.text or l[1]
+                        if text ~= nil then
+                            local lr = l.r
+                            if lr == nil then lr = l[2] end
+                            if type(lr) ~= "number" then lr = 1 end
+                            local lg = l.g
+                            if lg == nil then lg = l[3] end
+                            if type(lg) ~= "number" then lg = 1 end
+                            local lb = l.b
+                            if lb == nil then lb = l[4] end
+                            if type(lb) ~= "number" then lb = 1 end
+                            local w = l.wrap
+                            if w == nil then w = l[5] end
+                            if w == nil then w = wrapDefault end
+                            if type(l.right) == "string" then
+                                AddDoubleLine(gt, text, l.right, lr, lg, lb, l.rr or lr, l.rg or lg, l.rb or lb)
+                            else
+                                AddLine(gt, text, lr, lg, lb, w)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        ShowTip(gt)
+        if opts.flip then FlipLeft(gt, owner) end
+        return true
+    end
+
+    function T.Hide(owner)
+        local gt = _G.GameTooltip
+        if not gt then return end
+        if owner == nil then
+            if type(gt.Hide) == "function" then pcall(gt.Hide, gt) end
+            return
+        end
+        if type(gt.GetOwner) ~= "function" or type(gt.Hide) ~= "function" then return end
+        local ok, cur = pcall(gt.GetOwner, gt)
+        if ok and cur == owner then pcall(gt.Hide, gt) end
+    end
+
+    function T.BindText(frame, tip, opts)
+        if frame == nil or type(frame.SetScript) ~= "function" then return false end
+        opts = opts or {}
+        frame:SetScript("OnEnter", function(self)
+            T.ShowText(self, nil, { tip }, {
+                anchor = opts.anchor or "ANCHOR_TOP",
+                color = opts.color or { 1, 1, 1 },
+                wrap = true,
+            })
+        end)
+        frame:SetScript("OnLeave", function(self)
+            T.Hide(self)
+        end)
+        return true
+    end
+end)()

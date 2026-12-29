@@ -32,9 +32,14 @@ f:SetPoint("CENTER")
 f:Hide()
 
 f:EnableKeyboard(true)
+local propagateRestorePending = false
 local function DFResetKeyboardPropagate()
     if not f then return end
-    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        propagateRestorePending = true
+        return
+    end
+    propagateRestorePending = false
     if type(f.SetPropagateKeyboardInput) == "function" then
         pcall(f.SetPropagateKeyboardInput, f, true)
     end
@@ -44,6 +49,7 @@ f:SetScript("OnKeyDown", function(self, key)
     local isCombat = type(InCombatLockdown) == "function" and InCombatLockdown()
     if key == "ESCAPE" and self:IsShown() then
         if not isCombat then
+            propagateRestorePending = true
             self:SetPropagateKeyboardInput(false)
             if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
                 C_Timer.After(0, DFResetKeyboardPropagate)
@@ -69,10 +75,17 @@ f:SetScript("OnKeyDown", function(self, key)
         return
     end
     if not isCombat then
+        propagateRestorePending = false
         self:SetPropagateKeyboardInput(true)
     end
 end)
 f:HookScript("OnShow", DFResetKeyboardPropagate)
+f:RegisterEvent("PLAYER_REGEN_ENABLED")
+f:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_ENABLED" and propagateRestorePending then
+        DFResetKeyboardPropagate()
+    end
+end)
 
 ns.MainFrame = f
 ns.TalentSimFrame = f

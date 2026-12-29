@@ -214,14 +214,12 @@ end
 
 local function SpellTip(owner, spellID)
     if not GameTooltip then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:ClearLines()
-    local ok = GameTooltip.SetSpellByID and pcall(GameTooltip.SetSpellByID, GameTooltip, spellID)
-    if not ok then
-        local o = OVR and OVR.spell and OVR.spell[spellID]
-        GameTooltip:AddLine(o or format(L["法术 #%d"], spellID), 1, 1, 1, true)
-    end
-    GameTooltip:Show()
+    local T = ns.Tip
+    if not T or not T.ShowSpell then return end
+    T.ShowSpell(owner, spellID, {
+        fillMode = "pcallOnly",
+        name = (OVR and OVR.spell and OVR.spell[spellID]) or format(L["法术 #%d"], spellID),
+    })
 end
 
 local function PetSpecies(rec)
@@ -539,7 +537,7 @@ local function Cardify(f, bgA, edA)
 end
 
 local function TipOff()
-    if GameTooltip then GameTooltip:Hide() end
+    if ns.Tip then ns.Tip.Hide(nil) elseif GameTooltip then GameTooltip:Hide() end
 end
 
 local function ApplyCam(m)

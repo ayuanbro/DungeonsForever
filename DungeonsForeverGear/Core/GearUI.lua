@@ -1606,7 +1606,7 @@ end
 local function TipOff()
     G.__tipOwner = nil
     G.__tipId = nil
-    if GameTooltip then GameTooltip:Hide() end
+    if ns.Tip then ns.Tip.Hide(nil) elseif GameTooltip then GameTooltip:Hide() end
 end
 
 local function SaveQset()

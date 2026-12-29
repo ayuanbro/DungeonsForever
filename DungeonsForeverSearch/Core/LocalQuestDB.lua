@@ -173,6 +173,27 @@ local function nameManifest()
     return nil
 end
 
+local function isTW()
+    local f = _G.DF_Locale
+    if type(f) == "function" then
+        local ok, v = pcall(f)
+        if ok and v == "zhTW" then return true end
+    end
+    return false
+end
+
+local function nameField(kind)
+    local base = NAME_FIELD[kind]
+    if not base then return nil end
+    if isTW() then
+        local man = nameManifest()
+        if type(man) == "table" and type(man[base .. "TW"]) == "table" then
+            return base .. "TW"
+        end
+    end
+    return base
+end
+
 local function nameTotal(field)
     local man = nameManifest()
     local e = man and man[field]
@@ -313,7 +334,8 @@ local function makeSlot(kind, fields)
             if not key then return nil end
             local v
             if field == "name" and NAME_FIELD[kind] then
-                v = { n = nameTotal(NAME_FIELD[kind]), paged = true }
+                local nf = nameField(kind) or NAME_FIELD[kind]
+                v = { n = nameTotal(nf), paged = true }
             elseif DETAIL_FIELDS[key] then
                 v = lazy({ shardField = key })
             else
@@ -427,7 +449,7 @@ local function fieldOf(kind, id, field)
     local p = P[kind]
     if not p then return nil end
     if field == "name" then
-        local nf = NAME_FIELD[kind]
+        local nf = nameField(kind)
         if nf then return nameByIdPaged(nf, id) end
         return p.name and nameOf(p.name, id)
     end
@@ -1158,7 +1180,7 @@ function S.ScanKind(kind, query, limit)
     local out = {}
     if q == "" then return out end
     limit = limit or 40
-    local nf = NAME_FIELD[kind]
+    local nf = nameField(kind)
     if nf then
         scanNamePages(nf, q, limit, function(id, nm)
             local pos = string.find(string.lower(nm), q, 1, true) or 1

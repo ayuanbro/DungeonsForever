@@ -1770,6 +1770,7 @@ local function ensureDFScan()
     if not DFScan then
         DFScan = CreateFrame("GameTooltip", "DFScanTip", WorldFrame, "GameTooltipTemplate")
         DFScan:SetOwner(WorldFrame, "ANCHOR_NONE")
+        if ns.TipLines and ns.TipLines.ExcludeTip then pcall(ns.TipLines.ExcludeTip, DFScan) end
     end
     return DFScan
 end

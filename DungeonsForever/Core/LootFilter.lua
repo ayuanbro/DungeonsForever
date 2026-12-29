@@ -89,6 +89,7 @@ function LF.EnsureScanTip()
         LF.scanTip = tip
         pcall(tip.SetAlpha, tip, 0)
         if tip.SetOwner then pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE") end
+        if ns.TipLines and ns.TipLines.ExcludeTip then pcall(ns.TipLines.ExcludeTip, tip) end
     end
     return LF.scanTip
 end

@@ -252,14 +252,15 @@ end
 
 local function ItemTip(owner, id)
     if not (GameTooltip and id) then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:ClearLines()
-    local ok = pcall(GameTooltip.SetItemByID, GameTooltip, id)
-    if not ok then
-        local _, link = GetInfo(id)
-        if link then pcall(GameTooltip.SetHyperlink, GameTooltip, link) end
-    end
-    GameTooltip:Show()
+    local T = ns.Tip
+    if not T or not T.ShowItem then return end
+    T.ShowItem(owner, id, {
+        fillMode = "pcallOnly",
+        fallback = function(tt, itemId)
+            local _, link = GetInfo(itemId)
+            if link and tt.SetHyperlink then pcall(tt.SetHyperlink, tt, link) end
+        end,
+    })
 end
 
 local function Chip(parent)

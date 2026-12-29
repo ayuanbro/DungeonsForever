@@ -154,7 +154,7 @@ local function ItemTip(btn, id)
     btn:SetScript("OnEnter", function(self)
         if DG.ShowItemTip then DG.ShowItemTip(self, { id }) end
     end)
-    btn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    btn:SetScript("OnLeave", function(self) if ns.Tip then ns.Tip.Hide(self) elseif GameTooltip then GameTooltip:Hide() end end)
     btn:SetScript("OnClick", function(self, button)
         if DG.ItemShiftClick then
             self.__it = { id }

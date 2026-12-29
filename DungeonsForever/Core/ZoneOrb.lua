@@ -3137,37 +3137,21 @@ Tip = function(owner, title, desc, foot)
 end
 
 local function ItemTip(owner, id, name, desc, foot)
-    if not (GameTooltip and owner) then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    local ok = false
-    if id and GameTooltip.SetItemByID then
-        ok = pcall(GameTooltip.SetItemByID, GameTooltip, id)
-        if ok then ok = (GameTooltip:NumLines() or 0) > 0 end
-    end
-    if not ok then
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(name or "", 1, 1, 1, true)
-    end
-    AddGray(desc)
-    AddAccent(foot)
-    GameTooltip:Show()
+    local T = ns.Tip
+    if not T or not T.ShowItem then return end
+    T.ShowItem(owner, id, {
+        name = name or "",
+        afterFill = function() AddGray(desc); AddAccent(foot) end,
+    })
 end
 
 local function SpellTip(owner, id, name, sub, foot)
-    if not (GameTooltip and owner) then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    local ok = false
-    if id and GameTooltip.SetSpellByID then
-        ok = pcall(GameTooltip.SetSpellByID, GameTooltip, id)
-        if ok then ok = (GameTooltip:NumLines() or 0) > 0 end
-    end
-    if not ok then
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(name or "", 1, 1, 1, true)
-    end
-    AddGray(sub)
-    AddAccent(foot)
-    GameTooltip:Show()
+    local T = ns.Tip
+    if not T or not T.ShowSpell then return end
+    T.ShowSpell(owner, id, {
+        name = name or "",
+        afterFill = function() AddGray(sub); AddAccent(foot) end,
+    })
 end
 
 local function OpenQuestPage(qid, slug)

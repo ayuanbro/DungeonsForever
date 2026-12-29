@@ -241,13 +241,10 @@ local function SetOutline(bt, on, r, g, b)
 end
 
 local function SetTip(frame, tip)
-    frame:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(tip, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local T = ns.Tip
+    if T and T.BindText then
+        T.BindText(frame, tip, { anchor = "ANCHOR_TOP" })
+    end
 end
 
 local function EnsureContent()

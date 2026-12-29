@@ -3803,49 +3803,46 @@ end
 
 local function ItemTip(owner, itemID, extra)
     if not GameTooltip then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:ClearLines()
-    local link = DG.ItemLink(itemID)
-    local ok = false
-    if link then
-        ok = pcall(GameTooltip.SetHyperlink, GameTooltip, link)
-            and type(GameTooltip.NumLines) == "function"
-            and (GameTooltip:NumLines() or 0) > 0
-    end
-    if not ok then
-        _G.DF_NS.VisualComp.AddLine(GameTooltip, DG.ItemName(itemID), 0.8, 0.8, 0.8, true)
-    end
-    if extra then
-        for _, ln in ipairs(extra) do
-            _G.DF_NS.VisualComp.AddLine(GameTooltip, ln, 0.55, 0.75, 0.55, true)
-        end
-    end
-    GameTooltip:Show()
+    local T = ns.Tip
+    if not T or not T.ShowItem then return end
+    T.ShowItem(owner, itemID, {
+        useHyperlink = true,
+        link = DG.ItemLink(itemID),
+        fallback = function(gt)
+            _G.DF_NS.VisualComp.AddLine(gt, DG.ItemName(itemID), 0.8, 0.8, 0.8, true)
+        end,
+        extraLines = type(extra) == "table" and extra or nil,
+        extraColor = { 0.55, 0.75, 0.55 },
+    })
 end
 
 local function TipOff()
-    if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end
+    if ns.Tip then ns.Tip.Hide(nil) elseif GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end
 end
 
 local function EnchTip(owner, e)
     if not GameTooltip or not e then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:ClearLines()
-    _G.DF_NS.VisualComp.AddLine(GameTooltip, EnchName(e), 1, 0.82, 0.4, true)
-    if e.eff and e.eff ~= "" then
-        _G.DF_NS.VisualComp.AddLine(GameTooltip, e.eff, 0.9, 0.9, 0.9, true)
-    end
-    if e.lvl then
-        _G.DF_NS.VisualComp.AddLine(GameTooltip, format(L["附魔 %d"], e.lvl), 0.6, 0.65, 0.7, true)
-    end
-    if type(e.mats) == "table" and #e.mats > 0 then
-        local parts = {}
-        for _, m in ipairs(e.mats) do
-            parts[#parts + 1] = (DG.ItemName(m[1]) or tostring(m[1])) .. " x" .. tostring(m[2] or 1)
-        end
-        _G.DF_NS.VisualComp.AddLine(GameTooltip, format(L["材料：%s"], table.concat(parts, "、")), 0.7, 0.7, 0.7, true)
-    end
-    GameTooltip:Show()
+    local T = ns.Tip
+    if not T or not T.ShowText then return end
+    T.ShowText(owner, nil, nil, {
+        render = function(gt)
+            local VC = _G.DF_NS.VisualComp
+            VC.AddLine(gt, EnchName(e), 1, 0.82, 0.4, true)
+            if e.eff and e.eff ~= "" then
+                VC.AddLine(gt, e.eff, 0.9, 0.9, 0.9, true)
+            end
+            if e.lvl then
+                VC.AddLine(gt, format(L["附魔 %d"], e.lvl), 0.6, 0.65, 0.7, true)
+            end
+            if type(e.mats) == "table" and #e.mats > 0 then
+                local parts = {}
+                for _, m in ipairs(e.mats) do
+                    parts[#parts + 1] = (DG.ItemName(m[1]) or tostring(m[1])) .. " x" .. tostring(m[2] or 1)
+                end
+                VC.AddLine(gt, format(L["材料：%s"], table.concat(parts, "、")), 0.7, 0.7, 0.7, true)
+            end
+        end,
+    })
 end
 
 local function LinkToChat(itemID)

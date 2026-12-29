@@ -381,19 +381,50 @@ local function NativeInCombat()
     return type(InCombatLockdown) == "function" and InCombatLockdown() == true
 end
 
+local function IsSecretOrBlocked(v)
+    if v == nil then return false end
+    if type(issecretvalue) == "function" and issecretvalue(v) then return true end
+    if type(canaccessvalue) == "function" and not canaccessvalue(v) then return true end
+    if type(v) == "table" and type(issecrettable) == "function" and issecrettable(v) then return true end
+    return false
+end
+
+local function IsReadableNumber(v)
+    if IsSecretOrBlocked(v) then return false end
+    return type(v) == "number"
+end
+
+local function ReadableLink(v)
+    if IsSecretOrBlocked(v) then return nil, false end
+    if v == nil then return nil, true end
+    if type(v) ~= "string" then return nil, false end
+    if v == "" then return nil, true end
+    return v, true
+end
+
 local function NativeLink(bag, slot)
-    if not bag or not slot then return nil end
+    if not IsReadableNumber(bag) or not IsReadableNumber(slot) then return nil, false end
     local C = _G.C_Container
-    if type(C) ~= "table" then return nil end
+    if type(C) ~= "table" then return nil, true end
     if type(C.GetContainerItemLink) == "function" then
         local ok, l = pcall(C.GetContainerItemLink, bag, slot)
-        if ok and type(l) == "string" and l ~= "" then return l end
+        if ok then
+            local link, done = ReadableLink(l)
+            if link then return link, true end
+            if not done then return nil, false end
+        end
     end
     if type(C.GetContainerItemInfo) == "function" then
         local ok, info = pcall(C.GetContainerItemInfo, bag, slot)
-        if ok and type(info) == "table" and type(info.hyperlink) == "string" and info.hyperlink ~= "" then return info.hyperlink end
+        if ok and type(info) == "table" then
+            local okH, hl = pcall(function() return info.hyperlink end)
+            if not okH then return nil, false end
+            local link, done = ReadableLink(hl)
+            if link then return link, true end
+            if not done then return nil, false end
+        end
     end
-    return nil
+    return nil, true
 end
 
 local function NativeOverlay(button)
@@ -416,6 +447,9 @@ local function NativeOverlay(button)
     end
     if type(frame.EnableMouse) == "function" then pcall(frame.EnableMouse, frame, false) end
     o = { frame = frame }
+    o.frameShown = false
+    o.coinOn = false
+    o.scrollOn = false
     pcall(frame.Hide, frame)
     nativeOverlays[button] = o
     return o
@@ -426,9 +460,11 @@ local function SyncNativeOverlay(button)
     if not o then return end
     local on = o.arrowOn or o.coinOn or o.scrollOn
     if on then
-        if type(o.frame.Show) == "function" then pcall(o.frame.Show, o.frame) end
-    elseif type(o.frame.Hide) == "function" then
-        pcall(o.frame.Hide, o.frame)
+        if not o.frameShown and type(o.frame.Show) == "function" then
+            if pcall(o.frame.Show, o.frame) then o.frameShown = true end
+        end
+    elseif o.frameShown ~= false and type(o.frame.Hide) == "function" then
+        if pcall(o.frame.Hide, o.frame) then o.frameShown = false end
     end
 end
 
@@ -455,6 +491,7 @@ local function NativeArrow(button)
     end
     if type(tex.Hide) == "function" then pcall(tex.Hide, tex) end
     o.arrow = tex
+    o.arrowShown = false
     return tex
 end
 
@@ -474,6 +511,7 @@ local function NativeCoin(button)
     if type(tex.SetPoint) == "function" then pcall(tex.SetPoint, tex, "TOPLEFT", o.frame, "TOPLEFT", 2, -2) end
     if type(tex.Hide) == "function" then pcall(tex.Hide, tex) end
     o.coin = tex
+    o.coinShown = false
     return tex
 end
 
@@ -488,11 +526,12 @@ local function NativeCoinUpdate(button, show)
     end
     if o then o.coinOn = show and true or false end
     if show then
-        if type(tex.Show) == "function" then pcall(tex.Show, tex) end
-    elseif type(tex.Hide) == "function" then
-        pcall(tex.Hide, tex)
+        if not o.coinShown and type(tex.Show) == "function" then
+            if pcall(tex.Show, tex) then o.coinShown = true end
+        end
+    elseif o.coinShown ~= false and type(tex.Hide) == "function" then
+        if pcall(tex.Hide, tex) then o.coinShown = false end
     end
-    SyncNativeOverlay(button)
 end
 
 local function NativeScrollText(button)
@@ -530,6 +569,7 @@ local function NativeScrollText(button)
     if type(f.Hide) == "function" then pcall(f.Hide, f) end
     o.scroll = f
     o.outlines = outs
+    o.scrollShown = false
     return f, outs
 end
 
@@ -540,28 +580,38 @@ local function NativeScrollTextUpdate(button, tag)
         o.scrollOn = false
         local fs = o.scroll
         local outs = o.outlines
-        if fs and type(fs.Hide) == "function" then pcall(fs.Hide, fs) end
-        if outs then for i = 1, #outs do if type(outs[i].Hide) == "function" then pcall(outs[i].Hide, outs[i]) end end end
-        SyncNativeOverlay(button)
+        if o.scrollShown then
+            if fs and type(fs.Hide) == "function" then pcall(fs.Hide, fs) end
+            if outs then for i = 1, #outs do if type(outs[i].Hide) == "function" then pcall(outs[i].Hide, outs[i]) end end end
+            o.scrollShown = false
+        end
         return
     end
     local fs, outs = NativeScrollText(button)
     if not fs then return end
     o = nativeOverlays[button]
-    pcall(fs.SetText, fs, tag[1])
-    if type(fs.SetTextColor) == "function" then pcall(fs.SetTextColor, fs, _G.DF_NS.VisualComp.RGB(1, 1, 1)) end
-    local c = SCROLL_TAG_COLOR[tag[2]] or SCROLL_TAG_COLOR["黑色"]
-    if c and outs then
-        for i = 1, #outs do
-            local g = outs[i]
-            pcall(g.SetText, g, tag[1])
-            if type(g.SetTextColor) == "function" then pcall(g.SetTextColor, g, _G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
-            if type(g.Show) == "function" then pcall(g.Show, g) end
-        end
+    if o.scrollTxt ~= tag[1] then
+        pcall(fs.SetText, fs, tag[1])
+        if outs then for i = 1, #outs do local g = outs[i]; pcall(g.SetText, g, tag[1]) end end
+        o.scrollTxt = tag[1]
     end
-    if type(fs.Show) == "function" then pcall(fs.Show, fs) end
+    if o.scrollColorKey ~= tag[2] then
+        if type(fs.SetTextColor) == "function" then pcall(fs.SetTextColor, fs, _G.DF_NS.VisualComp.RGB(1, 1, 1)) end
+        local c = SCROLL_TAG_COLOR[tag[2]] or SCROLL_TAG_COLOR["黑色"]
+        if c and outs then
+            for i = 1, #outs do
+                local g = outs[i]
+                if type(g.SetTextColor) == "function" then pcall(g.SetTextColor, g, _G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
+            end
+        end
+        o.scrollColorKey = tag[2]
+    end
+    if not o.scrollShown then
+        if type(fs.Show) == "function" then pcall(fs.Show, fs) end
+        if outs then for i = 1, #outs do local g = outs[i]; if type(g.Show) == "function" then pcall(g.Show, g) end end end
+        o.scrollShown = true
+    end
     if o then o.scrollOn = true end
-    SyncNativeOverlay(button)
 end
 
 local function NativeUpdate(button)
@@ -580,26 +630,48 @@ local function NativeUpdate(button)
         local okc, vc = pcall(A.CoinWant, id, link)
         rec = okc and vc == true
     end
-    NativeCoinUpdate(button, rec)
-    local tag = id and SCROLL_TAG[id] or nil
-    NativeScrollTextUpdate(button, tag)
     local o = nativeOverlays[button]
+    local touched = false
+    if (o and o.coinOn ~= rec) or (not o and rec) then
+        NativeCoinUpdate(button, rec)
+        touched = true
+    end
+    local tag = id and SCROLL_TAG[id] or nil
+    local tagOn = tag ~= nil and A.ScrollTagOn()
+    local scrollDirty = false
+    if tagOn then
+        scrollDirty = (not o) or o.scrollOn ~= true or o.scrollTxt ~= tag[1] or o.scrollColorKey ~= tag[2]
+    else
+        scrollDirty = (o and (o.scrollOn == true or o.scrollShown == true)) and true or false
+    end
+    if scrollDirty then NativeScrollTextUpdate(button, tag); touched = true end
+    o = nativeOverlays[button]
     if up then
-        local tex = NativeArrow(button)
-        if tex then
-            if type(tex.Show) == "function" then pcall(tex.Show, tex) end
-            o = nativeOverlays[button]
-            if o then o.arrowOn = true end
+        if not (o and o.arrowShown == true) then
+            local tex = NativeArrow(button)
+            if tex then
+                if type(tex.Show) == "function" then pcall(tex.Show, tex) end
+                o = nativeOverlays[button]
+                if o then o.arrowOn = true; o.arrowShown = true end
+            end
+            touched = true
+        elseif o then
+            o.arrowOn = true
         end
-    elseif o then
+    elseif o and (o.arrowShown == true or o.arrowOn == true) then
         o.arrowOn = false
         if o.arrow and type(o.arrow.Hide) == "function" then pcall(o.arrow.Hide, o.arrow) end
+        o.arrowShown = false
+        touched = true
     end
-    SyncNativeOverlay(button)
+    if touched then SyncNativeOverlay(button) end
 end
 
 local function NativePaint(button, link, isYui)
     if type(button) ~= "table" then return end
+    local cleanLink, linkDone = ReadableLink(link)
+    if not linkDone then return end
+    link = cleanLink
     local s = nativeShown[button]
     if not s then
         s = {}
@@ -630,7 +702,8 @@ local function NativePaintFrame(frame)
             local ok, v = pcall(btn.GetID, btn)
             if ok then slot = v end
         end
-        NativePaint(btn, NativeLink(bag, slot))
+        local link, linkDone = NativeLink(bag, slot)
+        if linkDone ~= false then NativePaint(btn, link) end
     end
     local items = rawget(frame, "Items")
     local sz = rawget(frame, "size")
@@ -712,9 +785,10 @@ local function PaintBagnonButton(button)
     local link
     if rawget(button, "hasItem") ~= false then
         local info = rawget(button, "info")
-        if type(info) == "table" then
-            local l = rawget(info, "hyperlink")
-            if type(l) == "string" and l ~= "" then link = l end
+        if type(info) == "table" and not IsSecretOrBlocked(info) then
+            local l, lDone = ReadableLink(rawget(info, "hyperlink"))
+            if not lDone then return end
+            link = l
         end
     end
     bagnonTracked[button] = true
@@ -966,7 +1040,10 @@ function A.Decide(id, link)
 end
 
 local function KeyOf(id, link)
-    if type(link) == "string" and link ~= "" then return link end
+    local rlink, ldone = ReadableLink(link)
+    if not ldone then return nil end
+    if rlink then return rlink end
+    if IsSecretOrBlocked(id) then return nil end
     if type(id) == "number" then return "item:" .. tostring(id) end
     if type(id) == "string" then
         local n = tonumber(id)
@@ -1045,15 +1122,22 @@ end
 
 local function Should(_, details)
     if not A.On() then return false end
-    local link = type(details) == "table" and details.itemLink or nil
-    if type(link) ~= "string" then return false end
+    if type(details) ~= "table" or IsSecretOrBlocked(details) then return false end
+    local link = ReadableLink(details.itemLink)
+    if not link then return false end
     return A.Want(nil, link)
 end
 
+local COIN_STAMP_LUT = {
+    [false] = { [false] = "00", [true] = "01" },
+    [true] = { [false] = "10", [true] = "11" },
+}
 local function CoinCfgStamp()
     local TL = ns.TipLines
     local cfg = TL and type(TL.TipCfg) == "function" and TL.TipCfg() or nil
-    return (cfg and cfg.global and "1" or "0") .. (cfg and cfg.vendorRec and "1" or "0")
+    local g = (cfg and cfg.global) and true or false
+    local v = (cfg and cfg.vendorRec) and true or false
+    return COIN_STAMP_LUT[g][v]
 end
 
 local function HookCoinPrices()
@@ -1070,10 +1154,11 @@ end
 
 function A.CoinWant(id, link)
     if not A.CoinOn() then return false end
-    if type(id) ~= "number" then
-        id = type(link) == "string" and tonumber(string.match(link, "item:(%d+)")) or nil
+    if not IsReadableNumber(id) then
+        local rlink = ReadableLink(link)
+        id = rlink and tonumber(string.match(rlink, "item:(%d+)")) or nil
     end
-    if not id then return false end
+    if not IsReadableNumber(id) then return false end
     if SCROLL_TAG[id] then return false end
     local stamp = CoinCfgStamp()
     if stamp ~= coinCfgStamp then
@@ -1118,8 +1203,13 @@ local function YuiSyncButton(V, button)
     local upg = rawget(button, "upgradeBadge")
     local item = type(data) == "table" and data.item or nil
     local link
-    if type(item) == "table" and not item.empty and type(item.link) == "string" and item.link ~= "" then
-        link = item.link
+    local linkDone = true
+    if type(item) == "table" and not IsSecretOrBlocked(item) then
+        if IsSecretOrBlocked(item.empty) then
+            linkDone = false
+        elseif not item.empty then
+            link, linkDone = ReadableLink(item.link)
+        end
     end
     if not (A.On() and A.YuiOn()) then
         if type(data) == "table" then
@@ -1141,12 +1231,13 @@ local function YuiSyncButton(V, button)
             yuiBadgeStripped[button] = nil
             yuiUpgHidden[button] = nil
         end
+        if not linkDone then return end
         NativePaint(button, link, true)
         return
     end
     if type(badge) == "table" and type(badge.GetText) == "function" and type(badge.SetText) == "function" then
         local ok, txt = pcall(badge.GetText, badge)
-        if ok and type(txt) == "string" and txt:find("|A:bags%-greenarrow:") then
+        if ok and type(txt) == "string" and not IsSecretOrBlocked(txt) and txt:find("|A:bags%-greenarrow:") then
             pcall(badge.SetText, badge, YuiStrip(txt))
             yuiBadgeStripped[button] = true
         end
@@ -1158,6 +1249,7 @@ local function YuiSyncButton(V, button)
             yuiUpgHidden[button] = true
         end
     end
+    if not linkDone then return end
     NativePaint(button, link, true)
 end
 
@@ -1202,8 +1294,9 @@ end
 
 local function CoinShould(_, details)
     if not A.CoinOn() then return false end
-    local link = type(details) == "table" and details.itemLink or nil
-    if type(link) ~= "string" then return false end
+    if type(details) ~= "table" or IsSecretOrBlocked(details) then return false end
+    local link = ReadableLink(details.itemLink)
+    if not link then return false end
     return A.CoinWant(nil, link)
 end
 

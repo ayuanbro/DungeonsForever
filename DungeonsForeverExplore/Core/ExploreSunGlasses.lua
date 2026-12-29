@@ -316,16 +316,21 @@ local function Build(EG, page)
 
     local function SpellTip(owner, sid)
         if not owner or not sid or not GameTooltip then return end
-        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-        if GameTooltip.SetSpellByID then
-            GameTooltip:SetSpellByID(sid)
-        else
-            local n = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(sid)
-            local nm = type(n) == "table" and n.name or n
-            GameTooltip:ClearLines()
-            GameTooltip:AddLine(nm or "?", 1, 1, 1, false)
-        end
-        GameTooltip:Show()
+        local T = ns.Tip
+        if not T or not T.ShowSpell then return end
+        T.ShowSpell(owner, sid, {
+            fill = function(gt, id)
+                if gt.SetSpellByID then
+                    gt:SetSpellByID(id)
+                else
+                    local n = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(id)
+                    local nm = type(n) == "table" and n.name or n
+                    gt:ClearLines()
+                    gt:AddLine(nm or "?", 1, 1, 1, false)
+                end
+                return true
+            end,
+        })
     end
 
     local function MakeSpellIcon(par, size)
