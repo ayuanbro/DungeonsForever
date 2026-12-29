@@ -1749,10 +1749,10 @@ local function PProfCD(ctx)
     if not (type(api) == "table" and type(api.ActiveCooldownAlerts) == "function") then return nil end
     local ok, list = pcall(api.ActiveCooldownAlerts)
     if not ok or type(list) ~= "table" or #list == 0 then return nil end
-    if _G.ProfessionsFrame and not ns.__profCdFrameHooked then
+    if _G.ProfessionsFrame and not ns.__profCdFrameHooked and type(hooksecurefunc) == "function" then
         ns.__profCdFrameHooked = true
-        _G.ProfessionsFrame:HookScript("OnShow", function() Z.ScheduleSoft(0.1, true) end)
-        _G.ProfessionsFrame:HookScript("OnHide", function() Z.ScheduleSoft(0.1, true) end)
+        pcall(hooksecurefunc, _G.ProfessionsFrame, "Show", function() Z.ScheduleSoft(0.1, true) end)
+        pcall(hooksecurefunc, _G.ProfessionsFrame, "Hide", function() Z.ScheduleSoft(0.1, true) end)
     end
     local items, names = {}, {}
     for i = 1, #list do

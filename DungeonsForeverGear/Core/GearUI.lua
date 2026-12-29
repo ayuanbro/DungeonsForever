@@ -2407,15 +2407,7 @@ end
 local POP_WATCH, POP_WATCH_EVT = {}, nil
 
 local function PopEscape(name)
-    if type(UISpecialFrames) ~= "table" then return end
-    if type(InCombatLockdown) == "function" and InCombatLockdown() then
-        ns.RegisterSpecialFrame(name)
-        return
-    end
-    for i = #UISpecialFrames, 1, -1 do
-        if UISpecialFrames[i] == name then table.remove(UISpecialFrames, i) end
-    end
-    table.insert(UISpecialFrames, 1, name)
+    if ns.RegisterSpecialFrame then ns.RegisterSpecialFrame(name) end
 end
 
 local function PopWatch(pop, exempt)

@@ -1060,9 +1060,9 @@ local function ensure()
     local store = M.MapStore and M.MapStore()
     applyScale((store and tonumber(store.mapWinScale)) or 1.0)
 
-    if WorldMapFrame and WorldMapFrame.HookScript and not MW.__wmHideHook then
+    if WorldMapFrame and type(hooksecurefunc) == "function" and not MW.__wmHideHook then
         MW.__wmHideHook = true
-        pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnHide", function() miniStrata("MEDIUM") end)
+        pcall(hooksecurefunc, WorldMapFrame, "Hide", function() miniStrata("MEDIUM") end)
     end
 
     ns.RegisterSpecialFrame("DungeonsForeverMapWindow")

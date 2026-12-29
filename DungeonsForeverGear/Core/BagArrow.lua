@@ -8,9 +8,9 @@ local A = {}
 ns.BagArrow = A
 
 local SCROLL_TAG = {
-    [274947] = { "火伤", "白色" },
-    [275067] = { "减速", "白色" },
-    [275069] = { "魔宠", "白色" },
+    [274947] = { "火伤", "黑色" },
+    [275067] = { "减速", "黑色" },
+    [275069] = { "魔宠", "黑色" },
     [277490] = { "合成", "橙色" },
     [277489] = { "火冲", "绿色" },
     [277488] = { "冻结", "绿色" },
@@ -38,12 +38,13 @@ local SCROLL_TAG = {
     [213564] = { "唤醒", "绿色" },
     [215257] = { "理解", "绿色" },
     [217495] = { "AOE", "绿色" },
+    [217496] = { "合成", "橙色" },
 }
 
 local SCROLL_TAG_COLOR = {
-    ["白色"] = { 1, 1, 1 },
+    ["黑色"] = { 0, 0, 0 },
     ["橙色"] = { 1, 0.5, 0 },
-    ["绿色"] = { 0.12, 1, 0 },
+    ["绿色"] = { 0, 0.4, 0 },
     ["蓝色"] = { 0, 0.44, 0.87 },
     ["紫色"] = { 0.64, 0.21, 0.93 },
 }
@@ -89,6 +90,189 @@ local function DB()
         s.arrow = a
     end
     return a
+end
+
+local SCROLL_TAG_BASE = {}
+for id, tag in pairs(SCROLL_TAG) do
+    SCROLL_TAG_BASE[id] = { tag[1], tag[2] }
+end
+
+local function ScrollTagState()
+    local a = DB()
+    if type(a.scrollTagText) ~= "table" then a.scrollTagText = {} end
+    if type(a.scrollTagCustom) ~= "table" then a.scrollTagCustom = {} end
+    if type(a.scrollTagColor) ~= "table" then a.scrollTagColor = {} end
+    if type(a.scrollTagRemoved) ~= "table" then a.scrollTagRemoved = {} end
+    return a.scrollTagText, a.scrollTagCustom, a.scrollTagColor, a.scrollTagRemoved
+end
+
+function A.SyncScrollTags()
+    local texts, custom, colors, removed = ScrollTagState()
+    for id in pairs(SCROLL_TAG) do
+        if not SCROLL_TAG_BASE[id] then SCROLL_TAG[id] = nil end
+    end
+    for id, base in pairs(SCROLL_TAG_BASE) do
+        local t = SCROLL_TAG[id]
+        if type(t) ~= "table" then t = {}; SCROLL_TAG[id] = t end
+        t[1] = base[1]
+        t[2] = base[2]
+    end
+    for i = 1, #custom do
+        local id = tonumber(custom[i])
+        if id and not SCROLL_TAG_BASE[id] then
+            local t = SCROLL_TAG[id]
+            if type(t) ~= "table" then t = {}; SCROLL_TAG[id] = t end
+            local text = texts[id]
+            t[1] = type(text) == "string" and text or ""
+            t[2] = "黑色"
+        end
+    end
+    for id, text in pairs(texts) do
+        local nid = tonumber(id)
+        local t = nid and SCROLL_TAG[nid] or nil
+        if t and type(text) == "string" then t[1] = text end
+    end
+    for id, name in pairs(colors) do
+        local nid = tonumber(id)
+        local t = nid and SCROLL_TAG[nid] or nil
+        if type(name) == "string" and name == "白色" then name = "黑色"; colors[nid] = name end
+        if t and type(name) == "string" and SCROLL_TAG_COLOR[name] then t[2] = name end
+    end
+    for id, flag in pairs(removed) do
+        if flag then
+            local nid = tonumber(id)
+            if nid then SCROLL_TAG[nid] = nil end
+        end
+    end
+    return SCROLL_TAG
+end
+
+function A.ScrollTagLength(s)
+    if type(s) ~= "string" then return 0 end
+    if type(string.utf8len) == "function" then
+        local ok, n = pcall(string.utf8len, s)
+        if ok and type(n) == "number" then return n end
+    end
+    local n = 0
+    for _ in string.gmatch(s, "[%z\1-\127\194-\244][\128-\191]*") do n = n + 1 end
+    return n
+end
+
+function A.ScrollTagText(id)
+    local texts = ScrollTagState()
+    if type(texts[id]) == "string" then return texts[id] end
+    local base = SCROLL_TAG_BASE[id]
+    if base then return base[1] end
+    return nil
+end
+
+function A.ScrollTagList(kind)
+    A.SyncScrollTags()
+    local texts, custom = ScrollTagState()
+    local out, seen = {}, {}
+    for i = 1, #custom do
+        local id = tonumber(custom[i])
+        local tag = id and SCROLL_TAG[id] or nil
+        if tag and not seen[id] then
+            seen[id] = true
+            out[#out + 1] = { id = id, text = tag[1] or "", color = tag[2] or "黑色", custom = not SCROLL_TAG_BASE[id] }
+        end
+    end
+    local ids = {}
+    for id in pairs(SCROLL_TAG_BASE) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for i = 1, #ids do
+        local id = ids[i]
+        if not seen[id] and SCROLL_TAG[id] then
+            local tag = SCROLL_TAG[id]
+            out[#out + 1] = { id = id, text = tag and tag[1] or texts[id] or "", color = tag and tag[2] or "黑色", custom = false }
+        end
+    end
+    if kind == "custom" or kind == "scroll" then
+        local only = {}
+        for i = 1, #out do
+            if (out[i].custom == true) == (kind == "custom") then only[#only + 1] = out[i] end
+        end
+        return only
+    end
+    return out
+end
+
+function A.SetScrollTagText(id, text)
+    id = tonumber(id)
+    if not id then return false end
+    text = text == nil and "" or tostring(text)
+    if A.ScrollTagLength(text) > 2 and text ~= "AOE" then return false end
+    local texts = ScrollTagState()
+    texts[id] = text
+    A.SyncScrollTags()
+    A.Refresh()
+    if YuiRefresh then YuiRefresh(true) end
+    return true
+end
+
+function A.SetScrollTagColor(id, name)
+    id = tonumber(id)
+    if name == "白色" then name = "黑色" end
+    if not id or type(name) ~= "string" or not SCROLL_TAG_COLOR[name] then return false end
+    if not SCROLL_TAG[id] then return false end
+    local _, _, colors = ScrollTagState()
+    colors[id] = name
+    A.SyncScrollTags()
+    A.Refresh()
+    if YuiRefresh then YuiRefresh(true) end
+    return true
+end
+
+function A.AddScrollTagID(id)
+    id = tonumber(id)
+    if not id or id <= 0 or id ~= math.floor(id) then return false, "bad_id" end
+    A.SyncScrollTags()
+    if SCROLL_TAG[id] then return false, "exists" end
+    local texts, custom, colors, removed = ScrollTagState()
+    if SCROLL_TAG_BASE[id] and removed[id] then
+        removed[id] = nil
+        A.SyncScrollTags()
+        A.Refresh()
+        if YuiRefresh then YuiRefresh(true) end
+        return true
+    end
+    table.insert(custom, 1, id)
+    if type(texts[id]) ~= "string" then texts[id] = "" end
+    A.SyncScrollTags()
+    A.Refresh()
+    if YuiRefresh then YuiRefresh(true) end
+    return true
+end
+
+function A.RemoveScrollTagID(id)
+    id = tonumber(id)
+    if not id then return false end
+    A.SyncScrollTags()
+    local texts, custom, colors, removed = ScrollTagState()
+    local found = false
+    for i = 1, #custom do
+        if tonumber(custom[i]) == id then table.remove(custom, i); found = true; break end
+    end
+    if not found and not SCROLL_TAG[id] then return false end
+    if SCROLL_TAG_BASE[id] then removed[id] = true end
+    texts[id] = nil
+    colors[id] = nil
+    A.SyncScrollTags()
+    A.Refresh()
+    if YuiRefresh then YuiRefresh(true) end
+    return true
+end
+
+function A.ResetScrollTags()
+    local a = DB()
+    a.scrollTagText = nil
+    a.scrollTagCustom = nil
+    a.scrollTagColor = nil
+    a.scrollTagRemoved = nil
+    A.SyncScrollTags()
+    A.Refresh()
+    if YuiRefresh then YuiRefresh(true) end
 end
 
 local function MinPct()
@@ -327,7 +511,7 @@ local function NativeScrollTextUpdate(button, tag)
     o = nativeOverlays[button]
     pcall(fs.SetText, fs, tag[1])
     if type(fs.SetTextColor) == "function" then pcall(fs.SetTextColor, fs, _G.DF_NS.VisualComp.RGB(1, 1, 1)) end
-    local c = SCROLL_TAG_COLOR[tag[2]] or SCROLL_TAG_COLOR["白色"]
+    local c = SCROLL_TAG_COLOR[tag[2]] or SCROLL_TAG_COLOR["黑色"]
     if c and outs then
         for i = 1, #outs do
             local g = outs[i]
@@ -534,6 +718,7 @@ local function BtnRefresh()
 end
 
 function A.Refresh()
+    A.SyncScrollTags()
     ResetCache()
     ResetCoinCache()
     A.HookYui()
@@ -1028,6 +1213,8 @@ end)
 local hooked = A.HookYui()
 local native = A.HookNative()
 if A.Register() or hooked or native then A.Revalidate() end
+
+A.SyncScrollTags()
 
 if ns.OnItemData then
     ns.OnItemData(function() A.Revalidate() end)

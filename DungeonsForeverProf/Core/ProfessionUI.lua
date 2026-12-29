@@ -10764,7 +10764,7 @@ end
 
 local function RestoreMainFrameStrata()
     PD.__mapGuard = nil
-    local hb = getBridge()
+    local hb = getHostBridge()
     local mf = hb and hb.MainFrame and hb.MainFrame() or nil
     if mf and PD.__mapYieldStrata then
         local prev = PD.__mapYieldStrata
@@ -10774,16 +10774,16 @@ local function RestoreMainFrameStrata()
 end
 
 local function YieldMainFrameForWorldMap()
-    local hb = getBridge()
+    local hb = getHostBridge()
     local mf = hb and hb.MainFrame and hb.MainFrame() or nil
     if not (mf and mf.IsShown and mf:IsShown() and mf.GetFrameStrata and mf.SetFrameStrata) then return end
     local cur = mf:GetFrameStrata()
     if cur == "HIGH" or cur == "DIALOG" or cur == "FULLSCREEN" or cur == "FULLSCREEN_DIALOG" or cur == "MEDIUM" then
         if not PD.__mapYieldStrata then PD.__mapYieldStrata = cur end
         pcall(mf.SetFrameStrata, mf, "LOW")
-        if WorldMapFrame and WorldMapFrame.HookScript and not PD.__mapYieldHooked then
+        if WorldMapFrame and type(hooksecurefunc) == "function" and not PD.__mapYieldHooked then
             PD.__mapYieldHooked = true
-            pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnHide", function() RestoreMainFrameStrata() end)
+            pcall(hooksecurefunc, WorldMapFrame, "Hide", function() RestoreMainFrameStrata() end)
         end
         if mf.HookScript and not mf.__dfProfMapYieldHide then
             mf.__dfProfMapYieldHide = true
@@ -10819,9 +10819,9 @@ end
 
 local function OpenBlizzWorldMap(mapID)
     if C_Map and C_Map.OpenWorldMap then
-        ns.OpenWorldMapSafe(mapID)
+        gns.OpenWorldMapSafe(mapID)
     elseif OpenWorldMap then
-        ns.OpenWorldMapSafe(mapID)
+        gns.OpenWorldMapSafe(mapID)
     elseif WorldMapFrame and WorldMapFrame.SetMapID then
         if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
         if WorldMapFrame.Show then pcall(WorldMapFrame.Show, WorldMapFrame) end
@@ -10860,9 +10860,9 @@ local function EnsureMapGuardHook()
             end)
         end
     end)
-    if WorldMapFrame.HookScript and not PD.__mapYieldHooked then
+    if type(hooksecurefunc) == "function" and not PD.__mapYieldHooked then
         PD.__mapYieldHooked = true
-        pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnHide", function() RestoreMainFrameStrata() end)
+        pcall(hooksecurefunc, WorldMapFrame, "Hide", function() RestoreMainFrameStrata() end)
     end
 end
 

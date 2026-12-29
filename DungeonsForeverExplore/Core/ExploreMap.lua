@@ -2235,8 +2235,8 @@ local function Init()
             miniPool[#miniPool + 1] = p
         end
     end
-    if WorldMapFrame.HookScript then
-        pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", function()
+    if WorldMapFrame and type(hooksecurefunc) == "function" then
+        pcall(hooksecurefunc, WorldMapFrame, "Show", function()
             if EG and EG.__scanDirty == true and EG.ScanAuto then
                 pcall(EG.ScanAuto)
                 if EG.PersistAutoFound then pcall(EG.PersistAutoFound) end

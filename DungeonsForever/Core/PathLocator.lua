@@ -3841,9 +3841,11 @@ function Locator.Shown()
         max(est.spread, est.tall / 3, pulled.unsure), max(est.spread, est.tall / 3, pulled.doubt)
 end
 
-WorldMapFrame:HookScript("OnShow", function()
-    Locator.Stop()
-end)
+if WorldMapFrame and type(hooksecurefunc) == "function" then
+    pcall(hooksecurefunc, WorldMapFrame, "Show", function()
+        Locator.Stop()
+    end)
+end
 
 function Locator.Get()
     local ux, uy, uz = UnitPosition("player")

@@ -6199,8 +6199,8 @@ local function wpInit()
     if hooksecurefunc then
         pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", M.SyncWorldQuestPins)
     end
-    if WorldMapFrame.HookScript then
-        pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", M.SyncWorldQuestPins)
+    if type(hooksecurefunc) == "function" then
+        pcall(hooksecurefunc, WorldMapFrame, "Show", M.SyncWorldQuestPins)
     end
     local wpRedrawAt
     local function wpRedrawSoon()

@@ -1745,8 +1745,8 @@ watcher:SetScript("OnEvent", function()
 end)
 
 if WorldMapFrame then
-    if WorldMapFrame.HookScript then
-        pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", function() RefreshWorldPins() end)
+    if type(hooksecurefunc) == "function" then
+        pcall(hooksecurefunc, WorldMapFrame, "Show", function() RefreshWorldPins() end)
     end
     if hooksecurefunc then
         pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", function() RefreshWorldPins() end)
