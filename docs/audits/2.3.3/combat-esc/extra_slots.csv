@@ -1,0 +1,12 @@
+﻿probe,phase,extension,real_slots,native_link_calls,missing,duplicates,above_usable_slots,extended_buttons,size_clean_before,size_clean_after,size,source,bag_id,slot_id,item_id,overlay_shown,warm_deferred
+layout,merged,unlocked,74,74,0,0,0,0,,,,,,,,,
+layout,split,unlocked,74,74,0,0,0,0,,,,,,,,,
+layout,merged,locked,74,78,0,0,4,4,,,,,,,,,
+layout,split,locked,74,78,0,0,4,4,,,,,,,,,
+size,forced_uninitialized,,,,,,,,true,false,6,DF-test,,,,,
+size,initialized,,,,,,,,true,true,6,-,,,,,
+binding,first_open,,,,,,,,,,,,1,1,123,true,false
+binding,reused_awaiting_data,,,,,,,,,,,,2,1,456,true,false
+binding,data_loaded,,,,,,,,,,,,2,1,456,false,false
+binding,restored,,,,,,,,,,,,1,1,123,true,false
+binding,injected_hide_error,,,,,,,,,,,,1,1,456,true,false

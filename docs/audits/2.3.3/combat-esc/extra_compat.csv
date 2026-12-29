@@ -1,0 +1,9 @@
+﻿test,host,code,api_ready,all_markers_off,registration_calls,registered_ids,badge_function_replaced,behavior,calls,scenario,bags,panel,cache_tag,ESC1,ESC2,after_combat,denied_tag,denials
+ordering,synthetic_Baganator_and_YUI,original,early,true,2,dfbis+dfcoin,true,,,,,,,,,,,
+ordering,synthetic_Baganator_and_YUI,original,late,true,0,-,true,,,,,,,,,,,
+indirect_cache,synthetic_GetAllFrames,named,early,,,,,empty,2,cold,split,map,clean,closed,closed,closed,-,0
+indirect_cache,synthetic_GetAllFrames,named,early,,,,,empty,2,warm,split,map,clean,closed,closed,closed,-,0
+indirect_cache,synthetic_GetAllFrames,named,early,,,,,enumerate,2,cold,split,map,Fixture,blocked,blocked,closed,Fixture,2
+indirect_cache,synthetic_GetAllFrames,named,early,,,,,enumerate,2,warm,split,map,clean,closed,closed,closed,-,0
+indirect_cache,synthetic_GetAllFrames,named,early,,,,,enumerate_pcall,2,cold,split,map,Fixture,blocked,blocked,closed,Fixture,2
+indirect_cache,synthetic_GetAllFrames,named,early,,,,,enumerate_pcall,2,warm,split,map,clean,closed,closed,closed,-,0

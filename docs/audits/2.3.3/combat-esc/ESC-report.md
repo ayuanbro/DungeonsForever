@@ -1,6 +1,8 @@
 # 无限副本手册 · 战斗中 ESC 关不掉地图、角色面板
 
-**优先检查装备模块的 `BagArrow.lua → NativeFrames()`。** 在无限服 1.60.1.71619 的离线回放中，手册先初始化原生背包缓存后，即使手册和背包都隐藏，战斗中连续两次 ESC 都会触发原生拒绝，脱战后同一面板立即能关。只加载装备模块这一份文件及必要的命名空间与配置桩也能复现。
+> 第三轮复核已补充合并设置字段、无面板菜单回退和日志等级的限制。请同时阅读[独立审稿](review-round3.md)、[复跑勘误](reproduce.md)与[修订方案](repair-notes.md)。
+
+**优先检查装备模块的 `BagArrow.lua → NativeFrames()`。** 在无限服 1.60.1.71619 的分离背包冷缓存回放中，手册先初始化原生背包缓存后，即使手册和背包都隐藏，战斗中连续两次 ESC 都会触发原生拒绝，脱战后同一面板立即能关。只加载装备模块这一份文件及必要的命名空间与配置桩也能复现。
 
 现有玩家反馈缺少同次战斗的污染日志。本次结果证明这条路径足以在模拟环境中造成现象，尚不能确认每位玩家的首个污染来源。离线诊断期间未改动客户端、存档或插件源码。
 
@@ -53,14 +55,4 @@
 
 ## 供维护者复跑
 
-[ESC-evidence.zip](ESC-evidence.zip) 附有诊断时的原始报告、结果与三个测试脚本，不含插件源码、游戏源码或运行程序。复跑时解压到独立的空目录。使用 Python 3.11 或更新版本及 Windows x64 版 Elune 4.0。所有测试变体都只写入测试目录内的 `parts`。
-
-- 将无限服 1.60.1.71619 对应的 UI 源码放入 `native/<一个目录>/Interface/AddOns`，与 Interface 同级放原始 `version.txt`。本次 UI 源码快照为 `2b3f09328bec9bc7ccc08aa3a15090d0307d86ac`。
-- 将原仓库 `89b8f61` 的各模块目录放入 `upstream`。另准备 `97235e8` 的皮肤版目录和 `b4d6400` 的原版目录。各目录下面应直接包含 `DungeonsForever` 和 `DungeonsForeverGear`。
-- 将 Elune 置于 `elune/elune-4.0-windows-amd64/bin/lua.exe`。本次使用的发行包 SHA-256 为 `7a293ff5124c398c8516b05f7deae552223b48415fcb27ee756661554e2d6646`。
-- 在测试目录运行 `python prepare.py "皮肤版目录" "原版目录"`，再执行 `python matrix.py`。脚本会重写该目录下的结果文件，请在副本中复跑。复核单个场景可运行以下命令。
-
-```powershell
-.\elune\elune-4.0-windows-amd64\bin\lua.exe -E replay.lua master alone - cold split map trace
-.\elune\elune-4.0-windows-amd64\bin\lua.exe -E replay.lua master aloneSafe - cold split map trace
-```
+复现包已修正 71619 的枚举值。详见[第三轮勘误和复跑步骤](reproduce.md)。完整实机对照、日志等级限制及证伪条件见[修订后的整改方案](repair-notes.md)。

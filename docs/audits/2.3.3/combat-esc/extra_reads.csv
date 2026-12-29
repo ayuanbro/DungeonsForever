@@ -1,0 +1,7 @@
+﻿case,upvalue,ref,cond,ipairs,cell1,cell2,loop
+none,-,secure,secure,secure,secure,secure,secure
+empty,Addon,Addon,Addon,Addon,Addon,Addon,Addon
+assign,Addon,Addon,Addon,Addon,Addon,Addon,Addon
+entry,-,secure,secure,secure,Addon,secure,Addon
+insert,-,secure,secure,secure,Addon,secure,Addon
+both,Addon,Addon,Addon,Addon,Addon,Addon,Addon
