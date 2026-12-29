@@ -828,7 +828,7 @@ function BG.RaceStatMult()
     local id = BG.RaceId()
     local m = id and BG.RACE_STAT[id]
     if not m then return nil end
-    if id == 7 and not BG.RACE_GNOME_CLASSES[BG.cls or ""] then return nil end
+    if id == 7 and not BG.RACE_GNOME_CLASSES[(BG.PlayerClassSlug and BG.PlayerClassSlug()) or BG.cls or ""] then return nil end
     return m
 end
 
@@ -836,7 +836,7 @@ function BG.EffectScore(id, w, ctx)
     if not BG.SD or not BG.SD.effects or type(id) ~= "number" then return 0 end
     local ent = BG.SD.effects[id]
     if type(ent) ~= "table" then return 0 end
-    local cls = string.upper(BG.cls or "")
+    local cls = string.upper((ctx and ctx.cls) or BG.cls or "")
     local spec = (ctx and ctx.spec) or BG.tspec
     local cm = ent[cls]
     local rec = cm and spec and cm[spec]
@@ -1111,7 +1111,7 @@ function BG.GearCapTotals()
 end
 
 function BG.CapCtx(cls, specKey, slot, baseId, baseSt, base2Id, base2St)
-    local ctx = { offhand = (slot == "off-hand"), spec = specKey }
+    local ctx = { cls = cls, offhand = (slot == "off-hand"), spec = specKey }
     local key = (cls or "") .. ":" .. tostring(specKey or "")
     local spec = BG.SPEC_CAPS[key]
     if spec and BG.LevelNow() >= 60 then
@@ -2993,6 +2993,8 @@ local function PlayerClassSlug()
     return __playerCls
 end
 
+BG.PlayerClassSlug = PlayerClassSlug
+
 BG.cls = PlayerClassSlug() or "warrior"
 BG.spec = "pve"
 BG.pkey = nil
@@ -3242,7 +3244,7 @@ BG.CatKind = CatKind
 BG.ClassWear = ClassWear
 BG.ClsOK = ClsOK
 function BG.CanEquip(id, cls)
-    cls = cls or BG.cls or PlayerClassSlug()
+    cls = cls or PlayerClassSlug() or BG.cls
     local t = cls and USABLE[cls]
     if not t then return true end
     local fn = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
@@ -9536,10 +9538,11 @@ end
 BG.ScoreVsBis = ScoreVsBis
 BG.SlotOfAny = SlotOfAny
 
-function BG.ScoreVsBisAll(id, link)
+function BG.ScoreVsBisAll(id, link, forCls)
     if type(id) ~= "number" then return nil end
     local slot = SlotOfAny(id)
     if type(slot) ~= "string" then return nil end
+    local cls = forCls or (BG.PlayerClassSlug and BG.PlayerClassSlug()) or PlayerClassSlug() or BG.cls
     local plv = 60
     if type(UnitLevel) == "function" then
         local ok, v = pcall(UnitLevel, "player")
@@ -9599,18 +9602,18 @@ function BG.ScoreVsBisAll(id, link)
     local sch = BG.wActive and BG.wSchemes and BG.wSchemes[BG.wActive] or nil
     local rows = {}
     local twoHand = slot == "two-hand"
-    for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
-        local skip = twoHand and sr.role == "tank" and BG.cls ~= "druid"
+    for _, sr in ipairs(SPEC_DIR[cls] or {}) do
+        local skip = twoHand and sr.role == "tank" and cls ~= "druid"
         if not skip then
             local sid = (sr.role == "tank") and "tank" or "pve"
-            local w = SpecWeights(BG.cls, sid, sr.role, sr.key)
-            if sch and type(sch.w) == "table" then for k, v in pairs(sch.w) do w[k] = v end end
+            local w = SpecWeights(cls, sid, sr.role, sr.key)
+            if cls == BG.cls and sch and type(sch.w) == "table" then for k, v in pairs(sch.w) do w[k] = v end end
             local pcts, deltas, lows = nil, nil, nil
             local my = nil
             for i = 1, #cfgs do
                 local cfg = cfgs[i]
                 local sts = csts[i]
-                local c = BG.CapCtx(BG.cls, sr.key, slot, cfg.items[1] and cfg.items[1].id, sts[1], cfg.items[2] and cfg.items[2].id, sts[2])
+                local c = BG.CapCtx(cls, sr.key, slot, cfg.items[1] and cfg.items[1].id, sts[1], cfg.items[2] and cfg.items[2].id, sts[2])
                 local mi = BG.ScoreOfStats(st, id, w, c)
                 if type(mi) == "number" then
                     my = my or mi
@@ -9619,11 +9622,11 @@ function BG.ScoreVsBisAll(id, link)
                         local it = cfg.items[j]
                         local bst = sts[j]
                         local cj = c
-                        if #cfg.items > 1 then cj = BG.CapCtx(BG.cls, sr.key, it.off and "off-hand" or "main-hand", it.id, bst) end
+                        if #cfg.items > 1 then cj = BG.CapCtx(cls, sr.key, it.off and "off-hand" or "main-hand", it.id, bst) end
                         local v = BG.ScoreOfStats(bst, it.id, w, cj)
                         if type(v) == "number" then bs = bs + v end
                     end
-                    local sd = BG.SetDelta(BG.cls, sr.key, w, cfg.items[1] and cfg.items[1].id, id, cfg.items[2] and cfg.items[2].id)
+                    local sd = BG.SetDelta(cls, sr.key, w, cfg.items[1] and cfg.items[1].id, id, cfg.items[2] and cfg.items[2].id)
                     pcts = pcts or {}
                     deltas = deltas or {}
                     lows = lows or {}
@@ -9676,16 +9679,19 @@ BG.TreeSpecMap = {
 
 function BG.InvalidateSpec()
     BG.__specCfg = nil
+    BG.__specCls = nil
     BG.__specKey = nil
 end
 
 function BG.DetectSpec()
+    local playerCls = (BG.PlayerClassSlug and BG.PlayerClassSlug()) or PlayerClassSlug()
+    if not playerCls then return nil end
     local CT = _G.C_ClassTalents
     local T = _G.C_Traits
     if type(CT) ~= "table" or type(T) ~= "table" then return nil end
     local okCfg, configID = pcall(CT.GetActiveConfigID)
     if not okCfg or configID == nil then return nil end
-    if BG.__specCfg == configID and BG.__specKey then return BG.__specKey end
+    if BG.__specCfg == configID and BG.__specCls == playerCls and BG.__specKey then return BG.__specKey end
     local okCI, ci = pcall(T.GetConfigInfo, configID)
     if not okCI or type(ci) ~= "table" or type(ci.treeIDs) ~= "table" then return nil end
     local treeID = ci.treeIDs[1]
@@ -9733,11 +9739,11 @@ function BG.DetectSpec()
         if sums[k] > best then best, bi = sums[k], k end
     end
     if not bi then return nil end
-    local key = (BG.TreeSpecMap[BG.cls] or {})[bi]
-    if key == "cat" and BG.spec == "tank" then key = "bear" end
-    for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
+    local key = (BG.TreeSpecMap[playerCls] or {})[bi]
+    for _, sr in ipairs(SPEC_DIR[playerCls] or {}) do
         if sr.key == key then
             BG.__specCfg = configID
+            BG.__specCls = playerCls
             BG.__specKey = key
             return key
         end
@@ -9745,8 +9751,8 @@ function BG.DetectSpec()
     return nil
 end
 
-function BG.SpecLabel(key)
-    for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
+function BG.SpecLabel(key, cls)
+    for _, sr in ipairs(SPEC_DIR[cls or BG.cls] or {}) do
         if sr.key == key then return L[sr.label] or sr.label end
     end
     return nil
@@ -9756,7 +9762,7 @@ function BG.ArrowScopeText()
     local s = ns.BagArrow and ns.BagArrow.Scope() or "spec"
     if s == "all" then return L["任一专精"] end
     if s == "manual" then return L["跟随 BiS 选择"] end
-    local lbl = BG.SpecLabel(BG.DetectSpec())
+    local lbl = BG.SpecLabel(BG.DetectSpec(), (BG.PlayerClassSlug and BG.PlayerClassSlug()) or PlayerClassSlug())
     return L["当前天赋"] .. "：" .. (lbl or L["未识别"])
 end
 function BG.PreRaidPlan()

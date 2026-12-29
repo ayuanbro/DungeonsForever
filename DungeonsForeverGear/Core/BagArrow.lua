@@ -69,8 +69,7 @@ local Pump
 local YuiRefresh
 local yuiRefreshing = false
 local yuiRefreshPending = false
-local yuiView, yuiWrapper
-local yuiBadgeMoved = setmetatable({}, { __mode = "k" })
+local yuiView
 local nativeRefreshing = false
 
 local function ResetCoinCache()
@@ -328,28 +327,44 @@ end
 
 local function NativeFrames()
     local out = {}
-    local EF = _G.ContainerFrameUtil_EnumerateContainerFrames
-    if type(EF) == "function" then
-        pcall(function()
-            for _, f in EF() do
-                if type(f) == "table" then out[#out + 1] = f end
-            end
-        end)
-        if #out > 0 then return out end
+    local combined = _G.ContainerFrameCombinedBags
+    if type(combined) == "table" then
+        out[#out + 1] = combined
     end
-    for _, nm in ipairs({ "ContainerFrameCombinedBags", "ContainerFrame1", "ContainerFrame2", "ContainerFrame3", "ContainerFrame4", "ContainerFrame5", "ContainerFrame6", "ContainerFrame7" }) do
-        local f = _G[nm]
-        if type(f) == "table" then out[#out + 1] = f end
+    local count = tonumber(_G.NUM_CONTAINER_FRAMES) or 7
+    for i = 1, count do
+        local f = _G["ContainerFrame" .. i]
+        if type(f) == "table" then
+            out[#out + 1] = f
+        end
     end
     return out
 end
 
+local function NativeFrameShown(f)
+    if type(f) ~= "table" or type(f.IsShown) ~= "function" then return false end
+    local ok, shown = pcall(f.IsShown, f)
+    if not ok or shown ~= true then return false end
+    if type(f.GetParent) == "function" then
+        local p = f
+        for _ = 1, 6 do
+            local okp, parent = pcall(p.GetParent, p)
+            if not okp or type(parent) ~= "table" then break end
+            if parent == f or (type(UIParent) == "table" and parent == UIParent) then break end
+            if type(parent.IsShown) == "function" then
+                local oks, ps = pcall(parent.IsShown, parent)
+                if oks and ps == false then return false end
+            end
+            p = parent
+            if type(p.GetParent) ~= "function" then break end
+        end
+    end
+    return true
+end
+
 local function NativeOpen()
     for _, f in ipairs(NativeFrames()) do
-        if type(f.IsShown) == "function" then
-            local ok, shown = pcall(f.IsShown, f)
-            if ok and shown then return true end
-        end
+        if NativeFrameShown(f) then return true end
     end
     return false
 end
@@ -357,6 +372,9 @@ end
 local nativeShown = setmetatable({}, { __mode = "k" })
 local nativeOverlays = setmetatable({}, { __mode = "k" })
 local nativeHookedFrames = setmetatable({}, { __mode = "k" })
+local bagnonHookedBtns = setmetatable({}, { __mode = "k" })
+local bagnonBindHooked = setmetatable({}, { __mode = "k" })
+local bagnonTracked = setmetatable({}, { __mode = "k" })
 
 local nativeWarmDeferred = false
 local function NativeInCombat()
@@ -397,7 +415,7 @@ local function NativeOverlay(button)
         end
     end
     if type(frame.EnableMouse) == "function" then pcall(frame.EnableMouse, frame, false) end
-    o = { button = button, frame = frame }
+    o = { frame = frame }
     pcall(frame.Hide, frame)
     nativeOverlays[button] = o
     return o
@@ -552,7 +570,8 @@ local function NativeUpdate(button)
     local link = s.link
     local id = type(link) == "string" and tonumber(string.match(link, "item:(%d+)")) or nil
     local up = false
-    if id and A.On() then
+    local canArrow = A.On() and (not s.yui or A.YuiOn())
+    if id and canArrow then
         local ok, v = pcall(A.Want, id, link)
         up = ok and v == true
     end
@@ -579,7 +598,7 @@ local function NativeUpdate(button)
     SyncNativeOverlay(button)
 end
 
-local function NativePaint(button, link)
+local function NativePaint(button, link, isYui)
     if type(button) ~= "table" then return end
     local s = nativeShown[button]
     if not s then
@@ -587,11 +606,12 @@ local function NativePaint(button, link)
         nativeShown[button] = s
     end
     s.link = link
+    s.yui = isYui and true or false
     NativeUpdate(button)
 end
 
 local function NativePaintFrame(frame)
-    if type(frame) ~= "table" then return end
+    if type(frame) ~= "table" or not NativeFrameShown(frame) then return end
     local function One(btn)
         if type(btn) ~= "table" then return end
         local bag, slot
@@ -612,24 +632,35 @@ local function NativePaintFrame(frame)
         end
         NativePaint(btn, NativeLink(bag, slot))
     end
-    if type(frame.EnumerateValidItems) == "function" then
+    local items = rawget(frame, "Items")
+    local sz = rawget(frame, "size")
+    local sizeClean = true
+    if type(issecurevariable) == "function" and sz ~= nil then
+        local okSec, sec = pcall(issecurevariable, frame, "size")
+        sizeClean = okSec and sec == true
+    end
+    if type(sz) == "number" and sizeClean and type(frame.EnumerateValidItems) == "function" then
         pcall(function()
             for _, btn in frame:EnumerateValidItems() do One(btn) end
         end)
         return
     end
-    local items = type(frame.Items) == "table" and frame.Items or {}
-    for _, btn in ipairs(items) do
-        if type(btn) == "table" then One(btn) end
+    if type(items) == "table" then
+        for _, btn in ipairs(items) do
+            if type(btn) == "table" then One(btn) end
+        end
+        return
+    end
+    if type(frame.EnumerateValidItems) == "function" and type(frame.GetBagSize) ~= "function" then
+        pcall(function()
+            for _, btn in frame:EnumerateValidItems() do One(btn) end
+        end)
     end
 end
 
 local function NativeScan()
     for _, f in ipairs(NativeFrames()) do
-        if type(f.IsShown) == "function" then
-            local ok, shown = pcall(f.IsShown, f)
-            if ok and shown then NativePaintFrame(f) end
-        end
+        if NativeFrameShown(f) then NativePaintFrame(f) end
     end
 end
 
@@ -659,12 +690,89 @@ end
 function A.HookNative()
     local any = false
     if HookNativeFrame(_G.ContainerFrameCombinedBags) then any = true end
-    local i = 1
-    while _G["ContainerFrame" .. i] do
+    local count = tonumber(_G.NUM_CONTAINER_FRAMES) or 7
+    for i = 1, count do
         if HookNativeFrame(_G["ContainerFrame" .. i]) then any = true end
-        i = i + 1
     end
     return any
+end
+
+local function IsBagnonInventoryButton(btn)
+    if type(btn) ~= "table" or type(rawget(btn, "Update")) ~= "function" then return false end
+    local f = rawget(btn, "frame")
+    if type(f) == "table" then
+        local id = rawget(f, "id")
+        if type(id) == "string" and id ~= "inventory" then return false end
+    end
+    return true
+end
+
+local function PaintBagnonButton(button)
+    if not IsBagnonInventoryButton(button) then return end
+    local link
+    if rawget(button, "hasItem") ~= false then
+        local info = rawget(button, "info")
+        if type(info) == "table" then
+            local l = rawget(info, "hyperlink")
+            if type(l) == "string" and l ~= "" then link = l end
+        end
+    end
+    bagnonTracked[button] = true
+    NativePaint(button, link, false)
+end
+
+local function AttachBagnonButton(btn)
+    if bagnonHookedBtns[btn] or not IsBagnonInventoryButton(btn) then return false end
+    if type(hooksecurefunc) ~= "function" then return false end
+    local ok = pcall(hooksecurefunc, btn, "Update", function(self)
+        pcall(PaintBagnonButton, self)
+    end)
+    if not ok then return false end
+    bagnonHookedBtns[btn] = true
+    pcall(PaintBagnonButton, btn)
+    return true
+end
+
+local function OnBagnonBind(_, btn)
+    pcall(AttachBagnonButton, btn)
+end
+
+function A.HookBagnon()
+    local B = _G.Bagnon
+    if type(B) ~= "table" or type(hooksecurefunc) ~= "function" then return false end
+    local any = false
+    for _, v in pairs(B) do
+        if type(v) == "table" then
+            if type(rawget(v, "Bind")) == "function" and not bagnonBindHooked[v] then
+                local ok = pcall(hooksecurefunc, v, "Bind", OnBagnonBind)
+                if ok then bagnonBindHooked[v] = true end
+            end
+            local pool = rawget(v, "__frames")
+            if type(pool) == "table" then
+                for k, val in pairs(pool) do
+                    local btn = type(k) == "table" and k or val
+                    if type(btn) == "table" then
+                        if bagnonHookedBtns[btn] then
+                            any = true
+                        elseif AttachBagnonButton(btn) then
+                            any = true
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return any
+end
+
+local function BagnonInventoryOpen()
+    for btn in pairs(bagnonTracked) do
+        if type(btn.IsShown) == "function" then
+            local ok, shown = pcall(btn.IsShown, btn)
+            if ok and shown == true then return true end
+        end
+    end
+    return false
 end
 
 local function CacheGen()
@@ -711,6 +819,7 @@ local function IsBagOpen()
         end
     end
     if NativeOpen() then return true end
+    if BagnonInventoryOpen() then return true end
     local B = _G.Baganator
     local api = type(B) == "table" and B.API or nil
     if type(api) == "table" and type(api.GetAllFrames) == "function" then
@@ -744,6 +853,7 @@ function A.Refresh()
     ResetCoinCache()
     A.HookYui()
     A.HookNative()
+    A.HookBagnon()
     local ok, open = pcall(IsBagOpen)
     if ok and open then
         NativeRefresh()
@@ -764,6 +874,7 @@ function A.Revalidate()
             ResetCoinCache()
             A.HookYui()
             A.HookNative()
+            A.HookBagnon()
             local ok, open = pcall(IsBagOpen)
             if ok and open then
                 NativeRefresh()
@@ -779,6 +890,7 @@ function A.Revalidate()
         ResetCoinCache()
         A.HookYui()
         A.HookNative()
+        A.HookBagnon()
         local ok, open = pcall(IsBagOpen)
         if ok and open then
             NativeRefresh()
@@ -824,10 +936,11 @@ end
 function A.Decide(id, link)
     local BG = ns.BisModule
     if not (BG and BG.ScoreVsBisAll) then return nil end
-    if BG.CanEquip and not BG.CanEquip(id) then return false end
-    local rows = BG.ScoreVsBisAll(id, link)
-    if type(rows) ~= "table" or #rows == 0 then return false end
     local scope = A.Scope()
+    local clsArg = (scope == "manual") and BG.cls or nil
+    if BG.CanEquip and not BG.CanEquip(id, clsArg) then return false end
+    local rows = BG.ScoreVsBisAll(id, link, clsArg)
+    if type(rows) ~= "table" or #rows == 0 then return false end
     local pick
     if scope == "all" then
         for i = 1, #rows do
@@ -978,38 +1091,6 @@ function A.CoinWant(id, link)
     return v
 end
 
-local function YuiStrip(text)
-    if type(text) ~= "string" then return "" end
-    return (text:gsub("|A:bags%-greenarrow:[^|]*|a", ""))
-end
-
-local function YuiText(style, base, arrowBudget)
-    local badges = type(style) == "table" and style.badges or nil
-    local levelStyle = badges and badges.level
-    local upgradeStyle = badges and badges.upgrade
-    if (levelStyle and levelStyle.enabled == false) or upgradeStyle then
-        return base, true
-    end
-    local budget = tonumber(arrowBudget)
-    if budget then
-        local Y = _G.YUI
-        local YB = type(Y) == "table" and Y.YBags or nil
-        local App = type(YB) == "table" and YB.Appearance or nil
-        local width = 0
-        if type(App) == "table" and type(App.TextWidth) == "function" then
-            local ok, v = pcall(App.TextWidth, App, base, "level", style)
-            if ok and type(v) == "number" then width = v end
-        end
-        local maxSize = type(style) == "table" and tonumber(style.arrow) or 12
-        local size = math.min(maxSize, math.floor(budget - 2 - width))
-        if size >= 6 then
-            return base .. string.format("|A:bags-greenarrow:%d:%d:0:1|a", size, size), false
-        end
-        return base, false
-    end
-    return "|A:bags-greenarrow:0:0:2:2|a" .. base, false
-end
-
 local function YuiCombat()
     local Y = _G.YUI
     local api = type(Y) == "table" and Y.API and Y.API.Bags
@@ -1020,112 +1101,86 @@ local function YuiCombat()
     return type(InCombatLockdown) == "function" and InCombatLockdown() == true
 end
 
-local function YuiBadgeShift(button, on)
-    local badge = type(button) == "table" and button.badge or nil
-    if type(badge) ~= "table" then return end
-    if YuiCombat() then
-        yuiRefreshPending = true
-        return
-    end
-    local moved = yuiBadgeMoved[button]
-    if on then
-        if type(badge.GetPoint) ~= "function" or type(badge.SetPoint) ~= "function" then return end
-        local ok, p, rel, relPoint, x, y = pcall(badge.GetPoint, badge, 1)
-        if not ok then return end
-        if moved then
-            if p == "TOPLEFT" and x == 18 and y == moved.y then return end
-            if p == "TOPLEFT" and (rel == (moved.rel or button) or rel == button) and type(y) == "number" then
-                if type(badge.ClearAllPoints) == "function" then pcall(badge.ClearAllPoints, badge) end
-                pcall(badge.SetPoint, badge, "TOPLEFT", moved.rel or button, moved.relPoint or "TOPLEFT", 18, y)
-                return
-            end
-            yuiBadgeMoved[button] = nil
-            moved = nil
-        end
-        if p ~= "TOPLEFT" or (rel ~= button and rel ~= nil) then return end
-        if type(x) ~= "number" or type(y) ~= "number" or x > 2 or y < -2 then return end
-        yuiBadgeMoved[button] = { rel = rel, relPoint = relPoint, x = x, y = y }
-        if type(badge.ClearAllPoints) == "function" then pcall(badge.ClearAllPoints, badge) end
-        pcall(badge.SetPoint, badge, "TOPLEFT", rel or button, relPoint or "TOPLEFT", 18, y)
-        return
-    end
-    if not moved then return end
-    yuiBadgeMoved[button] = nil
-    local ok, p, rel, relPoint, x, y = pcall(badge.GetPoint, badge, 1)
-    if ok and p == "TOPLEFT" and x == 18 and y == moved.y and (rel == (moved.rel or button) or rel == button) then
-        if type(badge.ClearAllPoints) == "function" then pcall(badge.ClearAllPoints, badge) end
-        pcall(badge.SetPoint, badge, "TOPLEFT", moved.rel or button, moved.relPoint or "TOPLEFT", moved.x, moved.y)
-    end
+local yuiBadgeStripped = setmetatable({}, { __mode = "k" })
+local yuiUpgHidden = setmetatable({}, { __mode = "k" })
+local yuiBindView, yuiEquipView
+
+local function YuiStrip(text)
+    if type(text) ~= "string" then return "" end
+    return (text:gsub("|A:bags%-greenarrow:[^|]*|a", ""))
 end
 
-local function YuiCoin(button, id, link)
+local function YuiSyncButton(V, button)
     if type(button) ~= "table" then return end
-    local show = false
-    if A.CoinOn() and id then
-        local ok, v = pcall(A.CoinWant, id, link)
-        show = ok and v == true
+    local bd = type(V) == "table" and rawget(V, "buttonData") or nil
+    local data = type(bd) == "table" and bd[button] or nil
+    local badge = rawget(button, "badge")
+    local upg = rawget(button, "upgradeBadge")
+    local item = type(data) == "table" and data.item or nil
+    local link
+    if type(item) == "table" and not item.empty and type(item.link) == "string" and item.link ~= "" then
+        link = item.link
     end
-    NativeCoinUpdate(button, show)
-    YuiBadgeShift(button, show)
-end
-
-local function YuiBadge(self, orig, button, w, data, item, slotSize)
-    if type(data) ~= "table" then return orig(self, button, w, data, item, slotSize) end
-    local on = A.YuiOn() and A.On()
-    local prev = data.__dfYuiMode
-    if on then
-        if prev ~= 1 then
-            data.levelText = nil
-            data.__dfYuiMode = 1
+    if not (A.On() and A.YuiOn()) then
+        if type(data) == "table" then
+            if yuiBadgeStripped[button] then
+                yuiBadgeStripped[button] = nil
+                if type(badge) == "table" and type(badge.SetText) == "function" then
+                    local orig = data.badge
+                    pcall(badge.SetText, badge, type(orig) == "string" and orig or "")
+                end
+            end
+            if yuiUpgHidden[button] then
+                yuiUpgHidden[button] = nil
+                if type(upg) == "table" and type(upg.SetShown) == "function" then
+                    local showUpg = data.alpha == 1 and not (type(item) == "table" and item.held) and data.showUpgrade == true
+                    pcall(upg.SetShown, upg, showUpg)
+                end
+            end
+        else
+            yuiBadgeStripped[button] = nil
+            yuiUpgHidden[button] = nil
         end
-    elseif prev == 1 then
-        data.levelText = nil
-        data.__dfYuiMode = nil
+        NativePaint(button, link, true)
+        return
     end
-    local text = orig(self, button, w, data, item, slotSize)
-    local id = type(item) == "table" and tonumber(item.itemID) or nil
-    local link = type(item) == "table" and type(item.link) == "string" and item.link ~= "" and item.link or nil
-    if not id and link then id = tonumber(string.match(link, "item:(%d+)")) end
-    YuiCoin(button, id, link)
-    local tag = id and SCROLL_TAG[id] or nil
-    NativeScrollTextUpdate(button, tag)
-    if not on then return text end
-    local base = YuiStrip(text)
-    local up = false
-    if data.upgradeSlot and id then
-        local ok, v = pcall(A.Want, id, link)
-        up = ok and v == true
-    end
-    local show = false
-    local out = base
-    if up then
-        local ok, t, s = pcall(YuiText, data.textStyle, base, data.arrowBudget)
-        if ok then
-            out = t
-            show = s == true
+    if type(badge) == "table" and type(badge.GetText) == "function" and type(badge.SetText) == "function" then
+        local ok, txt = pcall(badge.GetText, badge)
+        if ok and type(txt) == "string" and txt:find("|A:bags%-greenarrow:") then
+            pcall(badge.SetText, badge, YuiStrip(txt))
+            yuiBadgeStripped[button] = true
         end
     end
-    data.showUpgrade = show
-    data.levelText = out
-    if show and YuiCombat() then yuiRefreshPending = true end
-    return out
+    if type(upg) == "table" and type(upg.IsShown) == "function" and type(upg.Hide) == "function" then
+        local oks, shown = pcall(upg.IsShown, upg)
+        if oks and shown == true then
+            pcall(upg.Hide, upg)
+            yuiUpgHidden[button] = true
+        end
+    end
+    NativePaint(button, link, true)
 end
 
 function A.HookYui()
     local V = YuiView()
     if not V then return false end
-    if yuiView == V and yuiWrapper and V.ItemBadgeText == yuiWrapper then return true end
-    local orig = V.ItemBadgeText
-    if type(orig) ~= "function" then return false end
-    if orig == yuiWrapper then
-        yuiView = V
-        return true
+    if yuiView == V then return true end
+    if type(V.Bind) ~= "function" or type(V.RefreshEquipmentText) ~= "function" or type(hooksecurefunc) ~= "function" then return false end
+    if yuiBindView ~= V then
+        local ok = pcall(hooksecurefunc, V, "Bind", function(self, button)
+            pcall(YuiSyncButton, self, button)
+        end)
+        if not ok then return false end
+        yuiBindView = V
+    end
+    if yuiEquipView ~= V then
+        local ok = pcall(hooksecurefunc, V, "RefreshEquipmentText", function(self, button)
+            pcall(YuiSyncButton, self, button)
+        end)
+        if not ok then return false end
+        yuiEquipView = V
     end
     yuiView = V
-    yuiWrapper = function(self, button, w, data, item, slotSize)
-        return YuiBadge(self, orig, button, w, data, item, slotSize)
-    end
-    V.ItemBadgeText = yuiWrapper
     return true
 end
 
@@ -1136,12 +1191,12 @@ YuiRefresh = function(force)
         yuiRefreshPending = true
         return
     end
-    local V = yuiView
-    if not V then return end
-    local fn = V.RefreshItemText
-    if type(fn) ~= "function" then return end
     yuiRefreshing = true
-    pcall(fn, V)
+    pcall(NativeRefresh)
+    local V = yuiView
+    if type(V) == "table" and type(V.RefreshItemText) == "function" then
+        pcall(V.RefreshItemText, V)
+    end
     yuiRefreshing = false
 end
 
@@ -1202,6 +1257,8 @@ ev:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" then
         A.HookYui()
         A.HookNative()
+        A.HookBagnon()
+        A.Register()
         return
     end
     if event == "PLAYER_REGEN_ENABLED" then
@@ -1228,12 +1285,14 @@ boot:SetScript("OnEvent", function(self)
     self:UnregisterEvent("PLAYER_LOGIN")
     local hooked = A.HookYui()
     local native = A.HookNative()
+    A.HookBagnon()
     if A.Register() or hooked or native then
         A.Refresh()
     elseif C_Timer and C_Timer.After then
         C_Timer.After(5, function()
             local again = A.HookYui()
             local againNative = A.HookNative()
+            A.HookBagnon()
             if A.Register() or again or againNative then A.Refresh() end
         end)
     end
@@ -1241,6 +1300,7 @@ end)
 
 local hooked = A.HookYui()
 local native = A.HookNative()
+A.HookBagnon()
 if A.Register() or hooked or native then A.Revalidate() end
 
 A.SyncScrollTags()

@@ -613,8 +613,6 @@ local function Vols()
 end
 
 local function ClassSlug()
-    local BG = ns.BisModule
-    if BG and type(BG.cls) == "string" and BG.cls ~= "" then return BG.cls end
     if type(UnitClass) ~= "function" then return nil end
     local ok, _, file = pcall(UnitClass, "player")
     if ok and type(file) == "string" then return CLASS_FILE[file] end
@@ -638,10 +636,13 @@ local bisIdx, bisIdxVer
 
 local function BisIndex()
     local BG = ns.BisModule
-    local wantSpec = BG and BG.skey or nil
-    local wantId = BG and BG.spec or nil
-    local wantT = BG and BG.tspec or nil
-    local ver = tostring(ns.BisRank and "1" or "0") .. "|" .. tostring(wantSpec) .. "|" .. tostring(wantId) .. "|" .. tostring(wantT)
+    local myCls = ClassSlug()
+    local curKey = nil
+    if BG and type(BG.DetectSpec) == "function" then
+        local okD, k = pcall(BG.DetectSpec)
+        if okD and type(k) == "string" and k ~= "" then curKey = k end
+    end
+    local ver = tostring(ns.BisRank and "1" or "0") .. "|" .. tostring(myCls) .. "|" .. tostring(curKey)
     if bisIdx and bisIdxVer == ver then return bisIdx end
     local idx = {}
     local rank = ns.BisRank
@@ -652,12 +653,8 @@ local function BisIndex()
                 for specKey, slots in pairs(cls) do
                     if type(specKey) == "string" and type(slots) == "table" then
                         local primary = false
-                        if slug == KnownSlug(ClassSlug()) then
-                            if wantSpec ~= nil then
-                                primary = (specKey == wantSpec) or (alias and alias[wantSpec] == specKey)
-                            else
-                                primary = (wantId ~= nil and wantId == specKey) or (wantT ~= nil and wantT == specKey)
-                            end
+                        if myCls and slug == myCls and curKey then
+                            primary = (specKey == curKey) or ((alias and alias[curKey] == specKey) and true or false)
                         end
                         local seen = {}
                         for _, rows in pairs(slots) do
@@ -931,7 +928,7 @@ local function ScoreRows(id, link)
     if not (BG and BG.ScoreVsBisAll) then return nil end
     local cfg = Cfg()
     if cfg.bisScoreUsable and BG.CanEquip and not BG.CanEquip(id) then return nil end
-    local all = BG.ScoreVsBisAll(id, link)
+    local all = BG.ScoreVsBisAll(id, link, ClassSlug())
     if type(all) ~= "table" or #all == 0 then return nil end
     local onlyCur = false
     if cfg.bisScoreCurSpec then
@@ -940,7 +937,6 @@ local function ScoreRows(id, link)
             local ok, k = pcall(BG.DetectSpec)
             if ok and type(k) == "string" and k ~= "" then cur = k end
         end
-        if not cur and type(BG.tspec) == "string" and BG.tspec ~= "" then cur = BG.tspec end
         if cur then
             local only = {}
             for i = 1, #all do
