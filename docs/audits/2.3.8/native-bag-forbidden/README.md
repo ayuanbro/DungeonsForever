@@ -4,6 +4,7 @@
 
 | 想核对的内容 | 入口 |
 |---|---|
+| 第二轮交叉验证（2.3.8） | [审计报告](round-2/README.md) · [修复建议](round-2/recommendations.md) · [601 例模拟结果](round-2/reproduction.md) · [复现包 ZIP](round-2/native-bag-forbidden-round-2-b2f08ab.zip?raw=true) |
 | 第一份玩家回报要收什么、如何分组 | [实机取证与 A–G 隔离验证](verification.md) |
 | 哪些场景复现了污点、哪些没有 | [模拟方法、结果及限制](simulation.md) · [132 行逐项数据](simulation.csv) |
 | 2.3.8 的每处调整能解决什么 | [修复评估](#238-修复评估) |

@@ -1,0 +1,48 @@
+A
+PARENT	true	CHILD	A
+CLICK	clean	0	1
+PARENT	false	CHILD	
+CLICK	clean	0	1
+PARENT	true	CHILD	
+CLICK	clean	0	1
+PARENT	true	CHILD	
+CLICK	clean	0	1
+COUNTS	1	1	1	1	0	2	8	0
+C
+PARENT	true	CHILD	C
+CLICK	clean	0	1
+PARENT	false	CHILD	
+CLICK	clean	0	1
+PARENT	true	CHILD	
+CLICK	clean	0	1
+PARENT	true	CHILD	
+CLICK	clean	0	1
+COUNTS	1	1	1	1	0	2	8	0
+frame
+PARENT	true	CHILD	A
+CLICK	clean	0	1
+PARENT	false	CHILD	
+CLICK	clean	0	1
+PARENT	false	CHILD	A
+CLICK	clean	0	1
+PARENT	false	CHILD	A
+CLICK	clean	0	1
+COUNTS	1	1	1	1	0	2	8	0
+text
+PARENT	true	CHILD	S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤
+CLICK	clean	0	1
+PARENT	true	CHILD	S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤
+CLICK	clean	0	1
+PARENT	true	CHILD	S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤
+CLICK	clean	0	1
+COUNTS	1	1	1	9	0	9	7	0
+hide
+PARENT	true	CHILD	A
+CLICK	clean	0	1
+PARENT	false	CHILD	A
+CLICK	clean	0	1
+PARENT	false	CHILD	A
+CLICK	clean	0	1
+PARENT	true	CHILD	A+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤+S火伤
+CLICK	clean	0	1
+COUNTS	1	1	1	10	0	2	10	0

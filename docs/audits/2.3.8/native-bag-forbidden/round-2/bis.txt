@@ -1,0 +1,74 @@
+stats
+TIP	DFBisDpsTip	true	DungeonsForeverGear
+SCAN	item:10001	true	DungeonsForeverGear
+SCAN	item:10101	true	DungeonsForeverGear
+PAINT	-
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+TIPSTATE	1	2	false	false	true
+PAINT	A
+TIPSTATE	1	2	false	false	true
+PAINT	A
+SCAN	item:10102	false	DungeonsForeverGear
+CALC	false
+PAINT	-
+TIPSTATE	1	3	false	false	true
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+COUNTS	1	1	1	1	0	0	17	0
+fallback
+TIP	DFBisDpsTip	true	DungeonsForeverGear
+SCAN	item:10001	true	DungeonsForeverGear
+SCAN	item:10101	true	DungeonsForeverGear
+PAINT	-
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+TIPSTATE	1	2	false	false	false
+SCAN	item:10001	false	DungeonsForeverGear
+SCAN	item:10101	false	DungeonsForeverGear
+PAINT	A
+TIPSTATE	1	4	false	false	true
+PAINT	A
+SCAN	item:10102	false	DungeonsForeverGear
+SCAN	item:10102	false	DungeonsForeverGear
+CALC	false
+PAINT	-
+TIPSTATE	1	6	false	false	true
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+COUNTS	1	1	1	1	0	0	17	0
+empty
+TIP	DFBisDpsTip	true	DungeonsForeverGear
+SCAN	item:10001	true	DungeonsForeverGear
+SCAN	item:10101	true	DungeonsForeverGear
+PAINT	-
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+TIPSTATE	1	2	false	true	false
+PAINT	-
+TIPSTATE	1	2	false	true	false
+PAINT	-
+SCAN	item:10102	false	DungeonsForeverGear
+SCAN	item:10001	false	DungeonsForeverGear
+SCAN	item:10102	false	DungeonsForeverGear
+CALC	false
+PAINT	-
+TIPSTATE	1	5	false	true	true
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+COUNTS	1	1	0	0	0	0	14	0
+creation_error
+TIP	DFBisDpsTip	true	DungeonsForeverGear
+PAINT	-
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+TIPSTATE	1	0	true	false	false
+PAINT	-
+TIPSTATE	1	0	true	false	false
+PAINT	-
+CALC	false
+PAINT	-
+TIPSTATE	1	0	true	false	false
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+COUNTS	1	1	0	0	0	0	14	0

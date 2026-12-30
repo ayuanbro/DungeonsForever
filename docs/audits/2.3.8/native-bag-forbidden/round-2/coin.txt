@@ -1,0 +1,40 @@
+397e425
+LOAD	true	DungeonsForeverGear
+PROF	1	1	true
+PAINT	-
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+PROF	1	1	true
+PAINT	C
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+TOOLTIP_ROW	true
+PROF	1	1	true
+PAINT	C
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+PROF	1	1	true
+PAINT	C
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+COUNTS	1	1	1	1	0	0	9	0
+b2f08ab
+PROF	0	0	false
+PAINT	-
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+PROF	0	0	false
+PAINT	-
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+LOAD	false	DungeonsForever
+TOOLTIP_ROW	true
+PROF	1	0	true
+PAINT	-
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+PROF	1	1	true
+PAINT	C
+VAR	true	true	true	true	true	true	true	nil
+CLICK	clean	0	1
+COUNTS	1	1	1	1	0	0	8	0
