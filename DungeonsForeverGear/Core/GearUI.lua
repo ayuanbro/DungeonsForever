@@ -4541,7 +4541,7 @@ function G.BuildCatalog()
         if loot then
             for _, s in ipairs(loot) do
                 local its = s[5]
-                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], d, s[2] or "") end
+                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 4 == 0 and type(ns.__yslice) == "function" then ns.__yslice() end; NoteSrc(its[k][1], d, s[2] or "") end
             end
         end
     end
@@ -4551,7 +4551,7 @@ function G.BuildCatalog()
         if not known then
             for _, s in ipairs(loot) do
                 local its = s[5]
-                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], nil, s[2] or "") end
+                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 4 == 0 and type(ns.__yslice) == "function" then ns.__yslice() end; NoteSrc(its[k][1], nil, s[2] or "") end
             end
         end
     end

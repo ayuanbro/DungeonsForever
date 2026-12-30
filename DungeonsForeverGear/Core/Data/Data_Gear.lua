@@ -8,10 +8,15 @@ local function readKey(k)
 end
 local function lazyMap(tname)
     local t = {}
+    local miss = {}
     setmetatable(t, { __index = function(self, id)
-        if id == nil then return nil end
+        if id == nil or miss[id] then return nil end
         local v = readKey(PRE .. tname .. "." .. tostring(id))
-        rawset(self, id, v)
+        if v == nil then
+            miss[id] = true
+        else
+            rawset(self, id, v)
+        end
         return v
     end })
     return t

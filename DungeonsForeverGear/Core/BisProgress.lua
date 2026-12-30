@@ -81,6 +81,12 @@ function P.Arm()
             if P.__acc < 0.08 then return end
             P.__acc = 0
             if not P.hold then P.Disarm(); return end
+            if P.owner == "bis" and P.__holdSince and (ClockMs() - P.__holdSince) > 15000 then
+                local BG = ns.BisModule
+                if BG then BG.__progActive = nil; BG.__progDoneSince = nil end
+                P.Release("bis")
+                return
+            end
             if P.owner == "bis" then
                 local BG = ns.BisModule
                 if BG and type(BG.UpdateProgress) == "function" then
@@ -113,6 +119,7 @@ function P.Show(pct, label, owner, forceToast)
     if BG and (P.owner == "bis" or BG.building) and (BG.building or not BG.built) then
         BG.__buildPct = pct
     end
+    if not P.hold or (owner ~= nil and P.owner ~= owner) then P.__holdSince = ClockMs() end
     P.hold = true
     if ns.SetTopToastHold then pcall(ns.SetTopToastHold, true) end
     local pstr = tostring(math.floor(pct * 100 + 0.5)) .. "%"
@@ -151,6 +158,7 @@ function P.Release(owner)
         P.lastLabel = nil
     end
     P.hold = nil
+    P.__holdSince = nil
     P.owner = nil
     P.pct = nil
     P.label = nil

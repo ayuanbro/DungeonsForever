@@ -569,8 +569,18 @@ end
 
 local function StatBucket(key)
     if type(key) ~= "string" then return nil end
-    if string.sub(key, -6) == "_SHORT" then key = string.sub(key, 1, -7) end
-    return string.match(key, "ITEM_MOD_(.+)$")
+    local m = BG.__statBktMemo
+    if not m then m = {}; BG.__statBktMemo = m end
+    local v = m[key]
+    if v ~= nil then
+        if v == false then return nil end
+        return v
+    end
+    local k = key
+    if string.sub(k, -6) == "_SHORT" then k = string.sub(k, 1, -7) end
+    local r = string.match(k, "ITEM_MOD_(.+)$")
+    m[key] = r or false
+    return r
 end
 
 local W_KEYS = {
@@ -624,6 +634,8 @@ local function ScanDps(itemID)
     local c = dpsCache[itemID]
     if c ~= nil then return c end
     if dpsMiss[itemID] then return nil end
+    local __yco = coroutine.running and coroutine.running()
+    if __yco and BG.__noTipCo and BG.__noTipCo[__yco] then return nil end
     if not DG.ItemInfo(itemID) then return nil end
     if (BG.__dpsDepth or 0) > 0 then return nil end
     if BG.scanBudget ~= nil then
@@ -712,6 +724,8 @@ local function ScanStatsTip(id)
     local c = tipStatCache[id]
     if c == false then return nil end
     if c ~= nil then return c end
+    local __yco = coroutine.running and coroutine.running()
+    if __yco and BG.__noTipCo and BG.__noTipCo[__yco] then return nil end
     if not DG.ItemInfo(id) then return nil end
     if (BG.__dpsDepth or 0) > 0 then return nil end
     if BG.scanBudget ~= nil then
@@ -911,23 +925,37 @@ function BG.ScoreOfStats(st, id, w, ctx)
         sum = sum + school
     end
     if id then
-        local fn = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
-        if type(fn) == "function" then
-            local ok, _, _, _, eq, _, cid, sub = pcall(fn, id)
-            if ok and cid == 2 then
-                local k
-                if ctx and ctx.offhand then
-                    if sub == 15 then k = "OH_DAGGER"
-                    elseif sub == 0 or sub == 7 then k = "OH_AXE_SWORD" end
-                else
-                    if sub == 15 then k = "DAGGER"
-                    elseif sub == 8 then k = "TH_SWORD"
-                    elseif sub == 1 or sub == 6 then k = "TH_AXE" end
+        local sm = BG.__instStaticMemo
+        if not sm then sm = {}; BG.__instStaticMemo = sm end
+        local ent = sm[id]
+        if ent == nil then
+            local fn = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+            local cid, sub, eq = false, false, false
+            if type(fn) == "function" then
+                local ok, _, _, _, e0, _, c0, s0 = pcall(fn, id)
+                if ok and c0 ~= nil then
+                    if s0 ~= nil then sub = s0 end
+                    if e0 ~= nil then eq = e0 end
+                    ent = { cid = cid, sub = sub, eq = eq }
+                    sm[id] = ent
                 end
-                if k then
-                    local tv = w[k]
-                    if type(tv) == "number" then sum = sum + tv end
-                end
+            end
+            if not ent then ent = { cid = cid, sub = sub, eq = eq } end
+        end
+        if ent.cid == 2 then
+            local sub = ent.sub
+            local k
+            if ctx and ctx.offhand then
+                if sub == 15 then k = "OH_DAGGER"
+                elseif sub == 0 or sub == 7 then k = "OH_AXE_SWORD" end
+            else
+                if sub == 15 then k = "DAGGER"
+                elseif sub == 8 then k = "TH_SWORD"
+                elseif sub == 1 or sub == 6 then k = "TH_AXE" end
+            end
+            if k then
+                local tv = w[k]
+                if type(tv) == "number" then sum = sum + tv end
             end
         end
         sum = sum + BG.EffectScore(id, w, ctx)
@@ -939,12 +967,11 @@ function BG.ScoreOfStats(st, id, w, ctx)
     end
     if type(dps) == "number" then
         local dw = w.WEAPON_DPS or 0
-        local fn = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
-        if type(fn) == "function" then
-            local ok, _, _, _, eq = pcall(fn, id)
-            if ok and (eq == "INVTYPE_RANGED" or eq == "INVTYPE_RANGEDRIGHT" or eq == "INVTYPE_THROWN") then
-                dw = w.RANGED_DPS or 0
-            end
+        local sm2 = BG.__instStaticMemo
+        local ent2 = sm2 and sm2[id]
+        local eq = ent2 and ent2.eq or false
+        if eq == "INVTYPE_RANGED" or eq == "INVTYPE_RANGEDRIGHT" or eq == "INVTYPE_THROWN" then
+            dw = w.RANGED_DPS or 0
         end
         if ctx and ctx.offhand then
             local ow = w.OFFHAND_DPS
@@ -3802,19 +3829,38 @@ local function EnsureEnchDB()
         end
     end
     if api and type(api.EnchantEntries) == "function" then
+        local SLOT_LOC_MAP = {
+            cloak = "背部", bracer = "手腕", gloves = "手部", boots = "脚",
+            chest = "胸部", neck = "颈部",
+        }
         for _, e in ipairs(api.EnchantEntries() or {}) do
             ns.__yslice()
-            local slot = V2_ENCH_SLOT[e.enchantSlot]
-            if slot then
-                AddEntry({
-                    slot = slot,
-                    __equipment = e.enchantSlot,
+            local es = e.enchantSlot
+            local nm = (type(e.shortName) == "string" and e.shortName ~= "") and e.shortName or e.name
+            local lv = tonumber(e.learnedAt) or nil
+            local function mkEnt(slotLocKey, eqKey)
+                return {
+                    slot = slotLocKey and ns.DL(slotLocKey) or nil,
+                    __equipment = eqKey,
                     spell = e.spellID,
-                    name = (type(e.shortName) == "string" and e.shortName ~= "") and e.shortName or e.name,
+                    name = nm,
                     eff = e.effect or "",
-                    lvl = tonumber(e.learnedAt) or nil,
+                    lvl = lv,
                     mats = e.mats,
-                })
+                }
+            end
+            local locKey = SLOT_LOC_MAP[es]
+            if locKey then
+                AddEntry(mkEnt(locKey, nil))
+            elseif es == "weapon_1h" then
+                AddEntry(mkEnt("主手", nil))
+                AddEntry(mkEnt("副手", "off-hand"))
+            elseif es == "weapon_2h" then
+                AddEntry(mkEnt("双手武器", nil))
+            elseif es == "shield" then
+                AddEntry(mkEnt("副手：盾牌", "shield"))
+            elseif es == "offhand" then
+                AddEntry(mkEnt("副手", "off-hand"))
             end
         end
     end
@@ -3835,7 +3881,7 @@ local function EnsureEnchDB()
             end
         end
     end
-    if api then
+    if api and next(db) ~= nil then
         ENCH_DB = db
     end
     return db
@@ -3856,7 +3902,7 @@ local function EnchRowsFor(sp, dk)
     if dk == "off" then equipment = OffKey(sp) end
     local ck = BG.cls .. ":" .. (equipment == "off-hand" and "off-hand" or dk)
     if dk == "shield" or dk == "off-hand" then equipment = dk end
-    if cache[ck] then return cache[ck] end
+    if cache[ck] and type(cache[ck]) == "table" and #cache[ck] > 0 then return cache[ck] end
     local slotKey = equipment or dk
     local db = EnsureEnchDB()
     local list = db[BG.cls .. ":" .. (sp and sp.id or BG.spec)] or {}
@@ -3940,7 +3986,25 @@ local function EnchRowsFor(sp, dk)
                   eff = "格挡时对敌人造成 " .. tostring(spike[3]) .. " 点伤害", crafted = "blacksmithing", req = spike[4] }, "i:" .. spike[1])
         end
     end
-    cache[ck] = out
+    local slotForGuide = slotKey
+    if (slotForGuide == "head" or slotForGuide == "legs") and not equipment then
+        local g = ns.ClassEnchantGuide
+        for _, gr in ipairs((type(g) == "table" and g.groups) or {}) do
+            for _, it in ipairs(gr.items or {}) do
+                local mid = type(it.mids) == "table" and tonumber(it.mids[1]) or nil
+                if mid then
+                    Add({
+                        item = mid,
+                        name = DG.ItemName(mid),
+                        eff = it.effect or "",
+                        lvl = tonumber(it.qlvl) or nil,
+                        mats = it.mats,
+                    }, "i:" .. mid)
+                end
+            end
+        end
+    end
+    if #out > 0 then cache[ck] = out end
     return out
 end
 
@@ -4342,7 +4406,447 @@ function BG.FitSlot(cell, native)
     end
 end
 
+function BG.ItemSetIdOf(id)
+    if type(id) ~= "number" then return nil end
+    local mc = BG.__itemSetCache
+    if not mc then mc = {}; BG.__itemSetCache = mc end
+    local v = mc[id]
+    if v then return v end
+    local gs = rawget(ns, "GearScoreData")
+    local so = gs and rawget(gs, "setOf") or nil
+    local sid = (type(so) == "table" and tonumber(so[id])) or nil
+    if not sid and type(C_Item) == "table" and type(C_Item.GetItemInfo) == "function" then
+        local r = { pcall(C_Item.GetItemInfo, id) }
+        if r and r[1] then sid = tonumber(r[17]) end
+    end
+    if not sid or sid <= 0 then return nil end
+    mc[id] = sid
+    return sid
+end
+
+function BG.SetNameCached(sid)
+    local nc = BG.__setNameCache
+    if not nc then nc = {}; BG.__setNameCache = nc end
+    local v = nc[sid]
+    if type(v) == "string" and v ~= "" then return v end
+    if type(C_Item) == "table" and type(C_Item.GetItemSetInfo) == "function" then
+        local ok, nm = pcall(C_Item.GetItemSetInfo, sid)
+        if ok and type(nm) == "string" and nm ~= "" then
+            nc[sid] = nm
+            return nm
+        end
+    end
+    return nil
+end
+
+function BG.SetTotalOf(sid)
+    local dc = BG.__setDenCache
+    local v = dc and dc[sid] or nil
+    if type(v) == "number" and v > 0 then return v end
+    return nil
+end
+
+function BG.SetCandCached(sid, sampleIid)
+    local cacheAll = BG.__setCandOk and BG.__setCandOk[sid]
+    if cacheAll then return true end
+    if type(C_Item) ~= "table" or type(C_Item.IsItemDataCachedByID) ~= "function" then return true end
+    local cands = BG.__setCands and BG.__setCands[sid] or nil
+    if not cands then
+        cands = {}
+        local gs = rawget(ns, "GearScoreData")
+        local so = gs and rawget(gs, "setOf") or nil
+        if type(so) == "table" then
+            for iid, s in pairs(so) do
+                if s == sid and type(iid) == "number" then cands[#cands + 1] = iid end
+            end
+        end
+        if #cands == 0 and type(sampleIid) == "number" then cands[1] = sampleIid end
+        BG.__setCands = BG.__setCands or {}
+        BG.__setCands[sid] = cands
+    end
+    local allOk = true
+    for i = 1, #cands do
+        local okc, cv = pcall(C_Item.IsItemDataCachedByID, cands[i])
+        if not (okc and cv) then allOk = false break end
+    end
+    if allOk then
+        BG.__setCandOk = BG.__setCandOk or {}
+        BG.__setCandOk[sid] = true
+    end
+    return allOk
+end
+
+function BG.ProbeSetTotalOnce(sid, sampleIid)
+    local tip = BG.__setTip
+    if not tip and not BG.__setTipDead and type(CreateFrame) == "function" then
+        local ok, t = pcall(CreateFrame, "GameTooltip", "DFBisSetSumTip", UIParent, "GameTooltipTemplate")
+        if ok and t then
+            tip = t
+            BG.__setTip = tip
+            pcall(tip.SetAlpha, tip, 0)
+            pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE")
+        else
+            BG.__setTipDead = true
+        end
+    end
+    if not tip then return nil end
+    local total = nil
+    pcall(function()
+        if tip.ClearLines then tip:ClearLines() end
+        if tip.SetOwner then tip:SetOwner(UIParent, "ANCHOR_NONE") end
+        local okSet = false
+        if tip.SetItemByID then
+            okSet = pcall(tip.SetItemByID, tip, sampleIid)
+        elseif tip.SetHyperlink then
+            okSet = pcall(tip.SetHyperlink, tip, "item:" .. tostring(sampleIid))
+        end
+        if not okSet then return end
+        pcall(tip.Show, tip)
+        local n = (tip.NumLines and tip:NumLines()) or 0
+        local tname = (tip.GetName and tip:GetName()) or "DFBisSetSumTip"
+        for i = 1, n do
+            local fs = _G[tname .. "TextLeft" .. i]
+            local tx = (fs and fs.GetText and fs:GetText()) or ""
+            if type(tx) == "string" and (string.find(tx, "（%d+/%d+）") or string.find(tx, "%(%d+/%d+%)")) then
+                local b = tx:match("（%d+/(%d+)）") or tx:match("%(%d+/(%d+)%)")
+                total = tonumber(b)
+                if not BG.SetNameCached(sid) then
+                    local nm = tx:match("^(.-)（") or tx:match("^(.-)%(")
+                    if type(nm) == "string" and nm ~= "" then
+                        BG.__setNameCache = BG.__setNameCache or {}
+                        BG.__setNameCache[sid] = nm
+                    end
+                end
+                break
+            end
+        end
+    end)
+    pcall(tip.Hide, tip)
+    return total
+end
+
+function BG.SetSumWorkerTick(nowSec)
+    local todo = BG.__setDenTodo
+    if not todo or not next(todo) then return end
+    local nowMs = (type(debugprofilestop) == "function") and debugprofilestop() or (nowSec * 1000)
+    if nowMs - (BG.__setDenLastMs or 0) < 400 then return end
+    BG.__setDenLastMs = nowMs
+    local keys = {}
+    for sid in pairs(todo) do keys[#keys + 1] = sid end
+    table.sort(keys)
+    if #keys == 0 then return end
+    local lastK = BG.__setDenLastKey
+    local oneSid, oneSample = keys[1], nil
+    if lastK then
+        for i = 1, #keys do
+            if keys[i] > lastK then oneSid = keys[i] break end
+        end
+    end
+    BG.__setDenLastKey = oneSid
+    oneSample = todo[oneSid]
+    if not oneSid then return end
+    local dc = BG.__setDenCache or {}
+    BG.__setDenCache = dc
+    local parsed = BG.ProbeSetTotalOnce(oneSid, oneSample)
+    if type(parsed) == "number" and parsed > 0 then
+        if not dc[oneSid] or parsed > dc[oneSid] then dc[oneSid] = parsed end
+    end
+    local cnt = (BG.__setDenTries and BG.__setDenTries[oneSid] or 0) + 1
+    BG.__setDenTries = BG.__setDenTries or {}
+    BG.__setDenTries[oneSid] = cnt
+    local prev = BG.__setDenPrev and BG.__setDenPrev[oneSid] or nil
+    BG.__setDenPrev = BG.__setDenPrev or {}
+    local curVal = dc[oneSid]
+    local keepT = (prev and prev.val == curVal) and prev.t or nowSec
+    BG.__setDenPrev[oneSid] = { val = curVal, t = keepT }
+    local stable = (prev and prev.val and curVal and prev.val == curVal and (nowSec - keepT) >= 1.2) and true or false
+    local allCached = BG.SetCandCached(oneSid, oneSample)
+    if (stable and allCached) or cnt >= 12 then
+        BG.__setDenFinal = BG.__setDenFinal or {}
+        BG.__setDenFinal[oneSid] = true
+        todo[oneSid] = nil
+    end
+    if BG.PaintSetSummary then BG.PaintSetSummary(true) end
+end
+
+function BG.EnsureSetSumWorker()
+    if BG.__setSumWorker then return BG.__setSumWorker end
+    if type(CreateFrame) ~= "function" then return nil end
+    local f = CreateFrame("Frame", nil, UIParent)
+    BG.__setSumWorker = f
+    f:SetScript("OnUpdate", function(_, dt)
+        if type(GetTime) ~= "function" then return end
+        if BG.page and ns.PageVisible(BG.page) then
+            BG.SetSumWorkerTick(GetTime())
+        end
+    end)
+    return f
+end
+
+function BG.ProbeSetBonusesOnce(sid, sampleIid)
+    local tip = BG.__setTip
+    if not tip and not BG.__setTipDead and type(CreateFrame) == "function" then
+        local ok, t = pcall(CreateFrame, "GameTooltip", "DFBisSetSumTip", UIParent, "GameTooltipTemplate")
+        if ok and t then
+            tip = t
+            BG.__setTip = tip
+            pcall(tip.SetAlpha, tip, 0)
+            pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE")
+        else
+            BG.__setTipDead = true
+        end
+    end
+    if not tip or type(sampleIid) ~= "number" then return nil end
+    local out = {}
+    pcall(function()
+        if tip.ClearLines then tip:ClearLines() end
+        if tip.SetOwner then tip:SetOwner(UIParent, "ANCHOR_NONE") end
+        local okSet = false
+        if tip.SetItemByID then
+            okSet = pcall(tip.SetItemByID, tip, sampleIid)
+        elseif tip.SetHyperlink then
+            okSet = pcall(tip.SetHyperlink, tip, "item:" .. tostring(sampleIid))
+        end
+        if not okSet then return end
+        pcall(tip.Show, tip)
+        local n = (tip.NumLines and tip:NumLines()) or 0
+        local tname = (tip.GetName and tip:GetName()) or "DFBisSetSumTip"
+        local inSet = false
+        for i = 1, n do
+            local fs = _G[tname .. "TextLeft" .. i]
+            local tx = (fs and fs.GetText and fs:GetText()) or ""
+            if type(tx) ~= "string" then tx = "" end
+            if not inSet then
+                if string.find(tx, "（%d+/%d+）") or string.find(tx, "%(%d+/%d+%)") then
+                    inSet = true
+                    local tt = tonumber(tx:match("（%d+/(%d+)）") or tx:match("%(%d+/(%d+)%)"))
+                    if tt and tt > 0 then
+                        local dc = BG.__setDenCache
+                        if not dc then dc = {}; BG.__setDenCache = dc end
+                        if not dc[sid] or tt > dc[sid] then dc[sid] = tt end
+                    end
+                end
+            else
+                local num, body = tx:match("^%s*%((%d+)%)%s*(.-)%s*$")
+                local bn = tonumber(num)
+                if bn and bn >= 2 and bn <= 9 and body ~= "" then
+                    local txt = body
+                    local p1 = txt:find("：", 1, true)
+                    if p1 and p1 <= 12 then
+                        txt = txt:sub(p1 + #"："):gsub("^%s+", "")
+                    else
+                        local p2 = txt:find(":", 1, true)
+                        if p2 and p2 <= 12 then txt = txt:sub(p2 + 1):gsub("^%s+", "") end
+                    end
+                    out[#out + 1] = { n = bn, text = txt }
+                elseif #out > 0 and tx:match("%S") and not tx:match("^%s%s") then
+                    break
+                end
+            end
+        end
+    end)
+    pcall(tip.Hide, tip)
+    if #out == 0 then return nil end
+    table.sort(out, function(a, b) return a.n < b.n end)
+    return out
+end
+
+function BG.SetBonusesOf(sid, sampleIid)
+    local bc = BG.__setBonusCache
+    if not bc then bc = {}; BG.__setBonusCache = bc end
+    local v = bc[sid]
+    if type(v) == "table" and #v > 0 then return v end
+    local got = BG.ProbeSetBonusesOnce(sid, sampleIid)
+    if type(got) == "table" and #got > 0 then
+        bc[sid] = got
+        return got
+    end
+    return nil
+end
+
+function BG.ShowSetSummaryTip(owner)
+    if not owner or not ns.Tip or type(ns.Tip.ShowText) ~= "function" then return end
+    local sid = owner.__setId
+    if not sid then return end
+    local cnt = tonumber(owner.__setCnt) or 0
+    local tot = tonumber(owner.__setTot) or 0
+    local nm = BG.SetNameCached(sid) or format(L["套装 #%d"], sid)
+    local title = (tot > 0) and format("%s（%d/%d）", nm, cnt, tot) or nm
+    local bons = BG.SetBonusesOf(sid, owner.__setIid)
+    local lines = {}
+    if bons then
+        for i = 1, #bons do
+            local b = bons[i]
+            local on = (tot > 0 and cnt >= b.n) or (tot == 0)
+            if on then
+                lines[#lines + 1] = { text = format("(%d) %s", b.n, b.text), r = 0.35, g = 0.92, b = 0.35, wrap = true }
+            else
+                lines[#lines + 1] = { text = format("(%d) %s", b.n, b.text), r = 0.58, g = 0.58, b = 0.58, wrap = true }
+            end
+        end
+    else
+        lines[1] = { text = L["正在读取套装效果…"], r = 0.72, g = 0.72, b = 0.72, wrap = true }
+        if not BG.__setTipRetryT and type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            BG.__setTipRetryT = true
+            C_Timer.After(0.6, function()
+                BG.__setTipRetryT = nil
+                pcall(function()
+                    if owner and owner.IsShown and owner:IsShown() and owner.IsMouseOver and owner:IsMouseOver() then
+                        BG.ShowSetSummaryTip(owner)
+                    end
+                end)
+            end)
+        end
+    end
+    BG.__setTipShownSid = sid
+    pcall(ns.Tip.ShowText, owner, title, lines, { titleColor = { 0.9961, 0.8235, 0.0039 } })
+end
+
+function BG.PaintSetSummary()
+    if not BG.built then return end
+    local dc = BG.dollCells
+    if not dc or not dc.off then return end
+    local sp = SpecRec()
+    local list = {}
+    if sp then
+        local seenId, cntBySet, sampleBySet = {}, {}, {}
+        for key in pairs(dc) do
+            local id = CurItem(sp, key)
+            if type(id) == "number" and not seenId[id] then
+                seenId[id] = true
+                local sid = BG.ItemSetIdOf(id)
+                if sid then
+                    cntBySet[sid] = (cntBySet[sid] or 0) + 1
+                    if not sampleBySet[sid] then sampleBySet[sid] = id end
+                end
+            end
+        end
+        local todo = BG.__setDenTodo
+        if not todo then todo = {}; BG.__setDenTodo = todo end
+        local fin = BG.__setDenFinal
+        for sid, cnt in pairs(cntBySet) do
+            local tot = BG.SetTotalOf(sid)
+            if tot then
+                local c2 = cnt > tot and tot or cnt
+                local nm = BG.SetNameCached(sid) or format(L["套装 #%d"], sid)
+                list[#list + 1] = { name = nm, cnt = c2, tot = tot, sid = sid, iid = sampleBySet[sid] }
+            end
+            if not (fin and fin[sid]) then
+                todo[sid] = sampleBySet[sid]
+            elseif todo[sid] then
+                todo[sid] = nil
+            end
+        end
+        for sid in pairs(todo) do
+            if not cntBySet[sid] or (fin and fin[sid]) then todo[sid] = nil end
+        end
+        if next(todo) ~= nil then BG.EnsureSetSumWorker() end
+    end
+    table.sort(list, function(a, b)
+        if a.cnt ~= b.cnt then return a.cnt > b.cnt end
+        if a.tot ~= b.tot then return a.tot > b.tot end
+        return tostring(a.name) < tostring(b.name)
+    end)
+    local box = BG.setSumBox
+    if #list == 0 then
+        BG.__setSumSig = ""
+        if box then
+            if box.lines then for i = 1, #box.lines do box.lines[i]:Hide() end end
+            if box.rows then for i = 1, #box.rows do box.rows[i]:Hide() end end
+            box:Hide()
+        end
+        if BG.__setTipShownSid then BG.__setTipShownSid = nil; TipOff() end
+        return
+    end
+    local sigT = {}
+    for i = 1, #list do
+        sigT[i] = list[i].name .. ":" .. tostring(list[i].cnt) .. "/" .. tostring(list[i].tot)
+    end
+    local sig = table.concat(sigT, "|")
+    local bw = dc.off:GetWidth() or 177
+    if not box and type(CreateFrame) == "function" then
+        box = CreateFrame("Frame", nil, dc.off:GetParent())
+        BG.setSumBox = box
+        box.lines = {}
+        box:EnableMouse(false)
+        if box.SetFrameLevel and dc.off.GetFrameLevel then
+            box:SetFrameLevel((dc.off:GetFrameLevel() or 1) + 2)
+        end
+    end
+    if not box then return end
+    if BG.__setSumPosVer ~= 3 or BG.__setSumBoxW ~= bw then
+        BG.__setSumPosVer = 3
+        BG.__setSumBoxW = bw
+        box:ClearAllPoints()
+        box:SetWidth(bw)
+        box:SetHeight(92)
+        box:SetPoint("TOPRIGHT", dc.off, "TOPRIGHT", bw + 4, -8)
+    end
+    if BG.__setSumSig == sig and box:IsShown() then return end
+    BG.__setSumSig = sig
+    local lines = box.lines
+    if not box.rows then box.rows = {} end
+    local rows = box.rows
+    local n = #list
+    local pitch = (n <= 5) and 20 or math.max(14, math.floor(88 / n))
+    for i = 1, n do
+        local fs = lines[i]
+        if not fs then
+            fs = MakeFS(box, 14, C_GOLD, "RIGHT")
+            fs:SetWordWrap(false)
+            lines[i] = fs
+        end
+        local rb = rows[i]
+        if not rb and type(CreateFrame) == "function" then
+            rb = CreateFrame("Button", nil, box)
+            rb:EnableMouse(true)
+            if rb.SetFrameLevel and box.GetFrameLevel then rb:SetFrameLevel((box:GetFrameLevel() or 1) + 3) end
+            rb.hl = rb:CreateTexture(nil, "BACKGROUND")
+            if rb.hl then
+                rb.hl:SetAllPoints()
+                rb.hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.9961, 0.8235, 0.0039, 0.12))
+                rb.hl:Hide()
+            end
+            rb:SetScript("OnEnter", function(self)
+                if self.hl then self.hl:Show() end
+                if BG.ShowSetSummaryTip then BG.ShowSetSummaryTip(self) end
+            end)
+            rb:SetScript("OnLeave", function(self)
+                if self.hl then self.hl:Hide() end
+                if BG.__setTipShownSid == self.__setId then BG.__setTipShownSid = nil end
+                TipOff()
+            end)
+            rows[i] = rb
+        end
+        local e = list[i]
+        if fs.SetJustifyH then fs:SetJustifyH("RIGHT") end
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, -(i - 1) * pitch)
+        fs:SetWidth(bw - 4)
+        fs:SetText(format("%s（%d/%d）", e.name, e.cnt, e.tot))
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.9961, 0.8235, 0.0039))
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive() and ns.ForeverSkin.FitLabel then
+            pcall(ns.ForeverSkin.FitLabel, fs, bw - 4, 14, 11)
+        end
+        fs:Show()
+        if rb then
+            rb.__setId = e.sid
+            rb.__setIid = e.iid
+            rb.__setCnt = e.cnt
+            rb.__setTot = e.tot
+            rb:ClearAllPoints()
+            rb:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, -(i - 1) * pitch)
+            rb:SetSize(bw - 4, pitch)
+            rb:Show()
+        end
+    end
+    for i = n + 1, #lines do lines[i]:Hide() end
+    for i = n + 1, #rows do rows[i]:Hide() end
+    box:Show()
+end
+
 local function PaintDoll()
+    local __hadDollMiss = false
     ns.__yslice()
     local sp = SpecRec()
     if not sp then return end
@@ -4390,11 +4894,24 @@ local function PaintDoll()
                 cell.__dcRing = qkey
             end
             local nm, named = DG.ItemName(id)
-            if cell.__dcNm ~= nm then cell.name:SetText(nm); cell.__dcNm = nm end
+            local nt = nm
             if not named then
+                __hadDollMiss = true
+                if cell.__dcRealNmId == id and cell.__dcRealNm then
+                    nt = cell.__dcRealNm
+                else
+                    nt = cell.slotLabel or ""
+                end
                 BG.needNames = true
                 if DG.RequestItem then DG.RequestItem(id) end
+            elseif nm == L["暂时没有客户端数据"] then
+                __hadDollMiss = true
+                nt = (cell.__dcRealNmId == id and cell.__dcRealNm) or cell.slotLabel or ""
+            else
+                cell.__dcRealNm = nm
+                cell.__dcRealNmId = id
             end
+            if cell.__dcNm ~= nt then cell.name:SetText(nt); cell.__dcNm = nt end
             if cell.__dcCol ~= qkey then
                 cell.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(QColor(qv))))
                 cell.__dcCol = qkey
@@ -4458,6 +4975,8 @@ local function PaintDoll()
         end
         BG.oneOnlyTg:SetChecked(BG.fOneOnly and true or false)
     end
+    BG.__dollNameMiss = __hadDollMiss and true or nil
+    if BG.PaintSetSummary then BG.PaintSetSummary() end
 end
 
 local function PaintStats()
@@ -4814,10 +5333,18 @@ function BG.JumpSearch(id, kind)
 end
 
 local function AutoJobCancel()
-    if not autoJob then return end
+    local job = autoJob
+    if not job and not BG.__autoCo then return end
+    if job then job.cancelled = true end
     autoJobSeq = autoJobSeq + 1
     autoJob = nil
     BG.PaintAutoProg(nil)
+    if BG.__autoCo then
+        if ns.__ysLimit then ns.__ysLimit[BG.__autoCo] = nil end
+        if ns.__ysT then ns.__ysT[BG.__autoCo] = nil end
+        if BG.__noTipCo then BG.__noTipCo[BG.__autoCo] = nil end
+        BG.__autoCo = nil
+    end
 end
 BG.AutoJobCancel = AutoJobCancel
 
@@ -4861,68 +5388,84 @@ end
 local function AutoBuckets(job)
     local cat = job.rows or job.cat
     if not cat or job.total < 1 then return true end
-    local i = job.ci
-    while i < job.total do
-        i = i + 1
-        local r = cat[i]
-        local kind = AutoKind(r.id)
-        if r.s and ClassWear(job.cls, r.c, r.u, job.tspec, r.s, job.cap) and ClsOK(r.id) and (r.req or 0) <= job.cap
-            and BG.PoolOK(r.id)
-            and AutoRawOK(r.id, job.cap)
-            and not (job.srcSet and not job.srcSet[kind])
-            and BG.AutoInstOK(job, r.id, kind) then
-            local b = job.buckets[r.s]
-            if not b then
-                b = {}
-                job.buckets[r.s] = b
-            end
-            b[#b + 1] = r
-        end
-        if debugprofilestop() - job.t0 > AUTO_BUDGET_MS then break end
+    if job.bucketReady then return true end
+    local bc = BG.__autoBucketsCache
+    local hit = job.ctxKey and bc and bc[job.ctxKey]
+    if hit and type(hit.buckets) == "table" and hit.sorted then
+        job.buckets = hit.buckets
+        job.bucketsSorted = true
+        job.sorted = true
+        job.bucketReady = true
+        job.ci = job.total
+        return true
     end
-    job.ci = i
-    return i >= job.total
+    local buckets = job.buckets or {}
+    job.buckets = buckets
+    local i = job.ci or 0
+    local tot = job.total
+    local cap = job.cap
+    local inCo = (coroutine.running() ~= nil)
+    while i < tot do
+        if job.cancelled then return false end
+        local stop = math.min(tot, i + 16)
+        for k = i + 1, stop do
+            if inCo and k % 4 == 0 then ns.__yslice() end
+            local r = cat[k]
+            if r and r.id and r.s then
+                local kind = AutoKind(r.id)
+                if r.s and ClassWear(job.cls, r.c, r.u, job.tspec, r.s, job.cap) and ClsOK(r.id) and (r.req or 0) <= job.cap
+                    and BG.PoolOK(r.id)
+                    and AutoRawOK(r.id, job.cap)
+                    and not (job.srcSet and not job.srcSet[kind])
+                    and BG.AutoInstOK(job, r.id, kind) then
+                    local b = buckets[r.s]
+                    if not b then
+                        b = {}
+                        buckets[r.s] = b
+                    end
+                    b[#b + 1] = r
+                end
+            end
+        end
+        i = stop
+        job.ci = i
+        if not job.isPre then BG.AutoPaintProgress(job) end
+    end
+    job.bucketReady = true
+    return true
 end
 
 local function AutoSort(job)
-    if job.sorted then return end
     job.sorted = true
-    for _, b in pairs(job.buckets) do
-        if #b > 1 then
-            table.sort(b, function(x, y)
-                local xi, yi = x.ilvl or 0, y.ilvl or 0
-                if xi ~= yi then return xi > yi end
-                return (x.id or 0) < (y.id or 0)
-            end)
-        end
-    end
+    job.bucketsSorted = true
+    return true
 end
 
 local function AutoWarmSlot(job)
-    local n = 0
+    local reqFn = (C_Item and C_Item.RequestLoadItemDataByID)
+    if type(reqFn) ~= "function" then return 0 end
+    if not job.reqDone then job.reqDone = {} end
+    local rd = job.reqDone
+    local sent = 0
     for gi = 1, #(job.groups or {}) do
         local b = job.buckets[job.groups[gi]]
         if b then
             local lim = #b
-            if lim > AUTO_TOP_N then lim = AUTO_TOP_N end
+            if lim > 24 then lim = 24 end
             for i = 1, lim do
                 local r = b[i]
-                if r and not StatsKnown(r.id) and not (BG.statDead and BG.statDead[r.id]) then
-                    BG.statMiss = BG.statMiss or {}
-                    local c = (BG.statMiss[r.id] or 0) + 1
-                    BG.statMiss[r.id] = c
-                    if c >= 4 then
-                        BG.statDead = BG.statDead or {}
-                        BG.statDead[r.id] = true
-                    end
-                    if DG.RequestItem then DG.RequestItem(r.id, true) end
-                    n = n + 1
+                if r and type(r.id) == "number" and not rd[r.id] and not StatsKnown(r.id) then
+                    rd[r.id] = true
+                    pcall(reqFn, r.id)
+                    sent = sent + 1
+                    if sent >= 48 then return 0 end
                 end
             end
         end
     end
-    return n
+    return 0
 end
+
 
 function BG.DupPairBlocked(curKey, id, cur)
     if curKey == "finger" then return id == cur["finger2"] end
@@ -4935,85 +5478,78 @@ end
 local function AutoPick(job)
     local keys = job.keys
     while job.ki <= #keys do
-        if not job.curKey then
-            job.curKey = keys[job.ki]
-            job.dk = DataKey(job.sp, job.curKey)
-            if job.dual and job.curKey == "main-hand" then job.dk = "main-hand" end
-            if job.curKey == "off-hand" and job.mk == "two-hand" then
-                job.cur[job.dk] = nil
-                job.ki = job.ki + 1
-                job.curKey = nil
-            elseif (job.dual or job.oneLock) and job.curKey == "two-hand" then
-                job.cur[job.dk] = nil
-                job.ki = job.ki + 1
-                job.curKey = nil
-            elseif job.oneOnly and job.curKey == "two-hand" then
-                job.ki = job.ki + 1
-                job.curKey = nil
-            else
-                local rkey = RowsKey(job.curKey)
-                if rkey == "main-hand" then rkey = job.mk end
-                if (job.dual or job.oneLock) and rkey == "off-hand" then rkey = "off-wep" end
-                if job.shield and rkey == "off-hand" then rkey = "shield" end
-                job.groups = SLOT_GEAR[rkey] or {}
-                job.gi, job.bi = 1, 1
-                job.best, job.bestScore = nil, nil
-                if not job.warmed then
-                    job.warmed = true
-                    if AutoWarmSlot(job) > 0 then
-                        job.needWait = true
-                        return false
+        if job.cancelled then return false end
+        local curKey = job.curKey or keys[job.ki]
+        job.curKey = curKey
+        job.dk = job.dk or DataKey(job.sp, curKey)
+        if job.dual and curKey == "main-hand" then job.dk = "main-hand" end
+        local skipKey = false
+        if job.curKey == "off-hand" and job.mk == "two-hand" then
+            skipKey = true
+        elseif (job.dual or job.oneLock) and job.curKey == "two-hand" then
+            skipKey = true
+        elseif job.oneOnly and job.curKey == "two-hand" then
+            skipKey = true
+        end
+        if skipKey then
+            job.cur[job.dk] = nil
+        else
+            local rkey = RowsKey(curKey)
+            if rkey == "main-hand" then rkey = job.mk end
+            if (job.dual or job.oneLock) and rkey == "off-hand" then rkey = "off-wep" end
+            if job.shield and rkey == "off-hand" then rkey = "shield" end
+            job.groups = SLOT_GEAR[rkey] or {}
+            local sgList = {}
+            for gi = 1, #job.groups do
+                sgList[gi] = BG.AutoScGroup(job.groups[gi], job)
+            end
+            local bestId, bestScore = nil, nil
+            local isOffDup = ((job.dual or job.oneLock) and curKey == "off-hand")
+            local mainWep = job.cur["main-hand"]
+            local dkLocal = job.dk
+            for gi = 1, #sgList do
+                local sg = sgList[gi]
+                if sg then
+                    for k = 1, #sg do
+                        local rid = sg[k]
+                        if not job.usedQ[rid]
+                            and not (isOffDup and rid == mainWep)
+                            and not BG.DupPairBlocked(curKey, rid, job.cur) then
+                            local uAt = job.uAt
+                            local okU = uAt[rid]
+                            if okU == nil then
+                                okU = UsableAt(rid, job.cap, (job.__reqM and job.__reqM[rid]) or 0) and true or false
+                                uAt[rid] = okU
+                            end
+                            if okU then
+                                local sc = ItemScore(rid, job.w, nil, nil)
+                                if sc and (bestScore == nil or sc > bestScore) then
+                                    bestId, bestScore = rid, sc
+                                end
+                                break
+                            end
+                        end
                     end
                 end
             end
-        else
-            local g = job.groups[job.gi]
-            if not g then
-                if not job.best and (job.keyTries or 0) < 3 then
-                    job.keyTries = (job.keyTries or 0) + 1
-                    job.gi, job.bi = 1, 1
-                    if AutoWarmSlot(job) > 0 then
-                        job.needWait = true
-                        return false
-                    end
-                end
-                if job.best then
-                    job.slotSc = job.slotSc or {}
-                    local prev = job.slotSc[job.dk]
-                    if prev == nil or (job.bestScore or 0) > prev then
-                        job.cur[job.dk] = job.best
-                        job.slotSc[job.dk] = job.bestScore or 0
-                        if AutoKind(job.best) == "quest" or (ns.GearUni and ns.GearUni[job.best]) then
-                            job.usedQ[job.best] = true
-                        end
-                    end
-                end
-                job.ki = job.ki + 1
-                job.curKey = nil
-                job.warmed = nil
-                job.keyTries = nil
-            else
-                local b = job.buckets[g]
-                local r = b and b[job.bi]
-                if not r then
-                    job.gi = job.gi + 1
-                    job.bi = 1
-                else
-                    job.bi = job.bi + 1
-                    if UsableAt(r.id, job.cap, r.req or 0) and not job.usedQ[r.id]
-                        and not ((job.dual or job.oneLock) and job.curKey == "off-hand"
-                            and r.id == job.cur["main-hand"])
-                        and not BG.DupPairBlocked(job.curKey, r.id, job.cur)
-                        and StatsKnown(r.id) then
-                        local sc = ItemScore(r.id, job.w, nil, nil)
-                        if sc and (job.bestScore == nil or sc > job.bestScore) then
-                            job.best, job.bestScore = r.id, sc
-                        end
+            if bestId then
+                job.slotSc = job.slotSc or {}
+                local prev = job.slotSc[dkLocal]
+                if prev == nil or (bestScore or 0) > prev then
+                    job.cur[dkLocal] = bestId
+                    job.slotSc[dkLocal] = bestScore or 0
+                    if AutoKind(bestId) == "quest" or (ns.GearUni and ns.GearUni[bestId]) then
+                        job.usedQ[bestId] = true
                     end
                 end
             end
         end
-        if debugprofilestop() - job.t0 > AUTO_BUDGET_MS then return false end
+        job.ki = job.ki + 1
+        job.curKey = nil
+        job.dk = nil
+        job.gi = #keys
+        if coroutine.running() then ns.__yslice() end
+        if not job.isPre then BG.AutoPaintProgress(job) end
     end
     return true
 end
@@ -5034,7 +5570,7 @@ local function AutoBuildRows()
                 local b = gc.SlotClassItems and gc.SlotClassItems(nm, BG.cls)
                 if b then
                     for i = 1, #b do
-                        ns.__yslice()
+                        if i % 8 == 1 then ns.__yslice() end
                         local r = b[i]
                         if type(r) == "number" and gm and gm.MakeRow then r = gm.MakeRow(r) end
                         if type(r) == "table" and type(r.id) == "number" and not seen[r.id] then
@@ -5049,96 +5585,540 @@ local function AutoBuildRows()
     return out
 end
 
-local function AutoPump(jobId)
-    local job = autoJob
-    if not job or job.id ~= jobId then return end
-    if job.phase == 1 and job.cat == nil then
-        if not job.rows then
-            local cat = EnsureCatalog()
-            local built = AutoBuildRows()
-            if type(built) == "table" and #built > 0 then
-                job.rows = built
-                job.total = #built
-                job.cat = built
-            elseif cat and cat.__desc then
-                job.rows = AutoBuildRows()
-                job.total = job.rows and #job.rows or 0
-                job.cat = job.rows or {}
+function BG.AutoMergeSortIds(arr, scMap, ilMap)
+    local n = #arr
+    if n < 2 then return arr end
+    local tmp = {}
+    local width = 1
+    local inArr, outArr = arr, tmp
+    local inCoro = (coroutine.running() ~= nil)
+    local ms = 0
+    while width < n do
+        local i = 1
+        while i <= n do
+            local r1 = math.min(n, i + width - 1)
+            local l2, r2 = i + width, math.min(n, i + 2 * width - 1)
+            local k = i
+            local a, b = i, l2
+            while a <= r1 and b <= r2 do
+                local x, y = inArr[a], inArr[b]
+                local sx, sy = scMap[x], scMap[y]
+                local first
+                if sx ~= sy then first = sx > sy
+                else
+                    local ix, iy = ilMap[x] or 0, ilMap[y] or 0
+                    if ix ~= iy then first = ix > iy else first = x <= y end
+                end
+                if first then outArr[k] = x; a = a + 1
+                else outArr[k] = y; b = b + 1 end
+                k = k + 1
+                ms = ms + 1
+                if inCoro and ms % 24 == 0 then ns.__yslice() end
+            end
+            while a <= r1 do outArr[k] = inArr[a]; a = a + 1; k = k + 1 end
+            while b <= r2 do outArr[k] = inArr[b]; b = b + 1; k = k + 1 end
+            i = i + 2 * width
+        end
+        inArr, outArr = outArr, inArr
+        width = width * 2
+    end
+    if inArr ~= arr then for i = 1, n do arr[i] = inArr[i] end end
+    return arr
+end
+
+function BG.AutoScGroup(g, job)
+    job.__scGroupsJob = job.__scGroupsJob or {}
+    local memo = job.__scGroupsJob[g]
+    if memo then return memo end
+    local wSig = job.wSig
+    if not wSig then wSig = BG.WeightSig(job.w or {}); job.wSig = wSig end
+    local gKey = tostring(job.ctxKey) .. "|w:" .. wSig .. "|dg:" .. tostring(dpsGen) .. "|g:" .. tostring(g)
+    local gc = BG.__autoScGroups
+    if not gc then gc = {}; BG.__autoScGroups = gc end
+    local nowT = (type(GetTime) == "function") and GetTime() or 0
+    local hit = gc[gKey]
+    if type(hit) == "table" and type(hit.ids) == "table" and nowT - (hit.t or 0) < 30 then
+        job.__scGroupsJob[g] = hit.ids
+        return hit.ids
+    end
+    if not job.__reqM then job.__reqM = {} end
+    local reqM = job.__reqM
+    local src = job.buckets[g]
+    local out = {}
+    local scMap, ilMap = {}, {}
+    local nSrc = type(src) == "table" and #src or 0
+    local miss = 0
+    local inCo = (coroutine.running() ~= nil)
+    for i = 1, nSrc do
+        local r = src[i]
+        if r and type(r.id) == "number" then
+            local rid = r.id
+            reqM[rid] = r.req or 0
+            local stOk = (statCache[rid] ~= nil) or (ItemStatsOf(r.id) ~= nil)
+            if stOk then
+                local sc = ItemScore(r.id, job.w, nil, nil)
+                if sc ~= nil then
+                    out[#out + 1] = rid
+                    scMap[rid] = sc
+                    ilMap[rid] = r.ilvl or 0
+                end
             else
-                job.cat = cat
-                job.total = cat and (#cat > 0 and #cat or (cat.n or 0)) or 0
-                job.rows = cat
+                miss = miss + 1
+                if i <= 20 then
+                    job.missingStats = (job.missingStats or 0) + 1
+                    if (job.passNo or 1) == 1 then
+                        job.missIds = job.missIds or {}
+                        if #job.missIds < 60 then job.missIds[#job.missIds + 1] = rid end
+                    end
+                end
             end
         end
-        if job.total < 1 then
-            job.retry = (job.retry or 0) + 1
-            if job.retry > 25 then
-                autoJob = nil
-                BG.PaintAutoProg(nil)
-                return
-            end
-            job.cat = nil
-            job.rows = nil
-            BG.PaintAutoProg(0)
-            C_Timer.After(0.2, function() AutoPump(jobId) end)
-            return
-        end
+        if inCo and i % 4 == 0 then ns.__yslice() end
     end
-    job.t0 = debugprofilestop()
-    local done = false
-    if job.phase == 1 then
-        if AutoBuckets(job) then
-            AutoSort(job)
-            job.phase = 2
-        else
-            done = false
-        end
+    BG.AutoMergeSortIds(out, scMap, ilMap)
+    local cnt = 0
+    for k, v in pairs(gc) do
+        cnt = cnt + 1
+        if type(v) ~= "table" or nowT - (v.t or 0) >= 60 then gc[k] = nil end
     end
-    if job.phase == 2 then done = AutoPick(job) end
-    if autoJob ~= job then return end
+    if cnt >= 256 then for k in pairs(gc) do gc[k] = nil end end
+    gc[gKey] = { ids = out, t = nowT }
+    job.__scGroupsJob[g] = out
+    return out
+end
+
+function BG.AutoSortGroup(b)
+    local n = #b
+    if n < 2 then return b end
+    local lvMap, levels = {}, {}
+    for i = 1, n do
+        local r = b[i]
+        local il = r.ilvl or 0
+        local arr = lvMap[il]
+        if not arr then arr = {}; lvMap[il] = arr; levels[#levels + 1] = il end
+        arr[#arr + 1] = r
+    end
+    if #levels > 1 then table.sort(levels, function(a, c) return a > c end) end
+    local out, idx = {}, 1
+    for li = 1, #levels do
+        local arr = lvMap[levels[li]]
+        if #arr > 1 then table.sort(arr, function(x, y) return (x.id or 0) < (y.id or 0) end) end
+        for j = 1, #arr do out[idx] = arr[j]; idx = idx + 1 end
+    end
+    for i = 1, n do b[i] = out[i] end
+    for i = n + 1, #b do b[i] = nil end
+    return b
+end
+
+function BG.AutoAllRows()
+    local cls = BG.cls
+    local c = BG.__autoRowsCache
+    if not c then c = {}; BG.__autoRowsCache = c end
+    local ck = tostring(cls) .. "|" .. tostring(BG.LOOT_REV or 0)
+    local e = c[ck]
+    if e and type(e.rows) == "table" and #e.rows > 0 then return e.rows end
+    local built = AutoBuildRows()
+    if type(built) == "table" and #built > 0 then
+        local n = 0
+        for k in pairs(c) do n = n + 1 end
+        if n >= 8 then for k in pairs(c) do c[k] = nil end end
+        c[ck] = { rows = built }
+        return built
+    end
+    return nil
+end
+
+function BG.AutoCacheBuckets(job)
+    if not job.ctxKey or not job.sorted then return end
+    local bc = BG.__autoBucketsCache
+    if not bc then bc = {}; BG.__autoBucketsCache = bc end
+    local n = 0
+    for k in pairs(bc) do n = n + 1 end
+    if n >= 8 and not bc[job.ctxKey] then
+        for k in pairs(bc) do bc[k] = nil end
+    end
+    bc[job.ctxKey] = { buckets = job.buckets, sorted = true }
+end
+
+function BG.AutoResKey(job)
+    if job.resKey then return job.resKey end
+    local wSig = BG.WeightSig(job.w or {})
+    if job.mode == "manual" then
+        job.resKey = "m:" .. tostring(job.ctxKey) .. "|w:" .. wSig
+    else
+        job.resKey = "a:" .. tostring(job.sig) .. "|lo:" .. tostring(BG.LOOT_REV or 0) .. "|w:" .. wSig .. "|ctx:" .. tostring(job.srcSig)
+    end
+    return job.resKey
+end
+
+function BG.StoreAutoRes(job)
+    local rk = BG.AutoResKey(job)
+    if not rk or not (type(job.cur) == "table" and next(job.cur)) then return end
+    local rc = BG.__autoResCache
+    if not rc then rc = {}; BG.__autoResCache = rc end
+    local n = 0
+    for k in pairs(rc) do n = n + 1 end
+    if n >= 16 and not rc[rk] then for k in pairs(rc) do rc[k] = nil end end
+    rc[rk] = { items = CopyCur(job.cur), t = GetTime and GetTime() or 0 }
+end
+
+function BG.AutoPaintProgress(job)
+    if job.isPre then return end
+    local now = (type(debugprofilestop) == "function") and debugprofilestop() or 0
+    local pctNow
     local frac
     if job.phase == 1 then
-        frac = 0.3 * ((job.ci or 0) / math.max(1, job.total or 1))
+        frac = 0.35 * ((job.ci or 0) / math.max(1, job.total or 1))
     else
         local sub = 0
         if job.curKey and job.groups and #job.groups > 0 then
-            sub = ((job.gi or 1) - 1) / #job.groups
-            if sub > 1 then sub = 1 end
+            sub = math.min(1, ((job.gi or 1) - 1) / #job.groups)
         end
-        frac = 0.3 + 0.7 * ((job.ki - 1 + sub) / math.max(1, #job.keys))
+        frac = 0.35 + 0.62 * math.min(1, ((job.ki or 1) - 1 + sub) / math.max(1, #job.keys))
     end
-    if done then
-        autoJob = nil
-        if job.mode == "manual" then
-            local p = ManualPut(job.cur, job.cls, job.tspec, job.cap, job.srcSet)
-            if BG.cls == job.cls and BG.tspec == job.tspec then
-                BG.usingPlan = p
-                BG.cur = {}
-                BG.autoStale = nil
-                BG.RequestRender()
-            end
-            BG.PaintAutoProg(nil)
-            local cnt = 0
-            for _ in pairs(p.items or {}) do cnt = cnt + 1 end
-            if cnt < 1 then
-                BG.WarnEmpty()
-            end
-            return
-        end
-        AutoStore(job.mode, job.cap, job.sig, job.cur, job.cls)
-        if BG.cls == job.cls and BG.autoPlan == job.mode and BG.usingPlan == nil then
-            BG.cur = CopyCur(job.cur)
+    pctNow = math.floor(math.max(0, math.min(1, frac)) * 100 + 0.5)
+    if job.__lastPct == pctNow and now - (job.__lastPaintMs or 0) < 50 then return end
+    job.__lastPct = pctNow
+    job.__lastPaintMs = now
+    BG.PaintAutoProg(frac)
+end
+
+function BG.AutoAsyncItem(rid, job)
+    if type(rid) ~= "number" then return end
+    if job and job.reqDone then
+        if job.reqDone[rid] then return end
+        job.reqDone[rid] = true
+    end
+    local fn = C_Item and C_Item.RequestLoadItemDataByID
+    if type(fn) == "function" then pcall(fn, rid) end
+end
+
+function BG.AutoJobFinish(job)
+    BG.__noTipCo = BG.__noTipCo or {}
+    if job.co then BG.__noTipCo[job.co] = nil end
+    if job.isPre then
+        BG.StoreAutoRes(job)
+        if BG.__autoPreCo == job.co then BG.__autoPreCo = nil end
+        if BG.__autoPreJob == job then BG.__autoPreJob = nil end
+        return true
+    end
+    BG.StoreAutoRes(job)
+    if autoJob == job then autoJob = nil end
+    if job.mode == "manual" then
+        local p = ManualPut(job.cur, job.cls, job.tspec, job.cap, job.srcSet)
+        if BG.cls == job.cls and BG.tspec == job.tspec then
+            BG.usingPlan = p
+            BG.cur = {}
             BG.autoStale = nil
             BG.RequestRender()
         end
         BG.PaintAutoProg(nil)
-        return
+        local cnt = 0
+        for _ in pairs(p.items or {}) do cnt = cnt + 1 end
+        if cnt < 1 then
+            BG.WarnEmpty()
+        end
+        return true
     end
-    BG.PaintAutoProg(frac)
-    local wait = job.needWait and 0.25 or 0
-    job.needWait = nil
-    C_Timer.After(wait, function() local __t = debugprofilestop(); AutoPump(jobId); if _G.DF_PROBE then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.autoPumpMax or 0) then _G.DF_PROBE.autoPumpMax = __d end end end)
+    AutoStore(job.mode, job.cap, job.sig, job.cur, job.cls)
+    if BG.cls == job.cls and BG.autoPlan == job.mode and BG.usingPlan == nil then
+        BG.cur = CopyCur(job.cur)
+        BG.autoStale = nil
+        BG.RequestRender()
+    end
+    BG.PaintAutoProg(nil)
+    return true
 end
+
+function BG.AutoRunLoop(job)
+    if job.co == nil then job.co = coroutine.running() end
+    BG.__noTipCo = BG.__noTipCo or {}
+    if job.co then BG.__noTipCo[job.co] = true end
+    if job.total < 1 or job.rows == nil then
+        local built = BG.AutoAllRows()
+        if type(built) == "table" and #built > 0 then
+            job.rows = built
+            job.cat = built
+            job.total = #built
+        end
+    end
+    while job.total < 1 and not job.cancelled do
+        job.retry = (job.retry or 0) + 1
+        if job.retry > 25 then
+            if job.co then BG.__noTipCo[job.co] = nil end
+            if job.isPre then
+                if BG.__autoPreCo == job.co then BG.__autoPreCo = nil end
+                if BG.__autoPreJob == job then BG.__autoPreJob = nil end
+                local rk0 = BG.AutoResKey(job)
+                if rk0 then
+                    BG.__autoResCache = BG.__autoResCache or {}
+                    BG.__autoResCache[rk0] = { items = {}, t = GetTime and GetTime() or 0, empty = true }
+                end
+            elseif autoJob == job then
+                autoJob = nil
+                BG.PaintAutoProg(nil)
+            end
+            return false
+        end
+        if not job.isPre then BG.PaintAutoProg(0) end
+        for w = 1, 10 do coroutine.yield() end
+        local built = BG.AutoAllRows()
+        if type(built) == "table" and #built > 0 then
+            job.rows = built
+            job.cat = built
+            job.total = #built
+        end
+    end
+
+    while not job.cancelled and not AutoBuckets(job) do
+        coroutine.yield()
+    end
+    if job.cancelled then
+        if job.co then BG.__noTipCo[job.co] = nil end
+        return false
+    end
+    while not job.sorted do
+        AutoSort(job)
+        if not job.sorted then ns.__yslice() end
+    end
+    if not job.cancelled then
+        BG.AutoCacheBuckets(job)
+        job.phase = 2
+        for pass = 1, 2 do
+            job.passNo = pass
+            if job.cancelled then break end
+            if pass > 1 then
+                job.ki = 1
+                job.curKey = nil
+                job.cur = {}
+                job.usedQ = {}
+                job.slotSc = {}
+                job.gi, job.bi = 1, 1
+                job.best, job.bestScore = nil, nil
+            end
+            job.missingStats = 0
+            job.missIds = {}
+            job.__scGroupsJob = nil
+            AutoPick(job)
+            if job.cancelled or (job.missingStats or 0) == 0 then break end
+            if pass < 2 then
+                if not job.isPre then
+                    job.__lastPct = nil
+                    BG.PaintAutoProg(0.97)
+                end
+                for w = 1, 5 do coroutine.yield() end
+                local mi = job.missIds
+                local anyNew = false
+                if mi then
+                    for miI = 1, #mi do
+                        local mid = mi[miI]
+                        if statCache[mid] ~= nil or ItemStatsOf(mid) ~= nil then anyNew = true; break end
+                    end
+                end
+                if not anyNew then break end
+            end
+        end
+    end
+    if job.co then BG.__noTipCo[job.co] = nil end
+    if job.cancelled then
+        if job.isPre then
+            if BG.__autoPreCo == job.co then BG.__autoPreCo = nil end
+            if BG.__autoPreJob == job then BG.__autoPreJob = nil end
+        end
+        return false
+    end
+    return BG.AutoJobFinish(job)
+end
+
+function BG.AutoStartCo(job)
+    if job.co and coroutine.status(job.co) ~= "dead" then return job.co end
+    local co = coroutine.create(function()
+        local ok, err = BG.AutoRunLoop(job)
+        if not ok and err then BG.__lastAutoErr = tostring(err) end
+    end)
+    job.co = co
+    ns.__ysLimit = ns.__ysLimit or {}
+    ns.__ysLimit[co] = 0.10
+    if job.isPre then
+        BG.__autoPreCo = co
+        BG.__autoPreJob = job
+    else
+        BG.__autoCo = co
+    end
+    if BG.PumpArm then BG.PumpArm() end
+    return co
+end
+
+function BG.AutoMakeJob(mode, cap, sig, srcSet, isPre)
+    local sp = SpecRec()
+    if not sp then return nil end
+    local dual = (BG.OneHandMode and BG.OneHandMode()) and true or nil
+    local srcEff = srcSet or ((mode == "dungeon") and AUTO_SRC_DG)
+        or ((mode == "known") and AUTO_SRC_KNOWN)
+        or ((mode == "dq") and AUTO_SRC_DQ) or nil
+    local srcList = {}
+    for k, v in pairs(srcEff or {}) do if v then srcList[#srcList + 1] = tostring(k) end end
+    table.sort(srcList)
+    local instSet = BG.AutoInstCopy()
+    local instList = {}
+    for k, v in pairs(instSet or {}) do if v then instList[#instList + 1] = tostring(k) end end
+    table.sort(instList)
+    local srcSig = table.concat(srcList, ",")
+    local instSig = table.concat(instList, ",")
+    local job = {
+        mode = mode, cap = cap, sig = sig, isPre = isPre and true or false,
+        cls = BG.cls, tspec = BG.tspec, sp = sp,
+        mk = dual and "main-hand" or MainKey(sp), dual = dual, w = EffWeights(),
+        shield = BG.OneHandOnly() or nil,
+        oneOnly = BG.OneOnly() or nil,
+        oneLock = BG.OneOnlyLock() or nil,
+        instSet = instSet,
+        srcSet = srcEff,
+        srcSig = srcSig,
+        cat = nil, total = 0, ci = 0,
+        phase = 1, buckets = {}, cur = {}, usedQ = {},
+        keys = ALL_SLOT_KEYS, ki = 1,
+        uAt = {}, reqDone = {},
+    }
+    job.ctxKey = table.concat({
+        tostring(job.cls), tostring(job.tspec), tostring(cap), srcSig, instSig,
+        tostring(BG.ArmorMask()), tostring(dual and 1 or 0), tostring(job.shield and 1 or 0),
+        tostring(job.oneOnly and 1 or 0), tostring(job.oneLock and 1 or 0),
+        tostring(BG.LOOT_REV or 0), tostring(instSet and 1 or 0)
+    }, "|")
+    return job
+end
+
+function BG.AutoPreResKeyFor(mode, cap, sig)
+    local mk = (BG.__autoPreKeyMap)
+    if not mk then mk = {}; BG.__autoPreKeyMap = mk end
+    local capUse = (mode == "manual") and BG.GenLevel() or cap
+    local srcPart = ""
+    if mode == "manual" then
+        local sl = {}
+        for _, f in ipairs(FILTERS) do
+            if BG.srcSet and BG.srcSet[f.id] then sl[#sl + 1] = f.id end
+        end
+        table.sort(sl)
+        srcPart = "|s:" .. table.concat(sl, ",")
+    end
+    local kk = tostring(sig) .. "|" .. tostring(BG.LOOT_REV or 0) .. "|" .. tostring(capUse) .. srcPart
+    local rk = mk[kk]
+    if rk then return rk end
+    local job = nil
+    if mode == "manual" then
+        local ss = {}
+        for k, v in pairs(BG.srcSet or {}) do ss[k] = v end
+        job = BG.AutoMakeJob("manual", capUse, sig, ss, true)
+    else
+        job = BG.AutoMakeJob(mode, capUse, sig, nil, true)
+    end
+    rk = job and BG.AutoResKey(job) or nil
+    local n = 0
+    for _ in pairs(mk) do n = n + 1 end
+    if n > 48 then for k in pairs(mk) do mk[k] = nil end end
+    if rk then mk[kk] = rk end
+    return rk
+end
+
+function BG.AutoPreNextMode()
+    if not BG.built then return nil end
+    local cap = BG.AutoLevel()
+    for _, m in ipairs({ "dungeon", "known", "dq" }) do
+        local sig = AutoSig(m, cap)
+        local rk = BG.AutoPreResKeyFor(m, cap, sig)
+        if not (rk and BG.__autoResCache and BG.__autoResCache[rk]) then return m, cap end
+    end
+    local capM = BG.GenLevel()
+    local sigM = AutoSig("manual", capM)
+    local rkM = BG.AutoPreResKeyFor("manual", capM, sigM)
+    if not (rkM and BG.__autoResCache and BG.__autoResCache[rkM]) then return "manual", capM end
+    return nil, nil
+end
+
+function BG.AutoPreTick(t0, clk)
+    if not clk or type(t0) ~= "number" or not BG.built then return end
+    local preEnd = t0 + 0.62
+    if BG.__autoCo or autoJob then return end
+    if not ns.PageVisible(BG.page) or BG.InputBusy() then return end
+
+    local pco = BG.__autoPreCo
+    if pco and (not BG.__autoPreJob or BG.__autoPreJob.cancelled) then
+        local pj = BG.__autoPreJob
+        if pj then pj.cancelled = true end
+        if coroutine.status(pco) ~= "dead" then coroutine.resume(pco) end
+        ns.__ysLimit[pco] = nil
+        ns.__ysT[pco] = nil
+        BG.__noTipCo = BG.__noTipCo or {}
+        BG.__noTipCo[pco] = nil
+        BG.__autoPreCo = nil
+        BG.__autoPreJob = nil
+        pco = nil
+    end
+
+    if not pco or coroutine.status(pco) == "dead" then
+        if pco then
+            ns.__ysLimit[pco] = nil
+            ns.__ysT[pco] = nil
+            if BG.__noTipCo then BG.__noTipCo[pco] = nil end
+        end
+        BG.__autoPreCo = nil
+        BG.__autoPreJob = nil
+        local nextMode, nextCap = BG.AutoPreNextMode()
+        if not nextMode then return end
+        local sig = AutoSig(nextMode, nextCap)
+        local job = nil
+        if nextMode == "manual" then
+            local ss = {}
+            for k, v in pairs(BG.srcSet or {}) do ss[k] = v end
+            job = BG.AutoMakeJob("manual", nextCap, sig, ss, true)
+        else
+            job = BG.AutoMakeJob(nextMode, nextCap, sig, nil, true)
+        end
+        if not job then return end
+        local co = BG.AutoStartCo(job)
+        pco = co
+    end
+
+    while pco and coroutine.status(pco) ~= "dead" do
+        local nowP = debugprofilestop()
+        if nowP >= preEnd then break end
+        if not ns.PageVisible(BG.page) or BG.__autoCo then break end
+        ns.__ysLimit[pco] = math.max(0.03, math.min(0.42, preEnd - nowP - 0.22))
+        ns.__ysT[pco] = nowP
+        local ok, err = coroutine.resume(pco)
+        if not ok then BG.__lastAutoPreErr = tostring(err); break end
+    end
+    if pco and coroutine.status(pco) == "dead" then
+        ns.__ysLimit[pco] = nil
+        ns.__ysT[pco] = nil
+        if BG.__noTipCo then BG.__noTipCo[pco] = nil end
+        if BG.__autoPreCo == pco then BG.__autoPreCo = nil end
+        BG.__autoPreJob = nil
+    end
+end
+
+function BG.AutoPreBusy()
+    if not BG.built or BG.__autoCo then return false end
+    if not ns.PageVisible(BG.page) then return false end
+    if BG.__autoPreCo and coroutine.status(BG.__autoPreCo) ~= "dead" then return true end
+    return (BG.AutoPreNextMode() ~= nil)
+end
+
+local function AutoPump(jobId)
+    local job = autoJob
+    if not job or job.id ~= jobId then return end
+    if not BG.AutoRunLoop then return end
+    local co = job.co
+    if not co or coroutine.status(co) == "dead" then
+        co = coroutine.create(function() BG.AutoRunLoop(job) end)
+        job.co = co
+    end
+    while coroutine.status(co) ~= "dead" do
+        coroutine.resume(co)
+    end
+end
+
 
 function BG.AutoInstCopy()
     if BG.instReady ~= true then return nil end
@@ -5150,37 +6130,20 @@ function BG.AutoInstCopy()
 end
 
 local function AutoJobStart(mode, cap, sig, srcSet)
-    if BG.LootNeed and BG.LootNeed() and BG.LootScan and not BG.LootScan() then
-        BG.lootWait = (BG.lootWait or 0) + 1
-        if BG.lootWait < 12 then
-            C_Timer.After(0.5, function() AutoJobStart(mode, cap, sig, srcSet) end)
-            return
-        end
-    end
     BG.lootWait = nil
+    if autoJob then AutoJobCancel() end
     autoJobSeq = autoJobSeq + 1
-    local sp = SpecRec()
-    if not sp then return end
-    local dual = (BG.OneHandMode and BG.OneHandMode()) and true or nil
-    autoJob = {
-        id = autoJobSeq, mode = mode, cap = cap, sig = sig,
-        cls = BG.cls, tspec = BG.tspec, sp = sp,
-        mk = dual and "main-hand" or MainKey(sp), dual = dual, w = EffWeights(),
-        shield = BG.OneHandOnly() or nil,
-        oneOnly = BG.OneOnly() or nil,
-        oneLock = BG.OneOnlyLock() or nil,
-        instSet = BG.AutoInstCopy(),
-        srcSet = srcSet or ((mode == "dungeon") and AUTO_SRC_DG)
-            or ((mode == "known") and AUTO_SRC_KNOWN)
-            or ((mode == "dq") and AUTO_SRC_DQ) or nil,
-        cat = nil, total = 0, ci = 0,
-        phase = 1, buckets = {}, cur = {}, usedQ = {},
-        keys = ALL_SLOT_KEYS, ki = 1,
-    }
+    local job = BG.AutoMakeJob(mode, cap, sig, srcSet, false)
+    if not job then return end
+    job.id = autoJobSeq
+    autoJob = job
     BG.emptySeq = (BG.emptySeq or 0) + 1
     BG.PaintAutoProg(0)
-    local id = autoJobSeq
-    C_Timer.After(0, function() local __t = debugprofilestop(); AutoPump(id); if _G.DF_PROBE then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.autoPumpMax or 0) then _G.DF_PROBE.autoPumpMax = __d end end end)
+    if type(BG.AutoStartCo) == "function" and type(CreateFrame) == "function" then
+        BG.AutoStartCo(job)
+    else
+        AutoPump(autoJobSeq)
+    end
 end
 
 function BG.AutoJobState()
@@ -5226,6 +6189,15 @@ function BG.UseAutoPlan(mode)
         snap.t = NowSec()
         BG.autoStale = nil
         BG.cur = CopyCur(snap.items)
+        BG.ench = {}
+        BG.RequestRender()
+        return
+    end
+    local prk = (mode ~= "manual" and BG.AutoPreResKeyFor) and BG.AutoPreResKeyFor(mode, cap, sig) or nil
+    local pr = prk and BG.__autoResCache and BG.__autoResCache[prk]
+    if pr and type(pr.items) == "table" and next(pr.items) then
+        BG.autoStale = nil
+        BG.cur = CopyCur(pr.items)
         BG.ench = {}
         BG.RequestRender()
         return
@@ -5291,13 +6263,6 @@ end
 
 function BG.StartManualGen()
     if not SpecRec() then return end
-    if BG.LootNeed and BG.LootNeed() and BG.LootScan and not BG.LootScan() then
-        BG.lootWait = (BG.lootWait or 0) + 1
-        if BG.lootWait < 12 then
-            C_Timer.After(0.5, function() BG.StartManualGen() end)
-            return
-        end
-    end
     BG.lootWait = nil
     AUTO_BUDGET_MS = BG.GENSPEED.levels[BG.GenSpeed()].ms
     local ss = {}
@@ -5310,6 +6275,19 @@ function BG.StartManualGen()
     BG.ench = {}
     BG.RequestRender()
     local cap = BG.GenLevel()
+    if BG.AutoMakeJob and BG.AutoResKey then
+        local tj = BG.AutoMakeJob("manual", cap, AutoSig("manual", cap), ss, true)
+        local rk = tj and BG.AutoResKey(tj)
+        local pr = rk and BG.__autoResCache and BG.__autoResCache[rk]
+        if pr and type(pr.items) == "table" and next(pr.items) then
+            local p = ManualPut(pr.items, BG.cls, BG.tspec, cap, ss)
+            BG.usingPlan = p
+            BG.autoStale = nil
+            BG.PaintAutoProg(nil)
+            BG.RequestRender()
+            return
+        end
+    end
     AutoJobStart("manual", cap, AutoSig("manual", cap), ss)
 end
 end
@@ -5747,6 +6725,50 @@ function BG.BwPoolSize()
     return n
 end
 
+function BG.EnsureRowDetBt(r)
+    if r.detBt then return r.detBt end
+        r.detBt = NewButton(r, L["查看详情"], 32, 32, 11)
+        r.detBt:SetPushedTextOffset(0, 0)
+        r.detBt:SetFrameLevel((r:GetFrameLevel() or 0) + 6)
+        SetButtonSelected(r.detBt, false)
+        local dbbg = r.detBt:CreateTexture(nil, "BORDER")
+        dbbg:SetAllPoints()
+        dbbg:SetColorTexture(0, 0, 0, 0.80)
+        r.detBt.__bg = dbbg
+        local dfs = r.detBt:GetFontString()
+        if dfs then
+            dfs:SetPoint("CENTER", 0, 0)
+            dfs:SetSize(30, 30)
+            dfs:SetJustifyH("CENTER")
+            dfs:SetJustifyV("MIDDLE")
+            dfs:SetWordWrap(true)
+            dfs:SetTextColor(1, 1, 1, 1)
+        end
+        r.detBt:SetAllPoints(r.icon)
+        r.detBt:Hide()
+        r.detBt:SetScript("OnClick", function()
+            local row = r.__row
+            if not row then return end
+            ns.PlaySound(1)
+            if r.__detQid then
+                BG.JumpSearch(r.__detQid, "quest")
+            else
+                BG.JumpSearch(row.item, "item")
+            end
+        end)
+        r.detBt:SetScript("OnEnter", function()
+            local row = r.__row
+            if row then
+                local st = row.cat and CatSrcText(row.item) or SrcText(row.src)
+                ItemTip(r, row.item, st ~= "" and { st } or nil)
+            end
+        end)
+        r.detBt:SetScript("OnLeave", function()
+            if not (r.IsMouseOver and r:IsMouseOver()) then r.detBt:Hide() end
+        end)
+    return r.detBt
+end
+
 function BG.BindBwWindow(first)
     local rows = BG.bwRows
     local child = BG.bwChild
@@ -5856,6 +6878,7 @@ local function CullBwRows()
 end
 
 function BG.FitCandidate(r, native)
+    if BG.EnsureRowBadges then BG.EnsureRowBadges(r) end
     if not native and not r.__dfFitted then return end
     r.__dfFitted = native
     local room = r:GetParent():GetWidth() - 46
@@ -6098,6 +7121,32 @@ local function ChipSet(b, text, col, rightOf)
     b:Show()
 end
 
+function BG.EnsureRowBadges(r)
+    if r.chip2 and r.chipCur and r.chip3 then return end
+    if not r.chip2 then
+            r.chip2 = DG.MakeBadge(r)
+            r.chip2:SetFrameLevel(r:GetFrameLevel() + 2)
+            r.chip2:SetSize(62, 14)
+            r.chip2:SetPoint("RIGHT", r, "RIGHT", -6, 7)
+            r.chip2:Hide()
+    end
+    if not r.chipCur then
+        if ns.__yslice then ns.__yslice() end
+            r.chipCur = DG.MakeBadge(r)
+            r.chipCur:SetFrameLevel(r:GetFrameLevel() + 2)
+            r.chipCur:SetSize(62, 14)
+            r.chipCur:SetPoint("RIGHT", r, "RIGHT", -6, -7)
+            r.chipCur:Hide()
+    end
+    if not r.chip3 then
+        if ns.__yslice then ns.__yslice() end
+            r.chip3 = DG.MakeBadge(r)
+            r.chip3:SetFrameLevel(r:GetFrameLevel() + 2)
+            r.chip3:SetPoint("LEFT", r.name, "RIGHT", 6, 0)
+            r.chip3:Hide()
+    end
+end
+
 function BG.ChipFixed(b, text, col)
     b.lab:SetText(text)
     DG.BadgeTint(b, col)
@@ -6142,6 +7191,7 @@ end
 
 function FillBwRow(r)
     GearSrcReady()
+    if BG.EnsureRowBadges then BG.EnsureRowBadges(r) end
     local row = r.__row
     if r.__huiCard then ns.hui.HuiCardState(r, "norm") end
     if not row then
@@ -6185,7 +7235,12 @@ function FillBwRow(r)
     if not okn then
         BG.needNames = true
         DG.RequestItem(row.item)
-        if type(row.name) == "string" and row.name ~= "" then nm = row.name end
+        local rn = row.name
+        if type(rn) == "string" and rn ~= "" and rn ~= L["暂时没有客户端数据"] then
+            nm = rn
+        else
+            nm = (SLOT_NAMES and BG.sel and SLOT_NAMES[BG.sel]) or nm
+        end
     end
     r.__nmMiss = (not okn) or nil
     BG.FcText(r.name, nm)
@@ -6336,7 +7391,7 @@ function BG.SortPool(arr, less)
             local li, ri, o = i, mid + 1, i
             while li <= mid and ri <= hi do
                 __mc = __mc + 1
-                ns.__yslice()
+                if __mc % 16 == 0 then ns.__yslice() end
                 if less(src[ri], src[li]) then dst[o] = src[ri]; ri = ri + 1 else dst[o] = src[li]; li = li + 1 end
                 o = o + 1
             end
@@ -6401,7 +7456,7 @@ function BG.ScoreSortPool(pool, isWep, w, listCtx)
     local _scN = 0
     local __scanned = 0
     for i = 1, #pool do
-        if i % 32 == 1 then ns.__yslice() end
+        ns.__yslice()
         local r = pool[i]
         if statCache[r.id] == nil and not sMiss[r.id] and __scanned < 160 then
             __scanned = __scanned + 1
@@ -6486,7 +7541,7 @@ function BG.BuildBrowserList(sp, rkey, mainBoth, w, listCtx, lv)
     local __bwRowsSrc = mainBoth and BG.CatRowsForMain() or CatRowsFor(rkey)
     _G.DF_SECDISP = "bwFilter"
     for i = 1, #__bwRowsSrc do
-        if i % 32 == 1 then ns.__yslice() end
+        if i % 16 == 1 then ns.__yslice() end
         local r = __bwRowsSrc[i]
         if r and r.id then
             local rid = r.id
@@ -6646,11 +7701,23 @@ local function PaintBrowser()
             local unresN = 0
             if not BG.__statMiss then BG.__statMiss = {} end
             local smH = BG.__statMiss
+            local fillN = 0
             for i = 1, #list do
                 local rw = list[i]
-                if rw and rw.score == nil and not smH[rw.item] then unresN = unresN + 1 end
+                if rw and rw.score == nil and not smH[rw.item] then
+                    if rw.item and statCache[rw.item] ~= nil and fillN < 60 then
+                        fillN = fillN + 1
+                        local scV = ItemScore(rw.item, w, nil, listCtx)
+                        if scV ~= nil then rw.score = scV end
+                    end
+                    if rw.score == nil and not smH[rw.item] then unresN = unresN + 1 end
+                end
             end
-            if unresN == 0 then BG.needScores = false end
+            if unresN == 0 then
+                BG.needScores = false
+            else
+                BG.needScores = true
+            end
             BG.PaintBrowserBase(sp, list, mx, w, listCtx, baseId, wornId)
             if oldBS ~= BG.baseScore or oldWS ~= BG.wornScore
                 or view.baseScore ~= BG.baseScore or view.wornScore ~= BG.wornScore
@@ -6880,11 +7947,13 @@ function BG.RequestRender(phase)
         BG.__phase = nil
         return
     end
-    if phase == nil then
-        BG.__renderGen = (BG.__renderGen or 0) + 1
-    end
     local cur = BG.__renderCo
     if cur and coroutine.status(cur) ~= "dead" then
+        if BG.__buildPaint and phase == nil then
+            BG.__progDirty = true
+            BG.PumpArm()
+            return
+        end
         BG.__pend = true
         if phase == nil then
             BG.__pendFull = true
@@ -6900,6 +7969,9 @@ function BG.RequestRender(phase)
     BG.__pendFull = false
     BG.__pendPhase = nil
     BG.__renderOnDone = nil
+    if phase == nil then
+        BG.__renderGen = (BG.__renderGen or 0) + 1
+    end
     local co
     co = coroutine.create(function()
         BG.__phase = phase
@@ -6945,6 +8017,30 @@ function BG.PumpStatReset()
     BG.__pumpDiag = { rMax = 0, sMax = 0, pwMax = 0 }
 end
 
+function BG.AutoJobFrac()
+    local job = autoJob
+    if not job then return nil end
+    if job.phase == 1 then
+        return 0.35 * ((job.ci or 0) / math.max(1, job.total or 1))
+    end
+    local sub = 0
+    if job.curKey and job.groups and #job.groups > 0 then
+        sub = math.min(1, ((job.gi or 1) - 1) / #job.groups)
+    end
+    return 0.35 + 0.62 * math.min(1, ((job.ki or 1) - 1 + sub) / math.max(1, #job.keys))
+end
+
+function BG.StartSpecProg(label, titleText, maxSec)
+    local nowSec = (type(GetTime) == "function") and GetTime() or 0
+    BG.__noScan = true
+    BG.__specProg = { t0 = nowSec, label = tostring(label or BG.__switchLabel or ""), title = titleText and tostring(titleText) or nil,
+        maxSec = tonumber(maxSec) or 4.0, lastReady = -1, lastRenT = 0, hiPct = 0 }
+    BG.__progCooldownUntil = nil
+    BG.__progBusySince = nil
+    BG.__progIdleSince = nil
+    if BG.UpdateProgress then BG.UpdateProgress(true) end
+end
+
 function BG.UpdateProgress(force)
     local P = _G.DF_BisProgress
     if not P then return end
@@ -6972,6 +8068,111 @@ function BG.UpdateProgress(force)
     local nowMs = (type(debugprofilestop) == "function") and debugprofilestop() or ((GetTime and GetTime() or 0) * 1000)
     if not force and BG.__progLastMs and (nowMs - BG.__progLastMs) < 80 then return end
     BG.__progLastMs = nowMs
+
+    local spP = BG.__specProg
+    if spP then
+        local nowSec = (type(GetTime) == "function") and GetTime() or (nowMs / 1000)
+        local el = nowSec - (spP.t0 or nowSec)
+        local totN, readyN = 0, 0
+        local pend = {}
+        for _, id in pairs(BG.cur or {}) do
+            if type(id) == "number" then
+                totN = totN + 1
+                local nm, ok = DG.ItemName(id)
+                if ok and type(nm) == "string" and nm ~= L["暂时没有客户端数据"] then
+                    readyN = readyN + 1
+                else
+                    pend[#pend + 1] = id
+                end
+            end
+        end
+        local label = (spP.title or L["正在切换专精"]) .. " · " .. tostring(spP.label or "")
+        local jobBusy = (BG.AutoJobState and BG.AutoJobState() ~= nil) or (BG.__autoCo ~= nil)
+        local function closeSpecProg()
+            BG.__specProg = nil
+            BG.__noScan = false
+            BG.__progShown = nil
+            BG.__progShownT0 = nil
+            BG.__progActive = nil
+            BG.__progIdleSince = nil
+            BG.__progBusySince = nil
+            BG.__progCooldownUntil = nowSec + 0.5
+            if BG.RequestRender then BG.RequestRender() end
+            pcall(P.Release, "bis")
+        end
+        if el >= (spP.maxSec or 4.0) then
+            closeSpecProg()
+            return
+        end
+        if spP.finishing then
+            if (not BG.__renderCo and not BG.__pend) or (nowSec - (spP.finT or nowSec) >= 1.2) then
+                closeSpecProg()
+                return
+            end
+            BG.__progShown = true
+            BG.__progShownT0 = BG.__progShownT0 or nowSec
+            BG.__progActive = true
+            pcall(P.Show, 0.98, label, "bis")
+            return
+        end
+        if totN == 0 or jobBusy then
+            if not jobBusy and totN == 0 and (spP.sawBusy or el >= 0.4) then
+                closeSpecProg()
+                return
+            end
+            for i = 1, #pend do
+                if DG.RequestItem then pcall(DG.RequestItem, pend[i]) end
+            end
+            local pct
+            if jobBusy then
+                spP.sawBusy = true
+                local jf = (BG.AutoJobFrac and BG.AutoJobFrac()) or 0
+                if jf < 0 then jf = 0 elseif jf > 1 then jf = 1 end
+                local gPct = 0.06 + 0.86 * jf
+                local creep = math.min(0.72, 0.08 + el * 0.22)
+                pct = math.min(0.92, math.max(spP.hiPct or 0.08, gPct, creep))
+                if totN > 0 and readyN ~= spP.lastReady and (nowSec - (spP.lastRenT or 0)) >= 0.15 then
+                    spP.lastReady = readyN
+                    spP.lastRenT = nowSec
+                    if BG.RequestRender then BG.RequestRender(1) end
+                end
+            else
+                pct = math.max(spP.hiPct or 0.08, math.min(0.2, 0.08 + el * 0.3))
+            end
+            spP.hiPct = pct
+            BG.__progShown = true
+            BG.__progShownT0 = BG.__progShownT0 or nowSec
+            BG.__progActive = true
+            pcall(P.Show, pct, label, "bis")
+            return
+        end
+        for i = 1, #pend do
+            if DG.RequestItem then pcall(DG.RequestItem, pend[i]) end
+        end
+        if readyN >= totN then
+            spP.finishing = true
+            spP.finT = nowSec
+            BG.__noScan = false
+            if BG.RequestRender then BG.RequestRender() end
+            BG.__progShown = true
+            BG.__progShownT0 = BG.__progShownT0 or nowSec
+            BG.__progActive = true
+            pcall(P.Show, 0.96, label, "bis")
+            return
+        end
+        if readyN ~= spP.lastReady and (nowSec - (spP.lastRenT or 0)) >= 0.15 then
+            spP.lastReady = readyN
+            spP.lastRenT = nowSec
+            if BG.RequestRender then BG.RequestRender(1) end
+        end
+        local pct = math.max(spP.hiPct or 0.08, math.min(0.92, 0.10 + 0.80 * (readyN / totN)))
+        spP.hiPct = pct
+        BG.__progShown = true
+        BG.__progShownT0 = BG.__progShownT0 or nowSec
+        BG.__progActive = true
+        pcall(P.Show, pct, label, "bis")
+        return
+    end
 
     local rco = BG.__renderCo
     local rcoAlive = (rco ~= nil and coroutine.status(rco) ~= "dead")
@@ -7004,21 +8205,16 @@ function BG.UpdateProgress(force)
             totN = totN + 1
             local _, nok = DG.ItemName(rid)
             local scOk = (rw.score ~= nil) or (sMiss and sMiss[rid] ~= nil) or (not rw.cat)
-            local dcOk = true
-            if type(isCached) == "function" then
-                local okc, cv = pcall(isCached, rid)
-                dcOk = (okc and cv == true) or false
-            end
-            if nok and scOk and dcOk then
+            if nok and scOk then
                 readyN = readyN + 1
                 slowT[rid] = nil
             else
                 local t0 = slowT[rid]
                 if not t0 then t0 = nowMs; slowT[rid] = t0 end
-                if (nowMs - t0) > 8000 and nok and scOk then
+                if (nowMs - t0) > 4000 then
                     readyN = readyN + 1
                 end
-                if (not nok or not dcOk) and (nowMs - (lastReqT[rid] or -100000)) > 1500 then
+                if not nok and (nowMs - (lastReqT[rid] or -100000)) > 2000 then
                     lastReqT[rid] = nowMs
                     if DG.RequestItem then pcall(DG.RequestItem, rid) end
                 end
@@ -7027,26 +8223,23 @@ function BG.UpdateProgress(force)
     end
 
     if totN > 0 then BG.__bwEverLoaded = true end
-    local itemLoadPending = (totN > readyN) or (totN == 0 and not BG.__bwEverLoaded and (sweepBusy or queuedBusy or fullRenderBusy))
+    local itemLoadRaw = (totN > readyN) or (totN == 0 and not BG.__bwEverLoaded and (sweepBusy or queuedBusy or fullRenderBusy))
+    if itemLoadRaw then
+        if not BG.__itemLoadSince then BG.__itemLoadSince = nowMs end
+    else
+        BG.__itemLoadSince = nil
+    end
+    local rareUnready = (totN > 0 and readyN >= math.floor(totN * 0.85))
+    local itemLoadPending = itemLoadRaw and not rareUnready and (nowMs - (BG.__itemLoadSince or nowMs) < 6000)
     local flagPending = (BG.needNames or BG.needScores) and true or false
     local nowSec = (type(GetTime) == "function") and GetTime() or (nowMs / 1000)
-    local busy = false
+    local cooling = (BG.__progCooldownUntil and nowSec < BG.__progCooldownUntil)
+    local busy = (itemLoadPending or BG.__bwBusy) and true or false
     local pct, lbl = 0, nil
 
-    if fullRenderBusy or ((BG.__appliedTSpec and BG.__appliedTSpec ~= BG.tspec) and (nowSec - (BG.__userSwitchT or 0)) < 3) then
-        busy = true
-        local t0 = BG.__renderStartMs or nowMs
-        local sec = math.max(0, (nowMs - t0) / 1000)
-        pct = math.min(0.88, 0.15 + sec * 2.2)
-        if (BG.__appliedTSpec and BG.__appliedTSpec ~= BG.tspec) and (nowSec - (BG.__userSwitchT or 0)) < 5 and BG.__switchLabel then
-            lbl = L["正在切换专精"] .. "：" .. tostring(BG.__switchLabel)
-        else
-            lbl = L["正在绘制方案与界面"]
-        end
-    elseif itemLoadPending or BG.__bwBusy then
-        busy = true
+    if busy then
         if totN > 0 and itemLoadPending then
-            pct = math.max(0.02, math.min(0.99, readyN / totN))
+            pct = math.max(0.02, math.min(0.97, readyN / totN))
             local sub = (flagPending or BG.needScores) and L["正在加载与评分候选装备"] or L["正在加载候选装备"]
             lbl = tostring(sub) .. " (" .. tostring(readyN) .. "/" .. tostring(totN) .. ")"
         else
@@ -7055,61 +8248,129 @@ function BG.UpdateProgress(force)
         end
     end
 
-    if busy then
-        BG.__progDoneSince = nil
-        BG.__progActive = true
-        pcall(P.Show, pct, lbl, "bis")
+    if cooling then
+        if P.hold and P.owner == "bis" then pcall(P.Release, "bis") end
+        BG.__progShown = nil
+        BG.__progActive = nil
+        BG.__progBusySince = nil
+        BG.__progIdleSince = nil
         return
     end
 
-    if not BG.__progActive and not (P.hold and P.owner == "bis") then return end
-    if not BG.__progDoneSince then
-        BG.__progDoneSince = nowSec
-        BG.__progActive = true
-        pcall(P.Show, 1, L["完成"], "bis")
+    if busy then
+        BG.__progIdleSince = nil
+        if not BG.__progBusySince then BG.__progBusySince = nowSec end
+        if BG.__progShown then
+            local shownSince = BG.__progShownT0 or nowSec
+            if (nowSec - shownSince) >= 4.0 then
+                BG.__progShown = nil
+                BG.__progShownT0 = nil
+                BG.__progActive = nil
+                BG.__progBusySince = nil
+                BG.__itemLoadSince = nil
+                BG.__progCooldownUntil = nowSec + 2.5
+                if P.hold then pcall(P.Release, "bis") end
+                return
+            end
+            BG.__progActive = true
+            pcall(P.Show, pct, lbl, "bis")
+            return
+        end
+        if (nowSec - BG.__progBusySince) >= 0.6 then
+            BG.__progDoneSince = nil
+            BG.__progActive = true
+            BG.__progShown = true
+            BG.__progShownT0 = nowSec
+            pcall(P.Show, pct, lbl, "bis")
+        end
         return
     end
-    if (nowSec - BG.__progDoneSince) < 0.35 then
-        pcall(P.Show, 1, L["完成"], "bis")
+
+    BG.__progBusySince = nil
+    if not BG.__progShown and not (P.hold and P.owner == "bis") then
+        BG.__progActive = nil
+        BG.__progDoneSince = nil
         return
     end
+    if not BG.__progIdleSince then
+        BG.__progIdleSince = nowSec
+        return
+    end
+    if (nowSec - BG.__progIdleSince) < 0.25 then return end
+    BG.__progIdleSince = nil
     BG.__progDoneSince = nil
     BG.__progActive = nil
+    BG.__progShown = nil
+    BG.__progShownT0 = nil
     pcall(P.Release, "bis")
+end
+
+function BG.PumpDriveCo(co, endMs, limVal)
+    if not co then return false, true end
+    local lims = ns.__ysLimit
+    local clk = (type(debugprofilestop) == "function")
+    local okRun, lastErr = true, nil
+    while coroutine.status(co) ~= "dead" do
+        if clk then
+            local now = debugprofilestop()
+            if now >= endMs then break end
+            lims[co] = limVal
+            ns.__ysT[co] = now
+        else
+            lims[co] = limVal
+        end
+        local ok, err = coroutine.resume(co)
+        if not ok then okRun = false; lastErr = err; break end
+        if coroutine.status(co) == "dead" then break end
+    end
+    return (coroutine.status(co) ~= "dead"), okRun, lastErr
 end
 
 function BG.PumpTick()
     local clk = (type(debugprofilestop) == "function")
     local t0 = clk and debugprofilestop() or 0
-    local tEnd = clk and (t0 + 0.50) or nil
     ns.__ysLimit = ns.__ysLimit or {}
     ns.__ysT = ns.__ysT or {}
     local lims = ns.__ysLimit
 
+    local aco = BG.__autoCo
+    if aco then
+        if coroutine.status(aco) ~= "dead" then
+            local acoCap = (BG.__renderCo ~= nil or BG.__pend or BG.__sweepCo ~= nil) and 0.36 or 0.58
+            local taEnd = clk and (t0 + acoCap) or nil
+            while coroutine.status(aco) ~= "dead" do
+                local nowA = clk and debugprofilestop() or 0
+                if taEnd and nowA >= taEnd then break end
+                lims[aco] = taEnd and math.max(0.03, math.min(0.30, taEnd - nowA - 0.16)) or 0.30
+                if clk then ns.__ysT[aco] = nowA end
+                local ok, err = coroutine.resume(aco)
+                if not ok then BG.__lastAutoErr = tostring(err); break end
+                if coroutine.status(aco) == "dead" then break end
+                if taEnd and debugprofilestop() >= taEnd then break end
+            end
+        end
+        if coroutine.status(aco) == "dead" then
+            lims[aco] = nil
+            ns.__ysT[aco] = nil
+            if BG.__noTipCo then BG.__noTipCo[aco] = nil end
+            if BG.__autoCo == aco then BG.__autoCo = nil end
+        end
+    end
+
     local bco = BG.__buildCo
     if bco then
-        if coroutine.status(bco) == "dead" then
-            lims[bco] = nil
-            ns.__ysT[bco] = nil
-            if BG.__buildCo == bco then BG.__buildCo = nil end
-        else
-            local tbEnd = clk and (t0 + 0.55) or nil
-            while coroutine.status(bco) ~= "dead" do
-                lims[bco] = 0.10
-                if clk then ns.__ysT[bco] = debugprofilestop() end
-                local ok, err = coroutine.resume(bco)
-                if not ok then
-                    BG.__lastBuildErr = tostring(err)
-                    break
-                end
-                if coroutine.status(bco) == "dead" then break end
-                if tbEnd and debugprofilestop() >= tbEnd then break end
-            end
-            if coroutine.status(bco) == "dead" or BG.__lastBuildErr then
+        if coroutine.status(bco) ~= "dead" and clk then
+            local alive, okRun, errB = BG.PumpDriveCo(bco, t0 + 0.28, 0.08)
+            if not okRun then BG.__lastBuildErr = tostring(errB) end
+            if not alive then
                 lims[bco] = nil
                 ns.__ysT[bco] = nil
                 if BG.__buildCo == bco then BG.__buildCo = nil end
             end
+        elseif coroutine.status(bco) == "dead" then
+            lims[bco] = nil
+            ns.__ysT[bco] = nil
+            if BG.__buildCo == bco then BG.__buildCo = nil end
         end
         if not BG.__buildCo and _G.DF_SGC ~= false and type(collectgarbage) == "function" and not BG.__buildGcDone then
             BG.__buildGcDone = true
@@ -7119,14 +8380,50 @@ function BG.PumpTick()
         end
     end
 
+    local sco = BG.__sweepCo
+    if sco and coroutine.status(sco) == "dead" then
+        lims[sco] = nil
+        ns.__ysT[sco] = nil
+        if BG.__sweepCo == sco then BG.__sweepCo = nil end
+        sco = nil
+    end
+    if sco and clk then
+        local nowS = debugprofilestop()
+        local sEnd = math.min(t0 + 0.50, math.max(nowS + 0.12, t0 + 0.36))
+        local alive, okRun, errS = BG.PumpDriveCo(sco, sEnd, 0.08)
+        if not okRun then BG.__lastSweepErr = tostring(errS) end
+        if not alive or coroutine.status(sco) == "dead" then
+            lims[sco] = nil
+            ns.__ysT[sco] = nil
+            if BG.__sweepCo == sco then BG.__sweepCo = nil end
+        end
+    end
+
     while true do
         local rco = BG.__renderCo
         if not rco then break end
         if coroutine.status(rco) ~= "dead" then
-            lims[rco] = 0.12
-            if clk then ns.__ysT[rco] = debugprofilestop() end
-            local ok, err = coroutine.resume(rco)
-            if not ok then BG.__lastPumpErr = tostring(err) end
+            if clk then
+                local nowR0 = debugprofilestop()
+                local rEnd = math.min(t0 + 0.82, math.max(nowR0 + 0.30, t0 + 0.56))
+                local ok, err
+                local guard = 0
+                while coroutine.status(rco) ~= "dead" do
+                    local nowR = debugprofilestop()
+                    local rem = rEnd - nowR
+                    if rem < 0.16 then break end
+                    lims[rco] = math.min(0.45, math.max(0.12, rem - 0.15))
+                    ns.__ysT[rco] = nowR
+                    ok, err = coroutine.resume(rco)
+                    if not ok then BG.__lastPumpErr = tostring(err); break end
+                    guard = guard + 1
+                    if guard > 8 then break end
+                end
+            else
+                lims[rco] = 0.12
+                local ok, err = coroutine.resume(rco)
+                if not ok then BG.__lastPumpErr = tostring(err) end
+            end
         end
         if coroutine.status(rco) == "dead" then
             lims[rco] = nil
@@ -7146,34 +8443,19 @@ function BG.PumpTick()
             end
         end
         if BG.__renderCo == nil then break end
-        if tEnd and clk and debugprofilestop() >= tEnd then break end
+        if clk and debugprofilestop() >= t0 + 0.68 then break end
     end
 
-    local sco = BG.__sweepCo
-    if sco and coroutine.status(sco) == "dead" then
-        lims[sco] = nil
-        ns.__ysT[sco] = nil
-        if BG.__sweepCo == sco then BG.__sweepCo = nil end
-        sco = nil
-    end
-    if sco and tEnd and clk then
-        while coroutine.status(sco) ~= "dead" do
-            if debugprofilestop() >= tEnd then break end
-            lims[sco] = 0.06
-            ns.__ysT[sco] = debugprofilestop()
-            local ok, err = coroutine.resume(sco)
-            if not ok then BG.__lastSweepErr = tostring(err); break end
-        end
-        if sco and coroutine.status(sco) == "dead" then
-            lims[sco] = nil
-            ns.__ysT[sco] = nil
-            if BG.__sweepCo == sco then BG.__sweepCo = nil end
-        end
+    if BG.AutoPreTick and ns.PageVisible(BG.page) and BG.__sweepCo == nil and not BG.needNames and not BG.needScores
+        and BG.__buildCo == nil and BG.__renderCo == nil and clk then
+        BG.AutoPreTick(t0, clk)
     end
 
-    if BG.__renderCo == nil and BG.__buildCo == nil and ns.PageVisible(BG.page) and not BG.InputBusy() and clk and BG.PrewarmQuantum then
-        while debugprofilestop() < tEnd do
-            if not BG.PrewarmQuantum(tEnd, clk, nil) then break end
+    if BG.__renderCo == nil and BG.__buildCo == nil and BG.__sweepCo == nil and BG.__autoCo == nil and not BG.__autoPreCo
+        and not BG.needNames and not BG.needScores and ns.PageVisible(BG.page) and not BG.InputBusy() and clk and BG.PrewarmQuantum then
+        local pwEnd = t0 + 0.55
+        while debugprofilestop() < pwEnd do
+            if not BG.PrewarmQuantum(pwEnd, clk, nil) then break end
         end
     end
 
@@ -7186,7 +8468,8 @@ function BG.PumpTick()
     if dt >= 1.0 then st.over1 = st.over1 + 1 end
 
     local needPw = (type(BG.PrewarmHasWork) == "function") and BG.PrewarmHasWork() or false
-    local busy = (BG.__buildCo ~= nil) or (BG.__renderCo ~= nil) or (BG.__sweepCo ~= nil) or (needPw and ns.PageVisible(BG.page))
+    local preBusy = (type(BG.AutoPreBusy) == "function") and BG.AutoPreBusy() or false
+    local busy = (BG.__autoCo ~= nil) or (BG.__buildCo ~= nil) or (BG.__renderCo ~= nil) or (BG.__sweepCo ~= nil) or preBusy or (needPw and ns.PageVisible(BG.page))
     if BG.__pumpFrame and BG.__pumpArmed and not busy then
         BG.__pumpArmed = false
         BG.__pumpFrame:SetScript("OnUpdate", nil)
@@ -7490,17 +8773,32 @@ function BG.SelectClass(slug)
     end
     BG.spec = ds
     local wr = (first and first.role ~= "tank") and first.key or nil
-    if BG.wRole ~= wr then
-        BG.wRole = wr
+    local wrChanged = (BG.wRole ~= wr)
+    BG.wRole = wr
+    BG.__userSwitchT = GetTime and GetTime() or 0
+    BG.__userSwitchKey = BG.tspec
+    BG.__switchLabel = (first and (L[first.label] or first.label)) or ClassName(slug)
+    SyncSpecFromTspec()
+    BG.__noScan = true
+    PaintTopbar()
+    if BG.built and BG.dollCells then PaintDoll() end
+    if wrChanged then
         SaveWeightPrefs()
         BumpWeights()
     end
-    SyncSpecFromTspec()
     BG._sweepFails = 0
     BG._sweepMiss = nil
+    BG.needNames = true
+    BG.needScores = true
     if not BG.UseDefaultPlan() then
         BG.RequestRender()
     end
+    if BG.StartSpecProg then
+        local specTxt = (first and (L[first.label] or first.label)) or ""
+        BG.StartSpecProg(tostring(ClassName(slug)) .. " · " .. tostring(specTxt), L["正在切换职业"], 6.0)
+    end
+    if BG.UpdateProgress then BG.UpdateProgress(true) end
+    if BG.PumpArm then BG.PumpArm() end
 end
 
 function BG.SelectSpec(id)
@@ -7586,7 +8884,9 @@ function BG.UsePlan(plan)
         if plan.tspec and not plan.guide then
             for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
                 if sr.key == plan.tspec then
+                    local __oldTs = BG.tspec
                     BG.tspec = sr.key
+                    if __oldTs and __oldTs ~= sr.key and BG.StartSpecProg then BG.StartSpecProg(L[sr.label] or sr.label) end
                     if sr.role == "tank" then
                         if BG.wRole ~= nil then
                             BG.wRole = nil
@@ -7658,7 +8958,7 @@ function BG.SweepNames()
     local miss = __resume and (BG.__swMiss or 0) or 0
     local gained = __resume and (BG.__swGain or 0) or 0
     local sp = SpecRec()
-    BG.scanBudget = (wantScoresStart or __resume) and (__resume and (BG.__swScan or 0) or 8) or 0
+    BG.scanBudget = (wantScoresStart or __resume) and (__resume and (BG.__swScan or 0) or 4) or 0
     BG._sweepQueued = true
     local wEff = EffWeights()
     if not BG.__statMiss then BG.__statMiss = {} end
@@ -7737,7 +9037,8 @@ function BG.SweepNames()
                             local gm = ns.GearModule
                             if gm and gm.AskItem then gm.AskItem(rid) end
                         end
-                        ItemScore(rid, wEff)
+                        local scSw = ItemScore(rid, wEff)
+                        if type(scSw) == "number" and row.score == nil then row.score = scSw end
                         if statCache[rid] ~= nil then
                             gained = gained + 1
                         elseif not sMiss[rid] then
@@ -7836,8 +9137,14 @@ function BG.SweepNames()
         end
     end
     if shouldRender then
-        if doRescore then BG.__bwRescorePool = true end
-        BG.RequestRender(4)
+        if doRescore then
+            BG.__bwRescorePool = true
+            BG.RequestRender()
+        elseif (prevMiss ~= nil and miss < prevMiss) or (finalClean and hadMissRows) then
+            BG.RequestRender()
+        else
+            BG.RequestRender(4)
+        end
     end
     if (BG.needNames or BG.needScores) and (BG._sweepFails or 0) < 6 then
         BG.ScheduleSweep()
@@ -7943,10 +9250,46 @@ function BG.OnItemData(itemID)
             if not BG._sweepQueued and (BG.needNames or BG.needScores) then
                 if BG.RunSweepAsync then BG.RunSweepAsync() else BG.SweepNames() end
             end
+            if BG.__dollNameMiss and BG.RequestRender then BG.RequestRender(1) end
         end)
     else
         BG._itemRepaint = false
     end
+end
+
+function BG.EnsureCellDetBt(c)
+    if c.detBt then return c.detBt end
+    c.detBt = NewButton(c, L["查看详情"], 32, 32, 11)
+    c.detBt:SetPushedTextOffset(0, 0)
+    c.detBt:SetFrameLevel((c:GetFrameLevel() or 0) + 6)
+    SetButtonSelected(c.detBt, false)
+    local dbbg = c.detBt:CreateTexture(nil, "BORDER")
+    dbbg:SetAllPoints()
+    dbbg:SetColorTexture(0, 0, 0, 0.80)
+    c.detBt.__bg = dbbg
+    local dfs = c.detBt:GetFontString()
+    if dfs then
+        dfs:SetPoint("CENTER", 0, 0)
+        dfs:SetSize(30, 30)
+        dfs:SetJustifyH("CENTER")
+        dfs:SetJustifyV("MIDDLE")
+        dfs:SetWordWrap(true)
+        dfs:SetTextColor(1, 1, 1, 1)
+    end
+    c.detBt:SetAllPoints(c.icon)
+    c.detBt:Hide()
+    c.detBt:SetScript("OnClick", function()
+        local sp = SpecRec()
+        local id = CurItem(sp, c.__key)
+        if not id then return end
+        if c.__key == "off" and BG.MainDisp(sp) == "two-hand" then return end
+        ns.PlaySound(1)
+        BG.JumpSearch(id, "item")
+    end)
+    c.detBt:SetScript("OnLeave", function()
+        if not (c.IsMouseOver and c:IsMouseOver()) then c.detBt:Hide() end
+    end)
+    return c.detBt
 end
 
 local function MakeCell(parent, w, slotLabel, mirror)
@@ -7981,36 +9324,6 @@ local function MakeCell(parent, w, slotLabel, mirror)
         c.ench:SetPoint("TOPRIGHT", c, "TOPRIGHT", -46, -26)
         c.ench:SetJustifyH("RIGHT")
     end
-    c.detBt = NewButton(c, L["查看详情"], 32, 32, 11)
-    c.detBt:SetPushedTextOffset(0, 0)
-    c.detBt:SetFrameLevel((c:GetFrameLevel() or 0) + 6)
-    SetButtonSelected(c.detBt, false)
-    local dbbg = c.detBt:CreateTexture(nil, "BORDER")
-    dbbg:SetAllPoints()
-    dbbg:SetColorTexture(0, 0, 0, 0.80)
-    c.detBt.__bg = dbbg
-    local dfs = c.detBt:GetFontString()
-    if dfs then
-        dfs:SetPoint("CENTER", 0, 0)
-        dfs:SetSize(30, 30)
-        dfs:SetJustifyH("CENTER")
-        dfs:SetJustifyV("MIDDLE")
-        dfs:SetWordWrap(true)
-        dfs:SetTextColor(1, 1, 1, 1)
-    end
-    c.detBt:SetAllPoints(c.icon)
-    c.detBt:Hide()
-    c.detBt:SetScript("OnClick", function()
-        local sp = SpecRec()
-        local id = CurItem(sp, c.__key)
-        if not id then return end
-        if c.__key == "off" and BG.MainDisp(sp) == "two-hand" then return end
-        ns.PlaySound(1)
-        BG.JumpSearch(id, "item")
-    end)
-    c.detBt:SetScript("OnLeave", function()
-        if not (c.IsMouseOver and c:IsMouseOver()) then c.detBt:Hide() end
-    end)
     c:SetScript("OnEnter", function(self)
         if self.__huiCard then ns.hui.HuiCardState(self, "hover") end
         local sp = SpecRec()
@@ -8018,6 +9331,7 @@ local function MakeCell(parent, w, slotLabel, mirror)
         if id and not (self.__key == "off" and BG.MainDisp(sp) == "two-hand") then
             local clipped = ns.ForeverSkin and ns.ForeverSkin.IsActive() and self.ench:IsTruncated()
             ItemTip(self, id, clipped and { self.ench:GetText() } or nil)
+            if BG.EnsureCellDetBt then BG.EnsureCellDetBt(self) end
             if self.detBt then self.detBt:Show() end
         elseif self.detBt then
             self.detBt:Hide()
@@ -8238,6 +9552,7 @@ local function BuildSpecRow(parent, yt)
             if BG.UpdateProgress then BG.UpdateProgress(true) end
             local seq0 = BG.__renderSeq or 0
             BG.UseDefaultPlan()
+            if BG.StartSpecProg then BG.StartSpecProg(BG.__switchLabel) end
             if (BG.__renderSeq or 0) == seq0 then BG.RequestRender() end
             BG.__appliedTSpec = BG.usingPlan and BG.tspec or nil
             if BG.UpdateProgress then BG.UpdateProgress(true) end
@@ -8757,23 +10072,6 @@ local function BuildBrowser(parent)
         r.ownTag:SetWordWrap(false)
         r.ownTag:SetText(L["已拥有"])
         r.ownTag:SetShown(false)
-        r.chip = DG.MakeBadge(r)
-        r.chip:SetFrameLevel(r:GetFrameLevel() + 2)
-        r.chip:Hide()
-        r.chip2 = DG.MakeBadge(r)
-        r.chip2:SetFrameLevel(r:GetFrameLevel() + 2)
-        r.chip2:SetSize(62, 14)
-        r.chip2:SetPoint("RIGHT", r, "RIGHT", -6, 7)
-        r.chip2:Hide()
-        r.chipCur = DG.MakeBadge(r)
-        r.chipCur:SetFrameLevel(r:GetFrameLevel() + 2)
-        r.chipCur:SetSize(62, 14)
-        r.chipCur:SetPoint("RIGHT", r, "RIGHT", -6, -7)
-        r.chipCur:Hide()
-        r.chip3 = DG.MakeBadge(r)
-        r.chip3:SetFrameLevel(r:GetFrameLevel() + 2)
-        r.chip3:SetPoint("LEFT", r.name, "RIGHT", 6, 0)
-        r.chip3:Hide()
         r.sideTag = MakeFS(r, 12, C_GREY, "RIGHT")
         r.sideTag:SetPoint("TOPRIGHT", r, "TOPRIGHT", -6, -27)
         r.sideTag:SetWordWrap(false)
@@ -8801,51 +10099,13 @@ local function BuildBrowser(parent)
             GameTooltip:Show()
         end)
         r.wishBt:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        r.detBt = NewButton(r, L["查看详情"], 32, 32, 11)
-        r.detBt:SetPushedTextOffset(0, 0)
-        r.detBt:SetFrameLevel((r:GetFrameLevel() or 0) + 6)
-        SetButtonSelected(r.detBt, false)
-        local dbbg = r.detBt:CreateTexture(nil, "BORDER")
-        dbbg:SetAllPoints()
-        dbbg:SetColorTexture(0, 0, 0, 0.80)
-        r.detBt.__bg = dbbg
-        local dfs = r.detBt:GetFontString()
-        if dfs then
-            dfs:SetPoint("CENTER", 0, 0)
-            dfs:SetSize(30, 30)
-            dfs:SetJustifyH("CENTER")
-            dfs:SetJustifyV("MIDDLE")
-            dfs:SetWordWrap(true)
-            dfs:SetTextColor(1, 1, 1, 1)
-        end
-        r.detBt:SetAllPoints(r.icon)
-        r.detBt:Hide()
-        r.detBt:SetScript("OnClick", function()
-            local row = r.__row
-            if not row then return end
-            ns.PlaySound(1)
-            if r.__detQid then
-                BG.JumpSearch(r.__detQid, "quest")
-            else
-                BG.JumpSearch(row.item, "item")
-            end
-        end)
-        r.detBt:SetScript("OnEnter", function()
-            local row = r.__row
-            if row then
-                local st = row.cat and CatSrcText(row.item) or SrcText(row.src)
-                ItemTip(r, row.item, st ~= "" and { st } or nil)
-            end
-        end)
-        r.detBt:SetScript("OnLeave", function()
-            if not (r.IsMouseOver and r:IsMouseOver()) then r.detBt:Hide() end
-        end)
         r:SetScript("OnEnter", function(self)
             if self.__huiCard then ns.hui.HuiCardState(self, "hover") end
             local row = self.__row
             if not row then return end
             local st = row.cat and CatSrcText(row.item) or SrcText(row.src)
             ItemTip(self, row.item, st ~= "" and { st } or nil)
+            if not self.detBt and BG.EnsureRowDetBt then BG.EnsureRowDetBt(self) end
             if self.detBt then self.detBt:Show() end
         end)
         r:SetScript("OnLeave", function(self)
@@ -10461,6 +11721,7 @@ function BG.Build(page)
             local cap0 = BG.usingPlan and BG.usingPlan.vol or nil
             local dkSet = {}
             local function warm(dk0)
+                ns.__yslice()
                 if dk0 == nil or dkSet[dk0] then return end
                 dkSet[dk0] = true
                 local ok0, e0 = pcall(CurEnch, sp0, dk0, cap0)
@@ -10512,6 +11773,7 @@ function BG.Build(page)
     if _G.DF_STAGE and _G.DF_STAGE < 1 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "panels"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.08, "构建框架中") end; local __b0 = _G.DF_PROBE and debugprofilestop(); BuildPanels(page); if _G.DF_PROBE and __b0 then local __d = debugprofilestop() - __b0; if __d > (_G.DF_PROBE.bPanelsMax or 0) then _G.DF_PROBE.bPanelsMax = __d end end; _G.DF_CURSEC = nil
     coroutine.yield()
     if _G.DF_STAGE and _G.DF_STAGE < 2 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "specrow"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.12, "构建框架中") end; local __bS = _G.DF_PROBE and debugprofilestop(); local dollTop = BuildSpecRow(BG.panels[1], 8); if _G.DF_PROBE and __bS then local __d = debugprofilestop() - __bS; if __d > (_G.DF_PROBE.bSpecRowMax or 0) then _G.DF_PROBE.bSpecRowMax = __d end end
+    coroutine.yield()
     if _G.DF_STAGE and _G.DF_STAGE < 3 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "doll"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.22, "构建框架中") end; local __b1 = _G.DF_PROBE and debugprofilestop(); local dollBotLocal = BuildDoll(BG.panels[1], dollTop); if _G.DF_PROBE and __b1 then local __d = debugprofilestop() - __b1; if __d > (_G.DF_PROBE.bDollMax or 0) then _G.DF_PROBE.bDollMax = __d end end; _G.DF_CURSEC = nil
     local pb = PAGE_INSET
     coroutine.yield()
@@ -10519,13 +11781,32 @@ function BG.Build(page)
     coroutine.yield()
     if _G.DF_STAGE and _G.DF_STAGE < 5 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "browser"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.60, "构建框架中") end; local __b3 = _G.DF_PROBE and debugprofilestop(); BuildBrowser(BG.panels[4]); if _G.DF_PROBE and __b3 then local __d = debugprofilestop() - __b3; if __d > (_G.DF_PROBE.bBrowserMax or 0) then _G.DF_PROBE.bBrowserMax = __d end end; _G.DF_CURSEC = nil
     coroutine.yield()
-    if _G.DF_STAGE and _G.DF_STAGE < 6 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "genpop"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.68, "加载数据中") end; local __b4 = _G.DF_PROBE and debugprofilestop(); BG.BuildGenPop(); if _G.DF_PROBE and __b4 then local __d = debugprofilestop() - __b4; if __d > (_G.DF_PROBE.bGenPopMax or 0) then _G.DF_PROBE.bGenPopMax = __d end end; _G.DF_CURSEC = nil
+    if _G.DF_STAGE and _G.DF_STAGE < 6 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "genpop"
+    BG.OpenGenPop = function()
+        local prev = BG.OpenGenPop
+        BG.BuildGenPop()
+        if BG.OpenGenPop and BG.OpenGenPop ~= prev then BG.OpenGenPop() end
+    end
+    _G.DF_CURSEC = nil
     coroutine.yield()
-    if _G.DF_STAGE and _G.DF_STAGE < 7 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "weight"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.72, "加载数据中") end; local __b5 = _G.DF_PROBE and debugprofilestop(); BG.BuildWeightModal(); if _G.DF_PROBE and __b5 then local __d = debugprofilestop() - __b5; if __d > (_G.DF_PROBE.bWeightMax or 0) then _G.DF_PROBE.bWeightMax = __d end end
-    if _G.DF_STAGE and _G.DF_STAGE < 8 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "bwfilter"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.76, "加载数据中") end; local __b6 = _G.DF_PROBE and debugprofilestop(); BG.BuildBwFilter(); if _G.DF_PROBE and __b6 then local __d = debugprofilestop() - __b6; if __d > (_G.DF_PROBE.bBwFilterMax or 0) then _G.DF_PROBE.bBwFilterMax = __d end end; _G.DF_CURSEC = nil
+    coroutine.yield()
+    if _G.DF_STAGE and _G.DF_STAGE < 7 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "weight"
+    BG.OpenWeightModal = function()
+        local prev = BG.OpenWeightModal
+        BG.BuildWeightModal()
+        if BG.OpenWeightModal and BG.OpenWeightModal ~= prev then BG.OpenWeightModal() end
+    end
+    BG.OpenBwFilter = function()
+        local prev = BG.OpenBwFilter
+        BG.BuildBwFilter()
+        if BG.OpenBwFilter and BG.OpenBwFilter ~= prev then BG.OpenBwFilter() end
+    end
+    if _G.DF_STAGE and _G.DF_STAGE < 8 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end
+    _G.DF_CURSEC = nil
+    coroutine.yield()
     coroutine.yield()
     ns.GetBisSettingsPop = function() return nil end
-    if _G.DF_STAGE and _G.DF_STAGE < 9 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "ench"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.84, "构建框架中") end; local __b7 = _G.DF_PROBE and debugprofilestop(); if not _G.DF_NENCH then BuildEnchCard(BG.panels[5]) end; if _G.DF_PROBE and __b7 then local __d = debugprofilestop() - __b7; if __d > (_G.DF_PROBE.bEnchMax or 0) then _G.DF_PROBE.bEnchMax = __d end end; _G.DF_CURSEC = nil
+    if _G.DF_STAGE and _G.DF_STAGE < 9 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "ench"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.84, "构建框架中") end; local __b7 = _G.DF_PROBE and debugprofilestop(); if not _G.DF_NENCH then BuildEnchCard(BG.panels[5]) end; if _G.DF_PROBE and __b7 then local __d = debugprofilestop() - __b7; if __d > (_G.DF_PROBE.bEnchMax or 0) then _G.DF_PROBE.bEnchMax = __d end end; _G.DF_CURSEC = "tail"
     coroutine.yield()
 
     BG.panels[1]:SetPoint("TOPLEFT", page, "TOPLEFT", PAGE_INSET, -py)
@@ -10534,11 +11815,16 @@ function BG.Build(page)
     BG.panels[2]:SetPoint("BOTTOMRIGHT", page, "TOPLEFT", 623, -(py + 228))
     BG.panels[3]:SetPoint("TOPLEFT", page, "TOPLEFT", 399, -(py + 236))
     BG.panels[3]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 623, pb)
+    ns.__yslice()
     BG.panels[4]:SetPoint("TOPLEFT", page, "TOPLEFT", 631, -py)
     BG.panels[4]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 948, pb + ENCH_CARD_H + 8)
+    ns.__yslice()
     BG.panels[5]:SetPoint("TOPLEFT", page, "BOTTOMLEFT", 631, pb + ENCH_CARD_H)
     BG.panels[5]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 948, pb)
+    ns.__yslice()
 
+    ns.__yslice()
+    ns.__yslice()
     if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.90, "加载方案中") end
     BG.built = true
     BG.building = false
@@ -10575,7 +11861,9 @@ function BG.Build(page)
             end
         end)
     end
+    ns.__yslice()
     BG.ScheduleSweep()
+    ns.__yslice()
     BG.__gcFirst = true
     BG.FirstPaintChain()
     ns.OpenPerf.Mark("首绘")
@@ -10610,7 +11898,7 @@ end
 function BG.FirstPaintChain()
     if not BG.built then return end
     BG.__noScan = true
-    if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(2, function() BG.__noScan = false; if BG.built and BG.RequestRender then BG.RequestRender() end end) end
+    if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(0.6, function() BG.__noScan = false; if BG.built and not BG.__renderCo and BG.RequestRender then BG.RequestRender(4) end end) end
     if _G.DF_SGC ~= false and type(collectgarbage) == "function" then pcall(collectgarbage, "stop") end
     BG.__phase = nil
     if type(CreateFrame) ~= "function" or type(coroutine) ~= "table" then

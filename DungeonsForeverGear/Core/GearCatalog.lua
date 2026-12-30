@@ -25,26 +25,33 @@ end
 
 local function ensureMeta()
     if ids then return true end
-    count = metaInt(P .. "-COUNT") or 0
-    pageSize = metaInt(P .. "-PAGE") or 500
-    numPages = metaInt(P .. "-PAGES") or 0
-    if count <= 0 or numPages <= 0 then return false end
-    ids = {}
-    nums = {}
-    for p = 1, numPages do
+    local lCount = metaInt(P .. "-COUNT") or 0
+    local lPageSize = metaInt(P .. "-PAGE") or 500
+    local lNumPages = metaInt(P .. "-PAGES") or 0
+    if lCount <= 0 or lNumPages <= 0 then return false end
+    local lIds, lNums = {}, {}
+    local lCache = {}
+    local inCo = (coroutine and coroutine.running and coroutine.running()) and true or false
+    for p = 1, lNumPages do
         local obj = Store.ReadRaw(addon, P .. "-P" .. p)
         if type(obj) ~= "table" then return false end
         local pid, pnum = obj.ids, obj.nums
-        local base = (p - 1) * pageSize
-        if type(pid) == "table" and type(pnum) == "table" then
-            pageCache[p] = obj
-            for i = 1, #pid do
-                local slot = base + i
-                ids[slot] = pid[i]
-                nums[slot] = pnum[i]
-            end
+        if type(pid) ~= "table" or type(pnum) ~= "table" then return false end
+        local base = (p - 1) * lPageSize
+        lCache[p] = obj
+        for i = 1, #pid do
+            local slot = base + i
+            lIds[slot] = pid[i]
+            lNums[slot] = pnum[i]
         end
+        if inCo and type(ns.__yslice) == "function" then ns.__yslice() end
     end
+    count = lCount
+    pageSize = lPageSize
+    numPages = lNumPages
+    for p = 1, lNumPages do pageCache[p] = lCache[p] end
+    ids = lIds
+    nums = lNums
     return true
 end
 
@@ -197,13 +204,15 @@ function G.Pack(id)
 end
 
 local slotCache = {}
+local slotMiss = {}
 
 function G.SlotItems(slotName)
     if type(slotName) ~= "string" or slotName == "" then return nil end
     local hit = slotCache[slotName]
     if hit ~= nil then return hit end
+    if slotMiss[slotName] then return nil end
     local v = Store and Store.ReadRaw(addon, "X-DFG-BISSLOT-" .. slotName) or nil
-    slotCache[slotName] = v
+    if v == nil then slotMiss[slotName] = true else slotCache[slotName] = v end
     return v
 end
 
@@ -212,8 +221,9 @@ function G.SlotClassItems(slotName, cls)
     local key = "C|" .. slotName .. "|" .. cls
     local hit = slotCache[key]
     if hit ~= nil then return hit end
+    if slotMiss[key] then return nil end
     local v = Store and Store.ReadRaw(addon, "X-DFG-BISIDX-" .. slotName:gsub(" ", "_") .. "-" .. cls) or nil
-    slotCache[key] = v
+    if v == nil then slotMiss[key] = true else slotCache[key] = v end
     return v
 end
 
@@ -238,6 +248,7 @@ function G.ClearCache()
     nameCache = {}
     iconCache = {}
     slotCache = {}
+    slotMiss = {}
 end
 
 return G

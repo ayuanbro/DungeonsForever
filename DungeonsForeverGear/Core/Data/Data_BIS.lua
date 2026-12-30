@@ -6,6 +6,7 @@ local P = "X-DFG-BISD-"
 
 local E = C_EncodingUtil
 local slotCache = {}
+local slotMiss = {}
 
 local function readBlob(k)
     if not Store then return nil end
@@ -21,9 +22,10 @@ local function readSlot(lv, cls, specKey, slot)
     local k = lv .. "|" .. cls .. "|" .. specKey .. "|" .. slot
     local c = slotCache[k]
     if c ~= nil then return c end
+    if slotMiss[k] then return nil end
     local key = "X-DFG-BISS-" .. lv .. "-" .. cls .. "-" .. specKey .. "-" .. slot
     local v = decodeB64Cbor(readBlob(key))
-    slotCache[k] = v
+    if v == nil then slotMiss[k] = true else slotCache[k] = v end
     return v
 end
 
