@@ -2433,6 +2433,7 @@ function CB.Paint()
     if CB.Route and CB.Route.frame then CB.Route.frame:Hide() end
     if CB.HideRoute then CB.HideRoute() end
     CB.PaintViewButtons()
+    if not ns.BisPreset and ns.EnsureModuleLoaded then pcall(ns.EnsureModuleLoaded, "Gear") end
     local list = SpecList(CB.slug)
     local sp
     if list then
@@ -2631,13 +2632,18 @@ function CB.Paint()
         end
     end
 
-    local enchList = ns.ClassEnchantSlot and ns.ClassEnchantSlot[tostring(CB.slug or "") .. "." .. tostring(CB.skey or "")]
+    local hasPlanEnch = preset and type(preset.enchs) == "table"
+    local enchList = not hasPlanEnch and ns.ClassEnchantSlot and ns.ClassEnchantSlot[tostring(CB.slug or "") .. "." .. tostring(CB.skey or "")] or nil
     for i = 1, CB.MAX_SLOT do
         local bt = CB.slots[i]
         if bt and bt.ench then
             local c = byIdx[i]
             local key = c and c.k
-            local e = (key and enchList) and enchList[key] or nil
+            local e
+            if hasPlanEnch then e = key and preset.enchs[key] or nil
+            else e = (key and enchList) and enchList[key] or nil end
+            local enW = math.max(40, cellW - txtX - 23)
+            bt.ench:SetWidth(enW)
             if e then
                 local ename = ""
                 if e.spell and C_Spell and C_Spell.GetSpellInfo then
@@ -2648,12 +2654,38 @@ function CB.Paint()
                     local ok, nm = pcall(C_Item.GetItemInfo, e.item)
                     if ok and type(nm) == "string" then ename = nm end
                 end
-                local dash = ename:find(" - ", 1, true)
-                if dash then ename = ename:sub(dash + 3) end
                 if ename == "" then ename = tostring(e.spell or e.item or "") end
+                local mapIt = nil
+                if e.spell then
+                    mapIt = ns.BisEnchSpellItem and ns.BisEnchSpellItem[e.spell] or nil
+                    if type(mapIt) == "number" then
+                        local inm = nil
+                        if C_Item and C_Item.GetItemInfo then
+                            local ok2, v2 = pcall(C_Item.GetItemInfo, mapIt)
+                            if ok2 and type(v2) == "string" then inm = v2 end
+                        end
+                        if (not inm or inm == "") and DG and DG.ItemName then
+                            local dn = DG.ItemName(mapIt)
+                            if type(dn) == "string" then inm = dn end
+                        end
+                        if type(inm) == "string" and inm ~= "" and inm ~= L["暂时没有客户端数据"] then
+                            ename = inm
+                        elseif DG and DG.RequestItem then
+                            pcall(DG.RequestItem, mapIt)
+                        end
+                    end
+                    local mapName = ns.BisEnchSpellName and ns.BisEnchSpellName[e.spell] or nil
+                    if type(mapName) == "string" and mapName ~= "" then ename = mapName end
+                end
                 bt.ench:SetText(ename)
+                bt.ench:SetTextColor(_G.DF_NS.VisualComp.RGB(DIM[1], DIM[2], DIM[3]))
+                local fp, fsz, ffl = bt.ench:GetFont()
+                if fp and fsz ~= 12 then bt.ench:SetFont(fp, 12, ffl or "") end
+                if ns.ForeverSkin and ns.ForeverSkin.FitLabel then
+                    pcall(ns.ForeverSkin.FitLabel, bt.ench, enW, 12, 10)
+                end
                 bt.ench:Show()
-                local tex = nil
+                local tex = type(mapIt) == "number" and ItemIcon(mapIt) or nil
                 if e.item then
                     local itx = ItemIcon(e.item)
                     if type(itx) == "string" or (type(itx) == "number" and itx > 0) then tex = itx end
@@ -2678,7 +2710,15 @@ function CB.Paint()
                     bt.enchBtn:Show()
                 end
             else
-                bt.ench:Hide()
+                if hasPlanEnch then
+                    bt.ench:SetText(L["无附魔"])
+                    bt.ench:SetTextColor(_G.DF_NS.VisualComp.RGB(GREY[1], GREY[2], GREY[3]))
+                    local pth, _, flg = bt.ench:GetFont()
+                    if pth then bt.ench:SetFont(pth, 11, flg or "") end
+                    bt.ench:Show()
+                else
+                    bt.ench:Hide()
+                end
                 if bt.enchIc then bt.enchIc:Hide() end
                 if bt.enchBtn then bt.enchBtn.__e = nil; bt.enchBtn:Hide() end
             end
