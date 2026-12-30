@@ -3005,11 +3005,19 @@ local function CatSrcText(id)
         return nm
     end
     local kind, place = string.match(src, "^(.-)|(.*)$")
+    if kind == "首领掉落" or kind == "首領掉落" or kind == "副本掉落"
+        or kind == "Boss drop" or kind == "Dungeon drop" then
+        local a, b = string.match(place or "", "^(.-)·(.*)$")
+        if a and a ~= "" and b and b ~= "" then return a .. " · " .. b end
+        return place or ""
+    end
     if kind and place and place ~= "" and kind ~= "首领掉落" and kind ~= "副本掉落"
         and CatKind(id) == "boss" then
         return place .. " · " .. kind
     end
-    return string.gsub(src, "|", " · ")
+    local txt = string.gsub(src, "|", " · ")
+    if txt == "首领掉落" or txt == "首領掉落" then return "" end
+    return txt
 end
 
 local ROW_H = 46
@@ -3503,9 +3511,10 @@ end
 function BG.MainDisp(sp)
     local cur = BG.cur
     local lock = BG.OneOnly()
-    if cur then
+    if cur and not BG.switchedToDual then
         if cur["two-hand"] and not lock then return "two-hand" end
         if cur["main-hand"] then return "main-hand" end
+        if cur["main"] then return "main" end
     end
     local pl = BG.usingPlan
     if pl and pl.items then
@@ -3571,6 +3580,7 @@ local function DataKey(sp, slotKey)
         end
         return slotKey == "main" and BG.MainDisp(sp) or slotKey
     end
+    if slotKey == "shield" and BG.OneHandOnly() then return "shield" end
     if slotKey == "off" or slotKey == "off-hand" or slotKey == "held" or slotKey == "shield" then
         if MainKey(sp) == "two-hand" then return "off-hand" end
         return OffKey(sp)
@@ -3612,16 +3622,8 @@ local ENCH_SLOTS = {
 }
 
 local V2_ENCH_SLOT = {
-    bracer    = ns.DL("手腕"),
-    gloves    = ns.DL("手部"),
-    weapon_1h = ns.DL("主手"),
-    weapon_2h = ns.DL("双手武器"),
-    cloak     = ns.DL("背部"),
-    chest     = ns.DL("胸部"),
-    boots     = ns.DL("脚"),
-    shield    = ns.DL("副手：盾牌"),
-    offhand   = ns.DL("副手"),
-    neck      = ns.DL("颈部"),
+    bracer = "bracer", gloves = "gloves", weapon_1h = "weapon_1h", weapon_2h = "weapon_2h",
+    cloak = "cloak", chest = "chest", boots = "boots", shield = "shield", offhand = "offhand", neck = "neck",
 }
 
 local ENCH_DB = nil
@@ -3637,7 +3639,41 @@ function BG.MaxEnchList(sp)
     if not BG.MaxEnchOn() or not sp or not sp.tspec then return nil end
     local t = ns.BISMaxEnch[BG.cls]
     if not t then return nil end
-    return t[sp.tspec]
+    local list = t[sp.tspec]
+    if type(list) ~= "table" then return nil end
+    local out = {}
+    for i = 1, #list do
+        local r = list[i]
+        if r.key == "head" or r.key == "legs" then
+            local e = {}
+            for k, v in pairs(r) do e[k] = v end
+            out[#out + 1] = e
+        end
+    end
+    local rows = ns.ClassEnchantGuide
+    if type(rows) == "table" then
+        local present = {}
+        for i = 1, #out do present[out[i].key] = true end
+        local function add(slot, name, effect, lvl)
+            if present[slot] or type(name) ~= "string" or name == "" then return end
+            out[#out + 1] = { key = slot, name = name, eff = effect, lvl = lvl }
+            present[slot] = true
+        end
+        for _, group in ipairs(rows.groups or {}) do
+            for _, item in ipairs(group.items or {}) do
+                local headName, legName
+                for _, id in ipairs(item.mids or {}) do
+                    local name = DG.ItemName(id)
+                    if name == "急速秘药" then headName, legName = name, name
+                    elseif name == "专注秘药" then legName = legName or name
+                    else headName = headName or name end
+                end
+                if headName then add("head", headName, item.effect, item.qlvl) end
+                if legName then add("legs", legName, item.effect, item.qlvl) end
+            end
+        end
+    end
+    return out
 end
 
 function BG.MaxEnchFor(sp, dk)
@@ -3680,6 +3716,7 @@ local function EnsureEnchDB()
             if slot then
                 AddEntry({
                     slot = slot,
+                    __equipment = e.enchantSlot,
                     spell = e.spellID,
                     name = (type(e.shortName) == "string" and e.shortName ~= "") and e.shortName or e.name,
                     eff = e.effect or "",
@@ -3721,82 +3758,97 @@ end
 local function EnchRowsFor(sp, dk)
     local out = {}
     if not dk then return out end
-    local ck = tostring(BG.cls) .. ":" .. tostring(sp and sp.id or BG.spec) .. ":" .. tostring(dk)
-    local cache = BG.__enchRowsCache
-    if cache and cache[ck] then return cache[ck] end
+    local cache = BG.__enchRowsCache or {}
+    BG.__enchRowsCache = cache
+    local equipment
+    if dk == "off" then equipment = OffKey(sp) end
+    local ck = BG.cls .. ":" .. (equipment == "off-hand" and "off-hand" or dk)
+    if dk == "shield" or dk == "off-hand" then equipment = dk end
+    if cache[ck] then return cache[ck] end
+    local slotKey = equipment or dk
     local db = EnsureEnchDB()
-    local list = db[BG.cls .. ":" .. (sp and sp.id or BG.spec)]
-    if list and #list > 0 then
-        local seen = {}
+    local list = db[BG.cls .. ":" .. (sp and sp.id or BG.spec)] or {}
+    local seen = {}
+    local function Add(row, key)
+        key = key or (row.item and ("i:" .. row.item)) or (row.spell and ("s:" .. row.spell)) or
+                      ((tostring(row.name) .. "|" .. tostring(row.eff or "")))
+        if not seen[key] then
+            seen[key] = true
+            local copy = {}
+            for k, v in pairs(row) do copy[k] = v end
+            copy.slot = dk
+            out[#out + 1] = copy
+        end
+    end
+    if equipment then
         for _, e in ipairs(list) do
-            for _, k in ipairs(ENCH_SLOTS[e.slot] or {}) do
-                if k == dk then
-                    local key = tostring(e.eff or "") .. "|" .. tostring(e.lvl or "")
-                    if not seen[key] then
-                        seen[key] = true
-                        out[#out + 1] = e
-                    end
+            if e.__equipment == equipment then Add(e) end
+        end
+    end
+    if not equipment and slotKey ~= "off" then
+        for _, e in ipairs(list) do
+            if not e.__equipment then
+                for _, k in ipairs(ENCH_SLOTS[e.slot] or {}) do
+                    if k == slotKey then Add(e) break end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        local la, lb = tonumber(a.lvl) or 0, tonumber(b.lvl) or 0
+        if la ~= lb then return la > lb end
+        return tostring(a.name or a.eff or "") < tostring(b.name or b.eff or "")
+    end)
+    if BG.cls == "paladin" and dk == "head" or BG.cls == "paladin" and dk == "legs" then
+        local effects = {
+            { key = 18332, name = "急速秘药", eff = "+1% 急速", lvl = 60 },
+            { key = 18333, name = "专注秘药", eff = "+8 治疗和法术伤害", lvl = 60 },
+            { key = 11735, name = "防护秘药", eff = "+1% 躲闪", lvl = 59 },
+            { key = 16083, name = "次级冥思秘药", eff = "+150 点法力值", lvl = 50 },
+            { key = 18330, name = "次级体质秘药", eff = "+150 点生命值", lvl = 50 },
+            { key = 10486, name = "次级坚韧秘药", eff = "+125 护甲", lvl = 50 },
+            { key = 10481, name = "次级适应秘药", eff = "+20 火焰抗性", lvl = 50 },
+            { key = 18331, name = "次级贪婪秘药", eff = "+8 所有属性", lvl = 50 },
+        }
+        local present, added, result = {}, {}, {}
+        for i = 1, #out do
+            local e = out[i]
+            local hit
+            for _, h in ipairs(effects) do
+                if (e.eff == h.eff or e.eff == h.name or e.name == h.name) and not present[h.key] then
+                    hit = h
                     break
                 end
             end
-        end
-        table.sort(out, function(a, b)
-            local la, lb = tonumber(a.lvl) or 0, tonumber(b.lvl) or 0
-            if la ~= lb then return la > lb end
-            return tostring(a.name or a.eff or "") < tostring(b.name or b.eff or "")
-        end)
-    end
-    local ovl = BG.MaxEnchList and BG.MaxEnchList(sp)
-    if ovl then
-        local pre = {}
-        for i = 1, #ovl do
-            local e = ovl[i]
-            if e.key == dk then
-                local tl = e.tiers
-                local names = (type(tl) == "table" and #tl > 0) and tl or { e.name }
-                for ti = 1, #names do
-                    local tn = tostring(names[ti] or "")
-                    if tn ~= "" then
-                        local dup = false
-                        for j = 1, #out do
-                            if tostring(out[j].name or out[j].eff or "") == tn then dup = true break end
-                        end
-                        if not dup then
-                            pre[#pre + 1] = { slot = dk, name = names[ti], eff = e.eff, lvl = e.lvl, __guide = true }
-                        end
-                    end
-                end
+            if hit then
+                present[hit.key] = true
+                local adopted = {}
+                for k, v in pairs(e) do adopted[k] = v end
+                adopted.name, adopted.eff, adopted.lvl, adopted.req = hit.name, hit.name, hit.lvl, hit.lvl
+                adopted.item, adopted.__guide, adopted.enchantID, adopted.effect = nil, true, hit.key, hit.eff
+                result[#result + 1] = adopted
+            else
+                added[#added + 1] = e
             end
         end
-        for i = #pre, 1, -1 do table.insert(out, 1, pre[i]) end
-    end
-    local choices = ns.ClassEnchantChoices
-    local guideRows = choices and choices[tostring(BG.cls or "") .. "." .. tostring(sp and sp.id or BG.spec) .. "." .. tostring(dk)]
-    if type(guideRows) == "table" then
-        local guidePool, seenGuide = {}, {}
-        for i = 1, #out do
-            local e = out[i]
-            local key = e.eff or e.name
-            if key and key ~= "" then seenGuide[tostring(key)] = true end
-        end
-        for i = 1, #guideRows do
-            local e = guideRows[i]
-            local id = type(e) == "table" and tonumber(e.id) or nil
-            local key = id and (tostring(e.kind or "") .. ":" .. tostring(id)) or nil
-            if key and not seenGuide[key] then
-                seenGuide[key] = true
-                guidePool[#guidePool + 1] = {
-                    slot = dk, name = e.name, eff = e.name, lvl = e.lvl,
-                    item = e.kind == "item" and id or nil,
-                    spell = e.kind == "spell" and id or nil,
-                    __guide = true, __classGuide = true,
-                }
+        for _, h in ipairs(effects) do
+            if not present[h.key] then
+                result[#result + 1] = { slot = dk, eff = h.eff, effect = h.eff, lvl = h.lvl, name = h.name,
+                                        __classGuide = true, __guide = true, enchantID = h.key }
             end
         end
-        for i = #guidePool, 1, -1 do table.insert(out, 1, guidePool[i]) end
+        for _, e in ipairs(added) do result[#result + 1] = e end
+        out = result
     end
-    BG.__enchRowsCache = BG.__enchRowsCache or {}
-    BG.__enchRowsCache[ck] = out
+    if equipment == "shield" then
+        for _, spike in ipairs({ {6042, "铁质盾刺", 5, 30}, {7967, "秘银盾刺", 8, 43}, {12645, "瑟银盾刺", 12, 55} }) do
+            local nm = DG.ItemName(spike[1])
+            if not nm or nm == L["暂时没有客户端数据"] then nm = spike[2] end
+            Add({ __equipment = "shield", __spike = true, item = spike[1], name = nm,
+                  eff = "格挡时对敌人造成 " .. tostring(spike[3]) .. " 点伤害", crafted = "blacksmithing", req = spike[4] }, "i:" .. spike[1])
+        end
+    end
+    cache[ck] = out
     return out
 end
 
@@ -3818,9 +3870,11 @@ local function EnchMatchFilter(e)
 end
 
 local function EnchToken(e)
+    if e.__equipment == "shield" then return e.item or e.spell end
     if e.__guide then return e.name end
     return e.item or e.eff
 end
+local EnchantToken = EnchToken
 
 local function EnchName(e)
     if e.item then
@@ -3835,9 +3889,21 @@ local function EnchName(e)
     return e.name or e.eff or ""
 end
 
+local function EnchLabel(e)
+    if e.item then
+        local name = DG.ItemName(e.item)
+        if type(name) == "string" and name ~= "" and name ~= L["暂时没有客户端数据"] then return name end
+        return e.name or e.eff or ""
+    end
+    return e.name or e.eff or ""
+end
+
 local function EnchFind(sp, tok)
+    for _, row in ipairs(EnchRowsFor(sp, "shield")) do
+        if row.spell == tok then return row end
+    end
     local db = EnsureEnchDB()
-    local key = BG.cls .. ":" .. (sp and sp.id or BG.spec)
+    local key = BG.cls .. ":" .. (sp and sp.tspec or BG.tspec or sp and sp.id or BG.spec)
     BG.__enchIdx = BG.__enchIdx or {}
     local idx = BG.__enchIdx[key]
     if not idx then
@@ -3846,6 +3912,11 @@ local function EnchFind(sp, tok)
             if e.eff ~= nil and idx[e.eff] == nil then idx[e.eff] = e end
         end
         BG.__enchIdx[key] = idx
+    end
+    if not idx[tok] and type(tok) == "number" then
+        for _, e in ipairs(db[key] or {}) do
+            if e.item == tok then return e end
+        end
     end
     return idx[tok]
 end
@@ -3856,14 +3927,7 @@ local function EnchText(sp, tok)
     local c = BG.__enchTextCache
     if c and c[ck] ~= nil then return c[ck] end
     local e = EnchFind(sp, tok)
-    local res
-    if e then
-        res = e.name or EnchName(e) or e.eff or ""
-    elseif type(tok) == "string" then
-        res = tok
-    else
-        res = DG.ItemName(tok)
-    end
+    local res = e and EnchLabel(e) or (type(tok) == "string" and tok) or ""
     BG.__enchTextCache = BG.__enchTextCache or {}
     BG.__enchTextCache[ck] = res
     return res
@@ -3892,7 +3956,7 @@ local function CurEnch(sp, dk, lvOverride)
     if pe then return pe.eff or EnchToken(pe) end
     local capSel = lvOverride and lvOverride * 5 or nil
     local cap = EnchCap(lvOverride)
-    local ck = tostring(BG.cls) .. ":" .. tostring(sp and sp.id or BG.spec) .. ":" .. tostring(dk) .. ":" .. tostring(lvOverride)
+    local ck = tostring(BG.cls) .. ":" .. tostring(sp and sp.tspec or BG.tspec or (sp and sp.id) or BG.spec) .. ":" .. tostring(dk) .. ":" .. tostring(lvOverride)
     local cc = BG.__curEnchCache
     if cc and cc[ck] ~= nil then return cc[ck] ~= false and cc[ck] or nil end
     local rec
@@ -3974,10 +4038,10 @@ local function EnchTip(owner, e)
         render = function(gt)
             local VC = _G.DF_NS.VisualComp
             VC.AddLine(gt, EnchName(e), 1, 0.82, 0.4, true)
-            if e.eff and e.eff ~= "" then
-                VC.AddLine(gt, e.eff, 0.9, 0.9, 0.9, true)
+            if (e.effect or e.eff) and (e.effect or e.eff) ~= "" then
+                VC.AddLine(gt, e.effect or e.eff, 0.9, 0.9, 0.9, true)
             end
-            if e.lvl then
+            if e.lvl and not e.enchantID then
                 VC.AddLine(gt, format(L["附魔 %d"], e.lvl), 0.6, 0.65, 0.7, true)
             end
             if type(e.mats) == "table" and #e.mats > 0 then
@@ -4986,11 +5050,13 @@ function BG.UseAutoPlan(mode)
         snap.t = NowSec()
         BG.autoStale = nil
         BG.cur = CopyCur(snap.items)
+        BG.ench = {}
         BG.RequestRender()
         return
     end
     local old = AutoStale(mode)
     BG.cur = old and CopyCur(old.items) or {}
+    BG.ench = {}
     BG.autoStale = old and old.lv or nil
     BG.RequestRender()
     AutoJobStart(mode, cap, sig)
@@ -5690,7 +5756,7 @@ function BG.BindEnchWindow(first)
             r.__vtop = absY
             r.__vh = 36
             local over = cap and e.req and e.req > cap
-            r.name:SetText(EnchName(e))
+            r.name:SetText(EnchLabel(e))
             if e.item then
                 r.lvl:SetText(e.req and format(L["%d 级可用"], e.req) or "")
             else
@@ -6239,7 +6305,7 @@ local function PaintEnchs()
     if BG.enchSearch and BG.enchSearch ~= "" then
         local f = {}
         for _, e in ipairs(list) do
-            local hay = string.lower(tostring(EnchName(e)) .. " " .. tostring(e.eff or ""))
+            local hay = string.lower(tostring(EnchName(e)) .. " " .. tostring(e.eff or "") .. " " .. tostring(e.effect or ""))
             if string.find(hay, BG.enchSearch, 1, true) then f[#f + 1] = e end
         end
         list = f
@@ -6597,6 +6663,17 @@ function BG.SavePlan()
         local eid = CurEnch(sp, dk)
         if eid then enchs[dk] = eid end
     end
+    if items.shield then
+        local picked = BG.ench and BG.ench.shield
+        if picked then
+            for _, row in ipairs(BG.enchList or {}) do
+                if row.__equipment == "shield" and (row.item or 0) == (picked or 0) then
+                    enchs.shield = { slot = "shield", name = EnchLabel(row), eff = row.eff, item = row.item, spell = row.spell }
+                    break
+                end
+            end
+        else enchs.shield = nil end
+    end
     local srcLv = (BG.usingPlan and BG.usingPlan.manual and BG.usingPlan.vol) or CurVol().lv
     local p = { name = format(L["%d级 · %s · 我的方案 %d"], srcLv, TSpecLabel(), #plans + 1),
                 items = items, enchs = enchs, tspec = BG.tspec,
@@ -6618,6 +6695,11 @@ function BG.UsePlan(plan)
     BG.AutoJobCancel()
     BG.pkey = nil
     if plan then
+        if plan.enchs and plan.enchs.shield then
+            local row = plan.enchs.shield
+            if type(row) == "table" and row.slot == "shield" and (row.spell or row.item) then BG.ench.shield = row.spell or row.item
+            elseif type(row) == "string" then BG.ench.shield = row end
+        end
         if plan.vol then
             for i, v in ipairs(VOLS) do
                 if v.lv == plan.vol then BG.vol = i break end
@@ -6874,8 +6956,8 @@ function BG.OnItemData(itemID)
     if nowMs > 0 and BG.__evtT and (nowMs - BG.__evtT) < 250 then wait = 0.25 end
     BG.__evtT = nowMs
     BG._itemRepaint = true
-    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-        C_Timer.After(wait, function()
+        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            C_Timer.After(wait, function()
             BG._itemRepaint = false
             if BG.needNames then BG.SweepNames() end
         end)
@@ -7942,7 +8024,7 @@ local function BuildEnchCard(parent)
     ns.__yslice()
     BG.enchBar = BuildVBar(escroll, echild, CullEnchRows)
     BG.enchRows = {}
-    for i = 1, 6 do
+    for i = 1, 8 do
         ns.__yslice()
         local r = CreateFrame("Button", nil, echild, BT)
         r:SetHeight(36)
@@ -7973,16 +8055,21 @@ local function BuildEnchCard(parent)
             if self.__huiCard then ns.hui.HuiCardState(self, self.__sel and "hover" or "norm") end
             TipOff()
         end)
-        r:SetScript("OnClick", function(self)
+        r:SetScript("OnClick", function(self, button)
+            if button == "RightButton" then return end
             local e = self.__ench
             if not e or not BG.sel then return end
-            local dk = DataKey(SpecRec(), BG.sel)
+            local dk = (BG.enchDk == "shield" and e.__equipment == "shield") and "shield" or DataKey(SpecRec(), BG.sel)
             local tok = EnchToken(e)
-            if CurEnch(SpecRec(), dk) == tok then
+            if dk == "shield" then
+                BG.ench.shield = (CurEnch(SpecRec(), dk) == tok) and nil or tok
+            elseif CurEnch(SpecRec(), dk) == tok then
                 BG.ench[dk] = nil
             else
                 BG.ench[dk] = tok
             end
+            BG.__curEnchCache = {}
+            BG.__enchTextCache = {}
             BG.RequestRender()
             ns.PlaySound(1)
         end)
