@@ -25980,7 +25980,7 @@ local function pfTime(t, key, tag)
 end
 
 local function pfCount(t, key, tag)
-    if type(t) ~= "table" then return end
+    if type(t) ~= "table" or t ~= PD then return end
     local fn = t[key]
     if type(fn) ~= "function" then return end
     t[key] = function(...)
@@ -26140,20 +26140,8 @@ pfTime(PD, "PaintRows",   "铺行")
 pfTime(PD, "PlaceSettingsToggles", "开关")
 pfTime(PD, "RequestRows", "请求")
 
-pfCount(getHui(), "TextW",   "量宽")
 pfCount(PD, "TextW",       "量宽调用")
 pfCount(PD, "ItemName",    "取名")
-do
-    local hb = getHostBridge()
-    local dg = hb and hb.DG and hb.DG()
-    if dg then
-        pfCount(dg, "ItemInfo",    "取名(引擎)")
-        pfCount(dg, "RequestItem", "完整预热")
-    end
-end
-if type(C_Item) == "table" then
-    pfCount(C_Item, "RequestLoadItemDataByID", "发包")
-end
 pfCount(PD, "Row",         "建行")
 pfCount(PD, "BindRow",     "上数据")
 

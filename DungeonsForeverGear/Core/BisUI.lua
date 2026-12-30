@@ -635,11 +635,11 @@ local function ScanDps(itemID)
     local dps = nil
     local dmgMin, dmgMax = nil, nil
     local okScan = pcall(function()
-        if tip.SetOwner and not pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE") then return end
+        if tip.ClearLines then pcall(tip.ClearLines, tip) end
+        if tip.SetOwner then pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE") end
         local set = false
         if tip.SetHyperlink then set = pcall(tip.SetHyperlink, tip, "item:" .. tostring(itemID)) end
         if not set then return end
-        pcall(tip.Show, tip)
         local n = (tip.NumLines and tip:NumLines()) or 0
         for i = 1, n do
             local fs = _G["DFBisDpsTipTextLeft" .. i]
@@ -663,7 +663,6 @@ local function ScanDps(itemID)
                 if v and v > 0 then dps = v end
             end
         end
-        pcall(tip.Hide, tip)
     end)
     BG.__dpsDepth = BG.__dpsDepth - 1
     if dps and dmgMin and dmgMax and dmgMax > 0 and BG.speedCache[itemID] == nil then
@@ -714,11 +713,11 @@ local function ScanStatsTip(id)
     BG.__dpsDepth = (BG.__dpsDepth or 0) + 1
     local out = {}
     local okScan = pcall(function()
-        if tip.SetOwner and not pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE") then return end
+        if tip.ClearLines then pcall(tip.ClearLines, tip) end
+        if tip.SetOwner then pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE") end
         local set = false
         if tip.SetHyperlink then set = pcall(tip.SetHyperlink, tip, "item:" .. tostring(id)) end
         if not set then return end
-        pcall(tip.Show, tip)
         local n = (tip.NumLines and tip:NumLines()) or 0
         local allKey = L["所有属性"]
         for i = 1, n do
@@ -742,7 +741,6 @@ local function ScanStatsTip(id)
                 end
             end
         end
-        pcall(tip.Hide, tip)
     end)
     BG.__dpsDepth = BG.__dpsDepth - 1
     if not okScan then return nil end
@@ -2056,6 +2054,121 @@ function BG.LootWrite(def, map)
     end
 end
 
+function BG.LootDropInfo(id)
+    if type(id) ~= "number" then return nil end
+    local lc = (type(DF_Locale) == "function") and DF_Locale() or "zhCN"
+    if BG.__lootDropLc ~= lc or not BG.__lootDropMap then
+        local inames, map = {}, {}
+        local dd = ns.DungeonData and ns.DungeonData.dungeons
+        if type(dd) == "table" then
+            for i = 1, #dd do
+                local d = dd[i]
+                if type(d) == "table" and type(d.id) == "string" then
+                    local nm = d.name
+                    if lc == "enUS" and type(d.nameEn) == "string" and d.nameEn ~= "" then nm = d.nameEn end
+                    if type(nm) == "string" and nm ~= "" then inames[d.id] = nm end
+                end
+            end
+        end
+        local extra = BG.INST_EXTRA
+        if type(extra) == "table" then
+            for i = 1, #extra do
+                local s = extra[i]
+                if type(s) == "table" and type(s.key) == "string" then
+                    local nm = s.name
+                    if lc == "enUS" then
+                        if type(s.nameEn) == "string" and s.nameEn ~= "" then nm = s.nameEn end
+                    elseif lc == "zhTW" and type(s.nameTw) == "string" and s.nameTw ~= "" then
+                        nm = s.nameTw
+                    end
+                    if type(nm) == "string" and nm ~= "" then inames[s.key] = nm end
+                end
+            end
+        end
+        local fix = type(BG.INST_FIX) == "table" and BG.INST_FIX or {}
+        local lo = ns.DungeonLoot
+        if type(lo) == "table" then
+            for ik, rows in pairs(lo) do
+                if type(ik) == "string" and type(rows) == "table" then
+                    for ri = 1, #rows do
+                        local row = rows[ri]
+                        local its = type(row) == "table" and row[5] or nil
+                        if type(its) == "table" then
+                            for ii = 1, #its do
+                                local it = its[ii]
+                                local iid = type(it) == "table" and tonumber(it[1]) or nil
+                                if iid and not map[iid] then
+                                    local bn = row[2]
+                                    if type(bn) ~= "string" or bn == "" then bn = row[1] end
+                                    if type(bn) == "string" and bn ~= "" then
+                                        local k = fix[ik] or ik
+                                        map[iid] = { bn, inames[k] or inames[ik] or "" }
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        BG.__lootDropMap, BG.__lootDropLc = map, lc
+    end
+    local r = BG.__lootDropMap[id]
+    if r and r[1] and r[1] ~= "" then return r[1], r[2] or "" end
+    return nil
+end
+
+function BG.TokenBossInfo(id)
+    if type(id) ~= "number" then return nil end
+    local lc = (type(DF_Locale) == "function") and DF_Locale() or "zhCN"
+    if BG.__tokSrcLc ~= lc or not BG.__tokSrcRev or not BG.__tokSrcDrop then
+        local rev, drop = {}, {}
+        local toks = ns.LootToken and ns.LootToken.tokens
+        if type(toks) == "table" then
+            for tid, outs in pairs(toks) do
+                if type(tid) == "number" and type(outs) == "table" then
+                    for i = 1, #outs do
+                        local oid = tonumber(outs[i])
+                        if oid and not rev[oid] then rev[oid] = tid end
+                    end
+                end
+            end
+            local gs = ns.GearSrc
+            if type(ns.EnsureGearSrc) == "function" then
+                local ok, t = pcall(ns.EnsureGearSrc)
+                if ok and type(t) == "table" then gs = t end
+            end
+            for tid in pairs(toks) do
+                if type(tid) == "number" then
+                    local bn, pn = BG.LootDropInfo(tid)
+                    if (not bn or bn == "") and type(gs) == "table" then
+                        local g = gs[tid]
+                        if type(g) == "string" and g ~= "" then
+                            local k0, p0 = string.match(g, "^([^|]+)|(.+)$")
+                            if not k0 then k0, p0 = g, "" end
+                            if k0 ~= "首领掉落" and k0 ~= "副本掉落" and k0 ~= "首領掉落"
+                                and k0 ~= "Boss drop" and k0 ~= "Dungeon drop" and k0 ~= "" then
+                                bn = k0
+                            end
+                            if (not pn or pn == "") and p0 ~= "" then pn = p0 end
+                        end
+                    end
+                    if bn and bn ~= "" then drop[tid] = { bn, pn or "" } end
+                end
+            end
+            local alias = { [18422] = 18423 }
+            for tid, atid in pairs(alias) do
+                if not drop[tid] and drop[atid] then drop[tid] = drop[atid] end
+            end
+        end
+        BG.__tokSrcRev, BG.__tokSrcDrop, BG.__tokSrcLc = rev, drop, lc
+    end
+    local tid = BG.__tokSrcRev[id]
+    local r = tid and BG.__tokSrcDrop[tid]
+    if r and r[1] and r[1] ~= "" then return r[1], r[2] or "" end
+    return nil
+end
+
 local function CatSrcOf(id)
     local own = BG.LootPlace(id)
     if own then return (BG.LootNameOf(id) or "") .. "|" .. own end
@@ -2065,6 +2178,12 @@ local function CatSrcOf(id)
     local gs = ns.EnsureGearSrc and ns.EnsureGearSrc()
     local src = gs and gs[id]
     if type(src) == "string" and src ~= "" then return src end
+    local tb, tp = BG.TokenBossInfo(id)
+    if not tb then tb, tp = BG.LootDropInfo(id) end
+    if tb then
+        if tp and tp ~= "" then return tb .. "|" .. tp end
+        return tb
+    end
     return ""
 end
 
@@ -2276,6 +2395,7 @@ local function CatKind(id)
         or kind == "Object" then
         return "rare"
     end
+    if BG.TokenBossInfo(id) or BG.LootDropInfo(id) then return "boss" end
     if place and place ~= "" then
         if string.find(place, "稀有", 1, true) or string.find(place, "Rare", 1, true) then
             return "rare"
@@ -3649,6 +3769,31 @@ local function EnchRowsFor(sp, dk)
             end
         end
         for i = #pre, 1, -1 do table.insert(out, 1, pre[i]) end
+    end
+    local choices = ns.ClassEnchantChoices
+    local guideRows = choices and choices[tostring(BG.cls or "") .. "." .. tostring(sp and sp.id or BG.spec) .. "." .. tostring(dk)]
+    if type(guideRows) == "table" then
+        local guidePool, seenGuide = {}, {}
+        for i = 1, #out do
+            local e = out[i]
+            local key = e.eff or e.name
+            if key and key ~= "" then seenGuide[tostring(key)] = true end
+        end
+        for i = 1, #guideRows do
+            local e = guideRows[i]
+            local id = type(e) == "table" and tonumber(e.id) or nil
+            local key = id and (tostring(e.kind or "") .. ":" .. tostring(id)) or nil
+            if key and not seenGuide[key] then
+                seenGuide[key] = true
+                guidePool[#guidePool + 1] = {
+                    slot = dk, name = e.name, eff = e.name, lvl = e.lvl,
+                    item = e.kind == "item" and id or nil,
+                    spell = e.kind == "spell" and id or nil,
+                    __guide = true, __classGuide = true,
+                }
+            end
+        end
+        for i = #guidePool, 1, -1 do table.insert(out, 1, guidePool[i]) end
     end
     BG.__enchRowsCache = BG.__enchRowsCache or {}
     BG.__enchRowsCache[ck] = out
@@ -6231,6 +6376,7 @@ end
 
 function BG.RequestRender()
     if not BG.built then return end
+    BG.__renderSeq = (BG.__renderSeq or 0) + 1
     if not (ns.GearPaint and ns.GearIdle) then
         BG.Render()
         return
@@ -6239,11 +6385,13 @@ function BG.RequestRender()
         BG.__pend = true
         return
     end
+    local seq = BG.__renderSeq
     ns.GearPaint.Run("Bis", function() BG.Render() end, function()
+        if seq ~= BG.__renderSeq then return end
         if _G.DF_BisProgress then _G.DF_BisProgress.Hide() end
         if BG.__pend then
             BG.__pend = false
-            BG.RequestRender()
+            if not BG.InputBusy() then BG.RequestRender() end
         end
     end, 1)
 end
@@ -6265,6 +6413,15 @@ function BG.Refresh()
     if not BG.built then return end
     BG.__phase = nil
     BG.RequestRender()
+end
+
+function BG.InputBusy()
+    local focus = _G.GetCurrentKeyBoardFocus and _G.GetCurrentKeyBoardFocus()
+    if focus and focus.HasFocus and focus:HasFocus() then return true end
+    for _, r in ipairs(BG.planRows or {}) do
+        if r.__renaming or (r.edit and r.edit.IsShown and r.edit:IsShown()) then return true end
+    end
+    return false
 end
 
 function BG.ToggleFilterPop()
@@ -6466,7 +6623,7 @@ function BG.UsePlan(plan)
                 if v.lv == plan.vol then BG.vol = i break end
             end
         end
-        if plan.tspec then
+        if plan.tspec and not plan.guide then
             for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
                 if sr.key == plan.tspec then
                     BG.tspec = sr.key
@@ -9931,7 +10088,7 @@ function BG.PreRaidPlan()
     end
     if n < 1 then return nil end
     local p = { name = L["团前"], vol = 60, tspec = BG.tspec, items = items,
-                fixed = "preraid", noEnch = true }
+                fixed = "preraid" }
     if slotOk then BG.__preVal = p else BG.__preKey = nil end
     return p
 end
@@ -10002,6 +10159,11 @@ function BG.GuidePlans()
                                 end
                                 if n > 0 then
                                     missing = type(pr.missingSlots) == "table" and pr.missingSlots or {}
+                                    if type(missing) == "table" then
+                                        local m = {}
+                                        for k, v in pairs(missing) do m[k] = v end
+                                        missing = m
+                                    end
                                     out[#out + 1] = { id = pr.id or ("g" .. pi), tab = tab,
                                                       items = flat, missing = missing }
                                 end
@@ -10021,11 +10183,16 @@ function BG.UseGuidePlan(pe)
     local items = {}
     for k, v in pairs(pe.gitems) do items[k] = v end
     if next(items) == nil then return false end
-    local p = { name = tostring(pe.gtab or L["团前"]), vol = 60, tspec = BG.tspec,
-                items = items, guide = tostring(pe.guide or "guide"), noEnch = true }
+    local p = { name = tostring(pe.gtab or L["团前"]), vol = 60,
+                items = items, missing = pe.gmissing,
+                guide = tostring(pe.guide or "guide") }
     BG.UsePlan(p)
-    BG.cur = items
+    for k, v in pairs(items) do BG.cur[k] = v end
     BG.ench = {}
+    BG._sweepFails = 0
+    BG._sweepMiss = nil
+    BG.needNames = true
+    BG.needScores = true
     BG.RequestRender()
     return true
 end

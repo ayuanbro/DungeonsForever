@@ -124,8 +124,8 @@ end
 
 local function num2blank(s)
     if type(s) ~= "string" or s == "" then return nil end
-    s = s:gsub("%%%d+%$d", " ")
-    s = s:gsub("%%d", " ")
+    s = s:gsub("%%[%-%+%#0-9%.%$]*[df]", " ")
+    s = s:gsub("%%%%", function() return "%" end)
     return s
 end
 

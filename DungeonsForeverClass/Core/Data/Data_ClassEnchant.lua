@@ -448,3 +448,259 @@ ns.ClassEnchantSlot = {
         wrist = { spell = 20011 },
     },
 }
+
+ns.ClassEnchantChoices = {
+    ["druid.balance.head"] = {
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+    },
+    ["druid.balance.legs"] = {
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+    },
+    ["druid.bear.head"] = {
+        { item = 11646, name = "次级贪婪秘药" },
+        { item = 11645, name = "次级贪婪秘药" },
+    },
+    ["druid.bear.legs"] = {
+        { item = 15564, name = "毛皮护甲片" },
+        { item = 11645, name = "次级贪婪秘药" },
+        { item = 252488, name = "力效毛皮护甲片" },
+    },
+    ["druid.cat.head"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+        { item = 18329, name = "急速秘药" },
+        { item = 11646, name = "次级贪婪秘药" },
+    },
+    ["druid.cat.legs"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+        { item = 252488, name = "力效毛皮护甲片" },
+        { item = 15564, name = "毛皮护甲片" },
+    },
+    ["druid.resto.head"] = {
+        { spell = 15406, name = "次级奥术融合" },
+    },
+    ["druid.resto.legs"] = {
+        { spell = 15406, name = "次级奥术融合" },
+    },
+    ["hunter.bm.head"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["hunter.bm.legs"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["hunter.mm.head"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+    },
+    ["hunter.mm.legs"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+    },
+    ["hunter.surv.head"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["hunter.surv.legs"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["mage.arcane.head"] = {
+        { spell = 22844, name = "专注秘药" },
+    },
+    ["mage.arcane.legs"] = {
+        { spell = 22844, name = "专注秘药" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+    },
+    ["mage.fire.head"] = {
+        { spell = 22844, name = "专注秘药" },
+    },
+    ["mage.fire.legs"] = {
+        { spell = 22844, name = "专注秘药" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+    },
+    ["mage.frost.head"] = {
+        { spell = 22844, name = "专注秘药" },
+    },
+    ["mage.frost.legs"] = {
+        { spell = 22844, name = "专注秘药" },
+    },
+    ["paladin.holy.head"] = {
+        { item = 18330, name = "专注秘药" },
+    },
+    ["paladin.holy.legs"] = {
+        { item = 18330, name = "专注秘药" },
+    },
+    ["paladin.prot.head"] = {
+        { item = 11646, name = "次级贪婪秘药" },
+        { item = 18330, name = "专注秘药" },
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+    },
+    ["paladin.prot.legs"] = {
+        { item = 11646, name = "次级贪婪秘药" },
+        { item = 18330, name = "专注秘药" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+    },
+    ["paladin.ret.head"] = {
+        { item = 18329, name = "急速秘药" },
+        { item = 18330, name = "专注秘药" },
+    },
+    ["paladin.ret.legs"] = {
+        { item = 18329, name = "急速秘药" },
+        { item = 18330, name = "专注秘药" },
+    },
+    ["priest.disc.head"] = {
+        { spell = 15406, name = "次级奥术融合" },
+    },
+    ["priest.disc.legs"] = {
+        { spell = 15406, name = "次级奥术融合" },
+    },
+    ["priest.holy.head"] = {
+        { item = 11649, name = "次级贪婪秘药" },
+        { item = 18330, name = "专注秘药" },
+    },
+    ["priest.holy.legs"] = {
+        { item = 11649, name = "次级贪婪秘药" },
+        { item = 18330, name = "专注秘药" },
+    },
+    ["priest.shadow.head"] = {
+        { item = 18330, name = "专注秘药" },
+    },
+    ["priest.shadow.legs"] = {
+        { item = 18330, name = "专注秘药" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+    },
+    ["rogue.assa.head"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+        { item = 18329, name = "急速秘药" },
+    },
+    ["rogue.assa.legs"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+        { item = 18329, name = "急速秘药" },
+    },
+    ["rogue.combat.head"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+        { item = 18329, name = "急速秘药" },
+    },
+    ["rogue.combat.legs"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+        { item = 18329, name = "急速秘药" },
+    },
+    ["rogue.sub.head"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+        { item = 18329, name = "急速秘药" },
+    },
+    ["rogue.sub.legs"] = {
+        { item = 11647, name = "次级贪婪秘药" },
+        { item = 18329, name = "急速秘药" },
+    },
+    ["shaman.ele.head"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["shaman.ele.legs"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["shaman.enh.head"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["shaman.enh.legs"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["shaman.resto.head"] = {
+        { spell = 22844, name = "专注秘药" },
+    },
+    ["shaman.resto.legs"] = {
+        { spell = 22844, name = "专注秘药" },
+    },
+    ["warlock.affli.head"] = {
+        { item = 18330, name = "专注秘药" },
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+    },
+    ["warlock.affli.legs"] = {
+        { item = 18330, name = "专注秘药" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+    },
+    ["warlock.demo.head"] = {
+        { item = 18330, name = "专注秘药" },
+        { item = 18329, name = "急速秘药" },
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+    },
+    ["warlock.demo.legs"] = {
+        { item = 18330, name = "专注秘药" },
+        { item = 18329, name = "急速秘药" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+    },
+    ["warlock.destro.head"] = {
+        { item = 18330, name = "专注秘药" },
+        { item = 18329, name = "急速秘药" },
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+    },
+    ["warlock.destro.legs"] = {
+        { item = 18330, name = "专注秘药" },
+        { item = 18329, name = "急速秘药" },
+        { item = 252487, name = "秘法毛皮护甲片" },
+        { item = 252436, name = "秘法中型护甲片" },
+        { item = 252452, name = "秘法重型护甲片" },
+        { item = 252462, name = "秘法厚重护甲片" },
+    },
+    ["warrior.arms.head"] = {
+        { item = 18329, name = "急速秘药" },
+        { item = 11645, name = "次级贪婪秘药" },
+        { item = 252437, name = "力效中型护甲片" },
+        { item = 252453, name = "力效重型护甲片" },
+        { item = 252463, name = "力效厚重护甲片" },
+        { item = 252488, name = "力效毛皮护甲片" },
+    },
+    ["warrior.arms.legs"] = {
+        { item = 18329, name = "急速秘药" },
+        { item = 11645, name = "次级贪婪秘药" },
+        { item = 252437, name = "力效中型护甲片" },
+        { item = 252453, name = "力效重型护甲片" },
+        { item = 252463, name = "力效厚重护甲片" },
+        { item = 252488, name = "力效毛皮护甲片" },
+    },
+    ["warrior.fury.head"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["warrior.fury.legs"] = {
+        { item = 18329, name = "急速秘药" },
+    },
+    ["warrior.prot.head"] = {
+        { item = 11642, name = "次级体质秘药" },
+        { item = 11645, name = "次级贪婪秘药" },
+        { item = 252437, name = "力效中型护甲片" },
+        { item = 252453, name = "力效重型护甲片" },
+        { item = 252463, name = "力效厚重护甲片" },
+        { item = 252488, name = "力效毛皮护甲片" },
+    },
+    ["warrior.prot.legs"] = {
+        { item = 279258, name = "蛮皮护甲片" },
+        { item = 11645, name = "次级贪婪秘药" },
+        { item = 252488, name = "力效毛皮护甲片" },
+        { item = 252437, name = "力效中型护甲片" },
+        { item = 252453, name = "力效重型护甲片" },
+        { item = 252463, name = "力效厚重护甲片" },
+    },
+}
+return nil

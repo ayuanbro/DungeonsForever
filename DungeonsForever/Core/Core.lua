@@ -589,8 +589,9 @@ end
 
 local initsDrained = false
 
-function ns.EnsureProfAPI()
+function ns.EnsureProfAPI(noLoad)
     if type(ns.ProfAPI) == "table" then return ns.ProfAPI end
+    if noLoad then return nil end
     if ns.AddonLoaded and ns.AddonLoaded("DungeonsForeverProf") then
         return type(ns.ProfAPI) == "table" and ns.ProfAPI or nil
     end

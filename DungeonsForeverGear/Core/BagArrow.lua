@@ -1185,7 +1185,7 @@ function A.CoinWant(id, link)
     if v ~= nil then return v end
     local TL = ns.TipLines
     if not (TL and type(TL.VendorRec) == "function") then return false end
-    local ok, res = pcall(TL.VendorRec, id)
+    local ok, res = pcall(TL.VendorRec, id, true)
     v = (ok and res == true) and true or false
     coinCache[id] = v
     HookCoinPrices()
@@ -1431,3 +1431,27 @@ else
     pcall(ev.RegisterEvent, ev, "GET_ITEM_INFO_RECEIVED")
     pcall(ev.RegisterEvent, ev, "ITEM_DATA_LOAD_RESULT")
 end
+
+local diagEv = CreateFrame("Frame")
+diagEv:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+diagEv:SetScript("OnEvent", function(_, _, addonName, funcName)
+    if IsSecretOrBlocked(addonName) or addonName ~= "DungeonsForeverGear" then return end
+    if IsSecretOrBlocked(funcName) then funcName = "<secret>" end
+    local okDb, gdb = pcall(DB)
+    if not okDb or type(gdb) ~= "table" then return end
+    local log = type(rawget(gdb, "arrowForbiddenLog")) == "table" and rawget(gdb, "arrowForbiddenLog") or nil
+    if not log then log = {}; gdb.arrowForbiddenLog = log end
+    local key = tostring(funcName)
+    local rec = log[key]
+    if type(rec) ~= "table" then
+        rec = { n = 0, first = (type(time) == "function" and time() or 0) }
+        log[key] = rec
+    end
+    rec.n = (tonumber(rec.n) or 0) + 1
+    rec.last = (type(time) == "function" and time() or 0)
+    rec.combat = NativeInCombat() and true or false
+    local cnt = 0
+    for _ in pairs(log) do cnt = cnt + 1 end
+    if cnt > 20 and rec.n == 1 then log[key] = nil end
+    A.LastForbidden = { fn = key, combat = NativeInCombat() and true or false, n = rec.n }
+end)

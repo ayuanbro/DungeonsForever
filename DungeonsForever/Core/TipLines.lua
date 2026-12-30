@@ -131,8 +131,8 @@ local function BuildSrc()
     return srcIdx
 end
 
-local function getProfAPI()
-    if type(ns.EnsureProfAPI) == "function" then return ns.EnsureProfAPI() end
+local function getProfAPI(noLoad)
+    if type(ns.EnsureProfAPI) == "function" then return ns.EnsureProfAPI(noLoad) end
     return type(ns.ProfAPI) == "table" and ns.ProfAPI or nil
 end
 
@@ -1122,8 +1122,8 @@ end
 
 local C_VENDOR_REC = { 1, 0.82, 0 }
 
-local function VendorRecWanted(id)
-    local api = getProfAPI()
+local function VendorRecWanted(id, noLoad)
+    local api = getProfAPI(noLoad)
     if not api or not api.AHPriceOf or not api.NPCSellPriceOf then return false end
     local oka, ah = pcall(api.AHPriceOf, id)
     if not oka then return false end
@@ -1141,10 +1141,10 @@ local function VendorRecRows(id)
     return { { ">>" .. L["推荐直接卖商人"] .. "<<", C_VENDOR_REC[1], C_VENDOR_REC[2], C_VENDOR_REC[3] } }
 end
 
-function TL.VendorRec(id)
+function TL.VendorRec(id, noLoad)
     local cfg = Cfg()
     if not cfg.global or not cfg.vendorRec then return false end
-    return VendorRecWanted(id)
+    return VendorRecWanted(id, noLoad)
 end
 
 local function PatternRows(id, title)
