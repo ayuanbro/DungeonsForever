@@ -4321,11 +4321,11 @@ ALL_SLOT_KEYS[#ALL_SLOT_KEYS + 1] = "ranged"
 local function SumStats()
     local sp = SpecRec()
     local acc = {}
-    if not sp then return acc end
+    if not sp then BG.__gearItemStats = {}; return acc end
     local seen = {}
+    local idList = {}
     local dkMain, dkOff = BG.MainDisp(sp), OffKey(sp)
     for _, key in ipairs(ALL_SLOT_KEYS) do
-        ns.__yslice()
         local dk = key
         if key == "two-hand" or key == "main-hand" then
             dk = dkMain
@@ -4335,16 +4335,43 @@ local function SumStats()
         local id = dk and CurItem(sp, dk) or nil
         if id and not seen[id] then
             seen[id] = true
-            local fn = GetItemStats or (C_Item and C_Item.GetItemStats)
-            if type(fn) == "function" then
-                local ok, stats = pcall(fn, DG.ItemLink(id))
-                if ok and type(stats) == "table" then
-                    for k, v in pairs(stats) do
-                        if type(v) == "number" then acc[k] = (acc[k] or 0) + v end
+            idList[#idList + 1] = id
+        end
+    end
+    local sig = table.concat(idList, ",")
+    if BG.__sumStatSig == sig and BG.__sumStatCache and BG.__gearItemStatsAllOk then
+        return BG.__sumStatCache
+    end
+    local list = {}
+    local allOk = true
+    local fn = GetItemStats or (C_Item and C_Item.GetItemStats)
+    for _, id in ipairs(idList) do
+        local gotTable = false
+        if type(fn) == "function" then
+            local ok, stats = pcall(fn, DG.ItemLink(id))
+            if ok and type(stats) == "table" then
+                gotTable = true
+                local clean = {}
+                for k, v in pairs(stats) do
+                    local sv = BG.SafePublicNum(v)
+                    if sv then
+                        clean[k] = sv
+                        acc[k] = (acc[k] or 0) + sv
                     end
                 end
+                list[#list + 1] = clean
             end
         end
+        if not gotTable then allOk = false end
+    end
+    BG.__gearItemStats = list
+    if allOk then
+        BG.__sumStatSig = sig
+        BG.__sumStatCache = acc
+        BG.__gearItemStatsAllOk = true
+    else
+        BG.__sumStatSig = nil
+        BG.__gearItemStatsAllOk = nil
     end
     return acc
 end
@@ -4845,6 +4872,103 @@ function BG.PaintSetSummary()
     box:Show()
 end
 
+function BG.ScheduleDollEnch()
+    if BG.__dollEnchJob then return end
+    if not BG.built or not BG.dollCells then return end
+    if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return end
+    local keys = {}
+    for k in pairs(BG.dollCells) do keys[#keys + 1] = k end
+    table.sort(keys)
+    local job = { keys = keys, idx = 1, ids = {}, gen = (BG.__dollEnchGen or 0) + 1, ticks = 0 }
+    BG.__dollEnchGen = job.gen
+    BG.__dollEnchJob = job
+    C_Timer.After(0.01, function() BG.DollEnchStep(job.gen) end)
+end
+
+function BG.DollEnchStep(gen)
+    local job = BG.__dollEnchJob
+    if not job or job.gen ~= gen then return end
+    if not BG.built or (BG.page and not ns.PageVisible(BG.page)) then
+        BG.__dollEnchJob = nil
+        return
+    end
+    local sp = SpecRec()
+    if not sp then BG.__dollEnchJob = nil; return end
+    job.ticks = (job.ticks or 0) + 1
+    local mk = BG.MainDisp(sp)
+    local ok2 = (mk == "two-hand") and "off-hand" or OffKey(sp)
+    local capLv = BG.usingPlan and BG.usingPlan.vol or nil
+    local tStart = (type(debugprofilestop) == "function") and debugprofilestop() or 0
+    local doneCount = 0
+    while job.idx <= #job.keys do
+        local key = job.keys[job.idx]
+        job.idx = job.idx + 1
+        local cell = BG.dollCells and BG.dollCells[key]
+        if cell then
+            local dkey = key
+            if key == "main" then dkey = mk end
+            if key == "off" then dkey = ok2 end
+            local id = CurItem(sp, key)
+            local empty = (not id) or (key == "off" and mk == "two-hand")
+            job.ids[key] = (not empty and id) or false
+            if empty then
+                if cell.__dcEnch ~= "" then cell.ench:SetText(""); cell.__dcEnch = "" end
+                if BG.__dollEnchQ then BG.__dollEnchQ[key] = "" end
+            else
+                local tx = EnchText(sp, CurEnch(sp, dkey, capLv))
+                local noEnchLabel = (tx == "" and BG.usingPlan and BG.usingPlan.guide and key ~= "shirt" and key ~= "tabard")
+                if noEnchLabel then tx = L["无附魔"] end
+                BG.__dollEnchQ = BG.__dollEnchQ or {}
+                BG.__dollEnchQ[key] = tx
+                if cell.__dcEnch ~= tx then cell.ench:SetText(tx); cell.__dcEnch = tx end
+                if noEnchLabel then
+                    if cell.__dcEcol ~= "dim" then
+                        cell.ench:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
+                        cell.__dcEcol = "dim"
+                    end
+                elseif tx ~= "" then
+                    if cell.__dcEcol ~= "green" then
+                        cell.ench:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREEN)))
+                        cell.__dcEcol = "green"
+                    end
+                end
+            end
+            if ns.ForeverSkin and ns.ForeverSkin.IsActive() then BG.FitSlot(cell, true) end
+        end
+        doneCount = doneCount + 1
+        if doneCount >= 3 and type(debugprofilestop) == "function" and (debugprofilestop() - tStart) > 2.5 then
+            break
+        end
+    end
+    if job.idx <= #job.keys and (job.ticks or 0) < 40 then
+        if type(C_Timer) == "table" and C_Timer.After then
+            C_Timer.After(0.02, function() BG.DollEnchStep(gen) end)
+        end
+        return
+    end
+    BG.__dollEnchJob = nil
+    local spNow = SpecRec()
+    local stillSame = (spNow ~= nil)
+    if stillSame and spNow then
+        local mk2 = BG.MainDisp(spNow)
+        for key, wantId in pairs(job.ids) do
+            local cid = CurItem(spNow, key)
+            local emp = (not cid) or (key == "off" and mk2 == "two-hand")
+            local nowId = (not emp and cid) or false
+            if nowId ~= wantId then stillSame = false break end
+        end
+    end
+    if stillSame then
+        BG.__dollEnchReady = true
+    else
+        BG.__dollEnchReady = nil
+        if type(C_Timer) == "table" and C_Timer.After then
+            C_Timer.After(0.05, function() if BG.__firstLoadProg or BG.__noScan then BG.ScheduleDollEnch() end end)
+        end
+    end
+    if BG.__firstLoadProg and BG.UpdateProgress then BG.UpdateProgress(true) end
+end
+
 local function PaintDoll()
     local __hadDollMiss = false
     ns.__yslice()
@@ -4976,38 +5100,943 @@ local function PaintDoll()
         BG.oneOnlyTg:SetChecked(BG.fOneOnly and true or false)
     end
     BG.__dollNameMiss = __hadDollMiss and true or nil
+    if BG.__noScan then
+        if not BG.__dollEnchReady then BG.ScheduleDollEnch() end
+    else
+        BG.__dollEnchGen = (BG.__dollEnchGen or 0) + 1
+        BG.__dollEnchJob = nil
+        BG.__dollEnchReady = true
+    end
     if BG.PaintSetSummary then BG.PaintSetSummary() end
+end
+
+function BG.RatingBonus(crIdx, val, fallbackPer)
+    local v = tonumber(val) or 0
+    if v == 0 then return 0 end
+    if type(crIdx) == "number" and type(GetCombatRatingBonusForCombatRatingValue) == "function" then
+        local ok, r = pcall(GetCombatRatingBonusForCombatRatingValue, crIdx, v)
+        if ok and type(r) == "number" then return r end
+    end
+    return fallbackPer and v / fallbackPer or 0
+end
+
+function BG.StatsCatalog()
+    if BG.__statCatalog then return BG.__statCatalog end
+    local CR = function(n) return rawget(_G, n) end
+    local C_RED = { 1, 0.38, 0.38 }
+    local C_GRN = { 0.36, 0.95, 0.4 }
+    local C_WHT = { 0.96, 0.96, 0.96 }
+    local C_BLU = { 0.24, 0.65, 1 }
+    local C_SPI = { 0.4, 1, 0.8 }
+    local C_HEL = { 0.53, 0.93, 0.6 }
+    local C_SPL = { 0.77, 0.6, 1 }
+    local C_HIT = { 0.45, 0.88, 0.92 }
+    local C_CRT = { 1, 0.62, 0.05 }
+    local C_HAS = { 1, 0.92, 0.25 }
+    local C_EXP = { 1, 0.8, 0.5 }
+    local C_ARM = { 0.82, 0.68, 0.48 }
+    local C_DEF = { 0.92, 0.84, 0.68 }
+    local C_DOD = { 0.42, 0.8, 1 }
+    local C_PAR = { 1, 0.5, 0.5 }
+    local C_BLK = { 0.74, 0.6, 0.9 }
+    local C_REG = { 0.42, 0.74, 1 }
+    local C_NEU = { 0.9, 0.89, 0.87 }
+    local groups = {
+        { id = 1, title = L["基础属性"] },
+        { id = 2, title = L["物理攻击"] },
+        { id = 3, title = L["法术与治疗"] },
+        { id = 4, title = L["防御属性"] },
+        { id = 5, title = L["元素伤害与抗性"] },
+    }
+    local defs = {
+        { id = "sta",      label = L["耐力"],     grp = 1, keys = { "ITEM_MOD_STAMINA_SHORT" }, col = C_WHT, mMax = 400 },
+        { id = "str",      label = L["力量"],     grp = 1, keys = { "ITEM_MOD_STRENGTH_SHORT" }, col = C_RED, mMax = 400 },
+        { id = "agi",      label = L["敏捷"],     grp = 1, keys = { "ITEM_MOD_AGILITY_SHORT" }, col = C_GRN, mMax = 400 },
+        { id = "int",      label = L["智力"],     grp = 1, keys = { "ITEM_MOD_INTELLECT_SHORT" }, col = C_BLU, mMax = 400 },
+        { id = "spi",      label = L["精神"],     grp = 1, keys = { "ITEM_MOD_SPIRIT_SHORT" }, col = C_SPI, mMax = 400 },
+        { id = "health",   label = L["生命值"],   grp = 1, keys = { "ITEM_MOD_HEALTH_SHORT", "ITEM_MOD_HEALTH" }, col = C_WHT, mMax = 5000 },
+        { id = "mana",     label = L["法力值"],   grp = 1, keys = { "ITEM_MOD_MANA_SHORT", "ITEM_MOD_MANA" }, col = C_BLU, mMax = 4000 },
+
+        { id = "dps",      label = L["每秒伤害"], grp = 2, keys = { "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" }, fmt = "dec1", col = C_NEU, mMax = 60 },
+        { id = "ap",       label = L["攻击强度"], grp = 2, keys = { "ITEM_MOD_ATTACK_POWER_SHORT" }, col = C_RED, mMax = 1000 },
+        { id = "rap",      label = L["远程攻强"], grp = 2, keys = { "ITEM_MOD_RANGED_ATTACK_POWER_SHORT" }, col = C_RED, mMax = 1200 },
+        { id = "feral",    label = L["野性攻强"], grp = 2, keys = { "ITEM_MOD_FERAL_ATTACK_POWER_SHORT" }, col = C_RED, mMax = 1000 },
+        { id = "crit",     label = L["暴击"],     grp = 2, keys = { "ITEM_MOD_CRIT_RATING_SHORT" }, crM = CR("CR_CRIT_MELEE"), crS = CR("CR_CRIT_SPELL"), fmt = "pct", col = C_CRT, mMax = 30 },
+        { id = "hit",      label = L["命中"],     grp = 2, keys = { "ITEM_MOD_HIT_RATING_SHORT" }, crM = CR("CR_HIT_MELEE"), crS = CR("CR_HIT_SPELL"), fmt = "pct", col = C_HIT },
+        { id = "haste",    label = L["急速"],     grp = 2, keys = { "ITEM_MOD_HASTE_RATING_SHORT" }, crM = CR("CR_HASTE_MELEE"), crS = CR("CR_HASTE_SPELL"), fmt = "pct", col = C_HAS, mMax = 20 },
+        { id = "exp",      label = L["精准等级"], grp = 2, keys = { "ITEM_MOD_EXPERTISE_RATING_SHORT" }, crM = CR("CR_EXPERTISE"), fmt = "num", col = C_EXP, mMax = 120 },
+        { id = "arp",      label = L["护甲穿透"], grp = 2, keys = { "ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT", "ITEM_MOD_ARMOR_PENETRATION_SHORT" }, col = C_NEU, mMax = 200 },
+
+        { id = "sp",       label = L["法术强度"], grp = 3, keys = { "ITEM_MOD_SPELL_POWER_SHORT" }, col = C_SPL, mMax = 600 },
+        { id = "sd",       label = L["法术伤害"], grp = 3, keys = { "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT" }, col = C_SPL, mMax = 600 },
+        { id = "heal",     label = L["治疗效果"], grp = 3, keys = { "ITEM_MOD_SPELL_HEALING_DONE_SHORT" }, col = C_HEL, mMax = 700 },
+        { id = "mp5",      label = L["法力回复"], grp = 3, keys = { "ITEM_MOD_MANA_REGENERATION_SHORT" }, col = C_REG, mMax = 150 },
+        { id = "spen",     label = L["法术穿透"], grp = 3, keys = { "ITEM_MOD_SPELL_PENETRATION_SHORT" }, col = C_NEU, mMax = 150 },
+
+        { id = "armor",    label = L["护甲"],     grp = 4, keys = { "RESISTANCE0_NAME", "ITEM_MOD_ARMOR_SHORT" }, addKeys = { "ITEM_MOD_EXTRA_ARMOR_SHORT" }, col = C_ARM, mMax = 6000 },
+        { id = "def",      label = L["防御"],     grp = 4, keys = { "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT" }, col = C_DEF, mMax = 440 },
+        { id = "dodge",    label = L["躲闪"],     grp = 4, keys = { "ITEM_MOD_DODGE_RATING_SHORT" }, crM = CR("CR_DODGE"), fmt = "pct", col = C_DOD, mMax = 30 },
+        { id = "parry",    label = L["招架"],     grp = 4, keys = { "ITEM_MOD_PARRY_RATING_SHORT" }, crM = CR("CR_PARRY"), fmt = "pct", col = C_PAR, mMax = 30 },
+        { id = "block",    label = L["格挡"],     grp = 4, keys = { "ITEM_MOD_BLOCK_RATING_SHORT" }, crM = CR("CR_BLOCK"), fmt = "pct", col = C_BLK, mMax = 30 },
+        { id = "blockVal", label = L["格挡值"],   grp = 4, keys = { "ITEM_MOD_BLOCK_VALUE_SHORT" }, col = C_BLK, mMax = 200 },
+        { id = "hregen",   label = L["生命回复"], grp = 4, keys = { "ITEM_MOD_HEALTH_REGEN_SHORT", "ITEM_MOD_HEALTH_REGENERATION_SHORT" }, col = C_HEL, mMax = 100 },
+
+        { id = "arcDmg",   label = L["奥术伤害"], grp = 5, keys = { "ITEM_MOD_ARCANE_DAMAGE_DONE_SHORT" }, col = C_SPL, mMax = 400 },
+        { id = "firDmg",   label = L["火焰伤害"], grp = 5, keys = { "ITEM_MOD_FIRE_DAMAGE_DONE_SHORT" }, col = C_SPL, mMax = 400 },
+        { id = "froDmg",   label = L["冰霜伤害"], grp = 5, keys = { "ITEM_MOD_FROST_DAMAGE_DONE_SHORT" }, col = C_SPL, mMax = 400 },
+        { id = "natDmg",   label = L["自然伤害"], grp = 5, keys = { "ITEM_MOD_NATURE_DAMAGE_DONE_SHORT" }, col = C_SPL, mMax = 400 },
+        { id = "shaDmg",   label = L["暗影伤害"], grp = 5, keys = { "ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT" }, col = C_SPL, mMax = 400 },
+        { id = "holDmg",   label = L["神圣伤害"], grp = 5, keys = { "ITEM_MOD_HOLY_DAMAGE_DONE_SHORT" }, col = C_SPL, mMax = 400 },
+        { id = "arcRes",   label = L["奥术抗性"], grp = 5, keys = { "ITEM_MOD_ARCANE_RESISTANCE_SHORT", "RESISTANCE6_NAME" }, col = C_SPL, mMax = 100 },
+        { id = "firRes",   label = L["火焰抗性"], grp = 5, keys = { "ITEM_MOD_FIRE_RESISTANCE_SHORT", "RESISTANCE2_NAME" }, col = { 1, 0.62, 0.3 }, mMax = 100 },
+        { id = "froRes",   label = L["冰霜抗性"], grp = 5, keys = { "ITEM_MOD_FROST_RESISTANCE_SHORT", "RESISTANCE4_NAME" }, col = C_DOD, mMax = 100 },
+        { id = "natRes",   label = L["自然抗性"], grp = 5, keys = { "ITEM_MOD_NATURE_RESISTANCE_SHORT", "RESISTANCE3_NAME" }, col = C_GRN, mMax = 100 },
+        { id = "shaRes",   label = L["暗影抗性"], grp = 5, keys = { "ITEM_MOD_SHADOW_RESISTANCE_SHORT", "RESISTANCE5_NAME" }, col = { 0.74, 0.63, 1 }, mMax = 100 },
+        { id = "holRes",   label = L["神圣抗性"], grp = 5, keys = { "ITEM_MOD_HOLY_RESISTANCE_SHORT", "RESISTANCE1_NAME" }, col = C_CRT, mMax = 100 },
+    }
+    local byId, byGrp = {}, {}
+    for i, d in ipairs(defs) do
+        d.ord = i
+        byId[d.id] = d
+        byGrp[d.grp] = byGrp[d.grp] or {}
+        byGrp[d.grp][#byGrp[d.grp] + 1] = d
+    end
+    BG.__statCatalog = { groups = groups, defs = defs, byId = byId, byGrp = byGrp }
+    return BG.__statCatalog
+end
+
+function BG.StatGroupForTab(tabKey)
+    if tabKey == "phys" then return 2 elseif tabKey == "spell" then return 3 elseif tabKey == "def" then return 4 end
+    return nil
+end
+
+function BG.StatMeterFrac(d, v)
+    if d.id == "hit" then
+        local h = BG.HitPlanData(v)
+        local info = h.byKind and h.byKind[h.kinds and h.kinds[1]] or nil
+        if info and info.cap and info.cap > 0 then
+            return math.max(0, math.min(1, info.tot / info.cap)), info.met
+        end
+        return math.max(0, math.min(1, v / 80)), false
+    end
+    if not d.mMax or d.mMax <= 0 then return 0, nil end
+    local ratioVal = v
+    if d.id == "def" then
+        local dp = BG.DefensePlanData and BG.DefensePlanData(v)
+        if dp then ratioVal = dp.tot end
+    elseif d.fmt == "pct" then
+        local role = BG.StatRole()
+        local crIdx = ((role == "spell" or role == "heal") and d.crS) and d.crS or d.crM
+        local per = (d.id == "crit") and 14 or ((d.id == "dodge") and 12 or ((d.id == "parry") and 15 or ((d.id == "block") and 5 or 10)))
+        ratioVal = BG.RatingBonus(crIdx, v, per)
+    end
+    return math.max(0, math.min(1, ratioVal / d.mMax)), nil
+end
+
+function BG.StatRole()
+    if BG.cls == "hunter" then return "ranged" end
+    for _, sr in ipairs(SPEC_DIR[BG.cls] or {}) do
+        if sr.key == BG.tspec then return sr.role or "phys" end
+    end
+    return BG.spec == "tank" and "tank" or "phys"
+end
+
+function BG.StatCoreProfile()
+    if not BG.__coreProfiles then
+        local tankPool = { "def", "armor", "sta", "dodge", "parry", "block", "blockVal", "hit", "str", "exp" }
+        local tankRes = { "def", "armor", "sta", "dodge", "parry", "block", "hit" }
+        local healPool = { "int", "sp", "heal", "spi", "mp5", "crit", "haste", "sta", "spen" }
+        BG.__coreProfiles = {
+            specs = {
+                ["paladin:prot"] = { pool = tankPool, res = tankRes },
+                ["warrior:prot"] = { pool = tankPool, res = tankRes },
+                ["druid:bear"] = {
+                    pool = { "sta", "armor", "agi", "dodge", "str", "def", "hit", "exp", "ap", "crit" },
+                    res = { "sta", "armor", "agi", "dodge", "hit" },
+                },
+            },
+            roles = {
+                tank = {
+                    pool = { "sta", "armor", "def", "dodge", "parry", "hit", "exp", "str", "block", "crit" },
+                    res = { "sta", "armor", "def", "hit" },
+                },
+                heal = { pool = healPool, res = {} },
+                spell = { pool = { "int", "sp", "sd", "hit", "crit", "haste", "spi", "spen", "sta", "mp5" }, res = { "hit" } },
+                ranged = { pool = { "agi", "ap", "rap", "hit", "crit", "haste", "sta", "int", "dps" }, res = { "hit" } },
+                phys = { pool = { "str", "agi", "ap", "hit", "crit", "haste", "exp", "arp", "sta", "dps" }, res = { "hit" } },
+            },
+        }
+    end
+    local key = (BG.cls or "") .. ":" .. tostring(BG.tspec or "")
+    local cp = (BG.__coreProfiles.specs[key]) or (BG.__coreProfiles.roles[BG.StatRole()]) or BG.__coreProfiles.roles.phys
+    return cp.pool, cp.res
+end
+
+function BG.StatPriority()
+    local pool = BG.StatCoreProfile()
+    return pool
+end
+
+function BG.ComputeGearStats()
+    SumStats()
+    local list = BG.__gearItemStats or {}
+    local cat = BG.StatsCatalog()
+    local cache = BG.__statValCache
+    if cache and cache.n == #list and cache.cat == cat then
+        local sameList = true
+        for i = 1, #list do if cache.list[i] ~= list[i] then sameList = false break end end
+        if sameList then return cache.vals end
+    end
+    local vals = {}
+    for _, d in ipairs(cat.defs) do
+        local v = 0
+        for i = 1, #list do
+            local s = list[i]
+            local base = nil
+            for _, k in ipairs(d.keys) do
+                local kv = s[k]
+                if type(kv) == "number" and kv ~= 0 then base = kv break end
+            end
+            if base then v = v + base end
+            if d.addKeys then
+                for _, k in ipairs(d.addKeys) do
+                    local kv = s[k]
+                    if type(kv) == "number" then v = v + kv end
+                end
+            end
+        end
+        vals[d.id] = v
+    end
+    BG.__statValCache = { n = #list, list = list, cat = cat, vals = vals }
+    return vals
+end
+
+function BG.WornStatVals()
+    local cat = BG.StatsCatalog()
+    local ids = {}
+    local links = {}
+    local fnInv = GetInventoryItemLink
+    for s = 1, 19 do
+        local lnk = nil
+        if type(fnInv) == "function" then
+            local ok, v = pcall(fnInv, "player", s)
+            if ok and type(v) == "string" then lnk = v end
+        end
+        if lnk then
+            links[#links + 1] = lnk
+            ids[#ids + 1] = lnk
+        else
+            ids[#ids + 1] = 0
+        end
+    end
+    local sig = table.concat(ids, "|")
+    BG.__wornSigNow = sig
+    local c = BG.__wornStatCache
+    if c and c.sig == sig then return c.vals, c.unitVals end
+    local fn = GetItemStats or (C_Item and C_Item.GetItemStats)
+    local list = {}
+    for i = 1, #links do
+        if type(fn) == "function" then
+            local ok, st = pcall(fn, links[i])
+            if ok and type(st) == "table" then
+                local clean = {}
+                for k, v in pairs(st) do
+                    local sv = BG.SafePublicNum(v)
+                    if sv then clean[k] = sv end
+                end
+                list[#list + 1] = clean
+            end
+        end
+    end
+    local vals = {}
+    for _, d in ipairs(cat.defs) do
+        local v = 0
+        for i = 1, #list do
+            local st = list[i]
+            local base = nil
+            for _, k in ipairs(d.keys) do
+                local kv = st[k]
+                if type(kv) == "number" and kv ~= 0 then base = kv break end
+            end
+            if base then v = v + base end
+            if d.addKeys then
+                for _, k in ipairs(d.addKeys) do
+                    local kv = st[k]
+                    if type(kv) == "number" then v = v + kv end
+                end
+            end
+        end
+        vals[d.id] = v
+    end
+    BG.__wornStatCache = { sig = sig, vals = vals }
+    return vals
+end
+
+function BG.UnitStatSafe(idx)
+    if type(UnitStat) ~= "function" then return nil end
+    local ok, v = pcall(UnitStat, "player", idx)
+    if not ok then return nil end
+    return BG.SafePublicNum(v)
+end
+
+function BG.TrimPctNum(x)
+    local s = string.format("%.1f", x or 0)
+    return (s:gsub("%.0$", ""))
+end
+
+function BG.HitPlanData(planV)
+    local key = (BG.cls or "") .. ":" .. tostring(BG.tspec or "")
+    local spec = (BG.SPEC_CAPS and BG.SPEC_CAPS[key]) or nil
+    local kinds = (spec and type(spec.hit) == "table" and #spec.hit > 0) and spec.hit or { "melee" }
+    local thAll = (BG.SD and BG.SD.talentHit) and BG.SD.talentHit[key] or nil
+    local rh = (BG.RaceHit and BG.RaceHit()) or nil
+    local CR = function(n) return rawget(_G, n) end
+    local kindCR = {
+        melee = CR("CR_HIT_MELEE"),
+        white = CR("CR_HIT_MELEE"),
+        ranged = CR("CR_HIT_RANGED"),
+        spell = CR("CR_HIT_SPELL"),
+    }
+    local caps = BG.HIT_CAPS or { melee = 8, ranged = 8, spell = 17, white = 27 }
+    local byKind = {}
+    local allMet = true
+    for i = 1, #kinds do
+        local k = kinds[i]
+        local basePct = ((type(thAll) == "table" and tonumber(thAll[k])) or 0)
+            + (type(rh) == "table" and ((k == "spell") and (tonumber(rh.s) or 0) or (tonumber(rh.m) or 0)) or 0)
+        local per = (k == "spell") and 10 or 10
+        local gearPct = BG.RatingBonus(kindCR[k], planV, per)
+        local totPct = basePct + gearPct
+        local cap = tonumber(caps[k]) or 8
+        local met = (totPct >= cap - 0.05)
+        if not met then allMet = false end
+        byKind[k] = { base = basePct, gear = gearPct, tot = totPct, cap = cap, met = met }
+    end
+    local mainK = kinds[1]
+    local mainInfo = byKind[mainK] or byKind.melee
+    local mainGearPct = mainInfo and mainInfo.gear or 0
+    if mainGearPct == 0 and planV > 0 then mainGearPct = BG.RatingBonus(CR("CR_HIT_SPELL"), planV, 10) end
+    local gearShown = mainInfo and mainInfo.gear or 0
+    local mainTxt = mainInfo and format("%.1f%%", mainInfo.tot) or format("%.1f%%", gearShown)
+    local subC = mainInfo and format("(%s+%s)", BG.TrimPctNum(mainInfo.base), BG.TrimPctNum(gearShown)) or ""
+    local subF = mainInfo and format("(%.1f%%+%.1f%%)", mainInfo.base, gearShown) or ""
+    return {
+        mainTxt = mainTxt, subC = subC, subF = subF,
+        colorKind = allMet and "good" or "warn", byKind = byKind, kinds = kinds, allMet = allMet,
+        planV = planV,
+    }
+end
+
+local STAT_UNIT_IDX = { str = 1, agi = 2, sta = 3, int = 4, spi = 5 }
+
+function BG.SafePublicNum(v)
+    if type(v) ~= "number" then return nil end
+    if type(issecretvalue) == "function" then
+        local ok, sec = pcall(issecretvalue, v)
+        if not ok or sec ~= false then return nil end
+    end
+    return v
+end
+
+function BG.ReadNativeSafe(fn, argCount, retIdx)
+    if type(fn) ~= "function" then return nil end
+    local ok, a, b
+    if argCount == 0 then
+        ok, a = pcall(fn)
+    else
+        ok, a, b = pcall(fn, "player")
+    end
+    if not ok then return nil end
+    local v = a
+    if retIdx == 2 then v = b end
+    return BG.SafePublicNum(v)
+end
+
+function BG.NativeDefBreakdown()
+    local lvRaw = (type(UnitLevel) == "function") and select(2, pcall(UnitLevel, "player")) or nil
+    local lv = math.floor(BG.SafePublicNum(lvRaw) or 0)
+    local key = tostring(lv) .. "|" .. tostring(BG.__wornSigNow or "") .. "|" .. tostring(BG.cls) .. ":" .. tostring(BG.tspec)
+    local cache = BG.__nativeDefCache
+    if cache and cache.key == key then return cache.vals end
+    local vals = {}
+    local worn = BG.WornStatVals()
+    local CR = function(n) return rawget(_G, n) end
+
+    local uds = rawget(_G, "UnitDefenseSkill")
+    local dBase = BG.ReadNativeSafe(uds, 1, 1)
+    local dMod = BG.ReadNativeSafe(uds, 1, 2)
+    if dBase and dMod then
+        vals.defBase = math.max(0, dBase)
+        vals.defTot = math.max(0, dBase + dMod)
+    elseif dBase then
+        vals.defBase = math.max(0, dBase)
+    elseif lv > 0 then
+        vals.defBase = lv * 5
+    end
+
+    local armorEff = BG.ReadNativeSafe(rawget(_G, "UnitArmor"), 1, 2)
+    if armorEff then
+        vals.armorBase = math.max(0, armorEff - (worn.armor or 0))
+        vals.armorTot = armorEff
+    end
+
+    local avDefs = {
+        { id = "dodge", fn = rawget(_G, "GetDodgeChance"), cr = CR("CR_DODGE") or 3, per = 12 },
+        { id = "parry", fn = rawget(_G, "GetParryChance"), cr = CR("CR_PARRY") or 4, per = 15 },
+        { id = "block", fn = rawget(_G, "GetBlockChance"), cr = CR("CR_BLOCK") or 5, per = 5 },
+    }
+    for i = 1, #avDefs do
+        local a = avDefs[i]
+        local num = BG.ReadNativeSafe(a.fn, 0, 1)
+        if num then
+            local gearPct = BG.RatingBonus(a.cr, worn[a.id] or 0, a.per)
+            vals[a.id .. "Base"] = math.max(0, num - gearPct)
+            vals[a.id .. "Tot"] = num
+        end
+    end
+    BG.__nativeDefCache = { key = key, vals = vals }
+    return vals
+end
+
+function BG.DefensePlanData(planV)
+    local CR = function(n) return rawget(_G, n) end
+    local gear = BG.RatingBonus(CR("CR_DEFENSE_SKILL") or 2, planV, 1)
+    local bd = BG.NativeDefBreakdown()
+    local base = (bd and bd.defBase) or 0
+    local baseI = math.max(0, math.floor(base + 0.5))
+    local gearI = math.max(0, math.floor(gear + 0.5))
+    local tot = baseI + gearI
+    local sub = (gearI > 0) and format("(%d+%d)", baseI, gearI) or ""
+    local curTot = (bd and bd.defTot) and math.floor(bd.defTot + 0.5) or baseI
+    return { tot = tot, base = baseI, gear = gearI, curTot = curTot, sub = sub, diff = tot - curTot }
+end
+
+function BG.ArmorPlanData(planV)
+    local bd = BG.NativeDefBreakdown()
+    local base = (bd and bd.armorBase) or nil
+    if not base then return nil end
+    local baseI = math.floor(base + 0.5)
+    local gearI = math.max(0, math.floor(planV + 0.5))
+    local tot = baseI + gearI
+    local curTot = math.floor((bd.armorTot or baseI) + 0.5)
+    return { tot = tot, base = baseI, gear = gearI, curTot = curTot, diff = tot - curTot }
+end
+
+function BG.AvoidancePlanData(id, planV)
+    local CR = function(n) return rawget(_G, n) end
+    local bd = BG.NativeDefBreakdown()
+    local bdBase = bd and bd[id .. "Base"] or nil
+    if not bdBase then return nil end
+    local cr, per
+    if id == "dodge" then cr, per = CR("CR_DODGE") or 3, 12
+    elseif id == "parry" then cr, per = CR("CR_PARRY") or 4, 15
+    else cr, per = CR("CR_BLOCK") or 5, 5 end
+    local gearPct = BG.RatingBonus(cr, planV, per)
+    local totPct = bdBase + gearPct
+    local curTot = (bd[id .. "Tot"]) or bdBase
+    return {
+        mTxt = format("%.1f%%", totPct),
+        totPct = totPct, basePct = bdBase, gearPct = gearPct, curTot = curTot,
+        diff = totPct - curTot, rawPlan = planV,
+    }
+end
+
+function BG.StatResidentOk(id, resSet)
+    if not (resSet and resSet[id]) then return false end
+    if id == "dodge" or id == "parry" or id == "block" then
+        local bd = BG.NativeDefBreakdown()
+        if not bd then return false end
+        return (bd[id .. "Base"] or 0) > 0.05
+    end
+    return true
+end
+
+function BG.StatRowParts(d, planV)
+    if d.id == "hit" then
+        local h = BG.HitPlanData(planV)
+        return h.mainTxt, h.subC, h.subF, h.colorKind
+    end
+    if d.id == "def" then
+        local dp = BG.DefensePlanData(planV)
+        return tostring(dp.tot), dp.sub, dp.sub, nil
+    end
+    if d.id == "armor" then
+        local ap = BG.ArmorPlanData(planV)
+        if ap then return tostring(ap.tot), "", "", nil end
+    end
+    if d.id == "dodge" or d.id == "parry" or d.id == "block" then
+        local ap = BG.AvoidancePlanData(d.id, planV)
+        if ap then return ap.mTxt, "", "", nil end
+    end
+    local uIdx = STAT_UNIT_IDX[d.id]
+    if uIdx then
+        local unitTot = BG.UnitStatSafe(uIdx)
+        if unitTot then
+            local wornVals = BG.WornStatVals()
+            local wornV = wornVals[d.id] or 0
+            local baseP = math.max(0, math.floor(unitTot - wornV + 0.5))
+            local planP = math.max(0, math.floor(planV + 0.5))
+            local totP = baseP + planP
+            local sub = (planP > 0) and format("(%d+%d)", baseP, planP) or ""
+            return tostring(totP), sub, sub, nil
+        end
+    end
+    return BG.StatDisplayText(d, planV, BG.StatRole()), "", "", nil
+end
+
+function BG.StatDisplayText(d, v, role)
+    if d.fmt == "pct" then
+        local crIdx = ((role == "spell" or role == "heal") and d.crS) and d.crS or d.crM
+        local per = (d.id == "crit") and 14 or ((d.id == "dodge") and 12 or ((d.id == "parry") and 15 or ((d.id == "block") and 5 or 10)))
+        local pct = BG.RatingBonus(crIdx, v, per)
+        return format("%.1f%%", pct)
+    elseif d.fmt == "dec1" then
+        return format("%.1f", v)
+    end
+    return tostring(math.floor(v + 0.5))
+end
+
+function BG.ShowGearStatTip(owner)
+    if not owner or not ns.Tip or type(ns.Tip.ShowText) ~= "function" then return end
+    local d = owner.__statDef
+    if not d then return end
+    local v = owner.__statRaw or 0
+    local role = BG.StatRole()
+    local valTxt = owner.val and owner.val:GetText() or ""
+    local lines = {}
+    local function addLine(txt, r, g, b)
+        lines[#lines + 1] = { text = txt, r = r, g = g, b = b, wrap = true }
+    end
+    local goldR, goldG, goldB = 0.9961, 0.8235, 0.0039
+
+    if d.id == "hit" then
+        local h = BG.HitPlanData(v)
+        if h.allMet then
+            addLine(L["命中结论：穿上此方案已达标"], 0.35, 0.92, 0.35)
+        else
+            addLine(L["命中结论：穿上此方案未达标（琥珀色提示）"], 1, 0.64, 0.22)
+        end
+        local kName = { melee = L["近战"], white = L["双持白字"], spell = L["法术"], ranged = L["远程"] }
+        for i = 1, #h.kinds do
+            local k = h.kinds[i]
+            local info = h.byKind[k]
+            if info then
+                local nm = kName[k] or k
+                local status = info.met and L["已达标"] or format(L["还差 %.1f%%"], math.max(0, info.cap - info.tot))
+                local colR, colG, colB = info.met and 0.35 or 1, info.met and 0.92 or 0.64, info.met and 0.35 or 0.22
+                addLine(format("%s：基础%.1f%% + 装备%.1f%% = %.1f%%（上限 %d%%，%s）", nm, info.base, info.gear, info.tot, info.cap, status), colR, colG, colB)
+            end
+        end
+        local crM, crS = rawget(_G, "CR_HIT_MELEE"), rawget(_G, "CR_HIT_SPELL")
+        local curGearHitM = (BG.RatingBonus(crM, (BG.WornStatVals()["hit"] or 0), 10))
+        local curGearHitS = (BG.RatingBonus(crS, (BG.WornStatVals()["hit"] or 0), 10))
+        addLine(format("%s：当前身上装备命中等级 %d（+%.1f%% / 法术 +%.1f%%）→ 方案等级 %d", L["命中对比"], math.floor((BG.WornStatVals()["hit"] or 0) + 0.5), curGearHitM, curGearHitS, math.floor(v + 0.5)), 0.85, 0.85, 0.85)
+    elseif d.id == "def" then
+        local dp = BG.DefensePlanData(v)
+        if dp.tot >= 440 then
+            addLine(L["防御免暴参考：已达到 440 点，团队首领无法对你暴击"], 0.35, 0.92, 0.35)
+        else
+            addLine(format("%s：%d / 440（%s %d）", L["防御免暴参考"], dp.tot, L["距离免暴线还差"], 440 - dp.tot), 1, 0.64, 0.22)
+        end
+        local bd = BG.NativeDefBreakdown()
+        local curBonus = (bd and bd.defTot) and math.max(0, math.floor(bd.defTot - dp.base + 0.5)) or 0
+        addLine(format("%s：%d（%s %d + %s %d）", L["当前角色防御"], dp.curTot, L["基础防御"], dp.base, L["当前加成"], curBonus), 0.85, 0.85, 0.85)
+        local sign = dp.diff >= 0 and "+" or ""
+        addLine(format("%s：%d（%d + %d）· %s %s%d", L["穿上方案预计"], dp.tot, dp.base, dp.gear, L["较当前变化"], sign, dp.diff), goldR, goldG, goldB)
+        addLine(L["本客户端 1 点防御等级 = 1 点防御技能"], 0.72, 0.72, 0.72)
+    elseif d.id == "armor" then
+        local ap = BG.ArmorPlanData(v)
+        if ap then
+            local sign = ap.diff >= 0 and "+" or ""
+            addLine(format("%s：%d（%s %d + %s %d）", L["当前角色护甲"], ap.curTot, L["基础"], ap.base, L["当前装备"], math.max(0, ap.curTot - ap.base)), 0.85, 0.85, 0.85)
+            addLine(format("%s：%d（%d + %d）· %s %s%d", L["穿上方案预计"], ap.tot, ap.base, ap.gear, L["较当前变化"], sign, ap.diff), goldR, goldG, goldB)
+        end
+    elseif d.id == "dodge" or d.id == "parry" or d.id == "block" then
+        local ap = BG.AvoidancePlanData(d.id, v)
+        if ap then
+            local sign = ap.diff >= 0 and "+" or ""
+            addLine(format("%s：%.1f%%", L["当前角色总值"], ap.curTot), 0.85, 0.85, 0.85)
+            addLine(format("%s：%.1f%%（%s %.1f%% + %s %.1f%%）· %s %s%.1f%%", L["穿上方案预计"], ap.totPct, L["基础"], ap.basePct, L["方案装备加成"], ap.gearPct, L["较当前变化"], sign, ap.diff), goldR, goldG, goldB)
+        end
+        local uWorn = BG.WornStatVals()[d.id] or 0
+        addLine(format("%s：方案 %d / %s %d", L["属性等级"], math.floor(v + 0.5), L["身上装备"], math.floor(uWorn + 0.5)), 0.75, 0.75, 0.75)
+    else
+        local uIdx = STAT_UNIT_IDX[d.id]
+        if uIdx then
+            local unitTot = BG.UnitStatSafe(uIdx)
+            local wornV = BG.WornStatVals()[d.id] or 0
+            local planP = math.floor(v + 0.5)
+            local baseP = unitTot and math.max(0, math.floor(unitTot - wornV + 0.5)) or 0
+            addLine(format("%s：%d（自身基础 %d + 当前装备 %d）", L["当前角色总值"], unitTot and math.floor(unitTot + 0.5) or (baseP + math.floor(wornV + 0.5)), baseP, math.floor(wornV + 0.5)), 0.85, 0.85, 0.85)
+            local totP = baseP + planP
+            local diff = planP - math.floor(wornV + 0.5)
+            local sign = diff >= 0 and "+" or ""
+            addLine(format("%s：%d（%d + %d）· %s %s%d", L["穿上方案预计"], totP, baseP, planP, L["较当前变化"], sign, diff), goldR, goldG, goldB)
+        elseif d.fmt == "pct" then
+            addLine(format("%s：%d", L["原始属性等级"], math.floor(v + 0.5)), 0.85, 0.85, 0.85)
+            local wornV = BG.WornStatVals()[d.id] or 0
+            if d.crM and d.crS and (d.id == "crit" or d.id == "haste") then
+                local pm = BG.RatingBonus(d.crM, v, d.id == "crit" and 14 or 10)
+                local ps = BG.RatingBonus(d.crS, v, d.id == "crit" and 14 or 10)
+                local mLbl = d.id == "crit" and L["近战暴击加成"] or L["近战急速加成"]
+                local sLbl = d.id == "crit" and L["法术暴击加成"] or L["法术急速加成"]
+                addLine(format("%s：+%.2f%%", mLbl, pm), 0.4, 0.9, 0.4)
+                addLine(format("%s：+%.2f%%", sLbl, ps), 0.4, 0.9, 0.4)
+            elseif d.crM then
+                local per = (d.id == "dodge") and 12 or ((d.id == "parry") and 15 or ((d.id == "block") and 5 or 10))
+                addLine(format("%s：+%.2f%%", L["装备换算加成"], BG.RatingBonus(d.crM, v, per)), 0.4, 0.9, 0.4)
+            end
+            addLine(format("%s：%d → %s：%d（%+d）", L["身上装备等级"], math.floor(wornV + 0.5), L["方案装备等级"], math.floor(v + 0.5), math.floor(v - wornV + 0.5)), 0.75, 0.75, 0.75)
+        else
+            local wornV = BG.WornStatVals()[d.id] or 0
+            addLine(format("%s：%d → %s：%d（%+d）", L["当前身上装备"], math.floor(wornV + 0.5), L["方案装备"], math.floor(v + 0.5), math.floor(v - wornV + 0.5)), 0.85, 0.85, 0.85)
+            if d.id == "mp5" then addLine(L["每 5 秒恢复的法力值（装备提供）"], 0.72, 0.72, 0.72) end
+            if d.id == "hregen" then addLine(L["生命值回复属性（装备提供）"], 0.72, 0.72, 0.72) end
+        end
+    end
+    addLine(L["统计范围：按方案装备基础属性估算，不含宝石附魔微调与战斗内触发"], 0.55, 0.55, 0.55)
+    pcall(ns.Tip.ShowText, owner, d.label .. "  " .. valTxt, lines, { titleColor = { goldR, goldG, goldB } })
+end
+
+function BG.LayoutStatTabs()
+    local m2 = BG.statParent
+    local tbs = BG.statTabBtns
+    if not m2 or not tbs or #tbs < 4 or not tbs[4] then return end
+    local w = (m2.GetWidth and m2:GetWidth()) or 224
+    local rightInset = 8
+    local allBtn = BG.statAllBtn
+    if allBtn and allBtn.GetPoint then
+        local ok, _, _, _, ox = pcall(allBtn.GetPoint, allBtn, 1)
+        if ok and type(ox) == "number" and ox < 0 then rightInset = math.abs(ox) end
+    end
+    local key = math.floor(w * 100 + 0.5) .. ":" .. math.floor(rightInset * 100 + 0.5)
+    if BG.__statTabLayoutKey == key then return end
+    BG.__statTabLayoutKey = key
+    local leftInset = 8
+    local gap = 6
+    local totalSpan = w - leftInset - rightInset
+    local btnW = (totalSpan - 3 * gap) / 4
+    if btnW < 30 then btnW = 30 end
+    for i = 1, 4 do
+        local tb = tbs[i]
+        if tb then
+            tb:ClearAllPoints()
+            if i == 4 then
+                tb:SetPoint("TOPRIGHT", m2, "TOPRIGHT", -rightInset, -30)
+            else
+                tb:SetPoint("TOPLEFT", m2, "TOPLEFT", leftInset + (i - 1) * (btnW + gap), -30)
+            end
+            tb:SetSize(btnW, 18)
+        end
+    end
 end
 
 local function PaintStats()
     local __ss0 = _G.DF_PROBE and debugprofilestop()
-    local acc = SumStats()
+    local vals = BG.ComputeGearStats()
     if _G.DF_PROBE and __ss0 then local __d = debugprofilestop() - __ss0; if __d > (_G.DF_PROBE.sumStatsMax or 0) then _G.DF_PROBE.sumStatsMax = __d end end
-    for i, row in ipairs(BG.statRows) do
-        local col = (i > 5) and 2 or 1
-        local r = (col == 1) and (i - 1) or (i - 6)
-        local ry = 32 + r * ((ENCH_CARD_H - 60) / 4)
-        local lx = (col == 1) and 8 or 112
-        local vx = (col == 1) and 106 or 216
-        local v = acc[row[1]] or 0
-        if row.__posSet ~= true then
-            row.lab:ClearAllPoints()
-            row.lab:SetPoint("TOPLEFT", BG.statParent, "TOPLEFT", lx, -ry)
-            row.val:ClearAllPoints()
-            row.val:SetPoint("TOPRIGHT", BG.statParent, "TOPLEFT", vx, -ry)
-            row.__posSet = true
+    local allMode = (BG.statAll and true or false)
+    local tabKey = BG.statTab or "core"
+    if tabKey ~= "core" and not BG.StatGroupForTab(tabKey) then tabKey = "core" end
+    local cat = BG.StatsCatalog()
+    local role = BG.StatRole()
+    local m2 = BG.statParent
+    if not m2 then return end
+    if BG.LayoutStatTabs then BG.LayoutStatTabs() end
+
+    if BG.statAllBtn then
+        local bt = BG.statAllBtn
+        if bt.__allState ~= allMode then
+            bt.__allState = allMode
+            bt:SetText(allMode and L["只看非零"] or L["显示全部"])
+            SetButtonSelected(bt, allMode)
         end
-        if row.__lastVal ~= v then row.val:SetText(tostring(v)); row.__lastVal = v end
-        if row.__colSet ~= true then
-            row.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREEN)))
-            row.__colSet = true
-        end
-        if row.__visSet ~= true then row.lab:Show(); row.val:Show(); row.__visSet = true end
     end
+    local tabBtns = BG.statTabBtns or {}
+    for i = 1, #tabBtns do
+        local tb = tabBtns[i]
+        if allMode then
+            if tb:IsShown() then tb:Hide() end
+        else
+            if not tb:IsShown() then tb:Show() end
+            local on = (tb.__tabKey == tabKey)
+            if tb.__selState ~= on then
+                tb.__selState = on
+                SetButtonSelected(tb, on)
+            end
+        end
+    end
+
     if BG.__layoutMidPy ~= BG.py then
-        BG.LayoutMid()
+        if BG.LayoutMid then BG.LayoutMid() end
         BG.__layoutMidPy = BG.py
     end
+
+    local compactRows = BG.statRows or {}
+    local isCore2Col = (not allMode and tabKey == "core")
+
+    if isCore2Col then
+        if BG.statScroll then
+            BG.statScroll:Hide()
+            if BG.statBar and BG.statBar.track then BG.statBar.track:Hide() end
+        end
+        local pool, res = BG.StatCoreProfile()
+        local resSet = {}
+        for i = 1, #res do resSet[res[i]] = true end
+        local nonZero = {}
+        for i = 1, #pool do
+            local id = pool[i]
+            local d = cat.byId[id]
+            if d then
+                local v = vals[id] or 0
+                if v > 0 or BG.StatResidentOk(id, resSet) then
+                    nonZero[#nonZero + 1] = d
+                end
+            end
+        end
+        local hiSet = {}
+        for i = 1, math.min(4, #pool) do hiSet[pool[i]] = true end
+        local showN = math.min(10, #nonZero)
+        for i = 1, #compactRows do
+            local row = compactRows[i]
+            local d = (i <= showN) and nonZero[i] or nil
+            if d then
+                local v = vals[d.id] or 0
+                local col = (i > 5) and 2 or 1
+                local r = (col == 1) and (i - 1) or (i - 6)
+                local ry = 52 + r * 28
+                local lx = (col == 1) and 8 or 114
+                if row.__lx ~= lx or row.__ry ~= ry then
+                    row:ClearAllPoints()
+                    row:SetPoint("TOPLEFT", BG.statParent, "TOPLEFT", lx, -ry)
+                    row.__lx, row.__ry = lx, ry
+                end
+                local mTxt, sC, _, ck = BG.StatRowParts(d, v)
+                local tx = mTxt .. sC
+                if row.__labTxt ~= d.label then row.lab:SetText(d.label); row.__labTxt = d.label end
+                if row.__valTxt ~= tx then row.val:SetText(tx); row.__valTxt = tx end
+                if row.__labColId ~= d.id then
+                    row.__labColId = d.id
+                    local c = d.col or C_TEXT
+                    row.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
+                end
+                local isHi = (hiSet[d.id] and not ck and true or false)
+                local colKey = ck or (isHi and "hi" or "on")
+                if row.__colKey ~= colKey then
+                    row.__colKey = colKey
+                    if colKey == "warn" then
+                        row.val:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.64, 0.22))
+                    elseif colKey == "good" or colKey == "on" then
+                        row.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREEN)))
+                    else
+                        row.val:SetTextColor(_G.DF_NS.VisualComp.RGB(0.9961, 0.8235, 0.0039))
+                    end
+                end
+                if row.mBg and row.mFill then
+                    if d.id == "hit" then
+                        local frac, met = BG.StatMeterFrac(d, v)
+                        row.mBg:Show()
+                        if frac > 0.01 then
+                            local tw = 88
+                            row.mFill:SetWidth(math.max(2, math.floor(tw * frac + 0.5)))
+                            if met then
+                                row.mFill:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.35, 0.92, 0.35, 0.9))
+                            else
+                                row.mFill:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 0.64, 0.22, 0.9))
+                            end
+                            row.mFill:Show()
+                        else
+                            row.mFill:Hide()
+                        end
+                    else
+                        row.mBg:Hide()
+                        row.mFill:Hide()
+                    end
+                end
+                row.__statDef, row.__statRaw = d, v
+                row:EnableMouse(true)
+                row:Show()
+            else
+                row:Hide()
+                row.__statDef = nil
+            end
+        end
+        if showN == 0 and compactRows[1] then
+            local row = compactRows[1]
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", BG.statParent, "TOPLEFT", 8, -72)
+            row.__lx, row.__ry = 8, 72
+            if row.lab.__txt ~= L["暂无非零装备属性"] then row.lab:SetText(L["暂无非零装备属性"]); row.lab.__txt = L["暂无非零装备属性"] end
+            if row.__valTxt ~= "" then row.val:SetText(""); row.__valTxt = "" end
+            row:EnableMouse(false)
+            row:Show()
+        end
+        return
+    end
+
+    for i = 1, #compactRows do compactRows[i]:Hide() end
+    local scroll, child, bar, pool = nil, nil, nil, nil
+    if BG.EnsureStatScroll then scroll, child, bar, pool = BG.EnsureStatScroll(m2) end
+    if not scroll or not child or not pool then return end
+    scroll:Show()
+    local scTop = allMode and 32 or 52
+    if scroll.__topY ~= scTop then
+        scroll:ClearAllPoints()
+        scroll:SetPoint("TOPLEFT", m2, "TOPLEFT", 4, -scTop)
+        scroll:SetPoint("BOTTOMRIGHT", m2, "BOTTOMRIGHT", -14, 8)
+        scroll.__topY = scTop
+    end
+    local w = (m2.GetWidth and m2:GetWidth()) or 224
+    local cw = math.max(120, w - 24)
+    if child.__cw ~= cw then child:SetWidth(cw); child.__cw = cw end
+
+    local entries = {}
+    if allMode then
+        for _, g in ipairs(cat.groups) do
+            local list = cat.byGrp[g.id] or {}
+            if #list > 0 then
+                entries[#entries + 1] = { isHeader = true, title = g.title }
+                for i = 1, #list do
+                    local d = list[i]
+                    entries[#entries + 1] = { isHeader = false, def = d, v = vals[d.id] or 0 }
+                end
+            end
+        end
+    else
+        local grpId = BG.StatGroupForTab(tabKey)
+        local list = (grpId and cat.byGrp[grpId]) or {}
+        local nonZero = {}
+        for i = 1, #list do
+            local v = vals[list[i].id] or 0
+            if v > 0 then nonZero[#nonZero + 1] = { isHeader = false, def = list[i], v = v } end
+        end
+        if #nonZero > 0 then
+            for i = 1, #nonZero do entries[#entries + 1] = nonZero[i] end
+        else
+            entries[#entries + 1] = { isHeader = true, title = L["该分类暂无非零属性"], dimOnly = true }
+        end
+    end
+
+    local yOff = 0
+    local itemH, hdrH = 28, 24
+    for i = 1, #entries do
+        local e = entries[i]
+        local rb = pool[i]
+        if not rb then break end
+        local h = e.isHeader and hdrH or itemH
+        if rb.__yOff ~= yOff or rb.__h ~= h or rb.__w ~= cw then
+            rb:ClearAllPoints()
+            rb:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -yOff)
+            rb:SetSize(cw, h)
+            rb.__yOff, rb.__h, rb.__w = yOff, h, cw
+        end
+        if e.isHeader then
+            rb:EnableMouse(false)
+            if rb.sep and not rb.sep:IsShown() and not e.dimOnly then rb.sep:Show() elseif rb.sep and e.dimOnly and rb.sep:IsShown() then rb.sep:Hide() end
+            if rb.mBg and rb.mBg:IsShown() then rb.mBg:Hide() end
+            if rb.mFill and rb.mFill:IsShown() then rb.mFill:Hide() end
+            if rb.__labHdr ~= true then
+                rb.lab:ClearAllPoints()
+                rb.lab:SetPoint("TOPLEFT", rb, "TOPLEFT", e.dimOnly and 4 or 2, -5)
+                rb.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(0.9961, 0.8235, 0.0039))
+                if e.dimOnly then rb.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM))) end
+                rb.__labHdr = true
+            end
+            if rb.__labTxt ~= e.title then rb.lab:SetText(e.title); rb.__labTxt = e.title end
+            if rb.__valTxt ~= "" then rb.val:SetText(""); rb.__valTxt = "" end
+            rb.val:Hide()
+            rb.__statDef = nil
+        else
+            local d, v = e.def, e.v
+            rb:EnableMouse(true)
+            if rb.sep and rb.sep:IsShown() then rb.sep:Hide() end
+            if rb.__labHdr ~= false then
+                rb.lab:ClearAllPoints()
+                rb.lab:SetPoint("TOPLEFT", rb, "TOPLEFT", 8, -4)
+                rb.__labHdr = false
+            end
+            rb.val:Show()
+            if rb.__valRight ~= true then
+                rb.val:ClearAllPoints()
+                rb.val:SetPoint("TOPRIGHT", rb, "TOPRIGHT", -8, -4)
+                rb.__valRight = true
+            end
+            if rb.__labTxt ~= d.label then rb.lab:SetText(d.label); rb.__labTxt = d.label end
+            local mTxt, sC, sF, ck = BG.StatRowParts(d, v)
+            local tx = (v > 0) and (sF ~= "" and (mTxt .. " " .. sF) or mTxt) or "0"
+            if v == 0 and d.id == "hit" then tx = mTxt .. sC end
+            if rb.__valTxt ~= tx then rb.val:SetText(tx); rb.__valTxt = tx end
+
+            local colKey = ck or ((v > 0) and "on" or "off")
+            if rb.__valColKey ~= colKey then
+                rb.__valColKey = colKey
+                if colKey == "warn" then
+                    rb.val:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.64, 0.22))
+                elseif colKey == "good" then
+                    rb.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREEN)))
+                elseif colKey == "off" then
+                    rb.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
+                else
+                    rb.val:SetTextColor(_G.DF_NS.VisualComp.RGB(0.96, 0.96, 0.96))
+                end
+            end
+            if rb.__labColId ~= d.id or rb.__labZero ~= (v == 0) then
+                rb.__labColId = d.id
+                rb.__labZero = (v == 0)
+                if v == 0 then
+                    rb.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
+                else
+                    local c = d.col or C_TEXT
+                    rb.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
+                end
+            end
+
+            if rb.mBg and rb.mFill then
+                local mTargetOk = (d.mMax ~= nil or d.id == "hit")
+                if mTargetOk and v >= 0 and (v > 0 or d.id == "hit") then
+                    local frac, met = BG.StatMeterFrac(d, v)
+                    local tw = math.max(30, cw - 16)
+                    if rb.__mTop ~= tw then
+                        rb.mBg:ClearAllPoints()
+                        rb.mBg:SetPoint("TOPLEFT", rb, "TOPLEFT", 8, -(h - 6))
+                        rb.mBg:SetWidth(tw)
+                        rb.mFill:ClearAllPoints()
+                        rb.mFill:SetPoint("TOPLEFT", rb.mBg, "TOPLEFT", 0, 0)
+                        rb.__mTop = tw
+                    end
+                    rb.mBg:Show()
+                    if frac > 0.005 then
+                        local tw = rb.mBg:GetWidth() or (cw - 31)
+                        rb.mFill:SetWidth(math.max(2, math.floor(tw * frac + 0.5)))
+                        local mc = d.col or C_GREEN
+                        if met == true then
+                            rb.mFill:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.35, 0.92, 0.35, 0.9))
+                        elseif d.id == "hit" and met == false then
+                            rb.mFill:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 0.64, 0.22, 0.9))
+                        else
+                            rb.mFill:SetColorTexture(_G.DF_NS.VisualComp.RGB(mc[1], mc[2], mc[3], 0.85))
+                        end
+                        rb.mFill:Show()
+                    else
+                        rb.mFill:Hide()
+                    end
+                else
+                    rb.mBg:Hide()
+                    rb.mFill:Hide()
+                end
+            end
+            rb.__statDef, rb.__statRaw = d, v
+        end
+        yOff = yOff + h
+        rb:Show()
+    end
+    for i = #entries + 1, #pool do pool[i]:Hide() end
+    child:SetHeight(yOff + 4)
+    local viewH = scroll:GetHeight() or 140
+    local mx = math.max(0, (yOff + 4) - viewH)
+    local curV = (scroll.GetVerticalScroll and scroll:GetVerticalScroll()) or 0
+    if curV > mx then scroll:SetVerticalScroll(mx) end
+    if bar and bar.Update then bar.Update() end
 end
 
 function BG.LayoutMid()
@@ -8032,6 +9061,8 @@ end
 
 function BG.StartSpecProg(label, titleText, maxSec)
     local nowSec = (type(GetTime) == "function") and GetTime() or 0
+    BG.__firstLoadProg = nil
+    BG.__dollEnchReady = nil
     BG.__noScan = true
     BG.__specProg = { t0 = nowSec, label = tostring(label or BG.__switchLabel or ""), title = titleText and tostring(titleText) or nil,
         maxSec = tonumber(maxSec) or 4.0, lastReady = -1, lastRenT = 0, hiPct = 0 }
@@ -8059,6 +9090,7 @@ function BG.UpdateProgress(force)
     end
     if not pageVis then
         BG.__progDoneSince = nil
+        BG.__firstLoadProg = nil
         if P.hold and (P.owner == "bis" or BG.__progActive) then
             BG.__progActive = nil
             pcall(P.Release, "bis")
@@ -8068,6 +9100,82 @@ function BG.UpdateProgress(force)
     local nowMs = (type(debugprofilestop) == "function") and debugprofilestop() or ((GetTime and GetTime() or 0) * 1000)
     if not force and BG.__progLastMs and (nowMs - BG.__progLastMs) < 80 then return end
     BG.__progLastMs = nowMs
+
+    local flP = BG.__firstLoadProg
+    if flP then
+        local nowSec = (type(GetTime) == "function") and GetTime() or (nowMs / 1000)
+        local el = nowSec - (flP.t0 or nowSec)
+        local function closeFirstProg()
+            BG.__firstLoadProg = nil
+            BG.__progShown = nil
+            BG.__progShownT0 = nil
+            BG.__progActive = nil
+            BG.__progIdleSince = nil
+            BG.__progBusySince = nil
+            BG.__progCooldownUntil = nowSec + 0.8
+            pcall(P.Release, "bis")
+        end
+        local jobBusy = (BG.AutoJobState and BG.AutoJobState() ~= nil) or (BG.__autoCo ~= nil)
+        local dTot, dReady = 0, 0
+        local spCur = SpecRec()
+        if spCur then
+            local seenD = {}
+            for _, key in ipairs(ALL_SLOT_KEYS) do
+                local id = CurItem(spCur, key)
+                if type(id) == "number" and not seenD[id] then
+                    seenD[id] = true
+                    dTot = dTot + 1
+                    local nm, ok = DG.ItemName(id)
+                    if ok and type(nm) == "string" and nm ~= L["暂时没有客户端数据"] then dReady = dReady + 1 end
+                end
+            end
+        end
+        local bw = (type(BG.bwList) == "table") and BG.bwList or nil
+        local pTot, pReady = 0, 0
+        if bw then
+            local lim = math.min(#bw, 120)
+            for i = 1, lim do
+                local rw = bw[i]
+                local rid = rw and (rw.item or rw.id or rw[1])
+                if type(rid) == "number" then
+                    pTot = pTot + 1
+                    local _, nok = DG.ItemName(rid)
+                    if nok then pReady = pReady + 1 end
+                end
+            end
+        end
+        local planOk = (not jobBusy) or (el >= 7.5)
+        local renderOk = (BG.__firstRenderDone == true) or (el >= 4.5)
+        local dollOk = ((dTot == 0 and el >= 0.5) or (dReady >= dTot) or (el >= 6.0))
+        local poolOk = ((pTot > 0 and pReady >= math.floor(pTot * 0.90)) or (el >= 7.5))
+        local enchOk = (BG.__dollEnchReady == true) or (el >= 7.5)
+        if (renderOk and dollOk and planOk and poolOk and enchOk and el >= 0.6) or el >= 9.5 then
+            closeFirstProg()
+            return
+        end
+        local dFrac = (dTot > 0) and (dReady / dTot) or 1
+        local pFrac = (pTot > 0) and (pReady / pTot) or 0
+        local renFrac = (BG.__firstRenderDone and 1) or math.min(0.85, 0.25 + el * 0.40)
+        local enchFrac = (BG.__dollEnchReady and 1 or 0)
+        local rawPct = 0.06 + 0.16 * renFrac + 0.28 * dFrac + 0.26 * pFrac + 0.24 * enchFrac
+        if jobBusy and BG.AutoJobFrac then
+            local jf = BG.AutoJobFrac() or 0
+            if jf < 0 then jf = 0 elseif jf > 1 then jf = 1 end
+            if 0.15 + 0.50 * jf > rawPct then rawPct = 0.15 + 0.50 * jf end
+        end
+        local creep = math.min(0.90, 0.10 + el * 0.32)
+        local pct = math.min(0.94, math.max(flP.hiPct or 0.08, rawPct, creep))
+        flP.hiPct = pct
+        local lbl = (not planOk) and L["正在生成方案"] or ((dollOk and not enchOk) and L["正在加载附魔数据"] or L["正在加载装备数据"])
+        if planOk and pTot > 0 and not poolOk then
+            lbl = lbl .. format(" (%d/%d)", pReady, pTot)
+        end
+        BG.__progShown = true
+        BG.__progShownT0 = BG.__progShownT0 or nowSec
+        BG.__progActive = true
+        pcall(P.Show, pct, lbl, "bis")
+        return
+    end
 
     local spP = BG.__specProg
     if spP then
@@ -8360,7 +9468,7 @@ function BG.PumpTick()
     local bco = BG.__buildCo
     if bco then
         if coroutine.status(bco) ~= "dead" and clk then
-            local alive, okRun, errB = BG.PumpDriveCo(bco, t0 + 0.28, 0.08)
+            local alive, okRun, errB = BG.PumpDriveCo(bco, t0 + 0.48, 0.20)
             if not okRun then BG.__lastBuildErr = tostring(errB) end
             if not alive then
                 lims[bco] = nil
@@ -8750,6 +9858,7 @@ end
 
 function BG.SelectClass(slug)
     BG.__clsPicked = true
+    BG.__dollEnchReady = nil
     BG.cls = slug
     BG.cur = {}
     BG.ench = {}
@@ -9775,6 +10884,65 @@ local function MakePlanRow(parent)
     return r
 end
 
+function BG.EnsureStatScroll(m2)
+    if BG.statScroll and BG.statFullPool then
+        return BG.statScroll, BG.statChild, BG.statBar, BG.statFullPool
+    end
+    local scroll = CreateFrame("ScrollFrame", nil, m2)
+    if scroll.SetClipsChildren then scroll:SetClipsChildren(true) end
+    scroll:EnableMouseWheel(true)
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(196, 10)
+    scroll:SetScrollChild(child)
+    scroll:SetPoint("TOPLEFT", m2, "TOPLEFT", 4, -32)
+    scroll:SetPoint("BOTTOMRIGHT", m2, "BOTTOMRIGHT", -14, 8)
+    local bar = (BuildVBar and BuildVBar(scroll, child)) or nil
+    scroll:SetScript("OnMouseWheel", function(_, delta)
+        if DG.WheelScroll then DG.WheelScroll(scroll, child, delta) end
+        if bar and bar.Update then bar.Update() end
+    end)
+    local pool = {}
+    for i = 1, 64 do
+        local rb = CreateFrame("Button", nil, child)
+        rb:SetSize(196, 27)
+        rb:EnableMouse(true)
+        rb.mBg = rb:CreateTexture(nil, "ARTWORK")
+        if rb.mBg then
+            rb.mBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 1, 1, 0.09))
+            rb.mBg:SetHeight(3)
+            rb.mBg:Hide()
+        end
+        rb.mFill = rb:CreateTexture(nil, "ARTWORK")
+        if rb.mFill then
+            rb.mFill:SetHeight(3)
+            rb.mFill:Hide()
+        end
+        rb.lab = MakeFS(rb, 13, C_TEXT, "LEFT")
+        rb.lab:SetWordWrap(false)
+        rb.val = MakeFS(rb, 13, C_GREEN, "RIGHT")
+        rb.val:SetWordWrap(false)
+        rb.sep = rb:CreateTexture(nil, "ARTWORK")
+        if rb.sep then
+            rb.sep:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.9961, 0.8235, 0.0039, 0.14))
+            rb.sep:SetHeight(1)
+            rb.sep:SetPoint("BOTTOMLEFT", rb, "BOTTOMLEFT", 2, 1)
+            rb.sep:SetPoint("BOTTOMRIGHT", rb, "BOTTOMRIGHT", -6, 1)
+            rb.sep:Hide()
+        end
+        rb:SetScript("OnEnter", function(self)
+            if self.__statDef and BG.ShowGearStatTip then BG.ShowGearStatTip(self) end
+        end)
+        rb:SetScript("OnLeave", function()
+            TipOff()
+        end)
+        rb:Hide()
+        pool[i] = rb
+    end
+    scroll:Hide()
+    BG.statScroll, BG.statChild, BG.statBar, BG.statFullPool = scroll, child, bar, pool
+    return scroll, child, bar, pool
+end
+
 local function BuildMid(m1, m2)
     local x, w = 8, 208
     ns.__yslice()
@@ -9882,20 +11050,94 @@ local function BuildMid(m1, m2)
     BG.statHead = MakeFS(m2, 16, C_WHITE, "LEFT")
     BG.statHead:SetPoint("TOPLEFT", m2, "TOPLEFT", x, -8)
     BG.statHead:SetText(L["属性汇总"])
+    BG.statParent = m2
+    if not BG.statAllBtn then
+        local ab = NewButton(m2, L["显示全部"], 72, 20, 12)
+        ab:SetPoint("TOPRIGHT", m2, "TOPRIGHT", -8, -7)
+        ab:SetScript("OnClick", function()
+            BG.statAll = not (BG.statAll and true or false)
+            ns.PlaySound(1)
+            if not BG.statAll then
+                if BG.statScroll then BG.statScroll:Hide() end
+                if BG.statBar and BG.statBar.track then BG.statBar.track:Hide() end
+                if BG.statScroll and BG.statScroll.SetVerticalScroll then BG.statScroll:SetVerticalScroll(0) end
+            end
+            if BG.PaintGearStatsNow then BG.PaintGearStatsNow() else PaintStats() end
+        end)
+        ab:SetScript("OnEnter", function(self)
+            if ns.Tip and ns.Tip.ShowText then
+                local lines = {
+                    { text = L["默认只显示非零属性，按专精重要度排列"], r = 0.85, g = 0.85, b = 0.85, wrap = true },
+                    { text = L["点击「显示全部」可分组查看所有属性，用滑块或滚轮上下浏览"], r = 0.65, g = 0.65, b = 0.65, wrap = true },
+                }
+                pcall(ns.Tip.ShowText, self, L["属性显示开关"], lines, { titleColor = { 0.9961, 0.8235, 0.0039 } })
+            end
+        end)
+        ab:SetScript("OnLeave", function() TipOff() end)
+        BG.statAllBtn = ab
+    end
     BG.statRows = {}
-    for i, sr in ipairs(STAT_ROWS) do
-        ns.__yslice()
-        local ry = 32 + (i - 1) * 24
-        local lab = MakeFS(m2, 14, C_GREY, "LEFT")
-        lab:SetPoint("TOPLEFT", m2, "TOPLEFT", x, -ry)
-        lab:SetWordWrap(false)
-        lab:SetText(sr[2])
-        local val = MakeFS(m2, 14, C_GREEN, "RIGHT")
-        val:SetPoint("TOPRIGHT", m2, "TOPRIGHT", -x, -ry)
-        val:SetWordWrap(false)
-    BG.statRows[i] = { sr[1], lab = lab, val = val }
-end
-BG.statParent = m2
+    for i = 1, 10 do
+        local rb = CreateFrame("Button", nil, m2)
+        rb:SetSize(94, 27)
+        rb:EnableMouse(true)
+        rb.lab = MakeFS(rb, 11, C_GREY, "LEFT")
+        rb.lab:SetPoint("TOPLEFT", rb, "TOPLEFT", 2, -1)
+        rb.lab:SetWordWrap(false)
+        rb.val = MakeFS(rb, 12, C_GREEN, "LEFT")
+        rb.val:SetPoint("TOPLEFT", rb, "TOPLEFT", 2, -13)
+        rb.val:SetWordWrap(false)
+        rb.mBg = rb:CreateTexture(nil, "ARTWORK")
+        if rb.mBg then
+            rb.mBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 1, 1, 0.1))
+            rb.mBg:SetHeight(2)
+            rb.mBg:SetPoint("TOPLEFT", rb, "TOPLEFT", 2, -24)
+            rb.mBg:SetWidth(88)
+            rb.mBg:Hide()
+        end
+        rb.mFill = rb:CreateTexture(nil, "ARTWORK")
+        if rb.mFill then
+            rb.mFill:SetHeight(2)
+            rb.mFill:SetPoint("TOPLEFT", rb, "TOPLEFT", 2, -24)
+            rb.mFill:SetWidth(2)
+            rb.mFill:Hide()
+        end
+        rb:SetScript("OnEnter", function(self)
+            if self.__statDef and BG.ShowGearStatTip then BG.ShowGearStatTip(self) end
+        end)
+        rb:SetScript("OnLeave", function() TipOff() end)
+        rb:Hide()
+        BG.statRows[i] = rb
+    end
+    if not BG.statTabBtns then
+        local tdefs = { { key = "core", label = L["核心"] }, { key = "phys", label = L["物理"] }, { key = "spell", label = L["法术"] }, { key = "def", label = L["防御"] } }
+        BG.statTabBtns = {}
+        for i = 1, 4 do
+            local td = tdefs[i]
+            local tb = NewButton(m2, td.label, 47, 18, 12)
+            tb:SetPoint("TOPLEFT", m2, "TOPLEFT", 8 + (i - 1) * 53, -30)
+            tb.__tabKey = td.key
+            tb:SetScript("OnClick", function()
+                BG.statTab = td.key
+                BG.statAll = false
+                ns.PlaySound(1)
+                if BG.statScroll then BG.statScroll:Hide(); if BG.statScroll.SetVerticalScroll then BG.statScroll:SetVerticalScroll(0) end end
+                if BG.statBar and BG.statBar.track then BG.statBar.track:Hide() end
+                PaintStats()
+            end)
+            tb:SetScript("OnEnter", function(self)
+                if ns.Tip and ns.Tip.ShowText then
+                    local desc = (td.key == "core") and L["核心：显示非零精选属性与命中达标状态"]
+                        or (td.key == "phys") and L["物理：查看物理攻击属性与参考量程"]
+                        or (td.key == "spell") and L["法术：查看法术与治疗属性与参考量程"]
+                        or L["防御：查看护甲、防御与三围闪招格属性"]
+                    pcall(ns.Tip.ShowText, self, td.label, { { text = desc, r = 0.85, g = 0.85, b = 0.85, wrap = true } }, { titleColor = { 0.9961, 0.8235, 0.0039 } })
+                end
+            end)
+            tb:SetScript("OnLeave", function() TipOff() end)
+            BG.statTabBtns[i] = tb
+        end
+    end
 end
 
 local function BuildBrowser(parent)
@@ -11661,91 +12903,77 @@ function BG.BuildWeightModal()
     end
 end
 
+function BG.ApplyBisBackdrop(page)
+    if not page or not page.CreateTexture then return end
+    if not BG.pageBgUnder then
+        local under = page:CreateTexture(nil, "BACKGROUND", nil, -8)
+        if under then
+            under:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.115, 0.092, 0.075, 1))
+            under:SetAllPoints(page)
+            BG.pageBgUnder = under
+        end
+    end
+    if not BG.pageBgRock then
+        local base = page:CreateTexture(nil, "BACKGROUND", nil, -7)
+        if base then
+            base:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock")
+            base:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+            base:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.50, 0.43, 0.35, 0.50))
+            base:SetAllPoints(page)
+            BG.pageBgRock = base
+        end
+    end
+end
+
+function BG.LayoutBisPanels(page)
+    local p = BG.panels
+    if not p or not p[5] or not page then return end
+    local py = BG.py or 8
+    BG.py = py
+    local pb = PAGE_INSET
+    p[1]:ClearAllPoints()
+    p[1]:SetPoint("TOPLEFT", page, "TOPLEFT", PAGE_INSET, -py)
+    p[1]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 391, pb)
+    p[4]:ClearAllPoints()
+    p[4]:SetPoint("TOPLEFT", page, "TOPLEFT", 631, -py)
+    p[4]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 948, pb + ENCH_CARD_H + 8)
+    p[5]:ClearAllPoints()
+    p[5]:SetPoint("TOPLEFT", page, "BOTTOMLEFT", 631, pb + ENCH_CARD_H)
+    p[5]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 948, pb)
+    if BG.LayoutMid then BG.LayoutMid(); BG.__layoutMidPy = py end
+end
+
+function BG.PrepareEarlyFrame(page)
+    if not page then return end
+    BG.page = page
+    BG.py = 8
+    pcall(BG.ApplyBisBackdrop, page)
+    if not (BG.panels and BG.panels[5]) then
+        BuildPanels(page)
+    end
+    pcall(BG.LayoutBisPanels, page)
+end
+
 function BG.Build(page)
     if BG.built or BG.building then return end
     BG.building = true
     BG.__buildTag = 2
-    if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.03, L["准备中"], "bis") end
-    BG.__buildPct = 0.03
+    if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.06, L["准备中"], "bis") end
+    BG.__buildPct = 0.06
+    BG.__firstLoadProg = { t0 = (type(GetTime) == "function") and GetTime() or 0, hiPct = 0.05 }
     ns.OpenPerf.Begin("BIS")
-    local bco = coroutine.create(function()
-    if _G.DF_SGC ~= false and type(collectgarbage) == "function" then pcall(collectgarbage, "stop") end
-    _G.DF_CURSEC = "pre_ensure"
-    local __eb = _G.DF_PROBE and debugprofilestop()
+
+    pcall(BG.PrepareEarlyFrame, page)
     EnsureBIS()
-    if _G.DF_PROBE and __eb then local __d = debugprofilestop() - __eb; if __d > (_G.DF_PROBE.ensureBisMax or 0) then _G.DF_PROBE.ensureBisMax = __d end end
-    pcall(EnsureEnchDB)
-    if coroutine.running() then coroutine.yield() end
-    local __gm = ns.GearModule
-    if __gm and __gm.BuildCatalog and not __gm.catalog and not __gm.__building then __gm.BuildCatalog(__gm) end
-    if coroutine.running() then coroutine.yield() end
-    if false then end
-    if coroutine.running() then coroutine.yield() end
-    if not BG.__qclass then
-        local qc = {}
-        BG.__qclass = qc
-        local chains = ns.ClassQuestChains
-        if type(chains) == "table" then
-            for clsTok, list in pairs(chains) do
-                ns.__yslice()
-                local bb = CLS_BIT[string.lower(tostring(clsTok))]
-                if bb then
-                    local function addq(steps)
-                        if type(steps) ~= "table" then return end
-                        for _, qq in ipairs(steps) do
-                            if type(qq) == "number" then qc[qq] = qc[qq] or bb
-                            elseif type(qq) == "table" then addq(qq) end
-                        end
-                    end
-                    for _, chain in ipairs(list) do
-                        if type(chain) == "table" then addq(chain.steps) end
-                    end
-                end
-            end
-        end
-    end
-    if coroutine.running() then coroutine.yield() end
-    _G.DF_CURSEC = "dfltvol"
-    local __t = _G.DF_PROBE and debugprofilestop(); if not BG.vol then BG.vol = DefaultVol() end; if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.dvolMax or 0) then _G.DF_PROBE.dvolMax = __d end end
-    if coroutine.running() then coroutine.yield() end
-    _G.DF_CURSEC = "migplans"
-    local __t = _G.DF_PROBE and debugprofilestop(); MigratePlans(); if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.migPlansMax or 0) then _G.DF_PROBE.migPlansMax = __d end end
-    if coroutine.running() then coroutine.yield() end
-    _G.DF_CURSEC = "migtspec"
-    local __t = _G.DF_PROBE and debugprofilestop(); MigrateTSpec(); if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.migTSpecMax or 0) then _G.DF_PROBE.migTSpecMax = __d end end
-    if coroutine.running() then coroutine.yield() end
     do
-        pcall(function() if BG.EnsureArmorSel then BG.EnsureArmorSel() end end)
-        local sp0 = SpecRec and SpecRec()
-        if sp0 then
-            local cap0 = BG.usingPlan and BG.usingPlan.vol or nil
-            local dkSet = {}
-            local function warm(dk0)
-                ns.__yslice()
-                if dk0 == nil or dkSet[dk0] then return end
-                dkSet[dk0] = true
-                local ok0, e0 = pcall(CurEnch, sp0, dk0, cap0)
-                if ok0 and e0 ~= nil then pcall(EnchText, sp0, e0) end
-            end
-            for _, key0 in ipairs(ALL_SLOT_KEYS) do
-                local dk0 = key0
-                if key0 == "two-hand" or key0 == "main-hand" then dk0 = BG.MainDisp(sp0) end
-                warm(dk0)
-            end
-            warm(BG.MainDisp(sp0))
-            warm(OffKey(sp0))
-            warm("ranged")
-            for _, key0 in ipairs(SLOTS_LEFT) do warm(key0) end
-            for _, key0 in ipairs(SLOTS_RIGHT) do warm(key0) end
-        end
+        local gm = ns.GearModule
+        if gm and type(gm.EnsureGDCache) == "function" then pcall(gm.EnsureGDCache) end
     end
-    _G.DF_CURSEC = "ldfilter"
-    local __t = _G.DF_PROBE and debugprofilestop(); LoadFilterPrefs(); if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.ldFilterMax or 0) then _G.DF_PROBE.ldFilterMax = __d end end
-    if coroutine.running() then coroutine.yield() end
-    _G.DF_CURSEC = "ldweight"
-    local __t = _G.DF_PROBE and debugprofilestop(); LoadWeightPrefs(); if _G.DF_PROBE and __t then local __d = debugprofilestop() - __t; if __d > (_G.DF_PROBE.ldWeightMax or 0) then _G.DF_PROBE.ldWeightMax = __d end end
-    if coroutine.running() then coroutine.yield() end
-    _G.DF_CURSEC = "pre_cls"
+    if not BG.vol then BG.vol = DefaultVol() end
+    MigratePlans()
+    MigrateTSpec()
+    LoadFilterPrefs()
+    LoadWeightPrefs()
     if not BG.__clsPicked then
         local slug = PlayerClassSlug()
         if slug and slug ~= BG.cls then
@@ -11765,32 +12993,21 @@ function BG.Build(page)
             BumpWeights()
         end
     end
-    coroutine.yield()
+
     local py = 8
     BG.py = py
     BG.page = page
-    coroutine.yield()
-    if _G.DF_STAGE and _G.DF_STAGE < 1 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "panels"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.08, "构建框架中") end; local __b0 = _G.DF_PROBE and debugprofilestop(); BuildPanels(page); if _G.DF_PROBE and __b0 then local __d = debugprofilestop() - __b0; if __d > (_G.DF_PROBE.bPanelsMax or 0) then _G.DF_PROBE.bPanelsMax = __d end end; _G.DF_CURSEC = nil
-    coroutine.yield()
-    if _G.DF_STAGE and _G.DF_STAGE < 2 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "specrow"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.12, "构建框架中") end; local __bS = _G.DF_PROBE and debugprofilestop(); local dollTop = BuildSpecRow(BG.panels[1], 8); if _G.DF_PROBE and __bS then local __d = debugprofilestop() - __bS; if __d > (_G.DF_PROBE.bSpecRowMax or 0) then _G.DF_PROBE.bSpecRowMax = __d end end
-    coroutine.yield()
-    if _G.DF_STAGE and _G.DF_STAGE < 3 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "doll"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.22, "构建框架中") end; local __b1 = _G.DF_PROBE and debugprofilestop(); local dollBotLocal = BuildDoll(BG.panels[1], dollTop); if _G.DF_PROBE and __b1 then local __d = debugprofilestop() - __b1; if __d > (_G.DF_PROBE.bDollMax or 0) then _G.DF_PROBE.bDollMax = __d end end; _G.DF_CURSEC = nil
-    local pb = PAGE_INSET
-    coroutine.yield()
-    if _G.DF_STAGE and _G.DF_STAGE < 4 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "mid"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.40, "构建框架中") end; local __b2 = _G.DF_PROBE and debugprofilestop(); BuildMid(BG.panels[2], BG.panels[3]); if _G.DF_PROBE and __b2 then local __d = debugprofilestop() - __b2; if __d > (_G.DF_PROBE.bMidMax or 0) then _G.DF_PROBE.bMidMax = __d end end; _G.DF_CURSEC = nil
-    coroutine.yield()
-    if _G.DF_STAGE and _G.DF_STAGE < 5 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "browser"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.60, "构建框架中") end; local __b3 = _G.DF_PROBE and debugprofilestop(); BuildBrowser(BG.panels[4]); if _G.DF_PROBE and __b3 then local __d = debugprofilestop() - __b3; if __d > (_G.DF_PROBE.bBrowserMax or 0) then _G.DF_PROBE.bBrowserMax = __d end end; _G.DF_CURSEC = nil
-    coroutine.yield()
-    if _G.DF_STAGE and _G.DF_STAGE < 6 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "genpop"
+    if not (BG.panels and BG.panels[5]) then BuildPanels(page) end
+    local dollTop = BuildSpecRow(BG.panels[1], 8)
+    BuildDoll(BG.panels[1], dollTop)
+    BuildMid(BG.panels[2], BG.panels[3])
+    BuildBrowser(BG.panels[4])
+
     BG.OpenGenPop = function()
         local prev = BG.OpenGenPop
         BG.BuildGenPop()
         if BG.OpenGenPop and BG.OpenGenPop ~= prev then BG.OpenGenPop() end
     end
-    _G.DF_CURSEC = nil
-    coroutine.yield()
-    coroutine.yield()
-    if _G.DF_STAGE and _G.DF_STAGE < 7 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "weight"
     BG.OpenWeightModal = function()
         local prev = BG.OpenWeightModal
         BG.BuildWeightModal()
@@ -11801,35 +13018,19 @@ function BG.Build(page)
         BG.BuildBwFilter()
         if BG.OpenBwFilter and BG.OpenBwFilter ~= prev then BG.OpenBwFilter() end
     end
-    if _G.DF_STAGE and _G.DF_STAGE < 8 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end
-    _G.DF_CURSEC = nil
-    coroutine.yield()
-    coroutine.yield()
     ns.GetBisSettingsPop = function() return nil end
-    if _G.DF_STAGE and _G.DF_STAGE < 9 then BG.built = true; BG.building = false; BG.needNames = true; BG.__wantDefault = true; return end; _G.DF_CURSEC = "ench"; if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.84, "构建框架中") end; local __b7 = _G.DF_PROBE and debugprofilestop(); if not _G.DF_NENCH then BuildEnchCard(BG.panels[5]) end; if _G.DF_PROBE and __b7 then local __d = debugprofilestop() - __b7; if __d > (_G.DF_PROBE.bEnchMax or 0) then _G.DF_PROBE.bEnchMax = __d end end; _G.DF_CURSEC = "tail"
-    coroutine.yield()
 
-    BG.panels[1]:SetPoint("TOPLEFT", page, "TOPLEFT", PAGE_INSET, -py)
-    BG.panels[1]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 391, pb)
-    BG.panels[2]:SetPoint("TOPLEFT", page, "TOPLEFT", 399, -py)
-    BG.panels[2]:SetPoint("BOTTOMRIGHT", page, "TOPLEFT", 623, -(py + 228))
-    BG.panels[3]:SetPoint("TOPLEFT", page, "TOPLEFT", 399, -(py + 236))
-    BG.panels[3]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 623, pb)
-    ns.__yslice()
-    BG.panels[4]:SetPoint("TOPLEFT", page, "TOPLEFT", 631, -py)
-    BG.panels[4]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 948, pb + ENCH_CARD_H + 8)
-    ns.__yslice()
-    BG.panels[5]:SetPoint("TOPLEFT", page, "BOTTOMLEFT", 631, pb + ENCH_CARD_H)
-    BG.panels[5]:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", 948, pb)
-    ns.__yslice()
+    if not _G.DF_NENCH then BuildEnchCard(BG.panels[5]) end
 
-    ns.__yslice()
-    ns.__yslice()
-    if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.90, "加载方案中") end
+    BG.LayoutBisPanels(page)
+    BG.__layoutMidPy = py
+    if BG.statRows then PaintStats() end
+
     BG.built = true
     BG.building = false
     BG.needNames = true
     BG.__wantDefault = true
+    if BG.UpdateProgress then BG.UpdateProgress(true) end
     if C_Timer and C_Timer.After then
         C_Timer.After(0, function()
             if BG.built and BG.__wantDefault then
@@ -11861,19 +13062,47 @@ function BG.Build(page)
             end
         end)
     end
-    ns.__yslice()
-    BG.ScheduleSweep()
-    ns.__yslice()
+    if _G.DF_SGC ~= false and type(collectgarbage) == "function" then pcall(collectgarbage, "restart") end
     BG.__gcFirst = true
     BG.FirstPaintChain()
     ns.OpenPerf.Mark("首绘")
+    BG.ScheduleSweep()
     if _G.DF_SGC ~= false and type(C_Timer) == "table" and C_Timer.After then
         C_Timer.After(3, function() if BG.GCDrain then BG.GCDrain() end end)
     end
+
+    local wco = coroutine.create(function()
+        pcall(EnsureEnchDB)
+        if coroutine.running() then coroutine.yield() end
+    do
+        pcall(function() if BG.EnsureArmorSel then BG.EnsureArmorSel() end end)
+        local sp0 = SpecRec and SpecRec()
+        if sp0 then
+            local cap0 = BG.usingPlan and BG.usingPlan.vol or nil
+            local dkSet = {}
+            local function warm(dk0)
+                ns.__yslice()
+                if dk0 == nil or dkSet[dk0] then return end
+                dkSet[dk0] = true
+                local ok0, e0 = pcall(CurEnch, sp0, dk0, cap0)
+                if ok0 and e0 ~= nil then pcall(EnchText, sp0, e0) end
+            end
+            for _, key0 in ipairs(ALL_SLOT_KEYS) do
+                local dk0 = key0
+                if key0 == "two-hand" or key0 == "main-hand" then dk0 = BG.MainDisp(sp0) end
+                warm(dk0)
+            end
+            warm(BG.MainDisp(sp0))
+            warm(OffKey(sp0))
+            warm("ranged")
+            for _, key0 in ipairs(SLOTS_LEFT) do warm(key0) end
+            for _, key0 in ipairs(SLOTS_RIGHT) do warm(key0) end
+        end
+    end
     end)
-    BG.__buildCo = bco
+    BG.__buildCo = wco
     ns.__ysLimit = ns.__ysLimit or {}
-    ns.__ysLimit[bco] = 0.08
+    ns.__ysLimit[wco] = 0.08
     BG.PumpArm()
 end
 
@@ -11884,7 +13113,7 @@ function BG.GCDrain()
         n = n + 1
         if not BG.built then BG.__noScan = false; pcall(collectgarbage, "restart"); return end
         pcall(collectgarbage, "step", 8)
-        if n < 60 then
+        if n < 8 then
             if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(0.05, step) else BG.__noScan = false; pcall(collectgarbage, "restart") end
         else
             BG.__noScan = false
@@ -11898,7 +13127,7 @@ end
 function BG.FirstPaintChain()
     if not BG.built then return end
     BG.__noScan = true
-    if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(0.6, function() BG.__noScan = false; if BG.built and not BG.__renderCo and BG.RequestRender then BG.RequestRender(4) end end) end
+    if type(C_Timer) == "table" and C_Timer.After then C_Timer.After(0.6, function() BG.__noScan = false; if BG.built and BG.RequestRender then BG.RequestRender(1) end end) end
     if _G.DF_SGC ~= false and type(collectgarbage) == "function" then pcall(collectgarbage, "stop") end
     BG.__phase = nil
     if type(CreateFrame) ~= "function" or type(coroutine) ~= "table" then
@@ -11907,7 +13136,7 @@ function BG.FirstPaintChain()
         if _G.DF_SGC ~= false and type(collectgarbage) == "function" then BG.GCDrain() end
         return
     end
-    if _G.DF_BisProgress then _G.DF_BisProgress.Show(0.90, L["绘制中"], "bis") end
+    if _G.DF_BisProgress and not BG.__firstLoadProg then _G.DF_BisProgress.Show(0.90, L["绘制中"], "bis") end
     BG.FirstPaintChain2()
 end
 
@@ -11927,6 +13156,7 @@ function BG.FirstPaintChain2()
     ns.__ysLimit[co] = 0.10
     if type(debugprofilestop) == "function" then BG.__renderStartMs = debugprofilestop() end
     BG.__renderOnDone = function()
+        BG.__firstRenderDone = true
         BG.__buildPaint = nil
         if BG.UpdateProgress then BG.UpdateProgress(true) end
         if _G.DF_SGC ~= false and type(collectgarbage) == "function" then BG.GCDrain() end

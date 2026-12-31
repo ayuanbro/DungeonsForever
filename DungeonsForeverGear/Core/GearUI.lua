@@ -166,7 +166,7 @@ local function ApplyFacIcon(r, id)
     end
 end
 local function EnsureGDCache()
-    if GD then return end
+    if GD and GD_SLOTS then return end
     local fn = ns.EnsureGearData
     GD = type(fn) == "function" and fn() or nil
     GD_ITEMS = GD and GD.items or {}
@@ -179,7 +179,8 @@ local function EnsureGDCache()
     GD_QLOC2 = type(ns.GearQuestLoc2) == "table" and ns.GearQuestLoc2 or nil
     GD_CHAIN = type(ns.GearQuestChain) == "table" and ns.GearQuestChain or nil
     GD_SRC_RACE = type(ns.GearQuestRace) == "table" and ns.GearQuestRace or nil
-    GD_SLOTS = type(ns.GearSlots) == "table" and ns.GearSlots or nil
+    if type(ns.GearSlots) ~= "table" and type(fn) == "function" then pcall(fn) end
+    GD_SLOTS = type(ns.GearSlots) == "table" and ns.GearSlots or GD_SLOTS
     for _, pair in ipairs(GD and GD.cls or {}) do
         CLS_LABEL[pair[1]] = pair[2]
         local arr
@@ -306,6 +307,8 @@ local G = {}
 ns.GearModule = G
 
 local ROW_FIELDS = { id = 1, name = 2, pack = 3, icon = 4 }
+G.EnsureGDCache = EnsureGDCache
+
 local ROW_MT = {
     __index = function(t, k)
         if k == 2 then
@@ -343,6 +346,14 @@ local ROW_MT = {
         if k == "st" then return math.floor(p / 33554432) % 2 == 1 and "new" or "" end
         if k == "s" then
             local sl = GD_SLOTS
+            if type(sl) ~= "table" then
+                sl = (type(ns.GearSlots) == "table") and ns.GearSlots or nil
+                if type(sl) ~= "table" then
+                    EnsureGDCache()
+                    sl = GD_SLOTS or ((type(ns.GearSlots) == "table") and ns.GearSlots or nil)
+                end
+                if type(sl) == "table" then GD_SLOTS = sl end
+            end
             if not sl then return "" end
             return sl[math.floor(p / 67108864) % 64 + 1] or ""
         end
