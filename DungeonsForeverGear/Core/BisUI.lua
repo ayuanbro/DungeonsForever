@@ -3131,7 +3131,7 @@ end
 
 local ROW_H = 46
 local PLAN_H = 28
-BG.PLAN_TALL = 40
+BG.PLAN_TALL = 43
 BG.CHIP_INK_PRESET = { 0.52, 0.68, 0.94 }
 local LIST_PAD = 8
 
@@ -7372,87 +7372,280 @@ BG.CHIP_INK_SRC = {
     other = { 0.70, 0.72, 0.76 },
 }
 
+function BG.HideSrcFanTray(ownerR)
+    local tr = BG.__srcFanTray
+    if not tr then return end
+    if ownerR and tr.__ownerR ~= ownerR then return end
+    tr.__ownerR = nil
+    if tr:IsShown() then tr:Hide() end
+end
+
+function BG.ScheduleSrcFanHide()
+    BG.__srcFanGen = (BG.__srcFanGen or 0) + 1
+    local g = BG.__srcFanGen
+    if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then
+        BG.HideSrcFanTray()
+        return
+    end
+    C_Timer.After(0.12, function()
+        if g ~= BG.__srcFanGen then return end
+        local tr = BG.__srcFanTray
+        if not tr or not tr:IsShown() then return end
+        local rok, onRow = pcall(function() return tr.__ownerR and tr.__ownerR:IsMouseOver() end)
+        local tok, onTray = pcall(function() return tr:IsMouseOver() end)
+        if not (rok and onRow) and not (tok and onTray) then
+            tr.__ownerR = nil
+            tr:Hide()
+        end
+    end)
+end
+
+function BG.EnsureSrcFanTray(r)
+    local tr = BG.__srcFanTray
+    if tr then return tr end
+    local host = (r and r.GetParent and r:GetParent() and r:GetParent():GetParent() and r:GetParent():GetParent():GetParent()) or BG.statParent or UIParent
+    if not host then return nil end
+    tr = CreateFrame("Frame", nil, host, "BackdropTemplate")
+    tr:SetSize(156, 48)
+    tr:SetFrameLevel((host:GetFrameLevel() or 1) + 150)
+    if tr.SetBackdropColor then tr:SetBackdropColor(0, 0, 0, 0) end
+    if tr.SetBackdropBorderColor then tr:SetBackdropBorderColor(0, 0, 0, 0) end
+    local builtBg = false
+    if ns.hui and ns.hui.BuildRoundedBG then
+        local base, border = ns.hui.BuildRoundedBG(tr, 6, ns.hui.layer.L1, "both", true, 1)
+        builtBg = (base ~= nil)
+        if ns.ForeverSkin and base then ns.ForeverSkin.Card(tr, base, border, nil, true) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard and tr.__dfLook then ns.ForeverSkin.WardrobeCard(tr) end
+    end
+    if not builtBg and tr.SetBackdrop then
+        tr:SetBackdrop({
+            bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
+            edgeFile = "Interface\\Buttons\\WHITE8X8",
+            edgeSize = 1,
+        })
+        tr:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.065, 0.07, 0.09, 0.98))
+        tr:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.9961, 0.8235, 0.0039, 0.95))
+    end
+    tr:EnableMouse(true)
+    tr.chips = {}
+    local chH = (ns.hui.ChipH and ns.hui.ChipH(13)) or 14.5
+    for i = 1, 7 do
+        local tc = ns.hui.MakeSolidChip(tr, tr:GetFrameLevel() + 2, chH)
+        tc:SetHeight(chH)
+        tc:EnableMouse(false)
+        tr.chips[i] = tc
+    end
+    tr:SetScript("OnEnter", function()
+        BG.__srcFanGen = (BG.__srcFanGen or 0) + 1
+    end)
+    tr:SetScript("OnLeave", function()
+        BG.ScheduleSrcFanHide()
+    end)
+    tr:Hide()
+    BG.__srcFanTray = tr
+    return tr
+end
+
+function BG.ShowSrcFanTray(r)
+    if not r or not r.__srcFanOn or not r:IsShown() then return end
+    if BG.page and ns.PageVisible and not ns.PageVisible(BG.page) then return end
+    local items = r.__srcFanItems
+    if type(items) ~= "table" or #items == 0 then return end
+    if not (ns.hui and ns.hui.MakeSolidChip and ns.hui.PaintSolidChip) then return end
+    local tr = BG.EnsureSrcFanTray(r)
+    if not tr then return end
+    BG.__srcFanGen = (BG.__srcFanGen or 0) + 1
+    local n = math.min(7, #items)
+    local cols = math.min(4, n)
+    local rowsN = math.ceil(n / 4)
+    local tw = 16 + (cols - 1) * 36 + 32
+    local th = rowsN * 21 + 6
+    tr:SetSize(tw, th)
+    local chH = (ns.hui.ChipH and ns.hui.ChipH(13)) or 14.5
+    for i = 1, #tr.chips do
+        local tc = tr.chips[i]
+        if i <= n then
+            local it = items[i]
+            tc:SetHeight(chH)
+            ns.hui.PaintSolidChip(tc, it.label, it.ink, 32, 11)
+            local col = (i - 1) % 4
+            local rowI = math.floor((i - 1) / 4)
+            tc:ClearAllPoints()
+            tc:SetPoint("TOPLEFT", tr, "TOPLEFT", 8 + col * 36, -(6 + rowI * 21))
+            tc:Show()
+        else
+            tc:Hide()
+        end
+    end
+    tr.__ownerR = r
+    tr:ClearAllPoints()
+    local trTh = th
+    local placeAbove = false
+    if BG.planScroll and r.GetBottom and BG.planScroll.GetBottom then
+        local ok1, rb = pcall(r.GetBottom, r)
+        local ok2, sb = pcall(BG.planScroll.GetBottom, BG.planScroll)
+        if ok1 and ok2 and type(rb) == "number" and type(sb) == "number" and (rb - trTh - 4) < sb then
+            placeAbove = true
+        end
+    end
+    if placeAbove then
+        tr:SetPoint("BOTTOMLEFT", r, "TOPLEFT", 0, 4)
+    else
+        tr:SetPoint("TOPLEFT", r, "BOTTOMLEFT", 0, -4)
+    end
+    tr:Show()
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive() and ns.ForeverSkin.Refresh then
+        ns.ForeverSkin.Refresh(tr)
+    end
+end
+
+function BG.HookPlanRowFan(r)
+    if not r or r.__fanHooked then return end
+    r.__fanHooked = true
+    if type(HookScript) == "function" then
+        HookScript(r, "OnEnter", function(self)
+            if self.__srcFanOn and self:IsShown() then
+                BG.ShowSrcFanTray(self)
+            end
+        end)
+        HookScript(r, "OnLeave", function(self)
+            if BG.__srcFanTray and BG.__srcFanTray:IsShown() and BG.__srcFanTray.__ownerR == self then
+                BG.ScheduleSrcFanHide()
+            end
+        end)
+        HookScript(r, "OnHide", function(self)
+            BG.HideSrcFanTray(self)
+        end)
+        HookScript(r, "OnClick", function()
+            BG.HideSrcFanTray()
+        end)
+    end
+    if BG.planScroll and not BG.__planFanScrollHooked and type(HookScript) == "function" then
+        BG.__planFanScrollHooked = true
+        HookScript(BG.planScroll, "OnMouseWheel", function()
+            BG.HideSrcFanTray()
+        end)
+    end
+end
+
 function BG.PaintSrcChips(r, set)
+    if not r then return end
     local cs = r.__srcChips
     if not cs then
         cs = {}
         r.__srcChips = cs
     end
+    r.__srcFanOn = false
+    r.__srcFanItems = nil
     if not set then
-        for i = 1, 7 do
-            local c = cs[i]
-            if c and c:IsShown() then c:Hide() end
+        for i = 1, #cs do
+            if cs[i] and cs[i]:IsShown() then cs[i]:Hide() end
         end
+        BG.HideSrcFanTray(r)
         return
     end
     if not (ns.hui and ns.hui.MakeSolidChip and ns.hui.PaintSolidChip) then return end
     local inks = BG.CHIP_INK_SRC
-    local used, ws = 0, {}
+    local items = {}
     for _, f in ipairs(FILTERS) do
         if set[f.id] then
-            used = used + 1
-            local c = cs[used]
-            if not c then
-                local __m0 = _G.DF_PROBE and debugprofilestop()
-                c = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 2, ns.hui.ChipH(13))
-                if _G.DF_PROBE and __m0 then local __d = debugprofilestop() - __m0; if __d > (_G.DF_PROBE.makeChipMax or 0) then _G.DF_PROBE.makeChipMax = __d end end
-                cs[used] = c
-            end
-            local __pc0 = _G.DF_PROBE and debugprofilestop()
-            ns.hui.PaintSolidChip(c, f.label, inks[f.id] or inks.other)
-            ws[used] = c:GetWidth() or 24
-            if _G.DF_PROBE and __pc0 then local __d = debugprofilestop() - __pc0; if __d > (_G.DF_PROBE.paintChipMax or 0) then _G.DF_PROBE.paintChipMax = __d end end
-            ns.__yslice()
+            items[#items + 1] = { label = f.label, ink = inks[f.id] or inks.other }
         end
     end
-    local tail = cs[7]
-    local cut = used
-    local function span(k)
-        local t = 0
-        for i = 1, k do t = t + (ws[i] or 0) + ((i > 1) and 4 or 0) end
-        return t
-    end
-    if used > 0 and span(used) > 170 then
-        cut = used - 1
-        while cut > 0 do
-            if not tail then
-                tail = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 2, ns.hui.ChipH(13))
-                cs[7] = tail
-            end
-            ns.hui.PaintSolidChip(tail, format("+%d", used - cut), inks.other)
-            if span(cut) + 4 + (tail:GetWidth() or 24) <= 170 then break end
-            cut = cut - 1
-        end
-    end
-    local x = 0
-    for i = 1, 7 do
-        local c = cs[i]
-        if c and i ~= 7 then
-            if i <= cut then
-                c:ClearAllPoints()
-                c:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 8 + x, 5)
-                c:Show()
-                x = x + (ws[i] or 24) + 4
-            elseif c:IsShown() then
-                c:Hide()
-            end
-        end
-    end
+    local used = #items
+    local chH = 14
+    local baseLvl = (r:GetFrameLevel() or 1) + 3
+
+    BG.HookPlanRowFan(r)
+
     if used == 0 then
-        if not tail then
-            tail = ns.hui.MakeSolidChip(r, (r:GetFrameLevel() or 0) + 2, ns.hui.ChipH(13))
-            cs[7] = tail
+        local c = cs[1]
+        if not c then
+            c = ns.hui.MakeSolidChip(r, baseLvl, chH13)
+            c:EnableMouse(false)
+            cs[1] = c
         end
-        ns.hui.PaintSolidChip(tail, L["未选来源"], inks.other)
-        tail:ClearAllPoints()
-        tail:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 8, 5)
-        tail:Show()
-    elseif cut < used then
-        tail:ClearAllPoints()
-        tail:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 8 + x, 5)
-        tail:Show()
-    elseif tail and tail:IsShown() then
-        tail:Hide()
+        c:SetHeight(chH)
+        ns.hui.PaintSolidChip(c, L["未选来源"], inks.other)
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -24)
+        c:SetFrameLevel(baseLvl + 1)
+        c:Show()
+        for i = 2, #cs do
+            if cs[i] and cs[i]:IsShown() then cs[i]:Hide() end
+        end
+        BG.HideSrcFanTray(r)
+        return
+    end
+
+    BG.HideSrcFanTray(r)
+    for i = 1, #cs do
+        if cs[i] then cs[i]:EnableMouse(false) end
+    end
+
+    if used < 5 then
+        for i = 1, used do
+            local it = items[i]
+            local c = cs[i]
+            if not c then
+                c = ns.hui.MakeSolidChip(r, baseLvl, chH)
+                c:EnableMouse(false)
+                cs[i] = c
+            end
+            c:SetHeight(chH)
+            ns.hui.PaintSolidChip(c, it.label, it.ink, 32, 11)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", r, "TOPLEFT", 8 + (i - 1) * 40, -24)
+            c:SetFrameLevel(baseLvl + i)
+            c:Show()
+        end
+    elseif used == 5 then
+        for i = 1, 5 do
+            local it = items[i]
+            local c = cs[i]
+            if not c then
+                c = ns.hui.MakeSolidChip(r, baseLvl, chH)
+                c:EnableMouse(false)
+                cs[i] = c
+            end
+            c:SetHeight(chH)
+            ns.hui.PaintSolidChip(c, it.label, it.ink, 32, 11)
+            c:ClearAllPoints()
+            if i == 5 then
+                c:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -24)
+            else
+                c:SetPoint("TOPLEFT", r, "TOPLEFT", 8 + (i - 1) * 40, -24)
+            end
+            c:SetFrameLevel(baseLvl + i)
+            c:Show()
+        end
+    else
+        r.__srcFanOn = true
+        r.__srcFanItems = items
+        local w = 30
+        local pitch = (used == 6) and 32.4 or 27
+        for i = 1, used do
+            local c = cs[i]
+            if not c then
+                c = ns.hui.MakeSolidChip(r, baseLvl, chH)
+                c:EnableMouse(false)
+                cs[i] = c
+            end
+            local it = items[i]
+            c:SetHeight(chH)
+            ns.hui.PaintSolidChip(c, it.label, it.ink, w, 10)
+            c:ClearAllPoints()
+            if i == used then
+                c:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -24)
+            else
+                c:SetPoint("TOPLEFT", r, "TOPLEFT", 8 + (i - 1) * pitch, -24)
+            end
+            c:SetFrameLevel(baseLvl + i)
+            c:Show()
+        end
+    end
+    for i = used + 1, #cs do
+        if cs[i]:IsShown() then cs[i]:Hide() end
     end
 end
 
@@ -7470,11 +7663,9 @@ local function PlanChip(r)
         c.t:SetWordWrap(false)
         c.t:SetText(L["预设"])
     end
-    c:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -7)
+    c:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -5)
     r.chip = c
-    BG.chipW = c:GetWidth() or 29
-    r.dot:ClearAllPoints()
-    r.dot:SetPoint("TOP", c, "BOTTOM", 0, -2)
+    BG.chipW = c:GetWidth() or 30
     return c
 end
 
@@ -7506,6 +7697,7 @@ function BG.FitPlanRows()
 end
 
 local function PaintPlans()
+    if BG.HideSrcFanTray then BG.HideSrcFanTray() end
     local __p0 = _G.DF_PROBE and debugprofilestop()
     local plans = PlansFor(BG.cls)
     if _G.DF_PROBE and __p0 then local __d = debugprofilestop() - __p0; if __d > (_G.DF_PROBE.plansForMax or 0) then _G.DF_PROBE.plansForMax = __d end end
@@ -7543,15 +7735,23 @@ local function PaintPlans()
             if r.__chipOn ~= chip or r.__h ~= rh then
                 r.__chipOn = chip
                 r.__h = rh
+                r.__chipInit = nil
                 r:SetHeight(rh)
                 r.title:ClearAllPoints()
                 if chip then
                     local __cc0 = _G.DF_PROBE and debugprofilestop()
                     local c = PlanChip(r)
+                    c:SetSize(30, 14)
+                    c:ClearAllPoints()
+                    c:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -5)
                     c:Show()
                     if _G.DF_PROBE and __cc0 then local __d = debugprofilestop() - __cc0; if __d > (_G.DF_PROBE.planChipMax or 0) then _G.DF_PROBE.planChipMax = __d end end
-                    r.title:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -4)
-                    r.title:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -(c:GetWidth() or 29) - 13, 22)
+                    r.title:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -5)
+                    r.title:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -(c:GetWidth() or 30) - 32, 24)
+                    r.dot:ClearAllPoints()
+                    r.dot:SetSize(13, 13)
+                    r.dot:SetPoint("RIGHT", c, "LEFT", -5, 0)
+                    r.__dotGbP = nil
                 else
                     if r.chip then r.chip:Hide() end
                     r.dot:ClearAllPoints()
@@ -7601,7 +7801,7 @@ local function PaintPlans()
             if r.__titleSig ~= tostring(full) .. "\1" .. tostring(short) then
                 local chosen = full or short
                 r.title:SetText(chosen)
-                if full and (r.title:GetStringWidth() or 0) > 168 then
+                if full and (r.title:GetStringWidth() or 0) > 132 then
                     chosen = short
                     r.title:SetText(short)
                 end
@@ -7613,10 +7813,16 @@ local function PaintPlans()
             if _G.DF_PROBE and __pt0 then local __d = debugprofilestop() - __pt0; if __d > (_G.DF_PROBE.planTextMax or 0) then _G.DF_PROBE.planTextMax = __d end end
             local __pc0 = _G.DF_PROBE and debugprofilestop()
             local wantSrcSet = chip and pe.srcSet or nil
-            if r.__chipInit ~= true or r.__lastChipSet ~= wantSrcSet then
+            local srcSig = ""
+            if wantSrcSet then
+                local flags = {}
+                for _, f in ipairs(FILTERS) do flags[#flags + 1] = wantSrcSet[f.id] and "1" or "0" end
+                srcSig = table.concat(flags)
+            end
+            if r.__chipInit ~= true or r.__lastChipSig ~= srcSig then
                 BG.PaintSrcChips(r, chip and pe.srcSet or nil)
                 r.__chipInit = true
-                r.__lastChipSet = wantSrcSet
+                r.__lastChipSig = srcSig
             end
             if _G.DF_PROBE and __pc0 then local __d = debugprofilestop() - __pc0; if __d > (_G.DF_PROBE.planChipsMax or 0) then _G.DF_PROBE.planChipsMax = __d end end
             r.dot:SetShown(active)
@@ -10769,6 +10975,7 @@ local function MakePlanRow(parent)
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     local hfx = ns.hui and ns.hui.HuiCardFX or nil
     if not (hfx and hfx(r, 6, 2)) then Cardify(r) end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
     r.title = MakeFS(r, 14, C_TEXT, "LEFT")
     r.title:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -2)
     r.title:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 8, 2)
