@@ -17107,7 +17107,7 @@ end
 local function areaMapIDOf(area)
     if not area then return nil end
     if area.uiMapID or area.mapID then return area.uiMapID or area.mapID end
-    local zid = area.areaID or area.zoneID
+    local zid = area.areaID
     local ds = getDS()
     local z = zid and ds and ds.Zone and ds.Zone(zid)
     return z and z.uiMapID or nil
@@ -17182,9 +17182,9 @@ function PD.RowsFishing(rows)
                 for _, ar in ipairs(cleanAreas) do
                     if type(ar.minSkill) == "number" and (not minSk or ar.minSkill < minSk) then
                         minSk = ar.minSkill
-                        noGet = ar.noGetaway or ar.avoidGetaway
+                        noGet = ar.noGetaway
                     elseif type(ar.minSkill) == "number" and ar.minSkill == minSk and not noGet then
-                        noGet = ar.noGetaway or ar.avoidGetaway
+                        noGet = ar.noGetaway
                     end
                 end
                 fishItems[#fishItems + 1] = {
@@ -17321,7 +17321,7 @@ end
 function PD.FishingAreaName(area)
     if not area then return L["无数据"] end
     local ds = getDS()
-    local zid = area.areaID or area.zoneID
+    local zid = area.areaID
     local name = area.name
     if (not name or name == "") and zid and ds and ds.RawText then name = ds.RawText("zone", zid) end
     if (not name or name == "") and zid then
@@ -17335,8 +17335,7 @@ end
 function PD.FishingAreaDetail(area, extra)
     local parts = {}
     if area.minSkill then parts[#parts + 1] = format(L["最低钓鱼技能 %d"], area.minSkill) end
-    local safe = area.noGetaway or area.avoidGetaway
-    if safe then parts[#parts + 1] = format(L["不脱钩技能 %d（含加成）"], safe) end
+    if area.noGetaway then parts[#parts + 1] = format(L["不脱钩技能 %d（含加成）"], area.noGetaway) end
     if area.note then parts[#parts + 1] = L[area.note] or area.note end
     if extra and extra ~= "" then parts[#parts + 1] = L[extra] or extra end
     return table.concat(parts, " · ")
@@ -17356,7 +17355,7 @@ function PD.RowsFishAreas(rows, fish, areas, col, tkey)
     local names, combined, seen, notes, ids = {}, {}, {}, {}, {}
     local function addArea(area, note)
         if type(area) ~= "table" then return end
-        local zid = area.areaID or area.zoneID
+        local zid = area.areaID
         local key = tostring(zid or area.uiMapID or area.mapID or area.name) .. ":" .. tostring(area.name or "")
         if note and zid and not notes[zid] then notes[zid] = note end
         if not seen[key] then seen[key] = true; combined[#combined + 1] = area end
@@ -17555,21 +17554,21 @@ function PD.GatherRouteCards(rows)
             end
             return cur
         end
-        local merged = {}
+        local merged, byGrp = {}, {}
         for _, b in ipairs(bands) do
             local rg = grpOf(b.minSkill or 1)
-            local last = merged[#merged]
-            if last and last._grp == rg then
+            local bucket = byGrp[rg]
+            if bucket then
                 local seenId = {}
-                for _, id in ipairs(last.itemIDs) do seenId[id] = true end
+                for _, id in ipairs(bucket.itemIDs) do seenId[id] = true end
                 for _, id in ipairs(b.itemIDs or {}) do
                     if not seenId[id] then
                         seenId[id] = true
-                        last.itemIDs[#last.itemIDs + 1] = id
+                        bucket.itemIDs[#bucket.itemIDs + 1] = id
                     end
                 end
                 local zcnt = {}
-                for _, z in ipairs(last.zones) do
+                for _, z in ipairs(bucket.zones) do
                     local aid = z.areaID or z[1]
                     if aid then zcnt[aid] = math.max(zcnt[aid] or 0, z.count or z[2] or 0) end
                 end
@@ -17584,21 +17583,24 @@ function PD.GatherRouteCards(rows)
                     return a.areaID < b2.areaID
                 end)
                 for k = #zl, 7, -1 do zl[k] = nil end
-                last.zones = zl
+                bucket.zones = zl
             else
                 local ids = {}
                 for k, id in ipairs(b.itemIDs or {}) do ids[k] = id end
                 local zs = {}
                 for k, z in ipairs(b.zones or {}) do zs[k] = z end
-                merged[#merged + 1] = {
+                bucket = {
                     minSkill = rg[1],
                     maxSkill = rg[2],
                     itemIDs = ids,
                     zones = zs,
                     _grp = rg,
                 }
+                byGrp[rg] = bucket
+                merged[#merged + 1] = bucket
             end
         end
+        table.sort(merged, function(a, b) return a.minSkill < b.minSkill end)
         routeBands = merged
     end
     local out = {}
@@ -17637,40 +17639,6 @@ function PD.GatherRouteCards(rows)
         }
     end
     return out
-end
-
-local function ClipFixedSteps(steps, target)
-    if not target or target >= 300 then
-        return steps, false
-    end
-    local out, clipped = {}, false
-    for _, st in ipairs(steps or {}) do
-        local a, b = st[1], st[2]
-        if a > target then break end
-        local nb, nq = math.min(b, target), st[4] or 0
-        local isClip = b > target
-        if isClip then
-            nq = math.max(1, math.ceil(nq * (target - a) / (b - a) - 1e-9))
-            clipped = true
-        end
-        local cp = {}
-        for k, v in pairs(st) do cp[k] = v end
-        cp[2], cp[4], cp._clip = nb, st.checkpoint and 0 or nq, isClip or nil
-        out[#out + 1] = cp
-    end
-    return out, clipped
-end
-
-function PD.FixedActivityList(slug, target)
-    return {}
-end
-
-function PD.FixedActivitySummary(summary, slug, target, current)
-    return summary
-end
-
-function PD.PushFixedActivitiesThrough(rows, activities, nextIndex, beforeSkill, current)
-    return nextIndex or 1
 end
 
 local function FixedShopData(target)
@@ -20068,7 +20036,6 @@ function PD.RowsLeveling(rows)
         local data = auto and res or FixedShopData(target)
         if not auto and data.manualActivityPending then
             PD.autoSnapshot, PD.autoSnapshotSlug = data, PD.cur
-            PD.PushFixedActivitiesThrough(rows, PD.FixedActivityList(PD.cur, target), 1, nil, curLv)
         end
         PD.lvSummary = {
             target = target, auto = auto,
@@ -20379,8 +20346,6 @@ function PD.RowsLeveling(rows)
         PushGap(rows, 4)
     end
 
-    local guideActivities = not auto and PD.FixedActivityList(PD.cur, target) or {}
-    local nextActivity = 1
     if steps and #steps > 0 then
         if auto then
             local warn = {}
@@ -20454,9 +20419,6 @@ function PD.RowsLeveling(rows)
         rows[#rows + 1] = { kind = "lvhead", h = 18, col = 1, noTip = true }
         local producedBefore = {}
         for index, st in ipairs(steps) do
-            if not auto then
-                nextActivity = PD.PushFixedActivitiesThrough(rows, guideActivities, nextActivity, tonumber(st[1]), curLv)
-            end
             local rec = PD.StepRecipe(st) or recOf[st[3]]
             local ri = nil
             if rec and (rec.mats or rec.learn) then
@@ -20593,7 +20555,6 @@ function PD.RowsLeveling(rows)
             end
         end
     end
-    if not auto then PD.PushFixedActivitiesThrough(rows, guideActivities, nextActivity, nil, curLv) end
     if trackAll then
         for _, spec in ipairs(rows) do
             if spec.trackCur then spec.cur = true; break end

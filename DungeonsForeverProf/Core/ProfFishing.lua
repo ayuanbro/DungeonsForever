@@ -103,7 +103,7 @@ local function fishingData(opts)
     for id, raw in pairs(source.fish or {}) do
         if type(raw) == "table" then
             local numID = tonumber(id)
-            local areas = clone(raw.areas or raw.a or {})
+            local areas = clone(raw.areas or {})
             if numID then mergeExtraFishAreas(numID, areas, DS) end
             local f = {}
             for key, value in pairs(raw) do f[key] = clone(value) end

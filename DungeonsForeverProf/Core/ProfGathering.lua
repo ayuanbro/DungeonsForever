@@ -79,7 +79,7 @@ local function zoneNames(locations)
     local names, seen = {}, {}
     local DS = getDS()
     for _, area in ipairs(locations or {}) do
-        local id = type(area) == "table" and (area.areaID or area.zoneID or area[1]) or (type(area) == "number" and area or nil)
+        local id = type(area) == "table" and (area.areaID or area[1]) or (type(area) == "number" and area or nil)
         if type(id) == "number" and not seen[id] then
             seen[id] = true
             local nm = DS and type(DS.ZoneName) == "function" and DS.ZoneName(id) or ("#" .. tostring(id))
@@ -167,7 +167,7 @@ function G.Steps(slug, target, opts)
             if hi == nil and type(bands[i + 1]) == "table" and type(bands[i + 1].minSkill) == "number" and bands[i + 1].minSkill > lo then
                 hi = bands[i + 1].minSkill
             end
-            add(lo, hi, band.zones or band.areas or {}, band.itemIDs, band)
+            add(lo, hi, band.zones or {}, band.itemIDs, band)
         end
     end
     return #out > 0 and out or nil
