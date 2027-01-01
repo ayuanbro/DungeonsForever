@@ -812,7 +812,7 @@ local FLOOR_NAMES = {
         { "Final Boss", "尾王", "尾王" },
     },
     barrow_deeps = {
-        { "Barrow Deeps", "深穴", "深穴" },
+        { "Barrow Deeps", "深穴", "地深獸穴" },
     },
     the_deadmines = {
         { "Deadmines", "死亡矿井", "死亡礦坑" },
@@ -851,7 +851,7 @@ local FLOOR_NAMES = {
     blackfathom_deeps = {
         { "The Pool of Ask'Ar", "阿斯卡之池", "阿斯卡之池" },
         { "Moonshrine Sanctum", "月神圣地密室", "月光神殿密室" },
-        { "The Forgotten Pool", "遗忘之池", "遗忘之池" },
+        { "The Forgotten Pool", "遗忘之池", "遺忘之池" },
     },
     gnomeregan = {
         { "The Hall of Gears", "齿轮大厅", "齒輪大廳" },
@@ -932,14 +932,14 @@ local function FloorWord(s)
     s = StripOrd(s)
     if s == "上一层入口" then return L["上楼"] end
     if s == "下一层入口" then return L["下楼"] end
-    return s
+    return ns.TR(s)
 end
 
 local function FloorName(id, idx)
     if not id then return nil end
     local ov = ns.FloorName
     local t0 = ov and ov[id] and ov[id][idx]
-    if t0 then return t0 end
+    if t0 then return ns.TR(t0) end
     local arr = FLOOR_NAMES[FLOOR_KEY[id] or id]
     local t = arr and arr[idx]
     if not t then return nil end
@@ -1192,7 +1192,7 @@ function M.BossesFor(id)
             local meta = s[3]
             local lv
             if type(meta) == "string" then
-                local n = tonumber(meta:match("%s*(%d+)%s*级"))
+                local n = tonumber(meta:match("%s*(%d+)%s*级") or meta:match("%s*(%d+)%s*級"))
                 if n then lv = n end
             end
             out[#out + 1] = { en = s[1], zh = s[2] or s[1], npc = s[4] or "", items = s[5] or {}, lv = lv,
@@ -1472,7 +1472,7 @@ function M.NotePinsFor(id, floor)
                     out = out or {}
                     out[#out + 1] = {
                         kind = "note", left = p[1], top = p[2],
-                        text = (type(p[3]) == "string") and p[3] or "",
+                        text = (type(p[3]) == "string") and ns.TR(p[3]) or "",
                     }
                 end
             end
@@ -1640,12 +1640,12 @@ function M.SpellRowFor(sid, fbName, fbDesc, fbIcon)
         local nm, ic
         if GetSpellInfo then
             local ok, n1, _r, n3 = pcall(GetSpellInfo, sid)
-            if ok then nm, ic = n1, n3 end
+            if ok then nm, ic = ns.Dot(n1), n3 end
         end
         if not nm and C_Spell and C_Spell.GetSpellInfo then
             local ok, info = pcall(C_Spell.GetSpellInfo, sid)
             if ok and type(info) == "table" then
-                nm, ic = info.name, info.iconID
+                nm, ic = ns.Dot(info.name), info.iconID
             end
         end
         if not ic and C_Spell and C_Spell.GetSpellTexture then
@@ -3871,7 +3871,7 @@ function M.ResetSideAfterSwitch(frame, id, detailEn)
     M.SyncPins()
     M.SyncSide(frame, true)
     if not (frame.__listReady and frame.__blocksReady and frame.__rowsReady) then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 侧栏行池未就绪 list=") .. tostring(frame.__listReady) .. " blocks=" .. tostring(frame.__blocksReady) .. " rows=" .. tostring(frame.__rowsReady)
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 侧栏行池未就绪 list=")) .. tostring(frame.__listReady) .. " blocks=" .. tostring(frame.__blocksReady) .. " rows=" .. tostring(frame.__rowsReady)
             .. " frame=" .. tostring(frame) .. " curId=" .. tostring(M.curId))
         if M.EnsureSideReady then M.EnsureSideReady(frame) end
         M.SyncSide(frame, true)
@@ -5070,7 +5070,7 @@ function M.SyncSide(forceFrame, force)
                         if cd == nil or cd == "" then cd = hit.text end
                     end
                 end
-                if sidN and (cn == nil or cn == "") then cn = "法术 #" .. sidN end
+                if sidN and (cn == nil or cn == "") then cn = ns.TR("法术 #") .. sidN end
                 r.__sid = sidN
                 r.fs:SetText(cn or "")
                 r.ds:SetText(cd or "")
@@ -6748,7 +6748,7 @@ function MC.TrySolve()
     if #cpts < 3 then return end
     local aff = MC.Solve(cpts)
     if not aff then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 三点太接近/共线，解不出，请换更分散的点再 add"))
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 三点太接近/共线，解不出，请换更分散的点再 add")))
         return
     end
     local minx, maxx, miny, maxy = 1, 0, 1, 0
@@ -6762,7 +6762,7 @@ function MC.TrySolve()
     local w, h = maxx - minx, maxy - miny
     local mc = math.max(math.abs(aff.a), math.abs(aff.b), math.abs(aff.d), math.abs(aff.e))
     if w < 0.15 or h < 0.15 or mc > 0.02 then
-        print(string.format((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 这些点太集中/共线（横跨 %.0f%%、纵跨 %.0f%%），解出来会偏，先不保存。请走到横向和纵向都更远的位置继续 /dfpos add。"), w * 100, h * 100))
+        print(string.format((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 这些点太集中/共线（横跨 %.0f%%、纵跨 %.0f%%），解出来会偏，先不保存。请走到横向和纵向都更远的位置继续 /dfpos add。")), w * 100, h * 100))
         return
     end
     if MC.__calibRegion then
@@ -6788,13 +6788,13 @@ function MC.TrySolve()
             MC.__calibOn = false
             MC.__calibRegion = false
             MC.__calibSlot = nil
-            print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 第 %d 区标定已保存（%d 点）。按所在区域自动选标定。"), slot, #cpts))
+            print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 第 %d 区标定已保存（%d 点）。按所在区域自动选标定。")), slot, #cpts))
             return true
         end
     end
     MC.Save(MC.__calibId, MC.__calibFloor, aff)
     MC.__calibOn = false
-    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 标定完成并已保存（%d 点，横跨 %.0f%% 纵跨 %.0f%%）。/dfpos on 显示绿点。"), #cpts, w * 100, h * 100))
+    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 标定完成并已保存（%d 点，横跨 %.0f%% 纵跨 %.0f%%）。/dfpos on 显示绿点。")), #cpts, w * 100, h * 100))
     return true
 end
 
@@ -6802,16 +6802,16 @@ function MC.Begin()
     local MP = ns.MapPlayer
     local v = MP and MP.ActiveView and MP.ActiveView()
     if not v then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 先打开副本地图（在副本内）再标定"))
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 先打开副本地图（在副本内）再标定")))
         return
     end
     if not MC.InInstance() then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 你当前不在副本内，无法标定"))
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 你当前不在副本内，无法标定")))
         return
     end
     local cur = MC.CurrentSlug()
     if cur and v.__mpId ~= cur then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 当前显示的不是你所在副本的图（应为本图：") .. tostring(cur) .. "）")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. string.format(ns.TR("[DF]|r 当前显示的不是你所在副本的图（应为本图：%s）"), tostring(cur))))
         return
     end
     cpts = {}
@@ -6819,13 +6819,13 @@ function MC.Begin()
     MC.__calibRegion = false
     MC.__calibId, MC.__calibFloor = v.__mpId, v.__mpFloor
     MC.Keep(true)
-    print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 标定开始：") .. tostring(v.__mpId) .. " 第 " .. tostring(v.__mpFloor) .. " 层")
-    print("走到 Boss 附近，在地图上点选该 Boss 图标（选中会变大），再输入 /dfpos add；换 3 个分散的 Boss（横向、纵向都要拉开，别排成一条线）。点太挤会提示不保存。")
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. string.format(ns.TR("[DF]|r 标定开始：%s 第 %s 层"), tostring(v.__mpId), tostring(v.__mpFloor))))
+    print(ns.TR("走到 Boss 附近，在地图上点选该 Boss 图标（选中会变大），再输入 /dfpos add；换 3 个分散的 Boss（横向、纵向都要拉开，别排成一条线）。点太挤会提示不保存。"))
 end
 
 function MC.Add()
     if not MC.__calibOn then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 先 /dfpos cal 开始标定"))
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 先 /dfpos cal 开始标定")))
         return
     end
     local MP = ns.MapPlayer
@@ -6833,11 +6833,11 @@ function MC.Add()
     local id = (v and v.__mpId) or MC.__calibId
     local floor = (v and v.__mpFloor) or MC.__calibFloor
     if id ~= MC.__calibId then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 当前显示的不是标定开始的图，请 /dfpos cal 重新开始"))
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 当前显示的不是标定开始的图，请 /dfpos cal 重新开始")))
         return
     end
     if #cpts > 0 and floor ~= MC.__calibFloor then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 点数要标在同一层：当前第 ") .. tostring(floor) .. " 层，已记录第 " .. tostring(MC.__calibFloor) .. " 层，请切回该层再 add")
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. string.format(ns.TR("[DF]|r 点数要标在同一层：当前第 %s 层，已记录第 %s 层，请切回该层再 add"), tostring(floor), tostring(MC.__calibFloor))))
         return
     end
     local px, py, pname
@@ -6857,6 +6857,7 @@ function MC.Add()
         local cid = (type(UnitCreatureID) == "function") and UnitCreatureID("target") or nil
         local function sec(vv) return type(_G.issecretvalue) == "function" and _G.issecretvalue(vv) or false end
         if sec(nm) then nm = nil end
+        nm = ns.Dot(nm)
         if sec(cid) then cid = nil end
         if type(pins) == "table" then
             if cid then
@@ -6880,17 +6881,17 @@ function MC.Add()
         end
     end
     if not px then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 先在地图上点选一个 Boss 图标（让它变大/选中），再 /dfpos add"))
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 先在地图上点选一个 Boss 图标（让它变大/选中），再 /dfpos add")))
         return
     end
     MC.__calibFloor = floor
     local wx, wy = MC.World()
     if not wx then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 世界定位还没就绪，稍等 1-2 秒再 /dfpos add"))
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 世界定位还没就绪，稍等 1-2 秒再 /dfpos add")))
         return
     end
     cpts[#cpts + 1] = { px = px, py = py, wx = wx, wy = wy }
-    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 记录 %d/3：%s  图 %.1f%%,%.1f%%  世界 %.1f,%.1f"), #cpts, tostring(pname or "?"), px * 100, py * 100, wx, wy))
+    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 记录 %d/3：%s  图 %.1f%%,%.1f%%  世界 %.1f,%.1f")), #cpts, tostring(pname or "?"), px * 100, py * 100, wx, wy))
     MC.TrySolve()
 end
 
@@ -6923,21 +6924,21 @@ local function overlayClick()
     if py < 0 then py = 0 elseif py > 1 then py = 1 end
     local wx, wy = MC.World()
     if not wx then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 世界定位还没就绪，稍等一下再点"))
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 世界定位还没就绪，稍等一下再点")))
         return
     end
     cpts[#cpts + 1] = { px = px, py = py, wx = wx, wy = wy }
-    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 记录 %d/3：图 %.1f%%,%.1f%%  世界 %.1f,%.1f"), #cpts, px * 100, py * 100, wx, wy))
+    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 记录 %d/3：图 %.1f%%,%.1f%%  世界 %.1f,%.1f")), #cpts, px * 100, py * 100, wx, wy))
     if #cpts >= 3 and MC.TrySolve() then destroyOverlay() end
 end
 
 function MC.ClickStart()
     local MP = ns.MapPlayer
     local v = MP and MP.ActiveView and MP.ActiveView()
-    if not v then print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 先打开副本地图再点标定")) return end
-    if not MC.InInstance() then print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 你当前不在副本内，无法标定")) return end
+    if not v then print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 先打开副本地图再点标定"))) return end
+    if not MC.InInstance() then print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 你当前不在副本内，无法标定"))) return end
     local cur = MC.CurrentSlug()
-    if cur and v.__mpId ~= cur then print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 当前显示的不是你所在副本的图（应为本图：") .. tostring(cur) .. "）") return end
+    if cur and v.__mpId ~= cur then print((_G.DF_NS.VisualComp.Code("ff8080") .. string.format(ns.TR("[DF]|r 当前显示的不是你所在副本的图（应为本图：%s）"), tostring(cur)))) return end
     cpts = {}
     MC.__calibOn = true
     MC.__calibRegion = false
@@ -6954,8 +6955,8 @@ function MC.ClickStart()
     ov:SetScript("OnClick", overlayClick)
     ov:Show()
     calibOverlay = ov
-    print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 点击标定：") .. tostring(v.__mpId) .. " 第 " .. tostring(v.__mpFloor) .. " 层")
-    print("站到一个你能在图上认出的位置，在地图上点一下；换 3 个不同位置各点一次。")
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. string.format(ns.TR("[DF]|r 点击标定：%s 第 %s 层"), tostring(v.__mpId), tostring(v.__mpFloor))))
+    print(ns.TR("站到一个你能在图上认出的位置，在地图上点一下；换 3 个不同位置各点一次。"))
 end
 
 function MC.Stop()
@@ -6964,27 +6965,27 @@ function MC.Stop()
     cpts = {}
     destroyOverlay()
     MC.Keep(false)
-    print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 标定已停止"))
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 标定已停止")))
 end
 
 function MC.Info()
     local MP = ns.MapPlayer
     local v = MP and MP.ActiveView and MP.ActiveView()
-    if not v then print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 没有打开的副本图")) return end
+    if not v then print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 没有打开的副本图"))) return end
     local aff = MC.Get(v.__mpId, v.__mpFloor)
     local wx, wy = MC.World()
-    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 图=%s 层=%s 已标定=%s 开关=%s 世界=%s,%s"), tostring(v.__mpId), tostring(v.__mpFloor), tostring(aff ~= nil), tostring(MC.LocationEnabled()), tostring(wx), tostring(wy)))
+    print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 图=%s 层=%s 已标定=%s 开关=%s 世界=%s,%s")), tostring(v.__mpId), tostring(v.__mpFloor), tostring(aff ~= nil), tostring(MC.LocationEnabled()), tostring(wx), tostring(wy)))
     local DNz = ns.PathLocator
     if DNz and DNz.IsRunning and DNz.IsRunning() then
         local zx, zy, zz = DNz.Get()
-        print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 定位z=%s"), tostring(zz)))
+        print(string.format((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 定位z=%s")), tostring(zz)))
     end
 end
 
 SLASH_DFPOS1 = "/dfpos"
 SlashCmdList["DFPOS"] = function(msg)
     if not (ns.PathLocator and ns.PathLocator.Enabled and ns.PathLocator.Enabled()) then
-        print((_G.DF_NS.VisualComp.Code("ff8080") .. "[DF]|r 副本内定位已停用"))
+        print((_G.DF_NS.VisualComp.Code("ff8080") .. ns.TR("[DF]|r 副本内定位已停用")))
         return
     end
     msg = (msg or ""):lower():gsub("%s+", "")
@@ -6997,7 +6998,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if MC.__calibOn then
             MC.__calibRegion = true
             MC.__calibSlot = slot
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 分区点击标定") .. (slot and ("（第" .. slot .. "区）") or "") .. "：站到目标区域，在这张图上点 3 个不同位置。")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 分区点击标定")) .. (slot and string.format(ns.TR("（第%d区）"), slot) or "") .. ns.TR("：站到目标区域，在这张图上点 3 个不同位置。"))
         end
     elseif msg == "cal2" or msg == "region" or msg:match("^cal2%d$") or msg:match("^region%d$") then
         local slot = tonumber(msg:match("(%d)$"))
@@ -7005,7 +7006,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if MC.__calibOn then
             MC.__calibRegion = true
             MC.__calibSlot = slot
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 分区标定") .. (slot and ("（第" .. slot .. "区）") or "") .. "：站到目标区域，点选 3 个分散 Boss 各 /dfpos add。")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 分区标定")) .. (slot and string.format(ns.TR("（第%d区）"), slot) or "") .. ns.TR("：站到目标区域，点选 3 个分散 Boss 各 /dfpos add。"))
         end
     elseif msg == "rgnauto" then
         local MP = ns.MapPlayer
@@ -7014,7 +7015,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if v and type(db) == "table" then
             db.mapRegionForce = db.mapRegionForce or {}
             db.mapRegionForce[tostring(v.__mpId) .. "|" .. tostring(v.__mpFloor)] = nil
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 分区：自动(按位置)"))
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 分区：自动(按位置)")))
         end
     elseif msg:match("^rgn%d+$") then
         local n = tonumber(msg:match("(%d+)$"))
@@ -7024,7 +7025,7 @@ SlashCmdList["DFPOS"] = function(msg)
         if v and n and type(db) == "table" then
             db.mapRegionForce = db.mapRegionForce or {}
             db.mapRegionForce[tostring(v.__mpId) .. "|" .. tostring(v.__mpFloor)] = n
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已强制使用第 ") .. n .. " 区标定（/dfpos rgnauto 恢复自动）")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. string.format(ns.TR("[DF]|r 已强制使用第 %d 区标定（/dfpos rgnauto 恢复自动）"), n)))
         end
     elseif msg:match("^area%d+$") then
         local n = tonumber(msg:match("(%d+)$"))
@@ -7041,9 +7042,9 @@ SlashCmdList["DFPOS"] = function(msg)
             local DN = ns.PathLocator
             if DN and DN.IsRunning and DN.IsRunning() then local _, _, z0 = DN.Get(); zz = z0 end
             t[#t + 1] = { x = wx, y = wy, z = zz, n = n }
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已标记此处用第 ") .. n .. " 区坐标（本图共 " .. #t .. " 处标记）")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. string.format(ns.TR("[DF]|r 已标记此处用第 %d 区坐标（本图共 %d 处标记）"), n, #t)))
         else
-            print((_G.DF_NS.VisualComp.Code("ffff80") .. "[DF]|r 需要副本内、地图已打开、定位就绪"))
+            print((_G.DF_NS.VisualComp.Code("ffff80") .. ns.TR("[DF]|r 需要副本内、地图已打开、定位就绪")))
         end
     elseif msg == "stop" then MC.Stop()
     elseif msg == "on" then
@@ -7051,25 +7052,25 @@ SlashCmdList["DFPOS"] = function(msg)
         local MP = ns.MapPlayer
         local v = MP and MP.ActiveView and MP.ActiveView()
         if v and not MC.Get(v.__mpId, v.__mpFloor) then
-            print((_G.DF_NS.VisualComp.Code("ffb84d") .. "[DF]|r 当前图还没标定，绿点不会显示。先 /dfpos cal，走到 Boss 附近点选其图标再 /dfpos add，共 3 个。"))
+            print((_G.DF_NS.VisualComp.Code("ffb84d") .. ns.TR("[DF]|r 当前图还没标定，绿点不会显示。先 /dfpos cal，走到 Boss 附近点选其图标再 /dfpos add，共 3 个。")))
         else
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 副本地图定位：开（地图与标记 → 自身位置）"))
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 副本地图定位：开（地图与标记 → 自身位置）")))
         end
     elseif msg == "off" then
         if not M.hideSelf then M.ToggleSelf() end
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 副本地图定位：关（地图与标记 → 自身位置）"))
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 副本地图定位：关（地图与标记 → 自身位置）")))
     elseif msg == "help" then
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 副本地图定位命令："))
-        print("  /dfpos cal  开始标定（副本内，用当前这张图）")
-        print("  走到 Boss 附近 -> 点地图上的 Boss 图标选中 -> /dfpos add ，换 3 个分散 Boss")
-        print("  /dfpos click  备用：直接在地图上点你所在位置 3 次")
-        print("  /dfpos on | off  开关实时绿点（占用导航箭头）")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 副本地图定位命令：")))
+        print(ns.TR("  /dfpos cal  开始标定（副本内，用当前这张图）"))
+        print(ns.TR("  走到 Boss 附近 -> 点地图上的 Boss 图标选中 -> /dfpos add ，换 3 个分散 Boss"))
+        print(ns.TR("  /dfpos click  备用：直接在地图上点你所在位置 3 次"))
+        print(ns.TR("  /dfpos on | off  开关实时绿点（占用导航箭头）"))
         print("  /dfpos info | clear | stop")
     elseif msg == "clear" then
         local MP = ns.MapPlayer
         local v = MP and MP.ActiveView and MP.ActiveView()
         if v then MC.Clear(v.__mpId, v.__mpFloor) end
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF]|r 已清除当前图标定"))
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[DF]|r 已清除当前图标定")))
     else MC.Info() end
 end
 

@@ -284,7 +284,7 @@ do
         if name ~= "gamma" and name ~= "brightness" and name ~= "contrast" then return end
         if ns.VisualComp.enabled and ns.VisualComp.Changed() and not ns.VisualComp.warned then
             ns.VisualComp.warned = true
-            local msg = "DungeonsForever: 画面设置已变化，输入 /reload 后插件将按设计原色显示。"
+            local msg = ns.TR("DungeonsForever: 画面设置已变化，输入 /reload 后插件将按设计原色显示。")
             if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
                 DEFAULT_CHAT_FRAME:AddMessage(msg)
             elseif type(print) == "function" then
@@ -621,7 +621,7 @@ function ns.EnsureProfAPI(noLoad)
                 return tostring(e) .. "\n" .. (debugstack and debugstack(2) or "")
             end)
             if not ok then
-                print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 专业模块懒加载初始化出错（已跳过）：|r\n") .. tostring(err))
+                print((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[无限副本手册] 专业模块懒加载初始化出错（已跳过）：|r\n")) .. tostring(err))
             end
         end
     end
@@ -1081,7 +1081,7 @@ boot:SetScript("OnEvent", function(self, event, name)
             return tostring(e) .. "\n" .. debugstack(2)
         end)
         if not ok then
-            print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 初始化回调出错（已跳过，不影响后续模块）：|r\n") .. tostring(err))
+            print((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[无限副本手册] 初始化回调出错（已跳过，不影响后续模块）：|r\n")) .. tostring(err))
         end
         C_Timer.After(0, step)
     end
@@ -1153,7 +1153,7 @@ function ns.Init(fn)
             return tostring(e) .. "\n" .. debugstack(2)
         end)
         if not ok then
-            print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 初始化回调出错（已跳过，不影响后续模块）：|r\n") .. tostring(err))
+            print((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[无限副本手册] 初始化回调出错（已跳过，不影响后续模块）：|r\n")) .. tostring(err))
         end
         return
     end
@@ -1639,7 +1639,7 @@ do
             local ok, err = coroutine.resume(j.co)
             if not ok then
                 _G.DF_LAST_PAINT_ERR = tostring(err)
-                print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 页面渲染出错（已停止该次渲染）：|r") .. tostring(err))
+                print((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[无限副本手册] 页面渲染出错（已停止该次渲染）：|r")) .. tostring(err))
                 break
             end
             if coroutine.status(j.co) == "dead" then break end
@@ -1699,7 +1699,7 @@ SlashCmdList["DFMEMLUA"] = function()
         memAfterGC = mem2, heapAfterGC = heap2,
     }
     if #log > 50 then table.remove(log, 1) end
-    print(format("[DFMem] %.2f MB -> GC后 %.2f MB (Lua堆 %.2f -> %.2f MB)",
+    print(format(ns.TR("[DFMem] %.2f MB -> GC后 %.2f MB (Lua堆 %.2f -> %.2f MB)"),
         mem1 / 1024, mem2 / 1024, heap1 / 1024, heap2 / 1024))
 end
 
@@ -1781,7 +1781,7 @@ local function drainLazy(list, label)
         if not ok then
             bad = bad + 1
             if DEFAULT_CHAT_FRAME and bad <= 3 then
-                DEFAULT_CHAT_FRAME:AddMessage((_G.DF_NS.VisualComp.Code("ff5555") .. "DungeonsForever|r ") .. label .. "第 " .. i .. " 项初始化失败：" .. tostring(err))
+                DEFAULT_CHAT_FRAME:AddMessage((_G.DF_NS.VisualComp.Code("ff5555") .. "DungeonsForever|r ") .. string.format(ns.TR("%s第 %d 项初始化失败：%s"), label, i, tostring(err)))
             end
         end
         list[i] = nil
@@ -1885,12 +1885,12 @@ moduleBoot:SetScript("OnEvent", function(self, event, name)
             end
         end
     end
-    local bad = drainLazy(_G.DF_PROF_LAZY, "专业模块")
-    bad = bad + drainLazy(_G.DF_MODULE_LAZY, "页面模块")
+    local bad = drainLazy(_G.DF_PROF_LAZY, ns.TR("专业模块"))
+    bad = bad + drainLazy(_G.DF_MODULE_LAZY, ns.TR("页面模块"))
     _G.DF_PROF_LAZY = nil
     _G.DF_MODULE_LAZY = nil
     if bad > 0 and DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage((_G.DF_NS.VisualComp.Code("ff5555") .. "DungeonsForever|r 有 ") .. bad .. " 项页面模块初始化失败，请检查对应子插件是否已启用。")
+        DEFAULT_CHAT_FRAME:AddMessage((_G.DF_NS.VisualComp.Code("ff5555") .. "DungeonsForever|r ") .. string.format(ns.TR("有 %d 项页面模块初始化失败，请检查对应子插件是否已启用。"), bad))
     end
 end)
 

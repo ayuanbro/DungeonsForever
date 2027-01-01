@@ -80,7 +80,7 @@ end
 
 local function nkey(v)
     if type(v) ~= "string" then return nil end
-    v = v:gsub("[%s'%-%.,:]", "")
+    v = ns.Dot(v):gsub("[%s'%-%.,:]", "")
     if v == "" then return nil end
     return v:lower()
 end
@@ -123,6 +123,11 @@ local function build()
                             bosses[#bosses + 1] = { en = s[1], rare = (meta:find("稀有", 1, true) or meta:find("Rare", 1, true)) ~= nil }
                         end
                     end
+                end
+                -- 首领战名称和生物名称不同时，两种写法都认
+                for n, en in pairs(ns.BossAlias and ns.BossAlias[slug] or {}) do
+                    local k = nkey(n)
+                    if k and not names[k] then names[k] = en end
                 end
                 t[slug] = { names = names, all = all, bosses = bosses }
             end
@@ -469,7 +474,7 @@ function M.DumpLog(n)
     table.sort(out, function(a, b)
         return (tonumber(a:match("^(%d+)")) or 0) < (tonumber(b:match("^(%d+)")) or 0)
     end)
-    print((_G.DF_NS.VisualComp.Code("46bf72") .. "bossKill|r log ") .. #out .. " 条")
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. "bossKill|r log ") .. #out .. ns.TR(" 条"))
     local from = math.max(1, #out - n + 1)
     for i = from, #out do print("  " .. out[i]) end
 end

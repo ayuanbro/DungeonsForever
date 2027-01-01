@@ -495,11 +495,13 @@ T.RegisterProvider({
         local ql = string.lower(tostring(q or ""))
         local out = {}
         for i = 1, #RAIDS do
-            local nm = RAIDS[i]
-            local pos = string.find(string.lower(nm), ql, 1, true)
+            -- 显示译名，打开时仍用原名；两种写法都能搜到
+            local key = RAIDS[i]
+            local nm = ns.TR(key)
+            local pos = string.find(string.lower(nm), ql, 1, true) or string.find(string.lower(key), ql, 1, true)
             if pos then
                 local sc = (pos == 1) and ((string.lower(nm) == ql) and 100 or 90) or 60
-                out[#out + 1] = { id = "raid:" .. i, name = nm, score = sc }
+                out[#out + 1] = { id = "raid:" .. i, name = nm, score = sc, open = function() openRaid({ name = key }) end }
                 if #out >= (cap or 8) then break end
             end
         end
@@ -690,8 +692,9 @@ T.RegisterProvider({
         local ql = string.lower(tostring(q or ""))
         local out = {}
         for i = 1, #EXPLORE_NAV do
-            local nm = EXPLORE_NAV[i][1]
-            local pos = string.find(string.lower(nm), ql, 1, true)
+            local key = EXPLORE_NAV[i][1]
+            local nm = ns.TR(key)
+            local pos = string.find(string.lower(nm), ql, 1, true) or string.find(string.lower(key), ql, 1, true)
             if pos then
                 out[#out + 1] = { id = "enav:" .. i, name = nm, score = (pos == 1) and 90 or 60 }
                 if #out >= (cap or 4) then break end
@@ -1009,6 +1012,7 @@ T.RegisterProvider({
         if qs == "" then return {} end
         local hit = string.find(qs, "施法材料", 1, true) or qs == "材料"
             or string.find(qs, "法术材料", 1, true) or qs == "本职业材料"
+            or string.find(qs, ns.TR("法术材料"), 1, true) or qs == ns.TR("本职业材料")
         if not hit then return {} end
         local QS = ns.QuestSearchModule
         if not (QS and type(QS.MaterialInfo) == "function") then return {} end

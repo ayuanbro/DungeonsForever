@@ -1397,7 +1397,7 @@ end
 
 local function ThemeName(key)
     local pal = ns.hui and ns.hui.palette and ns.hui.palette[key]
-    return (pal and pal.name) or key
+    return (pal and ns.TR(pal.name)) or key
 end
 
 local function CurTheme()
@@ -2954,12 +2954,12 @@ end)
 
 local PAGE_ALIASES = {
     fb = "Dungeons",    ["副本"] = "Dungeons",
-    tb = "Raids",       ["团本"] = "Raids",
-    zy = "Professions", ["专业"] = "Professions",
+    tb = "Raids",       ["团本"] = "Raids", ["團本"] = "Raids",
+    zy = "Professions", ["专业"] = "Professions", ["專業"] = "Professions",
     ts = "Explore",     ["探索"] = "Explore",
-    hp = "Collections", ["藏品"] = "Collections",
-    wm = "Factions",    ["声望"] = "Factions",
-    bis = "Bis",        ["配装"] = "Bis",
+    hp = "Collections", ["藏品"] = "Collections", ["收藏"] = "Collections",
+    wm = "Factions",    ["声望"] = "Factions", ["聲望"] = "Factions",
+    bis = "Bis",        ["配装"] = "Bis", ["配裝"] = "Bis",
     zn = "Tier",        ["指南"] = "Tier",
 }
 local chipCalib
@@ -3106,11 +3106,11 @@ SlashCmdList["DUNGEONSFOREVER"] = function(msg)
         ns.Toggle()
         return
     end
-    if cmd == "对齐" or cmd == "卡片" or cmd:lower() == "chip" then
+    if cmd == "对齐" or cmd == "對齊" or cmd == "卡片" or cmd:lower() == "chip" then
         ns.OpenChipCalib()
         return
     end
-    if cmd == "rank" or cmd == "动作条" or cmd == "法術" then
+    if cmd == "rank" or cmd == "动作条" or cmd == "動作條" or cmd == "法術" then
         if ns.SpellRankUI then
             ns.SpellRankUI.Toggle()
         else
@@ -3134,7 +3134,7 @@ SlashCmdList["DUNGEONSFOREVER"] = function(msg)
         end
         return
     end
-    if cmd == "hint" or cmd == "模拟" or cmd == "待办" or cmd:match("^hint%s") or cmd:match("^模拟%s") then
+    if cmd == "hint" or cmd == "模拟" or cmd == "待办" or cmd == "模擬" or cmd == "待辦" or cmd:match("^hint%s") or cmd:match("^模拟%s") or cmd:match("^模擬%s") then
         if ns.ZoneHint and ns.ZoneHint.SimCommand then
             ns.ZoneHint.SimCommand(cmd:match("^%S+%s*(.*)$"))
         else
@@ -3152,9 +3152,9 @@ SlashCmdList["DUNGEONSFOREVER"] = function(msg)
         return
     end
     print((_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "]|r " .. L["用法：/df 或 /fbsc 打开或关闭界面。"])
-    print("  /df fb|副本 · tb|团本 · zy|专业 · ts|探索 · hp|藏品 · wm|声望 · bis|配装 · zn|指南 · rank|动作条 — " .. L["直达对应页"])
+    print(ns.TR("  /df fb|副本 · tb|团本 · zy|专业 · ts|探索 · hp|藏品 · wm|声望 · bis|配装 · zn|指南 · rank|动作条 — ") .. L["直达对应页"])
     print("  /dfspeed — " .. L["载入速度"]
           .. "（" .. L["省电"] .. " / " .. L["标准"] .. " / " .. L["激进"] .. "）")
     print("  /dfgate — " .. L["进度条"] .. "（demo / off）")
-    print("  /df 对齐 — " .. L["卡片与文字对齐校准"])
+    print(ns.TR("  /df 对齐 — ") .. L["卡片与文字对齐校准"])
 end

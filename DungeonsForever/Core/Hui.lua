@@ -318,7 +318,7 @@ do
                 if ns.hui.RefreshFontObjects then ns.hui.RefreshFontObjects() end
                 RunThemeHooks(ns.hui.__themeListeners)
             end)
-            print((_G.DF_NS.VisualComp.Code("ff6b6b") .. "DungeonsForever|r 主题切换失败，已还原：") .. tostring(err))
+            print((_G.DF_NS.VisualComp.Code("ff6b6b") .. "DungeonsForever|r " .. ns.TR("主题切换失败，已还原：")) .. tostring(err))
         end
         ns.hui.__themeSwitching = nil
         return ok
@@ -1799,7 +1799,7 @@ do
                 local mfs = more:CreateFontString(nil, "OVERLAY")
                 mfs:SetFont(ns.FONT, fsSz + 5, "")
                 mfs:SetPoint("CENTER", more, "CENTER", 0, 1)
-                mfs:SetText("›")
+                mfs:SetText(ns.TR("›"))
                 mfs:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb, ca))
                 local sub = it.sub
                 more:SetScript("OnClick", function()

@@ -30,6 +30,31 @@ ns.DL = function(s)
     return s
 end
 
+-- 原先写死、没有走 L 的显示文字统一经过 ns.TR：译文放在对应语言的 Locales 里，查不到就原样显示
+-- 只对列在这里的语言生效；enUS 补齐译文后再加进来
+local TR_ON = (type(DF_Locale) == 'function') and ({ zhTW = true })[DF_Locale()]
+ns.TR = function(s)
+    if TR_ON and type(s) == 'string' then
+        return rawget(L, s) or s
+    end
+    return s
+end
+
+-- 繁中客户端的名字里混用两种间隔号：U+00B7「·」和 U+2027「‧」，界面字体 ARKai_T 没有后者，会画成方框
+-- ns.Dot 统一成 U+00B7，显示客户端名字、按名字比对之前都先过一遍；其他语言原样返回
+ns.Dot = function(s)
+    if TR_ON and type(s) == 'string' and not (type(issecretvalue) == 'function' and issecretvalue(s)) then
+        return (s:gsub('‧', '·'))
+    end
+    return s
+end
+-- 换回 U+2027 的写法，给 /target 这类只认客户端原名的地方补一次；没有间隔号时返回 nil
+ns.DotAlt = function(s)
+    if TR_ON and type(s) == 'string' and s:find('·', 1, true) then
+        return (s:gsub('·', '‧'))
+    end
+end
+
 local gl = (type(DF_Locale) == 'function') and DF_Locale() or 'zhCN'
 if gl == 'zhTW' or gl == 'enUS' then return end
 

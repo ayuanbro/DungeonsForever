@@ -569,7 +569,7 @@ local function BookRows(ctx)
         list[i] = {
             id = iid, base = iid, ikey = ItemKey("book", iid), ikind = "book", cntKind = "book",
             name = ItemName(iid), icon = ItemIcon(iid),
-            sub = sub, desc = desc,
+            sub = sub, desc = ns.TR(desc),
             areaID = loc.area, x = loc.x, y = loc.y,
         }
     end
@@ -606,7 +606,7 @@ local function TurnInRows(ctx)
     local subTxt, descTxt = L["可上交"], L["在幽暗城上交背包里的书"]
     if spot then
         subTxt = string.format("%s · %.1f, %.1f", L["可上交"], spot.x, spot.y)
-        local nm, pl = tostring(spot.npc or ""), tostring(spot.place or "")
+        local nm, pl = ns.TR(tostring(spot.npc or "")), ns.TR(tostring(spot.place or ""))
         if nm ~= "" and pl ~= "" then
             descTxt = string.format(L["%s（%s）"], nm, pl)
         elseif nm ~= "" then
@@ -674,7 +674,7 @@ local function BagRows(ctx)
                             id = BAG_TOY, base = BAG_TOY, ikey = ItemKey("collect", BAG_TOY), ikind = "collect",
                             cntKind = "bag",
                             name = qn or L["睡袋"], icon = ItemIcon(BAG_TOY), sub = sub,
-                            desc = loc.place, areaID = loc.area, x = loc.x, y = loc.y, qid = q,
+                            desc = ns.TR(loc.place), areaID = loc.area, x = loc.x, y = loc.y, qid = q,
                         } }
                     end
                     return nil
@@ -709,7 +709,7 @@ local function TorchRows(ctx)
             list[#list + 1] = {
                 id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect", cntKind = "torch",
                 name = ItemName(iid) or L["守夜人火炬"], icon = icon, sub = sub,
-                desc = t[8], areaID = areaID, x = x, y = y,
+                desc = ns.TR(t[8]), areaID = areaID, x = x, y = y,
             }
         end
     end
@@ -770,7 +770,7 @@ local function BannerRows(ctx)
                 id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect", cntKind = "banner",
                 name = ItemName(iid) or L["血色旗帜"], icon = icon,
                 sub = L["副本内"],
-                desc = b[8], areaID = areaID,
+                desc = ns.TR(b[8]), areaID = areaID,
                 jump = function()
                     if ns.OpenPage then ns.OpenPage("Explore") end
                     local EG = ns.ExploreModule
@@ -1072,7 +1072,7 @@ local function FinishQuestScan(sc)
             local sub = dun
             local locdesc = dun
             if ps[2] and ps[2] ~= "" then
-                locdesc = dun .. " · " .. ps[2]
+                locdesc = dun .. " · " .. ns.TR(ps[2])
                 if ps[4] and ps[5] then locdesc = locdesc .. string.format(" %.1f, %.1f", ps[4], ps[5]) end
             end
             locdesc = locdesc .. " · " .. string.format(L["完成后解锁《%s》"], mainName or dun)
@@ -1101,7 +1101,7 @@ local function FinishQuestScan(sc)
             end
             local locdesc = dun
             if place and place ~= "" then
-                locdesc = dun .. " · " .. place
+                locdesc = dun .. " · " .. ns.TR(place)
                 if x and y then locdesc = locdesc .. string.format(" %.0f,%.0f", x, y) end
             end
             if lvreq then
@@ -1390,7 +1390,15 @@ local function PLearn(ctx)
         if src == "quest" then
             nQuest = nQuest + 1
             it.sub = L["任务获得"]
-            if q and q.name and q.name ~= "" then it.sub = it.sub .. " · " .. q.name end
+            if q and q.name and q.name ~= "" then
+                local qn = ns.TR(q.name)
+                -- 子插件的任务名是简体，繁中客户端优先用客户端自己的任务名
+                if DF_Locale() == "zhTW" and q.qid and DG and DG.QuestName then
+                    local v, ok = DG.QuestName(q.qid)
+                    if ok then qn = v end
+                end
+                it.sub = it.sub .. " · " .. qn
+            end
             it.badge = (DG and DG.Q_BADGE_PRE_BG) and { t = L["任务"], col = DG.Q_BADGE_PRE_BG } or nil
             it.mapID = q and q.uiMapId or nil
             it.x = q and q.x or nil
@@ -1623,7 +1631,16 @@ local function ArgentExalted()
 end
 
 local AD_DUNGEON_SLUGS = { stratholme_main = true, stratholme_service = true, scholomance = true }
-local AD_FIELD_ZONES = { ["东瘟疫之地"] = true, ["西瘟疫之地"] = true, ["Eastern Plaguelands"] = true, ["Western Plaguelands"] = true }
+local AD_FIELD_ZONES = { ["东瘟疫之地"] = true, ["西瘟疫之地"] = true, ["東瘟疫之地"] = true, ["Eastern Plaguelands"] = true, ["Western Plaguelands"] = true }
+-- 1422 西瘟疫之地、1423 东瘟疫之地：再按 uiMapID 取客户端自己的地图名，不受语言写法影响
+if C_Map and C_Map.GetMapInfo then
+    for _, id in ipairs({ 1422, 1423 }) do
+        local ok, mi = pcall(C_Map.GetMapInfo, id)
+        if ok and type(mi) == "table" and type(mi.name) == "string" and mi.name ~= "" then
+            AD_FIELD_ZONES[mi.name] = true
+        end
+    end
+end
 
 local function NameHasAD(name)
     if type(name) ~= "string" then return false end
@@ -3239,7 +3256,7 @@ local function SimSpells(n)
         list[i] = {
             id = 900000 + i,
             base = 900000 + i,
-            name = t[1],
+            name = ns.TR(t[1]),
             icon = SIM_ICON .. t[2],
             learn = t[3] + lap * 6,
             rank = t[4],
@@ -3283,9 +3300,9 @@ local function SimBooks(n)
         local lap = math.floor((i - 1) / #SIM_BOOKS)
         list[i] = {
             id = 800000 + i, base = 800000 + i,
-            name = t[1], icon = "Interface\\Icons\\INV_Misc_Book_09",
+            name = ns.TR(t[1]), icon = "Interface\\Icons\\INV_Misc_Book_09",
             sub = string.format("%.1f, %.1f", t[2] + lap, t[3]),
-            desc = t[4],
+            desc = ns.TR(t[4]),
             areaID = 130, x = t[2] + lap, y = t[3],
         }
     end
@@ -3300,9 +3317,9 @@ local function SimQuests(n)
         local simOv = OV_LEGEND.todo
         list[i] = {
             id = 700000 + i, base = 700000 + i,
-            name = t[1], icon = simOv.sym,
-            sub = string.format(L["%s · 可接等级 %d"], t[2], t[6]),
-            desc = string.format("%s · %s %.0f,%.0f", t[2], t[3], t[4] + lap, t[5]),
+            name = ns.TR(t[1]), icon = simOv.sym,
+            sub = string.format(L["%s · 可接等级 %d"], ns.TR(t[2]), t[6]),
+            desc = string.format("%s · %s %.0f,%.0f", ns.TR(t[2]), ns.TR(t[3]), t[4] + lap, t[5]),
             lvreq = t[6], can = t[7],
             discTex = QDISC, discCol = OVDiscCol(nil, "todo"),
             sym = simOv.sym, symCol = { simOv.ink[1], simOv.ink[2], simOv.ink[3] },
@@ -3772,7 +3789,7 @@ local SIM_USAGE = "/dfhint 4 3 8 · /dfhint spells 8 · /dfhint off"
 
 function Z.SimCommand(msg)
     local s = Trim(tostring(msg or "")):lower()
-    local head = (_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "·模拟]|r "
+    local head = (_G.DF_NS.VisualComp.Code("46bf72") .. "[") .. L["无限副本手册"] .. "·" .. ns.TR("模拟") .. "]|r "
     if s == "" then
         local res = Z.Collect(Z.Context())
         res.key = Z.Key(res.ctx)

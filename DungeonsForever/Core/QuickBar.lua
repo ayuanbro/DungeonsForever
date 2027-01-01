@@ -201,11 +201,12 @@ local function BossCountText(rec)
     return format(L["%d 个首领"], #rec.bosses)
 end
 
+-- 名字和位置只在显示时换成当前语言，key 保持原名，点击后按它打开团本页
 local function RaidRow(name, rec)
     return {
-        text = name,
-        tip = name .. "  " .. (rec.nameEn or "") .. "\n"
-            .. (rec.zone and rec.zone ~= "" and (rec.zone .. " · ") or "")
+        text = ns.TR(name),
+        tip = ns.TR(name) .. "  " .. (rec.nameEn or "") .. "\n"
+            .. (rec.zone and rec.zone ~= "" and (ns.TR(rec.zone) .. " · ") or "")
             .. L["团本"] .. " · " .. format(L["等级 %d-%d"], rec.levelMin or 0, rec.levelMax or 0)
             .. "\n" .. BossCountText(rec),
         act = "raid",
