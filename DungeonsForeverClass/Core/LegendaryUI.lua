@@ -1365,6 +1365,41 @@ function LG.Hide()
     LG.shown = false
 end
 
+
+local QUAL_LABEL = { [3] = "精良品质", [4] = "史诗品质", [5] = "传说品质" }
+
+local function LivePage(p)
+    if type(p) ~= "table" or type(p.kvs) ~= "table" then return p end
+    local out = {}
+    for k, v in pairs(p) do out[k] = v end
+    local kvs = {}
+    for i = 1, #p.kvs do
+        local kv = p.kvs[i]
+        local row = { kv[1], kv[2], kv[3], kv[4] }
+        local kdot = row[3]
+        local kid = (type(kdot) == "string" and (tonumber(kdot:match("^(%d+)%s*$")) or tonumber(kdot:match("^(%d+)%s*·")))) or nil
+        if kid and type(GetInfo) == "function" then
+            local info = { GetInfo(kid) }
+            local nm, q, ilvl, minLv = info[1], info[3], info[4], info[5]
+            local ready = (type(nm) == "string" and nm ~= "" and type(ilvl) == "number" and ilvl > 0)
+            if ready then
+                if type(kdot) == "string" and kdot:match("^%d+%s*·") then
+                    local suffix = QUAL_LABEL[q] or (kdot:gsub("^%d+%s*·%s*", ""))
+                    row[3] = tostring(kid) .. " · " .. suffix
+                    row[2] = nm
+                end
+                if (row[1] == "等级" or (type(row[2]) == "string" and row[2]:find("物品等级", 1, true))) then
+                    local minPart = (type(minLv) == "number" and minLv > 0) and format("需要等级 %d", minLv) or "无等级要求"
+                    row[2] = minPart .. " · " .. format("物品等级 %d", ilvl)
+                end
+            end
+        end
+        kvs[i] = row
+    end
+    out.kvs = kvs
+    return out
+end
+
 function LG.Render()
     if not TT.built then return end
     Build()
@@ -1377,7 +1412,22 @@ function LG.Render()
     LG.shown = true
     local idx, p = CurPage()
     PaintLeft(idx)
-    PaintRight(p)
+    PaintRight(LivePage(p))
+end
+
+
+if type(CreateFrame) == "function" then
+    local evF = CreateFrame("Frame")
+    if evF and type(evF.RegisterEvent) == "function" then
+        evF:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+        evF:SetScript("OnEvent", function()
+            if not LG.shown then return end
+            local now = (type(GetTime) == "function" and GetTime()) or 0
+            if now - (LG.__lastInfoRender or 0) < 0.25 then return end
+            LG.__lastInfoRender = now
+            LG.Render()
+        end)
+    end
 end
 
 LG.Has = function()

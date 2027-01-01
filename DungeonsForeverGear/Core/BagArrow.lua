@@ -41,12 +41,229 @@ local SCROLL_TAG = {
     [217496] = { "合成", "橙色" },
 }
 
+local NORMAL_SCROLL_TAG = {
+    [954] = { "力量", "黑色" },
+    [955] = { "智力", "黑色" },
+    [1180] = { "耐力", "黑色" },
+    [1181] = { "精神", "黑色" },
+    [1477] = { "敏捷", "黑色" },
+    [1478] = { "护甲", "黑色" },
+    [1711] = { "耐力", "黑色" },
+    [1712] = { "精神", "黑色" },
+    [2289] = { "力量", "黑色" },
+    [2290] = { "智力", "黑色" },
+    [3012] = { "敏捷", "黑色" },
+    [3013] = { "护甲", "黑色" },
+    [4419] = { "智力", "黑色" },
+    [4421] = { "护甲", "黑色" },
+    [4422] = { "耐力", "黑色" },
+    [4424] = { "精神", "黑色" },
+    [4425] = { "敏捷", "黑色" },
+    [4426] = { "力量", "黑色" },
+    [10305] = { "护甲", "黑色" },
+    [10306] = { "精神", "黑色" },
+    [10307] = { "耐力", "黑色" },
+    [10308] = { "智力", "黑色" },
+    [10309] = { "敏捷", "黑色" },
+    [10310] = { "力量", "黑色" },
+}
+local SCROLL_TAG_KIND = {}
+for id, tag in pairs(NORMAL_SCROLL_TAG) do
+    SCROLL_TAG[id] = tag
+    SCROLL_TAG_KIND[id] = "normal"
+end
+local SCROLL_CATEGORIES = {
+    { "mage", "法师" },
+    { "normal", "普通" },
+}
+
+local POTION_CATEGORIES = {
+    { "all", "全部" },
+    { "sp", "法伤" },
+    { "heal", "治疗" },
+    { "sta", "耐力" },
+    { "str", "力量" },
+    { "agi", "敏捷" },
+    { "int", "智力" },
+    { "spi", "精神" },
+    { "crit", "暴击" },
+    { "hit", "命中" },
+    { "exp", "精准" },
+    { "haste", "急速" },
+    { "mp5", "回蓝" },
+    { "ap", "攻强" },
+    { "armor", "护甲" },
+    { "resist", "抗性" },
+    { "flask", "合剂" },
+    { "combat", "战斗" },
+    { "utility", "功能" },
+}
+
+local POTION_TAG = {
+    [2454] = { "力量", "橙色", { "str" } },
+    [2455] = { "回蓝", "蓝色", { "mp5" } },
+    [2456] = { "活力", "绿色", { "heal", "mp5" } },
+    [2457] = { "敏捷", "橙色", { "agi" } },
+    [2458] = { "生命", "绿色", { "sta" } },
+    [2459] = { "迅捷", "黑色", { "utility" } },
+    [2633] = { "解毒", "黑色", { "utility" } },
+    [3382] = { "生命", "绿色", { "heal" } },
+    [3383] = { "智力", "蓝色", { "int" } },
+    [3384] = { "抗魔", "蓝色", { "resist" } },
+    [3385] = { "回蓝", "蓝色", { "mp5" } },
+    [3386] = { "清毒", "黑色", { "utility" } },
+    [3387] = { "无敌", "黑色", { "utility" } },
+    [3388] = { "生命", "绿色", { "heal" } },
+    [3389] = { "护甲", "蓝色", { "armor" } },
+    [3390] = { "敏捷", "橙色", { "agi" } },
+    [3391] = { "力量", "橙色", { "str" } },
+    [3823] = { "隐形", "黑色", { "utility" } },
+    [3825] = { "生命", "绿色", { "sta" } },
+    [3826] = { "生命", "绿色", { "heal" } },
+    [3827] = { "回蓝", "蓝色", { "mp5" } },
+    [3828] = { "侦测", "黑色", { "utility" } },
+    [4596] = { "生命", "绿色", { "heal" } },
+    [4623] = { "石盾", "蓝色", { "armor", "combat" } },
+    [5631] = { "怒气", "橙色", { "str", "combat" } },
+    [5633] = { "怒气", "橙色", { "str", "combat" } },
+    [5634] = { "自由", "黑色", { "utility" } },
+    [5996] = { "呼吸", "黑色", { "utility" } },
+    [5997] = { "护甲", "蓝色", { "armor" } },
+    [6048] = { "暗抗", "蓝色", { "resist", "combat" } },
+    [6049] = { "火抗", "蓝色", { "resist", "combat" } },
+    [6050] = { "冰抗", "蓝色", { "resist", "combat" } },
+    [6051] = { "圣抗", "蓝色", { "resist", "combat" } },
+    [6052] = { "自抗", "蓝色", { "resist", "combat" } },
+    [6149] = { "回蓝", "蓝色", { "mp5" } },
+    [6372] = { "速游", "黑色", { "utility" } },
+    [6373] = { "法伤", "紫色", { "sp" } },
+    [6662] = { "力量", "橙色", { "str" } },
+    [8529] = { "缓落", "黑色", { "utility" } },
+    [8827] = { "行走", "黑色", { "utility" } },
+    [8949] = { "敏捷", "橙色", { "agi" } },
+    [8951] = { "护甲", "蓝色", { "armor" } },
+    [8956] = { "献祭", "黑色", { "combat" } },
+    [9030] = { "滋补", "黑色", { "utility" } },
+    [9036] = { "抗魔", "蓝色", { "resist" } },
+    [9088] = { "暗抗", "蓝色", { "resist" } },
+    [9144] = { "回蓝", "蓝色", { "mp5" } },
+    [9154] = { "侦测", "黑色", { "utility" } },
+    [9155] = { "法伤", "紫色", { "sp" } },
+    [9172] = { "隐形", "黑色", { "utility" } },
+    [9179] = { "智力", "蓝色", { "int" } },
+    [9187] = { "敏捷", "橙色", { "agi" } },
+    [9197] = { "梦境", "黑色", { "utility" } },
+    [9206] = { "力量", "橙色", { "str" } },
+    [9224] = { "屠魔", "橙色", { "ap", "combat" } },
+    [9233] = { "侦测", "黑色", { "utility" } },
+    [9264] = { "法伤", "紫色", { "sp" } },
+    [10592] = { "猫眼", "黑色", { "utility" } },
+    [12190] = { "昏睡", "黑色", { "utility" } },
+    [12820] = { "攻强", "橙色", { "ap" } },
+    [13442] = { "怒气", "橙色", { "str", "combat" } },
+    [13443] = { "回蓝", "蓝色", { "mp5" } },
+    [13444] = { "回蓝", "蓝色", { "mp5" } },
+    [13445] = { "护甲", "蓝色", { "armor" } },
+    [13446] = { "生命", "绿色", { "heal" } },
+    [13447] = { "智精", "蓝色", { "int", "spi" } },
+    [13452] = { "敏爆", "橙色", { "agi", "crit" } },
+    [13453] = { "力命", "橙色", { "str", "sta" } },
+    [13454] = { "法伤", "紫色", { "sp" } },
+    [13455] = { "石盾", "蓝色", { "armor", "combat" } },
+    [13456] = { "冰抗", "蓝色", { "resist", "combat" } },
+    [13457] = { "火抗", "蓝色", { "resist", "combat" } },
+    [13458] = { "自抗", "蓝色", { "resist", "combat" } },
+    [13459] = { "暗抗", "蓝色", { "resist", "combat" } },
+    [13460] = { "圣抗", "蓝色", { "resist", "combat" } },
+    [13461] = { "奥抗", "蓝色", { "resist", "combat" } },
+    [13462] = { "净化", "黑色", { "utility" } },
+    [13506] = { "石化", "黑色", { "utility", "flask" } },
+    [13510] = { "生命", "绿色", { "sta", "flask" } },
+    [13511] = { "回蓝", "蓝色", { "mp5", "int", "flask" } },
+    [13512] = { "法伤", "紫色", { "sp", "flask" } },
+    [13513] = { "全抗", "蓝色", { "resist", "flask" } },
+    [14894] = { "双回", "绿色", { "heal", "mp5" } },
+    [17708] = { "法伤", "紫色", { "sp" } },
+    [18253] = { "活力", "绿色", { "heal", "mp5" } },
+    [18294] = { "呼吸", "黑色", { "utility" } },
+    [19440] = { "解毒", "黑色", { "utility" } },
+    [20002] = { "昏睡", "黑色", { "utility" } },
+    [20004] = { "生命", "绿色", { "heal" } },
+    [20007] = { "5回", "蓝色", { "mp5" } },
+    [20008] = { "解定", "黑色", { "utility" } },
+    [21546] = { "法伤", "紫色", { "sp" } },
+    [241650] = { "生命", "绿色", { "heal" } },
+    [246948] = { "攻强", "橙色", { "ap" } },
+    [247239] = { "生命", "绿色", { "heal" } },
+    [247240] = { "生命", "绿色", { "heal" } },
+    [247241] = { "生命", "绿色", { "heal" } },
+    [247242] = { "生命", "绿色", { "heal" } },
+    [247754] = { "法伤", "紫色", { "sp" } },
+    [247755] = { "力量", "橙色", { "str" } },
+    [250327] = { "感知", "黑色", { "utility" } },
+    [250328] = { "敏智", "橙色", { "agi", "int" } },
+    [250329] = { "命甲", "绿色", { "sta", "armor" } },
+    [250330] = { "奶强", "绿色", { "heal" } },
+    [250331] = { "奶强", "绿色", { "heal" } },
+    [250332] = { "奶强", "绿色", { "heal" } },
+    [250333] = { "奶强", "绿色", { "heal" } },
+    [250334] = { "生命", "绿色", { "sta" } },
+    [250335] = { "生命", "绿色", { "sta" } },
+    [250336] = { "双回", "绿色", { "heal", "mp5" } },
+    [250337] = { "智爆", "蓝色", { "int", "crit" } },
+    [250338] = { "精爆", "蓝色", { "spi", "crit" } },
+    [250339] = { "5回", "蓝色", { "mp5" } },
+    [250340] = { "5回", "蓝色", { "mp5" } },
+    [250341] = { "5回", "蓝色", { "mp5" } },
+    [250342] = { "法伤", "紫色", { "sp" } },
+    [250343] = { "法伤", "紫色", { "sp" } },
+    [250344] = { "精神", "蓝色", { "spi" } },
+    [250345] = { "精神", "蓝色", { "spi" } },
+    [250346] = { "精神", "蓝色", { "spi" } },
+    [250347] = { "精神", "蓝色", { "spi" } },
+    [250348] = { "精爆", "蓝色", { "spi", "crit" } },
+    [250349] = { "力量", "橙色", { "str" } },
+    [250350] = { "力敏", "橙色", { "str", "agi" } },
+    [250351] = { "力爆", "橙色", { "str", "crit" } },
+    [250353] = { "智力", "蓝色", { "int" } },
+    [250354] = { "智力", "蓝色", { "int" } },
+    [250932] = { "法伤", "紫色", { "sp", "combat" } },
+    [250933] = { "法伤", "紫色", { "sp", "combat" } },
+    [250934] = { "法伤", "紫色", { "sp", "combat" } },
+    [250935] = { "法伤", "紫色", { "sp", "combat" } },
+    [250936] = { "法伤", "紫色", { "sp", "combat" } },
+    [250937] = { "法伤", "紫色", { "sp", "combat" } },
+    [250938] = { "狂乱", "橙色", { "ap", "combat" } },
+    [250939] = { "狂乱", "橙色", { "ap", "combat" } },
+    [250940] = { "狂乱", "橙色", { "ap", "combat" } },
+    [250941] = { "狂乱", "橙色", { "ap", "combat" } },
+    [250942] = { "狂乱", "橙色", { "ap", "combat" } },
+    [250943] = { "狂乱", "橙色", { "ap", "combat" } },
+    [250944] = { "奶强", "绿色", { "heal", "combat" } },
+    [250945] = { "奶强", "绿色", { "heal", "combat" } },
+    [250946] = { "奶强", "绿色", { "heal", "combat" } },
+    [250947] = { "奶强", "绿色", { "heal", "combat" } },
+    [250948] = { "奶强", "绿色", { "heal", "combat" } },
+    [250949] = { "奶强", "绿色", { "heal", "combat" } },
+    [250950] = { "毒血", "黑色", { "combat" } },
+    [250951] = { "腐烟", "黑色", { "combat" } },
+    [250953] = { "龙火", "黑色", { "combat" } },
+    [250954] = { "元素", "紫色", { "sp", "combat" } },
+    [250955] = { "屠兽", "橙色", { "ap", "combat" } },
+    [274273] = { "命中", "橙色", { "hit", "sta", "flask" } },
+    [274274] = { "暴击", "橙色", { "crit", "sta", "flask" } },
+    [274275] = { "精准", "橙色", { "exp", "sta", "flask" } },
+    [274276] = { "急速", "橙色", { "haste", "sta", "flask" } },
+    [282011] = { "生命", "绿色", { "heal" } },
+    [282013] = { "回蓝", "蓝色", { "mp5" } },
+}
+
 local SCROLL_TAG_COLOR = {
     ["黑色"] = { 0, 0, 0 },
-    ["橙色"] = { 1, 0.5, 0 },
+    ["橙色"] = { 0.55, 0.25, 0 },
     ["绿色"] = { 0, 0.4, 0 },
-    ["蓝色"] = { 0, 0.44, 0.87 },
-    ["紫色"] = { 0.64, 0.21, 0.93 },
+    ["蓝色"] = { 0, 0.22, 0.5 },
+    ["紫色"] = { 0.36, 0.12, 0.54 },
 }
 
 local SCROLL_OUTLINE_OFFSETS = {
@@ -55,8 +272,17 @@ local SCROLL_OUTLINE_OFFSETS = {
 }
 
 A.SCROLL_TAG = SCROLL_TAG
+A.POTION_TAG = POTION_TAG
+A.POTION_CATEGORIES = POTION_CATEGORIES
+A.SCROLL_CATEGORIES = SCROLL_CATEGORIES
 A.SCROLL_TAG_COLOR = SCROLL_TAG_COLOR
 A.SCROLL_OUTLINE_OFFSETS = SCROLL_OUTLINE_OFFSETS
+
+local POTION_CATEGORY_ORDER = {}
+for i = 1, #POTION_CATEGORIES do
+    POTION_CATEGORY_ORDER[POTION_CATEGORIES[i][1]] = i
+end
+A.POTION_CATEGORY_ORDER = POTION_CATEGORY_ORDER
 
 local cache, queued = {}, {}
 local coinCache = {}
@@ -98,13 +324,79 @@ for id, tag in pairs(SCROLL_TAG) do
     SCROLL_TAG_BASE[id] = { tag[1], tag[2] }
 end
 
+local POTION_TAG_BASE = {}
+for id, tag in pairs(POTION_TAG) do
+    POTION_TAG_BASE[id] = { tag[1], tag[2], tag[3] }
+end
+
+local function PotionHasCategory(tag, category)
+    if not category or category == "all" then return true end
+    local cats = type(tag) == "table" and tag[3] or nil
+    if type(cats) ~= "table" then return false end
+    for i = 1, #cats do
+        if cats[i] == category then return true end
+    end
+    return false
+end
+
+local function ScrollHasCategory(id, category)
+    if not category or category == "all" then return true end
+    return (SCROLL_TAG_KIND[id] or "mage") == category
+end
+
+local SCROLL_BASE_IDS = {}
+for id in pairs(SCROLL_TAG_BASE) do SCROLL_BASE_IDS[#SCROLL_BASE_IDS + 1] = id end
+table.sort(SCROLL_BASE_IDS)
+local SCROLL_IDS_BY_CAT = {}
+for i = 1, #SCROLL_CATEGORIES do
+    local key = SCROLL_CATEGORIES[i][1]
+    local ids = {}
+    for j = 1, #SCROLL_BASE_IDS do
+        local id = SCROLL_BASE_IDS[j]
+        if ScrollHasCategory(id, key) then ids[#ids + 1] = id end
+    end
+    SCROLL_IDS_BY_CAT[key] = ids
+end
+local POTION_BASE_IDS = {}
+for id in pairs(POTION_TAG_BASE) do POTION_BASE_IDS[#POTION_BASE_IDS + 1] = id end
+table.sort(POTION_BASE_IDS)
+local POTION_IDS_ORDERED = {}
+for i = 1, #POTION_BASE_IDS do POTION_IDS_ORDERED[i] = POTION_BASE_IDS[i] end
+table.sort(POTION_IDS_ORDERED, function(a, b)
+    local ta, tb = POTION_TAG[a], POTION_TAG[b]
+    local ca = ta and ta[3] and ta[3][1] or ""
+    local cb = tb and tb[3] and tb[3][1] or ""
+    local oa = POTION_CATEGORY_ORDER[ca] or 999
+    local ob = POTION_CATEGORY_ORDER[cb] or 999
+    if oa ~= ob then return oa < ob end
+    return a < b
+end)
+local POTION_IDS_BY_CAT = {}
+local function PotionIdsFor(category, ordered)
+    local base = ordered and POTION_IDS_ORDERED or POTION_BASE_IDS
+    if not category or category == "all" then return base end
+    local key = (ordered and "o|" or "a|") .. tostring(category)
+    local ids = POTION_IDS_BY_CAT[key]
+    if not ids then
+        ids = {}
+        for i = 1, #base do
+            local id = base[i]
+            local tag = POTION_TAG[id]
+            if tag and PotionHasCategory(tag, category) then ids[#ids + 1] = id end
+        end
+        POTION_IDS_BY_CAT[key] = ids
+    end
+    return ids
+end
+
 local function ScrollTagState()
     local a = DB()
     if type(a.scrollTagText) ~= "table" then a.scrollTagText = {} end
     if type(a.scrollTagCustom) ~= "table" then a.scrollTagCustom = {} end
     if type(a.scrollTagColor) ~= "table" then a.scrollTagColor = {} end
     if type(a.scrollTagRemoved) ~= "table" then a.scrollTagRemoved = {} end
-    return a.scrollTagText, a.scrollTagCustom, a.scrollTagColor, a.scrollTagRemoved
+    if type(a.scrollTagDisabled) ~= "table" then a.scrollTagDisabled = {} end
+    return a.scrollTagText, a.scrollTagCustom, a.scrollTagColor, a.scrollTagRemoved, a.scrollTagDisabled
 end
 
 function A.SyncScrollTags()
@@ -112,15 +404,25 @@ function A.SyncScrollTags()
     for id in pairs(SCROLL_TAG) do
         if not SCROLL_TAG_BASE[id] then SCROLL_TAG[id] = nil end
     end
+    for id in pairs(POTION_TAG) do
+        if not POTION_TAG_BASE[id] then POTION_TAG[id] = nil end
+    end
     for id, base in pairs(SCROLL_TAG_BASE) do
         local t = SCROLL_TAG[id]
         if type(t) ~= "table" then t = {}; SCROLL_TAG[id] = t end
         t[1] = base[1]
         t[2] = base[2]
     end
+    for id, base in pairs(POTION_TAG_BASE) do
+        local t = POTION_TAG[id]
+        if type(t) ~= "table" then t = {}; POTION_TAG[id] = t end
+        t[1] = base[1]
+        t[2] = base[2]
+        t[3] = base[3]
+    end
     for i = 1, #custom do
         local id = tonumber(custom[i])
-        if id and not SCROLL_TAG_BASE[id] then
+        if id and not SCROLL_TAG_BASE[id] and not POTION_TAG_BASE[id] then
             local t = SCROLL_TAG[id]
             if type(t) ~= "table" then t = {}; SCROLL_TAG[id] = t end
             local text = texts[id]
@@ -130,19 +432,22 @@ function A.SyncScrollTags()
     end
     for id, text in pairs(texts) do
         local nid = tonumber(id)
-        local t = nid and SCROLL_TAG[nid] or nil
+        local t = nid and (SCROLL_TAG[nid] or POTION_TAG[nid]) or nil
         if t and type(text) == "string" then t[1] = text end
     end
     for id, name in pairs(colors) do
         local nid = tonumber(id)
-        local t = nid and SCROLL_TAG[nid] or nil
+        local t = nid and (SCROLL_TAG[nid] or POTION_TAG[nid]) or nil
         if type(name) == "string" and name == "白色" then name = "黑色"; colors[nid] = name end
         if t and type(name) == "string" and SCROLL_TAG_COLOR[name] then t[2] = name end
     end
     for id, flag in pairs(removed) do
         if flag then
             local nid = tonumber(id)
-            if nid then SCROLL_TAG[nid] = nil end
+            if nid then
+                SCROLL_TAG[nid] = nil
+                POTION_TAG[nid] = nil
+            end
         end
     end
     return SCROLL_TAG
@@ -162,41 +467,103 @@ end
 function A.ScrollTagText(id)
     local texts = ScrollTagState()
     if type(texts[id]) == "string" then return texts[id] end
-    local base = SCROLL_TAG_BASE[id]
+    local base = SCROLL_TAG_BASE[id] or POTION_TAG_BASE[id]
     if base then return base[1] end
     return nil
 end
 
-function A.ScrollTagList(kind)
+function A.ScrollTagList(kind, category)
     A.SyncScrollTags()
     local texts, custom = ScrollTagState()
+    local _, _, _, _, disabled = ScrollTagState()
     local out, seen = {}, {}
-    for i = 1, #custom do
-        local id = tonumber(custom[i])
-        local tag = id and SCROLL_TAG[id] or nil
-        if tag and not seen[id] then
-            seen[id] = true
-            out[#out + 1] = { id = id, text = tag[1] or "", color = tag[2] or "黑色", custom = not SCROLL_TAG_BASE[id] }
+    local wantCustom = kind == nil or kind == "custom"
+    local wantScroll = kind == nil or kind == "scroll"
+    local wantPotion = kind == nil or kind == "potion"
+    if not wantCustom and not wantScroll and not wantPotion then
+        wantCustom, wantScroll, wantPotion = true, true, true
+    end
+    if wantCustom then
+        for i = 1, #custom do
+            local id = tonumber(custom[i])
+            local tag = id and SCROLL_TAG[id] or nil
+            if tag and not seen[id] then
+                seen[id] = true
+                local isBase = SCROLL_TAG_BASE[id] or POTION_TAG_BASE[id]
+                out[#out + 1] = { id = id, text = tag[1] or "", color = tag[2] or "黑色", custom = not isBase, kind = isBase and nil or "custom", enabled = disabled[id] ~= true }
+            end
         end
     end
-    local ids = {}
-    for id in pairs(SCROLL_TAG_BASE) do ids[#ids + 1] = id end
-    table.sort(ids)
-    for i = 1, #ids do
-        local id = ids[i]
-        if not seen[id] and SCROLL_TAG[id] then
-            local tag = SCROLL_TAG[id]
-            out[#out + 1] = { id = id, text = tag and tag[1] or texts[id] or "", color = tag and tag[2] or "黑色", custom = false }
+    if wantScroll then
+        local ids = (category and category ~= "all" and SCROLL_IDS_BY_CAT[category]) or SCROLL_BASE_IDS
+        for i = 1, #ids do
+            local id = ids[i]
+            if not seen[id] and SCROLL_TAG[id] and ScrollHasCategory(id, category) then
+                local tag = SCROLL_TAG[id]
+                out[#out + 1] = { id = id, text = tag and tag[1] or texts[id] or "", color = tag and tag[2] or "黑色", custom = false, kind = "scroll", enabled = disabled[id] ~= true }
+            end
         end
     end
-    if kind == "custom" or kind == "scroll" then
-        local only = {}
-        for i = 1, #out do
-            if (out[i].custom == true) == (kind == "custom") then only[#only + 1] = out[i] end
+    if wantPotion then
+        local ids = PotionIdsFor(category, kind == "potion")
+        for i = 1, #ids do
+            local id = ids[i]
+            local tag = POTION_TAG[id]
+            if not seen[id] and tag and PotionHasCategory(tag, category) then
+                out[#out + 1] = { id = id, text = tag[1] or "", color = tag[2] or "黑色", custom = false, kind = "potion", cats = tag[3], enabled = disabled[id] ~= true }
+            end
         end
-        return only
     end
     return out
+end
+
+function A.ScrollTagEnabled(id)
+    id = tonumber(id)
+    if not id or not (SCROLL_TAG[id] or POTION_TAG[id]) then return false end
+    local _, _, _, _, disabled = ScrollTagState()
+    return disabled[id] ~= true
+end
+
+function A.SetScrollTagEnabled(id, on)
+    id = tonumber(id)
+    if not id then return false end
+    A.SyncScrollTags()
+    if not SCROLL_TAG[id] and not POTION_TAG[id] then return false end
+    local _, _, _, _, disabled = ScrollTagState()
+    local want = on and true or false
+    local cur = disabled[id] ~= true
+    if cur == want then return true end
+    if want then disabled[id] = nil else disabled[id] = true end
+    A.SyncScrollTags()
+    A.Refresh()
+    if YuiRefresh then YuiRefresh(true) end
+    return true
+end
+
+function A.SetScrollTagsEnabled(ids, on)
+    if type(ids) ~= "table" then return false end
+    A.SyncScrollTags()
+    local _, _, _, _, disabled = ScrollTagState()
+    local want = on and true or false
+    local count, changed = 0, false
+    for i = 1, #ids do
+        local id = tonumber(ids[i])
+        if id and (SCROLL_TAG[id] or POTION_TAG[id]) then
+            count = count + 1
+            if want then
+                if disabled[id] then disabled[id] = nil; changed = true end
+            elseif not disabled[id] then
+                disabled[id] = true; changed = true
+            end
+        end
+    end
+    if count == 0 then return false end
+    if changed then
+        A.SyncScrollTags()
+        A.Refresh()
+        if YuiRefresh then YuiRefresh(true) end
+    end
+    return true
 end
 
 function A.SetScrollTagText(id, text)
@@ -216,7 +583,7 @@ function A.SetScrollTagColor(id, name)
     id = tonumber(id)
     if name == "白色" then name = "黑色" end
     if not id or type(name) ~= "string" or not SCROLL_TAG_COLOR[name] then return false end
-    if not SCROLL_TAG[id] then return false end
+    if not SCROLL_TAG[id] and not POTION_TAG[id] then return false end
     local _, _, colors = ScrollTagState()
     colors[id] = name
     A.SyncScrollTags()
@@ -229,9 +596,9 @@ function A.AddScrollTagID(id)
     id = tonumber(id)
     if not id or id <= 0 or id ~= math.floor(id) then return false, "bad_id" end
     A.SyncScrollTags()
-    if SCROLL_TAG[id] then return false, "exists" end
+    if SCROLL_TAG[id] or POTION_TAG[id] then return false, "exists" end
     local texts, custom, colors, removed = ScrollTagState()
-    if SCROLL_TAG_BASE[id] and removed[id] then
+    if (SCROLL_TAG_BASE[id] or POTION_TAG_BASE[id]) and removed[id] then
         removed[id] = nil
         A.SyncScrollTags()
         A.Refresh()
@@ -255,10 +622,12 @@ function A.RemoveScrollTagID(id)
     for i = 1, #custom do
         if tonumber(custom[i]) == id then table.remove(custom, i); found = true; break end
     end
-    if not found and not SCROLL_TAG[id] then return false end
-    if SCROLL_TAG_BASE[id] then removed[id] = true end
+    if not found and not SCROLL_TAG[id] and not POTION_TAG[id] then return false end
+    if SCROLL_TAG_BASE[id] or POTION_TAG_BASE[id] then removed[id] = true end
     texts[id] = nil
     colors[id] = nil
+    local _, _, _, _, disabled = ScrollTagState()
+    disabled[id] = nil
     A.SyncScrollTags()
     A.Refresh()
     if YuiRefresh then YuiRefresh(true) end
@@ -271,6 +640,7 @@ function A.ResetScrollTags()
     a.scrollTagCustom = nil
     a.scrollTagColor = nil
     a.scrollTagRemoved = nil
+    a.scrollTagDisabled = nil
     A.SyncScrollTags()
     A.Refresh()
     if YuiRefresh then YuiRefresh(true) end
@@ -638,7 +1008,7 @@ local function NativeUpdate(button)
         NativeCoinUpdate(button, rec)
         touched = true
     end
-    local tag = id and SCROLL_TAG[id] or nil
+    local tag = id and A.ScrollTagEnabled(id) and (SCROLL_TAG[id] or POTION_TAG[id]) or nil
     local tagOn = tag ~= nil and A.ScrollTagOn()
     local scrollDirty = false
     if tagOn then
@@ -1010,11 +1380,16 @@ function A.SetYui(v)
     if not A.YuiOn() then YuiRefresh(true) end
 end
 
-function A.CycleScope()
-    local s = A.Scope()
-    DB().scope = (s == "spec" and "manual") or (s == "manual" and "all") or "spec"
+function A.SetScope(v)
+    if v ~= "all" and v ~= "manual" then v = "spec" end
+    DB().scope = v
     A.Refresh()
     return DB().scope
+end
+
+function A.CycleScope()
+    local s = A.Scope()
+    return A.SetScope((s == "spec" and "manual") or (s == "manual" and "all") or "spec")
 end
 
 function A.Decide(id, link)
@@ -1121,6 +1496,83 @@ Pump = function()
     end
 end
 
+local COIN_TYPES = {
+    { "gear", "装备" },
+    { "consumable", "消耗品" },
+    { "material", "材料" },
+    { "other", "其他" },
+}
+local COIN_TYPE_VALID = {}
+for i = 1, #COIN_TYPES do
+    COIN_TYPE_VALID[COIN_TYPES[i][1]] = true
+end
+local COIN_TYPE_BY_CLASS = {
+    [0] = "consumable",
+    [2] = "gear",
+    [3] = "material",
+    [4] = "gear",
+    [5] = "material",
+    [6] = "consumable",
+    [7] = "material",
+    [8] = "material",
+    [9] = "material",
+    [16] = "consumable",
+    [19] = "material",
+}
+A.COIN_TYPES = COIN_TYPES
+
+local function CoinItemClass(id)
+    local inst = _G.GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+    if type(inst) == "function" then
+        local ok, _, _, _, _, _, cls = pcall(inst, id)
+        if ok and type(cls) == "number" then return cls end
+    end
+    local gi = _G.GetItemInfo or (C_Item and C_Item.GetItemInfo)
+    if type(gi) == "function" then
+        local ok, _, _, _, _, _, _, _, _, _, _, _, cls = pcall(gi, id)
+        if ok and type(cls) == "number" then return cls end
+    end
+    return nil
+end
+
+function A.CoinTypeOf(id)
+    id = tonumber(id)
+    if not id then return "other" end
+    local cls = CoinItemClass(id)
+    if cls == nil then return "other" end
+    return COIN_TYPE_BY_CLASS[cls] or "other"
+end
+
+function A.CoinTypeOn(key)
+    if not COIN_TYPE_VALID[key] then return false end
+    local t = DB().coinTypes
+    return type(t) == "table" and t[key] == true
+end
+
+function A.CoinTypeCount()
+    local t = DB().coinTypes
+    if type(t) ~= "table" then return 0 end
+    local n = 0
+    for i = 1, #COIN_TYPES do
+        if t[COIN_TYPES[i][1]] == true then n = n + 1 end
+    end
+    return n
+end
+
+function A.SetCoinType(key, on)
+    if not COIN_TYPE_VALID[key] then return false end
+    local a = DB()
+    if type(a.coinTypes) ~= "table" then a.coinTypes = {} end
+    local want = on and true or false
+    local cur = a.coinTypes[key] == true
+    if cur == want then return true end
+    if want then a.coinTypes[key] = true else a.coinTypes[key] = nil end
+    ResetCoinCache()
+    A.Refresh()
+    if YuiRefresh then YuiRefresh(true) end
+    return true
+end
+
 function A.Want(id, link)
     if not A.On() then return false end
     local key = KeyOf(id, link)
@@ -1175,7 +1627,8 @@ function A.CoinWant(id, link)
         id = rlink and tonumber(string.match(rlink, "item:(%d+)")) or nil
     end
     if not IsReadableNumber(id) then return false end
-    if SCROLL_TAG[id] then return false end
+    if A.ScrollTagEnabled(id) then return false end
+    if not A.CoinTypeOn(A.CoinTypeOf(id)) then return false end
     local stamp = CoinCfgStamp()
     if stamp ~= coinCfgStamp then
         coinCfgStamp = stamp

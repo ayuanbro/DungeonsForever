@@ -3474,8 +3474,80 @@ local function UsableAt(id, lv, catReq)
     local qid = ns.GearSrcQ and ns.GearSrcQ[id]
     local fac = qid and ns.GearQuestRace and ns.GearQuestRace[qid]
     if fac and fac ~= PlayerFac() then return false end
+    if not BG.ProfWearOK(id, lv) then return false end
     if not BG.VendorFacOK(id) then return false end
     return true
+end
+
+BG.PROF_PAIR_MAP = { [164] = 2938, [165] = 2945, [171] = 2937, [182] = 2944, [185] = 2939,
+                     [186] = 2946, [197] = 2948, [202] = 2941, [333] = 2940, [356] = 2943 }
+
+function BG.SkillReqMinCharLv(needRank)
+    local r = tonumber(needRank) or 0
+    if r > 225 then return 35 end
+    if r > 150 then return 20 end
+    if r > 75 then return 10 end
+    return 0
+end
+
+function BG.ProfPairSkill(sid)
+    local map = BG.PROF_PAIR_MAP or {}
+    if map[sid] then return map[sid] end
+    for k, v in pairs(map) do
+        if v == sid then return k end
+    end
+    return nil
+end
+
+function BG.PlayerSkillRank(skillID)
+    local sid = tonumber(skillID)
+    if not sid then return 0 end
+    local cs = _G.C_SkillInfo
+    local getFn = cs and cs.GetSkillLineInfoByID
+    if type(getFn) ~= "function" then return 0 end
+    local now = (type(GetTime) == "function") and GetTime() or 0
+    local cache = BG.__profRankCache
+    if not cache then cache = {}; BG.__profRankCache = cache end
+    local hit = cache[sid]
+    if type(hit) == "table" and (now - (hit.t or 0)) < 3 then return hit.rank or 0 end
+    local rank = nil
+    local ok, info = pcall(getFn, sid)
+    if ok and type(info) == "table" and type(info.rank) == "number" then
+        rank = info.rank
+    end
+    if rank == nil then
+        local alt = BG.ProfPairSkill(sid)
+        if alt and alt ~= sid then
+            local ok2, info2 = pcall(getFn, alt)
+            if ok2 and type(info2) == "table" and type(info2.rank) == "number" then
+                rank = info2.rank
+            end
+        end
+    end
+    rank = rank or 0
+    cache[sid] = { t = now, rank = rank }
+    return rank
+end
+
+function BG.ProfWearSig()
+    local ids = { 164, 165, 171, 182, 185, 186, 197, 202, 333, 356 }
+    local parts = {}
+    for i = 1, #ids do
+        parts[#parts + 1] = tostring(BG.PlayerSkillRank(ids[i]) or 0)
+    end
+    return table.concat(parts, ".")
+end
+
+function BG.ProfWearOK(id, lv)
+    local sr = ns.GearSkillReq
+    local req = sr and sr[id] or nil
+    if type(req) ~= "table" then return true end
+    local sid = tonumber(req[1])
+    local need = tonumber(req[2])
+    if not sid or not need or need <= 0 then return true end
+    local capLv = tonumber(lv) or PlayerLevel() or 60
+    if BG.SkillReqMinCharLv(need) > capLv then return false end
+    return (BG.PlayerSkillRank(sid) or 0) >= need
 end
 
 BG.CatKind = CatKind
@@ -4403,10 +4475,7 @@ local function PaintTopbar()
         if rc and rc.r then BG.ddBtn.lbl:SetTextColor(_G.DF_NS.VisualComp.RGB(rc.r, rc.g, rc.b)) end
         if BG.ddBtn.__icon then BG.ddBtn.__icon:SetTexture(ClassIconPath(BG.cls)) end
     end
-    if BG.head then
-        local ht = format("%s · %s", ClassName(BG.cls), TSpecLabel())
-        if BG.__headTxt ~= ht then BG.head:SetText(ht); BG.__headTxt = ht end
-    end
+    if BG.LayoutSpecBtns then BG.LayoutSpecBtns(false) end
     BG.__paintedTSpec = BG.tspec
     BG.__specDirty = nil
 end
@@ -5709,11 +5778,11 @@ function BG.LayoutStatTabs()
         local ok, _, _, _, ox = pcall(allBtn.GetPoint, allBtn, 1)
         if ok and type(ox) == "number" and ox < 0 then rightInset = math.abs(ox) end
     end
-    local key = math.floor(w * 100 + 0.5) .. ":" .. math.floor(rightInset * 100 + 0.5)
+    local key = "t18v2:" .. math.floor(w * 100 + 0.5) .. ":" .. math.floor(rightInset * 100 + 0.5)
     if BG.__statTabLayoutKey == key then return end
     BG.__statTabLayoutKey = key
     local leftInset = 8
-    local gap = 6
+    local gap = 8
     local totalSpan = w - leftInset - rightInset
     local btnW = (totalSpan - 3 * gap) / 4
     if btnW < 30 then btnW = 30 end
@@ -5722,9 +5791,9 @@ function BG.LayoutStatTabs()
         if tb then
             tb:ClearAllPoints()
             if i == 4 then
-                tb:SetPoint("TOPRIGHT", m2, "TOPRIGHT", -rightInset, -30)
+                tb:SetPoint("TOPRIGHT", m2, "TOPRIGHT", -rightInset, -35)
             else
-                tb:SetPoint("TOPLEFT", m2, "TOPLEFT", leftInset + (i - 1) * (btnW + gap), -30)
+                tb:SetPoint("TOPLEFT", m2, "TOPLEFT", leftInset + (i - 1) * (btnW + gap), -35)
             end
             tb:SetSize(btnW, 18)
         end
@@ -5804,7 +5873,7 @@ local function PaintStats()
                 local v = vals[d.id] or 0
                 local col = (i > 5) and 2 or 1
                 local r = (col == 1) and (i - 1) or (i - 6)
-                local ry = 52 + r * 28
+                local ry = 55 + r * 28
                 local lx = (col == 1) and 8 or 114
                 if row.__lx ~= lx or row.__ry ~= ry then
                     row:ClearAllPoints()
@@ -5879,7 +5948,7 @@ local function PaintStats()
     if BG.EnsureStatScroll then scroll, child, bar, pool = BG.EnsureStatScroll(m2) end
     if not scroll or not child or not pool then return end
     scroll:Show()
-    local scTop = allMode and 32 or 52
+    local scTop = allMode and 36 or 55
     if scroll.__topY ~= scTop then
         scroll:ClearAllPoints()
         scroll:SetPoint("TOPLEFT", m2, "TOPLEFT", 4, -scTop)
@@ -6089,7 +6158,7 @@ end
 local AUTO_TOP_N = 40
 
 BG.AUTO_SRC = { dungeon = AUTO_SRC_DG, known = AUTO_SRC_KNOWN, dq = AUTO_SRC_DQ }
-BG.AUTO_GEN_REV = 36
+BG.AUTO_GEN_REV = 37
 
 local function ClampLv(lv)
     lv = math.floor(tonumber(lv) or 60)
@@ -6195,6 +6264,7 @@ local function AutoSig(mode, cap)
             + (BG.OneOnlyLock and BG.OneOnlyLock() and 4 or 0)),
         tostring(BG.instGen or 0),
         tostring(BG.ArmorMask()),
+        tostring(BG.ProfWearSig and BG.ProfWearSig() or ""),
         PlayerFac() or "" }, "|")
 end
 
@@ -6445,6 +6515,7 @@ local function AutoBuckets(job)
                 if r.s and ClassWear(job.cls, r.c, r.u, job.tspec, r.s, job.cap) and ClsOK(r.id) and (r.req or 0) <= job.cap
                     and BG.PoolOK(r.id)
                     and AutoRawOK(r.id, job.cap)
+                    and BG.ProfWearOK(r.id, job.cap)
                     and not (job.srcSet and not job.srcSet[kind])
                     and BG.AutoInstOK(job, r.id, kind) then
                     local b = buckets[r.s]
@@ -6547,7 +6618,7 @@ local function AutoPick(job)
                             local uAt = job.uAt
                             local okU = uAt[rid]
                             if okU == nil then
-                                okU = UsableAt(rid, job.cap, (job.__reqM and job.__reqM[rid]) or 0) and true or false
+                                okU = UsableAt(rid, job.cap, (job.__reqM and job.__reqM[rid]) or 0) and BG.ProfWearOK(rid, job.cap) and true or false
                                 uAt[rid] = okU
                             end
                             if okU then
@@ -7013,7 +7084,8 @@ function BG.AutoMakeJob(mode, cap, sig, srcSet, isPre)
         tostring(job.cls), tostring(job.tspec), tostring(cap), srcSig, instSig,
         tostring(BG.ArmorMask()), tostring(dual and 1 or 0), tostring(job.shield and 1 or 0),
         tostring(job.oneOnly and 1 or 0), tostring(job.oneLock and 1 or 0),
-        tostring(BG.LOOT_REV or 0), tostring(instSet and 1 or 0)
+        tostring(BG.LOOT_REV or 0), tostring(instSet and 1 or 0),
+        tostring(BG.ProfWearSig and BG.ProfWearSig() or "")
     }, "|")
     return job
 end
@@ -7356,6 +7428,46 @@ local function PresetList()
     return out
 end
 BG.PresetList = PresetList
+
+function BG.PresetKey(pe)
+    if type(pe) ~= "table" then return nil end
+    if pe.auto then return "auto:" .. tostring(pe.auto) end
+    if pe.fixed then return "fixed:" .. tostring(pe.fixed) end
+    if pe.guide then return "guide:" .. tostring(pe.guide) .. "|" .. tostring(pe.gtab or "") end
+    return nil
+end
+
+function BG.HiddenPresets()
+    local s = DB()
+    local hp = s.hiddenPresets
+    if type(hp) ~= "table" then
+        hp = {}
+        s.hiddenPresets = hp
+    end
+    return hp
+end
+
+function BG.IsPeHidden(pe)
+    if type(pe) ~= "table" then return false end
+    if pe.manual then
+        local mp = BG.ManualPlan and BG.ManualPlan() or nil
+        return (mp and mp.hidden) and true or false
+    end
+    local k = BG.PresetKey(pe)
+    if not k then return false end
+    return BG.HiddenPresets()[k] and true or false
+end
+
+function BG.SetPeHidden(pe, hid)
+    if type(pe) ~= "table" then return end
+    if pe.manual then
+        local mp = BG.ManualPlan and BG.ManualPlan() or nil
+        if mp then if hid then mp.hidden = true else mp.hidden = nil end end
+    else
+        local k = BG.PresetKey(pe)
+        if k then BG.HiddenPresets()[k] = hid and true or nil end
+    end
+end
 
 local function PresetText(pe)
     if pe.guide then return pe.gtab end
@@ -7718,7 +7830,7 @@ local function PaintPlans()
         ns.__yslice()
         local r = rows[i]
         local pe = presets[i]
-        if pe then
+        if pe and not (BG.IsPeHidden and BG.IsPeHidden(pe)) then
             r:Show()
             local active
             if pe.auto then
@@ -7773,8 +7885,8 @@ local function PaintPlans()
                     SetButtonSelected(gb, false)
                     r.guideBtn = gb
                 end
-                r.__gbPeData = pe
-                if r.__gbScriptSet ~= true then
+                gb.__gbPeData = pe
+                if gb.__gbClickV2 ~= true then
                     gb:SetScript("OnClick", function(self)
                         local peCur = self.__gbPeData
                         if not peCur then return end
@@ -7784,7 +7896,7 @@ local function PaintPlans()
                             BG.OpenPreraidGuide()
                         end
                     end)
-                    r.__gbScriptSet = true
+                    gb.__gbClickV2 = true
                 end
                 if r.__gbShown ~= true then gb:Show(); r.__gbShown = true end
                 if r.__dotGbP ~= true then
@@ -7865,7 +7977,7 @@ local function PaintPlans()
     local shown = 0
     for _, p in ipairs(plans) do
         if shown >= N_USER then break end
-        if p.tspec == nil or p.tspec == BG.tspec then
+        if not p.hidden and (p.tspec == nil or p.tspec == BG.tspec) then
             shown = shown + 1
             ns.__yslice()
             local r = rows[N_PRESET + shown]
@@ -7900,6 +8012,7 @@ local function PaintPlans()
     if BG.regenBtn then
         local showRegen = (BG.usingPlan == nil and type(BG.autoPlan) == "string")
         BG.regenBtn:SetShown(showRegen)
+        if BG.LayoutGenButtons then BG.LayoutGenButtons(showRegen) end
     end
     local br = rows[N_PRESET + N_USER + 1]
     br:Show()
@@ -7922,12 +8035,9 @@ local function PaintPlans()
     br:SetPoint("TOPLEFT", BG.planChild, "TOPLEFT", 0, -y)
     br:SetPoint("RIGHT", BG.planChild, "RIGHT", 0, 0)
     y = y + PLAN_H + 2
-    local hasRen = BG.usingPlan ~= nil and BG.usingPlan.blank ~= true and BG.usingPlan.manual ~= true and BG.usingPlan.fixed == nil
-    local hasDel = BG.usingPlan ~= nil and BG.usingPlan.blank ~= true and BG.usingPlan.fixed == nil
-    BG.renameBtn:SetEnabled(hasRen)
-    BG.deleteBtn:SetEnabled(hasDel)
-    BG.renameBtn.lbl:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(hasRen and C_TEXT or C_DIM)))
-    BG.deleteBtn.lbl:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(hasDel and C_TEXT or C_DIM)))
+    if BG.manageBtn then
+        SetButtonSelected(BG.manageBtn, (BG.planMgrPop and BG.planMgrPop:IsShown()) and true or false)
+    end
     BG.planChild:SetHeight(y + 6)
     if BG.planScroll and BG.planScroll.GetVerticalScroll then
         local mx = math.max(0, y + 6 - (BG.planScroll:GetHeight() or 0))
@@ -8763,7 +8873,8 @@ function BG.BuildBrowserList(sp, rkey, mainBoth, w, listCtx, lv)
         tostring(lv or 0), tostring(BG.bwSrcTab or ""), tostring(BG.bwHidePvpInAll and 1 or 0),
         tostring(BG.cls or ""), tostring(BG.ArmorMask and BG.ArmorMask() or ""),
         tostring(BG.instReady), tostring(BG.instGen or 0), tostring(BG.bwInstGen or 0),
-        tostring(BG.__bwDefRev or 0), tostring(BG.__itemInfoVer or 1), tostring(fac)
+        tostring(BG.__bwDefRev or 0), tostring(BG.__itemInfoVer or 1), tostring(fac),
+        tostring(BG.ProfWearSig and BG.ProfWearSig() or "")
     }, ":")
     local fm = BG.__fltPass
     if not fm then fm = {}; BG.__fltPass = fm end
@@ -10797,8 +10908,28 @@ local function BuildVBar(scroll, child, extra)
     return bar
 end
 
+function BG.AlignWhiteTitles()
+    if BG.bwTitle then BG.bwTitle:SetWidth(44) end
+    local names = { "specTitle", "planHead", "bwTitle", "statHead", "enchHead" }
+    for _, k in ipairs(names) do
+        local fs = BG[k]
+        if fs and fs.SetPoint then
+            local host = fs:GetParent()
+            if host then
+                fs:SetJustifyH("LEFT")
+                fs:SetJustifyV("MIDDLE")
+                fs:ClearAllPoints()
+                fs:SetPoint("LEFT", host, "TOPLEFT", 8, -20)
+            end
+        end
+    end
+end
+
 local function BuildSpecRow(parent, yt)
     local x, y = 8, yt
+    BG.specTitle = MakeFS(parent, 16, C_WHITE, "LEFT")
+    BG.specTitle:SetPoint("LEFT", parent, "TOPLEFT", 8, -20)
+    BG.specTitle:SetText(L["配装"])
     local dd = NewButton(parent, ClassName(BG.cls), 91, 24, 14)
     dd:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
     dd.lbl = dd:GetFontString()
@@ -10876,9 +11007,85 @@ local function BuildSpecRow(parent, yt)
         BG.tspecBtns[i] = bt
         x = x + 68
     end
-    BG.head = MakeFS(parent, 16, C_WHITE, "LEFT")
-    BG.head:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, -(yt + 30))
-    return yt + 48
+    return yt + 32
+end
+
+function BG.LayoutSpecBtns(force)
+    local p1 = BG.panels and BG.panels[1]
+    local tbs = BG.tspecBtns
+    if not p1 or not tbs or #tbs < 1 then return end
+    local dd = BG.ddBtn
+    local leftOffset = 8
+    local rightOffset = (p1:GetWidth() or 379) - 8
+    if BG.dollCells then
+        local minL, maxR = 1e9, -1e9
+        for _, c in pairs(BG.dollCells) do
+            local cl, cr = c:GetLeft(), c:GetRight()
+            local pl = p1:GetLeft()
+            if cl and cr and pl then
+                if cl - pl < minL then minL = cl - pl end
+                if cr - pl > maxR then maxR = cr - pl end
+            end
+        end
+        if minL < 1e8 and maxR > -1e8 and maxR - minL > 40 then
+            leftOffset = minL
+            rightOffset = maxR
+        end
+    end
+    local vis = {}
+    for i = 1, #tbs do
+        if tbs[i]:IsShown() then vis[#vis + 1] = tbs[i] end
+    end
+    local m = #vis
+    if m < 1 then return end
+    local gap = 8
+    local btnVisInL, btnVisInR = 2.85, 3.0
+    local ddVisInL, ddVisInR = 1.2, 1.5
+    local frameLeft = leftOffset - btnVisInL
+    local frameRight = rightOffset + btnVisInR
+    local span = frameRight - frameLeft
+    if span < 60 * m then return end
+    local threeW = (span - 2 * gap) / 3
+    local threeVisW = threeW - (btnVisInL + btnVisInR)
+    local ddW = threeVisW + (ddVisInL + ddVisInR)
+    local ddFrameRight = rightOffset + ddVisInR
+    local btnW = (span - (m - 1) * gap) / m
+    local pitch = btnW + gap
+    local sig = string.format("%.2f|%.2f|%.2f|%d|%.2f", frameLeft, frameRight, btnW, m, ddW)
+    if not force and p1.__specLaySig == sig then return end
+    p1.__specLaySig = sig
+    if dd then
+        dd:ClearAllPoints()
+        dd:SetSize(ddW, 24)
+        dd:SetPoint("TOPRIGHT", p1, "TOPLEFT", ddFrameRight, -8)
+    end
+    for i = 1, #tbs do
+        local bt = tbs[i]
+        if bt then
+            if i <= m and bt:IsShown() then
+                bt:ClearAllPoints()
+                bt:SetSize(btnW, 24)
+                if i == m then
+                    bt:SetPoint("TOPRIGHT", p1, "TOPLEFT", frameRight, -40)
+                else
+                    bt:SetPoint("TOPLEFT", p1, "TOPLEFT", frameLeft + (i - 1) * pitch, -40)
+                end
+                local lw = (bt.lbl and bt.lbl:GetStringWidth()) or 28
+                if type(lw) ~= "number" or lw <= 0 then lw = 28 end
+                local half = (14 + 5 + lw) / 2
+                if bt.__icon then
+                    bt.__icon:ClearAllPoints()
+                    bt.__icon:SetPoint("LEFT", bt, "CENTER", -half, 0)
+                end
+                if bt.lbl then
+                    bt.lbl:ClearAllPoints()
+                    bt.lbl:SetPoint("LEFT", bt.__icon, "RIGHT", 5, 0)
+                    bt.lbl:SetJustifyH("LEFT")
+                end
+            end
+        end
+    end
+    if BG.AlignWhiteTitles then BG.AlignWhiteTitles() end
 end
 
 local function BuildDoll(parent, lt)
@@ -10966,6 +11173,7 @@ local function BuildDoll(parent, lt)
     tl2:SetText(L["仅推荐单手武器"])
     tl2:Hide()
     BG.oneOnlyLbl = tl2
+    if BG.LayoutSpecBtns then BG.LayoutSpecBtns(true) end
     return wy + 44 + 8 + 44
 end
 
@@ -11154,38 +11362,9 @@ local function BuildMid(m1, m2)
     local x, w = 8, 208
     ns.__yslice()
     BG.planHead = MakeFS(m1, 16, C_WHITE, "LEFT")
-    BG.planHead:SetPoint("TOPLEFT", m1, "TOPLEFT", x, -8)
+    BG.planHead:SetPoint("LEFT", m1, "TOPLEFT", x, -20)
     BG.planHead:SetText(L["方案"])
     local tw = BG.planHead:GetStringWidth() or 0
-    BG.renameBtn = NewButton(m1, L["改名"], 56, 24, 14)
-    BG.renameBtn.lbl = BG.renameBtn:GetFontString()
-    BG.renameBtn:SetPoint("TOPLEFT", m1, "TOPLEFT", x + tw + 8, -8)
-    BG.renameBtn:SetScript("OnClick", function()
-        local p = BG.usingPlan
-        if not p then return end
-        for _, r in ipairs(BG.planRows) do
-            if r.__plan == p then
-                r.edit:SetText(p.name or "")
-                r.__renaming = true
-                r.title:Hide()
-                r.edit:Show()
-                ns.FocusEdit(r.edit)
-                return
-            end
-        end
-    end)
-    BG.deleteBtn = NewButton(m1, L["删除"], 56, 24, 14)
-    BG.deleteBtn.lbl = BG.deleteBtn:GetFontString()
-    BG.deleteBtn:SetPoint("TOPLEFT", m1, "TOPLEFT", x + tw + 72, -8)
-    BG.deleteBtn:SetScript("OnClick", function()
-        local p = BG.usingPlan
-        if not p then return end
-        BG.DropPlan(p)
-        BG.usingPlan = nil
-        BG.RequestRender()
-        ns.PlaySound(1)
-    end)
-
     local save = NewButton(m1, L["另存当前"], (w - 8) / 2, 24, 14)
     save:SetPoint("TOPLEFT", m1, "TOPLEFT", x, -40)
     save:SetScript("OnClick", function() BG.SavePlan() end)
@@ -11193,6 +11372,28 @@ local function BuildMid(m1, m2)
     reset:SetPoint("TOPLEFT", m1, "TOPLEFT", x + (w - 8) / 2 + 8, -40)
     reset:SetScript("OnClick", function() BG.ResetToRec() end)
     BG.saveBtn, BG.resetBtn = save, reset
+    BG.manageBtn = NewButton(m1, L["方案管理"], (w - 8) / 2, 24, 14)
+    BG.manageBtn.lbl = BG.manageBtn:GetFontString()
+    BG.manageBtn:SetPoint("BOTTOMLEFT", reset, "TOPLEFT", 0, 8)
+    BG.manageBtn:SetPoint("RIGHT", reset, "RIGHT", 0, 0)
+    BG.manageBtn:SetScript("OnClick", function()
+        ns.PlaySound(1)
+        if BG.planMgrPop and BG.planMgrPop:IsShown() then
+            if BG.ClosePlanMgr then BG.ClosePlanMgr() end
+        elseif BG.OpenPlanMgr then
+            BG.OpenPlanMgr()
+        end
+    end)
+    BG.manageBtn:HookScript("OnEnter", function(self)
+        if ns.Tip and ns.Tip.ShowText then
+            local lines = {
+                { text = L["打开方案管理窗口：改名、暂时隐藏（可恢复）或删除方案"], r = 0.88, g = 0.88, b = 0.88, wrap = true },
+                { text = L["内置预设只能隐藏，不能删除"], r = 0.75, g = 0.75, b = 0.75, wrap = true },
+            }
+            pcall(ns.Tip.ShowText, self, L["方案管理"], lines, { titleColor = { 0.9961, 0.8235, 0.0039 } })
+        end
+    end)
+    BG.manageBtn:HookScript("OnLeave", function() TipOff() end)
 
     local genEntry = ns.CreateButton(m1)
     do
@@ -11200,15 +11401,11 @@ local function BuildMid(m1, m2)
         if gfs then gfs:SetFont(ns.FONT, 14, "") end
     end
     genEntry:SetText(L["＋ 生成方案"])
-    do
-        local gfs = genEntry:GetFontString()
-        local tw = (gfs and gfs:GetStringWidth()) or 0
-        genEntry:SetSize(math.max(120, math.floor(tw + 18 + 0.5)), 24)
-    end
+    genEntry:SetSize(w, 24)
     genEntry:SetPushedTextOffset(0, 0)
     genEntry:SetPoint("TOPLEFT", m1, "TOPLEFT", x, -72)
 
-    local regen = NewButton(m1, L["重新生成"], 88, 24, 14)
+    local regen = NewButton(m1, L["重新生成"], (w - 8) / 2, 24, 14)
     regen:SetPoint("LEFT", genEntry, "RIGHT", 8, 0)
     regen:Hide()
     regen:SetScript("OnClick", function()
@@ -11223,6 +11420,29 @@ local function BuildMid(m1, m2)
         if BG.OpenGenPop then BG.OpenGenPop() end
     end)
     BG.genEntryBtn = genEntry
+
+    function BG.LayoutGenButtons(showRegen)
+        local save, reset, gen, reg = BG.saveBtn, BG.resetBtn, BG.genEntryBtn, BG.regenBtn
+        if not (save and reset and gen and reg) then return end
+        local key = showRegen and "R" or "N"
+        if gen.__genBarKey == key then return end
+        gen.__genBarKey = key
+        local sw = save:GetWidth() or 100
+        local rw = reset:GetWidth() or sw
+        local span = sw + 8 + rw
+        local halfW = (span - 8) / 2
+        gen:ClearAllPoints()
+        gen:SetPoint("TOPLEFT", save, "BOTTOMLEFT", 0, -8)
+        if showRegen then
+            gen:SetSize(halfW, 24)
+            reg:ClearAllPoints()
+            reg:SetPoint("LEFT", gen, "RIGHT", 8, 0)
+            reg:SetSize(halfW, 24)
+        else
+            gen:SetSize(span, 24)
+            reg:SetSize(halfW, 24)
+        end
+    end
 
     local pool = CreateFrame("ScrollFrame", nil, m1)
     if pool.SetClipsChildren then pool:SetClipsChildren(true) end
@@ -11255,12 +11475,13 @@ local function BuildMid(m1, m2)
     end
 
     BG.statHead = MakeFS(m2, 16, C_WHITE, "LEFT")
-    BG.statHead:SetPoint("TOPLEFT", m2, "TOPLEFT", x, -8)
-    BG.statHead:SetText(L["属性汇总"])
+    BG.statHead:SetPoint("LEFT", m2, "TOPLEFT", x, -20)
+    BG.statHead:SetText(L["属性"])
     BG.statParent = m2
     if not BG.statAllBtn then
-        local ab = NewButton(m2, L["显示全部"], 72, 20, 12)
-        ab:SetPoint("TOPRIGHT", m2, "TOPRIGHT", -8, -7)
+        local abW = (BG.manageBtn and BG.manageBtn:GetWidth()) or 100
+        local ab = NewButton(m2, L["显示全部"], abW, 24, 14)
+        ab:SetPoint("TOPRIGHT", m2, "TOPRIGHT", -8, -8)
         ab:SetScript("OnClick", function()
             BG.statAll = not (BG.statAll and true or false)
             ns.PlaySound(1)
@@ -11321,8 +11542,8 @@ local function BuildMid(m1, m2)
         BG.statTabBtns = {}
         for i = 1, 4 do
             local td = tdefs[i]
-            local tb = NewButton(m2, td.label, 47, 18, 12)
-            tb:SetPoint("TOPLEFT", m2, "TOPLEFT", 8 + (i - 1) * 53, -30)
+            local tb = NewButton(m2, td.label, 46, 18, 12)
+            tb:SetPoint("TOPLEFT", m2, "TOPLEFT", 8 + (i - 1) * 54, -35)
             tb.__tabKey = td.key
             tb:SetScript("OnClick", function()
                 BG.statTab = td.key
@@ -11345,14 +11566,15 @@ local function BuildMid(m1, m2)
             BG.statTabBtns[i] = tb
         end
     end
+    if BG.AlignWhiteTitles then BG.AlignWhiteTitles() end
 end
 
 local function BuildBrowser(parent)
     local x, w = 8, 309
     ns.__yslice()
     BG.bwTitle = MakeFS(parent, 16, C_WHITE, "LEFT")
-    BG.bwTitle:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -8)
-    BG.bwTitle:SetWidth(w - 16 - 258)
+    BG.bwTitle:SetPoint("LEFT", parent, "TOPLEFT", x, -20)
+    BG.bwTitle:SetWidth(44)
     BG.bwTitle:SetWordWrap(false)
 
     ns.__yslice()
@@ -11384,7 +11606,7 @@ local function BuildBrowser(parent)
         weightBtn:SetSize(math.max(54, math.floor(tw + 18 + 0.5)), 24)
     end
     weightBtn:SetPushedTextOffset(0, 0)
-    weightBtn:SetPoint("RIGHT", eb, "LEFT", -8, 0)
+    weightBtn:SetPoint("TOPRIGHT", eb, "TOPLEFT", -8, 0)
     weightBtn:SetScript("OnClick", function()
         ns.PlaySound(1)
         if BG.OpenWeightModal then BG.OpenWeightModal() end
@@ -11400,10 +11622,10 @@ local function BuildBrowser(parent)
     do
         local fs = filterBtn:GetFontString()
         local tw = (fs and fs:GetStringWidth()) or 0
-        filterBtn:SetSize(math.max(48, math.floor(tw + 18 + 0.5)), 24)
+        filterBtn:SetSize(math.max(54, math.floor(tw + 18 + 0.5)), 24)
     end
     filterBtn:SetPushedTextOffset(0, 0)
-    filterBtn:SetPoint("RIGHT", weightBtn, "LEFT", -8, 0)
+    filterBtn:SetPoint("TOPRIGHT", weightBtn, "TOPLEFT", -8, 0)
     filterBtn:SetScript("OnClick", function()
         ns.PlaySound(1)
         if BG.OpenBwFilter then BG.OpenBwFilter() end
@@ -11411,9 +11633,10 @@ local function BuildBrowser(parent)
     BG.filterBtn = filterBtn
     if ns.ForeverSkin then
         local function fitBar(native)
-            eb:SetWidth(native and 112 or 150)
-            BG.bwTitle:SetWidth(native and 64 or w-16-258)
+            BG.bwTitle:SetWidth(44)
             if not BG.sel then BG.bwTitle:SetText(native and L["备选"] or L["点左侧部位查看备选"]) end
+            if BG.LayoutBwSrcTabs then BG.LayoutBwSrcTabs(true) end
+            if BG.AlignWhiteTitles then BG.AlignWhiteTitles() end
         end
         ns.ForeverSkin.OnChange(fitBar)
         if ns.ForeverSkin.IsActive() then fitBar(true) end
@@ -11429,22 +11652,7 @@ local function BuildBrowser(parent)
         for _, t in ipairs(BG.bwSrcTabs) do
             SetButtonSelected(t.bt, BG.bwSrcTab == t.kind)
         end
-    end
-    local mfs = parent:CreateFontString(nil, "OVERLAY")
-    if mfs.SetFont then mfs:SetFont(ns.FONT, 14, "") end
-    local maxTW = 0
-    for _, td in ipairs(tabDefs) do
-        mfs:SetText(td[2] or "")
-        local tw = mfs:GetStringWidth()
-        if type(tw) ~= "number" then tw = 28 end
-        if tw > maxTW then maxTW = tw end
-    end
-    local avail = w - 2 * x
-    local gap = 4
-    local tabW = math.floor((avail - 6 * gap) / 7)
-    if tabW < math.ceil(maxTW) + 4 then tabW = math.ceil(maxTW) + 4 end
-    if 7 * tabW + 6 * gap > avail then
-        gap = math.max(2, math.floor((avail - 7 * tabW) / 6))
+        if BG.LayoutBwSrcTabs then BG.LayoutBwSrcTabs(false) end
     end
     for i, td in ipairs(tabDefs) do
         local kind, label = td[1], td[2]
@@ -11454,9 +11662,9 @@ local function BuildBrowser(parent)
             if fs then fs:SetFont(ns.FONT, 14, "") end
         end
         bt:SetText(label)
-        bt:SetSize(tabW, 24)
+        bt:SetSize(40, 24)
         bt:SetPushedTextOffset(0, 0)
-        bt:SetPoint("TOPLEFT", parent, "TOPLEFT", x + (i - 1) * (tabW + gap), -40)
+        bt:SetPoint("TOPLEFT", parent, "TOPLEFT", x + (i - 1) * 43, -40)
         bt:SetScript("OnClick", function()
             ns.PlaySound(1)
             BG.bwSrcTab = kind
@@ -11466,6 +11674,52 @@ local function BuildBrowser(parent)
         BG.bwSrcTabs[#BG.bwSrcTabs + 1] = { bt = bt, kind = kind }
     end
     PaintSrcTabs()
+
+    function BG.LayoutBwSrcTabs(force)
+        local tbs = BG.bwSrcTabs
+        if not tbs or #tbs < 7 then return end
+        local b1 = tbs[1] and tbs[1].bt
+        if not b1 then return end
+        local host = b1:GetParent()
+        if not host then return end
+        local hostW = (host.GetWidth and host:GetWidth()) or 317
+        local leftX = 8
+        local rightInset = 8
+        local span = hostW - leftX - rightInset
+        if span < 120 then return end
+        local key = math.floor(span * 100 + 0.5) .. ":" .. math.floor(hostW * 100 + 0.5)
+        if not force and b1.__srcTabLayKey == key then return end
+        b1.__srcTabLayKey = key
+        local gap = 3
+        local btnW = (span - 6 * gap) / 7
+        local pitch = btnW + gap
+        for i = 1, 7 do
+            local bt = tbs[i] and tbs[i].bt
+            if bt then
+                bt:ClearAllPoints()
+                bt:SetSize(btnW, 24)
+                if i == 7 then
+                    bt:SetPoint("TOPRIGHT", host, "TOPRIGHT", -rightInset, -40)
+                else
+                    bt:SetPoint("TOPLEFT", host, "TOPLEFT", leftX + (i - 1) * pitch, -40)
+                end
+            end
+        end
+        local tVendor = tbs[5] and tbs[5].bt
+        local tPvp = tbs[7] and tbs[7].bt
+        if eb and tVendor and tPvp then
+            local ebW = (hostW - rightInset) - (leftX + 4 * pitch)
+            if ebW > 40 then
+                eb:SetSize(ebW, 22)
+                eb:ClearAllPoints()
+                eb:SetPoint("TOPRIGHT", tPvp, "TOPRIGHT", 0, 32)
+            end
+        end
+    end
+    BG.LayoutBwSrcTabs(true)
+    if host and host.HookScript then
+        host:HookScript("OnSizeChanged", function() if BG.LayoutBwSrcTabs then BG.LayoutBwSrcTabs(true) end end)
+    end
 
     local scroll = CreateFrame("ScrollFrame", nil, parent)
     scroll:EnableMouseWheel(true)
@@ -11667,7 +11921,7 @@ local function BuildEnchCard(parent)
     hdr:SetAllPoints(parent)
     hdr:SetFrameLevel(baseLv + 10)
     BG.enchHead = MakeFS(hdr, 16, C_WHITE, "LEFT")
-    BG.enchHead:SetPoint("TOPLEFT", hdr, "TOPLEFT", x, -8)
+    BG.enchHead:SetPoint("LEFT", hdr, "TOPLEFT", x, -20)
     BG.enchHead:SetText(L["附魔"])
     ns.__yslice()
     local eb2 = ns.CreateEditBox and ns.CreateEditBox(hdr, 150) or CreateFrame("EditBox", nil, hdr)
@@ -11686,7 +11940,7 @@ local function BuildEnchCard(parent)
         BG.RequestRender()
     end)
     local fbtn = NewButton(hdr, L["筛选"], 48, 24, 14)
-    fbtn:SetPoint("RIGHT", eb2, "LEFT", -8, 0)
+    fbtn:SetPoint("TOPRIGHT", eb2, "TOPLEFT", -8, 0)
     fbtn.lbl = fbtn:GetFontString()
     BG.enchFilterBtn = fbtn
     if ns.ForeverSkin then ns.ForeverSkin.Dropdown(fbtn) end
@@ -12281,6 +12535,611 @@ function BG.BWInstChanged()
     BG.bwInstGen = (BG.bwInstGen or 0) + 1
 end
 
+function BG.SkinHudPopup(pop)
+    if not pop then return end
+    local popFill = nil
+    if ns.hui and ns.hui.SkinPopup then
+        popFill = ns.hui.SkinPopup(pop, 8, "both", ns.hui.layer.L0)
+        if ns.hui.SkinShadow then ns.hui.SkinShadow(pop) end
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        if popFill then pop.__dfWindowFill = popFill end
+        ns.ForeverSkin.Register(pop, "hudWindow")
+    end
+end
+
+
+function BG.PlanMgrItems()
+    local out = {}
+    local onlyHid = BG.planMgrOnlyHidden and true or false
+    local presets = PresetList()
+    for i = 1, #presets do
+        local pe = presets[i]
+        if type(pe) == "table" then
+            local hid = BG.IsPeHidden(pe)
+            if not onlyHid or hid then
+                local short, full = PresetText(pe)
+                local label = L["预设"]
+                if pe.manual then label = L["手动"] end
+                local active = false
+                if pe.auto then
+                    active = (BG.usingPlan == nil and BG.autoPlan == pe.auto)
+                elseif pe.fixed then
+                    active = (BG.usingPlan ~= nil and BG.usingPlan.fixed == pe.fixed)
+                elseif pe.guide then
+                    active = (BG.usingPlan ~= nil and BG.usingPlan.guide == pe.guide)
+                elseif pe.manual then
+                    active = (BG.usingPlan ~= nil and BG.usingPlan.manual == true)
+                end
+                out[#out + 1] = {
+                    key = pe.manual and "M|manual" or ("P|" .. tostring(BG.PresetKey(pe))),
+                    ref = pe,
+                    pe = pe,
+                    name = tostring(full or short or L["方案"]),
+                    nameShort = short and tostring(short) or nil,
+                    tag = label,
+                    kind = (pe.manual and "manual" or "preset"),
+                    srcSet = pe.srcSet,
+                    active = active,
+                    hidden = hid and true or false,
+                    canRename = false,
+                    canDelete = (pe.manual and true or false),
+                }
+            end
+        end
+    end
+    local plans = PlansFor(BG.cls)
+    for i = 1, #plans do
+        local p = plans[i]
+        if type(p) == "table" and (p.tspec == nil or p.tspec == BG.tspec) then
+            local hid = p.hidden and true or false
+            if not onlyHid or hid then
+                out[#out + 1] = {
+                    key = "U@" .. tostring(p),
+                    ref = p,
+                    userPlan = p,
+                    name = (type(p.name) == "string" and p.name ~= "") and p.name or format(L["方案 %d"], i),
+                    nameShort = nil,
+                    tag = L["自建"],
+                    kind = "user",
+                    srcSet = nil,
+                    active = (BG.usingPlan == p),
+                    hidden = hid,
+                    canRename = true,
+                    canDelete = true,
+                }
+            end
+        end
+    end
+    return out
+end
+
+function BG.MgrPaintBtn(b, enabled, label, mode)
+    if not b then return end
+    b:SetText(label)
+    b:SetEnabled(enabled and true or false)
+    local fs = b:GetFontString()
+    if fs then
+        if not enabled then
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.45, 0.45, 0.48, 1))
+        elseif mode == "ok" then
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.45, 0.95, 0.5, 1))
+        elseif mode == "danger" then
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.42, 0.35, 1))
+        else
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
+        end
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.Refresh and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive() and b.__dfLook then
+        pcall(ns.ForeverSkin.Refresh, b)
+    end
+end
+
+function BG.MgrChip(rb, slot, label, ink, width)
+    local c = rb[slot]
+    if not c then
+        if not (ns.hui and ns.hui.MakeSolidChip and ns.hui.PaintSolidChip) then return nil end
+        c = ns.hui.MakeSolidChip(rb, (rb:GetFrameLevel() or 1) + 6, 14)
+        c:EnableMouse(false)
+        rb[slot] = c
+    end
+    c:SetHeight(14)
+    local sig = tostring(label) .. "|" .. tostring(width or 0) .. "|" .. tostring(ink and ink[1] or 0)
+    if c.__pmChipSig ~= sig then
+        ns.hui.PaintSolidChip(c, label, ink, width, 11)
+        c.__pmChipSig = sig
+    else
+        c:Show()
+    end
+    return c
+end
+
+function BG.MgrApplyCardGrey(rb, grey)
+    grey = grey and true or false
+    rb.__pmGrey = grey
+    local lk = rb.__dfLook
+    if lk and lk.art then
+        for k, t in pairs(lk.art) do
+            if type(k) == "string" and k:sub(1, 2) == "wb" and t and t.IsShown and t:IsShown() then
+                t:SetDesaturated(grey)
+                if grey then t:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.78, 0.8, 0.84, 1)) end
+            end
+        end
+    end
+    local allChips = { rb.chip, rb.kindChip }
+    for _, ck in ipairs(rb.__srcChips or {}) do allChips[#allChips + 1] = ck end
+    for _, c in ipairs(allChips) do
+        if c then
+            if grey then c:SetAlpha(0.5) else c:SetAlpha(1) end
+            if type(c.__chipFill) == "table" then
+                for _, t in ipairs(c.__chipFill) do if t.SetDesaturated then t:SetDesaturated(grey) end end
+            end
+            if type(c.__chipBorder) == "table" then
+                for _, t in ipairs(c.__chipBorder) do if t.SetDesaturated then t:SetDesaturated(grey) end end
+            end
+            if c.t then
+                if grey then c.t:SetTextColor(_G.DF_NS.VisualComp.RGB(0.65, 0.65, 0.68, 1)) else c.t:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 1, 1, 1)) end
+            end
+        end
+    end
+    if rb.dot then
+        if grey then rb.dot:SetAlpha(0.5) else rb.dot:SetAlpha(1) end
+    end
+end
+
+function BG.MgrPaintSel(rb, sel, hov)
+    sel = sel and true or false
+    hov = hov and true or false
+    rb.__sel = sel
+    if rb.__huiRowSelTex then rb.__huiRowSelTex:Hide() end
+    local lk = rb.__dfLook
+    local glow = false
+    local grey = (rb.__item and rb.__item.hidden) and true or false
+    if (sel or hov) and not grey then glow = true end
+    if lk and lk.role == "card" then
+        lk.selected = false
+        lk.state = "norm"
+        lk.over = glow
+        lk.down = false
+        if ns.ForeverSkin and ns.ForeverSkin.Refresh and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive() then
+            pcall(ns.ForeverSkin.Refresh, rb)
+        end
+        if lk.art then
+            if lk.art.chosen then lk.art.chosen:Hide() end
+            if lk.art.hot then lk.art.hot:Hide() end
+        end
+    elseif rb.__huiCard and ns.hui and ns.hui.HuiCardState then
+        ns.hui.HuiCardState(rb, glow and "hover" or "norm")
+    end
+    BG.MgrApplyCardGrey(rb, grey)
+end
+
+function BG.MgrStopEdit(rb)
+    if not rb then return end
+    rb.__renaming = nil
+    rb.__renKey = nil
+    if rb.edit then
+        if rb.edit.ClearFocus then rb.edit:ClearFocus() end
+        rb.edit:Hide()
+    end
+    if rb.title then rb.title:Show() end
+end
+
+function BG.PaintPlanMgrList()
+    local pop = BG.planMgrPop
+    if not pop or not pop.rows then return end
+    local items = BG.PlanMgrItems()
+    pop.__items = items
+    local selIdx = nil
+    for i = 1, #items do
+        if items[i].key == pop.__selKey then selIdx = i break end
+    end
+    if not selIdx and #items > 0 then
+        selIdx = 1
+        pop.__selKey = items[1].key
+    elseif not selIdx then
+        pop.__selKey = nil
+    end
+    pop.__selItem = selIdx and items[selIdx] or nil
+
+    local PAGE = pop.PAGE or 7
+    local visRows = math.min(PAGE, #items)
+    if visRows < 1 then visRows = 1 end
+    pop:SetHeight(50 + visRows * 48 + (visRows - 1) * 4 + 18)
+    local maxFirst = math.max(0, #items - PAGE)
+    local first = math.max(0, math.min(BG.planMgrFirst or 0, maxFirst))
+    if selIdx and selIdx <= first then first = selIdx - 1 end
+    if selIdx and selIdx > first + PAGE then first = selIdx - PAGE end
+    first = math.max(0, math.min(first, maxFirst))
+    BG.planMgrFirst = first
+
+    if pop.onlyBtn then
+        if BG.planMgrOnlyHidden then pop.onlyBtn:SetText(L["显示全部"]) else pop.onlyBtn:SetText(L["只看已隐藏"]) end
+    end
+
+    for i = 1, #pop.rows do
+        local rb = pop.rows[i]
+        local it = items[first + i]
+        if not it then
+            BG.MgrStopEdit(rb)
+            rb.__item = nil
+            rb:Hide()
+        else
+            local sel = (it.key == pop.__selKey)
+            if rb.__renaming and rb.__renKey ~= it.key then BG.MgrStopEdit(rb) end
+            rb.__item = it
+            rb:Show()
+
+            local mainChip = nil
+            local chipSpan = 30
+            if it.pe and not it.pe.manual and type(PlanChip) == "function" then
+                mainChip = PlanChip(rb)
+                if rb.kindChip and rb.kindChip ~= mainChip then rb.kindChip:Hide() end
+            elseif it.userPlan then
+                mainChip = BG.MgrChip(rb, "kindChip", L["自建"], BG.CHIP_INK_SRC.craft or BG.CHIP_INK_SRC.other, nil)
+            else
+                mainChip = BG.MgrChip(rb, "kindChip", L["手动"], BG.CHIP_INK_SRC.quest or BG.CHIP_INK_SRC.other, nil)
+            end
+            if mainChip then
+                mainChip:ClearAllPoints()
+                mainChip:SetPoint("TOPRIGHT", rb, "TOPRIGHT", -8, -5)
+                mainChip:Show()
+                chipSpan = mainChip:GetWidth() or 30
+            end
+            if rb.hidChip then rb.hidChip:Hide() end
+
+            local rw = rb:GetWidth() or 208
+            rb.title:ClearAllPoints()
+            rb.title:SetPoint("TOPLEFT", rb, "TOPLEFT", 8, -5)
+            rb.title:SetPoint("TOPRIGHT", rb, "TOPRIGHT", -(chipSpan + 20), -5)
+            rb.title:SetWordWrap(false)
+            rb.title:SetJustifyH("LEFT")
+            rb.title:SetJustifyV("MIDDLE")
+            rb.title:SetText(it.name)
+            if it.nameShort and it.nameShort ~= it.name then
+                local tw = rb.title:GetStringWidth() or 0
+                if type(tw) == "number" and tw > (rw - chipSpan - 32) then rb.title:SetText(it.nameShort) end
+            end
+
+            local hBtn = rb.hideBtn
+            local delB = rb.delBtn
+            local renB = rb.renBtn
+            local canDel = it.canDelete and true or false
+            local armed = (canDel and pop.__delArmKey == it.key) and true or false
+            renB:Show()
+            delB:Show()
+
+            local topChip = mainChip
+            if rb.dot then
+                rb.dot:ClearAllPoints()
+                rb.dot:SetSize(13, 13)
+                if topChip then rb.dot:SetPoint("RIGHT", topChip, "LEFT", -5, 0) end
+                if it.active and not rb.__renaming then rb.dot:Show() else rb.dot:Hide() end
+            end
+
+            if it.pe and it.pe.srcSet then
+                BG.PaintSrcChips(rb, it.pe.srcSet)
+            else
+                BG.PaintSrcChips(rb, nil)
+            end
+            if rb.guideBtn then rb.guideBtn:Hide() end
+
+            if rb.__renaming then
+                rb.title:Hide()
+                rb.edit:Show()
+            else
+                rb.title:Show()
+                rb.edit:Hide()
+            end
+            if it.hidden then
+                rb.title:SetTextColor(_G.DF_NS.VisualComp.RGB(0.6, 0.61, 0.65, 1))
+            elseif sel then
+                rb.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
+            else
+                rb.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
+            end
+
+            BG.MgrPaintBtn(hBtn, true, it.hidden and L["恢复"] or L["隐藏"], it.hidden and "ok" or "norm")
+            BG.MgrPaintBtn(renB, it.canRename, L["改名"], "norm")
+            BG.MgrPaintBtn(delB, canDel, armed and L["确认"] or L["删除"], armed and "danger" or "norm")
+            BG.MgrPaintSel(rb, sel, false)
+        end
+    end
+
+    if pop.emptyFs then
+        if #items == 0 then
+            if BG.planMgrOnlyHidden then pop.emptyFs:SetText(L["暂无已隐藏的方案"]) else pop.emptyFs:SetText(L["当前没有可管理的方案"]) end
+            pop.emptyFs:Show()
+        else
+            pop.emptyFs:Hide()
+        end
+    end
+end
+
+function BG.SyncPlanMgr()
+    BG.PaintPlanMgrList()
+end
+
+function BG.BuildPlanMgr()
+    if BG.planMgrPop then return end
+    local host = ns.MainFrame or UIParent
+    local cardW = 208
+    local slotW = cardW + 16 + 3 * 52 + 2 * 6
+    local W = slotW + 40
+    local PAGE = 7
+    local rowH, gap = 48, 4
+    local pitch = rowH + gap
+    local listH = PAGE * rowH + (PAGE - 1) * gap
+    local H = 50 + listH + 18
+
+    local function MkBtn(parent, text, w, h, fsz)
+        local b = ns.CreateButton(parent)
+        local fs = b:GetFontString()
+        if fs then fs:SetFont(ns.FONT, fsz or 12, "") end
+        b:SetText(text)
+        b:SetSize(w, h or 24)
+        b:SetPushedTextOffset(0, 0)
+        b:SetFrameLevel((parent:GetFrameLevel() or 1) + 8)
+        return b
+    end
+
+    local scrim = CreateFrame("Frame", nil, host)
+    scrim:SetAllPoints(host)
+    scrim:SetFrameStrata("FULLSCREEN_DIALOG")
+    scrim:SetFrameLevel(260)
+    scrim:EnableMouse(true)
+    local sbg = scrim:CreateTexture(nil, "BACKGROUND")
+    sbg:SetAllPoints()
+    sbg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0, 0, 0, 0.45))
+    scrim:Hide()
+    scrim:SetScript("OnMouseDown", function() BG.ClosePlanMgr() end)
+
+    local pop = CreateFrame("Frame", "DungeonsForever_BisPlanMgrPop", host, "BackdropTemplate")
+    pop:SetSize(W, H)
+    pop:SetFrameStrata("FULLSCREEN_DIALOG")
+    pop:SetFrameLevel(262)
+    pop:SetPoint("CENTER", host, "CENTER", 0, 0)
+    pop:SetMovable(true)
+    pop:SetClampedToScreen(true)
+    pop:EnableMouse(true)
+    pop.PAGE = PAGE
+    pop:Hide()
+    BG.SkinHudPopup(pop)
+    BG.planMgrPop, BG.planMgrScrim = pop, scrim
+    if type(UISpecialFrames) == "table" then
+        local hasIt = false
+        for _, nm in ipairs(UISpecialFrames) do if nm == "DungeonsForever_BisPlanMgrPop" then hasIt = true break end end
+        if not hasIt then table.insert(UISpecialFrames, "DungeonsForever_BisPlanMgrPop") end
+    end
+
+    pop:HookScript("OnHide", function()
+        for _, r in ipairs(pop.rows or {}) do BG.MgrStopEdit(r) end
+        pop.__delArmKey = nil
+        scrim:Hide()
+        if BG.manageBtn then SetButtonSelected(BG.manageBtn, false) end
+    end)
+
+    local tbar = CreateFrame("Frame", nil, pop)
+    tbar:SetPoint("TOPLEFT", pop, "TOPLEFT", 16, -15)
+    tbar:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -160, -15)
+    tbar:SetHeight(26)
+    tbar:SetFrameLevel((pop:GetFrameLevel() or 1) + 2)
+    tbar:EnableMouse(true)
+    tbar:RegisterForDrag("LeftButton")
+    tbar:SetScript("OnDragStart", function() pop:StartMoving() end)
+    tbar:SetScript("OnDragStop", function() pop:StopMovingOrSizing() end)
+
+    local title = MakeFS(pop, 16, C_GOLD, "LEFT")
+    title:SetPoint("LEFT", tbar, "LEFT", 4, 0)
+    title:SetText(L["管理方案"])
+
+    local xb = MkBtn(pop, "×", 24, 24, 12)
+    xb:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -20, -16)
+    xb:SetScript("OnClick", function() ns.PlaySound(1); BG.ClosePlanMgr() end)
+
+    local onlyBtn = MkBtn(pop, L["只看已隐藏"], 92, 24, 12)
+    onlyBtn:SetPoint("RIGHT", xb, "LEFT", -8, 0)
+    onlyBtn:SetScript("OnClick", function()
+        ns.PlaySound(1)
+        BG.planMgrOnlyHidden = not (BG.planMgrOnlyHidden and true or false)
+        BG.planMgrFirst = 0
+        pop.__selKey = nil
+        pop.__delArmKey = nil
+        BG.SyncPlanMgr()
+    end)
+    pop.onlyBtn = onlyBtn
+
+    local listBox = CreateFrame("Frame", nil, pop)
+    listBox:SetSize(slotW, listH)
+    listBox:SetPoint("TOPLEFT", pop, "TOPLEFT", 20, -50)
+
+    local function wheelScroll(delta)
+        local items = pop.__items or BG.PlanMgrItems()
+        local maxFirst = math.max(0, #items - PAGE)
+        local cur = BG.planMgrFirst or 0
+        local nxt = math.max(0, math.min(cur - delta, maxFirst))
+        if nxt ~= cur then
+            BG.planMgrFirst = nxt
+            BG.PaintPlanMgrList()
+        end
+    end
+
+    local emptyFs = MakeFS(listBox, 14, C_DIM, "CENTER")
+    emptyFs:SetPoint("TOPLEFT", listBox, "TOPLEFT", 0, -26)
+    emptyFs:SetWidth(slotW)
+    emptyFs:Hide()
+    pop.emptyFs = emptyFs
+
+    pop.rows = {}
+    for i = 1, PAGE do
+        local rb = MakePlanRow(listBox)
+        rb:SetSize(cardW, rowH)
+        if rb.SetClipsChildren then rb:SetClipsChildren(false) end
+        rb:SetPoint("TOPLEFT", listBox, "TOPLEFT", 0, -(i - 1) * pitch)
+        rb:RegisterForClicks("LeftButtonUp")
+        rb.edit:ClearAllPoints()
+        rb.edit:SetPoint("TOPLEFT", rb, "TOPLEFT", 8, -5)
+        rb.edit:SetPoint("TOPRIGHT", rb, "TOPRIGHT", -20, -5)
+        rb.edit:SetHeight(22)
+        rb.edit:SetMaxLetters(16)
+        rb.edit:SetAutoFocus(false)
+        local efs = rb.edit.GetFontString and rb.edit:GetFontString() or nil
+        if efs and efs.SetFont then efs:SetFont(ns.FONT, 14, "") end
+
+        local hBtn = MkBtn(rb, L["隐藏"], 52, 24, 12)
+        local delB = MkBtn(rb, L["删除"], 52, 24, 12)
+        local renB = MkBtn(rb, L["改名"], 52, 24, 12)
+        hBtn:ClearAllPoints()
+        hBtn:SetPoint("TOPLEFT", rb, "TOPLEFT", 340, -12)
+        delB:ClearAllPoints()
+        delB:SetPoint("TOPLEFT", rb, "TOPLEFT", 282, -12)
+        renB:ClearAllPoints()
+        renB:SetPoint("TOPLEFT", rb, "TOPLEFT", 224, -12)
+        rb.hideBtn, rb.delBtn, rb.renBtn = hBtn, delB, renB
+
+        hBtn:SetScript("OnClick", function(self)
+            local row = self:GetParent()
+            local it = row and row.__item or nil
+            if not it then return end
+            ns.PlaySound(1)
+            if it.userPlan then
+                if it.hidden then it.userPlan.hidden = nil else it.userPlan.hidden = true end
+            elseif it.pe then
+                BG.SetPeHidden(it.pe, not it.hidden)
+            end
+            pop.__delArmKey = nil
+            if BG.RequestRender then BG.RequestRender() end
+            BG.SyncPlanMgr()
+        end)
+
+        renB:SetScript("OnClick", function(self)
+            local row = self:GetParent()
+            local it = row and row.__item or nil
+            if not (it and it.canRename and it.userPlan) then return end
+            ns.PlaySound(1)
+            pop.__selKey = it.key
+            pop.__delArmKey = nil
+            row.__renaming = true
+            row.__renKey = it.key
+            row.edit:SetText(it.name)
+            BG.SyncPlanMgr()
+            ns.FocusEdit(row.edit)
+            if row.edit.HighlightText then row.edit:HighlightText() end
+        end)
+
+        delB:SetScript("OnClick", function(self)
+            local row = self:GetParent()
+            local it = row and row.__item or nil
+            local canDel = (it and it.canDelete) and true or false
+            if not canDel then return end
+            ns.PlaySound(1)
+            if pop.__delArmKey ~= it.key then
+                pop.__delArmKey = it.key
+                BG.SyncPlanMgr()
+                if type(C_Timer) == "table" and C_Timer.After then
+                    local k = it.key
+                    C_Timer.After(2.5, function()
+                        if pop.__delArmKey == k then
+                            pop.__delArmKey = nil
+                            if pop:IsShown() then BG.SyncPlanMgr() end
+                        end
+                    end)
+                end
+                return
+            end
+            pop.__delArmKey = nil
+            local target = it.userPlan or (it.pe and it.pe.manual and BG.ManualPlan and BG.ManualPlan()) or nil
+            if target and BG.DropPlan(target) then
+                if BG.usingPlan == target then BG.usingPlan = nil end
+                pop.__selKey = nil
+            end
+            if BG.RequestRender then BG.RequestRender() end
+            BG.SyncPlanMgr()
+        end)
+
+        rb.edit:SetScript("OnEnterPressed", function(self)
+            local it = rb.__item
+            if it and it.userPlan then
+                local nm = tostring(self:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+                if nm ~= "" then it.userPlan.name = nm end
+            end
+            self:ClearFocus()
+            self:Hide()
+            rb.__renaming = nil
+            rb.title:Show()
+            ns.PlaySound(1)
+            if BG.RequestRender then BG.RequestRender() end
+            BG.SyncPlanMgr()
+        end)
+        rb.edit:SetScript("OnEscapePressed", function(self)
+            self:ClearFocus()
+            self:Hide()
+            rb.__renaming = nil
+            rb.title:Show()
+            BG.SyncPlanMgr()
+        end)
+        rb.edit:SetScript("OnEditFocusLost", function(self)
+            if rb.__renaming then
+                rb.__renaming = nil
+                rb.title:Show()
+                self:Hide()
+            end
+        end)
+
+        rb:SetScript("OnClick", function(self)
+            local it = self.__item
+            if not it then return end
+            ns.PlaySound(1)
+            pop.__selKey = it.key
+            pop.__delArmKey = nil
+            BG.SyncPlanMgr()
+        end)
+        rb:SetScript("OnEnter", function(self)
+            BG.MgrPaintSel(self, self.__sel, true)
+        end)
+        rb:SetScript("OnLeave", function(self)
+            BG.MgrPaintSel(self, self.__sel, false)
+        end)
+        rb:SetScript("OnMouseWheel", function(_, delta) wheelScroll(delta) end)
+        rb:Hide()
+        pop.rows[i] = rb
+    end
+    listBox:EnableMouseWheel(true)
+    listBox:SetScript("OnMouseWheel", function(_, delta) wheelScroll(delta) end)
+end
+
+function BG.OpenPlanMgr()
+    if BG.BuildPlanMgr then BG.BuildPlanMgr() end
+    local pop, scrim = BG.planMgrPop, BG.planMgrScrim
+    if not pop or not scrim then return end
+    if BG.HideSrcFanTray then BG.HideSrcFanTray() end
+    for _, r in ipairs(pop.rows or {}) do BG.MgrStopEdit(r) end
+    local items = BG.PlanMgrItems()
+    pop.__selKey = nil
+    for i = 1, #items do
+        if items[i].active then pop.__selKey = items[i].key break end
+    end
+    if not pop.__selKey and #items > 0 then pop.__selKey = items[1].key end
+    BG.planMgrFirst = 0
+    BG.planMgrOnlyHidden = false
+    pop.__delArmKey = nil
+    scrim:Show()
+    pop:Show()
+    SetButtonSelected(BG.manageBtn, true)
+    BG.SyncPlanMgr()
+end
+
+function BG.ClosePlanMgr()
+    local pop, scrim = BG.planMgrPop, BG.planMgrScrim
+    if pop then
+        for _, r in ipairs(pop.rows or {}) do BG.MgrStopEdit(r) end
+        pop.__delArmKey = nil
+        pop:Hide()
+    end
+    if scrim then scrim:Hide() end
+    if BG.manageBtn then SetButtonSelected(BG.manageBtn, false) end
+end
+
 function BG.BuildBwFilter()
     if BG.bwFilterPop then return end
     local host = ns.MainFrame or UIParent
@@ -12316,18 +13175,17 @@ function BG.BuildBwFilter()
     pop:EnableMouse(true)
     pop:SetClampedToScreen(true)
     pop:Hide()
-    if ns.hui and ns.hui.SkinPopup then ns.hui.SkinPopup(pop, 8, "both", ns.hui.layer.L0) end
-    if ns.hui and ns.hui.SkinShadow then ns.hui.SkinShadow(pop) end
+    BG.SkinHudPopup(pop)
     local tb = CreateFrame("Frame", nil, pop)
-    tb:SetPoint("TOPLEFT", pop, "TOPLEFT", 0, 0)
-    tb:SetPoint("TOPRIGHT", pop, "TOPRIGHT", 0, 0)
-    tb:SetHeight(30)
+    tb:SetPoint("TOPLEFT", pop, "TOPLEFT", 16, -16)
+    tb:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -16, -16)
+    tb:SetHeight(22)
     tb:EnableMouse(true)
     tb:RegisterForDrag("LeftButton")
     tb:SetScript("OnDragStart", function() pop:StartMoving() end)
     tb:SetScript("OnDragStop", function() pop:StopMovingOrSizing() end)
     local ttl = MakeFS(tb, 16, C_WHITE, "LEFT")
-    ttl:SetPoint("LEFT", tb, "LEFT", 12, 0)
+    ttl:SetPoint("LEFT", tb, "LEFT", 4, 0)
     ttl:SetText(L["筛选"])
     local y = -42
     local lvTitle = MakeFS(pop, 14, C_GOLD, "LEFT")
@@ -12626,10 +13484,10 @@ function BG.BuildBwFilter()
     end
     BG.bwRefreshGroups()
     local close = MkBtn2(pop, L["关闭"], 84)
-    close:SetPoint("BOTTOMRIGHT", pop, "BOTTOMRIGHT", -12, 12)
+    close:SetPoint("BOTTOMRIGHT", pop, "BOTTOMRIGHT", -16, 14)
     close:SetScript("OnClick", function() ns.PlaySound(1); if BG.CloseBwFilter then BG.CloseBwFilter() end end)
     local resetB = MkBtn2(pop, L["恢复默认"], 96)
-    resetB:SetPoint("BOTTOMLEFT", pop, "BOTTOMLEFT", 12, 12)
+    resetB:SetPoint("BOTTOMLEFT", pop, "BOTTOMLEFT", 16, 14)
     resetB:SetScript("OnClick", function()
         ns.PlaySound(1)
         local defs2 = BG.InstDefs()
@@ -12677,6 +13535,20 @@ function BG.BuildBwFilter()
     end
 end
 
+function BG.PaintWeightRowTone(row, val)
+    if not row then return end
+    local num = tonumber(val) or 0
+    if num == 0 then
+        if row.lab then row.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1)) end
+        if row.ro then row.ro:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1)) end
+        if row.eb then row.eb:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1)) end
+    else
+        if row.lab then row.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE))) end
+        if row.ro then row.ro:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE))) end
+        if row.eb then row.eb:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE))) end
+    end
+end
+
 function BG.BuildWeightModal()
     if BG.wModal then return end
     local host = ns.MainFrame or UIParent
@@ -12713,30 +13585,29 @@ function BG.BuildWeightModal()
     pop:EnableMouse(true)
     pop:SetMovable(true)
     pop:Hide()
-    if ns.hui and ns.hui.SkinPopup then ns.hui.SkinPopup(pop, 8, "both", ns.hui.layer.L0) end
-    if ns.hui and ns.hui.SkinShadow then ns.hui.SkinShadow(pop) end
+    BG.SkinHudPopup(pop)
     BG.wModal, BG.wScrim = pop, scrim
 
     local tbar = CreateFrame("Frame", nil, pop)
-    tbar:SetPoint("TOPLEFT", pop, "TOPLEFT", 0, 0)
-    tbar:SetPoint("TOPRIGHT", pop, "TOPRIGHT", 0, 0)
-    tbar:SetHeight(30)
+    tbar:SetPoint("TOPLEFT", pop, "TOPLEFT", 16, -16)
+    tbar:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -16, -16)
+    tbar:SetHeight(22)
     tbar:EnableMouse(true)
     tbar:RegisterForDrag("LeftButton")
     tbar:SetScript("OnDragStart", function() pop:StartMoving() end)
     tbar:SetScript("OnDragStop", function() pop:StopMovingOrSizing() end)
     BG.wTitle = MakeFS(tbar, 16, C_WHITE, "LEFT")
-    BG.wTitle:SetPoint("LEFT", tbar, "LEFT", 12, 0)
-    local xb = MkBtn(tbar, "×", 24)
-    xb:SetSize(24, 24)
-    xb:SetPoint("RIGHT", tbar, "RIGHT", -8, 0)
+    BG.wTitle:SetPoint("LEFT", tbar, "LEFT", 4, 0)
+    local xb = MkBtn(tbar, "×", 22)
+    xb:SetSize(22, 22)
+    xb:SetPoint("RIGHT", tbar, "RIGHT", 0, 0)
     xb:SetScript("OnClick", function()
         ns.PlaySound(1)
         if BG.CloseWeightModal then BG.CloseWeightModal() end
     end)
 
     local editBtn = MkBtn(pop, L["权重编辑"], 0)
-    editBtn:SetPoint("TOPLEFT", pop, "TOPLEFT", 16, -38)
+    editBtn:SetPoint("TOPLEFT", pop, "TOPLEFT", 18, -44)
     editBtn:SetScript("OnClick", function()
         ns.PlaySound(1)
         BG.wView = "edit"
@@ -12752,11 +13623,11 @@ function BG.BuildWeightModal()
     BG.wEditBtn, BG.wAllocBtn = editBtn, allocBtn
 
     local paEdit = CreateFrame("Frame", nil, pop)
-    paEdit:SetPoint("TOPLEFT", pop, "TOPLEFT", 0, -70)
+    paEdit:SetPoint("TOPLEFT", pop, "TOPLEFT", 0, -72)
     paEdit:SetPoint("BOTTOMRIGHT", pop, "BOTTOMRIGHT", 0, 52)
     BG.wPaneEdit = paEdit
     local paAlloc = CreateFrame("Frame", nil, pop)
-    paAlloc:SetPoint("TOPLEFT", pop, "TOPLEFT", 0, -70)
+    paAlloc:SetPoint("TOPLEFT", pop, "TOPLEFT", 0, -72)
     paAlloc:SetPoint("BOTTOMRIGHT", pop, "BOTTOMRIGHT", 0, 52)
     paAlloc:Hide()
     BG.wPaneAlloc = paAlloc
@@ -12890,6 +13761,7 @@ function BG.BuildWeightModal()
                 BG.RequestRender()
             end
             if eb then eb:SetText(format("%.2f", sch.w[row.key] or 0)) end
+            if BG.PaintWeightRowTone then BG.PaintWeightRowTone(row, sch.w[row.key]) end
         end
         if eb then
             eb:SetScript("OnEnterPressed", function(self) WTone(self:GetText()); self:ClearFocus() end)
@@ -12905,6 +13777,10 @@ function BG.BuildWeightModal()
                 self:ClearFocus()
             end)
         end
+            eb:SetScript("OnTextChanged", function(self)
+                local n = tonumber(string.match(self:GetText() or "", "^%s*(%d+%.?%d*)"))
+                if BG.PaintWeightRowTone then BG.PaintWeightRowTone(row, n or 0) end
+            end)
         BG.wRowsM[i] = row
     end
     child:SetHeight(math.max(half, nk - half) * rowH + 8)
@@ -12914,7 +13790,7 @@ function BG.BuildWeightModal()
     BG.wHint:SetWordWrap(false)
     BG.wHint:SetText(L["默认只读，改数值另存为自定义方案"])
     local defBtn = MkBtn(pop, L["恢复默认"], 96)
-    defBtn:SetPoint("BOTTOMLEFT", pop, "BOTTOMLEFT", 16, 12)
+    defBtn:SetPoint("BOTTOMLEFT", pop, "BOTTOMLEFT", 16, 14)
     defBtn:SetScript("OnClick", function()
         local sch = BG.wActive and BG.wSchemes and BG.wSchemes[BG.wActive] or nil
         if not sch then return end
@@ -12983,13 +13859,12 @@ function BG.BuildWeightModal()
                 if row.eb then row.eb:SetShown(true) end
                 row.ro:SetShown(false)
                 if row.eb then row.eb:SetText(txt) end
-                row.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             else
                 if row.eb then row.eb:SetShown(false) end
                 row.ro:SetShown(true)
                 row.ro:SetText(txt)
-                row.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
             end
+            if BG.PaintWeightRowTone then BG.PaintWeightRowTone(row, v) end
         end
         if BG.wHint then BG.wHint:SetShown(not sch) end
         for _, row in ipairs(BG.wAllocRows or {}) do
@@ -13205,7 +14080,7 @@ function BG.Build(page)
     BG.py = py
     BG.page = page
     if not (BG.panels and BG.panels[5]) then BuildPanels(page) end
-    local dollTop = BuildSpecRow(BG.panels[1], 8)
+    local dollTop = BuildSpecRow(BG.panels[1], 40)
     BuildDoll(BG.panels[1], dollTop)
     BuildMid(BG.panels[2], BG.panels[3])
     BuildBrowser(BG.panels[4])
@@ -13228,6 +14103,7 @@ function BG.Build(page)
     ns.GetBisSettingsPop = function() return nil end
 
     if not _G.DF_NENCH then BuildEnchCard(BG.panels[5]) end
+    if BG.AlignWhiteTitles then BG.AlignWhiteTitles() end
 
     BG.LayoutBisPanels(page)
     BG.__layoutMidPy = py

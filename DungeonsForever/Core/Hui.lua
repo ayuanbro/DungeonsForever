@@ -1760,8 +1760,37 @@ do
             end
             local fn = it.func
             row:SetScript("OnClick", function()
-                HideDFMenu()
+                local keepOpen = it.keepOpen == true
+                if not keepOpen then HideDFMenu() end
                 if type(fn) == "function" then fn() end
+                if keepOpen and it.checked ~= nil then
+                    local on = it.checked and true or false
+                    if checkBox then
+                        checkBox:SetShown(not on)
+                        checkDisc:SetShown(on)
+                        checkTick:SetShown(on)
+                        if on then
+                            local ac = ns.hui.ACCENT
+                            checkDisc:SetVertexColor(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3]))
+                            checkTick:SetVertexColor(1, 1, 1, 1)
+                        else
+                            checkBox:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+                        end
+                    end
+                    local cr, cg, cb, ca = MenuParseColor(it.color)
+                    if not cr then
+                        cr, cg, cb = ns.hui.TextColor(nil, 1)
+                        ca = 1
+                    end
+                    if not on then
+                        cr, cg, cb, ca = 0.55, 0.58, 0.65, 1
+                    end
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb, ca))
+                    if type(row.__dfLook) == "table" then
+                        row.__dfLook.checked = on
+                        if skin and skin.Refresh then skin.Refresh(row) end
+                    end
+                end
             end)
             if it.sub then
                 local more = CreateFrame("Button", nil, row)
