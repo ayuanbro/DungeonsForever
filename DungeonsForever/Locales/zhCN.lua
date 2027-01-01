@@ -30,6 +30,16 @@ ns.DL = function(s)
     return s
 end
 
+-- 原先写死、没有走 L 的显示文字统一经过 ns.TR：译文放在对应语言的 Locales 里，查不到就原样显示
+-- 只对列在这里的语言生效；enUS 补齐译文后再加进来
+local TR_ON = (type(DF_Locale) == 'function') and ({ zhTW = true })[DF_Locale()]
+ns.TR = function(s)
+    if TR_ON and type(s) == 'string' then
+        return rawget(L, s) or s
+    end
+    return s
+end
+
 local gl = (type(DF_Locale) == 'function') and DF_Locale() or 'zhCN'
 if gl == 'zhTW' or gl == 'enUS' then return end
 
