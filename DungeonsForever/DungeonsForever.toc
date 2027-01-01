@@ -66,6 +66,7 @@ Core\Data\zhTW\Data_DungeonEntry.lua [AllowLoadTextLocale zhTW]
 Core\Data\zhTW\Data_SubzoneMaps.lua [AllowLoadTextLocale zhTW]
 Core\Data\zhTW\Data_LootFilter.lua [AllowLoadTextLocale zhTW]
 Core\Data\zhTW\Data_RaidSets.lua [AllowLoadTextLocale zhTW]
+Core\Data\zhTW\Data_QuestNpc.lua [AllowLoadTextLocale zhTW]
 Core\Data\enUS\Data_Dungeons.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_DungeonLoot.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_DungeonQuests.lua [AllowLoadTextLocale enUS]
@@ -77,6 +78,7 @@ Core\Data\enUS\Data_DungeonEntry.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_SubzoneMaps.lua [AllowLoadTextLocale enUS]
 Core\Data\enUS\Data_RaidSets.lua [AllowLoadTextLocale enUS]
 Core\Data\Data_DungeonQuestFlow.lua
+Core\Data\zhTW\Data_DungeonQuestFlow.lua [AllowLoadTextLocale zhTW]
 Core\LootFilter.lua
 Core\DungeonLevelSync.lua
 Core\DungeonUI.lua

@@ -448,7 +448,7 @@ ns.DungeonLoot = {
             { 5200, 28, false },
 
         } },
-        { "Edwin VanCleef", "艾德溫·範克里夫", "21 級", "639", {
+        { "Edwin VanCleef", "艾德溫·范克里夫", "21 級", "639", {
             { 5193, 23, false },
             { 5202, 23, false },
             { 10399, 15, false },
@@ -3006,7 +3006,7 @@ ns.DungeonLoot = {
             { 251400, 0.46, true },
             { 251402, 0.25, true },
         } },
-        { "Hydromancer Velratha", "水佔師維蕾薩", "任務召喚 · 46 級", "6685", {
+        { "Hydromancer Velratha", "水占師維蕾薩", "任務召喚 · 46 級", "6685", {
             { 9234, 62, false },
             { 10661, 49, false },
             { 274653, 28.7, true },

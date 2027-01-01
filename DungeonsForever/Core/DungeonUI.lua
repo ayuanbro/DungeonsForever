@@ -888,6 +888,7 @@ function DG.NameHit(d, q)
     if q == "" then return true end
     if d.name and string.find(string.lower(d.name), q, 1, true) then return true end
     if d.nameEn and string.find(string.lower(d.nameEn), q, 1, true) then return true end
+    if d.alias and string.find(string.lower(d.alias), q, 1, true) then return true end
     return false
 end
 
@@ -1613,11 +1614,11 @@ function DG.Gate.Begin(n)
                 local L0 = DG.Loader
                 local fps = L0.__dt and L0.__dt > 0 and math.floor(1000 / L0.__dt) or -1
                 local pct = DG.Gate.total > 0 and math.floor(DG.Gate.done / DG.Gate.total * 100 + 0.5) or 0
-                local msg = (_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册] 载入中|r ")
+                local msg = (_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[无限副本手册] 载入中|r "))
                     .. DG.Gate.done .. "/" .. DG.Gate.total .. "（" .. pct .. "%）"
                     .. " fps～" .. tostring(fps)
-                    .. " 切片～" .. (L0.__sliceMs and math.floor(L0.__sliceMs * 10) / 10 or "?") .. "ms"
-                    .. " 预算～" .. math.floor(L0.CurCap(DG.Gate.total - DG.Gate.done)) .. "ms"
+                    .. string.format(ns.TR(" 切片～%sms 预算～%dms"),
+                        tostring(L0.__sliceMs and math.floor(L0.__sliceMs * 10) / 10 or "?"), math.floor(L0.CurCap(DG.Gate.total - DG.Gate.done)))
                 print(msg)
             end
             if DG.Gate.done ~= self.__lastDone then
@@ -1628,7 +1629,7 @@ function DG.Gate.Begin(n)
                 if self.__stall > 6000 then
                     self:SetScript("OnUpdate", nil)
                     DG.Gate.Finish()
-                    print((_G.DF_NS.VisualComp.Code("ffaa40") .. "[无限副本手册] 载入停滞已跳过，可重新打开界面重试|r"))
+                    print((_G.DF_NS.VisualComp.Code("ffaa40") .. ns.TR("[无限副本手册] 载入停滞已跳过，可重新打开界面重试|r")))
                 end
             end
     end)
@@ -1680,24 +1681,23 @@ if type(SlashCmdList) == "table" then
                     if IsAddOnLoaded(i) then n = n + 1 end
                 end
             end
-            local msg = (_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册] 载入诊断|r")
+            local msg = (_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[无限副本手册] 载入诊断|r"))
                 .. " fps～" .. tostring(fps)
-                .. " 切片～" .. (L0.__sliceMs and math.floor(L0.__sliceMs * 10) / 10 or "?") .. "ms"
-                .. " 预算～" .. math.floor(L0.CurCap(DG.Gate.total - DG.Gate.done)) .. "ms"
-                .. " 进度～" .. tostring(DG.Gate.done) .. "/" .. tostring(DG.Gate.total)
-                .. " 插件～" .. n
-                .. " 堆～" .. math.floor(collectgarbage("count") / 1024) .. "MB"
+                .. string.format(ns.TR(" 切片～%sms 预算～%dms"),
+                    tostring(L0.__sliceMs and math.floor(L0.__sliceMs * 10) / 10 or "?"), math.floor(L0.CurCap(DG.Gate.total - DG.Gate.done)))
+                .. string.format(ns.TR(" 进度～%s/%s 插件～%d 堆～%dMB"),
+                    tostring(DG.Gate.done), tostring(DG.Gate.total), n, math.floor(collectgarbage("count") / 1024))
                 print(msg)
             return msg
         end)
         if not ok then
-            DEFAULT_CHAT_FRAME:AddMessage((_G.DF_NS.VisualComp.Code("ff5040") .. "[dfdiag 执行出错]|r ") .. tostring(err))
+            DEFAULT_CHAT_FRAME:AddMessage((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[dfdiag 执行出错]|r ")) .. tostring(err))
         end
     end
     SLASH_DUNGEONSFOREVERCPU1 = "/dfcpu"
     SlashCmdList["DUNGEONSFOREVERCPU"] = function()
         if not (ResetCPUUsage and UpdateAddOnCPUUsage and GetAddOnCPUUsage and C_Timer) then
-            print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册]|r 本客户端不支持 CPU 采样"))
+            print((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[无限副本手册]|r 本客户端不支持 CPU 采样")))
             return
         end
         local function NOW()
@@ -1716,7 +1716,7 @@ if type(SlashCmdList) == "table" then
             end)
             if restoreRender then ns.__dfcpuBusy = true end
         end
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r CPU 采样 5 秒，请停在当前页面不要操作"))
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[无限副本手册]|r CPU 采样 5 秒，请停在当前页面不要操作")))
         C_Timer.After(5, function()
             if restoreRender and ns.__dfcpuBusy then
                 restoreRender()
@@ -1737,7 +1737,7 @@ if type(SlashCmdList) == "table" then
                 end
             end
             print(string.format(
-                (_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r %.0f 秒内：本插件 %.1fms（%.2f%% 单核）｜专业页重绘 %d 次｜其他最高 %s %.1fms｜fps %.0f"),
+                (_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[无限副本手册]|r %.0f 秒内：本插件 %.1fms（%.2f%% 单核）｜专业页重绘 %d 次｜其他最高 %s %.1fms｜fps %.0f")),
                 dt, me, me / dt / 10, renders, topName, top, GetFramerate and GetFramerate() or -1))
         end)
     end
@@ -1748,11 +1748,11 @@ if type(SlashCmdList) == "table" then
         local k = tostring(msg or ""):lower():gsub("%s+", "")
         if DG.LOADER_PRESETS[k] then
             DG.Loader.SetBudget(k)
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["载入速度"] .. " = "
-                  .. (DG.LOADER_LABEL[k] or k) .. "（" .. math.floor(DG.Loader.CurCap()) .. "ms/帧）")
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r ") .. L["载入速度"] .. " = "
+                  .. (DG.LOADER_LABEL[k] or k) .. string.format(ns.TR("（%dms/帧）"), math.floor(DG.Loader.CurCap())))
             return
         end
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["载入速度"] .. "："
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r ") .. L["载入速度"] .. "："
               .. L["省电"] .. " / " .. L["标准"] .. " / " .. L["激进"]
               .. "（" .. L["当前"] .. " = " .. (DG.LOADER_LABEL[DG.Loader.preset] or "standard") .. "）")
     end
@@ -1890,22 +1890,22 @@ if type(SlashCmdList) == "table" then
         local a = tostring(msg or ""):lower():gsub("%s+", "")
         if a == "demo" then
             if not U.dungeonDetailCur then
-                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["先点开一个副本的掉落页，再运行这个命令。"])
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r ") .. L["先点开一个副本的掉落页，再运行这个命令。"])
                 return
             end
             DG.Loader.StartDemo()
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["演示：每帧只建 2 行，进度条会走完一遍。"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r ") .. L["演示：每帧只建 2 行，进度条会走完一遍。"])
             return
         end
         if a == "off" then
             DG.Loader.EndDemo()
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["已还原。"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r ") .. L["已还原。"])
             return
         end
         local pool = U.dungeonDetailPool
         local n = (pool and pool.item) and #pool.item or 0
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["载入速度"] .. " = "
-              .. (DG.LOADER_LABEL[DG.Loader.preset] or DG.Loader.preset) .. "（" .. math.floor(DG.Loader.CurCap()) .. "ms/帧）")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r ") .. L["载入速度"] .. " = "
+              .. (DG.LOADER_LABEL[DG.Loader.preset] or DG.Loader.preset) .. string.format(ns.TR("（%dms/帧）"), math.floor(DG.Loader.CurCap())))
         print("  " .. L["进度条"] .. " " .. DG.Gate.done .. "/" .. DG.Gate.total
               .. " · " .. L["待建行"] .. " " .. #DG.__pendRows
               .. " · " .. L["行池"] .. " " .. n)
@@ -1930,7 +1930,7 @@ function DG.RunSteps()
             local fn = table.remove(DG.pendingSteps, 1)
             local ok, err = pcall(fn)
             if not ok then
-                print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 分帧构建出错（已跳过该块）：|r") .. tostring(err))
+                print((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[无限副本手册] 分帧构建出错（已跳过该块）：|r")) .. tostring(err))
             end
         end
         finish()
@@ -1970,7 +1970,7 @@ function DG.RunSteps()
                 DG.Loader.__sliceMs = (DG.Loader.__sliceMs or sm) * 0.7 + sm * 0.3
             end
             if not ok then
-                print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 分帧构建出错（已跳过该块）：|r") .. tostring(err))
+                print((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[无限副本手册] 分帧构建出错（已跳过该块）：|r")) .. tostring(err))
             end
             if s1 and (s1 - t0) >= cap then break end
         end
@@ -2033,7 +2033,7 @@ ns.PhasedStart = function(total, body, onFail)
                 .. " || " .. (type(debugstack) == "function" and debugstack(co, 2, 1, 12) or "")
             DG.Gate.Finish()
             if type(onFail) == "function" then pcall(onFail) end
-            print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 分帧构建出错（已跳过该块）：|r") .. tostring(err))
+            print((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[无限副本手册] 分帧构建出错（已跳过该块）：|r")) .. tostring(err))
             return
         end
         if done then
@@ -4865,7 +4865,7 @@ function DG.RefreshFilterRow()
     end)
     DG.__chromeOnly = nil
     if not ok then
-        print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 分帧构建出错（已跳过该块）：|r") .. tostring(err))
+        print((_G.DF_NS.VisualComp.Code("ff5040") .. ns.TR("[无限副本手册] 分帧构建出错（已跳过该块）：|r")) .. tostring(err))
     end
 end
 
@@ -7616,14 +7616,14 @@ function U:RenderDungeonLoot()
                 hdr[nH] = hd
             end
             local meta = s[3] or ""
-            local lv = meta:match("(%d+)%s*级")
+            local lv = meta:match("(%d+)%s*级") or meta:match("(%d+)%s*級")
             local gnote
             local btag = DG.BossTagText(DG.BOSS_TAGS[tonumber(s[4] or "")])
             if btag then
                 gnote = btag
             elseif meta:find("稀有", 1, true) or meta:find("Rare", 1, true) then gnote = L["稀有"]
             elseif meta:find("物件", 1, true) then gnote = L["物件"]
-            elseif meta:find("任意敌人", 1, true) then gnote = L["小怪"] end
+            elseif meta:find("任意敌人", 1, true) or meta:find("任意敵人", 1, true) then gnote = L["小怪"] end
             local htxt = s[2]
             if lv then htxt = htxt .. "  " .. lv .. L["级"] end
             if gnote then htxt = htxt .. "  " .. DG.Hex(C_GREY) .. gnote .. "|r" end
@@ -8396,7 +8396,7 @@ function DG.QuestReady(id)
 end
 DG.questSim = nil
 DG.QUEST_SIM_CYCLE = { "done", "ready", "active", "none" }
-DG.QUEST_SIM_TEXT = { done = "已完成", ready = "完成未上交", active = "已接取", none = "未接取" }
+DG.QUEST_SIM_TEXT = { done = ns.TR("已完成"), ready = ns.TR("完成未上交"), active = ns.TR("已接取"), none = ns.TR("未接取") }
 function DG.SimQuests(key, mode)
     local d
     for _, x in ipairs((ns.DungeonData and ns.DungeonData.dungeons) or {}) do
@@ -8444,17 +8444,17 @@ if type(SlashCmdList) == "table" then
         local a, b = tostring(msg or ""):match("^%s*(%S*)%s*(%S*)")
         a = (a or ""):lower()
         b = (b or ""):lower()
-        local head = (_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册·任务模拟]|r ")
+        local head = (_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[无限副本手册·任务模拟]|r "))
         if a == "off" or a == "0" or a == "clear" then
             DG.ClearQuestSim()
             if U.dungeonBuilt and U.dungeonDetailCur then U:RenderDungeonQuests() end
-            print(head .. "模拟已关闭，恢复真实任务状态。")
+            print(head .. ns.TR("模拟已关闭，恢复真实任务状态。"))
             return
         end
         local key = (a == "" or a == "demo" or a == "on") and "hall_of_thanes" or a
         local d, out = DG.SimQuests(key, b)
         if not d then
-            print(head .. "找不到副本 " .. key .. "。用法：/dfsim [副本id] [done|ready|active|none] / /dfsim off")
+            print(head .. string.format(ns.TR("找不到副本 %s。用法：/dfsim [副本id] [done|ready|active|none] / /dfsim off"), key))
             return
         end
         local n = out and #out or 0
@@ -8462,8 +8462,8 @@ if type(SlashCmdList) == "table" then
         U.dungeonQFlow = nil
         U.dungeonQView = "overview"
         if U.dungeonBuilt then U:RenderDungeonQuests() end
-        local sub = (b == "done" or b == "ready" or b == "active" or b == "none") and ("全部 " .. DG.QUEST_SIM_TEXT[b]) or "四态轮转"
-        print(head .. (d.name or key) .. " · " .. n .. " 条任务 · " .. sub)
+        local sub = (b == "done" or b == "ready" or b == "active" or b == "none") and string.format(ns.TR("全部 %s"), DG.QUEST_SIM_TEXT[b]) or ns.TR("四态轮转")
+        print(head .. string.format(ns.TR("%s · %d 条任务 · %s"), d.name or key, n, sub))
         for i = 1, n do
             local e = out[i]
             local nm = DG.QuestName(e.id)
@@ -9410,6 +9410,7 @@ end
 
 function DG.ZoneShort(s)
     if type(s) ~= "string" or s == "" then return s end
+    s = ns.TR(s)
     local head, rest = s:match("^(.-)%s*%-%s*(.+)$")
     if not head or head == "" then return s end
     local c = rest:match("([%d%.]+%s*,%s*[%d%.]+)$")
@@ -9430,7 +9431,7 @@ function DG.StartLoc(qid, npcID)
     local r = t and t[qid]
     if not r then return nil end
     if npcID and r[1] and tonumber(r[1]) ~= tonumber(npcID) then return nil end
-    if r[3] and r[4] and r[5] then return r[3], r[4], r[5], r[6] end
+    if r[3] and r[4] and r[5] then return r[3], r[4], r[5], ns.TR(r[6]) end
     return nil
 end
 
@@ -10393,7 +10394,7 @@ function U:RenderDungeonQuests()
                 r.name:Show()
                 local loc = q[6] or ""
                 if loc == "" and q[8] then loc = L["副本任务"] end
-                r.sub:SetText(DG.QuestMapName(loc))
+                r.sub:SetText(ns.TR(DG.QuestMapName(loc)))
                 r.sub:Show()
                 if hasName and q[3] then
                     r.lv:SetText(format(L["%d 级可接"], q[3]))
@@ -10608,6 +10609,10 @@ DG.ITEM_TAG_SKIP = {
     ["博学者诺克"] = true,
     ["梅森·康纳利"] = true,
     ["雷克西·铜钳"] = true,
+    ["守護者奇爾加"] = true,
+    ["博學者諾克"] = true,
+    ["梅森·康納利"] = true,
+    ["雷克西·銅鉗"] = true,
 }
 
 DG.Q_END_OBJ = {
@@ -10637,7 +10642,7 @@ end
 
 function DG.TriggerItemTag(name)
     if type(name) == "string" and name ~= "" then
-        return L["物品触发"] .. " · " .. name
+        return L["物品触发"] .. " · " .. ns.TR(name)
     end
     return L["物品触发"]
 end
@@ -12036,6 +12041,7 @@ function U:RenderQuestDetail(layoutOnly)
     if itemStart then
         slocFull, slocShort = L["副本"], L["副本"]
     end
+    where = ns.TR(where)
     local wplain = where
     if where ~= "" and not q[16] then
         where = (_G.DF_NS.VisualComp.Code("ffd100")) .. where .. "|r"
@@ -12065,7 +12071,7 @@ function U:RenderQuestDetail(layoutOnly)
             f = takeNpc()
             local suffix = ""
             if sn and sn[2] then
-                suffix = DG.Hex(C_DIM) .. format(L["（%s 掉落）"], sn[2]) .. "|r"
+                suffix = DG.Hex(C_DIM) .. format(L["（%s 掉落）"], ns.TR(sn[2])) .. "|r"
             end
             f.fs:SetText(DG.Hex(C_GREY) .. L["起始："] .. "|r" .. whereFull .. suffix)
             if not native and FSW(f.fs) > DG.Q_DET_W - 76 then
@@ -12135,7 +12141,7 @@ function U:RenderQuestDetail(layoutOnly)
                 end
             end
             if #pts > 0 then
-                local zone = slr[6] or ""
+                local zone = ns.TR(slr[6] or "")
                 local hf = takeKv()
                 hf:SetText(DG.Hex(C_GREY) .. L["刷新位置"] .. "：" .. zone .. "|r")
                 put(hf, 22)
@@ -12684,7 +12690,7 @@ DG.RG = RG
 
 DG.RG_TABS = { "overview", "role", "skill", "prep", "wipe", "notice" }
 DG.RG_TAB_LABEL = {
-    overview = "概述", role = "职责", skill = "技能", prep = "备战清单", wipe = "灭团原因", notice = "须知",
+    overview = ns.TR("概述"), role = ns.TR("职责"), skill = ns.TR("技能"), prep = ns.TR("备战清单"), wipe = ns.TR("灭团原因"), notice = ns.TR("须知"),
 }
 DG.RG_TAB = "overview"
 DG.RG_BOSS = {}
@@ -13063,9 +13069,9 @@ local function RG_Text(body, text, color, size, x, w)
 end
 
 function RG.PaintOverview(body, d, b)
-    RG.Section(body, "打法")
+    RG.Section(body, ns.TR("打法"))
     RG.Para(body, b.overview or "", 12)
-    RG.Section(body, "按职责", "见「职责」页签")
+    RG.Section(body, ns.TR("按职责"), ns.TR("见「职责」页签"))
     local roles = b.roles or {}
     local n = #roles
     if n > 0 then
@@ -13101,10 +13107,10 @@ function RG.PaintOverview(body, d, b)
 end
 
 function RG.PaintRole(body, d, b)
-    RG.Section(body, "按职责")
+    RG.Section(body, ns.TR("按职责"))
     local roles = b.roles or {}
     local n = #roles
-    if n == 0 then RG.Line(body, "暂无职责说明。", RG_C_DIM, 14); return end
+    if n == 0 then RG.Line(body, ns.TR("暂无职责说明。"), RG_C_DIM, 14); return end
     local gap = 8
     local w = math.floor((DG.GUIDE_GRID_W - RG_PADX * 2 - gap * (n - 1)) / n)
     local topY = body.__rgY or 0
@@ -13162,7 +13168,7 @@ function RG.PaintPager(body, viewH)
     end
     local py = -(body.__rgY or 0) - 6
     if pg > 1 then
-        btn:SetText("‹ 上一页")
+        btn:SetText(ns.TR("‹ 上一页"))
         btn:ClearAllPoints()
         btn:SetPoint("TOPRIGHT", body, "TOPRIGHT", -RG_PADX, py)
         btn:Show()
@@ -13170,7 +13176,7 @@ function RG.PaintPager(body, viewH)
         btn:Hide()
     end
     if pg < total then
-        nx:SetText("下一页 ›")
+        nx:SetText(ns.TR("下一页 ›"))
         nx:ClearAllPoints()
         if pg > 1 then
             nx:SetPoint("TOPRIGHT", btn, "TOPLEFT", -6, 0)
@@ -13192,12 +13198,12 @@ function RG.PaintSkill(body, d, b)
     local c1x = x + RG_SKILL_C1
     local colW = math.floor((w - RG_SKILL_C1 - 30) / 2)
     local hd1 = RG_FS(body, "rgSkHd", 1, 14, RG_C_GREY, "LEFT")
-    hd1:SetText("技能"); hd1:SetWordWrap(false)
+    hd1:SetText(ns.TR("技能")); hd1:SetWordWrap(false)
     hd1:ClearAllPoints(); hd1:SetPoint("TOPLEFT", body, "TOPLEFT", x + 2, -y); hd1:Show()
     local hd2 = RG_FS(body, "rgSkHd", 2, 14, RG_C_GREY, "LEFT")
-    hd2:SetText("效果"); hd2:ClearAllPoints(); hd2:SetPoint("TOPLEFT", body, "TOPLEFT", c1x, -y); hd2:Show()
+    hd2:SetText(ns.TR("效果")); hd2:ClearAllPoints(); hd2:SetPoint("TOPLEFT", body, "TOPLEFT", c1x, -y); hd2:Show()
     local hd3 = RG_FS(body, "rgSkHd", 3, 14, RG_C_GREY, "LEFT")
-    hd3:SetText("应对"); hd3:ClearAllPoints(); hd3:SetPoint("TOPLEFT", body, "TOPLEFT", c1x + colW + 30, -y); hd3:Show()
+    hd3:SetText(ns.TR("应对")); hd3:ClearAllPoints(); hd3:SetPoint("TOPLEFT", body, "TOPLEFT", c1x + colW + 30, -y); hd3:Show()
     local hdH = math.max(FSH(hd1, 18), FSH(hd2, 18), FSH(hd3, 18))
     y = y + hdH + 2
     local hdSep = body.rgSkSep
@@ -13277,9 +13283,9 @@ function RG.PaintSkill(body, d, b)
 end
 
 function RG.PaintPrep(body, d, b)
-    RG.Section(body, "备战清单")
+    RG.Section(body, ns.TR("备战清单"))
     if not b.prep or #b.prep == 0 then
-        RG.Line(body, "暂无这位首领的备战清单。", RG_C_DIM, 14)
+        RG.Line(body, ns.TR("暂无这位首领的备战清单。"), RG_C_DIM, 14)
         return
     end
     for i = 1, #b.prep do
@@ -13288,9 +13294,9 @@ function RG.PaintPrep(body, d, b)
 end
 
 function RG.PaintWipe(body, d, b)
-    RG.Section(body, "灭团原因")
+    RG.Section(body, ns.TR("灭团原因"))
     if not b.wipe or #b.wipe == 0 then
-        RG.Line(body, "暂无这位首领的灭团统计。", RG_C_DIM, 14)
+        RG.Line(body, ns.TR("暂无这位首领的灭团统计。"), RG_C_DIM, 14)
         return
     end
     for i = 1, #b.wipe do
@@ -13299,9 +13305,9 @@ function RG.PaintWipe(body, d, b)
 end
 
 function RG.PaintNotice(body, d, g)
-    RG.Section(body, "这个本是什么")
+    RG.Section(body, ns.TR("这个本是什么"))
     RG.Para(body, g.tagline or "", 10)
-    RG.Section(body, "开荒前先知道", tostring(#(g.tips or {})) .. " 条")
+    RG.Section(body, ns.TR("开荒前先知道"), string.format(ns.TR("%d 条"), #(g.tips or {})))
     local tips = g.tips or {}
     local avail = RG.avail or 400
     local page = RG.page or 1
@@ -14138,7 +14144,7 @@ DG.GUIDE_NAV_LABEL = {
     ranged = "远程", skills = "技能表", wipe = "灭团原因", prep = "备战清单",
 }
 
-local ROLE_KEY = { tank = "坦克", healer = "治疗", melee = "近战", ranged = "远程" }
+local ROLE_KEY = { tank = ns.TR("坦克"), healer = ns.TR("治疗"), melee = ns.TR("近战"), ranged = ns.TR("远程") }
 
 function DG.GuideNavKey()
     local k = DG.__navKey
@@ -14227,7 +14233,7 @@ function DG.GuidePaneRows(boss, key, did)
             end
         end
         for rk = 1, 4 do
-            local rn = ({ "坦克", "治疗", "近战", "远程" })[rk]
+            local rn = ({ ns.TR("坦克"), ns.TR("治疗"), ns.TR("近战"), ns.TR("远程") })[rk]
             local items = roleOf(boss, rn)
             if items then
                 local first = items[1]
@@ -14236,13 +14242,13 @@ function DG.GuidePaneRows(boss, key, did)
         end
         if boss.wipe then body(boss.wipe, 8) end
         if type(boss.wipePoints) == "table" then
-            head("灭团点")
+            head(ns.TR("灭团点"))
             for i = 1, #boss.wipePoints do body("· " .. tostring(boss.wipePoints[i]), 5) end
         end
     elseif ROLE_KEY[key] then
         local rname = ROLE_KEY[key]
         local items = roleOf(boss, rname)
-        head(rname .. " · 这场要注意什么")
+        head(string.format(ns.TR("%s · 这场要注意什么"), rname))
         if type(items) == "table" then
             for i = 1, #items do
                 local it = items[i]
@@ -14252,48 +14258,48 @@ function DG.GuidePaneRows(boss, key, did)
         local rl = rosterOf(boss)
         if rl then
             rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 4 }
-            sub("本场分工：" .. table.concat(rl, " / "))
+            sub(ns.TR("本场分工：") .. table.concat(rl, " / "))
         end
         local sk = skillLines(boss, did)
         if #sk > 0 then
             rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 6 }
-            head("对应技能")
+            head(ns.TR("对应技能"))
             for i = 1, #sk do rows[#rows + 1] = sk[i] end
         end
     elseif key == "skills" then
-        head("技能表 · " .. tostring(type(boss.skills) == "table" and #boss.skills or 0) .. " 个")
+        head(string.format(ns.TR("技能表 · %d 个"), type(boss.skills) == "table" and #boss.skills or 0))
         local sk = skillLines(boss, did)
         for i = 1, #sk do sk[i].gap = 8 rows[#rows + 1] = sk[i] end
     elseif key == "wipe" then
-        head("灭团原因")
+        head(ns.TR("灭团原因"))
         if boss.wipe then
             body(boss.wipe, 8)
         else
-            body("本场暂无按死亡原因分类的击杀统计，先按「技能表」里标出的灭团点处理。", 8)
+            body(ns.TR("本场暂无按死亡原因分类的击杀统计，先按「技能表」里标出的灭团点处理。"), 8)
         end
         if type(boss.wipePoints) == "table" and #boss.wipePoints > 0 then
             rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 6 }
-            head("已知的灭团点")
+            head(ns.TR("已知的灭团点"))
             for i = 1, #boss.wipePoints do body("· " .. tostring(boss.wipePoints[i]), 5) end
         else
             rows[#rows + 1] = { t = "", c = C_TEXT, x = 0, gap = 6 }
-            head("已知的灭团点")
+            head(ns.TR("已知的灭团点"))
             local wp = skillLines(boss, did)
             for i = 1, #wp do
                 body("· " .. tostring(wp[i].nm) .. "：" .. tostring(wp[i].t), 5)
             end
         end
     elseif key == "prep" then
-        head("备战清单")
+        head(ns.TR("备战清单"))
         if type(boss.prep) == "table" and #boss.prep > 0 then
             for i = 1, #boss.prep do body("· " .. tostring(boss.prep[i]), 5) end
         else
-            body("通用准备：", 6)
+            body(ns.TR("通用准备："), 6)
             local base = {
-                "冰霜 / 自然抗性装备与消耗品（本团两大伤害类型）",
-                "治疗药水与法力药水各备一叠",
-                "团队减伤与免疫的轮转提前排好",
-                "开怪前把附近小怪清掉或绕开",
+                ns.TR("冰霜 / 自然抗性装备与消耗品（本团两大伤害类型）"),
+                ns.TR("治疗药水与法力药水各备一叠"),
+                ns.TR("团队减伤与免疫的轮转提前排好"),
+                ns.TR("开怪前把附近小怪清掉或绕开"),
             }
             for i = 1, #base do body("· " .. base[i], 5) end
         end
@@ -15049,7 +15055,7 @@ ns.Init(function()
             if not ok then
                 U.building = false
                 U.built = false
-                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册] 界面构建出错：|r") .. tostring(err))
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. ns.TR("[无限副本手册] 界面构建出错：|r")) .. tostring(err))
                 return
             end
         end

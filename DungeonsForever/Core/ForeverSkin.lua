@@ -1889,7 +1889,7 @@ function S.SetActive(value)
         db.windowSkin = value and "forever" or nil
     else
         pcall(apply,was)
-        print("无限副本手册 | 窗口皮肤切换失败，已回退。",err)
+        print(ns.TR("无限副本手册 | 窗口皮肤切换失败，已回退。"),err)
     end
     switching, notifying = false, false
     return ok
