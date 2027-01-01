@@ -598,15 +598,15 @@ local function MakeRareBtn(card)
     b.t1:SetFont(ns.FONT, 10, "")
     b.t1:SetPoint("TOP", b, "TOP", 0, -4)
     b.t1:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
-    b.t1:SetText("导入")
+    b.t1:SetText(ns.TR("导入"))
     b.t2 = b:CreateFontString(nil, "OVERLAY")
     b.t2:SetFont(ns.FONT, 10, "")
     b.t2:SetPoint("BOTTOM", b, "BOTTOM", 0, 4)
     b.t2:SetTextColor(_G.DF_NS.VisualComp.RGB(ACC[1], ACC[2], ACC[3]))
-    b.t2:SetText("稀有")
+    b.t2:SetText(ns.TR("稀有"))
     b:SetScript("OnEnter", function()
         local hasRare = type(O.rareList) == "table" and #O.rareList > 0
-        if hasRare then Tip(b, "稀有", "选择本副本的稀有名称填入标记目标") else Tip(b, "目标", "把当前选中的目标名字填入标记目标") end
+        if hasRare then Tip(b, ns.TR("稀有"), ns.TR("选择本副本的稀有名称填入标记目标")) else Tip(b, ns.TR("目标"), ns.TR("把当前选中的目标名字填入标记目标")) end
     end)
     b:SetScript("OnLeave", HideTip)
     b:SetScript("OnClick", function()
@@ -622,9 +622,9 @@ local function MakeRareBtn(card)
             if tn ~= "" then
                 O.ImportTarget(tn)
             elseif blocked then
-                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r 当前环境目标名字受限，暂时无法导入"))
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r " .. ns.TR("当前环境目标名字受限，暂时无法导入")))
             else
-                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r 请先选中一个目标再导入"))
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r " .. ns.TR("请先选中一个目标再导入")))
             end
             return
         end
@@ -900,7 +900,7 @@ local function PaintStatusCard(card, it)
     if name == "" then eb.ph:Show() else eb.ph:Hide() end
     eb:Show()
     if card.rareBtn then
-        if card.rareBtn.t2 then card.rareBtn.t2:SetText(hasRare and "稀有" or "目标") end
+        if card.rareBtn.t2 then card.rareBtn.t2:SetText(ns.TR(hasRare and "稀有" or "目标")) end
         card.rareBtn:Show()
     end
     SetOffOverlay(card, card.icon, "statusCard", nil, L["已永久关闭该提醒"])
@@ -1388,9 +1388,9 @@ local function durStr(sec)
     local m = math.floor(sec / 60)
     local s = sec % 60
     if m >= 60 then
-        return string.format("%d小时%d分", math.floor(m / 60), m % 60)
+        return string.format(ns.TR("%d小时%d分"), math.floor(m / 60), m % 60)
     end
-    return string.format("%d分%02d秒", m, s)
+    return string.format(ns.TR("%d分%02d秒"), m, s)
 end
 
 local CLAB = (_G.DF_NS.VisualComp.Code("f2f5fa"))
@@ -4916,7 +4916,7 @@ function O.Init()
     closeBtn.tex = ct
     closeBtn:SetScript("OnClick", function()
         if InCombatLockdown and InCombatLockdown() then
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["战斗中无法关闭，脱战后自动收起"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r ") .. L["战斗中无法关闭，脱战后自动收起"])
         end
         Close()
     end)
@@ -5872,7 +5872,7 @@ function O.Init()
             end
             local name = (orb and orb.pingTarget) or ""
             if name == "" then
-                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["请先在状态卡填写目标名"])
+                print((_G.DF_NS.VisualComp.Code("46bf72") .. "[" .. ns.TR("无限副本手册") .. "]|r ") .. L["请先在状态卡填写目标名"])
             elseif #O.rareList > 0 then
                 O.RotateRare()
             end
@@ -6304,7 +6304,7 @@ function O.SayReal(kind, bossName, qty)
         fadeAt = 1.6
     else
         if type(bossName) == "string" and bossName ~= "" then
-            title = L["拾取"] .. "“" .. bossName .. "”" .. cname
+            title = L["拾取"] .. string.format(ns.TR("“%s”"), bossName) .. cname
         else
             title = L["拾取"] .. cname
         end

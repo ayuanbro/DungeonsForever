@@ -577,12 +577,12 @@ SlashCmdList["DUNGEONSFOREVERREAL"] = function(msg)
     local slug = d and d.id
     if msg == "demo" then
         if not slug then
-            print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r 先打开一个副本详情，再 /dfreal demo"))
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r " .. ns.TR("先打开一个副本详情，再 /dfreal demo")))
             return
         end
         local n = M.Demo(slug)
         M.Refresh()
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r 已为「") .. tostring(d.name) .. "」伪造 " .. tostring(n or 0) .. " 个首领状态（1/3 已领取灰色、1/3 待拾取闪烁、剩余未击杀彩色）")
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r ") .. string.format(ns.TR("已为「%s」伪造 %s 个首领状态（1/3 已领取灰色、1/3 待拾取闪烁、剩余未击杀彩色）"), tostring(d.name), tostring(n or 0)))
         return
     end
     if msg == "clear" then
@@ -596,18 +596,18 @@ SlashCmdList["DUNGEONSFOREVERREAL"] = function(msg)
         return
     end
     if msg == "toast" or msg == "pickup" then
-        if ns.ZoneOrb and ns.ZoneOrb.SayReal then ns.ZoneOrb.SayReal("warn", "示例首领", nil) end
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r 拾取提示(待拾取/黄色) 已弹出"))
+        if ns.ZoneOrb and ns.ZoneOrb.SayReal then ns.ZoneOrb.SayReal("warn", ns.TR("示例首领"), nil) end
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r " .. ns.TR("拾取提示(待拾取/黄色) 已弹出")))
         return
     end
     if msg == "toastok" or msg == "picked" or msg == "plus" then
         if ns.ZoneOrb and ns.ZoneOrb.SayReal then ns.ZoneOrb.SayReal("ok", nil, 1) end
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r 拾取提示(已拾取/绿色 +1) 已弹出"))
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r " .. ns.TR("拾取提示(已拾取/绿色 +1) 已弹出")))
         return
     end
     if msg == "newinst" then
-        if ns.ZoneOrb and ns.ZoneOrb.ShowNewInstance then ns.ZoneOrb.ShowNewInstance({ name = "测试副本", hourIndex = 1 }) end
-        print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r 新副本提示 已弹出"))
+        if ns.ZoneOrb and ns.ZoneOrb.ShowNewInstance then ns.ZoneOrb.ShowNewInstance({ name = ns.TR("测试副本"), hourIndex = 1 }) end
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "DungeonsForever|r " .. ns.TR("新副本提示 已弹出")))
         return
     end
     local q = M.CurQuantity()

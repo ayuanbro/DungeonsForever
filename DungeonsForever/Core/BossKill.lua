@@ -469,7 +469,7 @@ function M.DumpLog(n)
     table.sort(out, function(a, b)
         return (tonumber(a:match("^(%d+)")) or 0) < (tonumber(b:match("^(%d+)")) or 0)
     end)
-    print((_G.DF_NS.VisualComp.Code("46bf72") .. "bossKill|r log ") .. #out .. " 条")
+    print((_G.DF_NS.VisualComp.Code("46bf72") .. "bossKill|r log ") .. #out .. ns.TR(" 条"))
     local from = math.max(1, #out - n + 1)
     for i = from, #out do print("  " .. out[i]) end
 end
