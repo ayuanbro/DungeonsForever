@@ -4,15 +4,15 @@ if gl ~= 'zhTW' then return end
 local _, ns = ...
 ns.DungeonLoot = {
     ["barrow_deeps"] = {
-        { "Chillhowl", "寒嚎", "", "", { { 18204, nil, true }, { 277172, nil, true }, { 278555, nil, true }, { 278611, nil, true }, { 278616, nil, true }, { 278657, nil, true }, { 279493, nil, true }, { 278607, nil, true }, { 278615, nil, true }, { 278656, nil, true }, { 278666, nil, true }, } },
-        { "Elder Tangleclaw", "長者糾爪", "", "", { { 278668, nil, true }, { 278669, nil, true }, { 278958, nil, true }, { 278960, nil, true }, { 278962, nil, true }, { 278963, nil, true }, { 277175, nil, true }, { 278947, nil, true }, { 278961, nil, true }, { 279497, nil, true }, { 278959, nil, true }, } },
-        { "Khalith the Dreadspinner", "恐網者卡利斯", "", "", { { 277174, nil, true }, { 278664, nil, true }, { 278934, nil, true }, { 278936, nil, true }, { 278938, nil, true }, { 278939, nil, true }, { 278942, nil, true }, { 278659, nil, true }, { 278660, nil, true }, { 278935, nil, true }, { 279496, nil, true }, } },
+        { "Chillhowl", "寒嘯", "", "", { { 18204, nil, true }, { 277172, nil, true }, { 278555, nil, true }, { 278611, nil, true }, { 278616, nil, true }, { 278657, nil, true }, { 279493, nil, true }, { 278607, nil, true }, { 278615, nil, true }, { 278656, nil, true }, { 278666, nil, true }, } },
+        { "Elder Tangleclaw", "纏爪長者", "", "", { { 278668, nil, true }, { 278669, nil, true }, { 278958, nil, true }, { 278960, nil, true }, { 278962, nil, true }, { 278963, nil, true }, { 277175, nil, true }, { 278947, nil, true }, { 278961, nil, true }, { 279497, nil, true }, { 278959, nil, true }, } },
+        { "Khalith the Dreadspinner", "『驚懼紡織者』卡利斯", "", "", { { 277174, nil, true }, { 278664, nil, true }, { 278934, nil, true }, { 278936, nil, true }, { 278938, nil, true }, { 278939, nil, true }, { 278942, nil, true }, { 278659, nil, true }, { 278660, nil, true }, { 278935, nil, true }, { 279496, nil, true }, } },
         { "Well of Sorrow", "悲傷之井", "", "", { { 277178, nil, true }, { 278932, nil, true }, { 278661, nil, true }, { 278931, nil, true }, { 278933, nil, true }, { 278928, nil, true }, { 278929, nil, true }, { 278930, nil, true }, { 279495, nil, true }, { 278667, nil, true }, { 278927, nil, true }, } },
-        { "Amethrax", "阿梅斯拉克斯", "", "", { { 277179, nil, true }, { 278914, nil, true }, { 278918, nil, true }, { 278920, nil, true }, { 278921, nil, true }, { 278919, nil, true }, { 278614, nil, true }, { 278658, nil, true }, { 278662, nil, true }, { 279494, nil, true }, { 278663, nil, true }, } },
-        { "Del'lynar Songwood", "德利納爾·歌木", "", "", { { 278937, nil, true }, { 278975, nil, true }, { 278941, nil, true }, { 278671, nil, true }, { 278940, nil, true }, { 278945, nil, true },  { 278665, nil, true },  { 279499, nil, true },  { 278971, nil, true }, { 278943, nil, true }, } },
-        { "Ravus and Darlissa", "拉弗斯與達莉莎", "", "", { { 278969, nil, true }, { 278670, nil, true }, { 278964, nil, true }, { 278916, nil, true }, { 278967, nil, true }, { 279034, nil, true }, { 279035, nil, true }, { 279036, nil, true }, { 279498, nil, true }, { 278965, nil, true }, { 278966, nil, true }, { 278968, nil, true },  { 278556, nil, true }, } },
-        { "Sonya Darkhallow", "索尼婭·暗影之谷", "", "", { { 278977, nil, true }, { 279037, nil, true }, { 279038, nil, true }, { 279039, nil, true }, { 278957, nil, true }, { 278981, nil, true }, { 269027, nil, true }, { 278944, nil, true },  { 278976, nil, true },  { 278978, nil, true },  { 278979, nil, true },  { 278980, nil, true },  { 279503, nil, true },  { 276786, nil, true }, { 278987, nil, true }, } },
-        { "Umbrinoth", "翁布里諾斯", "", "", { { 278913, nil, true }, { 278946, nil, true }, { 278988, nil, true },  { 278951, nil, true },  { 278985, nil, true },  { 278923, nil, true },  { 278924, nil, true },  { 278925, nil, true },  { 278956, nil, true },  { 278608, nil, true },  { 278613, nil, true },  { 278678, nil, true },  { 278970, nil, true },  { 278655, nil, true },  { 278917, nil, true },  { 278922, nil, true },  { 278926, nil, true },  { 278986, nil, true },  { 278990, nil, true },  { 280573, nil, true },  { 278973, nil, true }, { 278685, nil, true }, { 278915, nil, true }, { 278989, nil, true }, } },
+        { "Amethrax", "紫晶雷克斯", "", "", { { 277179, nil, true }, { 278914, nil, true }, { 278918, nil, true }, { 278920, nil, true }, { 278921, nil, true }, { 278919, nil, true }, { 278614, nil, true }, { 278658, nil, true }, { 278662, nil, true }, { 279494, nil, true }, { 278663, nil, true }, } },
+        { "Del'lynar Songwood", "德萊納‧歌木", "", "", { { 278937, nil, true }, { 278975, nil, true }, { 278941, nil, true }, { 278671, nil, true }, { 278940, nil, true }, { 278945, nil, true },  { 278665, nil, true },  { 279499, nil, true },  { 278971, nil, true }, { 278943, nil, true }, } },
+        { "Ravus and Darlissa", "拉弗斯與妲莉莎", "", "", { { 278969, nil, true }, { 278670, nil, true }, { 278964, nil, true }, { 278916, nil, true }, { 278967, nil, true }, { 279034, nil, true }, { 279035, nil, true }, { 279036, nil, true }, { 279498, nil, true }, { 278965, nil, true }, { 278966, nil, true }, { 278968, nil, true },  { 278556, nil, true }, } },
+        { "Sonya Darkhallow", "宋雅‧暗聖", "", "", { { 278977, nil, true }, { 279037, nil, true }, { 279038, nil, true }, { 279039, nil, true }, { 278957, nil, true }, { 278981, nil, true }, { 269027, nil, true }, { 278944, nil, true },  { 278976, nil, true },  { 278978, nil, true },  { 278979, nil, true },  { 278980, nil, true },  { 279503, nil, true },  { 276786, nil, true }, { 278987, nil, true }, } },
+        { "Umbrinoth", "奧里諾斯", "", "", { { 278913, nil, true }, { 278946, nil, true }, { 278988, nil, true },  { 278951, nil, true },  { 278985, nil, true },  { 278923, nil, true },  { 278924, nil, true },  { 278925, nil, true },  { 278956, nil, true },  { 278608, nil, true },  { 278613, nil, true },  { 278678, nil, true },  { 278970, nil, true },  { 278655, nil, true },  { 278917, nil, true },  { 278922, nil, true },  { 278926, nil, true },  { 278986, nil, true },  { 278990, nil, true },  { 280573, nil, true },  { 278973, nil, true }, { 278685, nil, true }, { 278915, nil, true }, { 278989, nil, true }, } },
         { "Trash mobs", "小怪", "副本內任意敵人", "", { { 279511, nil, true },
             { 279512, nil, true },
             { 275985, nil, true },
@@ -70,18 +70,18 @@ ns.DungeonLoot = {
         } },
     },
     ["hyjal_summit"] = {
-        { "Bandalar", "班達拉爾", "", "", { { 278202, nil, true }, { 278203, nil, true }, { 278204, nil, true }, { 278205, nil, true }, { 278206, nil, true }, { 278207, nil, true }, { 278208, nil, true }, { 278209, nil, true }, { 278210, nil, true }, { 278211, nil, true }, { 278212, nil, true }, { 278213, nil, true }, { 278215, nil, true }, { 278496, nil, true }, { 278509, nil, true }, { 278513, nil, true }, { 278519, nil, true }, { 18202, nil, true }, { 278214, nil, true }, } },
+        { "Bandalar", "『峰頂守護者』邦達拉爾", "", "", { { 278202, nil, true }, { 278203, nil, true }, { 278204, nil, true }, { 278205, nil, true }, { 278206, nil, true }, { 278207, nil, true }, { 278208, nil, true }, { 278209, nil, true }, { 278210, nil, true }, { 278211, nil, true }, { 278212, nil, true }, { 278213, nil, true }, { 278215, nil, true }, { 278496, nil, true }, { 278509, nil, true }, { 278513, nil, true }, { 278519, nil, true }, { 18202, nil, true }, { 278214, nil, true }, } },
         { "Ancient of Decay", "腐朽古樹", "", "", { { 278216, nil, true }, { 278238, nil, true }, { 278240, nil, true }, { 278251, nil, true }, { 278253, nil, true }, { 278270, nil, true }, { 278271, nil, true }, { 278511, nil, true }, { 279485, nil, true }, { 279486, nil, true }, { 278217, nil, true }, { 278236, nil, true }, { 278237, nil, true }, { 278239, nil, true }, { 278247, nil, true }, { 278248, nil, true }, { 278250, nil, true }, { 279484, nil, true }, { 278497, nil, true }, } },
-        { "Time-Lost Battalion", "迷時軍團", "", "", { { 278259, nil, true }, { 278260, nil, true }, { 278264, nil, true }, { 278266, nil, true }, { 278267, nil, true }, { 278269, nil, true }, { 278526, nil, true }, { 278539, nil, true }, { 278254, nil, true }, { 278218, nil, true }, { 278256, nil, true }, { 278257, nil, true }, { 278520, nil, true }, { 279489, nil, true }, { 278263, nil, true }, { 278268, nil, true }, { 278255, nil, true }, { 278258, nil, true }, { 278498, nil, true }, } },
-        { "Sylvestris Dusksong", "希爾維斯翠絲·暮歌", "", "", { { 278219, nil, true }, { 278278, nil, true }, { 278280, nil, true }, { 18203, nil, true }, { 278220, nil, true }, { 278272, nil, true }, { 278273, nil, true }, { 278275, nil, true }, { 278294, nil, true }, { 278546, nil, true }, { 278277, nil, true }, { 278297, nil, true }, { 278274, nil, true }, { 278295, nil, true }, { 278296, nil, true }, { 278547, nil, true }, { 278298, nil, true }, { 278537, nil, true }, { 278499, nil, true }, } },
-        { "Old Gloomlurker", "老暮暗潛伏者", "", "", { { 278226, nil, true }, { 278227, nil, true }, { 278413, nil, true }, { 278414, nil, true }, { 278416, nil, true }, { 278417, nil, true }, { 278418, nil, true }, { 278419, nil, true }, { 278420, nil, true }, { 278421, nil, true }, { 278422, nil, true }, { 278424, nil, true }, { 278425, nil, true }, { 278426, nil, true }, { 278508, nil, true }, { 278514, nil, true }, { 278503, nil, true }, { 278510, nil, true }, } },
-        { "Gharalis the Abyssal", "深淵者加拉里斯", "", "", { { 278228, nil, true }, { 278428, nil, true }, { 278430, nil, true }, { 278431, nil, true }, { 278432, nil, true }, { 278434, nil, true }, { 278435, nil, true }, { 278436, nil, true }, { 278438, nil, true }, { 278439, nil, true }, { 278440, nil, true }, { 278442, nil, true }, { 278545, nil, true }, { 279491, nil, true }, { 280206, nil, true }, { 278504, nil, true }, { 279492, nil, true }, { 278433, nil, true }, { 278441, nil, true }, } },
-        { "Kathris the Haunted", "鬼影纏身的卡斯里斯", "", "", { { 278450, nil, true }, { 278463, nil, true }, { 278474, nil, true }, { 279028, nil, true }, { 279029, nil, true }, { 279030, nil, true }, { 278229, nil, true }, { 278445, nil, true }, { 278449, nil, true }, { 278453, nil, true }, { 278505, nil, true }, } },
+        { "Time-Lost Battalion", "時光流逝軍團", "", "", { { 278259, nil, true }, { 278260, nil, true }, { 278264, nil, true }, { 278266, nil, true }, { 278267, nil, true }, { 278269, nil, true }, { 278526, nil, true }, { 278539, nil, true }, { 278254, nil, true }, { 278218, nil, true }, { 278256, nil, true }, { 278257, nil, true }, { 278520, nil, true }, { 279489, nil, true }, { 278263, nil, true }, { 278268, nil, true }, { 278255, nil, true }, { 278258, nil, true }, { 278498, nil, true }, } },
+        { "Sylvestris Dusksong", "席兒維絲翠與暴風怨靈", "", "", { { 278219, nil, true }, { 278278, nil, true }, { 278280, nil, true }, { 18203, nil, true }, { 278220, nil, true }, { 278272, nil, true }, { 278273, nil, true }, { 278275, nil, true }, { 278294, nil, true }, { 278546, nil, true }, { 278277, nil, true }, { 278297, nil, true }, { 278274, nil, true }, { 278295, nil, true }, { 278296, nil, true }, { 278547, nil, true }, { 278298, nil, true }, { 278537, nil, true }, { 278499, nil, true }, } },
+        { "Old Gloomlurker", "老幽潛者", "", "", { { 278226, nil, true }, { 278227, nil, true }, { 278413, nil, true }, { 278414, nil, true }, { 278416, nil, true }, { 278417, nil, true }, { 278418, nil, true }, { 278419, nil, true }, { 278420, nil, true }, { 278421, nil, true }, { 278422, nil, true }, { 278424, nil, true }, { 278425, nil, true }, { 278426, nil, true }, { 278508, nil, true }, { 278514, nil, true }, { 278503, nil, true }, { 278510, nil, true }, } },
+        { "Gharalis the Abyssal", "『深淵』嘉拉利斯", "", "", { { 278228, nil, true }, { 278428, nil, true }, { 278430, nil, true }, { 278431, nil, true }, { 278432, nil, true }, { 278434, nil, true }, { 278435, nil, true }, { 278436, nil, true }, { 278438, nil, true }, { 278439, nil, true }, { 278440, nil, true }, { 278442, nil, true }, { 278545, nil, true }, { 279491, nil, true }, { 280206, nil, true }, { 278504, nil, true }, { 279492, nil, true }, { 278433, nil, true }, { 278441, nil, true }, } },
+        { "Kathris the Haunted", "陰森的卡思莉絲", "", "", { { 278450, nil, true }, { 278463, nil, true }, { 278474, nil, true }, { 279028, nil, true }, { 279029, nil, true }, { 279030, nil, true }, { 278229, nil, true }, { 278445, nil, true }, { 278449, nil, true }, { 278453, nil, true }, { 278505, nil, true }, } },
         { "Anara Chillwind", "阿娜拉·寒風", "", "", { { 278299, nil, true }, { 278300, nil, true }, { 278301, nil, true }, { 278302, nil, true }, { 278303, nil, true }, { 278304, nil, true }, { 278305, nil, true }, { 278306, nil, true }, { 278309, nil, true }, { 278538, nil, true }, { 278221, nil, true }, { 278307, nil, true }, { 278310, nil, true }, { 278311, nil, true }, { 278524, nil, true }, { 278500, nil, true }, { 278308, nil, true }, { 279487, nil, true }, { 278540, nil, true }, } },
         { "Elder Minderel", "長者敏德雷爾", "", "", { { 278313, nil, true }, { 278480, nil, true }, { 278312, nil, true }, { 278317, nil, true }, { 278318, nil, true }, { 278319, nil, true }, { 278320, nil, true }, { 278541, nil, true }, { 278542, nil, true }, { 278314, nil, true }, { 278315, nil, true }, { 278316, nil, true }, { 278222, nil, true }, { 278322, nil, true }, { 278501, nil, true }, { 278321, nil, true }, { 278323, nil, true }, { 278544, nil, true }, { 278223, nil, true }, } },
         { "Tracker Stillwind", "追蹤者靜風", "", "", { { 278410, nil, true }, { 278451, nil, true }, { 279040, nil, true }, { 279041, nil, true }, { 279042, nil, true }, { 16665, nil, true }, { 278389, nil, true }, { 278412, nil, true }, { 278390, nil, true }, { 278224, nil, true }, { 278502, nil, true }, { 278393, nil, true }, } },
         { "Council of Thorns", "荊棘議會", "", "", { { 278443, nil, true }, { 278456, nil, true }, { 278455, nil, true }, { 278506, nil, true }, { 279488, nil, true }, { 279490, nil, true }, { 278409, nil, true }, { 278447, nil, true }, { 278454, nil, true }, { 278457, nil, true }, { 278407, nil, true }, { 278458, nil, true }, { 278392, nil, true }, { 278446, nil, true }, { 278459, nil, true }, { 278460, nil, true }, { 278522, nil, true }, { 278411, nil, true }, } },
-        { "Nythus the Dreambound", "縛夢者尼蘇斯", "", "", { { 278394, nil, true }, { 278405, nil, true }, { 278429, nil, true }, { 278464, nil, true }, { 278473, nil, true }, { 278475, nil, true }, { 278395, nil, true }, { 278461, nil, true }, { 266151, nil, true }, { 278507, nil, true }, { 278448, nil, true }, { 278444, nil, true }, { 278476, nil, true }, { 266152, nil, true }, { 278441, nil, true }, { 278408, nil, true }, { 278452, nil, true }, } },
+        { "Nythus the Dreambound", "『夢縛者』奈瑟斯", "", "", { { 278394, nil, true }, { 278405, nil, true }, { 278429, nil, true }, { 278464, nil, true }, { 278473, nil, true }, { 278475, nil, true }, { 278395, nil, true }, { 278461, nil, true }, { 266151, nil, true }, { 278507, nil, true }, { 278448, nil, true }, { 278444, nil, true }, { 278476, nil, true }, { 266152, nil, true }, { 278441, nil, true }, { 278408, nil, true }, { 278452, nil, true }, } },
         { "The Wild King", "荒野之王", "", "", { { 279024, nil, true }, { 279025, nil, true }, { 279026, nil, true }, { 278477, nil, true }, { 280213, nil, true }, { 278488, nil, true }, { 278427, nil, true }, { 278481, nil, true }, { 279482, nil, true }, { 280207, nil, true }, { 291869, nil, true }, { 278487, nil, true }, { 278486, nil, true }, { 280205, nil, true }, { 280209, nil, true }, { 280210, nil, true }, { 280211, nil, true }, { 278495, nil, true }, { 280208, nil, true }, { 278478, nil, true },  { 280212, nil, true },  { 280603, nil, true }, } },
         { "Trash mobs", "小怪", "副本內任意敵人", "", { { 279516, nil, true },
             { 279297, nil, true },
@@ -121,22 +121,22 @@ ns.DungeonLoot = {
         { "Onyxia", "奧妮克希亞", "63 級", "10184", { { 18423, 100, false }, { 17064, nil, false }, { 17067, nil, false }, { 17068, nil, false }, { 17075, nil, false }, { 17078, nil, false }, { 17966, nil, false }, { 18205, nil, false }, { 18813, nil, false }, { 228162, nil, false }, { 228165, nil, false }, { 228166, nil, false }, { 278548, nil, false }, { 278549, nil, false }, { 278550, nil, false }, { 278551, nil, false }, { 278552, nil, false }, { 278553, nil, false }, { 279031, nil, false }, { 279032, nil, false }, { 279033, nil, false }, { 279047, nil, false }, { 18705, nil, true }, { 21106, nil, true }, { 21108, nil, true }, } },
     },
     ["hall_of_thanes"] = {
-        { "Faldrim Anvilmar", "法德林·安威瑪爾", "16 級", "261306", {
+        { "Faldrim Anvilmar", "法爾椎‧安威瑪", "16 級", "261306", {
             { 270227, 33.8, true },
             { 271096, 32.2, true },
             { 271097, 34, true },
         } },
-        { "Magmatus", "瑪格馬圖斯", "16 級", "261316", {
+        { "Magmatus", "梅格瑪圖斯", "16 級", "261316", {
             { 270230, 31.5, true },
             { 270231, 32.9, true },
             { 271095, 35.6, true },
         } },
-        { "Plunder", "劫掠者", "16 級", "261311", {
+        { "Plunder", "掠奪者", "16 級", "261311", {
             { 270228, 34.8, true },
             { 271098, 31.9, true },
             { 270229, 33.3, true },
         } },
-        { "Durgen Dirgehammer", "杜根·挽錘", "16 級", "261319", {
+        { "Durgen Dirgehammer", "杜爾根‧戴格哈默", "16 級", "261319", {
             { 270256, 28.7, true },
             { 270260, 27.3, true },
             { 270261, 24.7, true },
@@ -152,7 +152,7 @@ ns.DungeonLoot = {
             { 252782, nil, true },
             { 253912, nil, true },
         } },
-        { "Taragaman the Hungerer", "飢餓者塔拉加曼", "16 級", "7970", {
+        { "Taragaman the Hungerer", "饑餓者塔拉加曼", "16 級", "7970", {
             { 14149, 35, false },
             { 14148, 33, false },
             { 14145, 18, false },
@@ -171,7 +171,7 @@ ns.DungeonLoot = {
             { 252773, nil, true },
             { 253904, nil, true },
         } },
-        { "Bazzalan", "巴扎蘭", "16 級", "11519", {
+        { "Bazzalan", "巴札蘭", "16 級", "11519", {
             { 273003, 33.3, true },
             { 273007, 30.4, true },
             { 273005, 32.9, true },
@@ -207,33 +207,33 @@ ns.DungeonLoot = {
             { 271206, 30.7, true },
             { 280438, nil, true },
         } },
-        { "Witherfang", "枯牙", "17 級", "250625", {
+        { "Witherfang", "枯萎之牙", "17 級", "250625", {
             { 271201, 28.4, true },
             { 271202, 31.7, true },
             { 271203, 31.9, true },
         } },
-        { "The Abandoned", "被遺棄者", "18 級", "250631", {
+        { "The Abandoned", "被棄者", "18 級", "250631", {
             { 271207, 32.5, true },
             { 271208, 32.8, true },
             { 271216, 34.8, true },
         } },
-        { "Bjork", "比約克", "19 級", "256097", {
+        { "Bjork", "布喬克", "19 級", "256097", {
             { 271209, 32.7, true },
             { 271210, 32.1, true },
             { 271217, 35.1, true },
         } },
-        { "Rath'mael", "拉斯瑪爾", "20 級", "250657", {
+        { "Rath'mael", "拉斯梅爾", "20 級", "250657", {
             { 271213, 34, true },
             { 271214, 32.5, true },
             { 271215, 32.7, true },
             { 273085, 7, true },
         } },
-        { "Viktor the Vile", "邪惡的維克多", "19 級", "256035", {
+        { "Viktor the Vile", "邪惡的維多", "19 級", "256035", {
             { 271211, 32.7, true },
             { 271212, 33.1, true },
             { 271218, 34.2, true },
         } },
-        { "Lordaeron Captain", "洛丹倫上尉", "稀有 · 19 級", "255699", {
+        { "Lordaeron Captain", "羅德隆隊長", "稀有 · 19 級", "255699", {
             { 6641, 47.2, false },
             { 6642, 47.2, false },
             { 251341, nil, true },
@@ -440,7 +440,7 @@ ns.DungeonLoot = {
             { 252780, nil, true },
             { 252782, nil, true },
         } },
-        { "Captain Greenskin", "綠皮船長", "20 級", "647", {
+        { "Captain Greenskin", "綠皮隊長", "20 級", "647", {
             { 5201, 38, false },
 
             { 10403, 27, false },
@@ -568,7 +568,7 @@ ns.DungeonLoot = {
             { 273457, 30, true },
             { 273456, 29.2, true },
         } },
-        { "Fel Steed / Shadow Charger", "邪惡戰馬 / 暗影戰馬", "20 級", "3864", {
+        { "Fel Steed / Shadow Charger", "地獄戰馬 / 暗影戰馬", "20 級", "3864", {
             { 6341, 6.2, false },
             { 932, 19, false },
             { 251341, 1.5, true },
@@ -772,17 +772,17 @@ ns.DungeonLoot = {
             { 273023, 29.3, true },
             { 273024, 31, true },
         } },
-        { "Shadetooth", "暗齒", "29 級", "260325", {
+        { "Shadetooth", "蔭牙", "29 級", "260325", {
             { 273027, 29.2, true },
 
             { 273025, 28.9, true },
             { 273026, 30.9, true },
             { 273106, 7.1, true },
         } },
-        { "Highland Horror", "高地驚魂", "", "9010", {
+        { "Highland Horror", "高地之懼", "", "9010", {
             { 270180, nil, true },
         } },
-        { "Relic Guardian", "遺物守護者", "31 級", "260326", {
+        { "Relic Guardian", "聖物守護者", "31 級", "260326", {
             { 273029, 31.6, true },
 
             { 273028, 30.9, true },
@@ -922,7 +922,7 @@ ns.DungeonLoot = {
             { 251378, nil, true },
             { 251379, nil, true },
         } },
-        { "Lorgus Jett", "洛古斯·杰特", "26 級", "12902", {
+        { "Lorgus Jett", "洛古斯·傑特", "26 級", "12902", {
             { 273843, 32, true },
 
             { 273841, 34.4, true },
@@ -1185,7 +1185,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Targorr the Dread", "可怕的塔格爾", "24 級", "1696", {
+        { "Targorr the Dread", "可怕的塔高爾", "24 級", "1696", {
             { 273804, 27.6, true },
 
             { 273805, 30.1, true },
@@ -1304,7 +1304,7 @@ ns.DungeonLoot = {
             { 253986, 0.46, true },
             { 251354, 0.32, true },
         } },
-        { "Bruegal Ironknuckle", "布魯高·鐵拳", "稀有 · 26 級", "1720", {
+        { "Bruegal Ironknuckle", "布魯戈·艾爾克納寇", "稀有 · 26 級", "1720", {
             { 3228, 56, false },
             { 2941, 19, false },
             { 2942, 18, false },
@@ -1377,17 +1377,17 @@ ns.DungeonLoot = {
         } },
     },
     ["city_of_dalaran"] = {
-        { "Atrexis the Grave Knight", "墓穴騎士阿特雷克斯", "29 級", "247126", {
+        { "Atrexis the Grave Knight", "『墓地騎士』亞崔希斯", "29 級", "247126", {
             { 273036, 27, true },
             { 273032, 42, true },
             { 273033, 30, true },
         } },
-        { "Lyn the Ignored", "被無視的琳恩", "31 級", "247032", {
+        { "Lyn the Ignored", "『忽視者』林恩", "31 級", "247032", {
             { 273054, 32, true },
             { 273055, 54, true },
             { 273053, 14, true },
         } },
-        { "Arcane Anomaly", "奧術畸體", "30 級", "245999", {
+        { "Arcane Anomaly", "秘法異象", "30 級", "245999", {
             { 273034, 34, true },
             { 273031, 31, true },
             { 273035, 35, true },
@@ -1403,7 +1403,7 @@ ns.DungeonLoot = {
             { 273042, 29, true },
             { 273040, 40, true },
         } },
-        { "Fel Ancient", "邪能古樹", "32 級", "246003", {
+        { "Fel Ancient", "魔化古樹", "32 級", "246003", {
             { 273037, 37, true },
             { 273038, 28, true },
             { 273039, 35, true },
@@ -1439,7 +1439,7 @@ ns.DungeonLoot = {
         } },
     },
     ["gnomeregan"] = {
-        { "Techbot", "科技機器人", "26 級", "6231", {
+        { "Techbot", "尖端機器人", "26 級", "6231", {
             { 9444, 48, false },
         } },
         { "Grubbis", "格魯比斯", "32 級", "6533", {
@@ -1557,7 +1557,7 @@ ns.DungeonLoot = {
             { 253976, 0.79, true },
             { 253980, 0.44, true },
         } },
-        { "Mekgineer Thermaplugg", "機械師瑟瑪普拉格", "34 級", "7800", {
+        { "Mekgineer Thermaplugg", "機電師瑟瑪普拉格", "34 級", "7800", {
             { 9492, 9.5, false },
             { 9461, 32, false },
             { 9458, 32, false },
@@ -1658,7 +1658,7 @@ ns.DungeonLoot = {
         } },
     },
     ["razorfen_kraul"] = {
-        { "Aggem Thorncurse", "阿格姆", "30 級", "4424", {
+        { "Aggem Thorncurse", "阿葛金‧棘咒", "30 級", "4424", {
             { 6681, 48, false },
 
             { 274158, 32, true },
@@ -2130,7 +2130,7 @@ ns.DungeonLoot = {
             { 253984, 0.55, true },
             { 253986, 0.46, true },
         } },
-        { "Arcanist Doan", "奧法師杜安", "37 級", "6487", {
+        { "Arcanist Doan", "秘法師杜安", "37 級", "6487", {
             { 7714, 47, false },
 
             { 7713, 47, false },
@@ -2237,54 +2237,54 @@ ns.DungeonLoot = {
         } },
     },
     ["the_drowned_city"] = {
-        { "Zul'Alai", "祖拉萊", "37 級", "270882", {
+        { "Zul'Alai", "祖爾阿萊", "37 級", "270882", {
             { 274600, 67, true },
             { 274598, 17, true },
             { 274599, 17, true },
             { 271718, nil, true },
         } },
-        { "Var'Taka", "瓦爾塔卡", "38 級", "270883", {
+        { "Var'Taka", "伐塔卡", "38 級", "270883", {
             { 274601, 50, true },
             { 274602, 50, true },
             { 274613, 33.1, true },
             { 271718, nil, true },
         } },
-        { "Captain Dreadrise", "德雷德萊斯船長", "38 級", "270884", {
+        { "Captain Dreadrise", "懼湧船長", "38 級", "270884", {
             { 274605, 60, true },
             { 274603, 20, true },
             { 274604, 20, true },
             { 271718, nil, true },
         } },
-        { "Deathless Marrow", "不死骨髓", "39 級", "270885", {} },
-        { "Primeval Elemental", "原始元素", "38 級", "270887", {
+        { "Deathless Marrow", "不滅之髓", "39 級", "270885", {} },
+        { "Primeval Elemental", "原初元素", "38 級", "270887", {
             { 274615, 50, true },
             { 274612, 50, true },
             { 274611, 31.4, true },
             { 271718, nil, true },
         } },
-        { "Gill", "吉爾", "稀有 · 38 級", "270888", {
+        { "Gill", "基爾", "稀有 · 38 級", "270888", {
             { 286649, 48.4, true },
             { 286646, 51.6, true },
             { 271718, nil, true },
         } },
-        { "Min'loth the Serpent", "毒蛇明洛斯", "40 級", "270886", {
+        { "Min'loth the Serpent", "聖蛇米洛斯", "40 級", "270886", {
             { 274608, 67, true },
             { 274609, 33, true },
             { 274610, 33.3, true },
             { 271718, nil, true },
         } },
-        { "Umbra", "烏姆布拉", "稀有 · 38 級", "264172", {
+        { "Umbra", "晦影", "稀有 · 38 級", "264172", {
             { 286662, 49.7, true },
             { 286658, 50.3, true },
             { 271718, nil, true },
         } },
-        { "Zin'aka", "辛阿卡", "", "263742", {} },
-        { "Pyromancer Braxton", "\"炎術師\"布拉克斯頓", "稀有 · 38 級", "260468", {
+        { "Zin'aka", "金納卡", "", "263742", {} },
+        { "Pyromancer Braxton", "『控火師』布拉登", "稀有 · 38 級", "260468", {
             { 286651, 100, true },
             { 286650, 44.9, true },
             { 271718, nil, true },
         } },
-        { "Deathless Guardians", "不死守護者", "", "", {
+        { "Deathless Guardians", "不滅的守護者", "", "", {
             { 274607, 27.9, true },
             { 274606, 28.2, true },
             { 274614, 33.1, true },
@@ -2469,7 +2469,7 @@ ns.DungeonLoot = {
             { 252845, 0.46, true },
             { 254038, 0.28, true },
         } },
-        { "Amnennar the Coldbringer", "寒冰之王亞門納爾", "41 級", "7358", {
+        { "Amnennar the Coldbringer", "『寒冰使者』亞門納爾", "41 級", "7358", {
             { 10763, 37, false },
             { 10762, 39, false },
             { 10764, 29, false },
@@ -2556,7 +2556,7 @@ ns.DungeonLoot = {
         } },
     },
     ["sm_cathedral"] = {
-        { "High Inquisitor Fairbanks", "大檢察官法爾班克斯", "40 級", "4542", {
+        { "High Inquisitor Fairbanks", "高階審判官法爾班克斯", "40 級", "4542", {
             { 19507, 34, false },
             { 19508, 32, false },
             { 19509, 32, false },
@@ -2607,7 +2607,7 @@ ns.DungeonLoot = {
             { 252846, 0.46, true },
             { 252847, 0.31, true },
         } },
-        { "High Inquisitor Whitemane", "大檢察官懷特邁恩", "42 級", "3977", {
+        { "High Inquisitor Whitemane", "高階審判官懷特邁恩", "42 級", "3977", {
             { 7720, 38, false },
             { 7722, 37, false },
             { 7721, 19, false },
@@ -2690,20 +2690,20 @@ ns.DungeonLoot = {
         } },
     },
     ["kroldok_stronghold"] = {
-        { "Slavecrusher Grox", "碎奴者格羅克斯", "42 級", "258966", {
+        { "Slavecrusher Grox", "碎奴者古羅斯", "42 級", "258966", {
             { 274996, 31.5, false },
             { 274997, 34, false },
             { 274995, 33.8, false },
             { 273101, 4.4, true },
         } },
-        { "Twilight Commander Zarmok", "暮光指揮官扎爾莫克", "43 級", "258972", {
+        { "Twilight Commander Zarmok", "暮光指揮官札莫克", "43 級", "258972", {
             { 274999, 33.7, false },
             { 274998, 32.2, false },
             { 275000, 32.3, false },
             { 267091, nil, true },
             { 267234, nil, true },
         } },
-        { "War Handler Ashka", "馴獸師阿什卡", "43 級", "259281", {
+        { "War Handler Ashka", "戰爭管理員艾絲卡", "43 級", "259281", {
             { 275001, 37.2, false },
             { 275002, 33.9, false },
             { 275003, 29, false },
@@ -2714,12 +2714,12 @@ ns.DungeonLoot = {
             { 275006, 29.6, false },
             { 267104, nil, true },
         } },
-        { "Bossman Toof", "頭目圖夫", "42 級", "264773", {
+        { "Bossman Toof", "老闆圖夫", "42 級", "264773", {
             { 286429, 31.5, false },
             { 286428, 31.3, false },
             { 286430, 37.1, false },
         } },
-        { "Overlord Mugg", "霸主莫格", "45 級", "258968", {
+        { "Overlord Mugg", "霸主馬戈", "45 級", "258968", {
             { 275008, 21.2, false },
             { 275009, 21.1, false },
             { 275010, 25.3, false },
@@ -2816,7 +2816,7 @@ ns.DungeonLoot = {
             { 251401, nil, true },
             { 254042, nil, true },
         } },
-        { "Archaedas", "阿扎達斯", "47 級", "2748", {
+        { "Archaedas", "阿札達斯", "47 級", "2748", {
             { 11118, 62, false },
             { 9413, 14, false },
             { 9418, 13, false },
@@ -3101,7 +3101,7 @@ ns.DungeonLoot = {
         } },
     },
     ["maraudon"] = {
-        { "Veng", "溫格", "任務召喚 · 47 級", "12243", {
+        { "Veng", "溫格之魂", "任務召喚 · 47 級", "12243", {
             { 17765, 92, false },
         } },
         { "Noxxion", "諾克賽恩", "48 級", "11172", {
@@ -3235,29 +3235,29 @@ ns.DungeonLoot = {
         } },
     },
     ["alcaz_prison"] = {
-        { "Overseer Wrex", "監工雷克斯", "50 級", "255391", {
+        { "Overseer Wrex", "監督者瑞克斯", "50 級", "255391", {
             { 276734, 32.9, true },
             { 276733, 31.8, true },
             { 276732, 33.7, true },
         } },
-        { "Tidemistress Ca'zass", "海潮主母卡扎斯", "49 級", "255997", {
+        { "Tidemistress Ca'zass", "卡薩絲小姐", "49 級", "255997", {
             { 273883, nil, true },
             { 276736, 31.8, true },
             { 276735, 30.5, true },
             { 276737, 31.6, true },
         } },
-        { "Katerina the Cleaner", "清道夫卡特琳娜", "52 級", "257016", {
+        { "Katerina the Cleaner", "『清潔者』卡特莉娜", "52 級", "257016", {
             { 276739, 30.7, true },
             { 276738, 33.5, true },
             { 276740, 35.3, true },
         } },
-        { "The Questioner", "質問者", "51 級", "256236", {
+        { "The Questioner", "審問者", "51 級", "256236", {
             { 274029, nil, true },
             { 276742, 30.5, true },
             { 276743, 36.1, true },
             { 276741, 31.9, true },
         } },
-        { "Blazeroar", "烈焰咆哮者", "53 級", "255702", {
+        { "Blazeroar", "燃吼", "53 級", "255702", {
             { 276890, nil, true },
             { 276744, 35.1, true },
             { 276745, 28.6, true },
@@ -3402,7 +3402,7 @@ ns.DungeonLoot = {
             { 10795, 10, false },
             { 10796, 9.3, false },
         } },
-        { "Hazzas", "哈扎斯", "53 級", "5722", {
+        { "Hazzas", "哈札斯", "53 級", "5722", {
             { 12465, 8.1, false },
             { 12466, 8.5, false },
             { 12464, 8.2, false },
@@ -3548,7 +3548,7 @@ ns.DungeonLoot = {
             { 11610, 93, false },
             { 277117, 19, true },
         } },
-        { "Ring of Law: Eviscerator", "競技場：腕眼者", "54 級", "9029", {
+        { "Ring of Law: Eviscerator", "競技場：剜眼者", "54 級", "9029", {
             { 11685, 32, false },
             { 11679, 35, false },
             { 11686, 18, false },
@@ -3697,7 +3697,7 @@ ns.DungeonLoot = {
             { 22208, 23, false },
             { 277129, nil, true },
         } },
-        { "Princess Moira Bronzebeard", "鐵爐堡公主茉艾拉·銅須", "58 級", "8705", {
+        { "Princess Moira Bronzebeard", "茉艾拉·銅鬚公主", "58 級", "8705", {
             { 12557, 23, false },
             { 12554, 23, false },
             { 12556, 22, false },
@@ -3739,7 +3739,7 @@ ns.DungeonLoot = {
             { 254102, nil, true },
             { 18653, 17, false },
         } },
-        { "Theldren", "塞爾德倫", "60 級", "16059", {
+        { "Theldren", "瑟爾倫", "60 級", "16059", {
             { 22305, nil, false },
             { 22330, nil, false },
             { 22317, nil, false },
@@ -3849,7 +3849,7 @@ ns.DungeonLoot = {
             { 18314, 19, false },
             { 18315, 19, false },
         } },
-        { "Isalien", "伊薩莉恩", "稀有", "16097", {
+        { "Isalien", "依薩利恩", "稀有", "16097", {
             { 22314, nil, true },
             { 22472, nil, true },
             { 22315, nil, true },
@@ -3900,53 +3900,53 @@ ns.DungeonLoot = {
         } },
     },
     ["blackmaw_hold"] = {
-        { "Withermaw", "枯頜", "58 級", "247195", {
+        { "Withermaw", "枯萎之喉", "58 級", "247195", {
             { 249697, nil, true },
             { 280062, 30.8, true },
             { 280063, 27.8, true },
             { 280064, 32.8, true },
         } },
-        { "Impaan the Imprisoner", "獄牢頭鬼", "57 級", "247206", {
+        { "Impaan the Imprisoner", "『小鬼禁錮者』鬼潘", "57 級", "247206", {
             { 280056, 34.7, true },
             { 280057, 31.5, true },
             { 280058, 29.1, true },
         } },
-        { "Elder Shaman Bloodmane", "長者薩滿血鬃", "59 級", "247209", {
+        { "Elder Shaman Bloodmane", "薩滿長老血鬃", "59 級", "247209", {
             { 276893, nil, true },
             { 286415, nil, true },
             { 280068, 37.3, true },
             { 280069, 20.4, true },
             { 280070, 23.9, true },
         } },
-        { "Bonesnout the Unbroken", "不屈的白骨之吻", "58 級", "247198", {
+        { "Bonesnout the Unbroken", "『不屈者』骨鼻", "58 級", "247198", {
             { 249696, nil, true },
             { 280059, 35.3, true },
             { 280060, 34.8, true },
             { 280061, 27.1, true },
         } },
-        { "Varrox Bleakhoof", "瓦羅克斯·暗蹄", "60 級", "247234", {
+        { "Varrox Bleakhoof", "瓦洛仕‧荒蹄", "60 級", "247234", {
             { 272027, nil, true },
             { 249692, nil, true },
             { 280074, 35.2, true },
             { 280075, 29.2, true },
             { 280076, 31.4, true },
         } },
-        { "Clawbert", "克勞伯特", "", "247996", {} },
+        { "Clawbert", "爪伯特", "", "247996", {} },
         { "Blackmaw Behemoth", "黑喉巨獸", "59 級", "247207", {
             { 280065, 34.9, true },
             { 280066, 36.6, true },
             { 280067, 25.5, true },
         } },
-        { "Unbound Spirit", "不羈之魂", "59 級", "247231", {
+        { "Unbound Spirit", "無縛之靈", "59 級", "247231", {
             { 280071, 32.7, true },
             { 280072, 28.2, true },
             { 280073, 36.1, true },
         } },
-        { "Moontouched Wanderer", "月光漫步者", "稀有 · 55 級", "269104", {
+        { "Moontouched Wanderer", "月光漫遊者", "稀有 · 55 級", "269104", {
             { 280080, 61.8, true },
             { 280079, 36.8, true },
         } },
-        { "Gortek the Apprentice", "學徒戈泰克", "稀有 · 55 級", "269111", {
+        { "Gortek the Apprentice", "學徒戈特克", "稀有 · 55 級", "269111", {
             { 280077, nil, true },
             { 280078, nil, true },
         } },
@@ -3954,11 +3954,11 @@ ns.DungeonLoot = {
             { 280081, 40.9, true },
             { 280082, 59.1, true },
         } },
-        { "Tunnelweb Matriarch", "洞網蜘蛛母", "稀有 · 55 級", "250034", {
+        { "Tunnelweb Matriarch", "隧網族母", "稀有 · 55 級", "250034", {
             { 280085, 42.9, true },
             { 280086, 54.3, true },
         } },
-        { "Sabella No-Eyes", "無眼薩貝拉", "稀有 · 55 級", "269151", {
+        { "Sabella No-Eyes", "無眼莎貝拉", "稀有 · 55 級", "269151", {
             { 280084, 42.9, true },
             { 280083, 57.1, true },
         } },
@@ -4010,7 +4010,7 @@ ns.DungeonLoot = {
             { 13283, 48, false },
             { 13261, 21, false },
         } },
-        { "Shadow Hunter Vosh'gajin", "暗影獵手沃什加斯", "58 級", "9732", {
+        { "Shadow Hunter Vosh'gajin", "暗影獵手沃許加斯", "58 級", "9732", {
             { 16712, 18, false },
             { 13257, 6.9, false },
             { 12626, 19, false },
@@ -4035,7 +4035,7 @@ ns.DungeonLoot = {
             { 12621, 30, false },
             { 12838, 7.8, false },
         } },
-        { "Mother Smolderweb", "煙網蛛後", "59 級", "10596", {
+        { "Mother Smolderweb", "煙網蛛后", "59 級", "10596", {
             { 249521, 15.4, true },
             { 16715, 15, false },
             { 13244, 27, false },
@@ -4076,7 +4076,7 @@ ns.DungeonLoot = {
             { 13211, 28, false },
             { 13210, 17, false },
         } },
-        { "Gizrul the Slavener", "奴役者基茲魯爾", "60 級", "10268", {
+        { "Gizrul the Slavener", "奴役者基茲盧爾", "60 級", "10268", {
             { 16718, 18, false },
             { 13208, 24, false },
             { 13206, 26, false },
@@ -4473,7 +4473,7 @@ ns.DungeonLoot = {
             { 18880, nil, true },
             { 18749, nil, true },
         } },
-        { "Kormok", "庫爾莫克", "60 級", "16118", {
+        { "Kormok", "科爾莫克", "60 級", "16118", {
             { 22332, nil, false },
             { 22303, nil, false },
             { 22326, nil, false },
@@ -4634,7 +4634,7 @@ ns.DungeonLoot = {
             { 18680, 1.4, false },
             { 18683, 1.4, false },
         } },
-        { "Lord Alexei Barov", "阿雷克斯·巴羅夫", "60 級", "10504", {
+        { "Lord Alexei Barov", "阿萊克斯·巴羅夫", "60 級", "10504", {
             { 16722, 4.3, false },
             { 18681, 9.1, false },
             { 14633, 0.25, false },
@@ -4791,12 +4791,12 @@ ns.DungeonLoot = {
         } },
     },
     ["shapers_terrace"] = {
-        { "Titanosaur", "泰坦巨龍", "61 級", "253201", {
+        { "Titanosaur", "泰坦龍", "61 級", "253201", {
             { 280010, 50.9, true },
             { 280009, 62.3, true },
             { 280011, 45.3, true },
         } },
-        { "Izha'Rel", "伊扎雷爾", "", "253218", {} },
+        { "Izha'Rel", "伊沙瑞爾", "", "253218", {} },
         { "Thunderhoof", "雷蹄", "61 級", "261812", {
             { 280018, 25.9, true },
             { 280020, 35.3, true },
@@ -4807,17 +4807,17 @@ ns.DungeonLoot = {
             { 280017, 29.4, true },
             { 280015, 33.1, true },
         } },
-        { "Direhorn Matriarch", "恐角龍母", "61 級", "262127", {
+        { "Direhorn Matriarch", "恐角龍族母", "61 級", "262127", {
             { 280022, 39.1, true },
             { 280021, 33.6, true },
             { 280045, 27.3, true },
             { 285951, nil, true },
         } },
-        { "Cinder", "烈火", "61 級", "261974", {
+        { "Cinder", "燼火", "61 級", "261974", {
             { 280028, 57.8, true },
             { 280029, 40.7, true },
         } },
-        { "King Op", "奧普國王", "稀有", "261993", {
+        { "King Op", "歐普王", "稀有", "261993", {
             { 280026, 45.5, true },
             { 280027, 54.5, true },
         } },
@@ -4825,11 +4825,11 @@ ns.DungeonLoot = {
             { 280027, 54.5, true },
             { 280026, 45.5, true },
         } },
-        { "Bolt", "霹靂", "62 級", "262081", {
+        { "Bolt", "螺栓", "62 級", "262081", {
             { 280031, 49.2, true },
             { 280032, 50, true },
         } },
-        { "Vitrix", "翠鱗", "62 級", "272561", {
+        { "Vitrix", "維崔斯", "62 級", "272561", {
             { 280026, 45.5, true },
             { 280027, 54.5, true },
             { 280032, 50, true },
@@ -4837,7 +4837,7 @@ ns.DungeonLoot = {
             { 280029, 40.7, true },
             { 280031, 49.2, true },
         } },
-        { "Nanaya", "娜娜亞", "62 級", "261809", {
+        { "Nanaya", "娜娜雅", "62 級", "261809", {
             { 273128, 94.6, true },
             { 280023, 37.7, true },
             { 280024, 26.9, true },
@@ -4846,7 +4846,7 @@ ns.DungeonLoot = {
             { 285952, nil, true },
             { 273116, 5.4, true },
         } },
-        { "Ravasaur Hunters", "暴掠龍獵手", "", "", {
+        { "Ravasaur Hunters", "狩獵暴掠龍", "", "", {
             { 280014, nil, true },
             { 280013, nil, true },
             { 280012, nil, true },
@@ -4901,7 +4901,7 @@ ns.DungeonLoot = {
             { 13409, 18, false },
             { 13408, 19, false },
         } },
-        { "Postmaster Malown", "郵差馬龍", "60 級", "10669", {
+        { "Postmaster Malown", "郵政局長瑪羅恩", "60 級", "10669", {
             { 13390, 5, false },
             { 13388, 5, false },
             { 13389, 10, false },
@@ -4929,7 +4929,7 @@ ns.DungeonLoot = {
             { 276403, nil, true },
             { 276404, nil, true },
         } },
-        { "Ezra Grimm", "艾茲拉·格里姆", "61 級", "11058", {
+        { "Ezra Grimm", "艾茲拉‧格里姆", "61 級", "11058", {
             { 276396, 30.1, true },
             { 276395, 30.1, true },
             { 276394, 28.2, true },
@@ -4960,7 +4960,7 @@ ns.DungeonLoot = {
             { 12811, 4.3, false },
             { 22897, 3.3, false },
         } },
-        { "Balnazzar", "巴納扎爾", "999 級", "10545", {
+        { "Balnazzar", "巴納札爾", "999 級", "10545", {
             { 13353, 2.1, false },
             { 14512, 6.9, false },
             { 16725, 17, false },
@@ -4976,7 +4976,7 @@ ns.DungeonLoot = {
             { 13520, 4.8, false },
             { 13250, 12, false },
         } },
-        { "Jarien and Sothos", "亞雷恩與索托斯", "60 級", "16101", {
+        { "Jarien and Sothos", "賈林和索索斯", "60 級", "16101", {
             { 22301, nil, true },
             { 22327, nil, true },
             { 22328, nil, true },
@@ -5083,7 +5083,7 @@ ns.DungeonLoot = {
             { 276456, nil, true },
             { 276434, nil, true },
         } },
-        { "Nerub'enkan", "奈魯布恩坎", "60 級", "9793", {
+        { "Nerub'enkan", "奈幽布恩坎", "60 級", "9793", {
             { 16675, 18, false },
             { 18740, 18, false },
             { 18739, 18, false },
@@ -5311,7 +5311,7 @@ ns.DungeonLoot = {
             { 16726, 7.4, false },
             { 16730, 14, false },
         } },
-        { "Lord Valthalak", "瓦塔拉克公爵", "62 級", "16042", {
+        { "Lord Valthalak", "瓦薩拉克", "62 級", "16042", {
             { 22335, nil, false },
             { 22336, nil, false },
             { 22337, nil, false },

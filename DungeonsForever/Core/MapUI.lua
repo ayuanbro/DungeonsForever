@@ -812,7 +812,7 @@ local FLOOR_NAMES = {
         { "Final Boss", "尾王", "尾王" },
     },
     barrow_deeps = {
-        { "Barrow Deeps", "深穴", "深穴" },
+        { "Barrow Deeps", "深穴", "地深獸穴" },
     },
     the_deadmines = {
         { "Deadmines", "死亡矿井", "死亡礦坑" },

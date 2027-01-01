@@ -13,7 +13,7 @@ local INST = { barrow_deeps = 3052, hyjal_summit = 2981, onyxias_lair = 249 }
 local SLUG_BY_INST = { [3052] = "barrow_deeps", [2981] = "hyjal_summit", [249] = "onyxias_lair" }
 local SIZE = { barrow_deeps = 10, hyjal_summit = 20, onyxias_lair = 40 }
 local RAID_NAMES = {
-    barrow_deeps = { "Barrow Deeps", "深穴", "獸深地穴" },
+    barrow_deeps = { "Barrow Deeps", "深穴", "地深獸穴", "獸深地穴" },
     hyjal_summit = { "Hyjal Summit", "海加尔峰", "海加爾山之巔" },
     onyxias_lair = { "Onyxia's Lair", "奥妮克希亚的巢穴", "奧妮克希亞巢穴" },
 }
@@ -22,11 +22,15 @@ local ALIAS = {
         ["Torment of the Sayaad"] = "Ravus and Darlissa",
         ["萨亚德的折磨"] = "Ravus and Darlissa",
         ["薩亞德的折磨"] = "Ravus and Darlissa",
+        ["薩亞德的苦痛"] = "Ravus and Darlissa",
     },
     hyjal_summit = {
         ["Sylvestris and Stormwraith"] = "Sylvestris Dusksong",
         ["Priestess of the Eclipse"] = "Anara Chillwind",
         ["The Restoration of Ala'ro"] = "Elder Minderel",
+        ["席兒維絲翠與暴風怨靈"] = "Sylvestris Dusksong",
+        ["月蝕女祭司"] = "Anara Chillwind",
+        ["阿萊洛的恢復"] = "Elder Minderel",
     },
 }
 
