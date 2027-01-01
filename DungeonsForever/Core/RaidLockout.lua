@@ -15,7 +15,7 @@ local SIZE = { barrow_deeps = 10, hyjal_summit = 20, onyxias_lair = 40 }
 local RAID_NAMES = {
     barrow_deeps = { "Barrow Deeps", "深穴", "地深獸穴", "獸深地穴" },
     hyjal_summit = { "Hyjal Summit", "海加尔峰", "海加爾山之巔" },
-    onyxias_lair = { "Onyxia's Lair", "奥妮克希亚的巢穴", "奧妮克希亞巢穴" },
+    onyxias_lair = { "Onyxia's Lair", "奥妮克希亚的巢穴", "奧妮克希亞的巢穴", "奧妮克希亞巢穴" },
 }
 local ALIAS = {
     barrow_deeps = {
@@ -47,7 +47,7 @@ end
 
 local function nkey(v)
     if type(v) ~= "string" or v == "" or isSecret(v) then return nil end
-    v = v:lower():gsub("[%s%p'’·]", "")
+    v = ns.Dot(v):lower():gsub("[%s%p'’·]", "")
     if v == "" then return nil end
     return v
 end

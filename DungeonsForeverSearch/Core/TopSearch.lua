@@ -233,14 +233,14 @@ function T.Render()
     for i = 1, MAX do
         local r = rows[i]
         local e = T.results[i]
-        if r.__dfTip and (not e or r.name:GetText() ~= e.name) then HideResultTip(r) end
+        if r.__dfTip and (not e or r.name:GetText() ~= ns.Dot(e.name)) then HideResultTip(r) end
         if e then
             r:Show()
             r.type:SetText(e.sub or KIND_LABEL[e.kind] or "")
-            r.name:SetText(e.name or "")
+            r.name:SetText(ns.Dot(e.name) or "")
             if skin then PlaceName(r,skin.IsActive(),e) end
             r.dist:SetText(e.dist or "")
-            r.target:SetText(e.target or "")
+            r.target:SetText(ns.Dot(e.target) or "")
             if e.kind == "quest" then
                 local st = "todo"
                 if DG and type(DG.QuestBadgeState) == "function" then

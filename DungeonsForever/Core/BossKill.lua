@@ -80,7 +80,7 @@ end
 
 local function nkey(v)
     if type(v) ~= "string" then return nil end
-    v = v:gsub("[%s'%-%.,:]", "")
+    v = ns.Dot(v):gsub("[%s'%-%.,:]", "")
     if v == "" then return nil end
     return v:lower()
 end

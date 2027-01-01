@@ -9,9 +9,9 @@ ns.DungeonLoot = {
         { "Khalith the Dreadspinner", "『驚懼紡織者』卡利斯", "", "", { { 277174, nil, true }, { 278664, nil, true }, { 278934, nil, true }, { 278936, nil, true }, { 278938, nil, true }, { 278939, nil, true }, { 278942, nil, true }, { 278659, nil, true }, { 278660, nil, true }, { 278935, nil, true }, { 279496, nil, true }, } },
         { "Well of Sorrow", "悲傷之井", "", "", { { 277178, nil, true }, { 278932, nil, true }, { 278661, nil, true }, { 278931, nil, true }, { 278933, nil, true }, { 278928, nil, true }, { 278929, nil, true }, { 278930, nil, true }, { 279495, nil, true }, { 278667, nil, true }, { 278927, nil, true }, } },
         { "Amethrax", "紫晶雷克斯", "", "", { { 277179, nil, true }, { 278914, nil, true }, { 278918, nil, true }, { 278920, nil, true }, { 278921, nil, true }, { 278919, nil, true }, { 278614, nil, true }, { 278658, nil, true }, { 278662, nil, true }, { 279494, nil, true }, { 278663, nil, true }, } },
-        { "Del'lynar Songwood", "德萊納‧歌木", "", "", { { 278937, nil, true }, { 278975, nil, true }, { 278941, nil, true }, { 278671, nil, true }, { 278940, nil, true }, { 278945, nil, true },  { 278665, nil, true },  { 279499, nil, true },  { 278971, nil, true }, { 278943, nil, true }, } },
+        { "Del'lynar Songwood", "德萊納·歌木", "", "", { { 278937, nil, true }, { 278975, nil, true }, { 278941, nil, true }, { 278671, nil, true }, { 278940, nil, true }, { 278945, nil, true },  { 278665, nil, true },  { 279499, nil, true },  { 278971, nil, true }, { 278943, nil, true }, } },
         { "Ravus and Darlissa", "拉弗斯與妲莉莎", "", "", { { 278969, nil, true }, { 278670, nil, true }, { 278964, nil, true }, { 278916, nil, true }, { 278967, nil, true }, { 279034, nil, true }, { 279035, nil, true }, { 279036, nil, true }, { 279498, nil, true }, { 278965, nil, true }, { 278966, nil, true }, { 278968, nil, true },  { 278556, nil, true }, } },
-        { "Sonya Darkhallow", "宋雅‧暗聖", "", "", { { 278977, nil, true }, { 279037, nil, true }, { 279038, nil, true }, { 279039, nil, true }, { 278957, nil, true }, { 278981, nil, true }, { 269027, nil, true }, { 278944, nil, true },  { 278976, nil, true },  { 278978, nil, true },  { 278979, nil, true },  { 278980, nil, true },  { 279503, nil, true },  { 276786, nil, true }, { 278987, nil, true }, } },
+        { "Sonya Darkhallow", "宋雅·暗聖", "", "", { { 278977, nil, true }, { 279037, nil, true }, { 279038, nil, true }, { 279039, nil, true }, { 278957, nil, true }, { 278981, nil, true }, { 269027, nil, true }, { 278944, nil, true },  { 278976, nil, true },  { 278978, nil, true },  { 278979, nil, true },  { 278980, nil, true },  { 279503, nil, true },  { 276786, nil, true }, { 278987, nil, true }, } },
         { "Umbrinoth", "奧里諾斯", "", "", { { 278913, nil, true }, { 278946, nil, true }, { 278988, nil, true },  { 278951, nil, true },  { 278985, nil, true },  { 278923, nil, true },  { 278924, nil, true },  { 278925, nil, true },  { 278956, nil, true },  { 278608, nil, true },  { 278613, nil, true },  { 278678, nil, true },  { 278970, nil, true },  { 278655, nil, true },  { 278917, nil, true },  { 278922, nil, true },  { 278926, nil, true },  { 278986, nil, true },  { 278990, nil, true },  { 280573, nil, true },  { 278973, nil, true }, { 278685, nil, true }, { 278915, nil, true }, { 278989, nil, true }, } },
         { "Trash mobs", "小怪", "副本內任意敵人", "", { { 279511, nil, true },
             { 279512, nil, true },
@@ -121,7 +121,7 @@ ns.DungeonLoot = {
         { "Onyxia", "奧妮克希亞", "63 級", "10184", { { 18423, 100, false }, { 17064, nil, false }, { 17067, nil, false }, { 17068, nil, false }, { 17075, nil, false }, { 17078, nil, false }, { 17966, nil, false }, { 18205, nil, false }, { 18813, nil, false }, { 228162, nil, false }, { 228165, nil, false }, { 228166, nil, false }, { 278548, nil, false }, { 278549, nil, false }, { 278550, nil, false }, { 278551, nil, false }, { 278552, nil, false }, { 278553, nil, false }, { 279031, nil, false }, { 279032, nil, false }, { 279033, nil, false }, { 279047, nil, false }, { 18705, nil, true }, { 21106, nil, true }, { 21108, nil, true }, } },
     },
     ["hall_of_thanes"] = {
-        { "Faldrim Anvilmar", "法爾椎‧安威瑪", "16 級", "261306", {
+        { "Faldrim Anvilmar", "法爾椎·安威瑪", "16 級", "261306", {
             { 270227, 33.8, true },
             { 271096, 32.2, true },
             { 271097, 34, true },
@@ -136,7 +136,7 @@ ns.DungeonLoot = {
             { 271098, 31.9, true },
             { 270229, 33.3, true },
         } },
-        { "Durgen Dirgehammer", "杜爾根‧戴格哈默", "16 級", "261319", {
+        { "Durgen Dirgehammer", "杜爾根·戴格哈默", "16 級", "261319", {
             { 270256, 28.7, true },
             { 270260, 27.3, true },
             { 270261, 24.7, true },
@@ -1658,7 +1658,7 @@ ns.DungeonLoot = {
         } },
     },
     ["razorfen_kraul"] = {
-        { "Aggem Thorncurse", "阿葛金‧棘咒", "30 級", "4424", {
+        { "Aggem Thorncurse", "阿葛金·棘咒", "30 級", "4424", {
             { 6681, 48, false },
 
             { 274158, 32, true },
@@ -3924,7 +3924,7 @@ ns.DungeonLoot = {
             { 280060, 34.8, true },
             { 280061, 27.1, true },
         } },
-        { "Varrox Bleakhoof", "瓦洛仕‧荒蹄", "60 級", "247234", {
+        { "Varrox Bleakhoof", "瓦洛仕·荒蹄", "60 級", "247234", {
             { 272027, nil, true },
             { 249692, nil, true },
             { 280074, 35.2, true },
@@ -4929,7 +4929,7 @@ ns.DungeonLoot = {
             { 276403, nil, true },
             { 276404, nil, true },
         } },
-        { "Ezra Grimm", "艾茲拉‧格里姆", "61 級", "11058", {
+        { "Ezra Grimm", "艾茲拉·格里姆", "61 級", "11058", {
             { 276396, 30.1, true },
             { 276395, 30.1, true },
             { 276394, 28.2, true },

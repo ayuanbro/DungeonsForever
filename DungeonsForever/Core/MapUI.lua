@@ -1640,12 +1640,12 @@ function M.SpellRowFor(sid, fbName, fbDesc, fbIcon)
         local nm, ic
         if GetSpellInfo then
             local ok, n1, _r, n3 = pcall(GetSpellInfo, sid)
-            if ok then nm, ic = n1, n3 end
+            if ok then nm, ic = ns.Dot(n1), n3 end
         end
         if not nm and C_Spell and C_Spell.GetSpellInfo then
             local ok, info = pcall(C_Spell.GetSpellInfo, sid)
             if ok and type(info) == "table" then
-                nm, ic = info.name, info.iconID
+                nm, ic = ns.Dot(info.name), info.iconID
             end
         end
         if not ic and C_Spell and C_Spell.GetSpellTexture then
@@ -6857,6 +6857,7 @@ function MC.Add()
         local cid = (type(UnitCreatureID) == "function") and UnitCreatureID("target") or nil
         local function sec(vv) return type(_G.issecretvalue) == "function" and _G.issecretvalue(vv) or false end
         if sec(nm) then nm = nil end
+        nm = ns.Dot(nm)
         if sec(cid) then cid = nil end
         if type(pins) == "table" then
             if cid then

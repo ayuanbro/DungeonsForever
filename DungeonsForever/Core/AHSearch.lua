@@ -171,7 +171,7 @@ function DG.AHSearchItem(id)
     if type(id) ~= "number" or id <= 0 then return false end
     if not WindowShown() then return false end
     local name, known
-    if type(DG.ItemName) == "function" then name, known = DG.ItemName(id) end
+    if type(DG.ItemName) == "function" then name, known = DG.ItemName(id, true) end
     if known == true and type(name) == "string" and name ~= "" then
         if DG.AHSearchName(name) then return true end
     end

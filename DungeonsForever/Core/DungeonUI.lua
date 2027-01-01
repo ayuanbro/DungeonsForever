@@ -5486,6 +5486,7 @@ function DG.HarvestTipName(id)
     local fn = GetItemInfo or (C_Item and C_Item.GetItemInfo)
     local nm, _, _, q
     if fn then nm, _, _, q = fn(id) end
+    nm = ns.Dot(nm)
     if type(nm) == "string" and nm ~= "" then
         local r, g, b
         if type(q) == "number" and GetItemQualityColor then r, g, b = GetItemQualityColor(q) end
@@ -5824,12 +5825,13 @@ function DG.PaintItemChip(c, itemID)
     end
 end
 
-function DG.ItemName(id)
+-- raw：要客户端原名（拍卖行搜索用），不统一间隔号
+function DG.ItemName(id, raw)
     if id then
         local nm = DG.ItemInfo(id)
-        if type(nm) == "string" and nm ~= "" then return nm, true end
+        if type(nm) == "string" and nm ~= "" then return raw and nm or ns.Dot(nm), true end
         nm = DG.NsCall("GetItemNameByID", id)
-        if type(nm) == "string" and nm ~= "" then return nm, true end
+        if type(nm) == "string" and nm ~= "" then return raw and nm or ns.Dot(nm), true end
     end
     return L["暂时没有客户端数据"], false
 end
@@ -8526,14 +8528,14 @@ function DG.QuestName(id)
     if not id then return nil, false end
     if type(id) ~= "number" then return tostring(id), false end
     local n = DG.QLCall("GetTitleForQuestID", id)
-    if type(n) == "string" and n ~= "" then return n, true end
+    if type(n) == "string" and n ~= "" then return ns.Dot(n), true end
     if not DG.__qAsked[id] then
         DG.__qAsked[id] = true
         if C_QuestLog and C_QuestLog.RequestLoadQuestByID then
             pcall(C_QuestLog.RequestLoadQuestByID, id)
         end
         n = DG.QLCall("GetTitleForQuestID", id)
-        if type(n) == "string" and n ~= "" then return n, true end
+        if type(n) == "string" and n ~= "" then return ns.Dot(n), true end
     end
     local ex = ns.EnsureDungeonQuestExtInfo()[id]
     if ex and type(ex.nm) == "string" and ex.nm ~= "" then return ex.nm, true end
@@ -8714,7 +8716,7 @@ function DG.QuestDescription(id)
     if id == nil then return nil end
     DG.AskQuestData(id)
     local d = DG.QLCall("GetQuestDescription", id)
-    if type(d) == "string" and d ~= "" then return d end
+    if type(d) == "string" and d ~= "" then return ns.Dot(d) end
     local link = DG.QuestLink(id)
     if not link then return nil end
     local title = DG.QLCall("GetTitleForQuestID", id)
@@ -8754,7 +8756,7 @@ function DG.QuestDescription(id)
         end
     end
     if not parts or #parts == 0 then return nil end
-    return table.concat(parts, "\n")
+    return ns.Dot(table.concat(parts, "\n"))
 end
 
 DG.GAINS_FALLBACK = false
@@ -8795,7 +8797,7 @@ function DG.QuestObjectiveList(id)
             local need = tonumber(o.numRequired) or 0
             local done = tonumber(o.numFulfilled)
             if done == nil then done = (o.finished and need) or 0 end
-            out[#out + 1] = { o.text, done, need }
+            out[#out + 1] = { ns.Dot(o.text), done, need }
         end
     end
     if #out == 0 then return nil end
@@ -9702,7 +9704,7 @@ function DG.SpellLabel(id)
         if ok and type(v) == "string" then n = v end
     end
     if type(n) ~= "string" or n == "" then return nil end
-    return n
+    return ns.Dot(n)
 end
 
 DG.__optQuests = nil
@@ -10612,7 +10614,7 @@ DG.ITEM_TAG_SKIP = {
     ["守護者奇爾加"] = true,
     ["博學者諾克"] = true,
     ["石匠康納利"] = true,
-    ["瑞克希‧銅鉗"] = true,
+    ["瑞克希·銅鉗"] = true,
 }
 
 DG.Q_END_OBJ = {
@@ -12118,7 +12120,7 @@ function U:RenderQuestDetail(layoutOnly)
             if itemID then break end
         end
         if itemID then
-            local nm = DG.ItemInfo(itemID)
+            local nm = ns.Dot((DG.ItemInfo(itemID)))
             local nmTxt = (type(nm) == "string" and nm ~= "")
                 and (_G.DF_NS.VisualComp.Code("ffd100")) .. nm .. "|r"
                 or DG.Hex(C_DIM) .. format("#%d", itemID) .. "|r"
@@ -12824,13 +12826,13 @@ function RG.MakeBar(child)
         bt.__key = key
         bar.tabs[i] = bt
     end
-    local prev = NewButton(bar, "‹", 26, RG_TAB_H, 14)
+    local prev = NewButton(bar, ns.TR("‹"), 26, RG_TAB_H, 14)
     prev:SetScript("OnClick", function()
         local d = U.dungeonDetailCur
         local g = d and ns.DungeonGuide and ns.DungeonGuide[d.id]
         if d and g then RG.OnBoss(RG.CurBoss(d, g) - 1, #g.bosses) end
     end)
-    local nextb = NewButton(bar, "›", 26, RG_TAB_H, 14)
+    local nextb = NewButton(bar, ns.TR("›"), 26, RG_TAB_H, 14)
     nextb:SetScript("OnClick", function()
         local d = U.dungeonDetailCur
         local g = d and ns.DungeonGuide and ns.DungeonGuide[d.id]

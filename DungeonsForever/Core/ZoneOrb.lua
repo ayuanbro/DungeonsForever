@@ -65,13 +65,15 @@ local function StatusName()
     local db = ns.DB and ns.DB()
     if db and db.ui and db.ui.statusCard and type(db.ui.statusCard.targetName) == "string" then
         if ns.IsSecretOrBlocked(db.ui.statusCard.targetName) then return "" end
-        return db.ui.statusCard.targetName
+        return ns.Dot(db.ui.statusCard.targetName)
     end
     return ""
 end
 
+-- 繁中客户端里同一个名字可能用另一种间隔号，第一种没选中时再试一次
 local function PingMacroFor(name)
-    return "/cleartarget\n/target " .. name .. "\n/stopmacro [noexists][dead]\n/ping [@target] Attack"
+    local alt = ns.DotAlt(name)
+    return "/cleartarget\n/target " .. name .. (alt and ("\n/target [noexists] " .. alt) or "") .. "\n/stopmacro [noexists][dead]\n/ping [@target] Attack"
 end
 
 function O.SyncPing()
@@ -151,7 +153,7 @@ function O.RotateRare()
     db.ui = db.ui or {}
     db.ui.statusCard = db.ui.statusCard or {}
     local sc = db.ui.statusCard
-    local cur = sc.targetName or ""
+    local cur = ns.Dot(sc.targetName) or ""
     if ns.IsSecretOrBlocked(cur) then cur = "" end
     local idx
     for i = 1, #O.rareList do
@@ -163,6 +165,7 @@ function O.RotateRare()
 end
 
 local function RareDispFor(name)
+    name = ns.Dot(name)
     local function enIn(did)
         local list = ns.MapModule and ns.MapModule.BossesFor and ns.MapModule.BossesFor(did)
         if list then
@@ -849,7 +852,7 @@ local function PaintStatusCard(card, it)
         end
         if (not kind) and sc and type(sc.targetName) == "string" and sc.targetName ~= "" then
             local okg, g = pcall(function()
-                if UnitExists("target") and UnitName("target") == sc.targetName then return UnitGUID("target") end
+                if UnitExists("target") and ns.Dot(UnitName("target")) == ns.Dot(sc.targetName) then return UnitGUID("target") end
             end)
             if okg and g then
                 sc.iconKind = "guid"
@@ -4516,7 +4519,7 @@ function O.Update(res)
                     db.ui.statusCard = db.ui.statusCard or {}
                     local sc = db.ui.statusCard
                     if #O.rareList > 0 then
-                        local cur = sc.targetName or ""
+                        local cur = ns.Dot(sc.targetName) or ""
                         if ns.IsSecretOrBlocked(cur) then cur = "" end
                         local idx
                         for i = 1, #O.rareList do

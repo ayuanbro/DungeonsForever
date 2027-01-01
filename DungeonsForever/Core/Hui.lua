@@ -1799,7 +1799,7 @@ do
                 local mfs = more:CreateFontString(nil, "OVERLAY")
                 mfs:SetFont(ns.FONT, fsSz + 5, "")
                 mfs:SetPoint("CENTER", more, "CENTER", 0, 1)
-                mfs:SetText("›")
+                mfs:SetText(ns.TR("›"))
                 mfs:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb, ca))
                 local sub = it.sub
                 more:SetScript("OnClick", function()
