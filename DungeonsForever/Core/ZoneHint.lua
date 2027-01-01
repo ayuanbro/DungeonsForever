@@ -1623,7 +1623,16 @@ local function ArgentExalted()
 end
 
 local AD_DUNGEON_SLUGS = { stratholme_main = true, stratholme_service = true, scholomance = true }
-local AD_FIELD_ZONES = { ["东瘟疫之地"] = true, ["西瘟疫之地"] = true, ["Eastern Plaguelands"] = true, ["Western Plaguelands"] = true }
+local AD_FIELD_ZONES = { ["东瘟疫之地"] = true, ["西瘟疫之地"] = true, ["東瘟疫之地"] = true, ["Eastern Plaguelands"] = true, ["Western Plaguelands"] = true }
+-- 1422 西瘟疫之地、1423 东瘟疫之地：再按 uiMapID 取客户端自己的地图名，不受语言写法影响
+if C_Map and C_Map.GetMapInfo then
+    for _, id in ipairs({ 1422, 1423 }) do
+        local ok, mi = pcall(C_Map.GetMapInfo, id)
+        if ok and type(mi) == "table" and type(mi.name) == "string" and mi.name ~= "" then
+            AD_FIELD_ZONES[mi.name] = true
+        end
+    end
+end
 
 local function NameHasAD(name)
     if type(name) ~= "string" then return false end
