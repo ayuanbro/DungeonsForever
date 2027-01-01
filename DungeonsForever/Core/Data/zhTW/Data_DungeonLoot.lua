@@ -2747,7 +2747,7 @@ ns.DungeonLoot = {
         } },
     },
     ["uldaman"] = {
-        { "The Lost Dwarves", "失落的矮人", "41 級", "6906", {
+        { "The Lost Dwarves", "失蹤的矮人", "41 級", "6906", {
             { 9401, 9.3, false },
             { 9399, 88, false },
             { 9400, 40, false },

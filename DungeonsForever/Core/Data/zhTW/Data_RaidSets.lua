@@ -5,11 +5,11 @@ local _, ns = ...
 
 ns.RaidSetData = {
     updated = "2026-10-08",
-    raid    = "海加爾峯",
+    raid    = "海加爾山之巔",
     total   = 18,
     pieces  = 6,
     batches = {
-        { key = "t1",        label = "海加爾峯 T1", count = 18, revealed = true },
+        { key = "t1",        label = "海加爾山之巔 T1", count = 18, revealed = true },
     },
     sets = {
         { class = "WARRIOR", id = 2102, role = "dps", spec = "武器/狂怒", armor = "板甲", batch = "t1", revealed = true,
