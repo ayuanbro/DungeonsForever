@@ -5,6 +5,26 @@ local T = ns.TopSearch
 if not T or type(T.RegisterProvider) ~= "function" then return end
 
 local L = ns.L or function(s) return s end
+local TR = ns.TR or function(s) return s end
+-- 繁中客户端：下面写死的简中关键词同时认译文（译文在主插件 Locales/zhTW.lua），其他语言原样不变
+local function trList(list)
+    local out = {}
+    for i = 1, #list do
+        local t = TR(list[i])
+        out[#out + 1] = list[i]
+        if t ~= list[i] then out[#out + 1] = t end
+    end
+    return out
+end
+local function trKeys(map)
+    local add = {}
+    for k, v in pairs(map) do
+        local t = TR(k)
+        if map[t] == nil then add[t] = v end
+    end
+    for k, v in pairs(add) do map[k] = v end
+    return map
+end
 local floor = math.floor
 local tostr = tostring
 local strlower = string.lower
@@ -143,7 +163,7 @@ local function answerIndex()
     local idx = {}
     for i = 1, #ANSWERS do
         local a = ANSWERS[i]
-        idx[#idx + 1] = { name = a.q, keys = a.keys, act = a.act, target = a.target }
+        idx[#idx + 1] = { name = TR(a.q), keys = trList(a.keys), act = a.act, target = a.target }
     end
     ANSWER_IDX = idx
     return idx
@@ -295,7 +315,7 @@ T.RegisterProvider({
         for slug, bosses in pairs(skills) do
             local slugL = slug
             if type(bosses) == "table" then
-                local dn = dungeonNameOf(slug) or raidNameOf(slug) or slug
+                local dn = dungeonNameOf(slug) or TR(raidNameOf(slug)) or slug
                 for enBoss, list in pairs(bosses) do
                     local enB = enBoss
                     if type(list) == "table" then
@@ -586,7 +606,7 @@ if C_Timer and type(C_Timer.After) == "function" then
     C_Timer.After(2, function() pcall(primeMatNames) end)
 end
 
-local NL_ALIAS = {
+local NL_ALIAS = trKeys({
     ["深穴"] = "barrow_deeps",
     ["海加尔"] = "hyjal_summit",
     ["海山"] = "hyjal_summit",
@@ -629,9 +649,9 @@ local NL_ALIAS = {
     ["克罗多克"] = "kroldok_stronghold",
     ["挖掘场"] = "excavation_wetlands",
     ["达拉然"] = "city_of_dalaran",
-}
+})
 
-local NL_ORDINAL = {
+local NL_ORDINAL = trKeys({
     ["老一"] = 1, ["老二"] = 2, ["老三"] = 3, ["老四"] = 4, ["老五"] = 5,
     ["老六"] = 6, ["老七"] = 7, ["老八"] = 8, ["老九"] = 9, ["老十"] = 10,
     ["老大"] = 1,
@@ -639,14 +659,14 @@ local NL_ORDINAL = {
     ["第一个"] = 1, ["第二个"] = 2, ["第三个"] = 3, ["第四个"] = 4, ["第五个"] = 5,
     ["第一只"] = 1, ["第二只"] = 2, ["第三只"] = 3,
     ["尾王"] = -1, ["最终boss"] = -1, ["最后boss"] = -1, ["最后一个"] = -1,
-}
+})
 
 local NL_ACTION = {
-    { key = "skills", words = { "技能", "机制", "怎么打", "打法", "技能表" }, label = L["技能表"] },
-    { key = "guide", words = { "攻略", "总览", "怎么过", "流程" }, label = L["攻略"] },
-    { key = "quest", words = { "任务", "任务链" }, label = L["任务"] },
-    { key = "map", words = { "地图", "路线", "怎么去", "位置" }, label = L["地图"] },
-    { key = "loot", words = { "掉落", "掉什么", "出什么", "掉", "装备" }, label = L["掉落"] },
+    { key = "skills", words = trList({ "技能", "机制", "怎么打", "打法", "技能表" }), label = L["技能表"] },
+    { key = "guide", words = trList({ "攻略", "总览", "怎么过", "流程" }), label = L["攻略"] },
+    { key = "quest", words = trList({ "任务", "任务链" }), label = L["任务"] },
+    { key = "map", words = trList({ "地图", "路线", "怎么去", "位置" }), label = L["地图"] },
+    { key = "loot", words = trList({ "掉落", "掉什么", "出什么", "掉", "装备" }), label = L["掉落"] },
 }
 
 local NL_NAMES = nil
@@ -665,7 +685,7 @@ local function nlNameIndex()
     local RU = ns.RaidModule
     if RU and type(RU.DETAILS) == "table" then
         for name, d in pairs(RU.DETAILS) do
-            if type(d) == "table" and type(d.id) == "string" then idx[name] = d.id end
+            if type(d) == "table" and type(d.id) == "string" then idx[name] = d.id; idx[TR(name)] = d.id end
         end
     end
     NL_NAMES = idx
@@ -676,7 +696,7 @@ local function nlDungeonName(slug)
     local RU = ns.RaidModule
     if RU and type(RU.DETAILS) == "table" then
         for name, d in pairs(RU.DETAILS) do
-            if type(d) == "table" and d.id == slug then return name end
+            if type(d) == "table" and d.id == slug then return TR(name) end
         end
     end
     local dgs = ns.DungeonData and ns.DungeonData.dungeons
@@ -852,7 +872,7 @@ local function nlOpen(slug, bossIdx, bossZh, action)
 end
 
 
-local NL_STRIP = { "在哪里", "在哪儿", "在哪", "哪里掉", "哪掉", "哪里出", "掉落", "掉什么", "出处", "来源", "怎么获得", "怎么得", "获取", "掉" }
+local NL_STRIP = trList({ "在哪里", "在哪儿", "在哪", "哪里掉", "哪掉", "哪里出", "掉落", "掉什么", "出处", "来源", "怎么获得", "怎么得", "获取", "掉" })
 
 local function nlHasLootWord(text)
     local t = strlower(tostr(text or ""))
